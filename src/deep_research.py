@@ -803,7 +803,8 @@ class DeepResearcher:
     # ------------------------------------------------------------------
     async def _llm(self, messages: List[Dict], temperature: float = 0.3,
                    max_tokens: int = 4096, timeout: int = 60,
-                   think=None, response_schema: Optional[Dict] = None) -> str:
+                   think=None, response_schema: Optional[Dict] = None,
+                   thinking_mode: Optional[str] = None) -> str:
         """Call the LLM asynchronously and strip thinking tags.
 
         ``think``/``response_schema`` are forwarded to ``llm_call_async``
@@ -821,6 +822,8 @@ class DeepResearcher:
             workload="research",
             think=think,
             response_schema=response_schema,
+
+            thinking_mode=thinking_mode,
         )
         return strip_thinking(response)
 
@@ -960,7 +963,7 @@ class DeepResearcher:
         try:
             result = await self._llm(
                 [{"role": "user", "content": prompt}],
-                temperature=0, max_tokens=20, timeout=15,
+                temperature=0, max_tokens=20, timeout=15, thinking_mode="off",
                 think=self.mechanical_think,
                 response_schema=CATEGORY_SCHEMA,
             )
