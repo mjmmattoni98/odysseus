@@ -1291,7 +1291,7 @@ async def build_chat_context(
     # auto_opened_docs collector captures any docs created server-side
     # (e.g. fillable PDF → markdown editor doc) so the chat route can
     # announce them to the frontend before streaming.
-    from src.assistant_preferences import current_preferences, assistant_prompt
+    from src.assistant_preferences import current_preferences, current_search_mode, assistant_prompt
     personal_prompt = assistant_prompt(current_preferences())
     if personal_prompt:
         preset.system_prompt = "\n\n".join(p for p in (preset.system_prompt, personal_prompt) if p)
@@ -1385,7 +1385,7 @@ async def build_chat_context(
     if incognito or not allow_tool_preprocessing or is_research_spinoff or casual_low_signal:
         use_rag_val = False
 
-    search_mode = current_preferences().search_mode
+    search_mode = current_search_mode()
     use_web_val = _truthy_request_flag(use_web) and search_mode != "off"
     # If pre-fetched search context was provided (compare mode), skip live web
     # search. Personal app requests should be served by their tools; pre-search
@@ -1446,8 +1446,8 @@ async def build_chat_context(
     # query-rewrite model call are all synchronous; on the event loop they
     # stalled every other request for the whole preface build.
     preface, rag_sources, web_sources, used_memories, used_memory_ids = await asyncio.to_thread(_build_preface)
-    if search_mode == "auto" and not use_web_val and not incognito:
-        from src.intelligent_search import previous_search_evidence
+    if not use_web_val and not incognito:
+        from src.search_evidence import previous_search_evidence
         from src.assistant_preferences import record_search_report
         previous = previous_search_evidence(context_message, getattr(sess, "history", []) or [])
         if previous is not None:

@@ -10,7 +10,7 @@ import Storage from './storage.js';
 import assistantControls from './assistantControls.js';
 import uiModule from './ui.js?v=20260916largetoolscroll1';
 import sessionModule from './sessions.js';
-import chatRenderer, { renderToolIcon, noteEditCommandHtml } from './chatRenderer.js?v=20260914metricssummary1';
+import chatRenderer, { renderToolIcon, noteEditCommandHtml } from './chatRenderer.js?v=20261015noprofiles1';
 import chatStream from './chatStream.js?v=20261026devsync1';
 import { addAITTSButton } from './tts-ai.js';
 import markdownModule from './markdown.js';
@@ -2667,6 +2667,10 @@ import { setActionLabel } from './a11yLabel.js';
       }
       _sendPerf.mark('user_bubble_visible');
       messageInput.value = approvalForSend ? (approvalForSend.draft || '') : '';
+      if (!approvalForSend && sessionId && window.chatDraftsModule?.clearDraft) {
+        const cleared = window.chatDraftsModule.clearDraft(sessionId);
+        if (cleared) window.chatDraftsModule.syncSidebarBadge?.(sessionId, false);
+      }
       messageInput.style.height = '';
       messageInput.dispatchEvent(new Event('input'));
       // Mobile: dismiss the on-screen keyboard after sending. iOS in
@@ -2909,10 +2913,6 @@ import { setActionLabel } from './a11yLabel.js';
           if (emCtx.account) fd.append('active_email_account', String(emCtx.account));
         }
       } catch (_e) { /* best-effort */ }
-      // Web toggle: pre-search in Chat mode only. Agent mode should not
-      // opportunistically hit SearXNG just because the chat search toggle is
-      // on; explicit web/current-info requests are handled by the backend
-	      // intent gate.
 	      const toggleState = Storage.loadToggleState();
 	      const isPlanMode = !!toggleState.plan_mode && !(el('research-toggle') && el('research-toggle').checked);
 	      let isAgentMode = (toggleState.mode || 'chat') === 'agent';
@@ -2950,13 +2950,13 @@ import { setActionLabel } from './a11yLabel.js';
 	        fd.set('mode', 'chat');
 	        fd.set('plan_mode', 'false');
 	      }
-      fd.append('allow_bash', el('bash-toggle').checked ? 'true' : 'false');
-      if (workspaceAgentIntent) fd.set('allow_bash', 'true');
+      const shellAccess = el('bash-toggle').checked && !isIncognito && !el('research-toggle').checked;
+      fd.append('allow_bash', shellAccess ? 'true' : 'false');
       // Save this conversation's settings before the turn reads them.
       if (!approvalForSend) {
         const preferences = await assistantControls.prepareTurn(streamSessionId);
         if (preferences.search_mode === 'off' && el('research-toggle').checked) {
-          throw new Error('Web is Off. Select Auto or Always to use Deep Research.');
+          throw new Error('Web is Off. Select Always to use Deep Research.');
         }
       }
 
@@ -3747,6 +3747,7 @@ import { setActionLabel } from './a11yLabel.js';
         return _liveThinkingText(text);
       }
 
+      let _thinkScrollRaf = null;
       function _commitLiveThinkingText(text) {
         _liveThinkLatestText = String(text ?? '');
         _liveThinkTokenCount = _estimateThinkingTokens(_liveThinkLatestText);
@@ -3756,8 +3757,15 @@ import { setActionLabel } from './a11yLabel.js';
         const nearBottom = !thinkBox || thinkBox.scrollHeight - thinkBox.clientHeight - thinkBox.scrollTop < 80;
         target.style.whiteSpace = 'pre-wrap';
         target.textContent = _liveThinkLatestText;
-        if (thinkBox && nearBottom) thinkBox.scrollTop = thinkBox.scrollHeight;
-        if (nearBottom) uiModule.scrollHistory();
+        if (nearBottom) {
+          if (thinkBox && _thinkScrollRaf === null) {
+            _thinkScrollRaf = requestAnimationFrame(() => {
+              _thinkScrollRaf = null;
+              if (thinkBox.isConnected) thinkBox.scrollTop = thinkBox.scrollHeight;
+            });
+          }
+          uiModule.scrollHistory();
+        }
       }
 
       function _ensureLiveThinkingThrottle() {
@@ -5211,7 +5219,13 @@ import { setActionLabel } from './a11yLabel.js';
                     if (content) content.appendChild(tailEl);
                   }
                   tailEl.textContent = tailStr;
-                  tailEl.scrollTop = tailEl.scrollHeight;
+                  if (!tailEl._scrollRaf) {
+                    const elRef = tailEl;
+                    elRef._scrollRaf = requestAnimationFrame(() => {
+                      elRef._scrollRaf = null;
+                      if (elRef.isConnected) elRef.scrollTop = elRef.scrollHeight;
+                    });
+                  }
                 }
                 uiModule.scrollHistory();
 
@@ -7117,6 +7131,16 @@ import { setActionLabel } from './a11yLabel.js';
     const lines = txt.replace(/\n+$/, '').split('\n');
     const compact = lines.length <= 1 && txt.length < 200;
     pre.classList.toggle('pre-compact', compact);
+    if (pre.closest?.('#chat-history') && pre.querySelector('.copy-code') && !pre.querySelector('.wrap-code')) {
+      const wrapBtn = document.createElement('button');
+      wrapBtn.type = 'button';
+      wrapBtn.className = 'wrap-code';
+      wrapBtn.title = 'Toggle horizontal scroll / word wrap';
+      wrapBtn.setAttribute('aria-label', 'Toggle horizontal scroll or word wrap');
+      wrapBtn.setAttribute('aria-pressed', 'false');
+      wrapBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/></svg>';
+      pre.appendChild(wrapBtn);
+    }
   }
   function _scanCompactPres(root) {
     if (!root || !root.querySelectorAll) return;
@@ -7135,7 +7159,7 @@ import { setActionLabel } from './a11yLabel.js';
         for (const n of m.addedNodes) {
           if (n.nodeType !== 1) continue;
           if (n.tagName === 'PRE') _markCompactPre(n);
-          if (n.querySelectorAll) _scanCompactPres(n);
+          else if (n.firstElementChild && !n.classList?.contains('token-new') && n.querySelectorAll) _scanCompactPres(n);
         }
       }
     });
@@ -7227,10 +7251,22 @@ import { setActionLabel } from './a11yLabel.js';
       }
     });
 
+    // Word-wrap / horizontal-scroll toggle delegation for chat code blocks
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.wrap-code');
+      if (!btn) return;
+      e.stopPropagation();
+      const pre = btn.closest('pre');
+      if (!pre) return;
+      const nowrap = pre.classList.toggle('pre-nowrap');
+      btn.classList.toggle('active', nowrap);
+      btn.setAttribute('aria-pressed', nowrap ? 'true' : 'false');
+    });
+
     // Tapping a code block body (not its buttons) toggles the overlay
     // copy/edit/run buttons, which otherwise cover the text on mobile.
     document.addEventListener('click', (e) => {
-      if (e.target.closest('.copy-code, .edit-code, .run-code')) return;
+      if (e.target.closest('.copy-code, .edit-code, .run-code, .wrap-code')) return;
       const pre = e.target.closest('pre');
       if (!pre || !pre.querySelector('.copy-code')) return;
       // Don't hide while editing — the buttons (incl. the Done checkmark) matter.
@@ -7256,6 +7292,8 @@ import { setActionLabel } from './a11yLabel.js';
       if (editBtn) editBtn.classList.toggle('bottom', isBottom);
       const runBtn = pre.querySelector('.run-code');
       if (runBtn) runBtn.classList.toggle('bottom', isBottom);
+      const wrapBtn = pre.querySelector('.wrap-code');
+      if (wrapBtn) wrapBtn.classList.toggle('bottom', isBottom);
       pre.dataset.btnPosComputed = '1';
     }, true);
 

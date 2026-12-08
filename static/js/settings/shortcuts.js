@@ -2,39 +2,17 @@
 // the persistence of customised bindings. Extracted verbatim from settings.js.
 
 import { isAltGrEvent } from '../platform.js';
+import { DEFAULT_KEYBINDS } from '../keyboard-shortcuts.js?v=20260829chatstyle12';
 import { byId as el } from './dom.js';
 import { esc } from './html.js';
 import { postSettings as _postSettings } from './api.js';
 import uiModule from '../ui.js?v=20260916largetoolscroll1';
 
-const SHORTCUT_DEFAULTS = {
-  search:         'ctrl+k',
-  toggle_sidebar: 'ctrl+alt+b',
-  new_session:    'ctrl+alt+n',
-  fav_session:    'ctrl+alt+f',
-  delete_session: 'ctrl+alt+d',
-  cancel:         'escape',
-  tts:            'alt+shift+t',
-  incognito:      'ctrl+alt+i',
-  settings:       'ctrl+,',
-  focus_input:    'ctrl+/',
-  // Open-tool shortcuts. Calendar is bound by default; the rest are
-  // unbound (empty) so the user can assign their own in the panel.
-  open_calendar:  'ctrl+alt+c',
-  open_compare:   '',
-  open_cookbook:  '',
-  open_research:  '',
-  open_gallery:   '',
-  open_library:   '',
-  open_memory:    '',
-  open_skills:    '',
-  open_notes:     '',
-  open_tasks:     '',
-  open_theme:     '',
-};
+const SHORTCUT_DEFAULTS = { ...DEFAULT_KEYBINDS };
 
 const SHORTCUT_ICONS = {
   search:         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M21 21l-4.35-4.35"/></svg>',
+  find_in_chat:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/><path d="M8 11h6"/></svg>',
   toggle_sidebar: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
   new_session:    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
   fav_session:    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
@@ -59,6 +37,7 @@ const SHORTCUT_ICONS = {
 
 const SHORTCUT_LABELS = {
   search:         'Search conversations',
+  find_in_chat:   'Find in current chat',
   toggle_sidebar: 'Toggle sidebar',
   new_session:    'New session',
   fav_session:    'Favorite session',
@@ -82,7 +61,7 @@ const SHORTCUT_LABELS = {
 };
 
 const SHORTCUT_CATEGORIES = [
-  { name: 'Navigation', keys: ['search', 'toggle_sidebar', 'focus_input', 'settings'] },
+  { name: 'Navigation', keys: ['search', 'find_in_chat', 'toggle_sidebar', 'focus_input', 'settings'] },
   { name: 'Sessions', keys: ['new_session', 'fav_session', 'delete_session'] },
   { name: 'Tools', keys: ['incognito', 'tts', 'cancel'] },
   { name: 'Open Tools', keys: ['open_calendar', 'open_compare', 'open_cookbook', 'open_research', 'open_gallery', 'open_library', 'open_memory', 'open_skills', 'open_notes', 'open_tasks', 'open_theme'] },
@@ -293,7 +272,7 @@ export async function initShortcuts() {
     try {
       await _postSettings({ keybinds });
       // Update global keybinds so they take effect immediately
-      window._odysseusKeybinds = keybinds;
+      window._odysseusKeybinds = { ...DEFAULT_KEYBINDS, ...keybinds };
       if (uiModule && uiModule.showToast) uiModule.showToast('Shortcut saved');
     } catch (e) {
       console.error('Failed to save keybinds:', e);

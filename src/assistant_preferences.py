@@ -18,7 +18,7 @@ RETIRED_PREFERENCE_FIELDS = frozenset({"profile", "web_mode"})
 class AssistantPreferences(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    search_mode: Literal["off", "auto", "always"] = "auto"
+    search_mode: Literal["off", "always"] = "always"
     # "auto" uses the Settings default (local_thinking_effort).
     thinking: Literal["auto", "off", "low", "medium", "high"] = "auto"
     instructions: str = Field("", max_length=10000)
@@ -81,6 +81,12 @@ def current_preferences():
     return value[0] if value else DEFAULT_PREFERENCES
 
 
+def current_search_mode():
+    """Return the saved web mode for a conversation turn, if one is active."""
+    value = _turn.get()
+    return value[0].search_mode if value else None
+
+
 def default_context_limit():
     """Configured default local context cap (``local_context_limit_default``).
 
@@ -115,8 +121,8 @@ def parse_preferences(data):
     if isinstance(data, dict):
         data = {key: value for key, value in data.items() if key not in RETIRED_PREFERENCE_FIELDS}
         legacy_mode = data.get("search_mode")
-        if isinstance(legacy_mode, str) and legacy_mode in {"manual", "intelligent"}:
-            data["search_mode"] = {"manual": "off", "intelligent": "auto"}[legacy_mode]
+        if isinstance(legacy_mode, str) and legacy_mode in {"auto", "manual", "intelligent"}:
+            data["search_mode"] = "off" if legacy_mode == "manual" else "always"
     preferences = AssistantPreferences.model_validate(data)
     for model, limit in preferences.context_limits.items():
         if not model.strip() or len(model) > 256 or isinstance(limit, bool) or not MIN_CONTEXT_LIMIT <= limit <= MAX_CONTEXT_LIMIT:
@@ -130,10 +136,7 @@ def load_preferences(session_id):
     with SessionLocal() as db:
         row = db.query(Session.assistant_preferences).filter(Session.id == session_id).first()
         if row:
-            # A saved chat without this setting predates the unified control.
-            # New composers save their Auto default before sending the turn.
-            stored = {"search_mode": "off", **(row[0] or {})}
-            return parse_preferences(stored)
+            return parse_preferences(row[0] or {})
         return DEFAULT_PREFERENCES
 
 
@@ -142,7 +145,7 @@ def assistant_prompt(preferences):
     web_instruction = (
         "Web is Off for this conversation. Answer without web search, browsing, "
         "or fetching URLs, even when the message asks to search. If current "
-        "information is required, ask the user to select Web: Auto or Always."
+        "information is required, ask the user to select Web: Always."
         if preferences.search_mode == "off" else ""
     )
     return "\n\n".join(part for part in (preferences.instructions, web_instruction) if part)

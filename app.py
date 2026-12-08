@@ -571,6 +571,9 @@ else:
 os.makedirs(STATIC_DIR, exist_ok=True)
 
 
+_CACHEABLE_STATIC_ASSET_EXTS = (".woff2", ".woff", ".png", ".ico", ".webp")
+
+
 class _RevalidatingStatic(StaticFiles):
     """Serve static assets normally, but force the browser to REVALIDATE
     source files (.js/.css/.html) on every load instead of serving a stale
@@ -584,6 +587,8 @@ class _RevalidatingStatic(StaticFiles):
         resp = await super().get_response(path, scope)
         if path.endswith((".js", ".css", ".html")):
             resp.headers["Cache-Control"] = "no-cache"
+        elif resp.status_code == 200 and path.endswith(_CACHEABLE_STATIC_ASSET_EXTS):
+            resp.headers.setdefault("Cache-Control", "public, max-age=604800")
         return resp
 
 

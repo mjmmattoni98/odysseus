@@ -11,9 +11,9 @@ export function sourceStatusLabel(source) {
 export function searchStatusText(report) {
   if (report.state === 'reused') return 'Sources from the previous answer · no new search';
   if (report.state === 'decision') {
-    if (report.needs_search === true) return report.mode === 'always' ? 'Web: Always — searching before answering.' : 'Web: Auto — search needed.';
+    if (report.needs_search === true) return report.mode === 'always' ? 'Web: Always — searching before answering.' : 'Web search was requested.';
     if (report.needs_search === false) return report.mode === 'off' ? 'Answered without search · Web: Off' : 'Answered without search';
-    return 'Auto could not decide; checking your request for a web lookup.';
+    return 'Search decision unavailable.';
   }
   if (report.state === 'disabled') return 'Web search is disabled.';
   if (report.state === 'failed') return 'Web search failed. Current information could not be verified.';

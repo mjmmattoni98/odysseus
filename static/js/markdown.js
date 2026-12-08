@@ -2095,7 +2095,9 @@ document.addEventListener('click', function(e) {
     new MutationObserver((mutations) => {
       for (const m of mutations) {
         for (const node of m.addedNodes) {
-          if (node.nodeType === 1) _apply(node);
+          if (node.nodeType !== 1) continue;
+          if (!node.firstElementChild && !node.classList?.contains('thinking-section')) continue;
+          _apply(node);
         }
       }
     }).observe(root, { childList: true, subtree: true });
@@ -2213,7 +2215,9 @@ async function _registerEndpointFromButton(btn) {
     new MutationObserver((mutations) => {
       for (const m of mutations) {
         for (const node of m.addedNodes) {
-          if (node.nodeType === 1) _appendEndpointAddButtons(node);
+          if (node.nodeType !== 1) continue;
+          if (!node.firstElementChild && node.tagName !== 'A') continue;
+          _appendEndpointAddButtons(node);
         }
       }
     }).observe(root, { childList: true, subtree: true });

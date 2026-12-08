@@ -837,7 +837,7 @@ async def test_search_confirmation_uses_saved_record_and_preserves_clickable_sou
     sources = [{"url": "https://news.example/article", "title": "News", "read_status": "failed"}]
     history = [ChatMessage("assistant", "News summary", metadata={"web_sources": sources,
                "search_reports": [{"state": "ok", "results": 1, "pages_read": 0}]})]
-    with assistant_turn(AssistantPreferences(search_mode="auto")):
+    with assistant_turn(AssistantPreferences(search_mode="off")):
         captured = await _build_context_web_probe(monkeypatch, message="Did you search the web?",
                     use_web=False, agent_mode=False, history=history, incognito=False)
         reports = search_reports()

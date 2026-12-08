@@ -795,6 +795,24 @@ async function _pick(m) {
     if (match) await _pick(match);
   });
 
+  // Explicit user-driven model switch (e.g. from Ctrl+K command palette).
+  document.addEventListener('odysseus:select-model', async (e) => {
+    const detail = (e && e.detail) || {};
+    const mid = detail.mid || detail.modelId || '';
+    const url = detail.url || '';
+    if (!mid || !url) return;
+    await _pick({
+      mid,
+      display: detail.display || String(mid).split('/').pop(),
+      url,
+      endpointId: detail.endpointId || '',
+      epName: detail.epName || '',
+      providerText: detail.providerText || [detail.epName || '', url].filter(Boolean).join(' '),
+      modelsMetadata: detail.modelsMetadata || {},
+      category: detail.category || '',
+    });
+  });
+
   btn.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
   });

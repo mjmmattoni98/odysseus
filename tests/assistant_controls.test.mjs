@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 
-const DEFAULTS = { search_mode: 'auto', thinking: 'auto', instructions: '', context_limits: {} };
+const DEFAULTS = { search_mode: 'always', thinking: 'auto', instructions: '', context_limits: {} };
 
 // Exercise the actual settings controller with deferred network responses.
 async function controller(document = { readyState: 'loading', addEventListener() {}, getElementById: () => null }) {
@@ -67,7 +67,7 @@ function settingsDocument() {
     }
     return elements.get(id);
   };
-  const options = ['off', 'auto', 'always'].map(mode => {
+  const options = ['off', 'always'].map(mode => {
     const option = element(`option-${mode}`);
     option.dataset.searchMode = mode;
     return option;
@@ -75,7 +75,7 @@ function settingsDocument() {
   return { readyState: 'complete', addEventListener() {}, getElementById: element, elements, options };
 }
 
-test('the Web menu saves immediately, survives switching chats, and new chats default to Auto', async () => {
+test('the Web menu saves immediately, survives switching chats, and new chats default to Always', async () => {
   const document = settingsDocument();
   const controls = await controller(document);
   const saved = new Map();
@@ -93,9 +93,26 @@ test('the Web menu saves immediately, survives switching chats, and new chats de
   await controls.loadSession('conversation');
   assert.equal(controls.searchMode(), 'always');
   await controls.loadSession(null);
-  assert.equal(document.getElementById('web-mode-label').textContent, 'Auto');
-  assert.equal(document.getElementById('web-toggle').checked, false);
+  assert.equal(document.getElementById('web-mode-label').textContent, 'Always');
+  assert.equal(document.getElementById('web-toggle').checked, true);
+  await assert.rejects(controls.setSearchMode('auto'), /Invalid web search mode/);
   for (const id of ['bash-toggle-btn', 'bash-toggle', 'mode-agent-btn']) assert.equal(document.elements.has(id), false);
+});
+
+test('legacy Auto renders as Always and new conversations save Always', async () => {
+  const document = settingsDocument();
+  const controls = await controller(document);
+  const saved = [];
+  globalThis.fetch = async (url, options) => {
+    if (options?.method === 'PUT') saved.push(JSON.parse(options.body));
+    return { ok: true, json: async () => ({ preferences: { ...DEFAULTS, search_mode: 'auto' }, runtime: {} }) };
+  };
+  await controls.loadSession('legacy');
+  assert.equal(controls.searchMode(), 'always');
+  assert.equal(document.getElementById('web-mode-label').textContent, 'Always');
+  await controls.loadSession(null);
+  await controls.prepareTurn('new');
+  assert.deepEqual(saved, [DEFAULTS]);
 });
 
 test('the menu selects one mode and keeps it when conversation settings are saved', async () => {

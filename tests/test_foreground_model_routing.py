@@ -240,6 +240,9 @@ def _chat_stream_endpoint(
     monkeypatch.setattr(chat_routes, "resolve_session_auth", lambda *args, **kwargs: None)
     monkeypatch.setattr(chat_routes, "get_session_mode", lambda session_id: "chat")
     monkeypatch.setattr(chat_routes, "set_session_mode", lambda *args, **kwargs: None)
+    if mode == "chat":
+        from src.assistant_preferences import AssistantPreferences
+        monkeypatch.setattr(chat_routes, "load_preferences", lambda sid: AssistantPreferences(search_mode="off"))
     monkeypatch.setattr(chat_routes, "build_chat_context", fake_build_context)
     monkeypatch.setattr(chat_routes, "SessionLocal", _EmptyDb)
     monkeypatch.setattr(chat_routes, "_is_image_generation_session", lambda *args, **kwargs: False)
@@ -1287,11 +1290,8 @@ def _chat_endpoint(
     async def fake_build_context(*args, **kwargs):
         return context
 
-    async def no_search_decision(*args, **kwargs):
-        return None
-
-    # These tests exercise model selection without an external d1 request.
-    monkeypatch.setattr(chat_routes, "decide_search_for_turn", no_search_decision)
+    from src.assistant_preferences import AssistantPreferences
+    monkeypatch.setattr(chat_routes, "load_preferences", lambda sid: AssistantPreferences(search_mode="off"))
     monkeypatch.setattr(chat_routes, "_verify_session_owner", lambda *args, **kwargs: None)
     monkeypatch.setattr(chat_routes, "effective_user", lambda request: owner)
     monkeypatch.setattr(chat_routes, "_clear_orphaned_session_endpoint", lambda *args, **kwargs: False)

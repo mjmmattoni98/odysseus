@@ -75,55 +75,140 @@ function _loadState() {
 
 function _startObserver() {
   if (_observer) return;
-  // Observe chat-history, compare panes, and split panes for new messages
+  // Observe chat-container (which already contains #chat-history) once so
+  // nested mutations are not delivered twice.
   _observer = new MutationObserver((mutations) => {
     if (!_enabled) return;
     for (const mutation of mutations) {
       for (const node of mutation.addedNodes) {
         if (node.nodeType !== 1) continue;
+        if (node.classList?.contains('token-new')) continue;
         // Process any .body elements within newly added nodes
         if (node.classList && node.classList.contains('body')) {
           _scheduleProcess(node);
-        } else if (node.querySelectorAll) {
+        } else if (node.firstElementChild && node.querySelectorAll) {
           node.querySelectorAll('.msg .body, .msg-ai .body').forEach(b => _scheduleProcess(b));
         }
       }
     }
   });
 
-  // Observe the entire main area for new messages
-  const targets = [
-    document.getElementById('chat-container'),
-    document.getElementById('chat-history'),
-  ].filter(Boolean);
-
-  targets.forEach(t => {
-    _observer.observe(t, { childList: true, subtree: true });
-  });
+  const target = document.getElementById('chat-container') || document.getElementById('chat-history');
+  if (target) {
+    _observer.observe(target, { childList: true, subtree: true });
+  }
 }
 
-// Debounce processing — content may still be streaming
+// Identify the owning stream container for this specific message/pane (never
+// infer from unrelated background streams on document.body).
+function _getOwningStreamEl(el) {
+  if (!el || !el.isConnected) return null;
+  const pane = el.closest?.('.compare-pane');
+  const msg = el.closest?.('.msg-ai, .msg');
+  if (pane) {
+    if (pane.classList.contains('is-streaming') || msg?.dataset?.responseState === 'pending') {
+      return pane;
+    }
+    return null;
+  }
+  if (!msg) return null;
+  if (msg.matches?.('.msg-streaming, [data-streaming="true"]')) return msg;
+  if (msg.classList.contains('streaming') && !msg.querySelector('.msg-footer')) return msg;
+  const thread = el.closest?.('.agent-thread.streaming');
+  if (thread) return thread;
+  return null;
+}
+
+function _isOwningStreamActive(el) {
+  return !!_getOwningStreamEl(el);
+}
+
+// Debounce processing — static history bubbles only need a single pass;
+// actively streaming chat/Compare bubbles stay subscribed to their owning
+// stream lifecycle and receive one guaranteed final pass once rendered.
 const _pending = new WeakSet();
 function _scheduleProcess(el) {
-  if (_pending.has(el)) return;
+  if (!el || _pending.has(el)) return;
   _pending.add(el);
-  // Wait for streaming to settle — process after a short delay
-  // Re-process periodically during streaming
-  let attempts = 0;
-  const maxAttempts = 30;
-  const interval = setInterval(() => {
-    _processElement(el);
-    attempts++;
-    if (attempts >= maxAttempts) clearInterval(interval);
-  }, 2000);
-  // Also process once immediately (catches non-streaming content)
-  setTimeout(() => _processElement(el), 100);
-  // Final pass after streaming likely done
   setTimeout(() => {
-    clearInterval(interval);
+    if (!el.isConnected) {
+      _pending.delete(el);
+      return;
+    }
     _processElement(el);
-    _pending.delete(el);
-  }, 60000);
+    const owner = _getOwningStreamEl(el);
+    if (!owner) {
+      _pending.delete(el);
+      return;
+    }
+
+    let finished = false;
+    let ownerObs = null;
+    let interval = null;
+
+    const finalize = (runFinalPass) => {
+      if (finished) return;
+      finished = true;
+      if (interval) {
+        clearInterval(interval);
+        interval = null;
+      }
+      if (ownerObs) {
+        try { ownerObs.disconnect(); } catch (_) {}
+        ownerObs = null;
+      }
+      if (runFinalPass && el.isConnected) {
+        // Wait briefly so synchronous final markdown/source rendering settles
+        setTimeout(() => {
+          if (el.isConnected) _processElement(el);
+          _pending.delete(el);
+        }, 120);
+      } else {
+        _pending.delete(el);
+      }
+    };
+
+    // Watch the owning stream element's own lifecycle attributes (single node,
+    // non-subtree) so completion triggers the final pass immediately.
+    if (typeof MutationObserver !== 'undefined') {
+      ownerObs = new MutationObserver(() => {
+        if (!el.isConnected) {
+          finalize(false);
+        } else if (!_isOwningStreamActive(el)) {
+          finalize(true);
+        }
+      });
+      try {
+        ownerObs.observe(owner, {
+          attributes: true,
+          attributeFilter: ['class', 'data-streaming', 'data-response-state'],
+        });
+        const msg = el.closest?.('.msg-ai, .msg');
+        if (msg && msg !== owner) {
+          ownerObs.observe(msg, {
+            attributes: true,
+            attributeFilter: ['class', 'data-streaming', 'data-response-state'],
+          });
+        }
+      } catch (_) {}
+    }
+
+    let attempts = 0;
+    const maxAttempts = 400; // ~10 min safety cap; owning lifecycle ends earlier
+    interval = setInterval(() => {
+      if (!el.isConnected) {
+        finalize(false);
+        return;
+      }
+      _processElement(el);
+      attempts++;
+      if (!_isOwningStreamActive(el)) {
+        finalize(true);
+      } else if (attempts >= maxAttempts) {
+        finalize(false);
+      }
+    }, 1500);
+  }, 100);
 }
 
 // Labels that indicate the NEXT value should be censored

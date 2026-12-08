@@ -95,7 +95,7 @@ function _paneModeBadgeHtml(paneIdx) {
     '</span>';
 }
 
-function _setToolbarMode(mode, syncModeTools = !state.isActive) {
+function _setToolbarMode(mode) {
   const target = mode === 'agent' ? 'agent' : 'chat';
   const toggleState = Storage.loadToggleState();
   toggleState.mode = target;
@@ -113,15 +113,12 @@ function _setToolbarMode(mode, syncModeTools = !state.isActive) {
     modeToggle.classList.toggle('mode-chat', target === 'chat');
     modeToggle.classList.toggle('mode-right', target === 'chat');
   }
-  if (syncModeTools) {
-    document.querySelectorAll('[data-mode-tool]').forEach(b => { b.style.display = target === 'agent' ? '' : 'none'; });
-  }
 }
 
 function _syncCompareModeFromToolbar(mode) {
   if (!state.isActive) return;
   state._compareMode = mode === 'agent' ? 'agent' : 'chat';
-  _setToolbarMode(state._compareMode, false);
+  _setToolbarMode(state._compareMode);
   const headerLabel = document.querySelector('.compare-header-label');
   if (headerLabel) {
     headerLabel.textContent = 'Comparing' + _compareModeLabel() + (state._blindMode ? ' (blind)' : '') + ' · ' + state._timeout + 's timeout';
@@ -267,7 +264,7 @@ async function deactivate(teardown) {
   });
 
   // Restore agent/chat mode to what it was before compare
-  _setToolbarMode(state._savedMode, true);
+  _setToolbarMode(state._savedMode);
 
   // Delete unsaved sessions, then reload
   if (teardown) {
@@ -358,7 +355,7 @@ async function _buildCompareUI() {
   const _toggleState = Storage.loadToggleState();
   state._savedMode = _toggleState.mode || 'chat';
   const _targetMode = (state._compareMode === 'agent') ? 'agent' : 'chat';
-  _setToolbarMode(_targetMode, false);
+  _setToolbarMode(_targetMode);
   const _ab = document.getElementById('mode-agent-btn'), _cb = document.getElementById('mode-chat-btn');
   let _modeCleanup = null;
   const _onCompareModeClick = (ev) => {
@@ -673,7 +670,6 @@ async function _buildCompareUI() {
     const resBtn = document.getElementById('research-toggle-btn');
     if (resBtn) { resBtn.style.display = 'none'; resBtn.style.pointerEvents = 'none'; }
   }
-  document.querySelectorAll('[data-mode-tool]').forEach(b => { b.style.display = 'none'; });
 
   _setSendBtn('send');
 }

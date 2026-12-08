@@ -36,7 +36,6 @@ from src import agent_runs
 from src.assistant_preferences import (
     load_preferences, assistant_turn, merge_sources, SourceRegistry,
 )
-from src.intelligent_search import decide_search_for_turn, previous_search_evidence
 
 from src.model_customization import resolve_temperature
 from src import shutdown as _shutdown
@@ -1405,7 +1404,6 @@ async def _tool_approval_resolution_stream(decision: str) -> AsyncGenerator[str,
 
 
 _CONTEXT_STATUS_LABELS = {
-    "search_decision": "Checking whether web search is needed…",
     "context": "Preparing context…",
     "memory": "Recalling memories…",
     "documents": "Searching your documents…",
@@ -2360,7 +2358,6 @@ def setup_chat_routes(
         message = chat_request.message
         session = chat_request.session
         att_ids = chat_request.attachments or []
-        use_web = chat_request.use_web
         use_research = chat_request.use_research
         time_filter = chat_request.time_filter
         preset_id = chat_request.preset_id
@@ -2422,17 +2419,16 @@ def setup_chat_routes(
         turn_sources = SourceRegistry()
 
         if use_research and assistant_options.search_mode == "off":
-            raise HTTPException(400, "Web is Off. Select Auto or Always to use Deep Research.")
+            raise HTTPException(400, "Web is Off. Select Always to use Deep Research.")
 
-        search_decision = await decide_search_for_turn(
-            assistant_options, sess, message, owner=owner, use_web=use_web,
-            allowed=(allow_tool_preprocessing and not tool_policy.blocks("web_search")
-                     and not use_research and not _explicitly_denies_web_lookup(message)),
+        use_web = (
+            assistant_options.search_mode == "always"
+            and chat_request.use_web is not False
+            and allow_tool_preprocessing and not tool_policy.blocks("web_search")
+            and not use_research and not _explicitly_denies_web_lookup(message)
         )
-        if search_decision is not None:
-            turn_reports.append(search_decision.report(assistant_options.search_mode))
-            if search_decision.needs_search is not None:
-                use_web = search_decision.needs_search
+        if use_web:
+            turn_reports.append({"state": "decision", "mode": "always", "needs_search": True})
 
         # Inline memory command
         memory_response = None
@@ -2633,8 +2629,8 @@ def setup_chat_routes(
         # Issue #3229: API callers send JSON, not FormData.  Read from the
         # JSON body as fallback so callers who send {"allow_bash": true}
         # actually get bash enabled.
-        allow_bash = form_data.get("allow_bash") or (body or {}).get("allow_bash")
-        allow_web_search = form_data.get("allow_web_search") or (body or {}).get("allow_web_search")
+        allow_bash = form_data.get("allow_bash", (body or {}).get("allow_bash"))
+        allow_web_search = form_data.get("allow_web_search", (body or {}).get("allow_web_search"))
         use_rag = form_data.get("use_rag")
         search_context = form_data.get("search_context")  # pre-fetched web search results (compare mode)
         compare_mode = str(form_data.get("compare_mode", "")).lower() == "true"
@@ -2804,8 +2800,6 @@ def setup_chat_routes(
         if chat_mode == "chat" and _tool_intent and _tool_intent.needs_tools:
             chat_mode = "agent"
             auto_escalated = True
-            if _workspace_agent_intent:
-                allow_bash = "true"
             logger.info(
                 "chat→agent auto-escalation: category=%s reason=%s",
                 _tool_intent.category,
@@ -3172,7 +3166,6 @@ def setup_chat_routes(
                     chat_mode = "agent"
                     auto_escalated = True
                     _workspace_agent_intent = True
-                    allow_bash = "true"
                     logger.info("chat→agent auto-escalation: explicit path workspace=%s", workspace)
         except SessionNotFoundError as e:
             raise HTTPException(404, str(e))
@@ -3209,7 +3202,7 @@ def setup_chat_routes(
                 do_research = True
                 logger.info(f"Session {session} in research_pending — auto-triggering research")
         if do_research and assistant_options.search_mode == "off":
-            raise HTTPException(400, "Web is Off. Select Auto or Always to use Deep Research.")
+            raise HTTPException(400, "Web is Off. Select Always to use Deep Research.")
         att_ids = []
         if tool_approval_continuation:
             # Browser composer state is unrelated to the action that was
@@ -3243,50 +3236,36 @@ def setup_chat_routes(
 
         async def _prepare_stream(progress=None):
             nonlocal _explicit_web_intent, _search_enabled, allow_web_search, use_web, auto_escalated, chat_mode, client_runtime_context, _allow_browser_for_web_turn
-            intelligent_no_search = False
-            intelligent_search_enabled = False
-            if not do_research and not tool_approval_continuation:
-                if progress is not None and assistant_options.search_mode == "auto":
-                    progress("search_decision")
-                search_decision = await decide_search_for_turn(
-                    assistant_options, sess, message, owner=owner, use_web=use_web,
-                    allow_web_search=allow_web_search,
-                    allowed=(allow_tool_preprocessing and not pre_context_tool_policy.blocks("web_search")
-                             and not image_generation_session and not search_context
-                             and not is_internal_tool_request(request)
-                             and not _explicitly_denies_web_lookup(message)),
-                    include_history=not incognito,
-                )
-                if search_decision is not None:
-                    turn_reports.append(search_decision.report(assistant_options.search_mode))
-                    if search_decision.needs_search is not None:
-                        _search_enabled = search_decision.needs_search
-                        use_web = _search_enabled
-                        intelligent_search_enabled = _search_enabled
-                        intelligent_no_search = not _search_enabled
-                        allow_web_search = "true" if _search_enabled else "false"
-                        _explicit_web_intent = _search_enabled
-                        if _search_enabled:
-                            _allow_browser_for_web_turn = True
-                            if chat_mode == "chat":
-                                chat_mode = "agent"
-                                auto_escalated = True
-                        else:
-                            _allow_browser_for_web_turn = bool(_explicit_browser_intent or _local_browser_render_intent)
-                            if (note_edit_scope is None and assistant_options.search_mode == "auto"
-                                and previous_search_evidence(message, sess.history) is not None):
-                                chat_mode = "chat"
-                                auto_escalated = False
-            # The saved Off setting wins over legacy flags, approvals, exact
-            # URL readers and every later intent or schema-selection path.
-            if assistant_options.search_mode == "off":
+            web_off = assistant_options.search_mode == "off"
+            message_denies_web = _explicitly_denies_web_lookup(message)
+            web_denied = web_off or is_web_search_explicitly_denied(allow_web_search) or message_denies_web
+            apply_web_mode = (
+                not do_research and not tool_approval_continuation
+                and allow_tool_preprocessing and not pre_context_tool_policy.blocks("web_search")
+                and not image_generation_session and not search_context
+                and not is_internal_tool_request(request)
+                and not message_denies_web
+            )
+            web_always_enabled = apply_web_mode and not web_denied and assistant_options.search_mode == "always"
+            if web_always_enabled:
+                use_web = True
+                _search_enabled = True
+                allow_web_search = "true"
+                # Pre-search leaves the user's requested tool families intact.
+                _allow_browser_for_web_turn = True
+                if chat_mode == "chat":
+                    chat_mode = "agent"
+                    auto_escalated = True
+            elif web_denied:
                 use_web = False
                 _search_enabled = False
                 allow_web_search = "false"
-                intelligent_no_search = True
-                intelligent_search_enabled = False
                 _explicit_web_intent = False
-                _allow_browser_for_web_turn = False
+                _allow_browser_for_web_turn = not web_off and bool(_explicit_browser_intent or _local_browser_render_intent)
+            if apply_web_mode and (web_always_enabled or web_denied):
+                turn_reports.append({
+                    "state": "decision", "mode": assistant_options.search_mode, "needs_search": web_always_enabled,
+                })
             # Decide once whether this turn runs on the compact (clean v3)
             # runtime. Every input is final here; the native workspace term of
             # the contract policy cannot veto a requested clean route. This one
@@ -3517,9 +3496,9 @@ def setup_chat_routes(
                 active_document=bool(active_doc), workspace=bool(workspace),
                 image_attachment=any(str(a.get('mime') or '').startswith('image/') for a in (ctx.preprocessed.attachment_meta or [])),
             ) if _use_turn_contract else frozenset()
-            if _use_turn_contract and intelligent_search_enabled:
+            if _use_turn_contract and web_always_enabled:
                 _turn_capabilities = _turn_capabilities | {"search_browser"}
-            elif intelligent_no_search and not (_exact_url_fetch_intent or _explicit_browser_intent):
+            elif web_denied and not (_exact_url_fetch_intent or _explicit_browser_intent):
                 _turn_capabilities = _turn_capabilities - {"search_browser"}
             # Scoped photo_editor family: offered ONLY for an explicit editor
             # request (Quick Edit popup / editor session) or an image-edit chat
@@ -3641,7 +3620,7 @@ def setup_chat_routes(
             )
             if _explicit_past_chat_search_intent:
                 _explicit_web_intent = False
-            _explicit_web_intent = not intelligent_no_search and (_explicit_web_intent or bool(
+            _explicit_web_intent = not web_denied and (_explicit_web_intent or bool(
                 _tool_intent
                 and _tool_intent.category == "web"
                 and not _explicit_personal_store_intent
@@ -3663,7 +3642,7 @@ def setup_chat_routes(
                 and not _explicitly_denies_web_lookup(message)
             )
             if (
-                not intelligent_no_search
+                not web_denied
                 and (_explicit_web_intent or _contextual_web_link_followup
                  or _contextual_web_turn_followup or _clean_v3_web_intent)
                 and web_intent_may_enable_for_turn(
@@ -3780,7 +3759,7 @@ def setup_chat_routes(
             _global_disabled = get_setting("disabled_tools", [])
             if _global_disabled and isinstance(_global_disabled, list):
                 disabled_tools.update(_global_disabled)
-            if assistant_options.search_mode == "off":
+            if web_off:
                 disabled_tools.update(WEB_ACCESS_TOOL_NAMES | {"search_hf_models"})
                 disabled_tools.update(_BROWSER_MCP_TOOLS)
 
@@ -3863,9 +3842,8 @@ def setup_chat_routes(
                 "photo_editor_open": bool(editor_session),
             }
             # Capture permission state before schema selection/reconciliation.
-            # Trusted request intent and the saved Intelligent search opt-in
-            # authorize web reads. d1 selects when to use that permission;
-            # offering a schema alone must never supply an execution grant.
+            # Trusted request intent and the saved Always mode can authorize
+            # web reads. A tool schema alone provides no execution grant.
             try:
                 _spec_surface = _configured_model_tool_surface_raw(
                     getattr(sess, "endpoint_url", ""), getattr(sess, "model", ""), _user
@@ -3881,7 +3859,7 @@ def setup_chat_routes(
                     image_attachment=any(str(a.get('mime') or '').startswith('image/')
                                          for a in (ctx.preprocessed.attachment_meta or [])),
                     capabilities=(({"photo_editor"} if _photo_editor_active else set()) | ({'search_browser'} if (
-                        _explicit_browser_intent or _external_discovery_intent or intelligent_search_enabled
+                        _explicit_browser_intent or _external_discovery_intent or web_always_enabled
                     ) else set())),
                 )
                 if exact_tool_approval is not None:
@@ -5574,6 +5552,7 @@ def setup_chat_routes(
         request: Request,
         q: str = Query("", min_length=0),
         limit: int = Query(20, ge=1, le=100),
+        context: int = Query(0, ge=0, le=3),
     ) -> List[Dict[str, Any]]:
         if not q or not q.strip():
             return []
@@ -5585,6 +5564,7 @@ def setup_chat_routes(
                 q,
                 limit=limit,
                 owner=_user,
+                context_messages=context,
                 restrict_owner=_user is not None,
                 include_legacy_owner=False,
             )

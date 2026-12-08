@@ -285,7 +285,7 @@ def test_contextual_browser_followup_recognizes_current_page_inspection():
     assert not _is_contextual_browser_followup("Show my notes.", session)
 
 
-async def _clean_route_contract(monkeypatch, message, *, history=(), native=False):
+async def _clean_route_contract(monkeypatch, message, *, history=(), native=False, web_search=False):
     from routes import chat_routes
     from src import tool_security
 
@@ -311,7 +311,7 @@ async def _clean_route_contract(monkeypatch, message, *, history=(), native=Fals
 
         route_patch.setattr(chat_routes, "stream_agent_loop", capture_agent)
         request = _RouteRequest("agent")
-        request._form.update({"message": message, "compare_mode": "false"})
+        request._form.update({"message": message, "compare_mode": "false", "allow_web_search": str(web_search).lower()})
         if native:
             request._form.update({
                 "cwd": "/tmp/native-workspace",
@@ -368,6 +368,7 @@ async def test_explicit_web_fetch_is_not_erased_by_generic_browser_intent(monkey
     contract = await _clean_route_contract(
         monkeypatch,
         "Use web_fetch to read https://example.com/report in the private browser.",
+        web_search=True,
     )
     assert contract.capabilities == {"search_browser"}
     assert contract.required == {"web_fetch"}
@@ -440,9 +441,41 @@ def test_workspace_auto_escalation_keeps_shell_tools():
     source = _CHAT_ROUTES.read_text(encoding="utf-8")
     assert '_tool_intent.category in {"shell", "workspace"}' in source
     assert '_native_workspace_contract = bool(' in source
-    assert "allow_bash = \"true\"" in source
     assert '_forced_tools.update({"bash", "ls", "manage_bg_jobs"})' in source
     assert "if auto_escalated and not _workspace_agent_intent and not _use_turn_contract:" in source
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("allow_bash", "can_use_bash", "enabled"), [
+    (None, True, True), ("true", True, True), ("false", True, False), ("true", False, False),
+])
+async def test_chat_workspace_shell_respects_toggle_and_privilege_with_web_always(
+    monkeypatch, allow_bash, can_use_bash, enabled,
+):
+    from routes import chat_routes
+    from src import tool_security
+    from src.assistant_preferences import AssistantPreferences
+
+    captured = {}
+    endpoint = _chat_stream_endpoint(monkeypatch, "chat", captured)
+    monkeypatch.setattr(chat_routes, "load_preferences", lambda sid: AssistantPreferences())
+    monkeypatch.setattr(tool_security, "owner_is_admin_or_single_user", lambda owner: True)
+    message = "Run `pwd` in the shell."
+    monkeypatch.setattr(chat_routes, "coerce_message_and_session", lambda *a, **k: (message, "session-1"))
+
+    async def agent(*args, **kwargs):
+        captured["disabled"] = kwargs["disabled_tools"]
+        yield "data: [DONE]\n\n"
+
+    monkeypatch.setattr(chat_routes, "stream_agent_loop", agent)
+    request = _RouteRequest("chat", privileges={"can_use_agent": True, "can_use_bash": can_use_bash})
+    request._form.update(message=message, compare_mode="false")
+    if allow_bash is not None:
+        request._form["allow_bash"] = allow_bash
+    response = await endpoint(request)
+    async for _ in response.body_iterator:
+        pass
+    assert ("bash" not in captured["disabled"]) is enabled
 
 
 def test_native_declared_input_files_establish_workspace_intent():
@@ -725,8 +758,7 @@ def test_frontend_always_sends_explicit_allow_bash():
     """chat.js must always send allow_bash (both true and false), not only on toggle ON."""
     source = _CHAT_JS.read_text(encoding="utf-8")
     # Must not only append 'true' — must also handle the false case
-    assert "allow_bash', el('bash-toggle').checked ? 'true' : 'false'" in source or \
-           "allow_bash', 'false'" in source, (
+    assert "allow_bash', shellAccess ? 'true' : 'false'" in source, (
         "Frontend must send explicit allow_bash=false when toggle is off"
     )
 

@@ -13,6 +13,10 @@ import themeModule from './theme.js?v=20260911organsrain1';
 import spinnerModule from './spinner.js';
 import { actionMenuRank, orderActionMenuItems, SELECT_MENU_ICON } from './actionMenuOrder.js';
 import { registerEscapeLayer, bindMenuDismiss } from './escMenuStack.js';
+
+function _drafts() {
+  return (typeof window !== 'undefined' && window.chatDraftsModule) || null;
+}
 import { setActionLabel } from './a11yLabel.js';
 
 const API_BASE = window.location.origin;
@@ -126,20 +130,48 @@ async function _copyChatHeaderFor(s) {
   });
 }
 
+let _startupComposerConsumed = false;
+let _composerOwnerSessionId = null;
+
 function _shouldPreserveStartupComposer(msgInput) {
-  if (!msgInput || !msgInput.value) return false;
+  if (_startupComposerConsumed || !msgInput || !msgInput.value) return false;
   if (window.__odysseusComposerUserEdited) return true;
   return !!document.getElementById('app-loader') && document.activeElement === msgInput;
 }
 
 function _clearComposerUnlessStartupTyped(msgInput) {
   if (!msgInput) return;
-  if (_shouldPreserveStartupComposer(msgInput)) {
+  const preserve = _shouldPreserveStartupComposer(msgInput);
+  _startupComposerConsumed = true;
+  window.__odysseusComposerUserEdited = false;
+  if (preserve) {
     msgInput.disabled = false;
     autoResize(msgInput);
     return;
   }
   msgInput.value = '';
+}
+
+function _flushAndClearOutgoingComposer(outgoingId) {
+  const outgoingInput = document.getElementById('message');
+  const drafts = _drafts();
+  const ownsOutgoing = !!(outgoingId && _composerOwnerSessionId === outgoingId);
+  const outgoingWasIncognito = !!(outgoingId && _isIncognitoSession(outgoingId))
+    || !!(outgoingId && drafts?.isIncognitoSession?.(outgoingId, { sessionModule }));
+  if (outgoingInput) {
+    if (ownsOutgoing && drafts?.flushForSession) {
+      drafts.flushForSession(outgoingId, outgoingInput.value, { incognito: outgoingWasIncognito });
+    } else {
+      drafts?.cancelPending?.();
+    }
+    outgoingInput.value = '';
+    autoResize(outgoingInput);
+  } else {
+    drafts?.cancelPending?.();
+  }
+  _composerOwnerSessionId = null;
+  _startupComposerConsumed = true;
+  window.__odysseusComposerUserEdited = false;
 }
 
 function _forceExitIncognitoUi() {
@@ -183,9 +215,6 @@ function _forceExitIncognitoUi() {
     const toggleState = Storage.getJSON(Storage.KEYS.TOGGLES, {}) || {};
     const restoreMode = toggleState.nobody_prev_mode || toggleState.mode || 'agent';
     delete toggleState.nobody_prev_mode;
-    ['web_agent', 'bash_agent', 'web_chat', 'bash_chat'].forEach(k => {
-      if (toggleState[k] === false) delete toggleState[k];
-    });
     Storage.setJSON(Storage.KEYS.TOGGLES, toggleState);
     if (typeof window.__odysseusSetChatMode === 'function') {
       window.__odysseusSetChatMode(restoreMode === 'chat' ? 'chat' : 'agent');
@@ -263,11 +292,58 @@ function _historyPageLimit() {
   return window.innerWidth <= 768 ? HISTORY_PAGE_LIMIT_MOBILE : HISTORY_PAGE_LIMIT_DESKTOP;
 }
 
-function _historyUrl(id, { limit = null, offset = null } = {}) {
+function _historyUrl(id, { limit = null, offset = null, locateMessageId = null } = {}) {
   const url = new URL(`${API_BASE}/api/history/${id}`);
   if (limit != null) url.searchParams.set('limit', String(limit));
   if (offset != null) url.searchParams.set('offset', String(offset));
+  if (locateMessageId) url.searchParams.set('locate_message_id', String(locateMessageId));
   return url.toString();
+}
+
+let _hljsQueue = [];
+let _hljsRunning = false;
+let _hljsQueueToken = -1;
+let _hljsQueueSessionId = null;
+
+function _highlightCodeBlocksChunked(blocks, navToken, sessionId) {
+  if (!window.hljs || !blocks || !blocks.length) return;
+  if (_hljsQueueToken !== navToken || _hljsQueueSessionId !== sessionId) {
+    _hljsQueue = [];
+    _hljsQueueToken = navToken;
+    _hljsQueueSessionId = sessionId;
+  }
+  for (const block of blocks) {
+    if (block && block.isConnected && !block.classList.contains('hljs')) {
+      _hljsQueue.push(block);
+    }
+  }
+  if (_hljsRunning || !_hljsQueue.length) return;
+  _hljsRunning = true;
+  const yieldToMain = () => (typeof window.scheduler?.yield === 'function'
+    ? window.scheduler.yield()
+    : new Promise((resolve) => setTimeout(resolve, 0)));
+  (async () => {
+    try {
+      let batch = 0;
+      while (_hljsQueue.length) {
+        if (_hljsQueueToken !== _sessionNavToken || _hljsQueueSessionId !== currentSessionId) {
+          _hljsQueue = [];
+          return;
+        }
+        const block = _hljsQueue.shift();
+        if (block && block.isConnected && !block.classList.contains('hljs')) {
+          try { window.hljs.highlightElement(block); } catch (_) {}
+          batch++;
+        }
+        if (batch >= 6 && _hljsQueue.length) {
+          batch = 0;
+          await yieldToMain();
+        }
+      }
+    } finally {
+      _hljsRunning = false;
+    }
+  })();
 }
 
 function _addHistoryMessageWithFullRenderer(role, content, modelName, meta) {
@@ -294,7 +370,7 @@ function _addHistoryMessageWithFullRenderer(role, content, modelName, meta) {
 }
 
 function _renderHistoryMessage(msg, modelName) {
-  const meta = msg.metadata ? { ...msg.metadata, _fromHistory: true } : null;
+  const meta = msg.metadata ? { ...msg.metadata, _fromHistory: true } : { _fromHistory: true };
   let displayContent;
   if (typeof msg.content === 'string') {
     displayContent = _displayHistoryContent(msg.content);
@@ -357,13 +433,14 @@ function _installHistoryPager(id, pageInfo, modelName) {
     handler: null,
   };
 
-  const loadOlder = async (force = false) => {
+  const loadOlder = async (force = false, { limitOverride = null, shouldAbort = null } = {}) => {
     const pager = _historyPager;
     if (!pager || pager.loading || pager.done) return;
-    if (pager.sessionId !== currentSessionId) return;
+    if (pager.sessionId !== currentSessionId || shouldAbort?.()) return;
     if (!force && box.scrollTop > 90) return;
 
-    const nextOffset = Math.max(0, pager.offset - pager.limit);
+    const stepLimit = limitOverride ? Math.max(1, Math.min(100, Number(limitOverride))) : pager.limit;
+    const nextOffset = Math.max(0, pager.offset - stepLimit);
     const nextLimit = pager.offset - nextOffset;
     if (nextLimit <= 0) {
       pager.done = true;
@@ -371,13 +448,14 @@ function _installHistoryPager(id, pageInfo, modelName) {
     }
 
     pager.loading = true;
+    const pagerToken = _sessionNavToken;
     const anchor = box.querySelector('.msg, .agent-thread, .gallery-bubble');
     const beforeHeight = box.scrollHeight;
     try {
       const res = await fetch(_historyUrl(pager.sessionId, { limit: nextLimit, offset: nextOffset }));
       if (!res.ok) throw new Error(`Chat history request failed (HTTP ${res.status})`);
       const data = await res.json();
-      if (_historyPager !== pager || pager.sessionId !== currentSessionId) return;
+      if (_historyPager !== pager || pager.sessionId !== currentSessionId || shouldAbort?.()) return;
       const newEls = [];
       for (const msg of data.history || []) {
         if (msg.role !== 'user' && msg.role !== 'assistant') continue;
@@ -389,8 +467,12 @@ function _installHistoryPager(id, pageInfo, modelName) {
       }
       pager.offset = Number(data.offset || nextOffset);
       pager.done = !data.has_more_before;
-      if (window.hljs) {
-        newEls.forEach(el => el.querySelectorAll('pre code:not(.hljs)').forEach(block => window.hljs.highlightElement(block)));
+      if (window.hljs && newEls.length) {
+        const blocks = [];
+        for (const el of newEls) {
+          el.querySelectorAll?.('pre code:not(.hljs)').forEach((b) => blocks.push(b));
+        }
+        _highlightCodeBlocksChunked(blocks, pagerToken, pager.sessionId);
       }
       const heightDelta = box.scrollHeight - beforeHeight;
       box.scrollTop += heightDelta;
@@ -408,6 +490,86 @@ function _installHistoryPager(id, pageInfo, modelName) {
     }
   };
   box.addEventListener('scroll', _historyPager.handler, { passive: true });
+}
+
+export function hasMoreHistoryBefore() {
+  return !!(_historyPager && !_historyPager.done);
+}
+
+export async function scrollToMessage(messageId, { snippet = '', shouldAbort = null } = {}) {
+  const box = document.getElementById('chat-history');
+  if (!box || shouldAbort?.()) return false;
+  const targetId = String(messageId || '').trim();
+  const findById = () => {
+    if (!targetId) return null;
+    if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+      return box.querySelector(`.msg[data-db-id="${CSS.escape(targetId)}"]`);
+    }
+    return Array.from(box.querySelectorAll('.msg[data-db-id]')).find((el) => el.dataset.dbId === targetId) || null;
+  };
+
+  let targetEl = findById();
+  const sid = currentSessionId;
+  const pager = _historyPager;
+
+  if (!targetEl && targetId && sid) {
+    let targetOffset = null;
+    try {
+      const locRes = await fetch(_historyUrl(sid, { limit: 1, locateMessageId: targetId }), {
+        credentials: 'same-origin',
+      });
+      if (currentSessionId !== sid || shouldAbort?.()) return false;
+      if (locRes.ok) {
+        const locData = await locRes.json();
+        if (currentSessionId !== sid || shouldAbort?.()) return false;
+        if (!locData.target_found || typeof locData.target_offset !== 'number') {
+          uiModule.showToast?.('Message is no longer available in this chat');
+          return false;
+        }
+        targetOffset = locData.target_offset;
+      }
+    } catch (_) {
+      // Fall through to bounded pager attempt if locate request failed
+    }
+
+    while (!targetEl && pager && _historyPager === pager && !pager.done && currentSessionId === sid && !shouldAbort?.()) {
+      if (targetOffset !== null && pager.offset <= targetOffset) break;
+      const prevOffset = pager.offset;
+      await pager.pending;
+      if (_historyPager !== pager || currentSessionId !== sid || shouldAbort?.()) return false;
+      targetEl = findById();
+      if (targetEl || pager.done) break;
+      const needed = targetOffset !== null ? Math.min(100, Math.max(pager.limit, pager.offset - targetOffset)) : 100;
+      pager.pending = pager.loadOlder(true, { limitOverride: needed, shouldAbort });
+      await pager.pending;
+      if (_historyPager !== pager || currentSessionId !== sid || shouldAbort?.()) return false;
+      targetEl = findById();
+      if (!pager.done && pager.offset >= prevOffset) break;
+    }
+
+    if (shouldAbort?.()) return false;
+    if (!targetEl) {
+      uiModule.showToast?.('Message is not visible in this chat');
+      return false;
+    }
+  } else if (!targetEl && !targetId && snippet) {
+    const needle = String(snippet).replace(/^\.\.\.|\.\.\.$/g, '').trim().toLowerCase().slice(0, 60);
+    if (needle.length >= 4) {
+      targetEl = Array.from(box.querySelectorAll('.msg')).find((el) => {
+        const body = el.querySelector('.body') || el;
+        return (body.textContent || '').toLowerCase().includes(needle);
+      }) || null;
+    }
+  }
+
+  if (!targetEl || shouldAbort?.() || (sid && currentSessionId !== sid)) return false;
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  targetEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+  targetEl.classList.remove('msg-jump-highlight');
+  void targetEl.offsetWidth;
+  targetEl.classList.add('msg-jump-highlight');
+  setTimeout(() => targetEl.classList.remove('msg-jump-highlight'), 2200);
+  return true;
 }
 
 export async function prepareHistoryForPrint() {
@@ -1309,6 +1471,13 @@ function createSessionItem(s) {
   };
 
   div.appendChild(span);
+  if (!isOpenClaw && _drafts()?.hasDraft?.(s.id)) {
+    const draftBadge = document.createElement('span');
+    draftBadge.className = 'session-draft-badge';
+    draftBadge.textContent = 'Draft';
+    draftBadge.title = 'Unsent draft saved';
+    div.appendChild(draftBadge);
+  }
 
   // Apply processing/completed state to the star dot
   var _isProcessing = _researchingSessions.has(s.id) || _streamingSessions.has(s.id);
@@ -2211,6 +2380,13 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     navToken = ++_sessionNavToken;
     window.__odysseusSessionRenderPendingId = id;
     const prevSessionId = currentSessionId;
+    const isSwitchingSession = !!(prevSessionId && prevSessionId !== id);
+    const isSameSessionReload = !!(prevSessionId && prevSessionId === id);
+    // Capture outgoing incognito status and flush/clear outgoing composer draft
+    // BEFORE mutating currentSessionId or resetting the incognito toggle.
+    if (isSwitchingSession) {
+      _flushAndClearOutgoingComposer(prevSessionId);
+    }
     // Selecting a real persisted chat cancels any deferred "New Chat" model
     // pick. Otherwise the next send can materialize that pending chat instead
     // of posting into the session the user just opened.
@@ -2281,7 +2457,9 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     }
     const msgInput = document.getElementById('message');
     if (msgInput) {
-      _clearComposerUnlessStartupTyped(msgInput);
+      if (!isSwitchingSession && !isSameSessionReload) {
+        _clearComposerUnlessStartupTyped(msgInput);
+      }
       // Do not accept a send while the authoritative history fetch can still
       // repaint this pane. A fast first send used to append optimistically and
       // then disappear when the in-flight session render cleared the DOM.
@@ -2446,10 +2624,12 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
       chatHistory.style.opacity = '1';
       chatHistory.classList.remove('no-animate');
     }
-    if (window.hljs) {
-      document.querySelectorAll('pre code:not(.hljs)').forEach(block => {
-        window.hljs.highlightElement(block);
-      });
+    if (window.hljs && chatHistory) {
+      _highlightCodeBlocksChunked(
+        Array.from(chatHistory.querySelectorAll('pre code:not(.hljs)')),
+        navToken,
+        id,
+      );
     }
     // Hide research button on session switch — it's only for the session that started it
     var _rBtn = document.getElementById('research-toggle-btn');
@@ -2522,7 +2702,19 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
   } finally {
     if (navToken === _sessionNavToken && currentSessionId === id) {
       const msgInput = document.getElementById('message');
-      if (msgInput) msgInput.disabled = false;
+      if (msgInput) {
+        msgInput.disabled = false;
+        const drafts = _drafts();
+        if (_composerOwnerSessionId !== id && !msgInput.value && drafts && !_isIncognitoSession(id) && !drafts.isIncognitoSession(id, { sessionModule })) {
+          const restoredDraft = drafts.getDraft(id);
+          if (restoredDraft) {
+            msgInput.value = restoredDraft;
+            autoResize(msgInput);
+            if (window._updateSendBtnIcon) window._updateSendBtnIcon();
+          }
+        }
+        _composerOwnerSessionId = id;
+      }
       window.__odysseusSessionRenderPendingId = '';
       window.__odysseusSessionReadyId = id;
     }
@@ -2591,6 +2783,9 @@ export function createDirectChat(url, modelId, endpointId, opts = {}) {
     return;
   }
   _sessionNavToken++;
+  if (currentSessionId) {
+    _flushAndClearOutgoingComposer(currentSessionId);
+  }
   // Detach any active stream so it doesn't interfere with the new chat
   if (window.chatModule && window.chatModule.detachCurrentStream) {
     window.chatModule.detachCurrentStream(currentSessionId);
@@ -2722,6 +2917,7 @@ export async function materializePendingSession() {
     }
     _pendingChat = null;
     currentSessionId = payload.id;
+    _composerOwnerSessionId = payload.id;
     window.dispatchEvent(new CustomEvent('odysseus:session-changed', {
       detail: { sessionId: payload.id, materialized: true },
     }));
@@ -2769,6 +2965,10 @@ export function getCurrentSessionId() {
   return currentSessionId;
 }
 
+export function getComposerOwnerSessionId() {
+  return _composerOwnerSessionId;
+}
+
 export function isCurrentSessionIncognito() {
   return !!(currentSessionId && _isIncognitoSession(currentSessionId));
 }
@@ -2796,6 +2996,7 @@ export function getCurrentEndpointUrl() {
 export function setCurrentSessionId(id) {
   _sessionNavToken++;
   currentSessionId = id;
+  _composerOwnerSessionId = id || null;
   assistantControls.loadSession(id);
   window.dispatchEvent(new CustomEvent('odysseus:session-changed', {
     detail: { sessionId: id ? id : null },
@@ -4110,6 +4311,8 @@ const sessionModule = {
   renderSessionList,
   loadSessions,
   selectSession,
+  hasMoreHistoryBefore,
+  scrollToMessage,
   prepareHistoryForPrint,
   createDirectChat,
   materializePendingSession,
@@ -4117,6 +4320,7 @@ const sessionModule = {
   hasPendingChat,
   getPendingChat,
   getCurrentSessionId,
+  getComposerOwnerSessionId,
   getSessions,
   getCurrentModel,
   getCurrentEndpointUrl,

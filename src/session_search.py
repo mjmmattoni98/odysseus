@@ -416,6 +416,15 @@ def search_session_messages(
             include_legacy_owner,
         )
         if fts_results is not None:
+            merged: list[SessionSearchResult] = []
+            seen: set[str] = set()
+            for result in fts_results:
+                if result.message_id in seen:
+                    continue
+                seen.add(result.message_id)
+                merged.append(result)
+                if len(merged) >= limit:
+                    return merged
             like_results = _search_like(
                 db,
                 query,
@@ -426,9 +435,7 @@ def search_session_messages(
                 restrict_owner,
                 include_legacy_owner,
             )
-            merged: list[SessionSearchResult] = []
-            seen: set[str] = set()
-            for result in [*fts_results, *like_results]:
+            for result in like_results:
                 if result.message_id in seen:
                     continue
                 seen.add(result.message_id)

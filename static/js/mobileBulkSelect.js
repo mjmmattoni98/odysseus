@@ -73,9 +73,20 @@ function _bind(card) {
 }
 
 function bindCards(root = document) {
-  if (!_mobileSelectEnabled()) return;
+  if (!_mobileSelectEnabled() || !root) return;
+  if (root.nodeType === 1 && root.matches?.(CARD_SELECTORS)) _bind(root);
   root.querySelectorAll?.(CARD_SELECTORS).forEach(_bind);
 }
 
 bindCards();
-new MutationObserver(() => bindCards()).observe(document.documentElement, { childList: true, subtree: true });
+new MutationObserver((mutations) => {
+  if (!_mobileSelectEnabled()) return;
+  for (const m of mutations) {
+    for (const node of m.addedNodes) {
+      if (node.nodeType !== 1) continue;
+      if (node.classList?.contains('token-new')) continue;
+      if (!node.firstElementChild && !node.matches?.(CARD_SELECTORS)) continue;
+      bindCards(node);
+    }
+  }
+}).observe(document.documentElement, { childList: true, subtree: true });

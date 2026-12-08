@@ -1112,7 +1112,10 @@ def setup_session_routes(
         except KeyError:
             raise HTTPException(404, f"Session {sid} not found")
 
-        safe_name = re.sub(r'[^\w\-_]', '_', session.name)
+        safe_name = (
+            re.sub(r'[^A-Za-z0-9_-]', '_', session.name or '').strip('_')[:80].rstrip('_')
+            or 'chat'
+        )
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
         filename = _sanitize_export_filename(filename)
 
@@ -1124,7 +1127,7 @@ def setup_session_routes(
                 "exported": datetime.now().isoformat(),
                 "messages": [{"role": m.role, "content": m.content} for m in session.history],
             }
-            out_name = filename or f"conversation_{safe_name}_{timestamp}.json"
+            out_name = _sanitize_export_filename(filename or f"conversation_{safe_name}_{timestamp}.json")
             return Response(
                 content=_json.dumps(data, indent=2, ensure_ascii=False),
                 media_type="application/json",
@@ -1137,7 +1140,7 @@ def setup_session_routes(
                 lines.append(f"[{m.role.upper()}]")
                 lines.append(_content_to_text(m.content))
                 lines.append("")
-            out_name = filename or f"conversation_{safe_name}_{timestamp}.txt"
+            out_name = _sanitize_export_filename(filename or f"conversation_{safe_name}_{timestamp}.txt")
             return Response(
                 content="\n".join(lines),
                 media_type="text/plain",
@@ -1162,7 +1165,7 @@ def setup_session_routes(
                 content = content.replace("\n", "<br>")
                 html_parts.append(f'<div class="msg {cls}"><div class="role">{m.role}</div>{content}</div>')
             html_parts.append("</body></html>")
-            out_name = filename or f"conversation_{safe_name}_{timestamp}.html"
+            out_name = _sanitize_export_filename(filename or f"conversation_{safe_name}_{timestamp}.html")
             return Response(
                 content="\n".join(html_parts),
                 media_type="text/html",
@@ -1183,7 +1186,7 @@ def setup_session_routes(
             markdown_lines.append("---\n")
         if len(markdown_lines) > 3:
             markdown_lines.pop()
-        out_name = filename or f"conversation_{safe_name}_{timestamp}.md"
+        out_name = _sanitize_export_filename(filename or f"conversation_{safe_name}_{timestamp}.md")
         return Response(
             content="\n".join(markdown_lines),
             media_type="text/markdown",

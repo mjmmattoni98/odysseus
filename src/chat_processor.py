@@ -512,8 +512,8 @@ class ChatProcessor:
 
         # Add web search if enabled
         web_sources = []
-        from src.assistant_preferences import current_preferences
-        web_off = current_preferences().search_mode == "off"
+        from src.assistant_preferences import current_search_mode
+        web_off = current_search_mode() == "off"
         if use_web and not web_off:
             _report_progress(progress, "web_search")
             try:

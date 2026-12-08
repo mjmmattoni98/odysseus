@@ -158,7 +158,6 @@ The source tree reads **153** `ODYSSEUS_*` variables: 94 an operator may want to
 
 | Variable | Default | Read in | What it does |
 |---|---|---|---|
-| `ODYSSEUS_SEARCH_DECISION_URL` | `''` | `src/intelligent_search.py` | Local Ollama server that decides whether an Auto web-search turn searches. Empty uses the chat's own Ollama server, then an owner-visible Ollama endpoint, then OLLAMA_BASE_URL. |
 | `ODYSSEUS_SEARCH_PROVIDER` | `''` | `services/search/providers.py` | Forces the search provider, overriding the Settings value. Empty keeps the UI authoritative, which is what a normal install wants. |
 
 ### Memory and skills

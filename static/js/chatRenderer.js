@@ -3597,7 +3597,7 @@ export function addMessage(role, content, modelName, metadata) {
         updateSearchStatus(firstWrap, metadata.search_reports, metadata.web_sources);
       }
 
-      if (window.hljs) {
+      if (window.hljs && !metadata?._fromHistory) {
         box.querySelectorAll('pre code:not(.hljs)').forEach(b => window.hljs.highlightElement(b));
       }
       if (markdownModule.renderMermaid) markdownModule.renderMermaid(box);

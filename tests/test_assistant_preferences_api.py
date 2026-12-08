@@ -33,12 +33,12 @@ def client(monkeypatch):
     engine.dispose()
 
 
-DEFAULTS = {"search_mode": "off", "thinking": "auto", "instructions": "", "context_limits": {}}
+DEFAULTS = {"search_mode": "always", "thinking": "auto", "instructions": "", "context_limits": {}}
 
 
 def test_existing_conversation_uses_defaults_and_preferences_round_trip(client):
     assert client.get("/api/session/alice/assistant").json()["preferences"] == DEFAULTS
-    options = {"search_mode": "auto", "thinking": "high", "instructions": "Compare costs", "context_limits": {"local-model": 16384}}
+    options = {"search_mode": "off", "thinking": "high", "instructions": "Compare costs", "context_limits": {"local-model": 16384}}
     saved = client.put("/api/session/alice/assistant", json=options)
     assert saved.status_code == 200
     assert client.get("/api/session/alice/assistant").json()["preferences"] == options
@@ -50,6 +50,14 @@ def test_conversation_saved_with_a_retired_profile_loads_without_it(client):
         row.assistant_preferences = {"profile": "everyday", "web_mode": "auto", "thinking": "off", "instructions": "", "context_limits": {}}
         db.commit()
     assert client.get("/api/session/alice/assistant").json()["preferences"] == {**DEFAULTS, "thinking": "off"}
+
+
+def test_saved_auto_web_mode_loads_as_always(client):
+    with database.SessionLocal() as db:
+        row = db.query(database.Session).filter(database.Session.id == "alice").one()
+        row.assistant_preferences = {"search_mode": "auto", "thinking": "high"}
+        db.commit()
+    assert client.get("/api/session/alice/assistant").json()["preferences"] == {**DEFAULTS, "thinking": "high"}
 
 
 def test_preferences_are_owner_scoped_and_invalid_updates_do_not_change_them(client):

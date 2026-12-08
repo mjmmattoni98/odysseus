@@ -700,6 +700,7 @@ export function stopGroup() {
   _active = false;
   _models = [];
   _participantSessions = [];
+  document.querySelectorAll('.msg-group.streaming').forEach(el => el.classList.remove('streaming'));
   localStorage.removeItem(GROUP_STATE_KEY);
 }
 
@@ -729,7 +730,7 @@ export async function sendMessage(msg) {
 
 function _createGroupBubble(model, box) {
   const wrap = document.createElement('div');
-  wrap.className = 'msg msg-ai msg-group';
+  wrap.className = 'msg msg-ai msg-group streaming';
   wrap.style.position = 'relative';
 
   // Role label — use character name if assigned, otherwise model name
@@ -839,139 +840,144 @@ async function _syncAllResponses(holders) {
 }
 
 async function _streamToHolder(modelIdx, sessionId, msg, holderEl, abortCtrl) {
-  if (!sessionId) {
-    holderEl.querySelector('.body').innerHTML = '<i style="opacity:0.5;">[Session creation failed]</i>';
-    return;
-  }
-
-  const fd = new FormData();
-  fd.append('message', msg);
-  fd.append('session', sessionId);
-
-  let accumulated = '';
-  let _buffer = '';
-  let _firstToken = true;
-  const bodyEl = holderEl.querySelector('.body');
-
+  holderEl.classList.add('streaming');
   try {
-    const res = await fetch(`${API_BASE}/api/chat_stream`, {
-      method: 'POST',
-      body: fd,
-      credentials: 'same-origin',
-      signal: abortCtrl.signal,
-    });
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      _buffer += decoder.decode(value, { stream: true });
-
-      // Process complete lines
-      const lines = _buffer.split('\n');
-      _buffer = lines.pop(); // keep incomplete last line
-
-      for (const line of lines) {
-        if (!line.startsWith('data: ')) continue;
-        if (line === 'data: [DONE]') continue;
-
-        try {
-          const json = JSON.parse(line.slice(6));
-
-          // Text delta (OpenAI format)
-          if (json.choices?.[0]?.delta?.content) {
-            if (_firstToken) { _firstToken = false; if (holderEl._spinner) { holderEl._spinner.destroy(); delete holderEl._spinner; } bodyEl.innerHTML = ''; }
-            accumulated += json.choices[0].delta.content;
-            bodyEl.innerHTML = markdownModule.processWithThinking(
-              markdownModule.squashOutsideCode(accumulated)
-            );
-            uiModule.scrollHistory();
-          }
-          // Text delta (Odysseus format)
-          else if (json.delta !== undefined) {
-            if (_firstToken) { _firstToken = false; if (holderEl._spinner) { holderEl._spinner.destroy(); delete holderEl._spinner; } bodyEl.innerHTML = ''; }
-            // Handle thinking tags from vLLM
-            let _d = json.delta;
-            if (json.thinking) {
-              if (!accumulated.includes('<think>')) _d = '<think>' + _d;
-            } else if (accumulated.includes('<think>') && !accumulated.includes('</think>')) {
-              _d = '</think>' + _d;
-            }
-            accumulated += _d;
-            bodyEl.innerHTML = markdownModule.processWithThinking(
-              markdownModule.squashOutsideCode(accumulated)
-            );
-            uiModule.scrollHistory();
-          }
-          // Agent tool events
-          else if (json.type === 'tool_start') {
-            const toolDiv = document.createElement('div');
-            toolDiv.className = 'agent-tool-event';
-            toolDiv.style.cssText = 'font-size:11px;opacity:0.5;padding:2px 0;font-family:monospace;';
-            toolDiv.textContent = `⚙ ${json.tool || 'tool'}${json.command ? ': ' + json.command.substring(0, 60) : ''}`;
-            bodyEl.appendChild(toolDiv);
-          }
-          else if (json.type === 'tool_output') {
-            const outDiv = document.createElement('div');
-            outDiv.className = 'agent-tool-output';
-            outDiv.style.cssText = 'font-size:10px;opacity:0.4;padding:2px 0;font-family:monospace;max-height:60px;overflow:hidden;';
-            outDiv.textContent = (json.output || '').substring(0, 200);
-            bodyEl.appendChild(outDiv);
-          }
-          // Generated image
-          else if (json.type === 'generated_image' && json.url) {
-            const safeImageUrl = chatRenderer.safeDisplayImageSrc(json.url);
-            if (safeImageUrl) {
-              const img = document.createElement('img');
-              img.src = safeImageUrl;
-              img.style.cssText = 'max-width:100%;border-radius:8px;margin:8px 0;';
-              img.loading = 'lazy';
-              bodyEl.appendChild(img);
-            }
-          }
-          // Error
-          else if (json.error) {
-            const errDiv = document.createElement('div');
-            errDiv.style.cssText = 'color:var(--color-error);font-style:italic;padding:4px 0;';
-            errDiv.textContent = `[Error: ${json.error}]`;
-            bodyEl.appendChild(errDiv);
-          }
-        } catch (e) { /* skip unparseable */ }
-      }
+    if (!sessionId) {
+      holderEl.querySelector('.body').innerHTML = '<i style="opacity:0.5;">[Session creation failed]</i>';
+      return;
     }
-  } catch (e) {
-    if (e.name === 'AbortError') return;
-    console.error('[group] Stream error:', e);
-    bodyEl.innerHTML += '<div style="color:var(--color-error);font-style:italic;">[Stream error]</div>';
-  }
 
-  // Final render with footer
-  if (accumulated) {
-    bodyEl.innerHTML = markdownModule.processWithThinking(
-      markdownModule.squashOutsideCode(accumulated)
-    );
-    if (window.hljs) holderEl.querySelectorAll('pre code').forEach(b => window.hljs.highlightElement(b));
-    if (markdownModule.renderMermaid) markdownModule.renderMermaid(holderEl);
-    holderEl.appendChild(chatRenderer.createMsgFooter(holderEl));
-  } else if (!bodyEl.querySelector('.agent-tool-event') && !bodyEl.querySelector('img')) {
-    bodyEl.innerHTML = '<i style="opacity:0.5;">[No response]</i>';
-  }
+    const fd = new FormData();
+    fd.append('message', msg);
+    fd.append('session', sessionId);
 
-  holderEl.dataset.raw = accumulated;
-  holderEl.dataset.groupModel = _models[modelIdx].mid;
+    let accumulated = '';
+    let _buffer = '';
+    let _firstToken = true;
+    const bodyEl = holderEl.querySelector('.body');
 
-  // Save response to parent session for persistence
-  if (accumulated && _parentSessionId) {
-    const gName = _models[modelIdx]._groupName || _models[modelIdx].display;
-    fetch(`${API_BASE}/api/session/${_parentSessionId}/inject_messages`, {
-      method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [{
-        role: 'assistant', content: accumulated,
-        metadata: { group_model: gName, model: _models[modelIdx].mid }
-      }]}),
-    }).catch(() => {});
+    try {
+      const res = await fetch(`${API_BASE}/api/chat_stream`, {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin',
+        signal: abortCtrl.signal,
+      });
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        _buffer += decoder.decode(value, { stream: true });
+
+        // Process complete lines
+        const lines = _buffer.split('\n');
+        _buffer = lines.pop(); // keep incomplete last line
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          if (line === 'data: [DONE]') continue;
+
+          try {
+            const json = JSON.parse(line.slice(6));
+
+            // Text delta (OpenAI format)
+            if (json.choices?.[0]?.delta?.content) {
+              if (_firstToken) { _firstToken = false; if (holderEl._spinner) { holderEl._spinner.destroy(); delete holderEl._spinner; } bodyEl.innerHTML = ''; }
+              accumulated += json.choices[0].delta.content;
+              bodyEl.innerHTML = markdownModule.processWithThinking(
+                markdownModule.squashOutsideCode(accumulated)
+              );
+              uiModule.scrollHistory();
+            }
+            // Text delta (Odysseus format)
+            else if (json.delta !== undefined) {
+              if (_firstToken) { _firstToken = false; if (holderEl._spinner) { holderEl._spinner.destroy(); delete holderEl._spinner; } bodyEl.innerHTML = ''; }
+              // Handle thinking tags from vLLM
+              let _d = json.delta;
+              if (json.thinking) {
+                if (!accumulated.includes('<think>')) _d = '<think>' + _d;
+              } else if (accumulated.includes('<think>') && !accumulated.includes('</think>')) {
+                _d = '</think>' + _d;
+              }
+              accumulated += _d;
+              bodyEl.innerHTML = markdownModule.processWithThinking(
+                markdownModule.squashOutsideCode(accumulated)
+              );
+              uiModule.scrollHistory();
+            }
+            // Agent tool events
+            else if (json.type === 'tool_start') {
+              const toolDiv = document.createElement('div');
+              toolDiv.className = 'agent-tool-event';
+              toolDiv.style.cssText = 'font-size:11px;opacity:0.5;padding:2px 0;font-family:monospace;';
+              toolDiv.textContent = `⚙ ${json.tool || 'tool'}${json.command ? ': ' + json.command.substring(0, 60) : ''}`;
+              bodyEl.appendChild(toolDiv);
+            }
+            else if (json.type === 'tool_output') {
+              const outDiv = document.createElement('div');
+              outDiv.className = 'agent-tool-output';
+              outDiv.style.cssText = 'font-size:10px;opacity:0.4;padding:2px 0;font-family:monospace;max-height:60px;overflow:hidden;';
+              outDiv.textContent = (json.output || '').substring(0, 200);
+              bodyEl.appendChild(outDiv);
+            }
+            // Generated image
+            else if (json.type === 'generated_image' && json.url) {
+              const safeImageUrl = chatRenderer.safeDisplayImageSrc(json.url);
+              if (safeImageUrl) {
+                const img = document.createElement('img');
+                img.src = safeImageUrl;
+                img.style.cssText = 'max-width:100%;border-radius:8px;margin:8px 0;';
+                img.loading = 'lazy';
+                bodyEl.appendChild(img);
+              }
+            }
+            // Error
+            else if (json.error) {
+              const errDiv = document.createElement('div');
+              errDiv.style.cssText = 'color:var(--color-error);font-style:italic;padding:4px 0;';
+              errDiv.textContent = `[Error: ${json.error}]`;
+              bodyEl.appendChild(errDiv);
+            }
+          } catch (e) { /* skip unparseable */ }
+        }
+      }
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      console.error('[group] Stream error:', e);
+      bodyEl.innerHTML += '<div style="color:var(--color-error);font-style:italic;">[Stream error]</div>';
+    }
+
+    // Final render with footer
+    if (accumulated) {
+      bodyEl.innerHTML = markdownModule.processWithThinking(
+        markdownModule.squashOutsideCode(accumulated)
+      );
+      if (window.hljs) holderEl.querySelectorAll('pre code').forEach(b => window.hljs.highlightElement(b));
+      if (markdownModule.renderMermaid) markdownModule.renderMermaid(holderEl);
+      holderEl.appendChild(chatRenderer.createMsgFooter(holderEl));
+    } else if (!bodyEl.querySelector('.agent-tool-event') && !bodyEl.querySelector('img')) {
+      bodyEl.innerHTML = '<i style="opacity:0.5;">[No response]</i>';
+    }
+
+    holderEl.dataset.raw = accumulated;
+    holderEl.dataset.groupModel = _models[modelIdx].mid;
+
+    // Save response to parent session for persistence
+    if (accumulated && _parentSessionId) {
+      const gName = _models[modelIdx]._groupName || _models[modelIdx].display;
+      fetch(`${API_BASE}/api/session/${_parentSessionId}/inject_messages`, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: [{
+          role: 'assistant', content: accumulated,
+          metadata: { group_model: gName, model: _models[modelIdx].mid }
+        }]}),
+      }).catch(() => {});
+    }
+  } finally {
+    holderEl.classList.remove('streaming');
   }
 }
 

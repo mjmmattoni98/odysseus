@@ -78,6 +78,10 @@ export function handleUIControl(uiData) {
 
     } else if (uiEvent === 'set_mode' || uiData.ui_event === 'set_mode') {
       var modeVal = uiData.mode;
+      if (window.__odysseusSetChatMode) {
+        window.__odysseusSetChatMode(modeVal);
+        return;
+      }
       var agentBtn = document.getElementById('mode-agent-btn');
       var chatBtn = document.getElementById('mode-chat-btn');
       if (agentBtn && chatBtn) {
@@ -87,9 +91,6 @@ export function handleUIControl(uiData) {
       var ts2 = Storage.getJSON(Storage.KEYS.TOGGLES, {});
       ts2.mode = modeVal;
       Storage.setJSON(Storage.KEYS.TOGGLES, ts2);
-      document.querySelectorAll('[data-mode-tool]').forEach(function(b) {
-        b.style.display = modeVal === 'agent' ? '' : 'none';
-      });
 
     } else if (uiEvent === 'switch_model' || uiData.ui_event === 'switch_model') {
       var modelDisplay = document.querySelector('.current-model-name, #current-model');

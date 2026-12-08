@@ -934,9 +934,13 @@ function _syncToggleUI(name, state) {
 
 async function _quickToggle(name) {
   if (name === 'web') {
-    const mode = assistantControls.searchMode() === 'off' ? 'auto' : 'off';
+    const mode = assistantControls.searchMode() === 'off' ? 'always' : 'off';
     await assistantControls.setSearchMode(mode);
     await typewriterReply(`Web: ${mode}`);
+    return true;
+  }
+  if (name === 'bash') {
+    await _applyToggle(name, document.getElementById('bash-toggle')?.checked ? 'off' : 'on');
     return true;
   }
   const toggleMap = { web: 'web-toggle', bash: 'bash-toggle', research: 'research-toggle' };
@@ -951,10 +955,20 @@ async function _quickToggle(name) {
 
 async function _applyToggle(name, val) {
   if (name === 'web') {
-    const mode = val === 'on' ? 'always' : ['off', 'auto', 'always'].includes(val) ? val
-      : assistantControls.searchMode() === 'off' ? 'auto' : 'off';
+    if (!val) return _quickToggle(name);
+    if (!['off', 'always', 'on'].includes(val)) {
+      slashReply('Usage: /toggle web [off|always]');
+      return;
+    }
+    const mode = val === 'on' ? 'always' : val;
     await assistantControls.setSearchMode(mode);
     await typewriterReply(`Web: ${mode}`);
+    return;
+  }
+  if (name === 'bash' && window.__odysseusSetShellAccess) {
+    const checked = document.getElementById('bash-toggle')?.checked;
+    const on = window.__odysseusSetShellAccess(val === 'on' || (val !== 'off' && !checked));
+    await typewriterReply(`bash: ${on ? 'on' : 'off'}`);
     return;
   }
   const toggleMap = { web: 'web-toggle', bash: 'bash-toggle', research: 'research-toggle' };
@@ -1242,8 +1256,8 @@ async function _cmdSessionExport(args, ctx) {
 
 // ── Toggle handlers ──
 
-async function _cmdToggleWeb(args, ctx) { const v = (args[0]||'').toLowerCase(); if (['on', 'off', 'auto', 'always'].includes(v)) await _applyToggle('web', v); else await _quickToggle('web'); return true; }
-async function _cmdToggleBash(args, ctx) { const v = (args[0]||'').toLowerCase(); if (v === 'on' || v === 'off') _applyToggle('bash', v); else _quickToggle('bash'); return true; }
+async function _cmdToggleWeb(args) { await _applyToggle('web', (args[0] || '').toLowerCase()); return true; }
+async function _cmdToggleBash(args) { await _applyToggle('bash', (args[0] || '').toLowerCase()); return true; }
 async function _cmdToggleRag(args, ctx) { const v = (args[0]||'').toLowerCase(); if (v === 'on' || v === 'off') _applyToggle('rag', v); else _quickToggle('rag'); return true; }
 async function _cmdToggleResearch(args, ctx) { const v = (args[0]||'').toLowerCase(); if (v === 'on' || v === 'off') _applyToggle('research', v); else _quickToggle('research'); return true; }
 async function _cmdToggleIncognito(args, ctx) {
@@ -1326,7 +1340,7 @@ async function _cmdToggleShow(args, ctx) {
       const chk = document.getElementById(toggleMap[k]);
       return `  ${k}: ${k === 'web' ? assistantControls.searchMode() : chk && chk.checked ? 'on' : 'off'}`;
     }).join('\n');
-    slashReply(`<pre>Toggles:\n${status}\n\nUsage: /toggle web [off|auto|always]</pre>`);
+    slashReply(`<pre>Toggles:\n${status}\n\nUsage: /toggle web [off|always]</pre>`);
     return true;
   }
   await _applyToggle(name, val);
@@ -1988,7 +2002,7 @@ async function _cmdWebSearch(args, ctx) {
   const query = args.join(' ');
   if (!query) { slashReply('Usage: /search &lt;query&gt;'); return true; }
   if (assistantControls.searchMode() === 'off') {
-    slashReply('Web is Off. Select Auto or Always in the Web menu to search.');
+    slashReply('Web is Off. Select Always in the Web menu to search.');
     return true;
   }
   uiModule.el('message').value = `Search the web for: ${query}`;
@@ -2530,7 +2544,7 @@ async function _cmdDemo(args, ctx) {
       before() { if (sidebar?.classList.contains('hidden')) sidebar.classList.remove('hidden'); } },
     { sel: '#model-picker-btn',   text: 'Pick your LLM, Local or API.', advanceOnClick: true },
     { sel: '#mode-agent-btn',     text: '<b>Agent mode</b> gives Odysseus more control of the app when your model supports tools: create a theme, download a model, make a daily task, organize things, and more.', mode: 'click' },
-    { sel: '#web-toggle-btn',     text: 'Choose <b>Web: Off, Auto, or Always</b>. Auto decides when to search; Always searches before every answer. Your choice is saved with this conversation.', mode: 'click' },
+    { sel: '#web-toggle-btn',     text: 'Choose <b>Web: Off</b> or <b>Web: Always</b>. Always searches before answering. Your choice is saved with this conversation.', mode: 'click' },
     { sel: '#overflow-plus-btn',  text: 'More tools can be found here, or in your sidebar. <b>Click to peek.</b>',
       advanceOnClick: true, pulseNext: true, afterDelay: 2200 },
     { sel: '#message',            text: 'Write your prompt here. Drag and drop files to attach them. <b>/prompt</b> for random prompt, <b>/help</b> for more.',
@@ -6122,7 +6136,7 @@ const COMMANDS = {
     alias: ['ws', 'websearch'],
     category: 'Utility',
     hidden: true,
-    help: 'Search the web (requires Web: Auto or Always)',
+    help: 'Search the web (requires Web: Always)',
     handler: _cmdWebSearch,
     noUserBubble: true,
     usage: '/search query'

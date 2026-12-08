@@ -14,6 +14,8 @@ import chatModule from './js/chat.js?v=20261031forksync1';
 import compareModule from './js/compare/index.js?v=20260909mobilepaneaddscroll1';
 import documentModule from './js/document.js?v=20260916docctx2';
 import searchChatModule from './js/search-chat.js';
+import chatDraftsModule from './js/chatDrafts.js';
+import chatNavigatorModule from './js/chatNavigator.js';
 import { makeWindowDraggable } from './js/windowDrag.js';
 import {
   revealApplicationShellAfterPaint,
@@ -38,7 +40,7 @@ import tasksModule from './js/tasks.js?v=20260914taskmodel1';
 import calendarModule from './js/calendar.js?v=20260914emailsource11';
 import notesModule from './js/notes.js?v=20260911notesselectioncancel1';
 import adminModule from './js/admin.js?v=20261028notesfixes';
-import settingsModule from './js/settings.js?v=20260912writingstyle3';
+import settingsModule from './js/settings.js?v=20261015noprofiles1';
 // Eagerly bind unified minimize/restore behavior across all tool modals.
 import './js/modalManager.js';
 import './js/chipScroll.js?v=20260903calendarchips1';
@@ -69,6 +71,8 @@ window.sessionModule = sessionModule;
 window.uiModule = uiModule;
 window.adminModule = adminModule;
 window.cookbookModule = cookbookModule;
+window.chatDraftsModule = chatDraftsModule;
+window.chatNavigatorModule = chatNavigatorModule;
 
 function _isMobileChatInput() {
   return window.innerWidth <= 768;
@@ -547,6 +551,64 @@ function initializeEventListeners() {
     return parts.join('\n\n');
   }
 
+  // Export menu: Find in current chat
+  const exportFindBtn = el('export-find-btn');
+  if (exportFindBtn) {
+    exportFindBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      exportMenu.classList.remove('open');
+      chatNavigatorModule?.open?.('find');
+    });
+  }
+
+  // Export: Download as Markdown or JSON via existing /api/session/{sid}/export
+  async function _downloadSessionExport(fmt) {
+    const sid = sessionModule?.getCurrentSessionId?.();
+    if (!sid) {
+      uiModule.showToast('No active chat to export');
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE}/api/session/${encodeURIComponent(sid)}/export?fmt=${encodeURIComponent(fmt)}`, {
+        credentials: 'same-origin',
+      });
+      if (!res.ok) throw new Error(`Export failed (HTTP ${res.status})`);
+      const blob = await res.blob();
+      const cd = res.headers.get('Content-Disposition') || '';
+      const match = cd.match(/filename="?([^";]+)"?/i);
+      const filename = match ? match[1] : `conversation.${fmt}`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      uiModule.showToast(`Exported ${fmt.toUpperCase()}`);
+    } catch (err) {
+      uiModule.showError(err?.message || `Could not export chat as ${fmt.toUpperCase()}.`);
+    }
+  }
+
+  const exportMdBtn = el('export-md-btn');
+  if (exportMdBtn) {
+    exportMdBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      exportMenu.classList.remove('open');
+      _downloadSessionExport('md');
+    });
+  }
+
+  const exportJsonBtn = el('export-json-btn');
+  if (exportJsonBtn) {
+    exportJsonBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      exportMenu.classList.remove('open');
+      _downloadSessionExport('json');
+    });
+  }
+
   // Export: Copy all messages
   const exportCopyBtn = el('export-copy-btn');
   if (exportCopyBtn) {
@@ -723,6 +785,11 @@ function initializeEventListeners() {
 
       if (searchChatModule && searchChatModule.isOpen()) {
         searchChatModule.closeSearch();
+        return;
+      }
+
+      if (chatNavigatorModule && chatNavigatorModule.isOpen()) {
+        chatNavigatorModule.close();
         return;
       }
 
@@ -912,16 +979,6 @@ function initializeEventListeners() {
     }
     if (toolBtn) toolBtn.classList.toggle('active', active);
     if (chk) chk.checked = active;
-    // Research disables shell access
-    const bashChk = el('bash-toggle');
-    const bashBtn = el('bash-toggle-btn');
-    if (active) {
-      if (bashChk && bashChk.checked) {
-        bashChk.checked = false;
-        if (bashBtn) bashBtn.classList.remove('active');
-        saveToolPref('bash', (loadToggleState().mode || 'chat'), false);
-      }
-    }
     const s = loadToggleState(); s.research = active; saveToggleState(s);
     updatePlusDot();
     document.dispatchEvent(new CustomEvent('overflow-state-change'));
@@ -1380,6 +1437,7 @@ function initializeEventListeners() {
         }
         // Hide bash toggle
         if (!p.can_use_bash) {
+          syncShellAccess();
           const bashToggle = document.getElementById('bash-toggle');
           if (bashToggle) bashToggle.closest('.chat-input-toggle')?.style.setProperty('display', 'none');
           const bashBtn = document.getElementById('bash-toggle-btn');
@@ -1778,38 +1836,6 @@ function initializeEventListeners() {
     Storage.saveToggleState(state);
   }
 
-  // Mode-affected tools: default ON in Agent mode, default OFF in Chat mode,
-  // but the user's explicit per-mode override is persisted and honored.
-  const MODE_TOOLS = [
-    { btnId: 'bash-toggle-btn', checkboxId: 'bash-toggle', stateKey: 'bash' },
-  ];
-
-  function _modeKey(stateKey, mode) { return `${stateKey}_${mode}`; }
-
-  function loadToolPref(stateKey, mode) {
-    const state = loadToggleState();
-    const key = _modeKey(stateKey, mode);
-    if (Object.prototype.hasOwnProperty.call(state, key)) return !!state[key];
-    return mode === 'agent'; // default: ON in agent, OFF in chat
-  }
-
-  function saveToolPref(stateKey, mode, value) {
-    const state = loadToggleState();
-    state[_modeKey(stateKey, mode)] = value;
-    saveToggleState(state);
-  }
-
-  const TOOL_TOGGLE_TOAST_LABELS = {
-    web: 'Web search',
-    bash: 'Shell',
-  };
-
-  function showToolToggleToast(stateKey, active) {
-    const label = TOOL_TOGGLE_TOAST_LABELS[stateKey];
-    if (!label || !uiModule?.showToast) return;
-    uiModule.showToast(`${label} ${active ? 'on' : 'off'}`, 1800);
-  }
-
   function syncPlanToggle(active) {
     const btn = el('plan-toggle-btn');
     const chk = el('plan-toggle');
@@ -1846,23 +1872,15 @@ function initializeEventListeners() {
     }
   }
 
-  function applyModeToToggles(mode) {
-    MODE_TOOLS.forEach(({ btnId, checkboxId, stateKey }) => {
-      const btn = el(btnId);
-      if (!btn) return;
-      // Hide bash button in chat mode
-      if (mode === 'chat' && stateKey === 'bash') {
-        btn.style.display = 'none';
-        return;
-      }
-      // Show buttons in agent mode (or for web toggle in any mode)
-      btn.style.display = '';
-      if (btn.style.display === 'none') return;
-      const on = loadToolPref(stateKey, mode);
-      btn.classList.toggle('active', on);
-      btn.setAttribute('aria-pressed', String(on));
-      if (checkboxId) { const chk = el(checkboxId); if (chk) chk.checked = on; }
-    });
+  function syncShellAccess() {
+    const btn = el('bash-toggle-btn');
+    const chk = el('bash-toggle');
+    if (!btn || !chk) return;
+    const state = loadToggleState();
+    btn.disabled = Boolean(el('incognito-toggle')?.checked) || window._userPrivileges?.can_use_bash === false;
+    chk.checked = !btn.disabled && state[`bash_${state.mode || 'chat'}`] !== false;
+    btn.classList.toggle('active', chk.checked);
+    btn.setAttribute('aria-pressed', String(chk.checked));
   }
 
 	  // ── Agent / Chat mode toggle ──
@@ -1870,17 +1888,7 @@ function initializeEventListeners() {
     const agentBtn = el('mode-agent-btn');
     const chatBtn = el('mode-chat-btn');
     if (!agentBtn || !chatBtn) return;
-    const state = loadToggleState();
-    let currentMode = state.mode || 'chat';
-
-    // Immediately hide bash button in chat mode on page load
-    if (currentMode === 'chat') {
-      const bashBtn = el('bash-toggle-btn');
-      if (bashBtn) bashBtn.style.display = 'none';
-    }
-
     function setMode(mode) {
-      currentMode = mode;
       const st = loadToggleState();
       st.mode = mode;
       saveToggleState(st);
@@ -1893,10 +1901,7 @@ function initializeEventListeners() {
       if (toggle) toggle.classList.toggle('mode-chat', mode === 'chat');
       // Workspace pill + overflow entry are agent-only - hide immediately (no flash).
       try { workspaceModule.applyMode(mode); } catch (_) {}
-      // Tool state is request authority, so synchronize it immediately. A
-      // delayed callback could overwrite a user's fast toggle click and send
-      // a different allow_bash/allow_web_search value than the UI showed.
-      applyModeToToggles(mode);
+      syncShellAccess();
     }
     window.__odysseusSetChatMode = setMode;
     agentBtn.addEventListener('click', () => {
@@ -1906,7 +1911,7 @@ function initializeEventListeners() {
       setMode('agent');
     });
     chatBtn.addEventListener('click', () => setMode('chat'));
-	    setMode(currentMode);
+	    setMode(loadToggleState().mode || 'chat');
 	  })();
 
   (function initPlanToggle() {
@@ -1994,36 +1999,20 @@ function initializeEventListeners() {
     if (uiModule) uiModule.scrollHistory();
   }
 
-  // ── Checkbox-backed toggle buttons (with per-mode persistence) ──
-  function setupToggle(btnId, checkboxId, stateKey) {
-    const btn = el(btnId);
-    if (!btn) return;
-    // Restore per-mode saved state for both Agent and Chat modes.
-    const mode = (loadToggleState().mode) || 'chat';
-    const saved = loadToolPref(stateKey, mode);
-    const chk = el(checkboxId);
-    if (chk) chk.checked = saved;
-    btn.classList.toggle('active', saved);
-    btn.setAttribute('aria-pressed', String(saved));
-    btn.addEventListener('click', () => {
-      const curMode = (loadToggleState().mode) || 'chat';
-      const chk = el(checkboxId);
-      chk.checked = !chk.checked;
-      btn.classList.toggle('active', chk.checked);
-      btn.setAttribute('aria-pressed', String(chk.checked));
-      saveToolPref(stateKey, curMode, chk.checked);
-      showToolToggleToast(stateKey, chk.checked);
-      if (chk.checked) _showToolSplash(stateKey);
-      // Web search and Research are mutually exclusive — Research takes priority
-      if (stateKey === 'web' && chk.checked) {
-        const resChk = el('research-toggle');
-        if (resChk && resChk.checked) {
-          _syncResearchIndicator(false);
-        }
-      }
-    });
+  function setShellAccess(on) {
+    if (el('bash-toggle-btn')?.disabled) return false;
+    const state = loadToggleState();
+    state[`bash_${state.mode || 'chat'}`] = on;
+    saveToggleState(state);
+    syncShellAccess();
+    return on;
   }
-  setupToggle('bash-toggle-btn', 'bash-toggle', 'bash');
+  window.__odysseusSetShellAccess = setShellAccess;
+  el('bash-toggle-btn')?.addEventListener('click', () => {
+    const on = setShellAccess(!el('bash-toggle').checked);
+    uiModule?.showToast(`Shell ${on ? 'on' : 'off'}`, 1800);
+    if (on) _showToolSplash('bash');
+  });
   try { workspaceModule.initWorkspace(); } catch (_) {}
 
   // Document editor toggle (special: uses module panel, not a checkbox)
@@ -2288,7 +2277,7 @@ function initializeEventListeners() {
             const ab = el('mode-agent-btn'), cb = el('mode-chat-btn');
             if (ab) ab.classList.remove('active');
             if (cb) cb.classList.add('active');
-            applyModeToToggles('chat');
+            syncShellAccess();
           }
         }
       });
@@ -2307,7 +2296,7 @@ function initializeEventListeners() {
     // Buttons that can be collapsed (in reverse priority — last collapsed first)
     const collapsibleIds = ['bash-toggle-btn'];
     const collapsibleBtns = collapsibleIds.map(id => el(id)).filter(Boolean);
-    // When that is not enough, the Web button shortens "Web: Auto ▾" to its
+    // When that is not enough, the Web button shortens its label to its
     // mode, then to the icon; its title and menu still name the mode.
     const webBtn = el('web-toggle-btn');
     const webCompactSteps = ['web-mode-short', 'web-mode-icon-only'];
@@ -2573,7 +2562,7 @@ function initializeEventListeners() {
           const ab2 = el('mode-agent-btn'), cb2 = el('mode-chat-btn');
           if (ab2) ab2.classList.remove('active');
           if (cb2) cb2.classList.add('active');
-          applyModeToToggles('chat');
+          syncShellAccess();
         }
       }
     });
@@ -2688,16 +2677,12 @@ function initializeEventListeners() {
           tipEl.style.opacity = '0.5';
           tipEl.style.marginTop = '16px';
         }
-        // Default to plain chat: disable tools visually, switch to chat mode.
-        // IMPORTANT: don't overwrite the user's persisted per-mode tool prefs
-        // (`bash_agent`, `bash_chat`). Nobody mode is
-        // ephemeral — their agent-mode defaults must come back on toggle-off.
+        // Switch to plain chat and suspend shell access while Nobody mode is active.
         const beforeNobody = Storage.getJSON(Storage.KEYS.TOGGLES, {}) || {};
         if (!beforeNobody.nobody_prev_mode) beforeNobody.nobody_prev_mode = beforeNobody.mode || 'agent';
         Storage.setJSON(Storage.KEYS.TOGGLES, beforeNobody);
-        const _offIds = ['bash-toggle', 'research-toggle'];
-        _offIds.forEach(id => { const c = el(id); if (c) c.checked = false; });
-        ['bash-toggle-btn'].forEach(id => { const b = el(id); if (b) b.classList.remove('active'); });
+        const research = el('research-toggle');
+        if (research) research.checked = false;
         if (typeof window.__odysseusSetChatMode === 'function') {
           window.__odysseusSetChatMode('chat');
         } else {
@@ -2744,22 +2729,15 @@ function initializeEventListeners() {
           tipEl.style.opacity = '';
           tipEl.style.marginTop = '';
         }
-        // Heal any previously-persisted false values from the old Nobody bug
-        // so agent-mode defaults (web/bash ON) come back.
         const _ts = Storage.getJSON(Storage.KEYS.TOGGLES, {});
         const _restoreMode = _ts.nobody_prev_mode || 'agent';
         delete _ts.nobody_prev_mode;
-        ['bash_agent', 'bash_chat'].forEach(k => {
-          if (_ts[k] === false) delete _ts[k];
-        });
         Storage.setJSON(Storage.KEYS.TOGGLES, _ts);
         if (typeof window.__odysseusSetChatMode === 'function') {
           window.__odysseusSetChatMode(_restoreMode === 'chat' ? 'chat' : 'agent');
         }
-        // Reapply the current mode's real defaults to the visible toggles
-        const _curMode = (Storage.getJSON(Storage.KEYS.TOGGLES, {}) || {}).mode || 'chat';
-        try { applyModeToToggles(_curMode); } catch (_) {}
       }
+      syncShellAccess();
       // If toggled off mid-chat (welcome screen hidden), hide the button
       if (!chk.checked && ws && ws.classList.contains('hidden')) {
         incognitoBtn.style.display = 'none';
@@ -3821,6 +3799,12 @@ function startOdysseusApp() {
   // Initialize search chat module
   if (searchChatModule) {
     searchChatModule.init(API_BASE);
+  }
+  if (chatDraftsModule) {
+    chatDraftsModule.initComposerDrafts({ sessionModule });
+  }
+  if (chatNavigatorModule) {
+    chatNavigatorModule.init();
   }
 
   // Search buttons — icon rail + sidebar

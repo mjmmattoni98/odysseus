@@ -29,7 +29,7 @@ def test_settings_saved_by_retired_profiles_still_load():
     )
 
 
-@pytest.mark.parametrize(("legacy", "mode"), [("manual", "off"), ("intelligent", "auto")])
+@pytest.mark.parametrize(("legacy", "mode"), [("manual", "off"), ("intelligent", "always"), ("auto", "always")])
 def test_old_search_settings_migrate_to_the_single_mode(legacy, mode):
     assert parse_preferences({"search_mode": legacy}).search_mode == mode
 

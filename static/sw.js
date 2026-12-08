@@ -7,7 +7,7 @@
 //   - Other static assets (images/fonts/libs): cache-first with bg refresh.
 //   - API / non-GET: never cached.
 // Bump CACHE_NAME whenever the precache list or SW logic changes.
-const CACHE_NAME = 'odysseus-v1197-fork-upstream-sync';
+const CACHE_NAME = 'odysseus-v1198-fork-upstream-sync';
 
 // KaTeX resolves these from its own stylesheet, so caching the CSS without them
 // gives offline math fallback glyphs instead of proper typesetting.
@@ -163,6 +163,9 @@ const PRECACHE = [
   '/static/js/cookbook.js',
   '/static/js/cookbookModelDirectories.js',
   '/static/js/cookbookSchedule.js',
+  '/static/js/commandPaletteData.js',
+  '/static/js/chatDrafts.js',
+  '/static/js/chatNavigator.js',
   '/static/js/search-chat.js',
   '/static/js/compare/index.js?v=20260909mobilepaneaddscroll1',
   '/static/js/compare/vote.js?v=20260828resendcaldrag1',
@@ -171,7 +174,7 @@ const PRECACHE = [
   '/static/js/theme.js?v=20260911organsrain1',
   '/static/js/bgEffectClock.js',
   '/static/js/censor.js',
-  '/static/js/settings.js?v=20260912writingstyle3',
+  '/static/js/settings.js?v=20261015noprofiles1',
   // Static import graph of settings.js. A module graph fails to load if any
   // member is absent, so offline Settings needs every module listed here, at
   // the exact URL the importing module requests.

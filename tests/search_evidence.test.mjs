@@ -16,9 +16,10 @@ test('failures and fallbacks have visible explanations', () => {
   assert.match(searchStatusText({ state: 'ok', results: 5, pages_read: 2, fallback: true, provider: 'duckduckgo' }), /5 sources; retrieved text from 2 pages.*fallback provider duckduckgo/);
 });
 
-test('intelligent search distinguishes search, no search, and classifier fallback', () => {
-  assert.equal(searchStatusText({ state: 'decision', mode: 'auto', needs_search: true }), 'Web: Auto — search needed.');
+test('search status distinguishes Always, Off, and historical search decisions', () => {
+  assert.equal(searchStatusText({ state: 'decision', mode: 'always', needs_search: true }), 'Web: Always — searching before answering.');
+  assert.equal(searchStatusText({ state: 'decision', mode: 'auto', needs_search: true }), 'Web search was requested.');
   assert.equal(searchStatusText({ state: 'decision', mode: 'off', needs_search: false }), 'Answered without search · Web: Off');
   assert.equal(searchStatusText({ state: 'decision', mode: 'auto', needs_search: false }), 'Answered without search');
-  assert.match(searchStatusText({ state: 'decision', needs_search: null }), /Auto could not decide/);
+  assert.equal(searchStatusText({ state: 'decision', needs_search: null }), 'Search decision unavailable.');
 });

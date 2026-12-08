@@ -296,6 +296,7 @@ def setup_history_routes(session_manager, upload_handler=None) -> APIRouter:
         session_id: str,
         limit: Optional[int] = None,
         offset: Optional[int] = None,
+        locate_message_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         _verify_session_owner(request, session_id)
         if limit is not None:
@@ -311,7 +312,46 @@ def setup_history_routes(session_manager, upload_handler=None) -> APIRouter:
                     .filter(DbChatMessage.session_id == session_id)
                     .count()
                 )
-                page_offset = int(offset) if offset is not None else max(total - page_limit, 0)
+                target_found = None
+                target_offset = None
+                wanted_id = (locate_message_id or "").strip()
+                if wanted_id:
+                    ordered_ids = [
+                        r[0]
+                        for r in (
+                            db.query(DbChatMessage.id)
+                            .filter(DbChatMessage.session_id == session_id)
+                            .order_by(DbChatMessage.timestamp)
+                            .all()
+                        )
+                    ]
+                    try:
+                        idx = ordered_ids.index(wanted_id)
+                        raw_meta = (
+                            db.query(DbChatMessage.meta_data)
+                            .filter(DbChatMessage.id == wanted_id)
+                            .scalar()
+                        )
+                        is_hidden = False
+                        if raw_meta:
+                            try:
+                                is_hidden = bool((json.loads(raw_meta) or {}).get("hidden"))
+                            except (json.JSONDecodeError, ValueError, TypeError):
+                                is_hidden = False
+                        if is_hidden:
+                            target_found = False
+                        else:
+                            target_offset = idx
+                            target_found = True
+                    except ValueError:
+                        target_found = False
+
+                if offset is not None:
+                    page_offset = int(offset)
+                elif target_found and target_offset is not None:
+                    page_offset = max(0, target_offset - page_limit // 2)
+                else:
+                    page_offset = max(total - page_limit, 0)
                 page_offset = max(0, min(page_offset, total))
                 # Keep display pagination page-scoped. ``get_session`` is the
                 # full model-context hydration seam and must not be entered here.
@@ -327,7 +367,7 @@ def setup_history_routes(session_manager, upload_handler=None) -> APIRouter:
                     entry for entry in (_db_history_entry(m) for m in rows)
                     if not (entry.get("metadata") or {}).get("hidden")
                 ]
-                return {
+                result = {
                     "history": history_dict,
                     "model": db_session.model,
                     "endpoint_url": db_session.endpoint_url,
@@ -339,6 +379,10 @@ def setup_history_routes(session_manager, upload_handler=None) -> APIRouter:
                     "has_more_before": page_offset > 0,
                     "has_more_after": page_offset + len(rows) < total,
                 }
+                if wanted_id:
+                    result["target_found"] = bool(target_found)
+                    result["target_offset"] = target_offset
+                return result
             finally:
                 db.close()
 

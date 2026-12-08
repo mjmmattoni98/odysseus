@@ -1,9 +1,8 @@
 import ui from './ui.js?v=20260916largetoolscroll1';
 
-const defaults = () => ({ search_mode: 'auto', thinking: 'auto', instructions: '', context_limits: {} });
+const defaults = () => ({ search_mode: 'always', thinking: 'auto', instructions: '', context_limits: {} });
 const searchModes = {
   off: { label: 'Off', description: 'Answer without using the web' },
-  auto: { label: 'Auto', description: 'Search only when needed' },
   always: { label: 'Always', description: 'Search before every answer' },
 };
 let preferences = defaults();
@@ -138,6 +137,7 @@ export function loadSession(id) {
     const data = await response.json();
     if (version !== generation) return;
     preferences = { ...defaults(), ...data.preferences };
+    preferences.search_mode = ['off', 'manual'].includes(preferences.search_mode) ? 'off' : 'always';
     runtime = data.runtime;
     render();
   }).catch(error => {

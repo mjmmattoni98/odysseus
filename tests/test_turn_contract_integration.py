@@ -104,7 +104,7 @@ async def test_web_off_explains_the_saved_mode_before_inference(forbidden_infere
     text = "".join(json.loads(chunk.removeprefix("data: ")).get("delta", "")
                    for chunk in chunks if "[DONE]" not in chunk)
     assert "Web is Off" in text
-    assert "Select Auto or Always" in text
+    assert "Select Always" in text
     assert "unavailable:" not in text
 
 

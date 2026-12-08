@@ -5,8 +5,8 @@
 import { IS_MAC, isAltGrEvent } from './platform.js';
 import { getSettings } from './appConfig.js';
 
-const _defaultKeybinds = {
-  search: 'ctrl+k', toggle_sidebar: 'ctrl+alt+b', new_session: 'ctrl+alt+n',
+export const DEFAULT_KEYBINDS = {
+  search: 'ctrl+k', find_in_chat: 'ctrl+shift+f', toggle_sidebar: 'ctrl+alt+b', new_session: 'ctrl+alt+n',
   fav_session: 'ctrl+alt+f', delete_session: 'ctrl+alt+d',
   cancel: 'escape', tts: 'alt+shift+t',
   incognito: 'ctrl+alt+i', settings: 'ctrl+,', focus_input: 'ctrl+/',
@@ -15,6 +15,7 @@ const _defaultKeybinds = {
   open_research: '', open_gallery: '', open_library: '', open_memory: '',
   open_skills: '', open_notes: '', open_tasks: '', open_theme: '',
 };
+const _defaultKeybinds = DEFAULT_KEYBINDS;
 
 export function _matchesCombo(e, combo, isMac = IS_MAC) {
   if (typeof combo !== 'string' || !combo) return false;
@@ -156,6 +157,15 @@ export function initKeyboardShortcuts(modules) {
       e.preventDefault();
       if (searchChatModule) {
         searchChatModule.isOpen() ? searchChatModule.closeSearch() : searchChatModule.openSearch();
+      }
+      return;
+    }
+    if (!e.defaultPrevented && _matchesCombo(e, kb.find_in_chat)) {
+      e.preventDefault();
+      if (window.chatNavigatorModule) {
+        window.chatNavigatorModule.isOpen()
+          ? window.chatNavigatorModule.close()
+          : window.chatNavigatorModule.open('find');
       }
       return;
     }
