@@ -8,13 +8,20 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
 from contextvars import ContextVar
-from datetime import datetime, timedelta
-from typing import Dict, Any, Optional, List, Set
+from datetime import datetime, timedelta, timezone
+from typing import Dict, Any, Optional, List, Set, Tuple
 from urllib.parse import urlparse
 from src.constants import (
     ARXIV_API_URL,
     OPENALEX_API_URL,
     SCHOLARLY_LOOKUP_TOTAL_BUDGET,
+)
+from src.search_intent import (
+    SEARCH_STOPWORDS,
+    SHORT_QUERY_SUBJECTS,
+    detect_query_language,
+    fold_accents,
+    unicode_tokens,
 )
 from src.search_passages import search_excerpt
 
@@ -34,7 +41,13 @@ from .cache import (
     cleanup_cache,
 )
 from .query import _cache_duration_for_query
-from .ranking import rank_search_results
+from .ranking import (
+    date_label_for_kind,
+    format_published_label,
+    is_within_time_window,
+    rank_search_results,
+    rrf_merge_results,
+)
 from .providers import (
     searxng_search_api,
     brave_search,
@@ -43,6 +56,15 @@ from .providers import (
     tavily_search,
     serper_search,
     you_com_search,
+    exa_mcp_search,
+    bing_news_rss_search,
+    hn_algolia_search,
+    clear_last_provider_outcome,
+    get_last_provider_outcome,
+    get_provider_health,
+    is_provider_cooled_down,
+    reset_provider_health,
+    _get_safesearch_level,
     _get_search_settings,
     _get_provider_key,
     _get_result_count,
@@ -56,6 +78,49 @@ from .content import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Per-context final search state recorded by searxng_search_results so async
+# callers executing inside run_in_executor can return honest states across threads.
+_last_search_state: ContextVar[Optional[str]] = ContextVar("odysseus_last_search_state", default=None)
+
+
+def clear_last_search_state() -> None:
+    _last_search_state.set(None)
+
+
+def get_last_search_state() -> Optional[str]:
+    return _last_search_state.get()
+
+
+def _classify_provider_attempts_state(provider_attempts: Dict[str, str]) -> str:
+    """Classify an empty provider-chain run as ``rate_limited``, ``failed``, or ``empty``.
+
+    Resolves ``cooldown`` entries against the underlying status in
+    ``get_provider_health()`` so auth/network cooldowns report ``failed`` rather
+    than falsely telling callers they were rate-limited.
+    """
+    if not provider_attempts:
+        return "empty"
+    health = get_provider_health()
+    any_rate_limited = False
+    any_errors = False
+    for key, reason in provider_attempts.items():
+        if reason.startswith(("rate_limited", "captcha", "quota_exhausted")):
+            any_rate_limited = True
+        elif reason.startswith(("error", "http_error", "network_error", "auth_error", "parse_error")):
+            any_errors = True
+        elif reason.startswith("cooldown"):
+            base_prov = key.split(":", 1)[0]
+            underlying = str((health.get(base_prov) or {}).get("status") or "").lower()
+            if underlying in {"auth_error", "network_error", "http_error", "parse_error"}:
+                any_errors = True
+            else:
+                any_rate_limited = True
+    if any_errors:
+        return "failed"
+    if any_rate_limited:
+        return "rate_limited"
+    return "empty"
 
 # ========= CONFIG =========
 SEARCH_CONFIG: Dict[str, Any] = {
@@ -105,6 +170,7 @@ def update_search_config(api_key: str = None, **kwargs):
     for k, v in kwargs.items():
         if not _is_secret_key(k):
             SEARCH_CONFIG[k] = v
+    reset_provider_health()
 
 
 def _call_provider(provider_name: str, query: str, count: int, time_filter: str = None) -> List[dict]:
@@ -112,7 +178,9 @@ def _call_provider(provider_name: str, query: str, count: int, time_filter: str 
     if provider_name == "searxng":
         return searxng_search_api(query, count, time_filter=time_filter)
     elif provider_name == "searxng_yep":
-        return searxng_search_api(query, count, time_filter=time_filter, engines="yep")
+        return searxng_search_api(
+            query, count, time_filter=time_filter, engines="yep", provider_label="searxng_yep",
+        )
     elif provider_name == "brave":
         return brave_search(query, count, time_filter)
     elif provider_name == "duckduckgo":
@@ -125,23 +193,37 @@ def _call_provider(provider_name: str, query: str, count: int, time_filter: str 
         return serper_search(query, count, time_filter)
     elif provider_name == "you_com":
         return you_com_search(query, count, time_filter)
+    elif provider_name == "exa_mcp":
+        return exa_mcp_search(query, count, time_filter)
+    elif provider_name == "bing_news_rss":
+        return bing_news_rss_search(query, count, time_filter)
+    elif provider_name == "hn_algolia":
+        return hn_algolia_search(query, count, time_filter)
     return []
 
 
 # If the self-hosted SearXNG instance is up but all enabled engines return
-# empty, fall back to the no-key provider so "search X" still works on fresh
-# installs. Users can override/disable with `search_fallback_chain`.
+# empty, fall back to the configured chain (users can add exa_mcp,
+# bing_news_rss, hn_algolia, you_com, brave, tavily, etc. in Settings).
 _FALLBACK_ORDER = ["duckduckgo"]
+
+
+def _configured_fallback_list(settings: dict) -> List[str]:
+    """Return configured fallbacks, preserving an explicit empty list ``[]``."""
+    if "search_fallback_chain" in settings and settings["search_fallback_chain"] is not None:
+        raw = settings["search_fallback_chain"]
+        if isinstance(raw, str):
+            return [s.strip() for s in raw.split(",") if s.strip()]
+        if isinstance(raw, (list, tuple)):
+            return [str(s).strip() for s in raw if str(s).strip()]
+    return list(_FALLBACK_ORDER)
 
 
 def _build_provider_chain(primary: str) -> List[str]:
     """Build ordered list: primary first, then configured/default fallbacks."""
     chain = [primary]
     settings = _get_search_settings()
-    user_chain = settings.get("search_fallback_chain") or []
-    if isinstance(user_chain, str):
-        user_chain = [s.strip() for s in user_chain.split(",") if s.strip()]
-    fallbacks = user_chain if user_chain else _FALLBACK_ORDER
+    fallbacks = _configured_fallback_list(settings)
     for fb in fallbacks:
         if fb and fb != primary and fb not in chain and fb != "disabled":
             chain.append(fb)
@@ -149,50 +231,45 @@ def _build_provider_chain(primary: str) -> List[str]:
     configured = [provider for provider in chain if provider_configured(provider)]
     for provider in set(chain) - set(configured):
         logger.warning("Skipping unconfigured search provider: %s", provider)
-    if primary == "searxng" and "searxng_yep" not in configured:
-        # The no-key DuckDuckGo fallback can be configured yet unavailable or
-        # CAPTCHA-limited. Always retain a distinct engine on the private
-        # metasearch instance before reporting retrieval failure.
-        configured.insert(1, "searxng_yep")
     return configured
 
 
-_SEARCH_QUERY_FILLER = {
-    "what", "whats", "what's", "which", "when", "where", "year", "from",
-    "any", "info", "information", "details", "update", "updates",
-    "with", "this", "that", "search", "lookup", "look", "find", "tell",
-    "about", "quick", "please", "pls", "official", "links", "source",
-    "sources", "news", "headlines", "breaking", "latest", "current",
-    "newest", "recent", "today", "now",
-    "release", "releases", "version", "versions", "changelog", "github",
-    "gitlab", "weather", "forecast", "forecasts", "tomorrow", "hourly",
+_SEARCH_QUERY_FILLER = set(SEARCH_STOPWORDS) | {
+    "what's", "news", "headlines", "breaking",
+    "release", "releases", "version", "versions", "versiones", "changelog",
+    "github", "gitlab", "lanzamiento", "lanzamientos", "noticias", "titulares",
+    "actualidad", "novedades",
+    "weather", "forecast", "forecasts", "tomorrow", "hourly", "tiempo", "clima",
     "daily", "temperature", "temperatures", "conditions", "rain", "raining",
     "chance", "precipitation",
     "january", "february", "march", "april", "may", "june", "july",
     "august", "september", "october", "november", "december",
-    "the", "and", "or", "but", "are", "was", "were", "does", "did",
-    "can", "could", "should", "would", "will", "has", "have", "had",
-    "for", "into", "onto", "near", "over", "under",
+    "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+    "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 }
 
-_SHORT_QUERY_SUBJECTS = {"ai", "ar", "eu", "uk", "us", "vr"}
+_SHORT_QUERY_SUBJECTS = set(SHORT_QUERY_SUBJECTS)
 
 _EMPTY_RESULT_RELAXATION_TERMS = {
     "find", "search", "lookup", "look", "online", "official", "source",
     "sources", "english", "download", "please", "latest", "current",
+    "busca", "buscar", "encuentra", "encontrar", "oficial", "oficiales",
+    "fuente", "fuentes", "espanol", "descargar", "favor", "ultimo", "ultima",
+    "ultimos", "ultimas", "actual", "actuales",
 }
 
 
 def _relaxed_query_after_empty(query: str) -> str:
-    """Remove request scaffolding once an exact provider query returns nothing."""
-    # Token-based relaxation cannot preserve search operators, quoted phrases,
-    # or exclusions. Do not silently broaden an explicit source constraint.
+    """Remove request scaffolding once an exact provider query returns nothing.
+
+    Preserves Unicode letters (accents, ñ, etc.) and version separators.
+    """
     if re.search(r'\b\w+:|["\u201c\u201d]|(?:^|\s)-\S', str(query or "")):
         return ""
-    tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", str(query or ""))
+    tokens = re.findall(r"[^\W_](?:[^\W_]|[.+-])*", str(query or ""))
     retained = [
         token for token in tokens
-        if token.casefold() not in _EMPTY_RESULT_RELAXATION_TERMS
+        if fold_accents(token).casefold() not in _EMPTY_RESULT_RELAXATION_TERMS
     ]
     relaxed = " ".join(retained).strip()
     return relaxed if len(retained) >= 2 and relaxed.casefold() != str(query or "").strip().casefold() else ""
@@ -204,12 +281,14 @@ def _empty_result_query_relaxations(query: str) -> list[str]:
     candidates = [first] if first else []
     if first:
         document_terms = {
-            "manual", "manuals", "guide", "guides", "instructions", "instruction",
-            "operator", "owners", "owner", "pdf", "documentation", "docs",
+            "manual", "manuals", "manuales", "guide", "guides", "guia", "guias",
+            "instructions", "instruction", "instrucciones",
+            "operator", "owners", "owner", "pdf", "documentation",
+            "documentacion", "docs",
         }
         entity_tokens = [
             token for token in first.split()
-            if token.casefold() not in document_terms
+            if fold_accents(token).casefold() not in document_terms
         ]
         entity_query = " ".join(entity_tokens).strip()
         if len(entity_tokens) >= 2 and entity_query.casefold() != first.casefold():
@@ -219,18 +298,20 @@ def _empty_result_query_relaxations(query: str) -> list[str]:
 _WEATHER_QUERY_HINTS = {
     "weather", "forecast", "forecasts", "temperature", "temperatures",
     "rain", "raining", "precipitation", "humid", "humidity", "wind",
+    "clima", "tiempo", "pronostico", "temperatura", "lluvia",
 }
 _WEATHER_RESULT_HINTS = {
     "weather", "forecast", "temperature", "temperatures", "rain",
     "precipitation", "humidity", "wind", "accuweather", "meteoblue",
     "weather-atlas", "weather25", "weather365", "easeweather",
+    "tiempo", "clima", "eltiempo", "aemet", "temperatura", "lluvia",
 }
 
 
 def _meaningful_query_terms(query: str) -> list[str]:
     return [
         term
-        for term in re.findall(r"[a-z0-9]+", str(query or "").lower())
+        for term in unicode_tokens(query, fold=True)
         if (len(term) > 2 or term in _SHORT_QUERY_SUBJECTS)
         and not term.isdigit()
         and term not in _SEARCH_QUERY_FILLER
@@ -256,58 +337,49 @@ def _result_has_query_overlap(query: str, result: dict) -> bool:
     terms = _meaningful_query_terms(query)
     if not terms:
         return True
-    text = " ".join(
-        str(result.get(key) or "").lower()
+    text = fold_accents(" ".join(
+        str(result.get(key) or "")
         for key in ("title", "snippet", "url")
-    )
-    query_tokens = set(re.findall(r"[a-z0-9]+", str(query or "").lower()))
+    )).casefold()
+    ordered_query_tokens = unicode_tokens(query, fold=True)
+    query_tokens = set(ordered_query_tokens)
     if query_tokens & _WEATHER_QUERY_HINTS:
         return (
-            any(re.search(rf"\b{re.escape(term)}\b", text) for term in terms)
+            any(re.search(rf"(?<!\w){re.escape(term)}(?!\w)", text) for term in terms)
             and any(marker in text for marker in _WEATHER_RESULT_HINTS)
         )
-    result_tokens = set(re.findall(r"[a-z0-9]+", text))
+    result_tokens = set(unicode_tokens(text, fold=False))
 
     document_cues = {
-        "manual", "manuals", "guide", "guides", "instructions", "instruction",
-        "documentation", "docs", "pdf", "handbook",
+        "manual", "manuals", "manuales", "guide", "guides", "guia", "guias",
+        "instructions", "instruction", "instrucciones",
+        "documentation", "documentacion", "docs", "pdf", "handbook",
     }
     if query_tokens & document_cues:
         entity_fillers = _SEARCH_QUERY_FILLER | document_cues | _QUERY_FUNCTION_WORDS | {
-            "english", "operator", "owner", "owners", "user", "installation",
+            "english", "espanol", "operator", "owner", "owners", "user",
+            "usuario", "installation", "instalacion",
         }
-        ordered_query_tokens = re.findall(r"[a-z0-9]+", str(query or "").lower())
         entity_terms = [
             token for token in ordered_query_tokens
             if token not in entity_fillers and not token.isdigit()
         ]
-        # Product/manual lookups are especially vulnerable to homonyms. A
-        # result matching only the generic product word and "manual" is not
-        # evidence for the named brand/entity in the request.
-        #
-        # Test *any* entity term rather than specifically the first. Position
-        # does not identify the entity: "how to configure nginx docs" leads
-        # with a task verb, "best guide for sourdough" with a qualifier. A
-        # result naming none of the entity terms is still rejected, which is
-        # what keeps a Ford manual out of an IKEA BILLY lookup.
         if entity_terms and not (set(entity_terms) & result_tokens):
             return False
         model_numbers = {token for token in ordered_query_tokens if token.isdigit()}
-        # Temporal qualifiers are not product identifiers. In particular,
-        # query normalization may append "latest 2026" to a documentation
-        # lookup; an evergreen official page need not put that year in its
-        # title/snippet/URL. Retain actual product numbers (including years
-        # used as model names without an explicit temporal qualifier).
         temporal_years = set(re.findall(
-            r'\b(?:latest|current|updated|as\s+of)\s+(20\d{2})\b',
-            str(query or ''), re.I,
+            r'\b(?:latest|current|updated|as\s+of|actualizado)\s+(20\d{2})\b',
+            fold_accents(str(query or '')), re.I,
         ))
         model_numbers -= temporal_years
         if model_numbers and not model_numbers.issubset(result_tokens):
             return False
 
     def lexical_root(word: str) -> str:
-        for suffix in ("ation", "ition", "ence", "ance", "ment", "ents", "ent", "ant", "ing", "ed", "es", "s"):
+        for suffix in (
+            "ation", "ition", "acion", "icion", "miento", "ence", "ance",
+            "ment", "ents", "ent", "ant", "ing", "ed", "es", "s",
+        ):
             if word.endswith(suffix) and len(word) - len(suffix) >= 6:
                 return word[:-len(suffix)]
         return word
@@ -317,23 +389,44 @@ def _result_has_query_overlap(query: str, result: dict) -> bool:
         term for term in terms
         if term in result_tokens or lexical_root(term) in result_roots
     }
-    # A single broad token is not enough evidence for a detailed entity/event
-    # query.  For example, SearXNG may answer "Sweden 78 year old British woman
-    # deportation Brexit ..." with generic Sweden tourism pages.  Treat that as
-    # an empty provider result so the configured fallback gets a chance.
     minimum_matches = 2 if len(set(terms)) >= 4 else 1
     return len(matched_terms) >= minimum_matches
 
 
-def _filter_low_relevance_results(query: str, results: list[dict]) -> list[dict]:
+def _split_relevance_results(
+    query: str,
+    results: list[dict],
+    *,
+    allow_cross_lingual_keep: bool = True,
+) -> Tuple[list[dict], list[dict]]:
+    """Split provider results into ``(relevant, scoped_fallback)``.
+
+    Explicit ``site:`` constraints are always strict. Keeping ``relevant``
+    separate from ``scoped_fallback`` lets the provider chain try another
+    provider when every row is off-topic instead of stopping prematurely.
+    """
     if not results:
-        return []
+        return [], []
     scoped = [result for result in results if _result_matches_site_scope(query, result)]
+    if not scoped:
+        return [], []
     relevant = [result for result in scoped if _result_has_query_overlap(query, result)]
-    # Relevance matching is intentionally conservative and cannot understand
-    # every inflection or language. Keep explicit site constraints strict, but
-    # let ranking handle a provider page when the heuristic rejects every
-    # otherwise in-scope result.
+    # Cross-lingual safeguard: on non-English primary queries (e.g. Spanish asking
+    # about a global tech topic), 1 low-quality native page matching lexical overlap
+    # must not evict strong English primary sources returned by the same engine.
+    # Disabled for secondary freshness supplements so unrelated rows are never fused.
+    if (
+        allow_cross_lingual_keep
+        and detect_query_language(query) != "auto"
+        and len(relevant) == 1
+        and len(scoped) >= 3
+    ):
+        return scoped, scoped
+    return relevant, scoped
+
+
+def _filter_low_relevance_results(query: str, results: list[dict]) -> list[dict]:
+    relevant, scoped = _split_relevance_results(query, results)
     return relevant or scoped
 
 
@@ -368,7 +461,15 @@ _SCHOLARLY_QUERY_CUE_RE = re.compile(
     r"appendix\s+[a-z0-9]+|benchmark(?:s)?)\b",
     re.IGNORECASE,
 )
-_SCHOLARLY_TITLE_FILLER = _SEARCH_QUERY_FILLER | {
+_SCHOLARLY_TITLE_FILLER = {
+    "what", "whats", "what's", "which", "when", "where", "year", "from",
+    "any", "info", "information", "details", "update", "updates",
+    "with", "this", "that", "search", "lookup", "look", "find", "tell",
+    "about", "quick", "please", "pls", "official", "links", "source",
+    "sources", "news", "headlines", "breaking", "latest", "current",
+    "newest", "recent", "today", "now", "the", "and", "or", "but", "are",
+    "was", "were", "does", "did", "can", "could", "should", "would", "will",
+    "has", "have", "had", "for", "into", "onto", "near", "over", "under",
     "paper", "preprint", "arxiv", "proceedings", "table", "figure",
     "appendix", "authors", "author", "extract", "locate", "read",
 }
@@ -839,6 +940,267 @@ def _provider_friendly_query(query: str) -> str:
 
 
 # ----------------------------------------------------------------------
+# Unified cache helpers and provider-chain execution
+# ----------------------------------------------------------------------
+def _search_cache_key(
+    provider_query: str,
+    count: int,
+    time_filter: Optional[str],
+    settings: Optional[dict] = None,
+) -> str:
+    """Build a cache key scoped to query, count, window, provider, fallbacks, backend ID, SafeSearch, and language."""
+    cfg = settings if settings is not None else _get_search_settings()
+    primary = str(cfg.get("search_provider") or "searxng").strip().lower()
+    fallbacks = [fb.lower() for fb in _configured_fallback_list(cfg)]
+    chain_str = ",".join(fallbacks)
+    active_set = {primary, *fallbacks}
+    backend_bits: List[str] = []
+    if "searxng" in active_set or "searxng_yep" in active_set:
+        s_url = str(cfg.get("search_url") or "").strip().rstrip("/")
+        if s_url:
+            backend_bits.append(f"sx={s_url}")
+    if "google_pse" in active_set:
+        cx = str(cfg.get("google_pse_cx") or "").strip()
+        if cx:
+            backend_bits.append(f"cx={cx}")
+    backend_str = ";".join(backend_bits)
+    safesearch = _get_safesearch_level()
+    lang = detect_query_language(provider_query)
+    return generate_cache_key(
+        f"{provider_query}|{count}|{time_filter}|{primary}|{chain_str}|{backend_str}|{safesearch}|{lang}"
+    )
+
+
+def _rank_results_compat(query: str, results: List[dict], time_filter: Optional[str]) -> List[dict]:
+    """Call ``rank_search_results`` while supporting 2-arg test monkeypatches."""
+    try:
+        return rank_search_results(query, results, time_filter=time_filter)
+    except TypeError:
+        return rank_search_results(query, results)
+
+
+def _read_search_cache(cache_key: str, provider_query: str, count: int, time_filter: Optional[str]) -> Optional[List[dict]]:
+    cache_file = SEARCH_CACHE_DIR / f"{cache_key}.cache"
+    if not cache_file.exists():
+        return None
+    try:
+        with open(cache_file, "r", encoding="utf-8") as f:
+            cached_data = json.load(f)
+        expiry_raw = cached_data.get("expiry")
+        expiry = datetime.fromisoformat(expiry_raw) if expiry_raw else None
+        if expiry and datetime.now() < expiry:
+            results = cached_data.get("data") or []
+            results = _filter_low_relevance_results(provider_query, results)
+            if results:
+                results = _rank_results_compat(provider_query, results, time_filter)
+                results = _augment_scholarly_results(provider_query, results, count)
+                return results
+            logger.info(
+                "Search cache hit for %r became empty after relevance filtering; refetching",
+                provider_query,
+            )
+        cache_file.unlink(missing_ok=True)
+        search_cache_index.pop(cache_key, None)
+    except Exception as e:
+        logger.warning(f"Failed to read search cache for {provider_query}: {e}")
+        cache_file.unlink(missing_ok=True)
+        search_cache_index.pop(cache_key, None)
+    return None
+
+
+def _write_search_cache(
+    cache_key: str,
+    original_query: str,
+    provider_query: str,
+    results: List[dict],
+    time_filter: Optional[str],
+) -> None:
+    cache_file = SEARCH_CACHE_DIR / f"{cache_key}.cache"
+    try:
+        from core.atomic_io import atomic_write_json
+        ttl = _cache_duration_for_query(original_query, time_filter=time_filter)
+        now_local = datetime.now()
+        cache_data = {
+            "query": original_query,
+            "provider_query": provider_query,
+            "timestamp": now_local.isoformat(),
+            "expiry": (now_local + ttl).isoformat(),
+            "data": results,
+        }
+        atomic_write_json(str(cache_file), cache_data)
+        search_cache_index[cache_key] = now_local
+        # Sweep entries older than 1h whose explicit JSON expiry has passed
+        # (cleanup_cache preserves longer-lived 2h/6h/24h entries until expiry).
+        cleanup_cache(SEARCH_CACHE_DIR, search_cache_index, timedelta(hours=1))
+    except Exception as e:
+        logger.warning(f"Failed to write search cache for {provider_query}: {e}")
+
+
+def _count_in_window_dated(results: List[dict], time_filter: Optional[str]) -> int:
+    """Count rows with a true publication date (not HN discussion/modified date) inside ``time_filter``."""
+    if not time_filter:
+        return 0
+    return sum(
+        1 for r in results
+        if (r.get("date_kind") or "published") == "published"
+        and is_within_time_window(r.get("published_date") or r.get("age"), time_filter) is True
+    )
+
+
+def _execute_provider_chain(
+    provider_chain: List[str],
+    provider_query: str,
+    count: int,
+    time_filter: Optional[str],
+    *,
+    allow_freshness_supplement: bool = True,
+) -> Tuple[List[dict], str, str, Dict[str, str], List[dict]]:
+    """Run ``provider_chain`` with circuit-breaker checks, relevance fallback,
+    soft-miss RRF freshness supplementation, and empty-result query relaxation.
+
+    Returns ``(results, effective_query, winning_provider, provider_attempts, attempt_records)``.
+    """
+    provider_attempts: Dict[str, str] = {}
+    attempt_records: List[dict] = []
+    low_confidence_fallback: Optional[Tuple[str, List[dict]]] = None
+    winning_provider = provider_chain[0] if provider_chain else ""
+    results: List[dict] = []
+
+    def _probe(provider_name: str, q: str, label_suffix: str = "") -> Tuple[List[dict], List[dict], str]:
+        """Return ``(relevant, scoped, status_str)`` for a single provider call."""
+        key = f"{provider_name}{label_suffix}"
+        if is_provider_cooled_down(provider_name):
+            provider_attempts[key] = "cooldown"
+            attempt_records.append({"provider": provider_name, "state": "cooldown", **({"stage": label_suffix.lstrip(":")} if label_suffix else {})})
+            return [], [], "cooldown"
+
+        last_err = None
+        for attempt in range(2):
+            clear_last_provider_outcome()
+            try:
+                raw = _call_provider(provider_name, q, count, time_filter)
+                outcome = get_last_provider_outcome()
+                relevant, scoped = _split_relevance_results(
+                    q, raw, allow_cross_lingual_keep=(label_suffix != ":freshness"),
+                )
+                if relevant:
+                    provider_attempts[key] = f"ok ({len(relevant)})"
+                    attempt_records.append({"provider": provider_name, "state": "ok", **({"stage": label_suffix.lstrip(":")} if label_suffix else {})})
+                    return relevant, scoped, "ok"
+                if scoped:
+                    if label_suffix != ":freshness" and len(set(_meaningful_query_terms(q))) < 2:
+                        provider_attempts[key] = f"ok ({len(scoped)})"
+                        attempt_records.append({"provider": provider_name, "state": "ok", **({"stage": label_suffix.lstrip(":")} if label_suffix else {})})
+                        return scoped, scoped, "ok"
+                    provider_attempts[key] = f"low_relevance ({len(scoped)})"
+                    attempt_records.append({"provider": provider_name, "state": "low_relevance", **({"stage": label_suffix.lstrip(":")} if label_suffix else {})})
+                    return [], scoped, "low_relevance"
+                status = (outcome or {}).get("status") if outcome and outcome.get("provider") == provider_name else "empty"
+                if status in {"rate_limited", "captcha", "auth_error", "quota_exhausted", "http_error", "parse_error", "network_error"}:
+                    err_detail = (outcome or {}).get("error") or status
+                    provider_attempts[key] = f"{status}: {err_detail}" if err_detail != status else status
+                    attempt_records.append({"provider": provider_name, "state": status, **({"stage": label_suffix.lstrip(":")} if label_suffix else {})})
+                    return [], [], status
+                provider_attempts[key] = "empty"
+                attempt_records.append({"provider": provider_name, "state": "empty", **({"stage": label_suffix.lstrip(":")} if label_suffix else {})})
+                return [], [], "empty"
+            except (NetworkError, httpx.RequestError) as e:
+                last_err = e
+                error_logger.error(f"{provider_name} search error (attempt {attempt + 1}): {e}")
+                if attempt == 0 and not label_suffix:
+                    continue
+            except (ParseError, RateLimitError) as e:
+                last_err = e
+                error_logger.error(f"{provider_name} search error: {e}")
+                state = "rate_limited" if isinstance(e, RateLimitError) else "error"
+                provider_attempts[key] = f"{state}: {e}"
+                attempt_records.append({"provider": provider_name, "state": state, **({"stage": label_suffix.lstrip(":")} if label_suffix else {})})
+                return [], [], state
+            except Exception as e:
+                last_err = e
+                error_logger.error(f"Unexpected error during {provider_name} search (attempt {attempt + 1}): {e}")
+                if attempt == 0 and not label_suffix:
+                    continue
+                break
+
+        provider_attempts[key] = f"error: {last_err}"
+        attempt_records.append({"provider": provider_name, "state": "failed", **({"stage": label_suffix.lstrip(":")} if label_suffix else {})})
+        return [], [], "error"
+
+    winning_idx = -1
+    for idx, provider_name in enumerate(provider_chain):
+        logger.info(f"Attempting {provider_name} search for: {provider_query}")
+        relevant, scoped, _status = _probe(provider_name, provider_query)
+        if relevant:
+            results = relevant
+            winning_provider = provider_name
+            winning_idx = idx
+            logger.info(f"{provider_name} search succeeded with {len(results)} results")
+            break
+        if scoped and low_confidence_fallback is None:
+            low_confidence_fallback = (provider_name, scoped)
+
+    # Soft-miss freshness supplementation: when a recency window is active and
+    # the winning provider returned too few dated in-window results, query ONE
+    # additional configured non-cooled provider and fuse via RRF.
+    if (
+        allow_freshness_supplement
+        and results
+        and time_filter in ("day", "week", "month")
+        and winning_idx >= 0
+        and (_count_in_window_dated(results, time_filter) < 2 or len(results) < min(3, count))
+    ):
+        for secondary in provider_chain[winning_idx + 1:]:
+            if is_provider_cooled_down(secondary):
+                continue
+            logger.info(
+                "Freshness soft-miss on %s (%d dated in %s); supplementing with %s",
+                winning_provider,
+                _count_in_window_dated(results, time_filter),
+                time_filter,
+                secondary,
+            )
+            sec_rel, _sec_scoped, _ = _probe(secondary, provider_query, ":freshness")
+            if sec_rel:
+                results = rrf_merge_results(
+                    [results, sec_rel],
+                    limit=max(count, min(10, len(results) + len(sec_rel))),
+                )
+                winning_provider = f"{winning_provider}+{secondary}"
+            break
+
+    # If no provider had high-confidence overlap, keep the first in-scope batch
+    # before broadening the query (preserves conservative heuristic back-compat).
+    if not results and low_confidence_fallback is not None:
+        winning_provider, results = low_confidence_fallback
+
+    effective_query = provider_query
+    if not results:
+        for relaxed_query in _empty_result_query_relaxations(provider_query):
+            logger.info(
+                "Exact search returned no evidence for %r; retrying broadened query %r",
+                provider_query, relaxed_query,
+            )
+            relaxed_fallback: Optional[Tuple[str, List[dict]]] = None
+            for provider_name in provider_chain:
+                relevant, scoped, _ = _probe(provider_name, relaxed_query, ":relaxed")
+                if relevant:
+                    results = relevant
+                    winning_provider = provider_name
+                    effective_query = relaxed_query
+                    break
+                if scoped and relaxed_fallback is None:
+                    relaxed_fallback = (provider_name, scoped)
+            if not results and relaxed_fallback is not None:
+                winning_provider, results = relaxed_fallback
+                effective_query = relaxed_query
+            if results:
+                break
+
+    return results, effective_query, winning_provider, provider_attempts, attempt_records
+
+
+# ----------------------------------------------------------------------
 # Unified search with caching and retry
 # ----------------------------------------------------------------------
 def searxng_search_results(query: str, count: int = 10, time_filter: str = None) -> list[dict]:
@@ -846,6 +1208,11 @@ def searxng_search_results(query: str, count: int = 10, time_filter: str = None)
     provider_query = _provider_friendly_query(query)
     settings = _get_search_settings()
     search_provider = settings.get("search_provider", "searxng")
+    if search_provider == "disabled":
+        logger.info("Search is disabled via admin settings")
+        _last_search_state.set("disabled")
+        return []
+
     result_count = _get_result_count()
     # Use configured count if caller used default
     if count == 10:
@@ -856,120 +1223,41 @@ def searxng_search_results(query: str, count: int = 10, time_filter: str = None)
     # providers; the returned official URL lets the agent proceed to PDF tools.
     scholarly_title = _scholarly_title_from_query(provider_query)
     if scholarly_title and not time_filter:
-        direct_results = [result for result in _direct_scholarly_title_results(scholarly_title, count)
-                          if _result_matches_site_scope(provider_query, result)]
+        direct_results = [
+            result for result in _direct_scholarly_title_results(scholarly_title, count)
+            if _result_matches_site_scope(provider_query, result)
+        ]
         if direct_results:
             _record_query(provider_query, True, cache_hit=False)
+            _last_search_state.set("ok")
             return direct_results[:count]
 
-    cache_key = generate_cache_key(f"{provider_query}|{count}|{time_filter}")
-    cache_file = SEARCH_CACHE_DIR / f"{cache_key}.cache"
-
-    # Check cache
-    if cache_file.exists():
-        try:
-            with open(cache_file, "r", encoding="utf-8") as f:
-                cached_data = json.load(f)
-            expiry_raw = cached_data.get("expiry")
-            expiry = datetime.fromisoformat(expiry_raw) if expiry_raw else None
-            if expiry and datetime.now() < expiry:
-                logger.debug(f"Search cache hit for query: {query}")
-                results = cached_data["data"]
-                # Ranking/relevance logic evolves independently from provider
-                # results. Re-apply it on cache hits so stale cached ordering
-                # does not preserve bad SERP choices after a harness fix.
-                results = _filter_low_relevance_results(provider_query, results)
-                if results:
-                    results = rank_search_results(provider_query, results)
-                results = _augment_scholarly_results(provider_query, results, count)
-                if results:
-                    _record_query(query, True, cache_hit=True)
-                    return results
-                logger.info(
-                    "Search cache hit for %r became empty after relevance filtering; refetching",
-                    provider_query,
-                )
-                cache_file.unlink(missing_ok=True)
-                search_cache_index.pop(cache_key, None)
-            else:
-                cache_file.unlink(missing_ok=True)
-                search_cache_index.pop(cache_key, None)
-        except Exception as e:
-            logger.warning(f"Failed to read search cache for {query}: {e}")
-            cache_file.unlink(missing_ok=True)
-            search_cache_index.pop(cache_key, None)
+    cache_key = _search_cache_key(provider_query, count, time_filter, settings)
+    cached = _read_search_cache(cache_key, provider_query, count, time_filter)
+    if cached is not None:
+        logger.debug(f"Search cache hit for query: {query}")
+        _record_query(query, True, cache_hit=True)
+        _last_search_state.set("ok")
+        return cached
 
     logger.debug(f"Search cache miss for query: {query}")
 
-    if search_provider == "disabled":
-        logger.info("Search is disabled via admin settings")
-        return []
-
     provider_chain = _build_provider_chain(search_provider)
+    results, provider_query, _winner, provider_attempts, _records = _execute_provider_chain(
+        provider_chain, provider_query, count, time_filter,
+    )
 
-    results: List[dict] = []
-    for provider_name in provider_chain:
-        for attempt in range(2):
-            try:
-                logger.info(f"Attempting {provider_name} search (attempt {attempt + 1})")
-                results = _call_provider(provider_name, provider_query, count, time_filter)
-                results = _filter_low_relevance_results(provider_query, results)
-                if results:
-                    logger.info(f"{provider_name} search succeeded with {len(results)} results")
-                    break
-                # A completed empty/unrelated result set is not a transport
-                # failure. Advance to another provider rather than repeating
-                # the exact request and spending the tool deadline twice.
-                break
-            except (NetworkError, ParseError, RateLimitError) as e:
-                error_logger.error(f"{provider_name} search error (attempt {attempt + 1}): {e}")
-            except Exception as e:
-                error_logger.error(f"Unexpected error during {provider_name} search (attempt {attempt + 1}): {e}")
-        if results:
-            break
-
-    if not results:
-        for relaxed_query in _empty_result_query_relaxations(provider_query):
-            logger.info(
-                "Exact search returned no evidence for %r; retrying broadened query %r",
-                provider_query, relaxed_query,
-            )
-            for provider_name in provider_chain:
-                try:
-                    results = _call_provider(provider_name, relaxed_query, count, time_filter)
-                    results = _filter_low_relevance_results(relaxed_query, results)
-                except Exception as exc:
-                    error_logger.error("Relaxed %s search failed: %s", provider_name, exc)
-                    results = []
-                if results:
-                    break
-            if results:
-                provider_query = relaxed_query
-                break
-
+    if results:
+        results = _rank_results_compat(provider_query, results, time_filter)
     results = _augment_scholarly_results(provider_query, results, count)
 
     success = bool(results)
+    _last_search_state.set("ok" if success else _classify_provider_attempts_state(provider_attempts))
     _record_query(provider_query, success, cache_hit=False)
 
     if success:
-        results = rank_search_results(provider_query, results)
-        results = _augment_scholarly_results(provider_query, results, count)
-        try:
-            expiry = datetime.now() + _cache_duration_for_query(query)
-            cache_data = {
-                "timestamp": datetime.now().isoformat(),
-                "expiry": expiry.isoformat(),
-                "data": results,
-            }
-            with open(cache_file, "w", encoding="utf-8") as f:
-                json.dump(cache_data, f)
-            search_cache_index[cache_key] = datetime.now()
-            cleanup_cache(SEARCH_CACHE_DIR, search_cache_index, timedelta(hours=1))
-        except Exception as e:
-            logger.warning(f"Failed to write search cache for {provider_query}: {e}")
-
-    if not success:
+        _write_search_cache(cache_key, query, provider_query, results, time_filter)
+    else:
         logger.error(f"All search providers failed for query: {provider_query}")
 
     return results
@@ -989,18 +1277,26 @@ def invalidate_search_cache(query: Optional[str] = None) -> None:
         search_cache_index.clear()
         logger.info("All search cache entries have been cleared.")
     else:
-        # Match the key the write path stores: searxng_search_results replaces
-        # the caller's default count with the configured _get_result_count()
-        # (default 5), so a hardcoded "|10|None" never matched a real entry.
-        cache_key = generate_cache_key(f"{query}|{_get_result_count()}|None")
-        cache_file = SEARCH_CACHE_DIR / f"{cache_key}.cache"
-        if cache_file.exists():
-            try:
-                cache_file.unlink(missing_ok=True)
-                search_cache_index.pop(cache_key, None)
-                logger.info(f"Cache entry for query '{query}' has been invalidated.")
-            except Exception as e:
-                error_logger.warning(f"Failed to delete cache file for query '{query}': {e}")
+        count = _get_result_count()
+        settings = _get_search_settings()
+        candidate_keys = {
+            _search_cache_key(query, count, None, settings),
+            _search_cache_key(_provider_friendly_query(query), count, None, settings),
+            # Legacy unscoped key format kept so pre-existing cache files invalidate cleanly.
+            generate_cache_key(f"{query}|{count}|None"),
+        }
+        removed = False
+        for cache_key in candidate_keys:
+            cache_file = SEARCH_CACHE_DIR / f"{cache_key}.cache"
+            if cache_file.exists():
+                try:
+                    cache_file.unlink(missing_ok=True)
+                    search_cache_index.pop(cache_key, None)
+                    removed = True
+                except Exception as e:
+                    error_logger.warning(f"Failed to delete cache file for query '{query}': {e}")
+        if removed:
+            logger.info(f"Cache entry for query '{query}' has been invalidated.")
         else:
             logger.info(f"No cache entry found for query '{query}'.")
 
@@ -1022,7 +1318,7 @@ def comprehensive_web_search(
     status: Optional[dict] = None,
     citation_registry=None,
 ):
-    """Perform comprehensive web search with content fetching and advanced filtering."""
+    """Perform comprehensive web search with SERP caching, optional content fetching, and filtering."""
     provider_query = _provider_friendly_query(query)
     logger.info(f"Starting comprehensive search for: {provider_query}")
     if time_filter:
@@ -1032,13 +1328,22 @@ def comprehensive_web_search(
     search_provider = settings.get("search_provider", "searxng")
     result_count = _get_result_count()
     report = status if status is not None else {}
-    report.update(state="empty", provider=search_provider, fallback=False, attempts=[], results=0, pages_read=0, pages_failed=0)
+    report.update(
+        state="empty",
+        provider=search_provider,
+        fallback=False,
+        attempts=[],
+        results=0,
+        pages_read=0,
+        pages_failed=0,
+    )
 
     def finish(context, sources, state):
         report["state"] = state
         report["results"] = len(sources)
         report["pages_read"] = sum(s.get("read_status") == "read" for s in sources)
         report["pages_failed"] = sum(s.get("read_status") == "failed" for s in sources)
+        report.pop("serp", None)
         from src.assistant_preferences import record_search_report
         record_search_report(report)
         return (context, sources) if return_sources else context
@@ -1048,93 +1353,58 @@ def comprehensive_web_search(
         msg = "Web search is disabled by the administrator."
         return finish(msg, [], "disabled")
 
-    # Use configured result count (at least max_pages for content fetching)
-    fetch_count = max(result_count, max_pages)
-
+    fetch_count = max(result_count, max_pages) if max_pages > 0 else max(result_count, 8)
     provider_chain = _build_provider_chain(search_provider)
+    cache_key = _search_cache_key(provider_query, fetch_count, time_filter, settings)
+    cached_results = _read_search_cache(cache_key, provider_query, fetch_count, time_filter)
 
-    search_results = []
-    provider_attempts = {}
-    for provider_name in provider_chain:
-        last_err = None
-        empty = False
-        for attempt in range(2):
-            try:
-                search_results = _call_provider(provider_name, provider_query, fetch_count, time_filter)
-                search_results = _filter_low_relevance_results(provider_query, search_results)
-                if search_results:
-                    report["provider"] = provider_name
-                    report["fallback"] = provider_name != provider_chain[0]
-                    provider_attempts[provider_name] = f"ok ({len(search_results)})"
-                    logger.info(f"Comprehensive search: {provider_name} returned {len(search_results)} results")
-                    break
-                empty = True
-                last_err = None
-                break
-            except Exception as e:
-                last_err = e
-                logger.warning(f"Comprehensive search: {provider_name} attempt {attempt + 1} failed: {e}")
+    provider_attempts: Dict[str, str] = {}
+    if cached_results is not None:
+        search_results = [dict(item) for item in cached_results]
+        report["provider"] = str(search_results[0].get("provider") or search_provider)
+        report["cache_hit"] = True
+        report["attempts"] = [{"provider": report["provider"], "state": "ok", "stage": "cache"}]
+        _record_query(query, True, cache_hit=True)
+    else:
+        search_results, provider_query, winning_provider, provider_attempts, attempt_records = (
+            _execute_provider_chain(provider_chain, provider_query, fetch_count, time_filter)
+        )
+        report["attempts"] = attempt_records
         if search_results:
-            break
-        if last_err is not None:
-            provider_attempts[provider_name] = f"error: {last_err}"
-        elif empty:
-            provider_attempts[provider_name] = "empty"
-
-    report["attempts"] = [{"provider": name, "state": "ok" if value.startswith("ok") else "failed"} for name, value in provider_attempts.items()]
-    if not search_results:
-        for relaxed_query in _empty_result_query_relaxations(provider_query):
-            logger.info(
-                "Comprehensive search empty for %r; retrying broadened query %r",
-                provider_query, relaxed_query,
-            )
-            for provider_name in provider_chain:
-                try:
-                    search_results = _call_provider(
-                        provider_name, relaxed_query, fetch_count, time_filter,
-                    )
-                    search_results = _filter_low_relevance_results(
-                        relaxed_query, search_results,
-                    )
-                except Exception as exc:
-                    provider_attempts[f"{provider_name}:relaxed"] = f"error: {exc}"
-                    search_results = []
-                if search_results:
-                    provider_attempts[f"{provider_name}:relaxed"] = (
-                        f"ok ({len(search_results)})"
-                    )
-                    provider_query = relaxed_query
-                    break
-                provider_attempts[f"{provider_name}:relaxed"] = "empty"
-            if search_results:
-                break
-
-    search_results = _augment_scholarly_results(
-        provider_query,
-        search_results,
-        fetch_count,
-    )
+            report["provider"] = winning_provider
+            primary_name = provider_chain[0] if provider_chain else search_provider
+            report["fallback"] = winning_provider != primary_name and not winning_provider.startswith(f"{primary_name}+")
+            search_results = _rank_results_compat(provider_query, search_results, time_filter)
+        search_results = _augment_scholarly_results(provider_query, search_results, fetch_count)
+        _record_query(provider_query, bool(search_results), cache_hit=False)
+        if search_results:
+            _write_search_cache(cache_key, query, provider_query, search_results, time_filter)
 
     if not search_results:
         tally = ", ".join(f"{p}:{r}" for p, r in provider_attempts.items()) or "no providers configured"
-        any_errors = any(r.startswith("error") for r in provider_attempts.values())
-        if any_errors:
-            msg = f"Web search failed — all providers errored or returned empty. Tried: {tally}"
-        else:
+        empty_state = _classify_provider_attempts_state(provider_attempts)
+        if empty_state == "rate_limited":
             msg = (
-                f"No search results found. Tried: {tally}. "
-                "All providers returned empty — possibly a niche query or upstream rate-limiting; "
-                "rephrasing or using the browser tool for a specific URL may help."
+                f"Web search was rate-limited or challenged across providers. Tried: {tally}. "
+                "Try again shortly or configure another provider in Settings."
             )
+            logger.warning(msg)
+            return finish(msg, [], "rate_limited")
+        if empty_state == "failed":
+            msg = f"Web search failed — all providers errored or returned empty. Tried: {tally}"
+            logger.warning(msg)
+            return finish(msg, [], "failed")
+        msg = (
+            f"No search results found. Tried: {tally}. "
+            "All providers returned empty — possibly a niche query or strict date window; "
+            "rephrasing with fewer or English keywords may help."
+        )
         logger.warning(msg)
-        return finish(msg, [], "failed" if any_errors else "empty")
+        return finish(msg, [], "empty")
 
-    search_results = rank_search_results(provider_query, search_results)
-    search_results = _augment_scholarly_results(
-        provider_query,
-        search_results,
-        fetch_count,
-    )
+    # Persist the ranked SERP immediately so callers that hit a timeout during
+    # page downloading can return metadata without re-querying providers.
+    report["serp"] = [dict(item) for item in search_results]
 
     # URL filter helper
     def url_passes_filters(url: str) -> bool:
@@ -1163,172 +1433,242 @@ def comprehensive_web_search(
                 return False
         return True
 
-    filtered_urls = [r["url"] for r in search_results[:max_pages] if url_passes_filters(r["url"])]
-    # Lower-ranked results stand in for top pages that cannot be read
-    # (bot walls, logins, timeouts) so the model still gets page text.
-    backfill_urls = [r["url"] for r in search_results[max_pages:] if url_passes_filters(r["url"])]
-    if not filtered_urls:
+    eligible_results = [r for r in search_results if r.get("url") and url_passes_filters(r["url"])]
+    if not eligible_results:
         logger.warning("All URLs filtered out by advanced criteria")
         msg = "No suitable results after applying filters."
         return finish(msg, [], "empty")
 
     # Build sources list for the frontend (before content fetching)
-    _source_list = [
-        {"url": r.get("url", ""), "title": r.get("title", ""), "read_status": "snippet",
-         "snippet_available": bool(r.get("snippet"))}
-        for r in search_results if r.get("url")
-    ]
+    _source_list = []
+    for r in search_results:
+        url = r.get("url", "")
+        if not url:
+            continue
+        pub = r.get("published_date") or r.get("age") or ""
+        _source_list.append({
+            "url": url,
+            "title": r.get("title", ""),
+            "read_status": "snippet",
+            "snippet_available": bool(r.get("snippet")),
+            **({"published_date": pub} if pub else {}),
+        })
 
-    # Map each URL to its [i] number in the sources list so fetched content
-    # blocks can be labeled with the SAME index the model cites.
     from src.assistant_preferences import source_registry
     registry = citation_registry or source_registry()
-    _url_index = {r["url"]: registry.number(r["url"]) if registry else i
-                  for i, r in enumerate(search_results, 1) if r.get("url")}
+    _url_index = {
+        r["url"]: registry.number(r["url"]) if registry else i
+        for i, r in enumerate(search_results, 1)
+        if r.get("url")
+    }
     for source in _source_list:
         source["citation"] = _url_index[source["url"]]
 
-    # Fetch content in parallel
-    fetched_content = []
+    result_by_url = {r["url"]: r for r in search_results if r.get("url")}
     source_by_url = {s["url"]: s for s in _source_list}
-    def fetch_pages(executor, urls):
-        future_to_url = {
-            executor.submit(fetch_webpage_content, url, 8, retry_attempt=0): url
-            for url in urls
-        }
-        for future in as_completed(future_to_url):
-            url = future_to_url[future]
-            source_by_url[url]["read_status"] = "failed"
-            try:
-                result = future.result()
-                if result["success"] and result["content"] and len(result["content"]) >= min_content_length:
-                    # Remember which source this fetch belongs to: redirects
-                    # can change result["url"] and completion order is
-                    # arbitrary, so the block label cannot be recomputed later.
-                    result["source_index"] = _url_index.get(url)
-                    fetched_content.append(result)
-                    source_by_url[url]["read_status"] = "read"
-                    source_by_url[url]["retrieval_method"] = result.get("extraction_method", "http")
-                    source_by_url[url]["partial"] = bool(result.get("truncated") or len(result["content"]) > 3000)
-                else:
-                    error = str(result.get("error") or "").lower()
-                    source_by_url[url]["failure_reason"] = (
-                        "access_restricted" if result.get("error_kind") == "access_challenge" or any(code in error for code in ("http 401", "http 403", "http 429"))
-                        else "timeout" if "timeout" in error or "timed out" in error
-                        else "unavailable"
-                    )
-            except Exception as e:
-                logger.error(f"Exception while fetching {url}: {str(e)}")
+    fetched_content: List[dict] = []
 
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        fetch_pages(executor, filtered_urls)
-        # One backfill round bounds the added latency to a single fetch timeout.
-        missing = len(filtered_urls) - len(fetched_content)
-        if missing > 0 and backfill_urls:
-            fetch_pages(executor, backfill_urls[:missing])
+    if max_pages > 0:
+        top_candidates = [r["url"] for r in eligible_results[:max_pages]]
+        backfill_urls = [r["url"] for r in eligible_results[max_pages:]]
 
-        # A short provider response can consist entirely of blocked pages.
-        # Ask for a larger result set, then try one configured alternative.
-        # Keep the same query/scope and cap both requests and extra downloads.
-        if not fetched_content and max_pages > 0:
-            recovery_providers = [report["provider"]] + [p for p in provider_chain if p != report["provider"]][:1]
-            for provider_name in recovery_providers:
+        # Skip redundant HTTP fetches when a provider (e.g. Exa MCP) already
+        # supplied substantial highlight excerpts (>= 600 chars).
+        urls_to_fetch: List[str] = []
+        for url in top_candidates:
+            row = result_by_url.get(url) or {}
+            highlights = str(row.get("highlights") or "").strip()
+            if len(highlights) >= 600 and len(highlights) >= min_content_length:
+                pub = row.get("published_date") or row.get("age") or ""
+                fetched_content.append({
+                    "url": url,
+                    "title": row.get("title", ""),
+                    "content": highlights,
+                    "published_date": pub,
+                    "date_kind": row.get("date_kind") or "published",
+                    "extraction_method": "provider_highlights",
+                    "source_index": _url_index.get(url),
+                    "success": True,
+                })
+                source_by_url[url]["read_status"] = "read"
+                source_by_url[url]["retrieval_method"] = "provider_highlights"
+                source_by_url[url]["partial"] = True
+            else:
+                urls_to_fetch.append(url)
+
+        def fetch_pages(executor, urls):
+            future_to_url = {
+                executor.submit(fetch_webpage_content, url, 8, retry_attempt=0): url
+                for url in urls
+            }
+            for future in as_completed(future_to_url):
+                url = future_to_url[future]
+                source_by_url[url]["read_status"] = "failed"
                 try:
-                    extra = _call_provider(provider_name, provider_query, min(10, max(8, fetch_count * 2)), time_filter)
-                    extra = rank_search_results(provider_query, _filter_low_relevance_results(provider_query, extra))
-                except Exception:
-                    report["attempts"].append({"provider": provider_name, "state": "failed", "stage": "readable_sources"})
-                    continue
-                added = []
-                for result in extra:
-                    url = result.get("url")
-                    if not url or url in source_by_url or not url_passes_filters(url):
+                    result = future.result()
+                    if result["success"] and result["content"] and len(result["content"]) >= min_content_length:
+                        result["source_index"] = _url_index.get(url)
+                        page_pub = str(result.get("published_date") or "").strip()
+                        page_mod = str(result.get("modified_date") or "").strip()
+                        row = result_by_url.get(url)
+                        if page_pub:
+                            result["date_kind"] = "published"
+                            upgraded_from_non_pub = (
+                                row is not None and row.get("date_kind") in {"discussed", "modified"}
+                            )
+                            if row is not None and (
+                                not (row.get("published_date") or row.get("age"))
+                                or upgraded_from_non_pub
+                            ):
+                                row["published_date"] = page_pub
+                                row["age"] = page_pub
+                                row.pop("date_kind", None)
+                            if not source_by_url[url].get("published_date") or upgraded_from_non_pub:
+                                source_by_url[url]["published_date"] = page_pub
+                        elif row is not None and (row.get("published_date") or row.get("age")):
+                            result["published_date"] = row.get("published_date") or row.get("age")
+                            result["date_kind"] = row.get("date_kind") or "published"
+                        elif page_mod:
+                            result["modified_date"] = page_mod
+                            result["date_kind"] = "modified"
+                            if row is not None and not row.get("modified_date"):
+                                row["modified_date"] = page_mod
+                                row["date_kind"] = "modified"
+                        fetched_content.append(result)
+                        source_by_url[url]["read_status"] = "read"
+                        source_by_url[url]["retrieval_method"] = result.get("extraction_method", "http")
+                        source_by_url[url]["partial"] = bool(result.get("truncated") or len(result["content"]) > 3000)
+                    else:
+                        error = str(result.get("error") or "").lower()
+                        source_by_url[url]["failure_reason"] = (
+                            "access_restricted" if result.get("error_kind") == "access_challenge" or any(code in error for code in ("http 401", "http 403", "http 429"))
+                            else "timeout" if "timeout" in error or "timed out" in error
+                            else "unavailable"
+                        )
+                except Exception as e:
+                    logger.error(f"Exception while fetching {url}: {str(e)}")
+
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            if urls_to_fetch:
+                fetch_pages(executor, urls_to_fetch)
+            missing = len(top_candidates) - len(fetched_content)
+            if missing > 0 and backfill_urls:
+                fetch_pages(executor, backfill_urls[:missing])
+
+            if not fetched_content:
+                primary_used = str(report["provider"]).split("+", 1)[0]
+                recovery_providers = [primary_used] + [
+                    p for p in provider_chain if p != primary_used and not is_provider_cooled_down(p)
+                ][:1]
+                for provider_name in recovery_providers:
+                    if is_provider_cooled_down(provider_name):
                         continue
-                    search_results.append(result)
-                    citation = registry.number(url) if registry else len(_source_list) + 1
-                    _url_index[url] = citation
-                    source = {"url": url, "title": result.get("title", ""), "citation": citation,
-                              "read_status": "snippet", "snippet_available": bool(result.get("snippet"))}
-                    _source_list.append(source)
-                    source_by_url[url] = source
-                    added.append(url)
-                    if len(added) >= max_pages:
+                    try:
+                        extra = _call_provider(provider_name, provider_query, min(10, max(8, fetch_count * 2)), time_filter)
+                        extra = _rank_results_compat(
+                            provider_query,
+                            _filter_low_relevance_results(provider_query, extra),
+                            time_filter,
+                        )
+                    except Exception:
+                        report["attempts"].append({"provider": provider_name, "state": "failed", "stage": "readable_sources"})
+                        continue
+                    added = []
+                    for result in extra:
+                        url = result.get("url")
+                        if not url or url in source_by_url or not url_passes_filters(url):
+                            continue
+                        search_results.append(result)
+                        result_by_url[url] = result
+                        citation = registry.number(url) if registry else len(_source_list) + 1
+                        _url_index[url] = citation
+                        pub = result.get("published_date") or result.get("age") or ""
+                        source = {
+                            "url": url,
+                            "title": result.get("title", ""),
+                            "citation": citation,
+                            "read_status": "snippet",
+                            "snippet_available": bool(result.get("snippet")),
+                            **({"published_date": pub} if pub else {}),
+                        }
+                        _source_list.append(source)
+                        source_by_url[url] = source
+                        added.append(url)
+                        if len(added) >= max_pages:
+                            break
+                    if added:
+                        fetch_pages(executor, added)
+                    report["attempts"].append({"provider": provider_name, "state": "ok" if fetched_content else "empty", "stage": "readable_sources"})
+                    if fetched_content:
+                        report["retrieval_recovery"] = True
                         break
-                if added:
-                    fetch_pages(executor, added)
-                report["attempts"].append({"provider": provider_name, "state": "ok" if fetched_content else "empty", "stage": "readable_sources"})
-                if fetched_content:
-                    report["retrieval_recovery"] = True
-                    break
 
     logger.info(f"Successfully fetched content from {len(fetched_content)} pages")
 
-    # Format results. Each source is listed once, in the summary below, with
-    # the citation number the model uses and the UI's sources list shows.
-    output_parts = []
+    today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    snippet_cap = 1000 if max_pages == 0 else 500
+    failed_count = sum(1 for s in _source_list if s.get("read_status") == "failed")
+    status_bits = [f"Provider: {report['provider']}"]
+    if time_filter:
+        status_bits.append(f"Time filter: {time_filter}")
+    status_bits.append(f"Searched {len(search_results)} results, fetched {len(fetched_content)} pages")
+    if failed_count:
+        status_bits.append(f"{failed_count} unreadable")
 
-    output_parts.append("=" * 70)
-    output_parts.append("WEB SEARCH RESULTS AND FETCHED CONTENT")
-    output_parts.append(f"Query: {provider_query}")
-    output_parts.append(f"Searched {len(search_results)} results, fetched {len(fetched_content)} pages")
-    output_parts.append("=" * 70)
-    output_parts.append("")
-
-    output_parts.append("SEARCH RESULTS SUMMARY:")
+    output_parts = [
+        "=" * 70,
+        "WEB SEARCH RESULTS AND FETCHED CONTENT" if fetched_content else "WEB SEARCH RESULTS",
+        f"Search date: {today_utc} (UTC)",
+        f"Query: {provider_query}",
+        " | ".join(status_bits),
+        "=" * 70,
+        "",
+        "SEARCH RESULTS SUMMARY:",
+    ]
     if not fetched_content:
-        output_parts.append("Only search snippets are available. No page text was retrieved; do not claim to have read the articles or verified details beyond these snippets.")
+        output_parts.append(
+            "Only search snippets are available. No page text was retrieved; "
+            "do not claim to have read the articles or verified details beyond these snippets."
+        )
     output_parts.append("-" * 50)
     for i, result in enumerate(search_results, 1):
-        i = _url_index.get(result.get("url"), i)
-        output_parts.append(f"\n[{i}] {result['title']}")
-        output_parts.append(f"    URL: {result['url']}")
-        output_parts.append(f"    Snippet: {result['snippet'][:200]}...")
-        if result.get("age"):
-            output_parts.append(f"    Age: {result['age']}")
+        url = result.get("url", "")
+        idx = _url_index.get(url, i)
+        read_state = (source_by_url.get(url) or {}).get("read_status", "snippet")
+        state_tag = f" [{read_state}]" if read_state in {"read", "failed"} else ""
+        output_parts.append(f"\n[{idx}] {result.get('title', '')}{state_tag}")
+        output_parts.append(f"    URL: {url}")
+        raw_date = result.get("published_date") or result.get("age") or result.get("modified_date")
+        if raw_date:
+            date_lbl = format_published_label(str(raw_date))
+            if date_lbl:
+                kind = result.get("date_kind") or ("modified" if not (result.get("published_date") or result.get("age")) else "published")
+                output_parts.append(f"    {date_label_for_kind(kind)}: {date_lbl}")
+        snippet_text = str(result.get("snippet") or "").strip()
+        if snippet_text:
+            if len(snippet_text) > snippet_cap:
+                snippet_text = snippet_text[:snippet_cap].rstrip() + "..."
+            output_parts.append(f"    Snippet: {snippet_text}")
 
     if fetched_content:
         output_parts.append("\n" + "=" * 70)
         output_parts.append("FETCHED PAGE CONTENT:")
         output_parts.append("-" * 50)
 
-        # Emit blocks in source order, numbered with the same [i] as the
-        # sources list, so [CONTENT 2] really is content from source [2].
-        # Before this, blocks were numbered 1..N in fetch COMPLETION order,
-        # which matched neither the sources list nor each other run to run.
         fetched_content.sort(key=lambda c: c.get("source_index") or len(search_results) + 1)
         for content in fetched_content:
             _idx = content.get("source_index")
             _label = f"[CONTENT {_idx}]" if _idx else "[CONTENT]"
             output_parts.append(f"\n{_label} From: {content['url']}")
             output_parts.append(f"Title: {content['title']}")
+            c_date = content.get("published_date") or content.get("modified_date")
+            if c_date:
+                c_lbl = format_published_label(str(c_date))
+                if c_lbl:
+                    c_kind = content.get("date_kind") or ("modified" if not content.get("published_date") else "published")
+                    output_parts.append(f"{date_label_for_kind(c_kind)}: {c_lbl}")
             output_parts.append("-" * 30)
-
-            text = search_excerpt(content["content"], provider_query, 3000)
-            output_parts.append(text)
-
-            key_points = extract_key_points(content["content"])
-            if key_points:
-                output_parts.append("\nKey Points:")
-                for pt in key_points[:5]:
-                    output_parts.append(f"- {pt}")
-
-            tldr = get_tldr(content["content"])
-            if tldr:
-                output_parts.append("\nTL;DR:")
-                output_parts.append(tldr)
-
-            quotes = extract_quotes(content["content"])
-            if quotes:
-                output_parts.append("\nImportant Quotes:")
-                for q in quotes[:3]:
-                    output_parts.append(f"\u201c{q}\u201d")
-
-            stats = extract_statistics(content["content"])
-            if stats:
-                output_parts.append("\nData / Statistics:")
-                for s in stats[:5]:
-                    output_parts.append(f"- {s}")
-
+            output_parts.append(search_excerpt(content["content"], provider_query, 3000))
             output_parts.append("")
 
     output_parts.append("=" * 70)
@@ -1337,13 +1677,13 @@ def comprehensive_web_search(
 
     instructions = (
         "\n\nIMPORTANT INSTRUCTIONS:\n"
-        "1. Use the above web search results and fetched content to answer the user's question\n"
-        "2. Prioritize information from the FETCHED PAGE CONTENT section as it contains actual page data\n"
-        "3. Cross-reference multiple sources when possible\n"
-        "4. If the information is time-sensitive, pay attention to the age of the results\n"
-        "5. Be explicit if the search results don't contain sufficient information to fully answer the question"
+        "1. Use the above web search results and fetched content to answer the user's question.\n"
+        "2. Prioritize FETCHED PAGE CONTENT over short snippets; use web_fetch for unread URLs if needed.\n"
+        "3. Check each source's Published date against Search date for time-sensitive questions and state clearly when evidence is older or undated.\n"
+        "4. Cross-reference multiple primary sources when possible and cite sources with their [n] numbers or URLs.\n"
+        "5. Be explicit if the search results do not contain sufficient evidence."
     )
     output_parts.append(instructions)
 
-    result = "\n".join(output_parts)
-    return finish(result, _source_list, "ok")
+    result_text = "\n".join(output_parts)
+    return finish(result_text, _source_list, "ok")

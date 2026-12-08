@@ -159,10 +159,14 @@ def _hf_format_model_search_output(models: List[Dict[str, Any]], query: str, off
         bits = []
         if m.get("pipeline_tag"):
             bits.append(str(m["pipeline_tag"]))
+        if m.get("trendingScore") is not None:
+            bits.append(f"trending {m['trendingScore']}")
         if m.get("downloads") is not None:
             bits.append(f"{m['downloads']} downloads")
         if m.get("likes") is not None:
             bits.append(f"{m['likes']} likes")
+        if m.get("createdAt"):
+            bits.append(f"created {str(m['createdAt'])[:10]}")
         if m.get("lastModified"):
             bits.append(f"updated {m['lastModified']}")
         suffix = f" ({'; '.join(bits)})" if bits else ""
@@ -1531,26 +1535,94 @@ async def do_search_hf_models(content: str, owner: Optional[str] = None) -> Dict
         limit = 10
     explicit_author = _string_arg(args.get("author") or args.get("owner") or args.get("namespace"))
     official_only = bool(args.get("official_only") or args.get("official") or args.get("provider_only"))
-    if re.search(r"\bofficial\b|\blatest\b|\bnewest\b|\brecent\b", query, flags=re.I):
+    from src.search_intent import fold_accents, unicode_tokens
+    folded_q = fold_accents(query)
+    wants_latest = bool(re.search(
+        r"\b(?:latest|newest|recent|recently|released|new|"
+        r"ultim[oa]s?|nuev[oa]s?|recientes?|lanzad[oa]s?|lanzamientos?|semana)\b",
+        folded_q, flags=re.I,
+    ))
+    wants_trending = bool(re.search(
+        r"\b(?:trending|popular|top|hot|tendencia|populares|destacad[oa]s?)\b",
+        folded_q, flags=re.I,
+    ))
+    if re.search(r"\b(?:official|oficial|latest|newest|recent|ultim[oa]s?|recientes?)\b", folded_q, flags=re.I):
         official_only = True
     official_author = explicit_author or (_hf_official_author_for_query(query) if official_only else "")
-    wants_latest = bool(re.search(r"\blatest\b|\bnewest\b|\brecent\b|\breleased\b", query, flags=re.I))
     wants_quant = bool(args.get("quantized") or args.get("quant") or _hf_query_mentions_quant(query))
     exact_repo_query = _cookbook_is_exact_repo_id(query)
     if wants_quant and not (args.get("official_only") or args.get("official") or explicit_author):
         official_only = False
         official_author = ""
 
+    _sort_map = {
+        "trending": "trendingScore",
+        "trendingscore": "trendingScore",
+        "created": "createdAt",
+        "createdat": "createdAt",
+        "downloads": "downloads",
+        "likes": "likes",
+        "modified": "lastModified",
+        "lastmodified": "lastModified",
+    }
+    raw_sort = _string_arg(args.get("sort")).lower()
+    if raw_sort in _sort_map:
+        sort_key = _sort_map[raw_sort]
+    elif wants_trending:
+        sort_key = "trendingScore"
+    elif wants_latest:
+        # Official org lookups expect lastModified (keeps provider-repo history
+        # intact); broad discovery without an org uses trendingScore so tiny
+        # 1-second-old spam checkpoints don't bury major new releases.
+        sort_key = "lastModified" if official_author else "trendingScore"
+    else:
+        sort_key = "downloads"
+
+    # Strip generic discovery/time prose before passing search= to HF Hub,
+    # because HF does literal substring matching against repo IDs.
+    _generic_hf_words = {
+        "latest", "newest", "recent", "recently", "released", "release", "releases",
+        "new", "trending", "popular", "top", "best", "hot", "open", "source",
+        "weight", "weights", "model", "models", "llm", "llms", "ai", "ia",
+        "this", "last", "past", "week", "month", "year", "today", "official",
+        "ultimo", "ultima", "ultimos", "ultimas", "nuevo", "nueva", "nuevos",
+        "nuevas", "reciente", "recientes", "lanzado", "lanzados", "lanzamiento",
+        "lanzamientos", "tendencia", "populares", "mejores", "abierto", "abiertos",
+        "modelo", "modelos", "esta", "semana", "mes", "ano", "hoy", "oficial",
+        "de", "en", "la", "el", "los", "las", "que", "han", "salido", "del", "para",
+    }
+    search_param = query
+    if not official_author and not exact_repo_query and query:
+        # Preserve hyphenated/dotted model tokens (e.g. "foo-v2.5") rather than
+        # splitting them via unicode_tokens when filtering generic prose words.
+        raw_words = [w.strip(",.;:!?()[]{}\"'¿¡") for w in query.split()]
+        raw_words = [w for w in raw_words if w]
+        kept_words = []
+        for word in raw_words:
+            folded_word = fold_accents(word).casefold()
+            if folded_word in _generic_hf_words or re.fullmatch(r"20\d{2}", folded_word):
+                continue
+            sub_tokens = unicode_tokens(word, fold=True)
+            if sub_tokens and all(
+                t in _generic_hf_words or re.fullmatch(r"20\d{2}", t) for t in sub_tokens
+            ):
+                continue
+            kept_words.append(word)
+        if not kept_words:
+            search_param = ""
+        elif len(kept_words) < len(raw_words) and (wants_latest or wants_trending):
+            search_param = " ".join(kept_words)
+
     params: Dict[str, str] = {
         "limit": str(max(limit * 8, 50) if official_author else max(limit * 4, limit)),
         "full": "false",
-        "sort": "lastModified" if wants_latest else "downloads",
+        "sort": sort_key,
         "direction": "-1",
     }
     if official_author:
         params["author"] = official_author
-    elif query:
-        params["search"] = query
+    elif search_param:
+        params["search"] = search_param
     pipeline = _string_arg(args.get("pipeline") or args.get("filter"))
     if pipeline:
         params["filter"] = pipeline
@@ -1564,6 +1636,23 @@ async def do_search_hf_models(content: str, owner: Optional[str] = None) -> Dict
             if resp.status_code != 200:
                 return {"error": f"HF API HTTP {resp.status_code}: {resp.text[:300]}", "exit_code": 1}
             data = resp.json()
+            used_trending_fallback = False
+            if (
+                not exact_repo_query
+                and not official_author
+                and search_param
+                and isinstance(data, list)
+                and not data
+                and (wants_latest or wants_trending)
+            ):
+                fallback_params = {k: v for k, v in params.items() if k != "search"}
+                fallback_params["sort"] = "trendingScore"
+                fb_resp = await client.get("https://huggingface.co/api/models", params=fallback_params)
+                if fb_resp.status_code == 200:
+                    fb_data = fb_resp.json()
+                    if isinstance(fb_data, list) and fb_data:
+                        data = fb_data
+                        used_trending_fallback = True
         if isinstance(data, dict) and (data.get("id") or data.get("modelId")):
             models = [data]
         else:
@@ -1593,8 +1682,15 @@ async def do_search_hf_models(content: str, owner: Optional[str] = None) -> Dict
         if not models:
             scope = f" official author {official_author!r}" if official_author else ""
             return {"output": f"No{scope} models found for query: {query!r}", "models": [], "exit_code": 0}
+        formatted_out = _hf_format_model_search_output(models, query, official_author)
+        if used_trending_fallback:
+            formatted_out = (
+                f"[Note: No Hugging Face model repos directly matched {query!r} "
+                f"(filter {search_param!r}). Showing top global trending models instead.]\n"
+                + formatted_out
+            )
         return {
-            "output": _hf_format_model_search_output(models, query, official_author),
+            "output": formatted_out,
             "models": models,
             "official_author": official_author or None,
             "exit_code": 0,

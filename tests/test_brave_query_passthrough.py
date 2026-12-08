@@ -60,4 +60,5 @@ def test_time_filter_uses_freshness_param_not_query_text(sent):
     providers.brave_search("rust 2.0 release", 5, time_filter="week")
 
     assert sent[0]["q"] == "rust 2.0 release"
-    assert sent[0]["freshness"] == "week"
+    # Official Brave Web Search API freshness codes are pd/pw/pm/py.
+    assert sent[0]["freshness"] == "pw"

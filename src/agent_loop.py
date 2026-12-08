@@ -810,9 +810,8 @@ _QWEN38_TOOL_ROUTER_PROMPT = (
     "manage_settings: app settings. manage_endpoints: configured API endpoints; list_models: available models. "
     "manage_mcp: MCP servers. manage_skills: skills. manage_webhooks: webhooks. manage_bg_jobs: running/background jobs. "
     "search_chats: past chats. web_search: public web lookup, URLs, links; web_fetch: fetch a concrete URL/domain. "
-    "private_browser: rendered site interaction; start with one batch containing open then snapshot, "
-    "and only click/fill element refs returned by snapshot (for example @e12), never guessed labels. "
-    "If a global/landing page lacks the requested control, follow its shopping/store link; do not repeat find. "
+    "private_browser: registered browser session metadata only (action=session_info). "
+    "Use web_search and web_fetch for public web access. "
     "youtube_tool: YouTube comments, transcripts, metadata, and latest channel video. "
     "read_file: workspace text, PDF, or Office document path; edit_file: exact replacement in an existing "
     "workspace file; write_file: create or fully rewrite a workspace file; "
@@ -7840,15 +7839,16 @@ Do NOT use Python/requests for web lookup/search/latest/current requests when `w
 ```web_search
 <search query>
 ```
-Or with JSON for fresh news:
+Or with JSON for fresh news, fast snippets, or multi-angle queries:
 ```web_search
-{"query": "<your query>", "time_filter": "day"}
+{"query": "<3-7 focused keywords>", "time_filter": "week", "mode": "auto"}
 ```
-Search the web for a SINGLE quick fact/lookup mid-task. For recently published news/articles, pass `time_filter` ("day", "week", "month", or "year"); do not use a publication filter for current weather, prices, or other current facts. For weather, prefer `get_weather`. NOT for "research X" / "do research on X" / "look into X" requests — those mean a multi-source DEEP RESEARCH job: use `trigger_research` instead (it runs in the Deep Research sidebar and produces a full report). web_search = one quick query; trigger_research = a researched report.
+Search the web using Odysseus' configured search provider(s) with automatic fallback. Prefer concise 3–7 word keyword queries; for global technical/release topics, use English keywords (or `"queries": ["<native>", "<english>"]`, up to 3). For recently published news/releases, pass `time_filter` ("day", "week", "month", or "year"); do not use a publication filter for current weather, prices, manuals, or evergreen docs. Pass `"mode": "snippets"` for fast discovery before `web_fetch`. For weather, prefer `get_weather`. For new/trending Hugging Face open models, also check `search_hf_models` (with `sort="trending"`). NOT for "research X" / "do research on X" / "look into X" requests — those mean a multi-source DEEP RESEARCH job: use `trigger_research` instead.
 Choose the `query` yourself from the user's full request and recent conversation context. If the latest user message is only "can you search", "look it up", or similar, search for the prior topic, not the literal follow-up phrase.
+Check each source's `Published:` date against today's `Search date:` for time-sensitive questions. Prefer primary sources (official blogs, docs, repos, wires) over undated SEO roundups, and never present older evidence as this week's release.
 If this `web_search` tool section is visible, search is available. Do NOT tell the user web/search tools are unavailable.
 For products, hardware, software, launches, and releases, distinguish announcement date from release/ship/availability date. Do not call an announced future product "current" or "available" unless the evidence says it is shipping/available now.
-Use this instead of `bash`, `curl`, `python`, `requests`, scraping code, or browser navigation to Google/DuckDuckGo/Bing for web lookup/search/latest/current requests. This is Odysseus' private search path and uses the configured backend, normally SearXNG.""",
+Use this instead of `bash`, `curl`, `python`, `requests`, scraping code, or browser navigation to Google/DuckDuckGo/Bing for web lookup/search/latest/current requests.""",
 
     "web_fetch": """\
 ```web_fetch
@@ -16298,42 +16298,43 @@ def _append_tool_results(
         messages.append(result_message)
 
 
-def _compact_web_search_tool_text_for_model(text: str, max_chars: int = 3200) -> str:
-    """Return a compact evidence view for the model's post-search round.
+def _compact_web_search_tool_text_for_model(text: str, max_chars: int = 8500) -> str:
+    """Return a bounded evidence view preserving source summaries, dates, and fetched excerpts.
 
-    The UI can display the full fetched output, but small router models get
-    distracted by long boilerplate page bodies. Preserve source titles/URLs
-    and snippets; omit most fetched-page text unless no summary exists.
+    Previously this unconditionally dropped every ``FETCHED PAGE CONTENT`` block
+    or hard-truncated at 3,200 chars, blinding models to pages that had just been
+    downloaded. Delegate to ``bounded_search_observation`` so both the source
+    index (URLs + Published dates + short snippets) and per-page excerpts survive.
     """
     raw = re.sub(r"\r\n?", "\n", str(text or "")).strip()
     if not raw or len(raw) <= max_chars:
         return raw
 
-    parts: list[str] = []
-    if raw.startswith("```sources"):
-        end = raw.find("```", 3)
-        if end != -1:
-            parts.append(raw[: end + 3].strip())
+    from src.search_passages import bounded_search_observation
 
-    query_match = re.search(r"^Query:\s*(.+)$", raw, re.MULTILINE)
-    if query_match:
-        parts.append(f"Query: {query_match.group(1).strip()}")
+    # Preserve a leading markdown tool header emitted by format_tool_result.
+    lead = ""
+    body = raw
+    if raw.startswith("### "):
+        nl = raw.find("\n")
+        if nl != -1:
+            lead = raw[: nl + 1]
+            body = raw[nl + 1:].lstrip("\n")
 
-    summary_match = re.search(
-        r"SEARCH RESULTS SUMMARY:\n[-]+\n(?P<body>.*?)(?:\n={10,}\nFETCHED PAGE CONTENT:|\n={10,}\nEND OF WEB SEARCH|\Z)",
-        raw,
-        re.DOTALL,
-    )
-    if summary_match:
-        summary = re.sub(r"\n{3,}", "\n\n", summary_match.group("body").strip())
-        parts.append("SEARCH RESULTS SUMMARY:\n" + summary)
-    else:
-        fetched_idx = raw.find("FETCHED PAGE CONTENT:")
-        parts.append(raw[:fetched_idx if fetched_idx >= 0 else max_chars].strip())
+    # Preserve an outer markdown code fence emitted by format_tool_result so
+    # second-pass compaction never leaves an unmatched closing fence, without
+    # unwrapping an unfenced string that starts with a ```sources block.
+    fence_open = ""
+    fence_close = ""
+    fence_match = re.match(r"^(```(?:text|txt|markdown|md)?[ \t]*\n)(.*)\n(```)\s*$", body, re.DOTALL)
+    if fence_match:
+        fence_open, body, fence_close = fence_match.group(1), fence_match.group(2), "\n" + fence_match.group(3)
 
-    compact = "\n\n".join(part for part in parts if part).strip()
-    compact = re.sub(r"\n{3,}", "\n\n", compact)
-    return compact[:max_chars].rstrip()
+    budget = max(400, max_chars - len(lead) - len(fence_open) - len(fence_close))
+    compacted = bounded_search_observation(body, budget=budget)
+    if len(compacted) > budget:
+        compacted = compacted[:budget].rstrip()
+    return (lead + fence_open + compacted + fence_close).strip()
 
 
 def _compute_final_metrics(
@@ -17544,11 +17545,14 @@ _WEB_SEARCH_CONVERSATION_PREFIX_RE = re.compile(
 
 
 def _web_search_meaningful_words(value: str) -> set[str]:
+    from src.search_intent import SEARCH_STOPWORDS_ES, SHORT_QUERY_SUBJECTS, unicode_tokens
+
     return {
         word
-        for word in re.findall(r"[a-z0-9]+", str(value or "").lower())
-        if len(word) > 2
+        for word in unicode_tokens(value, fold=True)
+        if (len(word) > 2 or word in SHORT_QUERY_SUBJECTS)
         and word not in _WEB_SEARCH_QUERY_STOPWORDS
+        and word not in SEARCH_STOPWORDS_ES
         and not _WEB_SEARCH_QUERY_FILLER_RE.fullmatch(word)
     }
 
@@ -17704,15 +17708,44 @@ def _private_browser_blocked_by_bot_check(result: Any) -> bool:
     ))
 
 
+def _web_search_time_filter_from_block(block: ToolBlock) -> str:
+    raw = str(getattr(block, "content", "") or "").strip()
+    if not raw.startswith("{"):
+        return ""
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, dict):
+            return str(parsed.get("time_filter") or parsed.get("freshness") or "").strip().lower()
+    except (TypeError, ValueError, json.JSONDecodeError):
+        pass
+    return ""
+
+
+def _private_browser_supports_page_ops() -> bool:
+    """True when PrivateBrowserTool (or its legacy opt-in) exposes page navigation."""
+    try:
+        from src.tool_execution import _legacy_private_browser_enabled
+        if _legacy_private_browser_enabled():
+            return True
+    except Exception:
+        pass
+    try:
+        from src.agent_tools.web_tools import PrivateBrowserTool
+        return "open" in getattr(PrivateBrowserTool, "_ACTIONS", ())
+    except Exception:
+        return False
+
+
 def _should_retry_empty_search_in_browser(
     result: Any, disabled_tools: Set[str], tool_policy: Optional[ToolPolicy],
     already_tried: bool,
 ) -> bool:
-    """Only promote an empty search to the browser when that tool is allowed."""
+    """Only promote an empty search to the browser when page browsing is enabled."""
     return bool(
         isinstance(result, dict)
         and result.get("evidence_status") == "empty"
         and not already_tried
+        and _private_browser_supports_page_ops()
         and "private_browser" not in disabled_tools
         and not (tool_policy and tool_policy.blocks("private_browser"))
     )
@@ -18522,13 +18555,27 @@ def _web_search_needs_official_product_evidence(user_text: str, query: str) -> b
 
 
 def _web_search_query_from_block(block: ToolBlock) -> str:
-    """Extract the user-facing query from a web_search tool block."""
+    """Extract the user-facing query (or joined multi-queries) from a web_search block."""
     raw = (block.content or "").strip()
     if raw.startswith("{"):
         try:
             args = json.loads(raw)
             if isinstance(args, dict):
-                return str(args.get("query") or args.get("q") or raw).strip()
+                merged: List[str] = []
+                primary = str(args.get("query") or args.get("q") or "").strip()
+                if primary:
+                    merged.append(primary)
+                raw_qs = args.get("queries")
+                if isinstance(raw_qs, list):
+                    for item in raw_qs:
+                        qtext = str(item or "").strip()
+                        if qtext and qtext not in merged:
+                            merged.append(qtext)
+                        if len(merged) >= 3:
+                            break
+                if merged:
+                    return " | ".join(merged)
+                return raw
         except (TypeError, ValueError, json.JSONDecodeError):
             pass
     return raw
@@ -25851,7 +25898,11 @@ async def stream_agent_loop(
     _artifact_source_recovery_cycles = 0
     _artifact_no_action_rounds = 0
     _web_evidence_recovery_rounds = 0
-    _web_execution_budget = WebRecoveryBudget()
+    _web_execution_budget = WebRecoveryBudget(
+        max_searches=3,
+        max_fetches=3,
+        max_browsers=3 if _private_browser_supports_page_ops() else 0,
+    )
     _artifact_mutation_only_mode = False
     _artifact_acquisition_recovery_active = False
     _artifact_recovery_relevant_tools: Optional[Set[str]] = None
@@ -32363,7 +32414,9 @@ async def stream_agent_loop(
                 cleaned_round = ""
                 round_response = ""
                 instruction = _web_execution_budget.instruction()
-                messages.append({"role": "system", "content": instruction})
+                # Append as a user-role harness note instead of system so
+                # llm_core does not hoist it to the system prefix and bust KV cache.
+                messages.append({"role": "user", "content": f"[Search guidance] {instruction}"})
                 logger.info("[agent] web evidence recovery stage=%d", _web_evidence_recovery_rounds)
                 yield f'data: {json.dumps({"type": "agent_step", "round": round_num + 1})}\n\n'
                 continue
@@ -34706,6 +34759,11 @@ async def stream_agent_loop(
                             and not _web_execution_budget.admit(
                                 block.tool_type,
                                 _web_search_query_from_block(block) if block.tool_type == "web_search" else "",
+                                time_filter=(
+                                    _web_search_time_filter_from_block(block)
+                                    if block.tool_type == "web_search"
+                                    else ""
+                                ),
                             )
                         ):
                             return block.tool_type, {
@@ -35147,16 +35205,25 @@ async def stream_agent_loop(
             # web_search returns {"output": ..., "exit_code": 0}; check "output"
             # first so the <!-- SOURCES:…--> marker is found and stripped even
             # when the result doesn't carry a "results" or "stdout" key.
+            # Prefer structured result["web_sources"] so untrusted page content
+            # cannot shadow citations and oversized source lists survive caps;
+            # still strip any trailing <!-- SOURCES:... --> marker via rfind.
+            _structured_sources = result.get("web_sources") if block.tool_type == "web_search" else None
+            _emitted_sources = False
+            if isinstance(_structured_sources, list) and _structured_sources:
+                yield f'data: {json.dumps({"type": "web_sources", "data": _structured_sources})}\n\n'
+                _emitted_sources = True
             _src_text = result.get("output") or result.get("results") or result.get("stdout") or ""
             if block.tool_type == "web_search" and _src_text:
                 _src_marker = "<!-- SOURCES:"
-                _src_idx = _src_text.find(_src_marker)
+                _src_idx = _src_text.rfind(_src_marker)
                 if _src_idx >= 0:
                     _src_end = _src_text.find(" -->", _src_idx)
                     if _src_end >= 0:
                         try:
                             _extracted_sources = json.loads(_src_text[_src_idx + len(_src_marker):_src_end])
-                            yield f'data: {json.dumps({"type": "web_sources", "data": _extracted_sources})}\n\n'
+                            if not _emitted_sources:
+                                yield f'data: {json.dumps({"type": "web_sources", "data": _extracted_sources})}\n\n'
                             # Strip the marker from the result so it doesn't show in chat
                             _clean = _src_text[:_src_idx].rstrip()
                             if "output" in result:

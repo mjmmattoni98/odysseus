@@ -109,22 +109,59 @@ def clean_repeated_assistant_content(text: object) -> str:
     return value
 
 _CASUAL_OPENING_RE = re.compile(
-    r"^\s*(?:h+i+|hey+|hello+|yo+|sup+|what'?s up|wass?up|hiya|howdy|"
-    r"lol|lmao|haha+|hehe+|thanks?|thank you|ty|idk|dunno|meh|bruh|bro)\b(?P<tail>.*)$",
+    r"^\s*(?:h+i+|hey+|hello+|yo+|sup+|what'?s up|wass?up|hiya|howdy|bye|"
+    r"lol|lmao|(?:ha){2,}|(?:he){2,}|(?:ja){2,}|(?:je){2,}|haha+|hehe+|"
+    r"thanks?|thank you|ty|idk|dunno|meh|bruh|bro|"
+    r"hola+|buenas\s+(?:tardes|noches)|buenos\s+d[ií]as|saludos|"
+    r"qu[eé]\s+tal|ey+|gracias|muchas\s+gracias|"
+    r"adi[oó]s|chao|t[ií]o)\b(?P<tail>.*)$",
+    re.IGNORECASE,
+)
+# Standalone short acknowledgements that are ambiguous when followed by normal
+# words (e.g. "Great Barrier Reef", "OK Computer album", "SI units",
+# "Cool Ranch Doritos", "Nice airport", "Si llueve hoy", "sure, go ahead").
+_CASUAL_ACK_TOKEN = (
+    r"(?:ok(?:ay)?|cool|nice|great|sure|yep|yeah|nah|nope|"
+    r"vale|genial|perfecto|s[ií]|buenas|"
+    r"thanks?|thank\s+you|ty|gracias|muchas\s+gracias|"
+    r"lol|lmao|bye|adi[oó]s|chao|hola+|hey+|hi+|hello+)"
+)
+_CASUAL_EXACT_ACK_RE = re.compile(
+    rf"^\s*{_CASUAL_ACK_TOKEN}(?:[\s,!.\u2026-]*{_CASUAL_ACK_TOKEN}){{0,2}}[\s,!.\u2026]*$",
+    re.IGNORECASE,
+)
+_CASUAL_GREETING_QUESTION_RE = re.compile(
+    r"^\s*(?:[¡¿]\s*)?(?:(?:hola+|hey+|h+i+|hello+|ey+|buenas(?:\s+(?:tardes|noches))?|buenos\s+d[ií]as)[\s,!-]*)?"
+    r"(?:what'?s\s+up|wass?up|how\s+are\s+you|how'?s\s+it\s+going|qu[eé]\s+tal|c[oó]mo\s+est[aá]s)[\s?!.\u2026]*$",
     re.IGNORECASE,
 )
 _CASUAL_BLOCKLIST_RE = re.compile(
     r"\b(?:cookbook|serve|serving|launch|start|vllm|sglang|llama\.?cpp|ollama|"
-    r"download|model|email|document|doc|note|calendar|task|search|web|research|"
-    r"file|folder|repo|git|settings?|endpoint|api|token|mcp)\b",
+    r"download|model|modelos?|email|correo|document|doc|documento|note|nota|"
+    r"calendar|calendario|task|tarea|search|busca|buscar|web|internet|research|"
+    r"noticias?|news|weather|tiempo|clima|precio|price|"
+    r"file|archivo|folder|carpeta|repo|git|settings?|endpoint|api|token|mcp)\b",
     re.IGNORECASE,
 )
+_PERSONAL_DIRECT_TERMS = (
+    r"inbox|gmail|calendar|calendario|reminders?|recordatorios?|"
+    r"checklist|appointments?|citas?"
+)
+_PERSONAL_QUALIFIED_TERMS = (
+    r"emails?|mail|correos?|events?|eventos?|meetings?|reuni[oó]n(?:es)?|"
+    r"schedule|notes?|notas?|todo|tasks?|tareas?"
+)
+_PERSONAL_ACTION_CUES = (
+    r"my|our|check|read|send|draft|reply|unread|list|add|create|delete|cancel|upcoming|"
+    r"mis?|nuestr[oa]s?|revisa(?:r)?|lee(?:r)?|manda(?:r)?|env[ií]a(?:r)?|"
+    r"a[nñ]ade|crea(?:r)?|borra(?:r)?|pendientes?|sin\s+leer"
+)
 _PERSONAL_TOOL_CONTEXT_RE = re.compile(
-    r"\b(?:"
-    r"email|emails|mail|inbox|gmail|"
-    r"calendar|events?|meetings?|appointments?|schedule|"
-    r"notes?|todo|checklist|reminders?|tasks?"
-    r")\b",
+    rf"\b(?:{_PERSONAL_DIRECT_TERMS})\b"
+    rf"|\b(?:{_PERSONAL_ACTION_CUES})\b(?:\s+[^\s,.;:!?]+){{0,3}}\s+\b(?:{_PERSONAL_QUALIFIED_TERMS})\b"
+    rf"|\b(?:{_PERSONAL_QUALIFIED_TERMS})\b\s+\b(?:"
+    r"for\s+(?:today|tomorrow|me|this\s+week)|"
+    r"para\s+(?:hoy|ma[nñ]ana|esta\s+semana)|pendientes?)\b",
     re.IGNORECASE,
 )
 
@@ -132,6 +169,14 @@ _PERSONAL_TOOL_CONTEXT_RE = re.compile(
 def _is_casual_low_signal(text: str) -> bool:
     """Short greetings/slang should not pull memory, skills, RAG, or docs."""
     s = str(text or "").strip()
+    if not s:
+        return False
+    if _CASUAL_EXACT_ACK_RE.match(s):
+        return True
+    if _CASUAL_GREETING_QUESTION_RE.match(s):
+        return True
+    if "?" in s or "¿" in s:
+        return False
     m = _CASUAL_OPENING_RE.match(s)
     if not m:
         return False
@@ -140,6 +185,27 @@ def _is_casual_low_signal(text: str) -> bool:
         return False
     tail_words = re.findall(r"[A-Za-z0-9_'-]+", tail)
     return len(tail_words) <= 2
+
+
+def _is_strict_casual_for_web_skip(text: str) -> bool:
+    """True only for standalone greetings/acknowledgements with no extra topic words.
+
+    Used under ``search_mode == "always"`` so short entity queries that happen
+    to start with a greeting-like word ("Hello Kitty", "hey jude chords",
+    "Ty Cobb stats", "Tio Pepe", "yo-yo tricks") still trigger web search.
+    """
+    s = str(text or "").strip()
+    if not s:
+        return False
+    if _CASUAL_EXACT_ACK_RE.match(s) or _CASUAL_GREETING_QUESTION_RE.match(s):
+        return True
+    if "?" in s or "¿" in s:
+        return False
+    m = _CASUAL_OPENING_RE.match(s)
+    if not m:
+        return False
+    tail = m.group("tail") or ""
+    return not any(ch.isalnum() for ch in tail)
 
 
 def _truthy_request_flag(value: Any) -> bool:
@@ -1391,11 +1457,16 @@ async def build_chat_context(
     # search. Personal app requests should be served by their tools; pre-search
     # here caused calendar/email turns with use_web="false" to run irrelevant
     # web searches before the agent even saw the tool surface.
+    casual_skips_web = (
+        _is_strict_casual_for_web_skip(context_message or "")
+        if search_mode == "always"
+        else casual_low_signal
+    )
     skip_web = (
         bool(search_context)
         or not allow_tool_preprocessing
-        or (search_mode != "always" and casual_low_signal)
-        or bool(search_mode != "always" and agent_mode and _PERSONAL_TOOL_CONTEXT_RE.search(context_message or ""))
+        or casual_skips_web
+        or bool(agent_mode and _PERSONAL_TOOL_CONTEXT_RE.search(context_message or ""))
     )
 
     # Build context preface

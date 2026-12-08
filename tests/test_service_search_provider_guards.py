@@ -92,7 +92,9 @@ def test_dead_credentialed_fallback_is_skipped_for_same_instance_engine(monkeypa
     monkeypatch.setattr(core, "_get_search_settings", lambda: {"search_fallback_chain": ["google_pse"]})
     monkeypatch.setattr(providers, "_get_search_settings", lambda: {})
     monkeypatch.setattr(providers, "_get_provider_key", lambda name: "")
-    assert core._build_provider_chain("searxng") == ["searxng", "searxng_yep"]
+    # Unconditional searxng_yep insertion was removed because `yep` returns HTTP
+    # error on SearXNG 2026.10.24; working `google cse` is in _GENERAL_ENGINES.
+    assert core._build_provider_chain("searxng") == ["searxng"]
 
 
 def test_valid_configured_fallback_is_preserved(monkeypatch):
@@ -100,7 +102,7 @@ def test_valid_configured_fallback_is_preserved(monkeypatch):
     monkeypatch.setattr(providers, "_get_search_settings", lambda: {"google_pse_cx": "test-cx"})
     monkeypatch.setattr(providers, "_get_provider_key", lambda name: "test-key")
     assert core._build_provider_chain("searxng") == [
-        "searxng", "searxng_yep", "google_pse",
+        "searxng", "google_pse",
     ]
 
 

@@ -4,7 +4,10 @@ from src.assistant_preferences import assistant_turn, AssistantPreferences, sear
 
 
 @pytest.fixture
-def search(monkeypatch):
+def search(monkeypatch, tmp_path):
+    monkeypatch.setattr(core, "SEARCH_CACHE_DIR", tmp_path)
+    monkeypatch.setattr(core, "search_cache_index", {})
+    monkeypatch.setattr(core, "_record_query", lambda *a, **k: None)
     monkeypatch.setattr(core, "_get_search_settings", lambda: {"search_provider": "searxng"})
     monkeypatch.setattr(core, "_get_result_count", lambda: 3)
     monkeypatch.setattr(core, "_build_provider_chain", lambda provider: ["searxng", "duckduckgo"])

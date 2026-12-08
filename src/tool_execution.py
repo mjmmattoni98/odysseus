@@ -2543,6 +2543,7 @@ _FORMATTER_HANDLED_KEYS = {
     "response", "results", "session_id", "name", "model", "session_name",
     "success", "path", "action", "title", "doc_id", "version", "applied",
     "error", "output", "images",
+    "search_status", "evidence_status", "degraded_mode", "web_sources",
 }
 
 

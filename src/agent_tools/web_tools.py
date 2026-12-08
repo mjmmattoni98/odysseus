@@ -255,20 +255,63 @@ def _is_official_site_metadata_query(query: str) -> bool:
     ))
 
 
-def _format_search_metadata(query: str, results: list[dict]) -> tuple[str, list[dict]]:
-    sources = [
-        {"url": str(item.get("url") or ""), "title": str(item.get("title") or "")}
-        for item in results
-        if item.get("url")
-    ]
-    parts = [f"WEB SEARCH METADATA RESULTS\nQuery: {query}"]
+def _format_search_metadata(
+    query: str,
+    results: list[dict],
+    *,
+    note: str = "",
+    registry=None,
+) -> tuple[str, list[dict]]:
+    from datetime import datetime, timezone
+    from services.search.ranking import date_label_for_kind, format_published_label
+
+    sources = []
+    url_index: dict[str, int] = {}
     for index, item in enumerate(results, 1):
-        parts.extend([
+        url = str(item.get("url") or "")
+        if not url:
+            continue
+        cit = registry.number(url) if registry else index
+        url_index[url] = cit
+        pub = str(item.get("published_date") or item.get("age") or "").strip()
+        entry = {
+            "url": url,
+            "title": str(item.get("title") or ""),
+            "citation": cit,
+            "read_status": "snippet",
+            "snippet_available": bool(item.get("snippet")),
+        }
+        if pub:
+            entry["published_date"] = pub
+        sources.append(entry)
+
+    today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    parts = [
+        "WEB SEARCH METADATA RESULTS",
+        f"Search date: {today_utc} (UTC)",
+        f"Query: {query}",
+    ]
+    if note:
+        parts.append(note)
+    for index, item in enumerate(results, 1):
+        url = str(item.get("url") or "")
+        cit = url_index.get(url, index)
+        raw_date = str(item.get("published_date") or item.get("age") or item.get("modified_date") or "").strip()
+        snippet_text = str(item.get("snippet") or "").strip()
+        if len(snippet_text) > 1200:
+            snippet_text = snippet_text[:1200].rstrip() + "..."
+        block = [
             "",
-            f"[{index}] {item.get('title') or 'Untitled result'}",
-            f"URL: {item.get('url') or ''}",
-            f"Snippet: {str(item.get('snippet') or '')[:1200]}",
-        ])
+            f"[{cit}] {item.get('title') or 'Untitled result'}",
+            f"URL: {url}",
+        ]
+        if raw_date:
+            date_lbl = format_published_label(raw_date)
+            if date_lbl:
+                kind = item.get("date_kind") or ("modified" if not (item.get("published_date") or item.get("age")) else "published")
+                block.append(f"{date_label_for_kind(kind)}: {date_lbl}")
+        block.append(f"Snippet: {snippet_text}")
+        parts.extend(block)
     if not results:
         parts.append("\nNo search results found.")
     return "\n".join(parts), sources
@@ -302,28 +345,384 @@ def _arxiv_listing_api_hint(url: str, error: str) -> str:
 
 
 class WebSearchTool:
+    _WIDEN_ORDER = {"day": "week", "week": "month", "month": None}
+
+    @staticmethod
+    def _clean_status(raw_status: dict) -> dict:
+        """Return a shallow snapshot of ``search_status`` with ``serp`` stripped.
+
+        Safe even when a timed-out executor thread still holds a reference to
+        ``raw_status``.
+        """
+        out: dict = {}
+        try:
+            items = list(raw_status.items())
+        except RuntimeError:
+            items = list(dict(raw_status).items())
+        for k, v in items:
+            if k != "serp":
+                out[k] = v
+        return out
+
+    @staticmethod
+    def _metadata_empty_state(
+        outcome: dict | None = None,
+        chain_state: str | None = None,
+    ) -> str:
+        """Classify empty metadata/snippet calls using worker-captured state/outcome."""
+        if chain_state in {"disabled", "rate_limited", "failed", "empty"}:
+            return chain_state
+        try:
+            from services.search.providers import _get_search_settings, get_last_provider_outcome
+            cfg = _get_search_settings()
+            if str(cfg.get("search_provider") or "").strip().lower() == "disabled":
+                return "disabled"
+            eff_outcome = outcome if outcome is not None else (get_last_provider_outcome() or {})
+            st = str(eff_outcome.get("status") or "").strip().lower()
+            if st in {"rate_limited", "captcha", "quota_exhausted"}:
+                return "rate_limited"
+            if st in {"auth_error", "http_error", "network_error", "parse_error"}:
+                return "failed"
+        except Exception:
+            pass
+        return "empty"
+
+    @classmethod
+    def _run_metadata_search_sync(
+        cls,
+        search_fn,
+        query: str,
+        count: int,
+        time_filter: str | None,
+    ) -> tuple[list[dict], str]:
+        """Run ``searxng_search_results`` and capture chain/outcome state in the same thread."""
+        from services.search.core import clear_last_search_state, get_last_search_state
+        from services.search.providers import clear_last_provider_outcome, get_last_provider_outcome
+
+        clear_last_search_state()
+        clear_last_provider_outcome()
+        kwargs = {"time_filter": time_filter} if time_filter else {}
+        results = search_fn(query, count, **kwargs)
+        if results:
+            return results, "ok"
+        chain_state = get_last_search_state()
+        outcome = get_last_provider_outcome()
+        return results if isinstance(results, list) else [], cls._metadata_empty_state(
+            outcome=outcome, chain_state=chain_state,
+        )
+
+    @staticmethod
+    def _combine_empty_states(states: list[str]) -> str:
+        """Combine empty states across parallel multi-query workers."""
+        if "disabled" in states:
+            return "disabled"
+        if "failed" in states:
+            return "failed"
+        if "rate_limited" in states:
+            return "rate_limited"
+        return "empty"
+
+    @staticmethod
+    def _attach_sources_within_cap(text: str, sources: list[dict], max_chars: int) -> str:
+        from src.search_passages import bounded_search_observation
+
+        # Neutralize any literal marker coming from untrusted scraped page text
+        # so downstream marker scanning can never be shadowed by page content.
+        safe_text = str(text or "").replace("<!-- SOURCES:", "&lt;!-- SOURCES:")
+        footer = ""
+        if sources:
+            full_footer = "\n\n<!-- SOURCES:" + json.dumps(sources) + " -->"
+            if len(full_footer) < max_chars // 2:
+                footer = full_footer
+            else:
+                compact_sources = [
+                    {
+                        "url": str(s.get("url") or ""),
+                        "title": str(s.get("title") or "")[:80],
+                        **({"citation": s["citation"]} if "citation" in s else {}),
+                    }
+                    for s in sources
+                    if s.get("url")
+                ]
+                compact_footer = "\n\n<!-- SOURCES:" + json.dumps(compact_sources) + " -->"
+                if len(compact_footer) < max_chars // 2:
+                    footer = compact_footer
+                # Else omit inline footer and rely on structured result["web_sources"].
+        body_budget = max(0, max_chars - len(footer))
+        compacted = bounded_search_observation(safe_text, body_budget)
+        if len(compacted) > body_budget:
+            compacted = compacted[:body_budget].rstrip()
+        combined = compacted + footer
+        if len(combined) > max_chars:
+            return combined[:max_chars].rstrip()
+        return combined
+
+    async def _execute_multi_query(
+        self,
+        queries: list[str],
+        *,
+        time_filter: str | None,
+        max_pages: int,
+        mode: str,
+        registry,
+        loop,
+    ) -> tuple[str, list[dict], dict]:
+        from datetime import datetime, timezone
+        from src.search import searxng_search_results
+        from services.search.content import fetch_webpage_content
+        from services.search.ranking import (
+            date_label_for_kind,
+            format_published_label,
+            rank_search_results,
+            rrf_merge_results,
+        )
+        from src.search_passages import search_excerpt
+
+        per_query_count = 6
+        futures = [
+            loop.run_in_executor(
+                None,
+                lambda q=q: self._run_metadata_search_sync(
+                    searxng_search_results, q, per_query_count, time_filter,
+                ),
+            )
+            for q in queries
+        ]
+        done, pending = await asyncio.wait(futures, timeout=20)
+        for fut in pending:
+            fut.cancel()
+        valid_lists: list[list[dict]] = []
+        worker_states: list[str] = []
+        for fut in futures:
+            if fut not in done:
+                worker_states.append("failed")
+                continue
+            try:
+                batch, wstate = fut.result()
+            except Exception:
+                worker_states.append("failed")
+                continue
+            worker_states.append(wstate)
+            if isinstance(batch, list) and batch:
+                valid_lists.append(batch)
+        if not valid_lists and pending and not done:
+            raise asyncio.TimeoutError("All multi-query searches timed out")
+        merged = rrf_merge_results(valid_lists, limit=10) if valid_lists else []
+        combined_query = " | ".join(queries)
+        if merged:
+            try:
+                merged = rank_search_results(
+                    queries[0], merged, time_filter=time_filter, queries=queries,
+                )
+            except TypeError:
+                merged = rank_search_results(queries[0], merged, time_filter=time_filter)
+        if not merged:
+            text, sources = _format_search_metadata(combined_query, [], registry=registry)
+            return text, sources, {
+                "state": self._combine_empty_states(worker_states),
+                "results": 0,
+                "pages_read": 0,
+                "queries": queries,
+            }
+
+        sources = []
+        url_index: dict[str, int] = {}
+        for i, item in enumerate(merged, 1):
+            url = str(item.get("url") or "")
+            if not url:
+                continue
+            cit = registry.number(url) if registry else i
+            url_index[url] = cit
+            pub = str(item.get("published_date") or item.get("age") or "").strip()
+            sources.append({
+                "url": url,
+                "title": str(item.get("title") or ""),
+                "citation": cit,
+                "read_status": "snippet",
+                "snippet_available": bool(item.get("snippet")),
+                **({"published_date": pub} if pub else {}),
+            })
+        source_by_url = {s["url"]: s for s in sources}
+        fetched: list[dict] = []
+        effective_pages = 0 if mode == "snippets" else min(max_pages, 5)
+
+        if effective_pages > 0:
+            to_fetch = []
+            for item in merged[:effective_pages]:
+                url = str(item.get("url") or "")
+                highlights = str(item.get("highlights") or "").strip()
+                if len(highlights) >= 600:
+                    pub = str(item.get("published_date") or item.get("age") or "").strip()
+                    fetched.append({
+                        "url": url,
+                        "title": item.get("title") or "",
+                        "content": highlights,
+                        "published_date": pub,
+                        "date_kind": item.get("date_kind") or "published",
+                        "source_index": url_index.get(url),
+                    })
+                    source_by_url[url]["read_status"] = "read"
+                elif url:
+                    to_fetch.append((url, item))
+            if to_fetch:
+                fetch_futures = [
+                    loop.run_in_executor(None, lambda u=u: fetch_webpage_content(u, timeout=7))
+                    for u, _ in to_fetch
+                ]
+                done_f, pending_f = await asyncio.wait(fetch_futures, timeout=10)
+                for fut in pending_f:
+                    fut.cancel()
+                for (url, item), fut in zip(to_fetch, fetch_futures):
+                    if fut not in done_f:
+                        source_by_url[url]["read_status"] = "failed"
+                        continue
+                    try:
+                        page = fut.result()
+                    except Exception:
+                        page = None
+                    if isinstance(page, dict) and page.get("success") and page.get("content"):
+                        page_pub = str(page.get("published_date") or "").strip()
+                        page_mod = str(page.get("modified_date") or "").strip()
+                        item_pub = str(item.get("published_date") or item.get("age") or "").strip()
+                        if page_pub:
+                            pub = page_pub
+                            dkind = "published"
+                            upgraded_from_non_pub = item.get("date_kind") in {"discussed", "modified"}
+                            if not item_pub or upgraded_from_non_pub:
+                                item["published_date"] = page_pub
+                                item["age"] = page_pub
+                                item.pop("date_kind", None)
+                            if not source_by_url[url].get("published_date") or upgraded_from_non_pub:
+                                source_by_url[url]["published_date"] = page_pub
+                        elif item_pub:
+                            pub = item_pub
+                            dkind = str(item.get("date_kind") or "published")
+                        elif page_mod:
+                            pub = page_mod
+                            dkind = "modified"
+                            item["modified_date"] = page_mod
+                            item["date_kind"] = "modified"
+                        else:
+                            pub = ""
+                            dkind = "published"
+                        fetched.append({
+                            "url": url,
+                            "title": page.get("title") or item.get("title") or "",
+                            "content": page["content"],
+                            "published_date": pub,
+                            "date_kind": dkind,
+                            "source_index": url_index.get(url),
+                        })
+                        source_by_url[url]["read_status"] = "read"
+                    else:
+                        source_by_url[url]["read_status"] = "failed"
+
+        today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        snippet_cap = 800 if effective_pages == 0 else 450
+        parts = [
+            "=" * 70,
+            "WEB SEARCH RESULTS AND FETCHED CONTENT" if fetched else "WEB SEARCH RESULTS",
+            f"Search date: {today_utc} (UTC)",
+            f"Query: {combined_query}",
+            f"Provider: multi-query-rrf ({len(queries)} queries)"
+            + (f" | Time filter: {time_filter}" if time_filter else "")
+            + f" | Merged {len(merged)} results, fetched {len(fetched)} pages",
+            "=" * 70,
+            "",
+            "SEARCH RESULTS SUMMARY:",
+            "-" * 50,
+        ]
+        for i, item in enumerate(merged, 1):
+            url = str(item.get("url") or "")
+            idx = url_index.get(url, i)
+            state = (source_by_url.get(url) or {}).get("read_status", "snippet")
+            tag = f" [{state}]" if state in {"read", "failed"} else ""
+            parts.append(f"\n[{idx}] {item.get('title', '')}{tag}")
+            parts.append(f"    URL: {url}")
+            raw_date = item.get("published_date") or item.get("age") or item.get("modified_date")
+            if raw_date:
+                date_lbl = format_published_label(str(raw_date))
+                if date_lbl:
+                    dkind = item.get("date_kind") or ("modified" if not (item.get("published_date") or item.get("age")) else "published")
+                    parts.append(f"    {date_label_for_kind(dkind)}: {date_lbl}")
+            sn = str(item.get("snippet") or "").strip()
+            if sn:
+                if len(sn) > snippet_cap:
+                    sn = sn[:snippet_cap].rstrip() + "..."
+                parts.append(f"    Snippet: {sn}")
+        if fetched:
+            parts.extend(["\n" + "=" * 70, "FETCHED PAGE CONTENT:", "-" * 50])
+            fetched.sort(key=lambda c: c.get("source_index") or len(merged) + 1)
+            for content in fetched:
+                idx = content.get("source_index")
+                parts.append(f"\n[CONTENT {idx}] From: {content['url']}")
+                parts.append(f"Title: {content['title']}")
+                if content.get("published_date"):
+                    c_lbl = format_published_label(str(content["published_date"]))
+                    if c_lbl:
+                        parts.append(f"{date_label_for_kind(content.get('date_kind'))}: {c_lbl}")
+                parts.append("-" * 30)
+                parts.append(search_excerpt(content["content"], " ".join(queries), 2400))
+                parts.append("")
+        parts.extend(["=" * 70, "END OF WEB SEARCH RESULTS", "=" * 70])
+        status = {
+            "state": "ok",
+            "provider": "multi-query-rrf",
+            "results": len(sources),
+            "pages_read": len(fetched),
+            "pages_failed": sum(1 for s in sources if s.get("read_status") == "failed"),
+            "queries": queries,
+        }
+        return "\n".join(parts), sources, status
+
     async def execute(self, content: str, ctx: dict) -> dict:
         from src.search import comprehensive_web_search, searxng_search_results
+        started_at = time.monotonic()
         progress_cb = ctx.get("progress_cb") if isinstance(ctx, dict) else None
         raw = content.strip()
         query = raw
+        queries: list[str] = []
         time_filter = None
-        max_pages = 5
+        explicit_time_filter = False
+        mode = "auto"
+        max_pages = 3
+        max_pages_explicit = False
         if raw.startswith("{"):
             try:
                 parsed = json.loads(raw)
-                if isinstance(parsed, dict) and "query" in parsed:
+                if isinstance(parsed, dict) and ("query" in parsed or "queries" in parsed):
                     query = str(parsed.get("query", "")).strip()
+                    if query:
+                        queries.append(query)
+                    raw_qs = parsed.get("queries")
+                    if isinstance(raw_qs, list):
+                        for item in raw_qs:
+                            qtext = str(item or "").strip()
+                            if qtext and qtext not in queries:
+                                queries.append(qtext)
+                            if len(queries) >= 3:
+                                break
+                    if not query and queries:
+                        query = queries[0]
                     tf = parsed.get("time_filter") or parsed.get("freshness")
-                    if isinstance(tf, str) and tf.lower() in ("day", "week", "month", "year"):
-                        time_filter = tf.lower()
+                    if isinstance(tf, str) and tf.strip().lower() in ("day", "week", "month", "year"):
+                        time_filter = tf.strip().lower()
+                        explicit_time_filter = True
+                    m = parsed.get("mode")
+                    if isinstance(m, str) and m.strip().lower() in ("auto", "snippets", "full"):
+                        mode = m.strip().lower()
                     mp = parsed.get("max_pages")
-                    if isinstance(mp, int) and 1 <= mp <= 10:
+                    if isinstance(mp, int) and not isinstance(mp, bool) and 1 <= mp <= 10:
                         max_pages = mp
+                        max_pages_explicit = True
             except json.JSONDecodeError:
                 pass
         if not query:
             query = raw.split("\n")[0].strip()
+        if mode == "snippets":
+            max_pages = 0
+        elif mode == "full" and not max_pages_explicit:
+            max_pages = 5
         if time_filter is None:
             from src.search_intent import inferred_search_publication_window
             time_filter = inferred_search_publication_window(query)
@@ -333,19 +732,53 @@ class WebSearchTool:
                 "elapsed_s": 0,
                 "tail": f"Searching web for: {query[:160]}",
             })
-        search_status = {}
+        search_status: dict = {}
+        primary_status: dict = {}
         from src.assistant_preferences import source_registry
         registry = source_registry()
         try:
-            if _is_scholarly_metadata_query(query) or _is_official_site_metadata_query(query):
-                results = await asyncio.wait_for(
+            if len(queries) > 1:
+                text, sources, search_status = await self._execute_multi_query(
+                    queries,
+                    time_filter=time_filter,
+                    max_pages=max_pages,
+                    mode=mode,
+                    registry=registry,
+                    loop=loop,
+                )
+            elif _is_scholarly_metadata_query(query) or _is_official_site_metadata_query(query):
+                meta_count = max_pages if max_pages_explicit else max(max_pages, 5)
+                results, meta_state = await asyncio.wait_for(
                     loop.run_in_executor(
                         None,
-                        lambda: searxng_search_results(query, max_pages, **({'time_filter': time_filter} if time_filter else {})),
+                        lambda: self._run_metadata_search_sync(
+                            searxng_search_results, query, meta_count, time_filter,
+                        ),
                     ),
                     timeout=30,
                 )
-                text, sources = _format_search_metadata(query, results)
+                text, sources = _format_search_metadata(query, results, registry=registry)
+                search_status = {
+                    "state": "ok" if sources else meta_state,
+                    "results": len(sources),
+                    "pages_read": 0,
+                }
+            elif mode == "snippets":
+                results, snip_state = await asyncio.wait_for(
+                    loop.run_in_executor(
+                        None,
+                        lambda: self._run_metadata_search_sync(
+                            searxng_search_results, query, 8, time_filter,
+                        ),
+                    ),
+                    timeout=20,
+                )
+                text, sources = _format_search_metadata(query, results, registry=registry)
+                search_status = {
+                    "state": "ok" if sources else snip_state,
+                    "results": len(sources),
+                    "pages_read": 0,
+                }
             else:
                 text, sources = await asyncio.wait_for(
                     loop.run_in_executor(
@@ -355,36 +788,56 @@ class WebSearchTool:
                             max_pages=max_pages,
                             time_filter=time_filter,
                             return_sources=True,
-                            status=search_status,
+                            status=primary_status,
                             citation_registry=registry,
                         ),
                     ),
                     timeout=30,
                 )
+                search_status = self._clean_status(primary_status)
         except asyncio.TimeoutError:
-            # Comprehensive search also downloads several result pages. A
-            # slow or hostile publisher must not erase the ranked search
-            # evidence that was already available. Fall back to the metadata
-            # path so the agent can choose a source and continue with
-            # web_fetch/private_browser. Keep this bounded independently: the
-            # abandoned executor thread may still be winding down.
+            # Prefer the ranked SERP already captured before page downloading
+            # timed out so we avoid repeating the entire provider chain. Read
+            # via snapshot without mutating primary_status while the background
+            # executor thread may still be running.
+            raw_serp = primary_status.get("serp")
+            cached_serp = list(raw_serp) if isinstance(raw_serp, list) else None
+            clean_primary = self._clean_status(primary_status)
+            if cached_serp:
+                text, sources = _format_search_metadata(
+                    query,
+                    cached_serp,
+                    note="[Page fetching timed out; returning ranked search metadata. Call web_fetch on a URL to read it.]",
+                    registry=registry,
+                )
+                if sources:
+                    return {
+                        "output": self._attach_sources_within_cap(text, sources, MAX_OUTPUT_CHARS),
+                        "web_sources": sources,
+                        "exit_code": 0,
+                        "evidence_status": "available",
+                        "degraded_mode": "metadata_after_content_timeout",
+                        "search_status": {**clean_primary, "state": "ok", "results": len(sources), "pages_read": 0},
+                    }
             try:
                 results = await asyncio.wait_for(
                     loop.run_in_executor(
                         None,
-                        lambda: searxng_search_results(query, max_pages, **({'time_filter': time_filter} if time_filter else {})),
+                        lambda: searxng_search_results(
+                            query, max(max_pages, 5), **({"time_filter": time_filter} if time_filter else {})
+                        ),
                     ),
                     timeout=12,
                 )
-                text, sources = _format_search_metadata(query, results)
+                text, sources = _format_search_metadata(query, results, registry=registry)
                 if sources:
-                    output = text[:MAX_OUTPUT_CHARS] if len(text) > MAX_OUTPUT_CHARS else text
-                    output += "\n\n<!-- SOURCES:" + json.dumps(sources) + " -->"
                     return {
-                        "output": output,
+                        "output": self._attach_sources_within_cap(text, sources, MAX_OUTPUT_CHARS),
+                        "web_sources": sources,
                         "exit_code": 0,
                         "evidence_status": "available",
                         "degraded_mode": "metadata_after_content_timeout",
+                        "search_status": {"state": "ok", "results": len(sources), "pages_read": 0},
                     }
             except Exception:
                 pass
@@ -400,10 +853,48 @@ class WebSearchTool:
                 "untrusted_content": True,
                 "search_status": {"state": "failed", "results": 0, "pages_read": 0},
             }
+        search_status = self._clean_status(search_status)
+
+        # If an *inferred* (non-explicit) narrow date window returned 0 results
+        # and providers weren't rate-limited, widen one step and annotate clearly.
+        if (
+            not sources
+            and time_filter in self._WIDEN_ORDER
+            and not explicit_time_filter
+            and search_status.get("state") == "empty"
+            and len(queries) <= 1
+        ):
+            wider = self._WIDEN_ORDER[time_filter]
+            widen_status: dict = {}
+            try:
+                w_text, w_sources = await asyncio.wait_for(
+                    loop.run_in_executor(
+                        None,
+                        lambda: comprehensive_web_search(
+                            query,
+                            max_pages=max_pages,
+                            time_filter=wider,
+                            return_sources=True,
+                            status=widen_status,
+                            citation_registry=registry,
+                        ),
+                    ),
+                    timeout=18,
+                )
+                search_status = self._clean_status(widen_status)
+                if w_sources:
+                    label = wider or "unbounded"
+                    text = f"[Note: inferred time_filter widened from {time_filter} to {label} after 0 results.]\n" + w_text
+                    sources = w_sources
+                    search_status["widened_time_filter"] = {"from": time_filter, "to": label}
+            except Exception:
+                pass
+
         from .weather_tools import WeatherTool, weather_location_from_query
         weather_location = weather_location_from_query(query)
         if not sources and time_filter and weather_location:
             # A forecast or current fact need not live on a newly published page.
+            weather_status: dict = {}
             try:
                 text, sources = await asyncio.wait_for(
                     loop.run_in_executor(
@@ -411,12 +902,13 @@ class WebSearchTool:
                         lambda: comprehensive_web_search(
                             query, max_pages=max_pages, time_filter=None,
                             return_sources=True,
-                            status=search_status,
+                            status=weather_status,
                             citation_registry=registry,
                         ),
                     ),
                     timeout=20,
                 )
+                search_status = self._clean_status(weather_status)
             except Exception:
                 pass
         if not sources:
@@ -435,18 +927,17 @@ class WebSearchTool:
                     return weather
         if progress_cb:
             await progress_cb({
-                "elapsed_s": 30,
+                "elapsed_s": round(time.monotonic() - started_at, 1),
                 "tail": "Search completed; preparing sources.",
             })
-        # Compact the complete report before the transport cap. Otherwise
-        # repeated summaries from early sources permanently erase later pages.
-        from src.search_passages import bounded_search_observation
-        text = bounded_search_observation(text, MAX_OUTPUT_CHARS)
-        output = text[:MAX_OUTPUT_CHARS] if len(text) > MAX_OUTPUT_CHARS else text
-        if sources:
-            output += "\n\n<!-- SOURCES:" + json.dumps(sources) + " -->"
-        return {"output": output, "exit_code": 0,
-                "search_status": search_status, "evidence_status": "available" if sources else "empty"}
+        output = self._attach_sources_within_cap(text, sources, MAX_OUTPUT_CHARS)
+        return {
+            "output": output,
+            "web_sources": sources,
+            "exit_code": 0,
+            "search_status": self._clean_status(search_status),
+            "evidence_status": "available" if sources else "empty",
+        }
 
 class WebFetchTool:
     _MAX_BATCH_URLS = 12
@@ -582,15 +1073,20 @@ class WebFetchTool:
             ranked_passages.append((score, start, passage))
         ranked_passages.sort(key=lambda item: (-item[0], item[1]))
         passages: list[str] = []
+        used_chars = 0
+        sep = "\n\n--- matching passage ---\n\n"
         for _score, _index, passage in ranked_passages:
-            # Collapse duplicate/near-identical windows without merging them.
             normalized = re.sub(r"\s+", " ", passage).strip()
-            if any(normalized in re.sub(r"\s+", " ", prior) for prior in passages):
+            if any(normalized in re.sub(r"\s+", " ", prior) or re.sub(r"\s+", " ", prior) in normalized for prior in passages):
+                continue
+            extra_len = len(passage) + (len(sep) if passages else 0)
+            if passages and used_chars + extra_len > max_chars:
                 continue
             passages.append(passage)
-            if len(passages) >= 1:
+            used_chars += extra_len
+            if len(passages) >= 3:
                 break
-        selected = "\n\n--- matching passage ---\n\n".join(passages)
+        selected = sep.join(passages)
         if len(selected) > max_chars:
             selected = selected[:max_chars] + "\n\n[...focused passages truncated]"
         return f"[Focused passages for: {query}]\n\n{selected}"
@@ -820,7 +1316,15 @@ class WebFetchTool:
         if len(title) > 300:
             title = title[:300] + "..."
         citation = f"[{source['citation']}] " if source.get("citation") else ""
-        header = (f"# {title}\n" if title else "") + f"Source: {citation}{url}\n\n"
+        pub_line = ""
+        raw_page_date = result.get("published_date") or result.get("modified_date")
+        if raw_page_date:
+            from services.search.ranking import date_label_for_kind, format_published_label
+            lbl = format_published_label(str(raw_page_date))
+            if lbl:
+                dkind = result.get("date_kind") or ("published" if result.get("published_date") else "modified")
+                pub_line = f"{date_label_for_kind(dkind)}: {lbl}\n"
+        header = (f"# {title}\n" if title else "") + f"Source: {citation}{url}\n{pub_line}\n"
         if query:
             text = self._focused_passages(text, query, MAX_OUTPUT_CHARS - len(header) - 500)
         output = size_note + header + text

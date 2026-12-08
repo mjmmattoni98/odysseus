@@ -42,7 +42,7 @@ class SearchService:
 
     def __init__(self, default_depth: int = 1, fetch_content: bool = True):
         self.default_depth = default_depth
-        self.fetch_content = fetch_content
+        self.default_fetch_content = fetch_content
 
     async def search(
         self,
@@ -93,9 +93,10 @@ class SearchService:
             total=len(results),
         )
 
-    async def fetch_content(self, url: str) -> Optional[str]:
+    async def fetch_content(self, url: str) -> Optional[dict]:
         """Fetch content from a URL."""
-        return await fetch_webpage_content(url)
+        import asyncio
+        return await asyncio.to_thread(fetch_webpage_content, url)
 
     def get_config(self) -> Dict[str, Any]:
         """Get current search configuration."""

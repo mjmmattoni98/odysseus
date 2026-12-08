@@ -134,16 +134,31 @@ def build_enhanced_query(query: str, time_filter: str = None) -> str:
 # Cache duration helpers
 # ----------------------------------------------------------------------
 def _is_news_query(query: str) -> bool:
-    """Lightweight heuristic to decide if a query is news-oriented."""
-    news_terms = {"news", "latest", "breaking", "today", "today's", "current", "updates", "happening"}
+    """Lightweight heuristic to decide if a query is news/recency-oriented."""
+    news_terms = {
+        "news", "latest", "breaking", "today", "today's", "current", "updates",
+        "happening", "recent", "newest", "headlines", "yesterday",
+        "noticias", "hoy", "ayer", "actualidad", "novedades", "titulares",
+        "reciente", "recientes", "ultimo", "ultima", "ultimos", "ultimas",
+        "lanzamiento", "lanzamientos", "nyheter", "idag",
+    }
     if not isinstance(query, str):
         return False
-    tokens = set(re.findall(r"\b\w+\b", query.lower()))
+    from src.search_intent import unicode_tokens
+
+    tokens = set(unicode_tokens(query, fold=True))
     return bool(tokens & news_terms)
 
 
-def _cache_duration_for_query(query: str) -> timedelta:
-    """News queries -> 30 minutes, reference queries -> 24 hours."""
-    if _is_news_query(query):
+def _cache_duration_for_query(query: str, time_filter: Optional[str] = None) -> timedelta:
+    """Choose search cache TTL from explicit window and news/recency intent."""
+    tf = (time_filter or "").strip().lower()
+    if tf == "day":
+        return timedelta(minutes=15)
+    if tf == "week" or _is_news_query(query):
         return timedelta(minutes=30)
+    if tf == "month":
+        return timedelta(hours=2)
+    if tf == "year":
+        return timedelta(hours=6)
     return timedelta(hours=24)

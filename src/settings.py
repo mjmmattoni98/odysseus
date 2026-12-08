@@ -431,9 +431,18 @@ def save_settings(settings: dict):
     """Persist settings to disk (atomic; see core.atomic_io). Secret keys are
     encrypted on the way out; plaintext left by older versions is migrated by
     any save because callers pass the full settings dict."""
+    import sys
     from core.atomic_io import atomic_write_json
     atomic_write_json(SETTINGS_FILE, _encrypt_secret_settings(settings), indent=2)
     _invalidate_caches()
+    # Clear cached search provider cooldowns (e.g. 401/403 after a key fix)
+    # whenever settings are persisted, without adding an import-time dependency.
+    prov_mod = sys.modules.get("services.search.providers")
+    if prov_mod is not None and hasattr(prov_mod, "reset_provider_health"):
+        try:
+            prov_mod.reset_provider_health()
+        except Exception:
+            pass
 
 
 def get_setting(key: str, default: Any = None) -> Any:

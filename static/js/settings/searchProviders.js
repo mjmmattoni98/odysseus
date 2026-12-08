@@ -18,6 +18,9 @@ var _searchProviderHints = {
   tavily: 'AI-optimized search. 1,000 free credits/month at ' + _LINK('https://tavily.com/', 'tavily.com'),
   serper: 'Google results via API. 2,500 free queries at ' + _LINK('https://serper.dev/', 'serper.dev'),
   you_com: 'Works with no key, but keyless requests are subject to usage limits and Deep Research can consume multiple requests. Optional API key from ' + _LINK('https://you.com/platform?utm_source=odysseus-dev-odysseus&utm_medium=oss_integration&utm_campaign=2026-10-oss-integrations&utm_content=settings', 'you.com/platform') + ' for higher limits.',
+  exa_mcp: 'Free keyless neural search via Exa public MCP endpoint (strong freshness, multilingual, rich highlights). Sends queries to mcp.exa.ai; no SafeSearch toggle and subject to free-tier rate limits.',
+  bing_news_rss: 'Free keyless news vertical via Bing News RSS with publication dates. Best used as a fallback or recency supplement; sends queries to bing.com and passes SafeSearch via Bing adlt.',
+  hn_algolia: 'Free keyless Hacker News story search via Algolia API (exact HN submission timestamps & discussion links). Best as a tech/release supplement; sends queries to hn.algolia.com and has no SafeSearch toggle.',
   disabled: 'Web search and deep research tools will be unavailable.',
 };
 
@@ -29,7 +32,8 @@ var _searchOptionalKey = { you_com: 1 };
 var _searchLabels = {
   searxng: 'SearXNG', duckduckgo: 'DuckDuckGo', brave: 'Brave Search',
   google_pse: 'Google PSE', tavily: 'Tavily', serper: 'Serper',
-  you_com: 'You.com', disabled: 'Disabled',
+  you_com: 'You.com', exa_mcp: 'Exa Search (free)', bing_news_rss: 'Bing News RSS (free)',
+  hn_algolia: 'Hacker News (free)', disabled: 'Disabled',
 };
 
 var _searchKeyFields = {
@@ -56,9 +60,11 @@ export async function initSearchSettings() {
 
   function loadKeyForProvider(prov) {
     var field = keyFieldFor(prov);
-    // Optional-key providers ignore the legacy shared key so a stale key from
-    // another provider is not silently copied over.
-    var legacy = _searchOptionalKey[prov] ? '' : (_settings.search_api_key || '');
+    // Scope the legacy shared key strictly to the currently saved primary keyed
+    // provider so switching the dropdown never echoes a masked key from another
+    // vendor into the new provider's input box.
+    var activeSaved = (_settings.search_provider || '').trim().toLowerCase();
+    var legacy = (!_searchOptionalKey[prov] && prov === activeSaved) ? (_settings.search_api_key || '') : '';
     keyInput.value = field ? (_settings[field] || legacy) : '';
   }
 
@@ -110,10 +116,46 @@ export async function initSearchSettings() {
 
   updateVisibility();
 
+  var _settingsSeq = 0;
+  var _pendingSaves = 0;
+  var _refreshTimer = null;
+  var _saveQueue = Promise.resolve();
+
+  function _enqueueSave(fn) {
+    var run = _saveQueue.then(fn, fn);
+    _saveQueue = run.then(function() {}, function() {});
+    return run;
+  }
+
+  function _cancelRefresh() {
+    if (_refreshTimer !== null) {
+      clearTimeout(_refreshTimer);
+      _refreshTimer = null;
+    }
+  }
+
+  function _scheduleRefresh() {
+    _cancelRefresh();
+    _refreshTimer = setTimeout(function() {
+      _refreshTimer = null;
+      refreshStatus();
+    }, 2000);
+  }
+
   async function refreshStatus() {
+    // Do not increment _settingsSeq: a background refresh must never suppress
+    // an in-flight save's authoritative response, "Saved" label, or error.
+    // Wait for prior queued saves to drain without occupying _saveQueue so a
+    // stalled status GET can never block a subsequent save POST.
+    if (_pendingSaves > 0) return;
+    var seq = _settingsSeq;
     try {
+      await _saveQueue;
+      if (_pendingSaves > 0 || seq !== _settingsSeq) return;
       var sRes = await fetch('/api/auth/settings', { credentials: 'same-origin' });
+      if (!sRes || !sRes.ok) return;
       var s = await sRes.json();
+      if (!s || _pendingSaves > 0 || seq !== _settingsSeq) return;
       _settings = s;
       var active = s.search_provider || 'searxng';
       var label = _searchLabels[active] || active;
@@ -135,6 +177,7 @@ export async function initSearchSettings() {
           }
         } catch (_) { /* /api/search/config is best-effort */ }
       }
+      if (_pendingSaves > 0 || seq !== _settingsSeq) return;
       if (_searchNeedsKey[active]) {
         extra = hasKey ? ' (key set)' : ' (no key)';
       } else if (_searchOptionalKey[active]) {
@@ -150,35 +193,69 @@ export async function initSearchSettings() {
   refreshStatus();
 
   async function saveSearch() {
-    try {
-      var prov = provSel.value;
-      var resultCount;
-      if (countSel.value === 'custom') {
-        var customVal = parseInt(countCustomInput.value, 10);
-        if (isNaN(customVal) || customVal < 1 || customVal > 100) {
-          resultCount = _settings.search_result_count || 5;
-        } else {
-          resultCount = customVal;
-        }
+    _cancelRefresh();
+    var seq = ++_settingsSeq;
+    var prov = provSel.value;
+    var resultCount;
+    if (countSel.value === 'custom') {
+      var customVal = parseInt(countCustomInput.value, 10);
+      if (isNaN(customVal) || customVal < 1 || customVal > 100) {
+        resultCount = _settings.search_result_count || 5;
       } else {
-        resultCount = parseInt(countSel.value, 10);
+        resultCount = customVal;
       }
-      var payload = {
-        search_provider: prov,
-        search_result_count: resultCount,
-        search_url: urlInput.value.trim(),
-        google_pse_cx: cxInput.value.trim(),
-      };
-      var kf = keyFieldFor(prov);
-      if (kf) {
-        payload[kf] = keyInput.value.trim();
-        _settings[kf] = keyInput.value.trim();
+    } else {
+      resultCount = parseInt(countSel.value, 10);
+    }
+    var payload = {
+      search_provider: prov,
+      search_result_count: resultCount,
+      search_url: urlInput.value.trim(),
+      google_pse_cx: cxInput.value.trim(),
+    };
+    var prevProv = (_settings.search_provider || '').trim().toLowerCase();
+    if (prov !== prevProv && _settings.search_api_key) {
+      var prevKf = keyFieldFor(prevProv);
+      if (prevKf && !_searchOptionalKey[prevProv] && !(_settings[prevKf] || '').trim()) {
+        _settings[prevKf] = _settings.search_api_key;
       }
-      await _postSettings(payload);
-      msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
-      setTimeout(refreshStatus, 2000);
-      if (searchModule && searchModule.refresh) searchModule.refresh();
-    } catch (e) { msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save'; msg.style.color = 'var(--red)'; }
+      _settings.search_api_key = '';
+    }
+    var kf = keyFieldFor(prov);
+    if (kf) {
+      payload[kf] = keyInput.value.trim();
+      _settings[kf] = keyInput.value.trim();
+    }
+    _settings.search_provider = prov;
+    _settings.search_result_count = resultCount;
+    _settings.search_url = payload.search_url;
+    _settings.google_pse_cx = payload.google_pse_cx;
+    _pendingSaves += 1;
+    try {
+      var savedRes = await _enqueueSave(function() { return _postSettings(payload); });
+      var saved = null;
+      if (savedRes && typeof savedRes.json === 'function') {
+        try { saved = await savedRes.json(); } catch (_) { saved = null; }
+      } else if (savedRes && typeof savedRes === 'object' && !('ok' in savedRes && 'status' in savedRes && 'headers' in savedRes)) {
+        saved = savedRes;
+      }
+      // Ignore stale responses if a newer save started while this POST was in flight.
+      if (seq === _settingsSeq) {
+        if (saved && typeof saved === 'object') {
+          _settings = saved;
+        }
+        msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
+        _scheduleRefresh();
+        if (searchModule && searchModule.refresh) searchModule.refresh();
+      }
+    } catch (e) {
+      if (seq === _settingsSeq) {
+        msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save';
+        msg.style.color = 'var(--red)';
+      }
+    } finally {
+      _pendingSaves = Math.max(0, _pendingSaves - 1);
+    }
   }
 
   provSel.addEventListener('change', function() { updateVisibility(); saveSearch(); _syncSearchPicker(); });
@@ -324,12 +401,29 @@ export async function initSearchSettings() {
     });
   }
   async function _saveFallbackChain(chain) {
+    _cancelRefresh();
+    var seq = ++_settingsSeq;
     _settings.search_fallback_chain = chain;
+    _pendingSaves += 1;
     try {
-      await _postSettings({ search_fallback_chain: chain });
-      msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
-      setTimeout(refreshStatus, 2000);
-    } catch (e) { msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save'; msg.style.color = 'var(--red)'; }
+      var savedRes = await _enqueueSave(function() { return _postSettings({ search_fallback_chain: chain }); });
+      var saved = null;
+      if (savedRes && typeof savedRes.json === 'function') {
+        try { saved = await savedRes.json(); } catch (_) { saved = null; }
+      }
+      if (seq === _settingsSeq) {
+        if (saved && typeof saved === 'object') _settings = saved;
+        msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
+        _scheduleRefresh();
+      }
+    } catch (e) {
+      if (seq === _settingsSeq) {
+        msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save';
+        msg.style.color = 'var(--red)';
+      }
+    } finally {
+      _pendingSaves = Math.max(0, _pendingSaves - 1);
+    }
     _renderFallbackChain();
   }
   _renderFallbackChain();
@@ -413,7 +507,9 @@ export async function initResearchSearchSettings() {
       if (!prov) return;
       var kf = _searchKeyFields[prov];
       if (!kf) return;
-      var hasKey = ((settings[kf] || '').trim() || (settings.search_api_key || '').trim());
+      var activeSaved = (settings.search_provider || '').trim().toLowerCase();
+      var legacyKey = (!_searchOptionalKey[prov] && prov === activeSaved) ? (settings.search_api_key || '').trim() : '';
+      var hasKey = ((settings[kf] || '').trim() || legacyKey);
       // Optional-key providers work without a key; do not flag them as
       // misconfigured when no key is saved in settings (#6809).
       if (!hasKey && !_searchOptionalKey[prov]) {

@@ -343,13 +343,22 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "web_search",
-            "description": "Private quick web lookup through Odysseus' configured search backend, normally SearXNG. Use for open-ended web/search/lookup/latest/current questions. Do NOT navigate to Google/DuckDuckGo/Bing with the browser for search results. NOT for 'research X' / 'do research on X' — those are deep-research jobs; use trigger_research instead.",
+            "description": "Quick web lookup through Odysseus' configured search provider(s) with automatic fallback. Prefer concise 3–7 word keyword queries (use English keywords or parallel `queries` for global technical/release topics). Pass `time_filter` for recent news/releases; omit for evergreen docs, manuals, or current weather/prices. Use `mode='snippets'` for fast metadata discovery before calling `web_fetch`. NOT for 'research X' / 'do research on X' deep-research jobs (use trigger_research instead).",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": "Search query"},
-                    "command": {"type": "string", "description": "Search query in text command form"},
-                    "time_filter": {"type": "string", "enum": ["day", "week", "month", "year"], "description": "Optional publication-date window for recent articles/news. Omit for current weather, prices, documentation, manuals, or features unless the user specifies a publication window."}
+                    "query": {"type": "string", "description": "Search query (3–7 focused keywords work best)"},
+                    "queries": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 3,
+                        "items": {"type": "string"},
+                        "description": "Optional list of up to 3 complementary queries run concurrently and merged (e.g. native + English, or two angles of a comparison).",
+                    },
+                    "command": {"type": "string", "description": "Legacy alias for query"},
+                    "time_filter": {"type": "string", "enum": ["day", "week", "month", "year"], "description": "Optional publication-date window for recent articles/news/releases. Omit for current weather, prices, documentation, manuals, or features unless the user specifies a publication window."},
+                    "mode": {"type": "string", "enum": ["auto", "snippets", "full"], "description": "auto (default): search + read top pages; snippets: fast titles/URLs/dates/snippets without downloading pages; full: read more pages."},
+                    "max_pages": {"type": "integer", "minimum": 1, "maximum": 5, "description": "Optional number of result pages to fetch in auto/full mode (default 3)."},
                 },
                 "required": []
             }
@@ -1404,12 +1413,13 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "search_hf_models",
-            "description": "Search Hugging Face Hub models using the official HF API. Returns repo IDs, HF URLs, update times, likes, and download counts. Use this when the user wants to find/link a model to download. Set official_only=true for 'official', 'latest Qwen/DeepSeek/Llama/etc.', or provider-owned models. Do not include quant/community variants by default; only search AWQ/GGUF/GPTQ/FP8/Q4/etc. when the user asks for quantized versions.",
+            "description": "Search or browse Hugging Face Hub models using the official HF API. Returns repo IDs, HF URLs, creation/update dates, trending score, likes, and download counts. Use this both when the user asks what new/recent/trending open AI models launched (e.g. sort='trending' or 'created') AND when they want to find/link a model to download. Set official_only=true for 'official' or 'latest Qwen/DeepSeek/Llama/etc.' models. Do not include quant/community variants unless the user asks for quantized versions.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": "Search terms (e.g. 'Qwen 8B', 'flux', 'llama-3 instruct')"},
+                    "query": {"type": "string", "description": "Search terms (e.g. 'Qwen 8B', 'flux', 'llama-3 instruct'). Leave empty or brief when browsing latest/trending open models."},
                     "limit": {"type": "integer", "description": "Max results (default 10)"},
+                    "sort": {"type": "string", "enum": ["trending", "created", "downloads", "likes", "modified"], "description": "Optional sort order. Use 'trending' for popular recent releases, 'created' for newest uploads."},
                     "official_only": {"type": "boolean", "description": "Restrict to the official provider/org namespace inferred from the query, such as Qwen, deepseek-ai, meta-llama, mistralai, google, microsoft, nvidia, or openai."},
                     "author": {"type": "string", "description": "Optional exact Hugging Face namespace/author to search, e.g. Qwen or meta-llama."},
                     "quant": {"type": "boolean", "description": "Set true only when searching quantized variants such as AWQ, GGUF, GPTQ, EXL2, MLX, FP8, Q4, or Q8."},
@@ -2428,25 +2438,41 @@ def _convert_function_call(name: str, arguments: str):
     elif tool_type == "python":
         content = args.get("code", "")
     elif tool_type == "web_search":
-        # ``query`` is the canonical schema field.  Some native wrappers also
-        # include ``command": "web_search"`` as transport metadata; treating
-        # that metadata as the query silently searches for the tool's name.
-        # Keep legacy aliases only as fallbacks when the canonical field is
-        # absent.
-        content = args.get("query", "")
-        queries = args.get("queries")
-        if not content and isinstance(queries, list) and queries:
-            content = str(queries[0])
-        elif not content and queries:
-            content = str(queries)
+        # ``query`` is the canonical schema field. Keep legacy aliases only as
+        # fallbacks when canonical ``query``/``queries`` are absent.
+        content = str(args.get("query") or "").strip()
+        raw_queries = args.get("queries")
+        clean_queries: list[str] = []
+        if isinstance(raw_queries, list):
+            for item in raw_queries:
+                text = str(item or "").strip()
+                if text and text not in clean_queries:
+                    clean_queries.append(text)
+                if len(clean_queries) >= 3:
+                    break
+        elif raw_queries and not content:
+            content = str(raw_queries).strip()
+        if not content and clean_queries:
+            content = clean_queries[0]
         elif not content and args.get("command"):
-            content = args.get("command", "")
-        # Preserve the model-requested freshness filter — the web_search schema
-        # advertises time_filter and the executor parses {"query","time_filter"},
-        # but a bare query string dropped it. Mirrors the read_file JSON idiom.
-        tf = args.get("time_filter")
-        if content and isinstance(tf, str) and tf in ("day", "week", "month", "year"):
-            content = json.dumps({"query": content, "time_filter": tf})
+            content = str(args.get("command") or "").strip()
+        if content and clean_queries and content not in clean_queries:
+            clean_queries = [content, *clean_queries][:3]
+
+        extra: dict = {}
+        tf_raw = args.get("time_filter") or args.get("freshness")
+        if isinstance(tf_raw, str) and tf_raw.strip().lower() in ("day", "week", "month", "year"):
+            extra["time_filter"] = tf_raw.strip().lower()
+        mode_raw = args.get("mode")
+        if isinstance(mode_raw, str) and mode_raw.strip().lower() in ("auto", "snippets", "full"):
+            extra["mode"] = mode_raw.strip().lower()
+        mp_raw = args.get("max_pages")
+        if isinstance(mp_raw, int) and not isinstance(mp_raw, bool) and 1 <= mp_raw <= 10:
+            extra["max_pages"] = mp_raw
+        if len(clean_queries) > 1:
+            extra["queries"] = clean_queries
+        if content and extra:
+            content = json.dumps({"query": content, **extra}, ensure_ascii=False)
     elif tool_type == "read_file":
         # Plain path (back-compat) unless a line range is requested → JSON.
         if args.get("offset") or args.get("limit"):

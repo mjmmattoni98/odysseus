@@ -148,8 +148,14 @@ def test_weather_and_browser_fallback_respect_explicit_tool_denial():
         assert "disabled by user" in result["error"]
 
 
-def test_empty_search_browser_retry_is_bounded_and_policy_checked():
+def test_empty_search_browser_retry_is_bounded_and_policy_checked(monkeypatch):
+    from src.agent_tools.web_tools import PrivateBrowserTool
+
     empty = {"evidence_status": "empty", "exit_code": 0}
+    # When PrivateBrowserTool only exposes session_info, empty search must not trigger dead browser retry.
+    assert not _should_retry_empty_search_in_browser(empty, set(), None, False)
+
+    monkeypatch.setattr(PrivateBrowserTool, "_ACTIONS", {"session_info", "open", "snapshot", "batch"})
     assert _should_retry_empty_search_in_browser(empty, set(), None, False)
     assert not _should_retry_empty_search_in_browser(empty, set(), None, True)
     assert not _should_retry_empty_search_in_browser(empty, {"private_browser"}, None, False)

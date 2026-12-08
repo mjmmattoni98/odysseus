@@ -956,6 +956,23 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
         _VALID_VALUES = {
             "tool_approval_mode": {"ask", "off"},
         }
+        _LEGACY_SEARCH_KEY_FIELDS = {
+            "brave": "brave_api_key",
+            "google_pse": "google_pse_key",
+            "tavily": "tavily_api_key",
+            "serper": "serper_api_key",
+        }
+        _SEARCH_HEALTH_KEYS = {
+            "search_provider", "search_fallback_chain", "search_url", "search_api_key",
+            "brave_api_key", "google_pse_key", "google_pse_cx", "tavily_api_key",
+            "serper_api_key", "ydc_api_key", "search_safesearch", "research_search_provider",
+        }
+        old_search_provider = str(current.get("search_provider") or "").strip().lower()
+        old_legacy_search_key = str(current.get("search_api_key") or "").strip()
+        search_settings_changed = False
+        explicit_legacy_key_set = (
+            "search_api_key" in body and body["search_api_key"] != MASKED_SECRET
+        )
         for key in DEFAULT_SETTINGS:
             if key in RETIRED_SETTING_KEYS:
                 continue
@@ -980,8 +997,32 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
                         f"{key} must be one of {sorted(allowed)}",
                     )
 
+            if key in _SEARCH_HEALTH_KEYS and current.get(key) != val:
+                search_settings_changed = True
             current[key] = val
+
+        # Switching primary search_provider must never hand a legacy shared
+        # search_api_key to the newly selected vendor. Migrate it onto the old
+        # provider's dedicated key field (if empty) and clear the legacy slot.
+        new_search_provider = str(current.get("search_provider") or "").strip().lower()
+        if (
+            old_legacy_search_key
+            and not explicit_legacy_key_set
+            and new_search_provider != old_search_provider
+        ):
+            old_field = _LEGACY_SEARCH_KEY_FIELDS.get(old_search_provider)
+            if old_field and not str(current.get(old_field) or "").strip():
+                current[old_field] = old_legacy_search_key
+            current["search_api_key"] = ""
+            search_settings_changed = True
+
         _save_settings(current)
+        if search_settings_changed:
+            try:
+                from services.search.providers import reset_provider_health
+                reset_provider_health()
+            except Exception:
+                pass
         return mask_settings(without_retired_settings(current))
 
     @router.post("/settings/document-style/extract")

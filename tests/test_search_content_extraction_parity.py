@@ -154,7 +154,7 @@ def test_access_interstitial_is_not_article_evidence(title, body, blocked, tmp_p
     if blocked:
         assert result['content'] == ''
         assert result['error_kind'] == 'access_challenge'
-        assert 'private_browser' in result['error']
+        assert 'authoritative source' in result['error']
         assert not list(tmp_path.iterdir()), 'Transient challenge must not be cached as article content'
     else:
         assert body.strip() in result['content']

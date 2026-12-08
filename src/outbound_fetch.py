@@ -74,7 +74,7 @@ def _public_http_url(
         host = (parsed.hostname or "").strip()
         if not host:
             return False
-        lower = host.lower()
+        lower = host.lower().rstrip(".")
         if lower in ("localhost", "metadata", "metadata.google.internal"):
             return False
         if lower.endswith((".local", ".localhost", ".internal", ".lan", ".intranet")):
@@ -98,8 +98,10 @@ def _resolve_public_ips(
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise httpx.RequestError(f"Blocked non-public URL: {url}")
-    host = (parsed.hostname or "").strip().lower()
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
     if host in ("localhost", "metadata", "metadata.google.internal"):
+        raise httpx.RequestError(f"Blocked non-public hostname: {host}")
+    if host.endswith((".local", ".localhost", ".internal", ".lan", ".intranet")):
         raise httpx.RequestError(f"Blocked non-public hostname: {host}")
     try:
         ip = ipaddress.ip_address(host)
@@ -160,6 +162,28 @@ _HTTPCORE_TO_HTTPX_EXC = {
 }
 
 
+class _HttpCoreByteStream(httpx.SyncByteStream):
+    """Lazily iterate an httpcore response stream so size caps stop reading early."""
+
+    def __init__(self, httpcore_resp):
+        self._resp = httpcore_resp
+
+    def __iter__(self):
+        try:
+            for chunk in cast(Iterable[bytes], self._resp.stream):
+                yield chunk
+        except Exception as exc:
+            mapped = _HTTPCORE_TO_HTTPX_EXC.get(type(exc))
+            if mapped is not None:
+                raise mapped(str(exc)) from exc
+            raise
+
+    def close(self) -> None:
+        close_fn = getattr(self._resp, "close", None)
+        if callable(close_fn):
+            close_fn()
+
+
 class _PinnedTransport(httpx.BaseTransport):
     """Transport that pins every TCP connect to a pre-resolved IP."""
 
@@ -193,7 +217,6 @@ class _PinnedTransport(httpx.BaseTransport):
         )
         try:
             httpcore_resp = self._pool.handle_request(httpcore_req)
-            content = b"".join(cast(Iterable[bytes], httpcore_resp.stream))
         except Exception as exc:
             mapped = _HTTPCORE_TO_HTTPX_EXC.get(type(exc))
             if mapped is not None:
@@ -203,7 +226,7 @@ class _PinnedTransport(httpx.BaseTransport):
         return httpx.Response(
             status_code=httpcore_resp.status,
             headers=httpcore_resp.headers,
-            content=content,
+            stream=_HttpCoreByteStream(httpcore_resp),
             extensions=httpcore_resp.extensions,
         )
 
@@ -287,64 +310,89 @@ def _get_public_url(
         ips = resolve_public_ips(current)
         req_headers = dict(headers or {})
 
-        with httpx.Client(
-            headers=req_headers,
-            timeout=timeout,
-            follow_redirects=False,
-            transport=transport_factory(ips[0]),
-        ) as client:
-            with client.stream("GET", current) as response:
-                if response.status_code in (301, 302, 303, 307, 308):
-                    location = response.headers.get("location")
-                    if not location:
+        # Order unique IPs keeping address-family diversity (if IPv6 comes first
+        # on an IPv4-only container, fall back cleanly to the first IPv4 IP).
+        ordered_ips = list(dict.fromkeys(ips))
+        v4 = [ip for ip in ordered_ips if ip.version == 4]
+        v6 = [ip for ip in ordered_ips if ip.version == 6]
+        if v4 and v6 and ordered_ips[0].version == 6:
+            candidates = [v6[0], v4[0]] + [ip for ip in ordered_ips if ip not in (v6[0], v4[0])]
+        else:
+            candidates = ordered_ips
+        candidates = candidates[:3]
+
+        redirect_target = None
+        last_connect_exc = None
+        for idx_ip, target_ip in enumerate(candidates):
+            try:
+                with httpx.Client(
+                    headers=req_headers,
+                    timeout=timeout,
+                    follow_redirects=False,
+                    transport=transport_factory(target_ip),
+                ) as client:
+                    with client.stream("GET", current) as response:
+                        if response.status_code in (301, 302, 303, 307, 308):
+                            location = response.headers.get("location")
+                            if not location:
+                                return _CappedFetch(
+                                    response.status_code,
+                                    response.headers,
+                                    b"",
+                                    False,
+                                    None,
+                                    response.encoding,
+                                    str(response.url),
+                                )
+                            redirect_target = urljoin(str(response.url), location)
+                            break
+
+                        enc = (response.headers.get("content-encoding") or "").strip().lower()
+
+                        declared = None
+                        raw_len = response.headers.get("content-length")
+                        if raw_len and raw_len.isdigit():
+                            declared = int(raw_len)
+
+                        if (
+                            (not enc or enc == "identity")
+                            and declared is not None
+                            and declared > WEB_FETCH_HARD_MAX_BYTES
+                        ):
+                            raise BodyTooLargeError(current, declared)
+
+                        chunks = []
+                        read = 0
+                        truncated = False
+                        for chunk in response.iter_bytes():
+                            read += len(chunk)
+                            if read > cap:
+                                keep = cap - (read - len(chunk))
+                                if keep > 0:
+                                    chunks.append(chunk[:keep])
+                                truncated = True
+                                break
+                            chunks.append(chunk)
+
                         return _CappedFetch(
                             response.status_code,
                             response.headers,
-                            b"",
-                            False,
-                            None,
+                            b"".join(chunks),
+                            truncated,
+                            declared,
                             response.encoding,
                             str(response.url),
                         )
-                    current = urljoin(str(response.url), location)
+            except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+                last_connect_exc = exc
+                if idx_ip + 1 < len(candidates):
                     continue
-
-                enc = (response.headers.get("content-encoding") or "").strip().lower()
-
-                declared = None
-                raw_len = response.headers.get("content-length")
-                if raw_len and raw_len.isdigit():
-                    declared = int(raw_len)
-
-                if (
-                    (not enc or enc == "identity")
-                    and declared is not None
-                    and declared > WEB_FETCH_HARD_MAX_BYTES
-                ):
-                    raise BodyTooLargeError(current, declared)
-
-                chunks = []
-                read = 0
-                truncated = False
-                for chunk in response.iter_bytes():
-                    read += len(chunk)
-                    if read > cap:
-                        keep = cap - (read - len(chunk))
-                        if keep > 0:
-                            chunks.append(chunk[:keep])
-                        truncated = True
-                        break
-                    chunks.append(chunk)
-
-                return _CappedFetch(
-                    response.status_code,
-                    response.headers,
-                    b"".join(chunks),
-                    truncated,
-                    declared,
-                    response.encoding,
-                    str(response.url),
-                )
+                raise
+        if redirect_target is not None:
+            current = redirect_target
+            continue
+        if last_connect_exc is not None:
+            raise last_connect_exc
 
     raise httpx.RequestError(
         "Too many redirects", request=httpx.Request("GET", current)

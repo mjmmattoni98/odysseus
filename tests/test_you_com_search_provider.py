@@ -345,7 +345,7 @@ def test_you_com_stays_in_fallback_chain_without_key(monkeypatch):
     monkeypatch.setattr(core, "_get_search_settings", lambda: {"search_fallback_chain": ["you_com"]})
     monkeypatch.setattr(providers, "_get_search_settings", lambda: {})
     monkeypatch.setattr(providers, "_get_provider_key", lambda name: "")
-    assert core._build_provider_chain("searxng") == ["searxng", "searxng_yep", "you_com"]
+    assert core._build_provider_chain("searxng") == ["searxng", "you_com"]
 
 
 def test_safesearch_mapping(monkeypatch):

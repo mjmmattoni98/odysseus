@@ -37,13 +37,41 @@ _SEARCH_QUERY_HISTORY_TURNS = 4
 _SEARCH_QUERY_HISTORY_TURN_CHARS = 500
 
 
-def _search_query_messages(message: str, history: List[Any]) -> List[Dict[str, str]]:
-    """Build the query extraction prompt, with recent turns to resolve references.
+_SEARCH_SKIP_SENTINELS = frozenset({"none", "no_search", "no search", "skip", "n/a"})
 
-    A follow-up such as "Does he work with Jane?" has no searchable subject on
-    its own. The current turn is already the last history entry when the session
-    persists it, so a trailing user entry is dropped rather than repeated.
+
+def _strip_hallucinated_past_year(query: str, source_text: str, current_year: int) -> str:
+    """Remove an outdated 20XX year invented by the query-rewrite LLM.
+
+    Preserves any year that appeared in the user's message or recent history.
     """
+    if not query:
+        return query
+    mentioned = set(re.findall(r"\b(20\d{2})\b", str(source_text or "")))
+
+    def _replace(match: re.Match) -> str:
+        yr = match.group(1)
+        if yr in mentioned or int(yr) >= current_year:
+            return yr
+        return ""
+
+    cleaned = re.sub(r"\b(20\d{2})\b", _replace, query)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,;:-")
+    return cleaned or query
+
+
+def _search_query_messages(message: str, history: List[Any]) -> List[Dict[str, str]]:
+    """Build the query extraction prompt, with today's date and recent turns.
+
+    Allows the existing lightweight query-extraction call to reply ``NONE`` on
+    greetings, chit-chat, or pure coding/math/rewrite requests so irrelevant
+    web searches are skipped with zero extra LLM calls.
+    """
+    from src.user_time import now_user_local
+
+    today = now_user_local()
+    date_line = f"Today's date is {today.strftime('%Y-%m-%d')} ({today.strftime('%B %Y')})."
+
     turns = [m for m in history if getattr(m, "role", "") in {"user", "assistant"}]
     if turns and turns[-1].role == "user":
         turns.pop()
@@ -63,7 +91,12 @@ def _search_query_messages(message: str, history: List[Any]) -> List[Dict[str, s
         return [
             {
                 "role": "system",
-                "content": "Extract a concise search query from the user's message. Reply ONLY with the query.",
+                "content": (
+                    f"{date_line} Extract a concise web search query (3–8 keywords) from the user's message. "
+                    "Do not invent past years. If the message is purely casual chit-chat, a greeting, "
+                    "basic math, translation/proofreading of provided text, or self-contained code that does "
+                    "not need live web info, reply ONLY with NONE. Otherwise reply ONLY with the query."
+                ),
             },
             {"role": "user", "content": message},
         ]
@@ -72,10 +105,12 @@ def _search_query_messages(message: str, history: List[Any]) -> List[Dict[str, s
         {
             "role": "system",
             "content": (
-                "Extract a concise search query from the user's latest message. "
+                f"{date_line} Extract a concise web search query (3–8 keywords) from the user's latest message. "
                 "Use the earlier conversation only to resolve references such as pronouns, "
                 "and leave out earlier topics the latest message does not refer to. "
-                "Reply ONLY with the query."
+                "Do not invent past years. If the latest message needs no live web lookup "
+                "(e.g. casual acknowledgement, greeting, pure math/rewrite), reply ONLY with NONE. "
+                "Otherwise reply ONLY with the query."
             ),
         },
         {
@@ -524,15 +559,14 @@ class ChatProcessor:
                 # Default fallback is the first non-empty line of the original user message
                 fallback_query = next((line.strip() for line in message.split("\n") if line.strip()), "")
                 search_query = fallback_query
+                skip_prefetch = False
+                recent_history = [] if incognito else getattr(session, "history", None) or []
 
                 try:
                     generated_query = llm_call(
                         t_url,
                         t_model,
-                        _search_query_messages(
-                            message,
-                            [] if incognito else getattr(session, "history", None) or [],
-                        ),
+                        _search_query_messages(message, recent_history),
                         headers=t_headers,
                         temperature=0.1,
                         max_tokens=50,
@@ -541,10 +575,23 @@ class ChatProcessor:
                     )
                     # Models without a reasoning parser put thinking in the content.
                     generated_query = strip_think(generated_query, prose=False, prompt_echo=False).strip()
+                    sentinel = generated_query.strip("`\"'.!?: ").lower()
 
-                    if generated_query:
-                        # LLM successfully generated a non-empty query -> use the generated query
-                        search_query = generated_query
+                    if sentinel in _SEARCH_SKIP_SENTINELS:
+                        skip_prefetch = True
+                        search_query = ""
+                        logger.info("LLM query extractor replied NONE; skipping prefetch web search.")
+                    elif generated_query:
+                        from src.user_time import now_user_local
+                        history_text = " ".join(
+                            str(getattr(m, "content", "") or "")
+                            for m in recent_history[-_SEARCH_QUERY_HISTORY_TURNS:]
+                        )
+                        search_query = _strip_hallucinated_past_year(
+                            generated_query,
+                            f"{message}\n{history_text}",
+                            now_user_local().year,
+                        )
                     else:
                         # LLM returned an empty or whitespace-only query -> fall back to original query
                         logger.warning("LLM generated an empty search query, using fallback.")
@@ -552,22 +599,23 @@ class ChatProcessor:
                     # LLM failed (exception/error) -> fall back to original user query
                     logger.warning(f"Failed to generate search query via LLM, using fallback: {e}")
 
-                search_query = " ".join(search_query.split())
-                if len(search_query) > 150:
-                    search_query = search_query[:150].strip()
+                if not skip_prefetch:
+                    search_query = " ".join(search_query.split())
+                    if len(search_query) > 150:
+                        search_query = search_query[:150].strip()
 
-                # Defensive cleanup of the final selected query (interim fix
-                # for #4547): strip any residual fenced/inline markdown so that
-                # neither the generated query nor the first-line fallback leaks
-                # fences or backticks into the search call. No-op on clean
-                # generated queries; collapses to "" when the query is all code.
-                search_query = _clean_search_query(search_query, max_len=150)
+                    search_query = _clean_search_query(search_query, max_len=150)
 
-                if search_query:
-                    # Execute web search using the final selected query
+                if search_query and not skip_prefetch:
+                    from src.search_intent import inferred_search_publication_window
+                    from src.search_passages import bounded_search_observation
+
+                    effective_time_filter = time_filter or inferred_search_publication_window(message)
                     web_context, web_sources = comprehensive_web_search(
-                        search_query, time_filter=time_filter, return_sources=True
+                        search_query, time_filter=effective_time_filter, return_sources=True
                     )
+                    if isinstance(web_context, str) and len(web_context) > 6500:
+                        web_context = bounded_search_observation(web_context, 6500)
                     preface.append(untrusted_context_message("web search results", web_context))
             except Exception as e:
                 logger.error(f"Web search failed: {e}")

@@ -113,6 +113,118 @@ def _extract_pdf_text(pdf_bytes: bytes, url: str = "") -> str:
 # ----------------------------------------------------------------------
 # HTML extraction helpers
 # ----------------------------------------------------------------------
+_WIKIMEDIA_SUFFIXES = (
+    ".wikipedia.org", ".wiktionary.org", ".wikimedia.org",
+    ".wikinews.org", ".wikidata.org",
+)
+_CONTENT_CLASS_RE = re.compile(
+    r"(?:^|[\s_-])(?:content|main|article|post|entry|story|prose|markdown)(?:$|[\s_-])",
+    re.I,
+)
+_BOILERPLATE_CLASS_RE = re.compile(
+    r"\b(?:cookie|consent|gdpr|banner|popup|modal|sidebar|footer|header|"
+    r"nav(?:igation)?|menu|comment|related|share|social|promo|advert|"
+    r"newsletter|breadcrumb|toc|widget|subtext)\b",
+    re.I,
+)
+
+
+def _user_agent_for_url(url: str) -> str:
+    """Use a descriptive User-Agent for Wikimedia properties per Wikimedia policy."""
+    try:
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        host = ""
+    if any(host.endswith(suffix) or host == suffix.lstrip(".") for suffix in _WIKIMEDIA_SUFFIXES):
+        from src.constants import APP_VERSION
+        return f"Odysseus/{APP_VERSION} (self-hosted assistant; +https://github.com/odysseus-dev/odysseus)"
+    return WEB_FETCH_USER_AGENT
+
+
+def _extract_page_dates(soup: BeautifulSoup) -> tuple[str, str]:
+    """Extract normalized ``(published_date, modified_date)`` ISO UTC strings separately."""
+    from .ranking import normalize_published_date
+
+    # 1. JSON-LD datePublished / dateModified (most authoritative).
+    published_candidates: List[str] = []
+    modified_candidates: List[str] = []
+    for script in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(script.string or script.get_text())
+        except (ValueError, TypeError):
+            continue
+        nodes = data if isinstance(data, list) else [data]
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            graph = node.get("@graph")
+            items = graph if isinstance(graph, list) else [node]
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                dp = item.get("datePublished") or item.get("uploadDate")
+                dm = item.get("dateModified")
+                if isinstance(dp, str) and dp.strip():
+                    published_candidates.append(dp.strip())
+                if isinstance(dm, str) and dm.strip():
+                    modified_candidates.append(dm.strip())
+
+    # 2. Meta tags (OpenGraph / Dublin Core / Parsely / Sailthru).
+    for prop in ("article:published_time", "og:published_time", "article:modified_time", "og:updated_time"):
+        tag = soup.find("meta", attrs={"property": re.compile(rf"^{re.escape(prop)}$", re.I)})
+        if tag and tag.get("content"):
+            target = published_candidates if "published" in prop else modified_candidates
+            target.append(str(tag["content"]).strip())
+    for name in (
+        "pubdate", "publishdate", "publish_date", "publication_date",
+        "date", "dc.date.issued", "dc.date", "dcterms.date",
+        "parsely-pub-date", "sailthru.date", "citation_publication_date",
+        "citation_date", "last-modified",
+    ):
+        tag = soup.find("meta", attrs={"name": re.compile(rf"^{re.escape(name)}$", re.I)})
+        if tag and tag.get("content"):
+            target = modified_candidates if "modified" in name else published_candidates
+            target.append(str(tag["content"]).strip())
+
+    published_date = ""
+    for candidate in published_candidates:
+        norm = normalize_published_date(candidate)
+        if norm:
+            published_date = norm
+            break
+
+    # 3. Only scan semantic <time datetime="..."> when no JSON-LD/meta publication
+    # date parsed cleanly; skip unparseable <time> tags instead of stopping early.
+    if not published_date:
+        for container_name in ("article", "main", "header"):
+            container = soup.find(container_name)
+            if container is None:
+                continue
+            for time_tag in container.find_all("time", attrs={"datetime": True}, limit=5):
+                dt_val = str(time_tag.get("datetime") or "").strip()
+                norm = normalize_published_date(dt_val) if dt_val else ""
+                if norm:
+                    published_date = norm
+                    break
+            if published_date:
+                break
+
+    modified_date = ""
+    for candidate in modified_candidates:
+        norm = normalize_published_date(candidate)
+        if norm:
+            modified_date = norm
+            break
+
+    return published_date, modified_date
+
+
+def _extract_published_date(soup: BeautifulSoup) -> str:
+    """Extract normalized ISO UTC publication date (never promotes dateModified)."""
+    published_date, _modified_date = _extract_page_dates(soup)
+    return published_date
+
+
 def _extract_meta(soup: BeautifulSoup) -> dict:
     """Pull meta description and keywords if present."""
     description = ""
@@ -345,7 +457,7 @@ def fetch_webpage_content(url: str, timeout: int = 5, retry_attempt: int = 0,
     # The cap is part of the cache identity: a truncated soft-cap fetch must
     # not be served to a later full-budget request for the same URL. v9 adds
     # structured article extraction and rejects empty HTML shells.
-    cache_key = generate_cache_key(f"{url}#cap={effective_cap}#extract=semantic-links-v9")
+    cache_key = generate_cache_key(f"{url}#cap={effective_cap}#extract=semantic-links-v10")
     cache_file = CONTENT_CACHE_DIR / f"{cache_key}.cache"
 
     # Check cache
@@ -368,9 +480,9 @@ def fetch_webpage_content(url: str, timeout: int = 5, retry_attempt: int = 0,
     # Fetch
     try:
         headers = {
-            "User-Agent": WEB_FETCH_USER_AGENT,
+            "User-Agent": _user_agent_for_url(url),
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.5",
+            "Accept-Language": "en-US,en;q=0.7,es;q=0.5",
             "Connection": "keep-alive",
         }
         response = _get_public_url(url, headers=headers, timeout=timeout,
@@ -504,13 +616,16 @@ def fetch_webpage_content(url: str, timeout: int = 5, retry_attempt: int = 0,
         soup = BeautifulSoup(response.text, "html.parser")
     except Exception as e:
         error_logger.error(f"ParseError parsing HTML from {url} (attempt {retry_attempt}): {e}")
-        result = _empty_result(url, f"ParseError: {e}")
-        _cache_result(cache_file, cache_key, result, url)
-        return result
+        return _empty_result(url, f"ParseError: {e}")
 
     title_tag = soup.find("title")
     title_text = title_tag.get_text(strip=True) if title_tag else ""
     meta_info = _extract_meta(soup)
+    try:
+        published_date, modified_date = _extract_page_dates(soup)
+    except Exception as e:
+        logger.debug("Ignoring malformed HTML date metadata for %s: %s", url, e)
+        published_date, modified_date = "", ""
     link_base = str(getattr(response, 'url', None) or url)
     base_tag = soup.find('base', href=True)
     if base_tag:
@@ -537,10 +652,13 @@ def fetch_webpage_content(url: str, timeout: int = 5, retry_attempt: int = 0,
     else:
         content_areas = [semantic_main] if semantic_main else articles
     if not content_areas:
-        content_areas = text_soup.find_all(
-            ["section", "div"],
-            class_=re.compile("content|main|body|article|post|entry|text", re.I),
-        )
+        raw_candidates = text_soup.find_all(["section", "div"], class_=_CONTENT_CLASS_RE)
+        content_areas = [
+            el for el in raw_candidates
+            if not _BOILERPLATE_CLASS_RE.search(
+                " ".join(el.get("class") or []) + " " + str(el.get("id") or "")
+            )
+        ]
     # Ancestor and child matches contain the same text. Emit each subtree once,
     # while retaining separate sibling articles/cards.
     candidate_ids = {id(area) for area in content_areas}
@@ -556,7 +674,7 @@ def fetch_webpage_content(url: str, timeout: int = 5, retry_attempt: int = 0,
     # obvious boilerplate stripped so UI/deep-research search results do not
     # look empty for app/landing pages.
     THIN_CONTENT_CHARS = 600
-    if len(main_content) < THIN_CONTENT_CHARS and not semantic_main:
+    if len(main_content) < THIN_CONTENT_CHARS:
         body = text_soup.find("body")
         if body:
             body_copy = copy.copy(body)
@@ -565,7 +683,8 @@ def fetch_webpage_content(url: str, timeout: int = 5, retry_attempt: int = 0,
             ):
                 noise.extract()
             body_text = re.sub(r"\s+", " ", body_copy.get_text(separator=" ", strip=True)).strip()
-            if len(body_text) > len(main_content):
+            min_needed = max(len(main_content) + 1, int(len(main_content) * 1.5)) if semantic_main else len(main_content)
+            if len(body_text) >= min_needed and (not semantic_main or len(body_text) >= THIN_CONTENT_CHARS):
                 main_content = body_text
                 linked_areas = [body_copy]
 
@@ -577,7 +696,7 @@ def fetch_webpage_content(url: str, timeout: int = 5, retry_attempt: int = 0,
     if (challenge_title in challenge_titles and len(main_content) < 2000
             and re.search(r"required part of this site|verify (?:that )?you are human|checking your browser|enable javascript|security verification|performing security", main_content, re.I)):
         return {
-            **_empty_result(url, 'Page access challenge: article content was not retrieved. Try private_browser or another authoritative source; do not treat the challenge page as evidence.'),
+            **_empty_result(url, 'Page access challenge: article content was not retrieved. Try another authoritative source; do not treat the challenge page as evidence.'),
             'title': title_text,
             'error_kind': 'access_challenge',
             **_size_fields,
@@ -594,6 +713,9 @@ def fetch_webpage_content(url: str, timeout: int = 5, retry_attempt: int = 0,
         "url": url,
         "title": title_text,
         "content": main_content,
+        "published_date": published_date,
+        "modified_date": modified_date,
+        "date_kind": "published" if published_date else ("modified" if modified_date else ""),
         "extraction_method": extraction_method,
         "linked_content": '\n'.join(_linked_text(area, link_base) for area in linked_areas),
         "page_entries": _page_entries(linked_areas, link_base),
@@ -609,16 +731,17 @@ def fetch_webpage_content(url: str, timeout: int = 5, retry_attempt: int = 0,
         "error": "" if main_content else "No readable page text",
         **_size_fields,
     }
-    _cache_result(cache_file, cache_key, result, url)
+    if result["success"]:
+        _cache_result(cache_file, cache_key, result, url)
     return result
 
 
 def _cache_result(cache_file, cache_key: str, result: dict, url: str):
-    """Write a result to the content cache."""
+    """Atomically write a result to the content cache."""
     try:
+        from core.atomic_io import atomic_write_json
         cache_data = {"timestamp": datetime.now().isoformat(), "data": result}
-        with open(cache_file, "w", encoding="utf-8") as f:
-            json.dump(cache_data, f)
+        atomic_write_json(str(cache_file), cache_data)
         content_cache_index[cache_key] = datetime.now()
         cleanup_cache(CONTENT_CACHE_DIR, content_cache_index, timedelta(hours=2))
     except Exception as e:

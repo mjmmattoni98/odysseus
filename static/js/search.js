@@ -31,7 +31,8 @@ export function getCurrentProvider() {
 const _labels = {
   searxng: 'SearXNG', brave: 'Brave', duckduckgo: 'DuckDuckGo',
   google_pse: 'Google', tavily: 'Tavily', serper: 'Serper',
-  you_com: 'You.com', disabled: 'search (disabled)',
+  you_com: 'You.com', exa_mcp: 'Exa Search', bing_news_rss: 'Bing News RSS',
+  hn_algolia: 'Hacker News', disabled: 'search (disabled)',
 };
 
 export function getProviderLabel() {

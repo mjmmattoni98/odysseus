@@ -112,7 +112,7 @@ def test_searxng_chain_always_keeps_distinct_private_engine_fallback(monkeypatch
     })
 
     assert core._build_provider_chain('searxng') == [
-        'searxng', 'searxng_yep', 'duckduckgo',
+        'searxng', 'duckduckgo',
     ]
 
 
