@@ -16361,6 +16361,7 @@ def _compute_final_metrics(
     finish_reason: Optional[str] = None,
     real_cost_usd: float = 0.0,
     endpoint_url: Optional[str] = None,
+    cache_usage: Optional[Dict[str, int]] = None,
 ) -> dict:
     """Compute token counts, TPS, and build the final metrics dict.
 
@@ -16443,7 +16444,8 @@ def _compute_final_metrics(
             from src.model_pricing import estimate_cost_usd
 
             _est = estimate_cost_usd(
-                model, input_tokens, output_tokens, endpoint_url
+                model, input_tokens, output_tokens, endpoint_url,
+                **(cache_usage or {}),
             )
         except Exception:
             _est = None
@@ -16459,6 +16461,17 @@ def _compute_final_metrics(
 
 
 _BACKEND_TIMING_KEYS = ("load_ms", "prefill_ms", "gen_ms")
+# Prompt-cache token counts in a usage event (Anthropic, from llm_core). Named
+# like estimate_cost_usd's keyword arguments, so totals pass straight through.
+_CACHE_USAGE_KEYS = ("cache_read_tokens", "cache_write_tokens")
+
+
+def _accumulate_cache_usage(totals: Dict[str, int], usage: dict) -> None:
+    """Sum the prompt-cache token counts of one usage event into ``totals``."""
+    for key in _CACHE_USAGE_KEYS:
+        value = usage.get(key)
+        if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+            totals[key] = totals.get(key, 0) + value
 
 
 def _accumulate_backend_timings(totals: Dict[str, float], usage: dict) -> None:
@@ -22765,6 +22778,7 @@ async def stream_agent_loop(
         direct_reasoning = ""
         real_input_tokens = 0
         real_output_tokens = 0
+        real_cache_usage: Dict[str, int] = {}
         real_cost_usd = 0.0
         direct_has_real_usage = False
         direct_speed_metrics = {}
@@ -22905,6 +22919,7 @@ async def stream_agent_loop(
                             continue
                         real_input_tokens += normalized_usage["input_tokens"]
                         real_output_tokens += normalized_usage["output_tokens"]
+                        _accumulate_cache_usage(real_cache_usage, usage)
                         direct_has_real_usage = True
                         direct_speed_metrics = _backend_speed_metrics(usage)
                         try:
@@ -23077,6 +23092,7 @@ async def stream_agent_loop(
                     metrics.get("input_tokens"),
                     metrics.get("output_tokens"),
                     endpoint_url,
+                    **real_cache_usage,
                 )
             except Exception:
                 _direct_est = None
@@ -25909,6 +25925,7 @@ async def stream_agent_loop(
     _declared_verifier_force_command = ""
     real_input_tokens = 0   # Accumulated real usage from API
     real_output_tokens = 0
+    real_cache_usage: Dict[str, int] = {}  # prompt-cache share of real_input_tokens
     last_round_input_tokens = 0  # Last round's input tokens (for context % peak)
     has_real_usage = False
     backend_gen_tps = 0      # backend-reported true gen speed (llama.cpp timings)
@@ -28427,6 +28444,7 @@ async def stream_agent_loop(
                         round_output = normalized_usage["output_tokens"]
                         real_input_tokens += round_input
                         real_output_tokens += round_output
+                        _accumulate_cache_usage(real_cache_usage, u)
                         _round_real_input_tokens += round_input
                         _round_real_output_tokens += round_output
                         last_round_input_tokens = round_input
@@ -39280,6 +39298,7 @@ async def stream_agent_loop(
         finish_reason=backend_finish_reason,
         real_cost_usd=real_cost_usd,
         endpoint_url=endpoint_url,
+        cache_usage=real_cache_usage,
     )
     metrics["requested_model"] = requested_model
     metrics["endpoint_id"] = actual_endpoint_id

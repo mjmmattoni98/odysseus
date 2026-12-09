@@ -682,19 +682,31 @@ class SessionManager:
     # Session updates
     # ------------------------------------------------------------------
 
-    def update_session_name(self, session_id: str, name: str):
-        """Update session name."""
+    def update_session_name(
+        self, session_id: str, name: str, expected_name: Optional[str] = None,
+    ) -> bool:
+        """Update session name; return whether it was written.
+
+        With ``expected_name`` the write is a compare-and-set: it happens only
+        while the stored name is still ``expected_name``, so an automatic title
+        never replaces a rename the user made meanwhile.
+        """
         if session_id not in self.sessions:
-            return
+            return False
 
         db = SessionLocal()
         try:
-            db_session = db.query(DbSession).filter(DbSession.id == session_id).first()
-            if db_session:
-                db_session.name = name
-                db_session.updated_at = datetime.now(timezone.utc)
-                db.commit()
+            query = db.query(DbSession).filter(DbSession.id == session_id)
+            if expected_name is not None:
+                query = query.filter(DbSession.name == expected_name)
+            written = query.update(
+                {DbSession.name: name, DbSession.updated_at: datetime.now(timezone.utc)},
+                synchronize_session=False,
+            )
+            db.commit()
+            if written:
                 self.sessions[session_id].name = name
+            return bool(written)
         except Exception as e:
             db.rollback()
             logger.error(f"Error updating session name: {e}")

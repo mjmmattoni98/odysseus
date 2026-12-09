@@ -347,3 +347,37 @@ def test_null_arguments_delta_does_not_drop_sibling_calls(monkeypatch):
     events = _drive(monkeypatch, lines, model="gpt-4o-test")
     calls = next(e["calls"] for e in events if e.get("type") == "tool_calls")
     assert sorted(c["name"] for c in calls) == ["first", "second"], calls
+
+
+def test_tool_call_arguments_that_turn_blank_stop_the_stream(monkeypatch):
+    # A model stuck writing blank lines into a tool call's arguments would
+    # otherwise run to its output limit; the guard ends the stream early.
+    lines = [
+        _sse({"tool_calls": [{"index": 0, "id": "c", "type": "function",
+                              "function": {"name": "search", "arguments": '{"q": "cats"'}}]}),
+        *[_sse({"tool_calls": [{"index": 0, "function": {"arguments": "\n\n"}}]}) for _ in range(40)],
+        _sse({"tool_calls": [{"index": 0, "function": {"arguments": "}"}}]}),
+        "data: [DONE]",
+    ]
+    events = _drive(monkeypatch, lines, model="gpt-4o-test")
+
+    assert not any(e.get("type") == "tool_calls" for e in events)
+    errors = [e for e in events if e.get("error")]
+    assert errors and "started repeating tokens" in errors[0]["error"]
+    assert llm_core._is_degenerate_stream_error("event: error\ndata: " + json.dumps(errors[0]))
+
+
+def test_pretty_printed_tool_call_arguments_are_not_a_runaway():
+    guard = llm_core._DegenerateStreamGuard("structured-output-model")
+    args = json.dumps({"rows": [{"id": i, "note": " " * 40} for i in range(200)]}, indent=4)
+
+    assert all(guard.check_tool_args(0, args[i:i + 7]) is None for i in range(0, len(args), 7))
+
+
+def test_blank_runs_are_counted_per_tool_call():
+    guard = llm_core._DegenerateStreamGuard("parallel-model")
+
+    for _ in range(40):
+        assert guard.check_tool_args(0, "\n") is None
+        assert guard.check_tool_args(1, "\n") is None
+    assert guard.check_tool_args(0, "\n" * 30) is not None

@@ -267,3 +267,50 @@ def test_add_returns_existing_exact_duplicate_instead_of_creating(monkeypatch):
     assert result["note_id"] == "dupe1234-existing"
     assert db.added == []
     assert db.commits == 0
+
+
+def test_search_ignores_accents_and_case(monkeypatch):
+    matching = _note(
+        id="cafe1234-existing",
+        title="Reunión con Café Müller",
+        content="notas",
+        note_type="note",
+        label=None,
+        items=None,
+    )
+    other = _note(id="def67890-other", title="Japan", content="unrelated")
+    fake_attrs = types.ModuleType("sqlalchemy.orm.attributes")
+    fake_attrs.flag_modified = lambda *args, **kwargs: None
+    monkeypatch.setitem(sys.modules, "sqlalchemy.orm.attributes", fake_attrs)
+    fake_db = types.ModuleType("core.database")
+    fake_db.SessionLocal = lambda: _Db([matching, other])
+    fake_db.Note = MagicMock()
+    monkeypatch.setitem(sys.modules, "core.database", fake_db)
+
+    for query in ("REUNION cafe muller", "reunion con cafe-muller"):
+        result = asyncio.run(tool_implementations.do_manage_notes(
+            json.dumps({"action": "search", "query": query}),
+            owner=None,
+        ))
+        assert "cafe1234" in result["results"]
+        assert "Japan" not in result["results"]
+
+
+def test_search_ignores_punctuation_inside_words(monkeypatch):
+    matching = _note(id="oconn123-existing", title="Call Mrs O\u2019Connor", content="notas",
+                     note_type="note", label=None, items=None)
+    other = _note(id="def67890-other", title="Japan", content="unrelated")
+    fake_attrs = types.ModuleType("sqlalchemy.orm.attributes")
+    fake_attrs.flag_modified = lambda *args, **kwargs: None
+    monkeypatch.setitem(sys.modules, "sqlalchemy.orm.attributes", fake_attrs)
+    fake_db = types.ModuleType("core.database")
+    fake_db.SessionLocal = lambda: _Db([matching, other])
+    fake_db.Note = MagicMock()
+    monkeypatch.setitem(sys.modules, "core.database", fake_db)
+
+    result = asyncio.run(tool_implementations.do_manage_notes(
+        json.dumps({"action": "search", "query": "oconnor"}),
+        owner=None,
+    ))
+    assert "oconn123" in result["results"]
+    assert "Japan" not in result["results"]

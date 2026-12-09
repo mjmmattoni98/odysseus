@@ -32,7 +32,7 @@ class TestCompactionSummaryFailure:
     discarding the older half while reporting was_compacted=False — the caller
     then treated a materially shorter list as a no-op."""
 
-    def _run(self, messages, *, context_length=100):
+    def _run(self, messages, *, context_length=100, summary_call=None):
         # Force compaction to trigger (pct over COMPACT_THRESHOLD) and make the
         # summary call fail, so the except branch runs. Stub everything so the
         # test is hermetic (no network, no real endpoint resolution).
@@ -47,7 +47,7 @@ class TestCompactionSummaryFailure:
 
         cc.get_context_length = lambda url, model: context_length
         cc.estimate_tokens = lambda msgs: 10000  # well over the threshold
-        cc.llm_call_async = _boom
+        cc.llm_call_async = summary_call or _boom
         cc.resolve_endpoint = lambda *a, **k: (None, None, None)
         cc._update_session_history = lambda *a, **k: None
         try:
@@ -95,3 +95,14 @@ class TestCompactionSummaryFailure:
         # The older half must survive the failed summary call.
         for older in ("OLDER-1", "OLDER-2", "OLDER-3"):
             assert older in contents
+
+    @pytest.mark.parametrize("reply", ["", "   ", "## Conversation Summary\n"])
+    def test_blank_summary_keeps_history(self, reply):
+        async def _blank(*a, **k):
+            return reply
+
+        messages = self._history()
+        out, _ctx, was_compacted = self._run(messages, summary_call=_blank)
+
+        assert was_compacted is False
+        assert out == messages

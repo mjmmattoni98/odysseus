@@ -501,7 +501,7 @@ async def test_auto_title_is_a_small_utility_call_without_thinking(monkeypatch, 
         id="s1", owner="alice", endpoint_url=url, model="qwen3:27b", headers={},
         history=[SimpleNamespace(role="user", content="plan a trip to Rome")],
     )
-    manager = SimpleNamespace(update_session_name=lambda sid, name: renamed.append(name))
+    manager = SimpleNamespace(update_session_name=lambda sid, name, **_k: renamed.append(name))
 
     await chat_helpers.auto_name_session(manager, sess)
 

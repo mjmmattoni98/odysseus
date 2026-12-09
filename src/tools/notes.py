@@ -91,8 +91,10 @@ def _same_as_stored(note, field: str, value) -> bool:
 
 def _search_tokens(value: str) -> list[str]:
     """Normalize lightweight singular/plural variants without fuzzy matching."""
+    from src.text_match import fold_text
+
     tokens = []
-    for token in re.findall(r"[a-z0-9]+", str(value or "").lower()):
+    for token in fold_text(value).split():
         if token in {"the", "a", "an", "note", "notes", "checklist", "list", "todo", "todos"}:
             continue
         if len(token) > 4 and token.endswith("ies"):
@@ -386,23 +388,27 @@ async def do_manage_notes(content: str, owner: Optional[str] = None) -> Dict:
             if not include_calendar_reminders:
                 notes = [n for n in notes if not _is_calendar_reminder_note(n)]
             if action in ("search", "find"):
-                query = str(
+                from src.text_match import fold_text
+
+                # Folded: case, accents and punctuation don't matter.
+                query = fold_text(
                     args.get("query")
                     or args.get("text")
                     or args.get("title")
                     or args.get("content")
                     or ""
-                ).strip().lower()
+                )
                 if query:
                     query_terms = _search_tokens(query)
                     filtered = []
                     for n in notes:
-                        haystack = " ".join(
+                        haystack = fold_text(" ".join(
                             str(part or "")
                             for part in (n.title, n.content, n.label, n.items)
-                        ).lower()
+                        ))
                         haystack_terms = set(_search_tokens(haystack))
-                        if query in haystack or (
+                        # Spaces dropped too, so "oconnor" finds "O'Connor".
+                        if query.replace(" ", "") in haystack.replace(" ", "") or (
                             query_terms and all(term in haystack_terms for term in query_terms)
                         ):
                             filtered.append(n)

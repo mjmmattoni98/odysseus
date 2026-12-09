@@ -7,6 +7,7 @@ import math
 import os
 import re
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -696,16 +697,50 @@ def needs_auto_name(name: str) -> bool:
     return False
 
 
+def _is_title_word_char(char: str) -> bool:
+    # Letters and digits of any script, with their combining marks (Hindi
+    # vowel signs, Thai tones), so "यात्रा" or "Привет" stays one word.
+    return char.isalnum() or char in "@._'-" or unicodedata.category(char).startswith("M")
+
+
 def fallback_session_title(text: str, *, max_words: int = 6) -> str:
-    words = re.findall(r"[A-Za-z0-9@._'-]+", text)
+    words = "".join(char if _is_title_word_char(char) else " " for char in text).split()
     if not words:
         return "New chat"
     title = " ".join(words[:max_words]).strip()
     return title[:60] or "New chat"
 
 
+_TITLE_SYSTEM_PROMPT = (
+    "Generate a short title (3-6 words, no quotes) for a conversation that starts "
+    "with this message, written in the same language as the message. Reply with "
+    "ONLY the title, nothing else. Do NOT include any thinking, reasoning, or "
+    "explanation \u2014 just the title."
+)
+
+# What models wrap a title in despite being asked not to. A leading "#"
+# (Markdown heading) is stripped separately so "Learning C#" survives.
+_TITLE_WRAPPERS = "\"'`*\u00ab\u00bb\u201c\u201d\u2018\u2019 "
+_TITLE_PREFIX_RE = re.compile(r"^(?:title|t[i\u00ed]tulo)\s*:\s*", re.IGNORECASE)
+
+
+def _clean_model_title(title: str) -> str:
+    """Strip quotes, Markdown marks, a "Title:" label and a final period."""
+    title = str(title or "").strip().strip(_TITLE_WRAPPERS).lstrip("# ")
+    title = _TITLE_PREFIX_RE.sub("", title)
+    # Quotes and a final period come in either order: "Title". or "Title."
+    return title.strip(_TITLE_WRAPPERS + ".").strip(_TITLE_WRAPPERS)
+
+
+def _set_auto_title(session_manager, session_id: str, title: str, placeholder) -> None:
+    """Write an automatic title unless the chat was renamed from ``placeholder``."""
+    session_manager.update_session_name(session_id, title, expected_name=placeholder)
+
+
 async def auto_name_session(session_manager, sess):
     """Generate a short title for a session from its first user message."""
+    # The name to replace; a rename made while the title is generated wins.
+    placeholder = getattr(sess, "name", None)
     try:
         from src.llm_core import (
             _is_ollama_native_url,
@@ -738,7 +773,7 @@ async def auto_name_session(session_manager, sess):
             or owner != owner.strip() or is_request_sentinel_owner(owner)
         )
         if invalid_owner:
-            session_manager.update_session_name(sess.id, fallback_session_title(first_msg))
+            _set_auto_title(session_manager, sess.id, fallback_session_title(first_msg), placeholder)
             return
 
         endpoint_url = str(getattr(sess, "endpoint_url", "") or "")
@@ -776,7 +811,7 @@ async def auto_name_session(session_manager, sess):
                     title_url,
                     model_name,
                     [
-                        {"role": "system", "content": "Generate a short title (3-6 words, no quotes) for a conversation that starts with this message. Reply with ONLY the title, nothing else. Do NOT include any thinking, reasoning, or explanation \u2014 just the title."},
+                        {"role": "system", "content": _TITLE_SYSTEM_PROMPT},
                         {"role": "user", "content": first_msg},
                     ],
                     temperature=0.3,
@@ -788,12 +823,11 @@ async def auto_name_session(session_manager, sess):
             except Exception as e:
                 logger.warning("[auto-name] spec title call failed for %s: %s", sess.id, e)
                 title = ""
-            title = str(title or "").strip().strip('"\'').strip()
             from src.text_helpers import strip_think
-            title = strip_think(title, prose=False, prompt_echo=False)
+            title = _clean_model_title(strip_think(str(title or ""), prose=False, prompt_echo=False))
             if not title or len(title) >= 80 or "\n" in title:
                 title = fallback_session_title(first_msg)
-            session_manager.update_session_name(sess.id, title)
+            _set_auto_title(session_manager, sess.id, title, placeholder)
             logger.info(f"Auto-named spec session {sess.id}: {title}")
             return
 
@@ -802,7 +836,7 @@ async def auto_name_session(session_manager, sess):
             or re.search(r":18\d{3}\b", endpoint_url)
         ):
             title = fallback_session_title(first_msg)
-            session_manager.update_session_name(sess.id, title)
+            _set_auto_title(session_manager, sess.id, title, placeholder)
             logger.info(f"Auto-named session {sess.id} deterministically: {title}")
             return
 
@@ -810,7 +844,7 @@ async def auto_name_session(session_manager, sess):
         from src.owner_identity import auth_disabled
         if not owner and not auth_disabled():
             title = fallback_session_title(first_msg)
-            session_manager.update_session_name(sess.id, title)
+            _set_auto_title(session_manager, sess.id, title, placeholder)
             logger.info(f"Auto-named unowned session {sess.id} deterministically: {title}")
             return
 
@@ -854,7 +888,7 @@ async def auto_name_session(session_manager, sess):
 
         if not t_url or not t_model:
             title = fallback_session_title(first_msg)
-            session_manager.update_session_name(sess.id, title)
+            _set_auto_title(session_manager, sess.id, title, placeholder)
             logger.info(f"Auto-named session {sess.id} deterministically (no authorized model endpoint): {title}")
             return
 
@@ -867,7 +901,7 @@ async def auto_name_session(session_manager, sess):
                 t_url,
                 t_model,
                 [
-                    {"role": "system", "content": "Generate a short title (3-6 words, no quotes) for a conversation that starts with this message. Reply with ONLY the title, nothing else. Do NOT include any thinking, reasoning, or explanation — just the title."},
+                    {"role": "system", "content": _TITLE_SYSTEM_PROMPT},
                     {"role": "user", "content": first_msg},
                 ],
                 temperature=0.3,
@@ -882,14 +916,13 @@ async def auto_name_session(session_manager, sess):
             logger.warning("[auto-name] non-spec title call failed for %s: %s", sess.id, e)
             title = ""
 
-        title = title.strip().strip('"\'').strip()
         # Strip <think>/<thinking> blocks (closed, dangling, or stray tags)
-        # via the central helper.
+        # via the central helper, then the quotes and labels around a title.
         from src.text_helpers import strip_think
-        title = strip_think(title, prose=False, prompt_echo=False)
+        title = _clean_model_title(strip_think(str(title or ""), prose=False, prompt_echo=False))
         if not title or len(title) >= 80 or "\n" in title:
             fallback = fallback_session_title(first_msg)
-            session_manager.update_session_name(sess.id, fallback)
+            _set_auto_title(session_manager, sess.id, fallback, placeholder)
             logger.info(
                 "Auto-named session %s with fallback title after unusable model title: %s",
                 sess.id,
@@ -897,7 +930,7 @@ async def auto_name_session(session_manager, sess):
             )
             return
 
-        session_manager.update_session_name(sess.id, title)
+        _set_auto_title(session_manager, sess.id, title, placeholder)
         logger.info(f"Auto-named session {sess.id}: {title}")
 
     except Exception as e:
@@ -919,6 +952,8 @@ async def auto_name_session_after_stream(session_id: str, session_manager, sess)
             sess = session_manager.get_session(session_id)
         except Exception as e:
             logger.warning("[auto-name] Could not reload session %s before naming: %s", session_id, e)
+        if not needs_auto_name(getattr(sess, "name", "") or ""):
+            return  # renamed while the reply streamed
         await auto_name_session(session_manager, sess)
     except Exception as e:
         import traceback

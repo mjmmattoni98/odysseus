@@ -35,6 +35,27 @@ def test_estimate_cost_usd_computes_per_million_rates():
     assert model_pricing.estimate_cost_usd("openai/gpt-5", 1000, 1000, "https://openrouter.ai/api/v1") == pytest.approx(0.01)
 
 
+def test_estimate_cost_usd_prices_prompt_cache_tokens_at_cache_rates():
+    # claude-sonnet-4-5: $3/$15 per 1M. Of 10,000 prompt tokens, 8,000 were
+    # read from the cache (x0.1) and 1,000 written to it (x1.25).
+    cost = model_pricing.estimate_cost_usd(
+        "claude-sonnet-4-5", 10_000, 0, "https://api.anthropic.com/v1/messages",
+        cache_read_tokens=8_000, cache_write_tokens=1_000,
+    )
+    assert cost == pytest.approx((1_000 + 800 + 1_250) * 3 / 1_000_000)
+
+
+def test_agent_metrics_price_the_cached_part_of_the_prompt():
+    metrics = agent_loop._compute_final_metrics(
+        messages=[], full_response="ok", total_duration=1.0, time_to_first_token=0.1,
+        context_length=200_000, real_input_tokens=10_000, real_output_tokens=0,
+        has_real_usage=True, tool_events=[], round_texts=[],
+        model="claude-sonnet-4-5", endpoint_url="https://api.anthropic.com/v1/messages",
+        cache_usage={"cache_read_tokens": 9_000},
+    )
+    assert metrics["cost_usd"] == pytest.approx(round((1_000 + 900) * 3 / 1_000_000, 6))
+
+
 def test_estimate_cost_usd_unknown_model_returns_none():
     assert model_pricing.estimate_cost_usd("totally-unknown-model", 1000, 1000, "https://openrouter.ai/api/v1") is None
     assert model_pricing.estimate_cost_usd("", 1000, 1000) is None

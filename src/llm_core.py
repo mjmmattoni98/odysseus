@@ -682,6 +682,10 @@ def _is_numeric_token(token: str) -> bool:
     return _NUMERIC_FULLMATCH_RE.fullmatch(token) is not None
 
 
+_MAX_BLANK_TOOL_ARG_LINES = 64
+_MAX_BLANK_TOOL_ARG_RUN = 4096
+
+
 class _DegenerateStreamGuard:
     """Detect local-model token collapse before it floods the UI.
 
@@ -702,6 +706,8 @@ class _DegenerateStreamGuard:
         self.periodic_tokens: List[str] = []
         self.total_chars = 0
         self._buffer = ""
+        # Per streamed tool call: (trailing blank chars, trailing newlines)
+        self._tool_blank: Dict[object, tuple] = {}
 
     def check(self, text: str) -> Optional[str]:
         if not text:
@@ -800,7 +806,29 @@ class _DegenerateStreamGuard:
 
         if not reason:
             return None
+        return self._abort(reason)
 
+    def check_tool_args(self, index, args: str) -> Optional[str]:
+        """Stop a tool call whose streamed arguments became endless blank output.
+
+        A raw newline in tool-call JSON is formatting only (inside a string it
+        is escaped), so a long run of them is never part of an argument. Spaces
+        are valid inside a string, so a run of them must be much longer.
+        """
+        if not args:
+            return None
+        blank = args[len(args.rstrip()):]
+        run, lines = self._tool_blank.get(index, (0, 0))
+        if len(blank) == len(args):
+            run, lines = run + len(blank), lines + blank.count("\n")
+        else:
+            run, lines = len(blank), blank.count("\n")
+        self._tool_blank[index] = (run, lines)
+        if lines > _MAX_BLANK_TOOL_ARG_LINES or run > _MAX_BLANK_TOOL_ARG_RUN:
+            return self._abort(f"tool call arguments turned into {run} blank characters")
+        return None
+
+    def _abort(self, reason: str) -> str:
         logger.warning("[degenerate-stream] aborting model=%s reason=%s", self.model, reason)
         message = (
             f"Stopped generation: {self.model} started repeating tokens "
@@ -3891,6 +3919,9 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
     if provider == "anthropic":
         _anth_input_tokens = 0
         _anth_output_tokens = 0
+        # Prompt-cache reads/writes, which Anthropic leaves out of input_tokens
+        _anth_cache_read = 0
+        _anth_cache_write = 0
         _anth_usage_seen = False
         _anth_actual_model = ""
         _anth_model_announced = False
@@ -3943,6 +3974,10 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                                 if idx in _anth_tool_blocks:
                                     partial = delta.get("partial_json") or ""
                                     _anth_tool_blocks[idx]["arguments"] += partial
+                                    _degenerate = degenerate_guard.check_tool_args(idx, partial)
+                                    if _degenerate:
+                                        yield _degenerate
+                                        return
                                     # Stream tool arg deltas for doc tools
                                     if partial and _anth_tool_blocks[idx].get("name") in ("create_document", "update_document", "edit_document"):
                                         yield f'data: {json.dumps({"type": "tool_call_delta", "index": idx, "name": _anth_tool_blocks[idx]["name"], "arg_delta": partial})}\n\n'
@@ -3979,6 +4014,8 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                                     "[anthropic-cache] read=%s write=%s fresh_input=%s",
                                     _c_read, _c_write, _anth_input_tokens,
                                 )
+                            _anth_cache_read = _c_read or 0
+                            _anth_cache_write = _c_write or 0
                         elif evt == "message_delta":
                             _u = j.get("usage") or {}
                             if not isinstance(_u, dict):
@@ -4002,6 +4039,19 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                                 _anth_input_tokens,
                                 _anth_output_tokens,
                             )
+                            _cache = _normalize_usage_counts(_anth_cache_read, _anth_cache_write)
+                            if normalized_usage and _cache:
+                                # input_tokens counts only the uncached part of the
+                                # prompt; add the cached part so context % and token
+                                # totals describe the whole prompt. Cost estimates
+                                # price the cache fields at their own rates.
+                                normalized_usage["input_tokens"] += (
+                                    _cache["input_tokens"] + _cache["output_tokens"]
+                                )
+                                if _cache["input_tokens"]:
+                                    normalized_usage["cache_read_tokens"] = _cache["input_tokens"]
+                                if _cache["output_tokens"]:
+                                    normalized_usage["cache_write_tokens"] = _cache["output_tokens"]
                             if normalized_usage and _anth_usage_seen:
                                 _annotate_usage_model(
                                     normalized_usage,
@@ -4431,6 +4481,10 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                                                 # silently dropping the rest of the chunk. Matches the
                                                 # Anthropic accumulator (`partial = ... or ""`) above.
                                                 _tc_acc[idx]["arguments"] += func["arguments"] or ""
+                                                _degenerate = degenerate_guard.check_tool_args(idx, func["arguments"] or "")
+                                                if _degenerate:
+                                                    yield _degenerate
+                                                    return
                                                 # Stream tool arg deltas for doc tools
                                                 if func["arguments"] and _tc_acc[idx].get("name") in ("create_document", "update_document", "edit_document"):
                                                     yield f'data: {json.dumps({"type": "tool_call_delta", "index": idx, "name": _tc_acc[idx]["name"], "arg_delta": func["arguments"]})}\n\n'

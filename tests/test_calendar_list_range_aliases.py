@@ -112,6 +112,30 @@ async def test_list_events_query_filters_when_explicit_range_is_present():
     assert [event["summary"] for event in listed["events"]] == [marker]
 
 
+@pytest.mark.parametrize("query", ["reunion", "Reuniones", "equipo reunión", "REUNION-EQUIPO"])
+async def test_list_events_query_ignores_case_accents_plurals_and_word_order(query):
+    from src.tool_implementations import do_manage_calendar
+
+    owner = "calendar-fold-" + uuid.uuid4().hex[:8]
+    for summary, hour in (("Reunión de equipo", 10), ("Different fixture", 12)):
+        created = await do_manage_calendar(json.dumps({
+            "action": "create_event",
+            "summary": summary,
+            "dtstart": f"2126-06-25T{hour}:00:00Z",
+        }), owner=owner)
+        assert created.get("exit_code", 0) == 0, created
+
+    listed = await do_manage_calendar(json.dumps({
+        "action": "list_events",
+        "start": "2126-06-01",
+        "end": "2126-07-01",
+        "query": query,
+    }), owner=owner)
+
+    assert listed.get("exit_code", 0) == 0, listed
+    assert [event["summary"] for event in listed["events"]] == ["Reunión de equipo"]
+
+
 async def test_list_events_rejects_partial_loose_range():
     from src.tool_implementations import do_manage_calendar
 

@@ -1043,6 +1043,39 @@ def test_native_stream_adapters_report_actual_model_and_usage(
     assert "data: [DONE]\n\n" in chunks
 
 
+def test_anthropic_usage_counts_the_cached_part_of_the_prompt(monkeypatch):
+    # Anthropic's input_tokens leaves out prompt-cache reads and writes; the
+    # usage event must describe the whole prompt and name the cached part.
+    lines = [
+        "data: " + json.dumps({
+            "type": "message_start",
+            "message": {"usage": {
+                "input_tokens": 50,
+                "cache_read_input_tokens": 9000,
+                "cache_creation_input_tokens": 1000,
+            }},
+        }),
+        "data: " + json.dumps({
+            "type": "content_block_delta",
+            "delta": {"type": "text_delta", "text": "ok"},
+        }),
+        "data: " + json.dumps({"type": "message_delta", "usage": {"output_tokens": 7}}),
+        "data: " + json.dumps({"type": "message_stop"}),
+    ]
+    chunks = _run_provider_stream(monkeypatch, "https://api.anthropic.com/v1/messages", lines)
+    usage = [
+        json.loads(chunk[6:])["data"]
+        for chunk in chunks
+        if chunk.startswith("data: ") and '"type": "usage"' in chunk
+    ]
+
+    assert len(usage) == 1
+    assert usage[0]["input_tokens"] == 10050
+    assert usage[0]["output_tokens"] == 7
+    assert usage[0]["cache_read_tokens"] == 9000
+    assert usage[0]["cache_write_tokens"] == 1000
+
+
 def test_degenerate_stream_error_is_not_availability_evidence():
     guard = llm_core._DegenerateStreamGuard("looping-model")
     chunk = guard.check("repeat " * 100)

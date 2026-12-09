@@ -1262,6 +1262,9 @@ def setup_history_routes(session_manager, upload_handler=None) -> APIRouter:
                 reasoning_effort=effort_for_call(compact_url, compact_model, owner, session),
             )
             summary = normalize_compaction_summary(summary)
+            if not summary:
+                # Deleting the older messages for a blank summary would lose them.
+                raise ValueError("The model returned an empty summary; nothing was compacted")
 
             # Replace session history: summary as system message + recent messages
             # System message holds the full summary for AI context

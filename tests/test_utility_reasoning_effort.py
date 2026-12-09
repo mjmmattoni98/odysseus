@@ -308,7 +308,7 @@ def _title_session(**kw):
 
 
 class _Manager:
-    def update_session_name(self, *_a):
+    def update_session_name(self, *_a, **_k):
         pass
 
 

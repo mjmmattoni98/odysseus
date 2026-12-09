@@ -853,6 +853,12 @@ async def maybe_compact(
         # caller nothing was summarized; trim_for_context handles length.
         return messages, context_length, False
     summary = normalize_compaction_summary(summary)
+    if not summary:
+        # A blank reply (e.g. the model spent its budget thinking) would
+        # replace the older turns with an empty summary for good. Treat it
+        # like a failed call and keep the conversation intact.
+        logger.warning("Compaction summary was empty; keeping history")
+        return messages, context_length, False
 
     summary_msg = {
         "role": "system",

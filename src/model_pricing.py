@@ -165,13 +165,26 @@ def is_cost_tracked_endpoint(url: str | None) -> bool:
     return not is_local_endpoint(url) and not is_subscription_endpoint(url)
 
 
+# Anthropic's standard prompt-cache rates relative to the input price: a read
+# costs a tenth, a 5-minute write a quarter more. Only Anthropic usage reports
+# cache tokens (llm_core), and the Claude models priced above use these rates.
+CACHE_READ_PRICE_FACTOR = 0.1
+CACHE_WRITE_PRICE_FACTOR = 1.25
+
+
 def estimate_cost_usd(
     model: str | None,
     input_tokens: int | float | None,
     output_tokens: int | float | None,
     endpoint_url: str | None = None,
+    *,
+    cache_read_tokens: int | float | None = 0,
+    cache_write_tokens: int | float | None = 0,
 ) -> float | None:
     """Estimated USD cost for a turn, or None when it can't be priced.
+
+    ``input_tokens`` is the whole prompt; the part of it read from or written
+    to a prompt cache is priced at the cache rates instead.
 
     None cases: unknown model (never guess), local/subscription/unknown
     endpoint, or no token counts.
@@ -183,10 +196,18 @@ def estimate_cost_usd(
     try:
         in_tok = int(input_tokens or 0)
         out_tok = int(output_tokens or 0)
+        read_tok = max(int(cache_read_tokens or 0), 0)
+        write_tok = max(int(cache_write_tokens or 0), 0)
     except (TypeError, ValueError):
         return None
     key = match_model_key(model, MODEL_PRICING.keys())
     if not key:
         return None
     price_in, price_out = MODEL_PRICING[key]
-    return (in_tok * price_in + out_tok * price_out) / 1_000_000
+    fresh_tok = max(in_tok - read_tok - write_tok, 0)
+    billed_in = (
+        fresh_tok
+        + read_tok * CACHE_READ_PRICE_FACTOR
+        + write_tok * CACHE_WRITE_PRICE_FACTOR
+    )
+    return (billed_in * price_in + out_tok * price_out) / 1_000_000

@@ -7,6 +7,7 @@ import re
 from src.constants import MAX_OUTPUT_CHARS, MAX_READ_CHARS
 from src.tool_approvals import document_content_digest
 from src.tool_utils import _parse_tool_args, get_upload_handler
+from src.text_match import fold_text
 from src.upload_handler import reserve_upload_references
 
 logger = logging.getLogger(__name__)
@@ -20,24 +21,28 @@ _DOCUMENT_SEARCH_STOPWORDS = frozenset({
 
 def _document_search_tokens(value: str) -> list[str]:
     return [
-        token for token in re.findall(r'[a-z0-9]+', str(value or '').lower())
+        token for token in fold_text(value).split()
         if token not in _DOCUMENT_SEARCH_STOPWORDS
     ]
 
 
 def _rank_document_search(docs, search_text: str):
     """Prefer phrase/all-term matches, then broaden to any meaningful term."""
-    query = str(search_text or '').strip().lower()
+    # Folded: case, accents and punctuation don't matter.
+    query = fold_text(search_text)
     terms = _document_search_tokens(query)
     scored = []
     for position, doc in enumerate(docs):
-        haystack = ' '.join((
+        haystack = fold_text(' '.join((
             str(getattr(doc, 'title', '') or ''),
             str(getattr(doc, 'current_content', '') or ''),
-        )).lower()
+        )))
         haystack_terms = set(_document_search_tokens(haystack))
         matched = sum(term in haystack_terms for term in terms)
-        strict = bool(query and query in haystack) or bool(terms and matched == len(terms))
+        # Spaces dropped too, so "oconnor" finds "O'Connor".
+        strict = bool(query and query.replace(' ', '') in haystack.replace(' ', '')) or bool(
+            terms and matched == len(terms)
+        )
         scored.append((doc, strict, matched, position))
     strict_matches = [row for row in scored if row[1]]
     candidates = strict_matches or [row for row in scored if row[2] > 0]

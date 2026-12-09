@@ -397,14 +397,18 @@ async def do_manage_calendar(content: str, owner: Optional[str] = None, *, impor
                 )
             rows = q.order_by(CalendarEvent.dtstart).all()
             if query_raw:
-                needle = str(query_raw).strip().lower()
+                needle = str(query_raw).strip()
                 if needle:
+                    from src.text_match import keywords_match
                     rows = [
                         ev for ev in rows
-                        if needle in (ev.summary or "").lower()
-                        or needle in (ev.description or "").lower()
-                        or needle in (ev.location or "").lower()
-                        or needle in (ev.event_type or "").lower()
+                        if keywords_match(
+                            " ".join(
+                                part or ""
+                                for part in (ev.summary, ev.description, ev.location, ev.event_type)
+                            ),
+                            needle,
+                        )
                     ]
             events = []
             for ev in rows:

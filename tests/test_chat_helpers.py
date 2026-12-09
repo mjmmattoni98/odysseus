@@ -381,6 +381,68 @@ def test_fallback_session_title_uses_first_prompt_words():
     )
 
 
+@pytest.mark.parametrize("text,expected", [
+    ("Résumé für Müller, bitte", "Résumé für Müller bitte"),
+    ("Привет, как дела?", "Привет как дела"),
+    ("你好世界", "你好世界"),
+    ("मेरी यात्रा की योजना", "मेरी यात्रा की योजना"),
+])
+def test_fallback_session_title_keeps_non_ascii_words(text, expected):
+    assert fallback_session_title(text) == expected
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ('"Plan de viaje a Roma".', "Plan de viaje a Roma"),
+    ("**Title:** Weekly budget review", "Weekly budget review"),
+    ("Título: «Reunión de equipo»", "Reunión de equipo"),
+    ("## Learning C#", "Learning C#"),
+])
+def test_clean_model_title_strips_wrappers_and_labels(raw, expected):
+    assert chat_helpers._clean_model_title(raw) == expected
+
+
+def test_auto_title_keeps_a_rename_made_while_titling(tmp_path):
+    from core.models import Session
+    from tests.helpers.database import isolated_session_database
+
+    with isolated_session_database(tmp_path) as (manager, database):
+        with database.SessionLocal() as db:
+            db.add(database.Session(id="s", name="Chat: hola", endpoint_url="http://ep", model="m"))
+            db.commit()
+        manager.sessions = {"s": Session(id="s", name="Chat: hola", endpoint_url="", model="")}
+
+        # The user renames the chat while its title is generated, even to a
+        # name that looks like a placeholder.
+        manager.update_session_name("s", "Chat: Trip planning")
+        chat_helpers._set_auto_title(manager, "s", "Model title", "Chat: hola")
+
+        with database.SessionLocal() as db:
+            assert db.get(database.Session, "s").name == "Chat: Trip planning"
+        assert manager.sessions["s"].name == "Chat: Trip planning"
+
+        chat_helpers._set_auto_title(manager, "s", "Model title", "Chat: Trip planning")
+        with database.SessionLocal() as db:
+            assert db.get(database.Session, "s").name == "Model title"
+        assert manager.sessions["s"].name == "Model title"
+
+
+def test_auto_name_after_stream_skips_a_renamed_session(monkeypatch):
+    renamed = SimpleNamespace(id="sid", name="My own name", history=[])
+    calls = []
+
+    async def fake_auto_name(manager, sess):
+        calls.append(sess)
+
+    monkeypatch.setattr(chat_helpers, "_is_session_stream_active", lambda _sid: False)
+    monkeypatch.setattr(chat_helpers, "auto_name_session", fake_auto_name)
+
+    asyncio.run(auto_name_session_after_stream(
+        "sid", SimpleNamespace(get_session=lambda _sid: renamed), renamed,
+    ))
+
+    assert calls == []
+
+
 def test_clean_thinking_for_save_extracts_gemma4_thought_channel():
     content, metadata = clean_thinking_for_save(
         "<|channel>thought\ninternal reasoning<channel|>Final answer.",
@@ -526,7 +588,7 @@ def test_auto_name_session_passes_session_fallback_to_task_resolver(monkeypatch,
         )
         updates = []
         session_manager = SimpleNamespace(
-            update_session_name=lambda session_id, title: updates.append((session_id, title))
+            update_session_name=lambda session_id, title, **_k: updates.append((session_id, title))
         )
 
         asyncio.run(auto_name_session(session_manager, sess))
@@ -570,7 +632,7 @@ def test_ajax_auto_title_uses_current_owner_endpoint_authority(monkeypatch, tmp_
             endpoint_url="https://ajax.example/v1/chat/completions",
             headers={"Authorization": "Bearer stale"},
             history=[SimpleNamespace(role="user", content="Private title request")])
-        manager = SimpleNamespace(update_session_name=lambda sid, title: updates.append(title))
+        manager = SimpleNamespace(update_session_name=lambda sid, title, **_k: updates.append(title))
         asyncio.run(auto_name_session(manager, sess))
 
     assert bool(calls) is expected
@@ -607,7 +669,7 @@ def test_non_ajax_auto_title_uses_current_owner_endpoint_authority(monkeypatch, 
             endpoint_url="https://claude.example/v1/chat/completions",
             headers={"Authorization": "Bearer stale"},
             history=[SimpleNamespace(role="user", content="Private title request")])
-        manager = SimpleNamespace(update_session_name=lambda sid, title: updates.append(title))
+        manager = SimpleNamespace(update_session_name=lambda sid, title, **_k: updates.append(title))
         asyncio.run(auto_name_session(manager, sess))
 
     assert bool(calls) is expected
