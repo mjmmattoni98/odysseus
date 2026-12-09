@@ -395,6 +395,25 @@ def _citation_check_html(warnings: List[Dict]) -> str:
     )
 
 
+def _figure_check_html(warnings: List[Dict]) -> str:
+    items = [w for w in warnings or [] if isinstance(w, dict) and w.get("figure")]
+    if not items:
+        return ""
+    rows = "".join(
+        f'<li><strong>{html.escape(str(w["figure"]))}</strong>'
+        f'<span class="notice-detail">{html.escape(str(w.get("context") or ""))}</span></li>'
+        for w in items[:20]
+    )
+    count = len(items)
+    return (
+        '<aside class="report-notice citation-check figure-check" role="note" aria-label="Figure check">'
+        f'<p class="notice-title">Figure check: {count} figure{"" if count == 1 else "s"} in this report '
+        f'{"was" if count == 1 else "were"} not found in the research sources. Check '
+        f'{"it" if count == 1 else "them"} before relying on {"it" if count == 1 else "them"}.</p>'
+        f'<ul>{rows}</ul></aside>'
+    )
+
+
 def _source_rules_html(source_rules: Optional[Dict]) -> str:
     rules = SourceRules.from_dict(source_rules)
     if not rules.active:
@@ -3006,6 +3025,7 @@ def generate_visual_report(
     source_rules: Optional[Dict] = None,
     change_summary: Optional[Dict] = None,
     versions: Optional[List[Dict]] = None,
+    figure_warnings: Optional[List[Dict]] = None,
 ) -> str:
     sources = sources or []
     stats = stats or {}
@@ -3307,6 +3327,7 @@ def generate_visual_report(
         _change_summary_html(change_summary),
         _source_rules_html(source_rules),
         _citation_check_html(citation_warnings),
+        _figure_check_html(figure_warnings),
     ))
 
     # Visual explanations are presentation-first, so their toolbar never

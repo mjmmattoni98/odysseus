@@ -2547,11 +2547,14 @@ import { setActionLabel } from './a11yLabel.js';
     let _ttftDisplayTimer = null;
     let _clientTtftSeconds = null;
     let _editorProgress = null;
+    // Set while the request waits behind other calls to the local model.
+    let _localQueueLabel = null;
     const _ttftLabel = (elapsed) => {
       if (_editorProgress) {
         const proposed = Number(_editorProgress.proposed) || 0;
         return `${proposed > 0 ? `${proposed} proposed` : 'Reviewing'} · ${elapsed.toFixed(1)}s`;
       }
+      if (_localQueueLabel) return `${_localQueueLabel} · ${elapsed.toFixed(1)}s`;
       if (elapsed >= 120) return `Still waiting for first token · ${elapsed.toFixed(1)}s`;
       if (elapsed >= 60) return `Model pre-filling context · ${elapsed.toFixed(1)}s`;
       if (elapsed >= 20) return `Waiting for first token · ${elapsed.toFixed(1)}s`;
@@ -2582,7 +2585,7 @@ import { setActionLabel } from './a11yLabel.js';
         [120000, 'Still working - no tokens yet from the model'],
       ];
       firstTokenWaitTimers = steps.map(([ms, text]) => setTimeout(() => {
-        if (!accumulated && spinner && spinner.element && !(abortCtrl && abortCtrl.signal.aborted)) {
+        if (!accumulated && !_localQueueLabel && spinner && spinner.element && !(abortCtrl && abortCtrl.signal.aborted)) {
           spinner.updateMessage(text);
         }
       }, ms));
@@ -4755,8 +4758,10 @@ import { setActionLabel } from './a11yLabel.js';
                 continue;
               } else if (json.type === 'context_status') {
                 // The server is still gathering context (web search, pages,
-                // memories) before the model runs. Show the stage, and restart
-                // the first-token hints so they count from here.
+                // memories) before the model runs, or the request waits
+                // behind other calls to the local model ("queued"). Show the
+                // stage, and restart the first-token hints so they count from here.
+                _localQueueLabel = json.data && json.data.stage === 'queued' ? json.data.label : null;
                 if (!_isBg && !accumulated && spinner && spinner.element && json.data && json.data.label) {
                   spinner.updateMessage(json.data.label);
                 }

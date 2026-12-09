@@ -117,3 +117,120 @@ def test_empty_native_round_swaps_in_the_fenced_prompt(monkeypatch):
     assert "native tool schemas provided for this turn" not in retry_prompt
     assert "```web_search" in retry_prompt
     assert not calls[1]["tools"]
+
+
+def _patch_truncating_loop(monkeypatch, rounds):
+    """Like _patch_loop, with rounds whose tool calls the provider cut off."""
+    monkeypatch.setattr(al, "get_setting", lambda key, default=None: default, raising=False)
+    monkeypatch.setattr(al, "get_mcp_manager", lambda: None, raising=False)
+    executed = []
+
+    async def _fake_exec(block, *a, **k):
+        executed.append(block.tool_type)
+        return (block.tool_type, {"output": "ok", "exit_code": 0})
+
+    monkeypatch.setattr(al, "execute_tool_block", _fake_exec, raising=False)
+    calls = []
+
+    async def _fake_stream(_candidates, messages, **kwargs):
+        calls.append({"messages": [dict(m) for m in messages]})
+        step = rounds[min(len(calls) - 1, len(rounds) - 1)]
+        if step.get("tool_calls"):
+            event = {"type": "tool_calls", "calls": step["tool_calls"]}
+            if step.get("truncated"):
+                event["truncated"] = True
+            yield f"data: {json.dumps(event)}\n\n"
+        if step.get("text") is not None:
+            yield f'data: {json.dumps({"delta": step["text"]})}\n\n'
+        yield "data: [DONE]\n\n"
+
+    monkeypatch.setattr(al, "stream_llm_with_fallback", _fake_stream, raising=False)
+    return calls, executed
+
+
+def test_a_tool_call_cut_off_at_the_output_limit_is_not_run(monkeypatch):
+    # The arguments still parse; only the provider's flag says they are cut off.
+    cut = {"id": "c1", "name": "web_search", "arguments": '{"query": "latest news"}'}
+    calls, executed = _patch_truncating_loop(monkeypatch, [
+        {"tool_calls": [cut], "truncated": True},
+        {"text": "Here is what I found."},
+    ])
+    events = _collect(al.stream_agent_loop(
+        "http://x/v1", "qwen3:14b",
+        [{"role": "user", "content": "search the web for the latest news"}],
+        max_rounds=4, relevant_tools={"web_search"}, _is_teacher_run=True,
+    ))
+
+    assert executed == []
+    assert len(calls) >= 2
+    tool_msgs = [m for m in calls[1]["messages"] if m.get("role") == "tool"]
+    assert tool_msgs and tool_msgs[-1]["tool_call_id"] == "c1"
+    assert "NOT EXECUTED" in tool_msgs[-1]["content"]
+    assert "output token limit" in tool_msgs[-1]["content"]
+    assert any("cut off at the output limit" in e for e in events if "tool_call_rejected" in e)
+
+
+def test_a_second_cut_off_call_ends_the_turn_with_a_note(monkeypatch):
+    cut = {"id": "c1", "name": "web_search", "arguments": '{"query": "latest news"}'}
+    calls, executed = _patch_truncating_loop(monkeypatch, [
+        {"tool_calls": [cut], "truncated": True},
+        {"tool_calls": [dict(cut, id="c2")], "truncated": True},
+        {"text": "unreachable"},
+    ])
+    events = _collect(al.stream_agent_loop(
+        "http://x/v1", "qwen3:14b",
+        [{"role": "user", "content": "search the web for the latest news"}],
+        max_rounds=4, relevant_tools={"web_search"}, _is_teacher_run=True,
+    ))
+
+    assert executed == []
+    assert len(calls) == 2
+    assert any("was cut off at its output limit, so it was not run" in e for e in events)
+
+
+def test_textual_tool_calls_in_a_cut_off_reply_do_not_run_either(monkeypatch):
+    cut = {"id": "c1", "name": "web_search", "arguments": '{"query": "latest news"}'}
+    calls, executed = _patch_truncating_loop(monkeypatch, [
+        {
+            "tool_calls": [cut],
+            "truncated": True,
+            # Explicit tool markup in the text parses even for native-tool models
+            "text": '<tool_call><invoke name="web_search"><parameter name="query">'
+                    'other news</parameter></invoke></tool_call>',
+        },
+        {"text": "Here is what I found."},
+    ])
+    _collect(al.stream_agent_loop(
+        "http://x/v1", "qwen3:14b",
+        [{"role": "user", "content": "search the web for the latest news"}],
+        max_rounds=4, relevant_tools={"web_search"}, _is_teacher_run=True,
+    ))
+
+    assert executed == []
+
+
+def test_a_turn_ended_by_cut_off_calls_runs_no_retry_afterwards(monkeypatch):
+    search = {"id": "s1", "name": "web_search", "arguments": '{"query": "latest news"}'}
+    cut = {"id": "c1", "name": "web_search", "arguments": '{"query": "latest news again"}'}
+    garbled = "That search got garbled. Let me retry."
+
+    async def _synthesis(*args, **kwargs):
+        return "Today's headlines, from the earlier search."
+
+    # The post-loop web synthesis may still answer from the earlier results
+    monkeypatch.setattr("src.llm_core.llm_call_async", _synthesis)
+    calls, executed = _patch_truncating_loop(monkeypatch, [
+        {"tool_calls": [search]},
+        {"tool_calls": [cut], "truncated": True, "text": garbled},
+        {"tool_calls": [dict(cut, id="c2")], "truncated": True, "text": garbled},
+        {"text": "unreachable"},
+    ])
+    events = _collect(al.stream_agent_loop(
+        "http://x/v1", "qwen3:14b",
+        [{"role": "user", "content": "search the web for the latest news"}],
+        max_rounds=6, relevant_tools={"web_search"}, _is_teacher_run=True,
+    ))
+
+    assert executed == ["web_search"]
+    final = [json.loads(e[6:])["content"] for e in events if '"type": "final_response"' in e]
+    assert final and "was cut off at its output limit, so it was not run" in final[-1]

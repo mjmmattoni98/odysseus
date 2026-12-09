@@ -895,3 +895,42 @@ def test_inspect_saved_file_requests_artifact_readback_verification():
 
     assert agent_loop._requested_post_edit_verification(request)
     assert agent_loop._requested_artifact_readback(request)
+
+
+def test_a_cut_off_reply_does_not_recover_a_fenced_artifact_write(monkeypatch):
+    # The reply is cut off at the output limit: neither its native call nor
+    # the write recoverable from its text may run, or a half-written file
+    # would be saved.
+    executed = []
+    _patch_loop(monkeypatch, ["unused"])
+    reply = (
+        "```bash\nwrite_file /workspace/report.md\n```\n\n"
+        "```markdown\n# Report\n\nThe first half of the\n```"
+    )
+    cut_call = {
+        "id": "c1", "name": "write_file",
+        "arguments": '{"path": "/workspace/report.md", "content": "# Rep',
+    }
+
+    async def stream(_candidates, messages, **kwargs):
+        yield f'data: {json.dumps({"delta": reply})}\n\n'
+        yield f'data: {json.dumps({"type": "tool_calls", "truncated": True, "calls": [cut_call]})}\n\n'
+        yield "data: [DONE]\n\n"
+
+    async def record_execute(block, *args, **kwargs):
+        executed.append(block)
+        return block.tool_type, {"output": "written", "exit_code": 0}
+
+    monkeypatch.setattr(agent_loop, "stream_llm_with_fallback", stream)
+    monkeypatch.setattr(agent_loop, "execute_tool_block", authoritative_executor(record_execute))
+
+    _run(
+        "Write the report to /workspace/report.md",
+        max_rounds=2,
+        runtime_context={
+            "terminal_agent": True,
+            "completion_requirements": {"required_artifacts": ["/workspace/report.md"]},
+        },
+    )
+
+    assert executed == []

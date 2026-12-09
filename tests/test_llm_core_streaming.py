@@ -381,3 +381,29 @@ def test_blank_runs_are_counted_per_tool_call():
         assert guard.check_tool_args(0, "\n") is None
         assert guard.check_tool_args(1, "\n") is None
     assert guard.check_tool_args(0, "\n" * 30) is not None
+
+
+def test_tool_calls_cut_off_at_the_output_limit_are_marked(monkeypatch):
+    lines = [
+        _sse({"tool_calls": [{"index": 0, "id": "c", "type": "function",
+                              "function": {"name": "create_document", "arguments": '{"title": "Plan", "content": "Part one'}}]}),
+        "data: " + json.dumps({"choices": [{"delta": {}, "finish_reason": "length"}],
+                               "usage": {"prompt_tokens": 10, "completion_tokens": 50}}),
+        "data: [DONE]",
+    ]
+    events = _drive(monkeypatch, lines, model="gpt-4o-test")
+    tool_calls = next(e for e in events if e.get("type") == "tool_calls")
+
+    assert tool_calls["truncated"] is True
+
+
+def test_tool_calls_of_a_finished_reply_are_not_marked(monkeypatch):
+    lines = [
+        _sse({"tool_calls": [{"index": 0, "id": "c", "type": "function",
+                              "function": {"name": "search", "arguments": '{"q": "cats"}'}}]}),
+        "data: " + json.dumps({"choices": [{"delta": {}, "finish_reason": "tool_calls"}]}),
+        "data: [DONE]",
+    ]
+    events = _drive(monkeypatch, lines, model="gpt-4o-test")
+
+    assert "truncated" not in next(e for e in events if e.get("type") == "tool_calls")

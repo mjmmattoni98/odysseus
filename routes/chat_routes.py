@@ -4578,6 +4578,9 @@ def setup_chat_routes(
                                             full_response += data["delta"]
                                             _stream_set(session, partial=full_response)
                                         yield chunk
+                                    elif data.get("type") == "context_status":
+                                        # The local model is busy with other requests.
+                                        yield chunk
                                     elif data.get("type") == "fallback":
                                         # Selected model failed; a fallback answered.
                                         # Forward the notice and remember the real model.
@@ -5038,7 +5041,8 @@ def setup_chat_routes(
                                     elif data.get("type") == "web_sources":
                                         web_sources = merge_sources(web_sources, data.get("data", []))
                                         yield f"data: {json.dumps({'type': 'web_sources', 'data': web_sources})}\n\n"
-                                    elif data.get("type") == "search_status":
+                                    elif data.get("type") in ("search_status", "context_status"):
+                                        # context_status: the local model is busy with other requests.
                                         yield chunk
                                     elif data.get("type") in (
                                         "tool_start", "tool_output", "agent_step",

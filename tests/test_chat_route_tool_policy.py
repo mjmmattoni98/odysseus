@@ -780,3 +780,37 @@ def test_frontend_uses_saved_conversation_mode_for_web_search():
     assert "await assistantControls.prepareTurn(" in source
     assert "fd.append('allow_web_search'" not in source
     assert "fd.append('use_web'" not in source
+
+
+@pytest.mark.asyncio
+async def test_agent_route_forwards_the_local_model_queue_status(monkeypatch):
+    from routes import chat_routes
+    from src import tool_security
+
+    queued = {"type": "context_status", "data": {
+        "stage": "queued", "label": "Waiting for the local model (1 request ahead)", "ahead": 1,
+    }}
+    with monkeypatch.context() as route_patch:
+        endpoint = _chat_stream_endpoint(
+            route_patch, "agent", {}, session_model="odysseus-qwen3.5-tools-pre-heretic",
+        )
+        route_patch.setattr(
+            chat_routes, "coerce_message_and_session", lambda *args, **kwargs: ("say hi", "session-1"),
+        )
+        route_patch.setattr(tool_security, "owner_is_admin_or_single_user", lambda owner: True)
+
+        async def agent(*args, **kwargs):
+            yield f"data: {json.dumps(queued)}\n\n"
+            yield 'data: {"delta":"Hi."}\n\n'
+            yield "data: [DONE]\n\n"
+
+        route_patch.setattr(chat_routes, "stream_agent_loop", agent)
+        request = _RouteRequest("agent")
+        request._form.update({"message": "say hi", "compare_mode": "false", "allow_web_search": "false"})
+        response = await endpoint(request)
+        body = ""
+        async for chunk in response.body_iterator:
+            body += chunk if isinstance(chunk, str) else chunk.decode()
+
+    events = [json.loads(line[6:]) for line in body.split("\n") if line.startswith("data: {")]
+    assert queued in events

@@ -851,6 +851,7 @@ class ResearchHandler:
 
             citation_warnings = self._citation_warnings(entry, sources, analyzed_urls, navigation_trace, rules)
             entry["citation_warnings"] = citation_warnings
+            figure_warnings = list(getattr(researcher, "figure_warnings", None) or []) if researcher else []
 
             data = {
                 "query": entry["query"],
@@ -875,6 +876,7 @@ class ResearchHandler:
                 "source_rules": entry.get("source_rules") or {},
                 "report_length": entry.get("report_length") or {},
                 "citation_warnings": citation_warnings,
+                "figure_warnings": figure_warnings,
             }
             previous = entry.get("previous_version")
             if previous:
@@ -1036,6 +1038,7 @@ class ResearchHandler:
                 session_id=session_id,
                 hidden_images=data.get("hidden_images") or [],
                 citation_warnings=data.get("citation_warnings") or [],
+                figure_warnings=data.get("figure_warnings") or [],
                 source_rules=data.get("source_rules") or {},
                 change_summary=data.get("change_summary") or {},
                 versions=versions,
@@ -1300,7 +1303,10 @@ class ResearchHandler:
                 # resolved format on the task so it survives every UI path.
                 _task_entry["category"] = researcher.category or category
 
-            return self._format_research_report(query, report, stats, elapsed)
+            return self._format_research_report(
+                query, report, stats, elapsed,
+                figure_warnings=getattr(researcher, "figure_warnings", None),
+            )
 
         except Exception as e:
             logger.error(f"DeepResearcher failed: {e}", exc_info=True)
@@ -1422,9 +1428,20 @@ class ResearchHandler:
 
     def _format_research_report(
         self, query: str, full_report: str, stats: dict, elapsed: float,
+        figure_warnings: Optional[list] = None,
     ) -> str:
         """Format research report (markdown only — sources/findings handled by frontend)."""
         full_report = strip_thinking(full_report)
+        figures = [str(w.get("figure")) for w in figure_warnings or [] if isinstance(w, dict) and w.get("figure")]
+        if figures:
+            shown = ", ".join(figures[:10]) + (", …" if len(figures) > 10 else "")
+            full_report = (
+                f"{full_report.rstrip()}\n\n> **Figure check:** {len(figures)} "
+                f"figure{'' if len(figures) == 1 else 's'} in this report "
+                f"{'was' if len(figures) == 1 else 'were'} not found in the research sources: "
+                f"{shown}. Check {'it' if len(figures) == 1 else 'them'} before relying on "
+                f"{'it' if len(figures) == 1 else 'them'}.\n"
+            )
         summary_lines = [
             f"**Duration:** {elapsed:.1f}s",
             f"**Rounds:** {stats.get('Rounds', stats.get('Findings', '?'))}",

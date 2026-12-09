@@ -553,6 +553,8 @@ class DeepResearcher:
         self.providers_used: List[str] = []
         self.findings: List[Dict] = []
         self.evolving_report: str = ""
+        # Figures of the final report its evidence does not state (report_figures)
+        self.figure_warnings: List[Dict[str, str]] = []
         self.research_plan: str = ""
         self.action_trace: List[Dict[str, object]] = []
         self.navigation_trace: List[Dict[str, object]] = []
@@ -788,8 +790,10 @@ class DeepResearcher:
             # small local models and can make a successful lookup appear to
             # hang or fail.
             logger.info("Research complete via fast factual report")
-            return self._limit_report_words(report)
-        final = self._limit_report_words(await self._final_report(question, report))
+            return self._check_figures(question, self._limit_report_words(report))
+        final = self._check_figures(
+            question, self._limit_report_words(await self._final_report(question, report))
+        )
         elapsed = time.time() - self._start_time
         logger.info(
             f"Research complete: {self.round_count} rounds, "
@@ -797,6 +801,32 @@ class DeepResearcher:
             f"{elapsed:.1f}s"
         )
         return final
+
+    def _check_figures(self, question: str, report: str) -> str:
+        """Record the report's figures that the gathered evidence does not state.
+
+        Read against what each source's extraction quoted (``evidence``,
+        ``summary``) and the question itself, never against model-written
+        synthesis. A diagnostic: the report is returned unchanged.
+        """
+        try:
+            from src.report_figures import unsupported_figures
+
+            evidence = "\n".join(
+                f"{f.get('title') or ''}\n{f.get('evidence') or ''}\n{f.get('summary') or ''}"
+                for f in self.findings
+                if isinstance(f, dict)
+            )
+            self.figure_warnings = unsupported_figures(report, f"{question}\n{evidence}")
+            if self.figure_warnings:
+                logger.info(
+                    "Figure check: %d figure(s) not found in the evidence",
+                    len(self.figure_warnings),
+                )
+        except Exception as e:
+            logger.warning(f"Figure check failed; keeping the report without it: {e}")
+            self.figure_warnings = []
+        return report
 
     # ------------------------------------------------------------------
     # LLM helper

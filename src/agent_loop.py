@@ -17391,6 +17391,14 @@ def _cap_presearch_context(messages: List[Dict], max_chars: Optional[int]) -> Li
     return out
 
 
+# Why a native call cut off by the provider's output limit was not run.
+_TRUNCATED_TOOL_CALL_REASON = (
+    "Your reply reached the output token limit while writing this call's arguments, "
+    "so they may be incomplete and the call was not run. Call it again with shorter "
+    "arguments; split long content across several calls."
+)
+
+
 def _rejected_tool_call_results(rejected, available_names) -> List[str]:
     """Tool-result texts telling the model why its native calls did not run."""
     offered = ", ".join(name for name in (available_names or []) if name) or "none"
@@ -26049,6 +26057,8 @@ async def stream_agent_loop(
     _native_schema_fallback_used = False
     # One-shot repair when every native call in a round was rejected.
     _rejected_call_feedback_used = False
+    _truncated_call_feedback_used = False
+    _turn_cut_off = False  # ended because a reply was cut off at the output limit twice
     # A stalled model gets one tool-free convergence attempt. If it ignores
     # that instruction, do not re-emit the same stall nudge for every
     # remaining round; route through the bounded exhaustion synthesizer.
@@ -26880,6 +26890,7 @@ async def stream_agent_loop(
         round_response = ""
         round_reasoning = ""  # reasoning_content deltas (DeepSeek-thinking, vLLM --reasoning-parser)
         native_tool_calls = []  # populated if model uses function calling
+        _round_tool_calls_truncated = False  # the provider cut the reply off at its output limit
         _qwen_live_visible_text = ""
         _qwen_round_streamed_live = False
 
@@ -28421,10 +28432,14 @@ async def stream_agent_loop(
                         # authorization decision.  Document UI events are built
                         # from the parsed ToolBlock only after successful dispatch.
                         continue
+                    elif data.get("type") == "context_status":
+                        # The local model is busy with other requests.
+                        yield chunk
                     elif data.get("type") == "tool_calls":
                         if _apply_candidate_compaction(candidate_index):
                             yield f'data: {json.dumps({"type": "compacted", "context_length": _last_route_context_length})}\n\n'
                         native_tool_calls = data.get("calls", [])
+                        _round_tool_calls_truncated = bool(data.get("truncated"))
                         logger.info(f"Agent round {round_num}: received {len(native_tool_calls)} native tool call(s)")
                     elif data.get("type") == "usage":
                         u = data.get("data", {})
@@ -28733,6 +28748,81 @@ async def stream_agent_loop(
             _recover_unoffered_local_tools.update({
                 "get_workspace", "ls", "read_file", "grep", "glob", "find",
             })
+        if _round_tool_calls_truncated and native_tool_calls:
+            # Never run anything from a reply cut off at the output limit: not
+            # its native calls (even when their arguments still parse or can
+            # be repaired), not tool markup or a file recovered from its text.
+            # A document or file written that way would be saved half-finished.
+            _truncated_native_calls = native_tool_calls
+            logger.warning(
+                "[agent] round %s: %d native tool call(s) cut off at the output limit; not run",
+                round_num,
+                len(_truncated_native_calls),
+            )
+            round_texts.append(strip_tool_blocks(
+                round_response,
+                skip_fenced=(_is_api_model and not guide_only),
+                additional_tool_names={
+                    schema["function"]["name"]
+                    for schema in normalized_external_tool_schemas
+                },
+            ).strip())
+            round_models.append(_round_actual_model)
+            round_endpoint_ids.append(_round_actual_endpoint_id)
+            round_endpoint_labels.append(_round_actual_endpoint_label)
+            _cut_names = ", ".join(sorted({
+                str(tc.get("name") or "").strip() or "(no name)"
+                for tc in _truncated_native_calls
+            })[:3])
+            if (
+                not _truncated_call_feedback_used
+                and not _force_answer
+                and (_round_limit is None or round_num < _round_limit)
+            ):
+                # Tell the model once, as the calls' results, and let it retry.
+                _truncated_call_feedback_used = True
+                _cut_rejected = [(tc, _TRUNCATED_TOOL_CALL_REASON) for tc in _truncated_native_calls]
+                _cut_texts = _rejected_tool_call_results(_cut_rejected, _tool_names_sent)
+                yield (
+                    "data: "
+                    + json.dumps({
+                        "type": "tool_call_rejected",
+                        "message": f"Tool call cut off at the output limit, not run: {_cut_names}",
+                    })
+                    + "\n\n"
+                )
+                _append_tool_results(
+                    messages,
+                    round_response,
+                    _truncated_native_calls,
+                    _cut_texts,
+                    _cut_texts,
+                    True,
+                    round_num,
+                    round_reasoning=round_reasoning,
+                    tool_result_records=[
+                        {
+                            "tool_name": str(tc.get("name") or ""),
+                            "content": tc.get("arguments", "{}"),
+                            "result": {"error": reason, "exit_code": 1, "blocked": True},
+                            "text": text,
+                        }
+                        for (tc, reason), text in zip(_cut_rejected, _cut_texts)
+                    ],
+                )
+                yield f'data: {json.dumps({"type": "agent_step", "round": round_num + 1})}\n\n'
+                continue
+            # Cut off again (or no round left to retry in): stop here rather
+            # than run it or loop on it.
+            _cut_note = (
+                f"\n\n*[The model's call to {_cut_names} was cut off at its output limit, "
+                "so it was not run. Ask for smaller steps, or raise the model's maximum "
+                "output tokens.]*"
+            )
+            full_response += _cut_note
+            yield f"data: {json.dumps({'delta': _cut_note})}\n\n"
+            _turn_cut_off = True
+            break
         tool_blocks, used_native, converted_calls = _resolve_tool_blocks(
             _normalized_doc_round,
             native_tool_calls,
@@ -38723,6 +38813,7 @@ async def stream_agent_loop(
     _web_retry_preamble = _looks_like_web_retry_preamble(full_response)
     if (
         _web_search_completed
+        and not _turn_cut_off
         and not _artifact_mutation_only_mode
         and _last_web_search_output
         and _web_retry_preamble
@@ -39277,6 +39368,12 @@ async def stream_agent_loop(
         # deterministic compact memory summary. The TUI renders this as the
         # only assistant text after the tool card; the API route persists it
         # instead of concatenating it with the suppressed model dump.
+        yield f"data: {json.dumps({'type': 'final_response', 'content': full_response})}\n\n"
+
+    if _turn_cut_off and _cut_note.strip() not in full_response:
+        # Post-loop synthesis may have replaced the reply: keep saying why
+        # the turn stopped.
+        full_response = full_response.rstrip() + _cut_note
         yield f"data: {json.dumps({'type': 'final_response', 'content': full_response})}\n\n"
 
     # --- Final metrics ---

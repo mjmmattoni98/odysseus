@@ -971,6 +971,7 @@ def setup_research_routes(research_handler, session_manager=None) -> APIRouter:
             "source_rules": saved.get("source_rules") or {},
             "report_length": saved.get("report_length") or {},
             "citation_warnings": saved.get("citation_warnings") or [],
+            "figure_warnings": saved.get("figure_warnings") or [],
             "version": saved.get("version") or 1,
             "lineage_id": saved.get("lineage_id") or session_id,
             "previous_version_id": saved.get("previous_version_id") or "",

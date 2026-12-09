@@ -116,6 +116,28 @@ def _gate_workload(workload: Optional[str]) -> str:
     return value if value in {"background", "research", "utility"} else "foreground"
 
 
+def _local_model_queue_ahead(target_url: str) -> int:
+    """Calls running or waiting ahead of a new foreground call on this local server."""
+    if not _local_model_gate_enabled() or not is_local_endpoint(target_url):
+        return 0
+    gate_key = _local_model_gate_key(target_url)
+    lock = _LOCAL_MODEL_LOCKS.get(gate_key)
+    running = 1 if lock is not None and lock.locked() else 0
+    return running + _LOCAL_MODEL_WAITING_FOREGROUND.get(gate_key, 0)
+
+
+def _queue_status_event(stage: str, label: str, **extra) -> str:
+    data = {"stage": stage, "label": label, **extra}
+    return f'data: {json.dumps({"type": "context_status", "data": data})}\n\n'
+
+
+def _is_queue_status_event(chunk: str) -> bool:
+    """A local-model queue update, which wrappers pass on at once."""
+    return chunk.startswith('data: {"type": "context_status"') and (
+        '"stage": "queued"' in chunk or '"stage": "model_started"' in chunk
+    )
+
+
 @asynccontextmanager
 async def _local_model_slot(target_url: str, model: str, workload: Optional[str] = None):
     """Serialize local model traffic, with foreground chat taking priority.
@@ -3515,7 +3537,18 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: Op
                      tool_choice_none: bool = False, workload: str = "foreground",
                      thinking_mode: Optional[str] = None, reasoning_effort: Optional[str] = None):
     target_url = _stream_target_url(url)
+    # A chat that waits behind other calls to the same local model says so,
+    # instead of looking stuck until its first token.
+    ahead = _local_model_queue_ahead(target_url) if _gate_workload(workload) == "foreground" else 0
+    if ahead:
+        yield _queue_status_event(
+            "queued",
+            f"Waiting for the local model ({ahead} request{'' if ahead == 1 else 's'} ahead)",
+            ahead=ahead,
+        )
     async with _local_model_slot(target_url, model, workload):
+        if ahead:
+            yield _queue_status_event("model_started", "The local model is working on your request")
         async for chunk in _stream_llm_inner(
             url,
             model,
@@ -3922,6 +3955,7 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
         # Prompt-cache reads/writes, which Anthropic leaves out of input_tokens
         _anth_cache_read = 0
         _anth_cache_write = 0
+        _anth_cut_by_length = False  # stop_reason "max_tokens"
         _anth_usage_seen = False
         _anth_actual_model = ""
         _anth_model_announced = False
@@ -4023,6 +4057,9 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                             if "output_tokens" in _u:
                                 _anth_usage_seen = True
                             _anth_output_tokens = _u.get("output_tokens", 0)
+                            _d = j.get("delta")
+                            if isinstance(_d, dict) and _d.get("stop_reason") == "max_tokens":
+                                _anth_cut_by_length = True
                         elif evt == "message_stop":
                             # Emit accumulated tool calls in OpenAI-compatible format
                             if _anth_tool_blocks:
@@ -4034,7 +4071,7 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                                         "name": tb["name"],
                                         "arguments": tb["arguments"],
                                     })
-                                yield f'data: {json.dumps({"type": "tool_calls", "calls": calls})}\n\n'
+                                yield _tool_calls_event(calls, truncated=_anth_cut_by_length)
                             normalized_usage = _normalize_usage_counts(
                                 _anth_input_tokens,
                                 _anth_output_tokens,
@@ -4094,6 +4131,7 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
     # Accumulate native tool_calls across streaming chunks
     _tc_acc: Dict[int, Dict] = {}  # index -> {id, name, arguments}
     _tc_last_idx = [-1]  # most-recently-touched slot, for providers that omit `index`
+    _tc_cut_by_length = [False]  # the provider stopped the reply at its output limit
     # For thinking models: prepend <think> to first content delta so frontend
     # can detect thinking-in-progress (some models output </think> but no <think>)
     _thinking_model = _route_supports_thinking(url, model)
@@ -4112,7 +4150,7 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
         if not _tc_acc:
             return None
         calls = [_tc_acc[i] for i in sorted(_tc_acc)]
-        return f'data: {json.dumps({"type": "tool_calls", "calls": calls})}\n\n'
+        return _tool_calls_event(calls, truncated=_tc_cut_by_length[0])
 
     def _format_routed_content(parts: List[Tuple[str, bool]]) -> List[str]:
         nonlocal _first_content_sent
@@ -4234,6 +4272,11 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                                     _choice_has_meaningful_output(choice)
                                     for choice in choices
                                 )
+                                if any(
+                                    isinstance(choice, dict) and choice.get("finish_reason") == "length"
+                                    for choice in choices
+                                ):
+                                    _tc_cut_by_length[0] = True
                                 if os.getenv("ODYSSEUS_DEBUG_LLM_SHAPE", "").strip().lower() in {"1", "true", "yes", "on"}:
                                     first_choice = choices[0] if choices and isinstance(choices[0], dict) else {}
                                     first_delta = first_choice.get("delta") or {}
@@ -4653,6 +4696,19 @@ def _stream_error_text(err_chunk: Optional[str]) -> str:
     return "\n".join(parts) or err_chunk
 
 
+def _tool_calls_event(calls: List[Dict], *, truncated: bool = False) -> str:
+    """The SSE event carrying a reply's native tool calls.
+
+    ``truncated`` marks calls from a reply the provider cut off at its output
+    limit: their arguments may be incomplete even when they still parse, so
+    the agent loop must not run them.
+    """
+    event: Dict[str, object] = {"type": "tool_calls", "calls": calls}
+    if truncated:
+        event["truncated"] = True
+    return f'data: {json.dumps(event)}\n\n'
+
+
 def _is_degenerate_stream_error(err_chunk: Optional[str]) -> bool:
     text = _stream_error_text(err_chunk).lower()
     return "stopped generation:" in text and "started repeating tokens" in text
@@ -4957,6 +5013,11 @@ async def _stream_candidate_with_context_recovery(
                         )
                         retry = True
                         break
+
+                if _is_queue_status_event(chunk):
+                    # Status only: shown while waiting, never held back.
+                    yield chunk
+                    continue
 
                 if substantive and not emitted:
                     if hold_attempt:
@@ -5325,7 +5386,7 @@ async def stream_llm_with_fallback(candidates, messages, **kwargs):
                     pending_metadata.clear()
                     emitted = True
 
-                if substantive or emitted:
+                if substantive or emitted or _is_queue_status_event(chunk):
                     yield chunk
                 elif not is_done:
                     pending_metadata.append(chunk)
