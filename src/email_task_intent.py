@@ -153,33 +153,60 @@ CLASSIFIER_CONTEXT_BYTES = 24000
 # The model can produce a structurally valid classification while forgetting
 # the source or mistaking a list of message headers for a request for bodies.
 _OWN_MAILBOX = re.compile(
-    r'\b(?:my|our)\s+(?:(?:last|latest|recent|new|unread|read|first|most|\d+)\s+){0,5}'
-    r'(?:e-?mails?|mail|inbox|mailbox)\b', re.IGNORECASE,
+    r'\b(?:my|our|mis?|nuestr[oa]s?)\s+(?:(?:last|latest|recent|new|unread|read|first|most|\d+|'
+    r'[uú]ltim[oa]s?|nuev[oa]s?|recientes?|primer[oa]s?|\d+)\s+){0,5}'
+    r'(?:e-?mails?|mail|inbox|mailbox|correos?|bandeja(?:\s+de\s+entrada)?|buz[oó]n)\b', re.IGNORECASE,
 )
 _MAILBOX_HEADER_LIST = re.compile(
     r'^\s*(?:list|show|display|what(?:\'s| are))\s+(?:me\s+)?(?:my|our)\s+'
     r'(?:(?:last|latest|recent|new|unread|read|first|most|\d+)\s+){0,5}'
     r'(?:e-?mails|messages)\s*'
     r'(?:with\s+(?:(?:sender|subject|date|time|recipient|status)\s*'
-    r'(?:(?:,|and)\s*)?)+)?[?.!]*\s*$', re.IGNORECASE,
+    r'(?:(?:,|and)\s*)?)+)?[?.!]*\s*$'
+    r'|^\s*(?:muestra|mu[eé]strame|lista|listar|dime|ens[eé][ñn]a(?:me)?|qu[eé])\s+'
+    r'(?:me\s+)?(?:mis\s+|los\s+|las\s+|el\s+|la\s+)?'
+    r'(?:(?:[uú]ltim[oa]s?|nuev[oa]s?|recientes?|primer[oa]s?|\d+)\s+){0,5}'
+    r'(?:correos?|mensajes?|e-?mails?)(?:\s+(?:con|por)\s+(?:remitente|asunto|fecha|'
+    r'destinatario|estado)(?:\s*(?:,|y)\s*(?:remitente|asunto|fecha|destinatario|estado))*)?'
+    r'[.!?]*\s*$', re.IGNORECASE,
 )
-_EMAIL_HEADER_FIELDS = re.compile(r'\b(?:subjects?|senders?|dates?)\b', re.IGNORECASE)
-_EMAIL_HEADER_FOLLOWUP = re.compile(r'\b(?:those|these|them|their|same)\b', re.IGNORECASE)
-_READ_REQUEST = re.compile(r'^\s*(?:please\s+)?(?:show|list|display|find|search|read|what|how many|are there|do i have)\b', re.IGNORECASE)
-_EMAIL_COUNT = re.compile(r'^\s*how many\s+(?:(?:unread|read|new)\s+)?(?:e-?mails|messages)\b',
-                          re.IGNORECASE)
+_EMAIL_HEADER_FIELDS = re.compile(
+    r'\b(?:subjects?|senders?|dates?|asuntos?|remitentes?|fechas?|destinatarios?|estado)\b',
+    re.IGNORECASE,
+)
+_EMAIL_HEADER_FOLLOWUP = re.compile(
+    r'\b(?:those|these|them|their|same|esos?|esas?|ellos?|ellas?|mismo|misma|anteriores?|'
+    r'dichos?|[uú]ltim[oa]s?|primer[oa]s?|ese|esa)\b',
+    re.IGNORECASE,
+)
+_READ_REQUEST = re.compile(
+    r'^\s*(?:please\s+)?(?:show|list|display|find|search|read|what|how many|are there|do i have|'
+    r'muestra|mu[eé]strame|lista|listar|lee|leer|dime|cu[aá]l|cu[aá]ntos?|qu[eé]|hay|tengo|'
+    r'tienes|busca|buscar|encuentra|revisa|revisar)\b', re.IGNORECASE,
+)
+_EMAIL_COUNT = re.compile(
+    r'^\s*how many\s+(?:(?:unread|read|new)\s+)?(?:e-?mails|messages)\b'
+    r'|^\s*cu[aá]ntos?\s+(?:(?:sin\s+leer|no\s+le[ií]dos?|nuevos?)\s+)?(?:correos?|mensajes?|e-?mails?)\b',
+    re.IGNORECASE,
+)
 _EMAIL_BODY_QUERY = re.compile(
     r'\b(?:mention(?:s|ed|ing)?|body|contents?|amount|owe|says?|said|when|where|why|'
-    r'starts?|deadline|attachments?)\b|\bhow much\b|\bwhat time\b',
-                               re.IGNORECASE)
+    r'starts?|deadline|attachments?)\b|\bhow much\b|\bwhat time\b|'
+    r'\b(?:menciona(?:r|n)?|cuerpo|contenido|monto|debo|debe|dice|dijo|cu[aá]ndo|d[oó]nde|'
+    r'por\s+qu[eé]|empieza|fecha\s+l[ií]mite|adjuntos?)\b|\bcu[aá]nto\b|\bqu[eé]\s+hora\b',
+    re.IGNORECASE,
+)
 _CONTACT_EMAIL_FIELD = re.compile(
-    r'\bcontacts?\b[^.!?\n]{0,100}\bemail\b', re.IGNORECASE,
+    r'\bcontacts?\b[^.!?\n]{0,100}\bemail\b'
+    r'|\bcontactos?\b[^.!?\n]{0,100}\b(?:correo|e-?mail)\b', re.IGNORECASE,
 )
 _MAILBOX_SOURCE = re.compile(
-    r'\b(?:my|our)\s+(?:(?:last|latest|recent|new|unread|read|first|most|\d+)\s+){0,5}'
-    r'(?:e-?mails?|inbox|mailbox)\b|\b(?:inbox|mailbox|email\s+history)\b|'
-    r'\b(?:e-?mails?|messages?)\s+(?:from|to|sent|received)\b|'
-    r'\bemailed?\s+(?:me|us)\b', re.IGNORECASE,
+    r'\b(?:my|our|mis?|nuestr[oa]s?)\s+(?:(?:last|latest|recent|new|unread|read|first|most|\d+|'
+    r'[uú]ltim[oa]s?|nuev[oa]s?|recientes?|primer[oa]s?|\d+)\s+){0,5}'
+    r'(?:e-?mails?|inbox|mailbox|correos?|bandeja(?:\s+de\s+entrada)?|buz[oó]n)\b'
+    r'|\b(?:inbox|mailbox|email\s+history|bandeja(?:\s+de\s+entrada)?|buz[oó]n)\b|'
+    r'\b(?:e-?mails?|messages?|correos?|mensajes?)\s+(?:from|to|sent|received|de|para|enviad\w*|recibid\w*)\b|'
+    r'\bemailed?\s+(?:me|us)\b|\b(?:me\s+)?(?:envi[oó]|mand[oó]|escribi[oó])\b', re.IGNORECASE,
 )
 
 EMAIL_TASK_RESPONSE_FORMAT = {

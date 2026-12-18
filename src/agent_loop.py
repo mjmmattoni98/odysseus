@@ -886,7 +886,9 @@ def _explicitly_avoids_web_lookup(text: str) -> bool:
     return bool(
         re.search(
             r"\b(?:no\s+web|do\s+not\s+search|don'?t\s+search|without\s+looking\s+it\s+up|"
-            r"without\s+searching|answer\s+from\s+memory\s+only|from\s+memory)\b",
+            r"without\s+searching|answer\s+from\s+memory\s+only|from\s+memory|"
+            r"no\s+busques?|no\s+uses?\s+(?:la\s+)?(?:web|internet)|"
+            r"sin\s+(?:buscar|internet)|solo\s+(?:desde|con)\s+(?:tu\s+)?memoria)\b",
             str(text or "").lower(),
         )
     )
@@ -926,24 +928,36 @@ def _looks_like_explicit_browser_interaction(text: str) -> bool:
         re.IGNORECASE,
     ):
         return True
-    if re.search(r"\b(?:go\s+to|visit|browse|navigate\s+to)\b", value, re.IGNORECASE):
-        return True
     if re.search(
-        r"\bopen\b[^?\n.]{0,100}\b(?:web\s+player|web\s+app|website|web\s*site|web\s*page|site|page)\b",
+        r"\b(?:go\s+to|visit|browse|navigate\s+to|navega(?:r)?|visita(?:r)?|"
+        r"ve\s+a|ir\s+a|entra(?:r)?\s+en)\b",
         value,
         re.IGNORECASE,
     ):
         return True
     if re.search(
-        r"\bopen\b[^?\n.]{1,100}\b(?:and|then)\b[^?\n.]{0,80}\b(?:search|find|look\s+for|compare|check)\b",
+        r"\b(?:open|abre|abrir|muestra|mostrar)\b[^?\n.]{0,100}\b"
+        r"(?:web\s+player|web\s+app|website|web\s*site|web\s*page|site|page|"
+        r"p[aá]gina|sitio|enlace|url)\b",
+        value,
+        re.IGNORECASE,
+    ):
+        return True
+    if re.search(
+        r"\b(?:open|abre|abrir)\b[^?\n.]{1,100}\b(?:and|then|y|luego)\b"
+        r"[^?\n.]{0,80}\b(?:search|find|look\s+for|compare|check|busca|buscar|"
+        r"encuentra|compara|comprobar|revisa)\b",
         value,
         re.IGNORECASE,
     ):
         return True
     return bool(
         re.search(
-            r"\b(?:open|click|interact\s+with|fill|submit|screenshot|snapshot|evaluate|find\s+(?:the\s+)?visible\s+text)\b"
-            r"[^?\n.]{0,100}\b(?:url|link|site|website|web\s*page|page|form|button)\b",
+            r"\b(?:open|click|interact\s+with|fill|submit|screenshot|snapshot|evaluate|"
+            r"find\s+(?:the\s+)?visible\s+text|abre|abrir|haz\s+clic|pulsa|rellena|"
+            r"completa|env[ií]a|encuentra\s+(?:el\s+)?texto\s+visible)\b"
+            r"[^?\n.]{0,100}\b(?:url|link|site|website|web\s*page|page|form|button|"
+            r"enlace|sitio|p[aá]gina|formulario|bot[oó]n)\b",
             value,
             re.IGNORECASE,
         )
@@ -1022,11 +1036,14 @@ def _looks_like_map_browser_request(text: str) -> bool:
         r"\b(?:google\s+maps?|apple\s+maps?|openstreetmap|osm|map|maps|"
         r"directions?|route|walk(?:ing)?|drive|transit|nearest|closest|nearby|"
         r"parking|car\s+park|garage|p-?hus|conbini|convenience\s+store|"
-        r"station|address)\b",
+        r"station|address|mapa|mapas|direcciones?|c[oó]mo\s+llegar|ruta|"
+        r"a\s+pie|transporte|m[aá]s\s+cercan[oa]|cercan[oa]|estacionamiento|"
+        r"aparcamiento|gasolinera|farmacia|estaci[oó]n|direcci[oó]n)\b",
         value,
         re.IGNORECASE,
     ) and re.search(
-        r"\b(?:use|open|check|show|find|where|nearest|closest|nearby|from|to|around)\b",
+        r"\b(?:use|open|check|show|find|where|nearest|closest|nearby|from|to|around|"
+        r"usa|abre|muestra|busca|encuentra|d[oó]nde|cu[aá]l|hay|desde|hasta|cerca)\b",
         value,
         re.IGNORECASE,
     ):
@@ -3286,26 +3303,47 @@ def _is_qwen_explicit_latest_email_request(text: str) -> bool:
     # model may still list first when it needs the UID, but the normalizer must
     # not erase an already-correct action call.
     if re.search(
-        r"\b(?:send|reply|respond|draft|write|compose|archive|delete|trash|remove|mark)\b",
+        r"\b(?:send|reply|respond|draft|write|compose|archive|delete|trash|remove|mark|"
+        r"env[ií]a(?:r)?|manda(?:r)?|responde(?:r)?|contesta(?:r)?|redacta(?:r)?|"
+        r"escrib[ea](?:r)?|archiva(?:r)?|elimina(?:r)?|borra(?:r)?|marca(?:r)?)\b",
         value,
         re.IGNORECASE,
     ):
         return False
     if (
-        re.search(r"\b(?:any|new|latest|newest|recent|most\s+recent|show|check)\b", value, re.IGNORECASE)
-        and re.search(r"\b(?:emails?|mail|inbox|messages?)\b", value, re.IGNORECASE)
+        re.search(
+            r"\b(?:any|new|latest|newest|recent|most\s+recent|show|check|"
+            r"alg[uú]n|nuev[oa]s?|[uú]ltim[oa]s?|recientes?|muestra|revisa|hay)\b",
+            value,
+            re.IGNORECASE,
+        )
+        and re.search(
+            r"\b(?:emails?|mail|inbox|messages?|correos?|e-?mails?|bandeja|buz[oó]n|mensajes?)\b",
+            value,
+            re.IGNORECASE,
+        )
         and not re.search(
-            r"\b(?:emails?|messages?)\b.{0,25}\b(?:from|about|matching|containing)\b",
+            r"\b(?:emails?|messages?|correos?|mensajes?)\b.{0,25}"
+            r"\b(?:from|about|matching|containing|de|sobre|que\s+contenga)\b",
             value,
             re.IGNORECASE,
         )
     ):
         return True
     return bool(
-        re.search(r"\b(?:latest|newest|last|most\s+recent)\b", value, re.IGNORECASE)
-        and re.search(r"\b(?:emails?|mail|inbox|messages?)\b", value, re.IGNORECASE)
+        re.search(
+            r"\b(?:latest|newest|last|most\s+recent|[uú]ltim[oa]|m[aá]s\s+reciente)\b",
+            value,
+            re.IGNORECASE,
+        )
+        and re.search(
+            r"\b(?:emails?|mail|inbox|messages?|correos?|e-?mails?|bandeja|buz[oó]n|mensajes?)\b",
+            value,
+            re.IGNORECASE,
+        )
         and not re.search(
-            r"\b(?:emails?|messages?)\b.{0,25}\b(?:from|about|matching|containing)\b",
+            r"\b(?:emails?|messages?|correos?|mensajes?)\b.{0,25}"
+            r"\b(?:from|about|matching|containing|de|sobre|que\s+contenga)\b",
             value,
             re.IGNORECASE,
         )
@@ -3320,40 +3358,69 @@ def _is_explicit_latest_email_open_request(text: str) -> bool:
     if re.search(
         r"\b(?:latest|newest|last|most\s+recent)\s+"
         r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+"
-        r"(?:emails|messages)\b",
+        r"(?:emails|messages)\b"
+        r"|\b(?:[uú]ltim[oa]s?|m[aá]s\s+recientes?)\s+"
+        r"(?:\d+|un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+"
+        r"(?:correos?|mensajes?|e-?mails?)\b",
         value,
         re.IGNORECASE,
     ):
         return False
     if (
-        re.search(r"\b(?:show|list|check)\b", value, re.IGNORECASE)
-        and re.search(r"\b(?:emails|messages)\b", value, re.IGNORECASE)
+        re.search(r"\b(?:show|list|check|muestra|lista|revisa|comprueba)\b", value, re.IGNORECASE)
+        and re.search(r"\b(?:emails|messages|correos|mensajes)\b", value, re.IGNORECASE)
     ):
         return False
     return bool(
-        re.search(r"\b(?:open|read|show|display|view)\b", value, re.IGNORECASE)
-        and re.search(r"\b(?:latest|newest|last|most\s+recent)\b", value, re.IGNORECASE)
-        and re.search(r"\b(?:email|mail|inbox|message)\b", value, re.IGNORECASE)
-        and not re.search(r"\b(?:emails|messages)\b", value, re.IGNORECASE)
+        re.search(
+            r"\b(?:open|read|show|display|view|abre|abrir|lee|leer|muestra|mostrar|"
+            r"revisa|revisar|ense[ñn]a(?:me)?)\b",
+            value,
+            re.IGNORECASE,
+        )
+        and re.search(
+            r"\b(?:latest|newest|last|most\s+recent|[uú]ltim[oa]|m[aá]s\s+reciente|reciente)\b",
+            value,
+            re.IGNORECASE,
+        )
+        and re.search(
+            r"\b(?:email|mail|inbox|message|correo|e-?mail|bandeja|buz[oó]n|mensaje)\b",
+            value,
+            re.IGNORECASE,
+        )
+        and not re.search(r"\b(?:emails|messages|correos|mensajes)\b", value, re.IGNORECASE)
     )
 
 
 def _parse_qwen_explicit_email_search_request(text: str) -> Optional[dict[str, Any]]:
     """Recognize sender/topic email searches that must not fall back to latest mail."""
     value = str(text or "").strip()
-    if not value or not re.search(r"\b(?:emails?|mail|inbox|messages?)\b", value, re.IGNORECASE):
+    if not value or not re.search(
+        r"\b(?:emails?|mail|inbox|messages?|correos?|e-?mails?|bandeja|buz[oó]n|mensajes?)\b",
+        value,
+        re.IGNORECASE,
+    ):
         return None
-    if re.search(r"\b(?:send|reply|respond|draft|write|compose|archive|delete|trash|remove|mark)\b", value, re.IGNORECASE):
+    if re.search(
+        r"\b(?:send|reply|respond|draft|write|compose|archive|delete|trash|remove|mark|"
+        r"env[ií]a(?:r)?|manda(?:r)?|responde(?:r)?|contesta(?:r)?|redacta(?:r)?|"
+        r"escrib[ea](?:r)?|archiva(?:r)?|elimina(?:r)?|borra(?:r)?|marca(?:r)?)\b",
+        value,
+        re.IGNORECASE,
+    ):
         return None
     match = re.search(
-        r"\b(?:find|search|look\s+for|show|list|check|open|read|view)\b.{0,30}\b(?:emails?|mail|messages?)\s+"
-        r"(?:from|about|matching|containing|with)\s+(.+?)(?:[.!?]\s*)?$",
+        r"\b(?:find|search|look\s+for|show|list|check|open|read|view|"
+        r"busca(?:r)?|encuentra|muestra|lista|revisa|lee|leer|abre)\b.{0,30}"
+        r"\b(?:emails?|mail|messages?|correos?|e-?mails?|mensajes?)\s+"
+        r"(?:from|about|matching|containing|with|de|del|sobre|que\s+contenga)\s+(.+?)(?:[.!?]\s*)?$",
         value,
         re.IGNORECASE,
     )
     if not match:
         match = re.search(
-            r"\b(?:emails?|mail|messages?)\s+(?:from|about|matching|containing|with)\s+(.+?)(?:[.!?]\s*)?$",
+            r"\b(?:emails?|mail|messages?|correos?|e-?mails?|mensajes?)\s+"
+            r"(?:from|about|matching|containing|with|de|del|sobre|que\s+contenga)\s+(.+?)(?:[.!?]\s*)?$",
             value,
             re.IGNORECASE,
         )
@@ -3366,7 +3433,8 @@ def _parse_qwen_explicit_email_search_request(text: str) -> Optional[dict[str, A
     # user wants displayed; it is not a topic query.  Treating that projection
     # as search text returns an empty result and masks the proper list reader.
     if re.fullmatch(
-        r"(?:the\s+)?sender(?:\s+(?:and|,)\s+(?:the\s+)?subject)?",
+        r"(?:the\s+)?(?:sender(?:\s+(?:and|,)\s+(?:the\s+)?subject)?|"
+        r"remitente(?:\s+(?:y|,)\s+(?:el\s+)?asunto)?)",
         query,
         re.IGNORECASE,
     ):
@@ -6426,7 +6494,12 @@ def _format_email_attachment_summary_item(item: dict[str, str]) -> str:
 
 def _email_attachment_list_requested(user_text: str) -> bool:
     text = str(user_text or "")
-    return bool(re.search(r"\battachments?\b|\battached\b|\bpdfs?\b|\bfiles?\b", text, re.IGNORECASE))
+    return bool(re.search(
+        r"\battachments?\b|\battached\b|\bpdfs?\b|\bfiles?\b|"
+        r"\badjuntos?\b|\badjunt[oa]s?\b|\barchivos?\b",
+        text,
+        re.IGNORECASE,
+    ))
 
 
 def _email_read_summary_from_tool_output(raw: str) -> str:
@@ -6626,14 +6699,19 @@ def _email_fact_lookup_requested(user_text: str) -> bool:
     if not text:
         return False
     if re.search(
-        r"\b(?:open|show|display|read)\b.{0,24}\b(?:email|message|thread|it|them)\b",
+        r"\b(?:open|show|display|read)\b.{0,24}\b(?:email|message|thread|it|them)\b"
+        r"|\b(?:abre|abrir|muestra|mostrar|mu[eé]strame|lee|leer|ense[nñ]a(?:me)?)\b"
+        r".{0,24}\b(?:correo|mensaje|hilo|email|e-?mail|it|eso)\b",
         text,
         re.IGNORECASE,
     ):
         return False
     return bool(re.search(
         r"\b(?:find|locate|which|where|what|when|who|how much|address|amount|date|deadline|"
-        r"reservation|invoice|receipt|property|contract|attachment|said|say|mention|contained?)\b",
+        r"reservation|invoice|receipt|property|contract|attachment|said|say|mention|contained?)\b"
+        r"|\b(?:encuentra|busca|cu[aá]l|cu[aá]les|d[oó]nde|qu[eé]|cu[aá]ndo|qui[eé]n|"
+        r"cu[aá]nto|direcci[oó]n|monto|fecha|plazo|l[ií]mite|reserva|factura|recibo|"
+        r"propiedad|contrato|adjunto|dijo|dice|menciona|conten[ií]a)\b",
         text,
         re.IGNORECASE,
     ))
@@ -6742,11 +6820,30 @@ def _email_compact_summary_from_read_summaries(summaries: list[str], user_text: 
 
 
 def _email_summary_requested(text: str) -> bool:
-    return bool(re.search(r"\b(?:summari[sz]e|summary|tldr|recap|brief|rundown)\b", str(text or ""), re.IGNORECASE))
+    return bool(re.search(
+        r"\b(?:summari[sz]e|summary|tldr|recap|brief|rundown)\b"
+        r"|\b(?:resume|resumir|resumen|res[uú]melo|res[uú]mela|sintetiza(?:r)?|"
+        r"s[ií]ntesis|lo\s+esencial)\b",
+        str(text or ""),
+        re.IGNORECASE,
+    ))
 
 
 def _email_count_requested(text: str) -> bool:
-    return bool(re.search(r"\b(?:how\s+many|count|number\s+of|total)\b.{0,60}\b(?:emails?|messages?|mail)\b|\b(?:emails?|messages?|mail)\b.{0,60}\b(?:how\s+many|count|number\s+of|total)\b", str(text or ""), re.IGNORECASE))
+    return bool(
+        re.search(
+            r"\b(?:how\s+many|count|number\s+of|total)\b.{0,60}\b(?:emails?|messages?|mail)\b"
+            r"|\b(?:emails?|messages?|mail)\b.{0,60}\b(?:how\s+many|count|number\s+of|total)\b",
+            str(text or ""),
+            re.IGNORECASE,
+        )
+        or re.search(
+            r"\bcu[aá]ntos?\b.{0,60}\b(?:correos?|mensajes?|e-?mails?)\b"
+            r"|\b(?:correos?|mensajes?|e-?mails?)\b.{0,60}\bcu[aá]ntos?\b",
+            str(text or ""),
+            re.IGNORECASE,
+        )
+    )
 
 
 def _email_direct_listing_requested(text: str) -> bool:
@@ -6755,13 +6852,30 @@ def _email_direct_listing_requested(text: str) -> bool:
         return False
     if _email_summary_requested(q) or _email_count_requested(q):
         return False
-    if re.search(r"\b(?:urgent|important|priority|spam|junk|phishing|unsubscribe|attachment\s+content|what\s+does|what\s+did|say|said|says)\b", q):
+    if re.search(
+        r"\b(?:urgent|important|priority|spam|junk|phishing|unsubscribe|attachment\s+content|"
+        r"what\s+does|what\s+did|say|said|says)\b"
+        r"|\b(?:urgente|importante|prioridad|spam|adjunto|qu[eé]\s+dice|qu[eé]\s+dijo)\b",
+        q,
+    ):
         return False
     return bool(
         re.search(r"\b(?:show|list|display|view)\b.{0,50}\b(?:my\s+)?(?:inbox|emails?|mail|messages)\b", q)
         or re.search(r"\b(?:what(?:'s|\s+is|\s+are)?|check)\b.{0,30}\b(?:my\s+)?(?:inbox|emails?|mail|messages)\b", q)
         or re.search(r"\b(?:latest|newest|recent|last\s+\d+)\s+(?:emails?|messages|mail)\b", q)
         or re.search(r"\b(?:emails?|messages|mail)\s+(?:from\s+)?(?:today|yesterday|last\s+week|last\s+month|last\s+year)\b", q)
+        or re.search(
+            r"\b(?:muestra|mu[eé]strame|ens[eé][ñn]a(?:me)?|lista|listar|revisa|revisar|"
+            r"comprueba|comprobar|ver)\b.{0,50}\b(?:mi\s+|mis\s+|la\s+|los\s+|las\s+)?"
+            r"(?:bandeja(?:\s+de\s+entrada)?|correos?|mensajes?|inbox)\b",
+            q,
+        )
+        or re.search(r"\b(?:qu[eé]\s+(?:hay|tengo|tienes)|hay)\b.{0,40}\b(?:bandeja|correos?|mensajes?)\b", q)
+        or re.search(r"\b(?:[uú]ltim[oa]s?|nuev[oa]s?|recientes?)\s+(?:correos?|mensajes?|e-?mails?)\b", q)
+        or re.search(
+            r"\b(?:correos?|mensajes?)\s+(?:de|desde)\s+(?:hoy|ayer|esta\s+semana|este\s+mes)\b",
+            q,
+        )
     )
 
 
@@ -12386,12 +12500,15 @@ def _looks_like_email_body_followup(text: str) -> bool:
     q = str(text or "").strip().lower()
     if not q:
         return False
-    if re.search(r"\b(?:attachment|attached|pdf|csv|file)\b", q):
+    if re.search(r"\b(?:attachment|attached|pdf|csv|file|adjunto|archivo)\b", q):
         return False
     return bool(re.search(
         r"\b(?:what(?:'s|\s+is)?|read|open|show|summari[sz]e)\b"
         r".{0,80}\b(?:email|message|mail|it|that)\b"
-        r"|\b(?:email|message|mail)\b.{0,80}\b(?:say|said|says|body|content)\b",
+        r"|\b(?:email|message|mail)\b.{0,80}\b(?:say|said|says|body|content)\b"
+        r"|\b(?:qu[eé]\s+(?:dice|dijo)|lee|leer|abre|abrir|muestra|mostrar|resume|resumir)\b"
+        r".{0,80}\b(?:correo|mensaje|e-?mail|eso|esto|ese)\b"
+        r"|\b(?:correo|mensaje|e-?mail)\b.{0,80}\b(?:dice|dijo|cuerpo|contenido)\b",
         q,
     ))
 
@@ -12400,25 +12517,70 @@ def _contextual_email_action_request(text: str) -> str:
     q = str(text or "").strip().lower()
     if not q:
         return ""
-    if not re.search(r"\b(?:email|message|mail|it|this|that)\b", q):
+    if not re.search(
+        r"\b(?:email|message|mail|it|this|that|correo|mensaje|e-?mail|eso|esto|ese|esa)\b",
+        q,
+    ):
         return ""
-    if re.search(r"\b(?:delete|remove|trash|bin)\b", q):
+    if re.search(r"\b(?:delete|remove|trash|bin|elimina(?:r)?|borra(?:r)?|tira(?:r)?)\b", q):
         return "delete"
-    if re.search(r"\b(?:archive|move\s+out\s+of\s+inbox)\b", q):
+    if re.search(
+        r"\b(?:archive|move\s+out\s+of\s+inbox|archiva(?:r)?|mueve\s+fuera\s+de\s+la\s+bandeja)\b",
+        q,
+    ):
         return "archive"
-    if re.search(r"\b(?:unarchive|restore\s+to\s+inbox|move\s+back\s+to\s+inbox)\b", q):
+    if re.search(
+        r"\b(?:unarchive|restore\s+to\s+inbox|move\s+back\s+to\s+inbox|"
+        r"desarchiva(?:r)?|restaura(?:r)?|mueve\s+de\s+nuevo\s+a\s+la\s+bandeja)\b",
+        q,
+    ):
         return "unarchive"
-    if re.search(r"\b(?:favorite|favourite|star)\b", q) and not re.search(r"\b(?:unfavorite|unfavourite|unstar|remove\s+(?:the\s+)?star)\b", q):
+    if re.search(
+        r"\b(?:favorite|favourite|star|favorito|favorita|marca(?:r)?\s+como\s+favorit[oa]|destaca(?:r)?)\b",
+        q,
+    ) and not re.search(
+        r"\b(?:unfavorite|unfavourite|unstar|remove\s+(?:the\s+)?star|"
+        r"quita(?:r)?\s+(?:el\s+|la\s+)?(?:estrella|favorito)|desmarca(?:r)?)\b",
+        q,
+    ):
         return "favorite"
-    if re.search(r"\b(?:unfavorite|unfavourite|unstar|remove\s+(?:the\s+)?star)\b", q):
+    if re.search(
+        r"\b(?:unfavorite|unfavourite|unstar|remove\s+(?:the\s+)?star|"
+        r"quita(?:r)?\s+(?:el\s+|la\s+)?(?:estrella|favorito)|desmarca(?:r)?)\b",
+        q,
+    ):
         return "unfavorite"
-    if re.search(r"\b(?:mark)\b.{0,30}\b(?:done|complete|completed)\b|\b(?:done|complete|completed)\b.{0,30}\b(?:mark)\b", q):
+    if re.search(
+        r"\b(?:mark)\b.{0,30}\b(?:done|complete|completed)\b"
+        r"|\b(?:done|complete|completed)\b.{0,30}\b(?:mark)\b"
+        r"|\b(?:marca(?:r)?\s+como)\b.{0,30}\b(?:hech[oa]|completad[oa]|terminad[oa])\b"
+        r"|\b(?:hech[oa]|completad[oa]|terminad[oa])\b.{0,30}\b(?:marca(?:r)?)\b",
+        q,
+    ):
         return "mark_done"
-    if re.search(r"\b(?:mark)\b.{0,30}\b(?:undone|not\s+done|incomplete)\b|\b(?:undone|not\s+done|incomplete)\b.{0,30}\b(?:mark)\b", q):
+    if re.search(
+        r"\b(?:mark)\b.{0,30}\b(?:undone|not\s+done|incomplete)\b"
+        r"|\b(?:undone|not\s+done|incomplete)\b.{0,30}\b(?:mark)\b"
+        r"|\b(?:marca(?:r)?\s+como)\b.{0,30}\b(?:no\s+hech[oa]|incomplet[oa]|pendiente)\b"
+        r"|\b(?:no\s+hech[oa]|incomplet[oa])\b.{0,30}\b(?:marca(?:r)?)\b",
+        q,
+    ):
         return "mark_undone"
-    if re.search(r"\b(?:mark)\b.{0,30}\b(?:read|seen)\b|\b(?:read|seen)\b.{0,30}\b(?:mark)\b", q):
+    if re.search(
+        r"\b(?:mark)\b.{0,30}\b(?:read|seen)\b"
+        r"|\b(?:read|seen)\b.{0,30}\b(?:mark)\b"
+        r"|\b(?:marca(?:r)?\s+como)\b.{0,30}\b(?:le[ií]d[oa]|vist[oa])\b"
+        r"|\b(?:le[ií]d[oa]|vist[oa])\b.{0,30}\b(?:marca(?:r)?)\b",
+        q,
+    ):
         return "mark_read"
-    if re.search(r"\b(?:mark)\b.{0,30}\b(?:unread|unseen)\b|\b(?:unread|unseen)\b.{0,30}\b(?:mark)\b", q):
+    if re.search(
+        r"\b(?:mark)\b.{0,30}\b(?:unread|unseen)\b"
+        r"|\b(?:unread|unseen)\b.{0,30}\b(?:mark)\b"
+        r"|\b(?:marca(?:r)?\s+como)\b.{0,30}\b(?:no\s+le[ií]d[oa]|sin\s+leer)\b"
+        r"|\b(?:no\s+le[ií]d[oa]|sin\s+leer)\b.{0,30}\b(?:marca(?:r)?)\b",
+        q,
+    ):
         return "mark_unread"
     return ""
 
@@ -12430,9 +12592,17 @@ def _inherited_contextual_email_action_request(messages: List[Dict], text: str) 
         return ""
     if _contextual_email_action_request(q):
         return ""
-    if not re.match(r"^(?:also|and|same|that\s+too|do\s+the\s+same)\b", q):
+    if not re.match(
+        r"^(?:also|and|same|that\s+too|do\s+the\s+same|"
+        r"tambi[eé]n|y|igual|lo\s+mismo|ese\s+tambi[eé]n)\b",
+        q,
+    ):
         return ""
-    if not re.search(r"\b(?:email|message|mail|last|latest|newest|recent)\b", q):
+    if not re.search(
+        r"\b(?:email|message|mail|last|latest|newest|recent|"
+        r"correo|mensaje|e-?mail|[uú]ltim[oa]|reciente|nuev[oa])\b",
+        q,
+    ):
         return ""
     for message in reversed(messages or []):
         if not isinstance(message, dict) or message.get("role") != "user":
@@ -12555,7 +12725,9 @@ def _looks_like_contextual_email_followup(messages: List[Dict], text: str) -> bo
         return True
     if re.search(
         r"\b(?:calendar|meeting|event|appointment|task|reminder|note|notes|document|doc|file|"
-        r"web|internet|online|search|google|model|server|cookbook|memory|remember)\b",
+        r"web|internet|online|search|google|model|server|cookbook|memory|remember|"
+        r"calendario|reuni[oó]n|evento|cita|tarea|recordatorio|nota|notas|documento|"
+        r"archivo|internet|b[uú]squeda|busca|modelo|servidor|memoria|recuerda)\b",
         q,
     ):
         return False
@@ -12564,7 +12736,11 @@ def _looks_like_contextual_email_followup(messages: List[Dict], text: str) -> bo
         and re.search(
             r"\b(?:what|who|which|when|where|why|how|open|read|show|summari[sz]e|reply|respond|"
             r"say|said|says|mean|about|that|this|it|him|her|them|first|second|third|next|"
-            r"other|another|previous|prior|last|latest|newest|recent)\b",
+            r"other|another|previous|prior|last|latest|newest|recent|"
+            r"qu[eé]|qui[eé]n|cu[aá]l|cu[aá]ndo|d[oó]nde|por\s+qu[eé]|c[oó]mo|"
+            r"abre|abrir|lee|leer|muestra|mostrar|resume|resumir|responde|responder|"
+            r"contesta|contestar|dice|dijo|significa|sobre|eso|esto|ese|esa|"
+            r"primero|segundo|tercero|siguiente|otro|otra|anterior|[uú]ltim[oa]|reciente)\b",
             q,
         )
     )
@@ -12928,23 +13104,57 @@ def _email_reply_draft_requested(text: str) -> bool:
     value = str(text or "")
     if re.search(r"\b(?:send|sent|send\s+now|reply\s+and\s+send)\b", value, re.IGNORECASE):
         return False
-    if re.search(r"\b(?:reply|respond|write\s+back)\b", value, re.IGNORECASE) and re.search(
-        r"\b(?:saying|say|that|with)\b",
+    if re.search(
+        r"\b(?:env[ií]a(?:r|lo|la)?|manda(?:r|lo|la)?|responde\s+y\s+env[ií]a)\b",
+        value,
+        re.IGNORECASE,
+    ) and not re.search(
+        r"\b(?:redacta(?:r)?|borrador|para\s+revisar|sin\s+enviar|no\s+env[ií]es)\b",
+        value,
+        re.IGNORECASE,
+    ):
+        return False
+    if re.search(
+        r"\b(?:reply|respond|write\s+back|responde(?:r)?|contesta(?:r)?|responder|contestar)\b",
+        value,
+        re.IGNORECASE,
+    ) and re.search(
+        r"\b(?:saying|say|that|with|diciendo|dici[eé]ndole|que|con)\b",
         value,
         re.IGNORECASE,
     ):
         return True
     return bool(
-        re.search(r"\b(?:draft|write|compose|open|start)\b", value, re.IGNORECASE)
-        and re.search(r"\b(?:reply|response|respond|write\s+back)\b", value, re.IGNORECASE)
+        re.search(
+            r"\b(?:draft|write|compose|open|start|redacta(?:r)?|escrib[ea](?:r)?|"
+            r"prepara(?:r)?|abre|abrir|inicia(?:r)?)\b",
+            value,
+            re.IGNORECASE,
+        )
+        and re.search(
+            r"\b(?:reply|response|respond|write\s+back|respuesta|responder|contestar|contesta|responde)\b",
+            value,
+            re.IGNORECASE,
+        )
     )
 
 
 def _email_reply_suggestion_requested(text: str) -> bool:
     value = str(text or "")
     return bool(
-        re.search(r"\b(?:suggest|recommend|propose|help\s+me\s+(?:answer|respond|reply)|how\s+should\s+i\s+(?:answer|respond|reply))\b", value, re.IGNORECASE)
-        and re.search(r"\b(?:reply|response|respond|answer|write\s+back|email)\b", value, re.IGNORECASE)
+        re.search(
+            r"\b(?:suggest|recommend|propose|help\s+me\s+(?:answer|respond|reply)|"
+            r"how\s+should\s+i\s+(?:answer|respond|reply)|sugiere|sugerencia|propone|"
+            r"propuesta|ay[uú]dame\s+a\s+(?:responder|contestar)|"
+            r"c[oó]mo\s+(?:responder|contestar|respondo|contesto))\b",
+            value,
+            re.IGNORECASE,
+        )
+        and re.search(
+            r"\b(?:reply|response|respond|answer|write\s+back|email|respuesta|responder|contestar|correo)\b",
+            value,
+            re.IGNORECASE,
+        )
     )
 
 
@@ -12959,6 +13169,16 @@ def _email_send_requested(text: str) -> bool:
             value,
             re.IGNORECASE,
         )
+        or re.search(
+            r"\b(?:env[ií]a(?:r|lo|la)?|manda(?:r|lo|la)?|env[ií]o)\b",
+            value,
+            re.IGNORECASE,
+        )
+        or re.search(
+            r"\b(?:correo|mensaje|e-?mail)\s+(?:a|para)\s+[^\n]{1,80}\b(?:diciendo|que|con)\b",
+            value,
+            re.IGNORECASE,
+        )
     )
 
 
@@ -12967,6 +13187,15 @@ def _email_immediate_send_requested(text: str) -> bool:
     return bool(
         re.search(
             r"\b(?:send\s+(?:(?:an?|the)\s+)?(?:email|message|reply)\s+now|send\s+(?:it\s+)?now|send\s+now|actually\s+send|deliver\s+(?:it\s+)?now|send\s+immediately|send\s+for\s+real)\b",
+            value,
+            re.IGNORECASE,
+        )
+        or re.search(
+            r"\b(?:env[ií]a(?:r)?|m[aá]nda(?:r)?)\s+(?:(?:el\s+|la\s+|un\s+|una\s+)?"
+            r"(?:correo|mensaje|respuesta|e-?mail)\s+)?"
+            r"(?:ahora(?:\s+mismo)?|ya|inmediatamente|de\s+una\s+vez)\b"
+            r"|\b(?:env[ií]a|m[aá]nda)(?:lo|la|me)?\s+(?:ahora(?:\s+mismo)?|ya|inmediatamente|de\s+una\s+vez)\b"
+            r"|\b(?:env[ií]a(?:r)?|m[aá]nda(?:r)?)\s+(?:directamente|sin\s+revisi[oó]n)\b",
             value,
             re.IGNORECASE,
         )
@@ -12981,6 +13210,12 @@ def _email_draft_review_requested(text: str) -> bool:
     return bool(
         re.search(
             r"\b(?:draft|save|keep|leave)\b[^.\n]{0,80}\b(?:draft|for\s+review|for\s+approval)\b",
+            value,
+            re.IGNORECASE,
+        )
+        or re.search(
+            r"\b(?:guarda(?:r)?|deja(?:r)?|mant[eé]n(?:er)?|conserva(?:r)?)\b"
+            r"[^.\n]{0,80}\b(?:borrador|para\s+revisar|para\s+revisi[oó]n|para\s+aprobar|sin\s+enviar)\b",
             value,
             re.IGNORECASE,
         )
@@ -13005,36 +13240,56 @@ def _email_mutation_forbidden(text: str, tool_name: str) -> bool:
     value = re.sub(r"\s+", " ", str(text or "")).strip()
     negative_scopes = re.findall(
         r"\b(?:do\s+not|don't|without|never)\b[^.\n]{0,120}?"
-        r"(?=\band\s+(?:do\s+not|don't|never)\b|[.\n]|$)",
+        r"(?=\band\s+(?:do\s+not|don't|never)\b|[.\n]|$)"
+        r"|\b(?:no\s+(?:env[ií]es|modifiques|cambies|archives|elimines|borres|m[aá]rques|"
+        r"bloquees|respondas|contestes|replies|env[ií]es|uses)|"
+        r"sin\s+(?:enviar|modificar|cambiar|archivar|eliminar|borrar|responder|contestar)|"
+        r"nunca\s+(?:env[ií]es|modifiques|cambies|archives|elimines|borres|respondas))\b"
+        r"[^.\n]{0,120}?(?=\by\s+no\s+(?:env[ií]es|modifiques|cambies|archives|elimines|borres|respondas)\b|[.\n]|$)",
         value,
         re.IGNORECASE,
     )
     broad_read_only = any(
-        re.search(r"\b(?:modify|change|alter|mutate|take\s+action|anything)\b", scope, re.I)
+        re.search(
+            r"\b(?:modify|change|alter|mutate|take\s+action|anything|"
+            r"modificar|cambiar|alterar|tomar\s+acci[oó]n|nada)\b",
+            scope,
+            re.I,
+        )
         and (
-            re.search(r"\b(?:e-?mail|mail|message|inbox|anything|take\s+action)\b", scope, re.I)
-            or not re.search(r"\b(?:calendar|event|document|note|task|memory)\b", scope, re.I)
+            re.search(
+                r"\b(?:e-?mail|mail|message|inbox|anything|take\s+action|"
+                r"correo|mensaje|bandeja|nada)\b",
+                scope,
+                re.I,
+            )
+            or not re.search(
+                r"\b(?:calendar|event|document|note|task|memory|"
+                r"calendario|evento|documento|nota|tarea|memoria)\b",
+                scope,
+                re.I,
+            )
         )
         for scope in negative_scopes
     )
     if broad_read_only:
         return True
     forbidden_verbs = {
-        "send_email": r"send|deliver",
-        "reply_to_email": r"send|reply|respond",
-        "draft_email": r"draft|compose|write",
-        "draft_email_reply": r"draft|compose|reply|respond",
-        "ai_draft_email_reply": r"draft|compose|reply|respond",
-        "archive_email": r"archive",
-        "delete_email": r"delete|remove",
-        "mark_email_read": r"mark|modify|change",
-        "manage_email_state": r"mark|modify|change|favorite|archive",
-        "block_sender": r"block",
-        "unsubscribe_email": r"unsubscribe",
-        "bulk_email": r"send|modify|change",
+        "send_email": r"send|deliver|env[ií]a\w*|manda\w*",
+        "reply_to_email": r"send|reply|respond|env[ií]a\w*|manda\w*|respond\w*|contest\w*",
+        "draft_email": r"draft|compose|write|redact\w*|escrib\w*",
+        "draft_email_reply": r"draft|compose|reply|respond|redact\w*|respond\w*|contest\w*",
+        "ai_draft_email_reply": r"draft|compose|reply|respond|redact\w*|respond\w*|contest\w*",
+        "archive_email": r"archive|archiv\w*",
+        "delete_email": r"delete|remove|elimin\w*|borr\w*",
+        "mark_email_read": r"mark|modify|change|marc\w*|modific\w*|cambi\w*",
+        "manage_email_state": r"mark|modify|change|favorite|archive|marc\w*|modific\w*|cambi\w*|favorit\w*|archiv\w*",
+        "block_sender": r"block|bloque\w*",
+        "unsubscribe_email": r"unsubscribe|date\s+de\s+baja|desuscrib\w*|cancel\w*\s+(?:la\s+)?suscripci[oó]n",
+        "bulk_email": r"send|modify|change|env[ií]a\w*|modific\w*|cambi\w*",
     }[bare_tool]
     return bool(re.search(
-        rf"\b(?:do\s+not|don't|without)\b[^.\n]{{0,80}}\b(?:{forbidden_verbs})\b",
+        rf"\b(?:do\s+not|don't|without|no|sin|nunca)\b[^.\n]{{0,80}}\b(?:{forbidden_verbs})\b",
         value,
         re.IGNORECASE,
     ))
@@ -13045,6 +13300,8 @@ def _send_recipient_name_from_request(text: str) -> str:
     patterns = (
         r"\b(?:send|write|compose)\s+(?:an?\s+)?(?:email|message)\s+to\s+([A-Z][A-Za-z0-9_. '-]{0,80}?)(?=\s+(?:saying|that|with|about)\b|$)",
         r"\b(?:email|message)\s+([A-Z][A-Za-z0-9_. '-]{0,80}?)(?=\s+(?:saying|that|with|about)\b|$)",
+        r"\b(?:env[ií]a(?:r)?|manda(?:r)?|escrib[ea](?:r)?|redacta(?:r)?)\s+(?:un\s+|una\s+|el\s+|la\s+)?(?:correo|mensaje|e-?mail)\s+(?:a|para)\s+([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ0-9_. '-]{0,80}?)(?=\s+(?:diciendo|que|con|sobre)\b|$)",
+        r"\b(?:correo|mensaje|e-?mail)\s+(?:a|para)\s+([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ0-9_. '-]{0,80}?)(?=\s+(?:diciendo|que|con|sobre)\b|$)",
     )
     for pattern in patterns:
         match = re.search(pattern, value, re.IGNORECASE)
@@ -13062,7 +13319,9 @@ def _contact_lookup_did_not_resolve_email(output: str) -> bool:
         return False
     return bool(
         re.search(
-            r"\b(?:no\s+(?:matching\s+)?contacts?|not\s+found|couldn'?t\s+find|unable\s+to\s+find|0\s+contacts?)\b",
+            r"\b(?:no\s+(?:matching\s+)?contacts?|not\s+found|couldn'?t\s+find|unable\s+to\s+find|0\s+contacts?)\b"
+            r"|\b(?:ning[uú]n\s+contacto|no\s+se\s+encontr[oó]|no\s+encontr[eé]|"
+            r"sin\s+coincidencias|0\s+contactos)\b",
             value,
             re.IGNORECASE,
         )
@@ -13428,10 +13687,24 @@ def _calendar_context_owns_ambiguous_mutation(
 def _looks_like_explicit_email_action_turn(text: str) -> bool:
     q = (text or "").lower()
     return bool(
-        re.search(r"\b(?:email|emails|mail|inbox|gmail)\b", q)
-        or re.search(r"\b(?:reply|respond|response|forward)\b", q)
-        or re.search(r"\b(?:send|compose|draft|write)\b.{0,50}\b(?:email|mail|reply|response)\b", q)
-        or re.search(r"\b(?:open|read|show|view|check|list)\b.{0,50}\b(?:emails?|mail|inbox|messages?)\b", q)
+        re.search(
+            r"\b(?:email|emails|mail|inbox|gmail|correos?|e-?mails?|bandeja(?:\s+de\s+entrada)?|buz[oó]n|inbox)\b",
+            q,
+        )
+        or re.search(
+            r"\b(?:reply|respond|response|forward|responde(?:r)?|contesta(?:r)?|responder|contestar|reenv[ií]a(?:r)?)\b",
+            q,
+        )
+        or re.search(
+            r"\b(?:send|compose|draft|write|env[ií]a(?:r)?|manda(?:r)?|redacta(?:r)?|escrib[ea](?:r)?)\b"
+            r".{0,50}\b(?:email|mail|reply|response|correo|mensaje|respuesta)\b",
+            q,
+        )
+        or re.search(
+            r"\b(?:open|read|show|view|check|list|abre|abrir|lee|leer|muestra|mostrar|revisa|revisar|lista|listar)\b"
+            r".{0,50}\b(?:emails?|mail|inbox|messages?|correos?|mensajes?|bandeja)\b",
+            q,
+        )
     )
 
 

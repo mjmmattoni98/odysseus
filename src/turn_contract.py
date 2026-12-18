@@ -384,7 +384,15 @@ _PERSONAL_CALENDAR_SCHEDULE = re.compile(
 )
 _REFERENCE = re.compile(
     r"\b(?:it|its|this|that|them|em|their|those|these|again|same|another|first|second)\b|"
-    r"\b(?:which|that|this|the)\s+one\b",
+    r"\b(?:which|that|this|the)\s+one\b|"
+    r"\b(?:eso|esto|ese|esa|esos|esas|ello|aquel|aquella|"
+    r"[uú]ltim[oa]s?|primer[oa]s?|segund[oa]s?|tercer[oa]s?|siguientes?|otr[oa]s?|mismo|misma|"
+    r"lo\s+mismo|eso\s+mismo)\b|"
+    r"\b(?:arch[ií]va|elim[ií]na|borra|m[aá]rca|responde|contesta|env[ií]a|manda|"
+    r"guarda|resume|abre|lee|muestra|ens[eé][ñn]a)(?:r|lo|la|los|las|le|me)?\b|"
+    r"\b(?:lo|la|los|las|le|les)\s+(?:envi[oó]|mand[oó]|escribi[oó]|dijo|dice|"
+    r"adjunt[oó]|archiv[oó]|elimin[oó]|marc[oó]|respondi[oó]|contesto)\b|"
+    r"\bqu[eé]\s+(?:dice|dijo)\b",
     re.I,
 )
 _CONVERSATIONAL_FOLLOWUP = re.compile(
@@ -394,7 +402,17 @@ _CONVERSATIONAL_FOLLOWUP = re.compile(
     r"tell\s+me\s+more(?:\s+about)?|more\s+about|the\s+attachment|"
     r"what\s+else(?:\s+did\s+(?:it|this|that)\s+say)?|"
     r"what\s+(?:did|does)\s+(?:it|this|that)\s+say|"
-    r"this|that|it|them|those|these)\b",
+    r"responde(?:r)?|contesta(?:r)?|responder|contestar|abre|abrir|lee|leer|"
+    r"muestra|mu[eé]strame|mostrar|resume|resumir|sugiere|archiva(?:r)?|"
+    r"elimina(?:r)?|borra(?:r)?|marca(?:r)?|env[ií]a(?:r)?|manda(?:r)?|"
+    r"dime\s+m[aá]s(?:\s+sobre)?|m[aá]s\s+sobre|el\s+adjunto|"
+    r"qu[eé]\s+m[aá]s(?:\s+dijo|\s+dice)|qu[eé]\s+(?:dice|dijo)|"
+    r"este|esta|esto|ese|esa|eso|ellos|ellas|esos|esas|"
+    r"arch[ií]va(?:r|lo|la|los|las)?|elim[ií]na(?:r|lo|la|los|las)?|"
+    r"borra(?:r|lo|la|los|las)?|marca(?:r|lo|la|los|las)?|"
+    r"responde(?:r|le|lo|la)?|contesta(?:r|le|lo|la)?|"
+    r"env[ií]a(?:r|lo|la|le|me)?|manda(?:r|lo|la|le|me)?|"
+    r"guarda(?:r|lo|la)?|resume(?:r|lo|la)?|lo\s+mismo)\b",
     re.I,
 )
 _CONTEXTUAL_STATE_LOOKUP = re.compile(
@@ -435,14 +453,18 @@ _CONTEXTUAL_ITEM_DETAIL = re.compile(
     re.I,
 )
 _REFERENTIAL_FOLLOWUP_QUESTION = re.compile(
-    r"^\s*(?:(?:ok(?:ay)?|cool|thanks?|nice)[,!]?\s+)?(?:"
+    r"^\s*(?:[¿¡]\s*)?(?:(?:ok(?:ay)?|cool|thanks?|nice|vale|gracias)[,!]?\s*(?:[¿¡]\s*)?)?(?:"
     r"pull\b[\s\S]{0,180}\bup\b|"
     r"(?:(?:do\s+not|don['’]?t|dont)\b[^,.;]{0,100}[,.;]\s*)?"
     r"(?:just\s+)?tell\s+me\s+(?:if|whether|who|what|which|when|where|how)\b|"
     r"(?:who(?:['’]?s|\s+is)?|what(?:['’]?s|s|\s+is)?|which|when|where|how(?:\s+(?:many|much))?|does?|did|is|are|"
     r"was|were|has|have|any(?:thing)?)\b|"
+    r"(?:qui[eé]n|qu[eé]|cu[aá]l(?:es)?|cu[aá]ndo|d[oó]nde|por\s+qu[eé]|c[oó]mo|"
+    r"cu[aá]nto(?:s|as)?|hay|tiene|tienen|es|son|est[aá]n?|puedes|puede)\b|"
     r"the\s+(?:first|second|third|last|top)\s+one\b[\s\S]{0,160}"
-    r"(?:[—–:,-]\s*)?(?:who|what|which|when|where|how|does?|is|are)\b"
+    r"(?:[—–:,-]\s*)?(?:who|what|which|when|where|how|does?|is|are)\b|"
+    r"(?:el|la)\s+(?:primer|primera|segund|segunda|tercer|tercera|[uú]ltim[oa])\s+"
+    r"(?:\w+)?[\s\S]{0,160}(?:qui[eé]n|qu[eé]|cu[aá]l|cu[aá]ndo|d[oó]nde|c[oó]mo|es|son|tiene)\b"
     r")",
     re.I,
 )
@@ -4495,6 +4517,18 @@ _CONTINUITY_STOP_WORDS = frozenset({
     "there", "these", "this", "those", "to", "u", "was", "what", "when",
     "where", "which", "why", "with", "you", "your", "whats", "what's",
     "cant", "can't", "cannot", "dont", "don't", "doesnt", "doesn't",
+    # Spanish function words and request verbs.
+    "al", "algo", "algun", "alguna", "algunos", "algunas", "con", "como",
+    "cual", "cuando", "de", "del", "donde", "el", "ella", "ellas", "ello",
+    "ellos", "en", "entre", "era", "es", "esa", "esas", "ese", "eso", "esos",
+    "esta", "estas", "este", "esto", "estos", "favor", "fue", "ha", "hay",
+    "la", "las", "le", "les", "lo", "los", "mas", "me", "mi", "mis", "muy",
+    "no", "nos", "o", "para", "pero", "por", "que", "quien", "se", "si",
+    "sin", "sobre", "su", "sus", "te", "tu", "tus", "un", "una", "unas",
+    "unos", "y", "ya", "muestra", "muéstrame", "muestrame", "dime", "lee",
+    "leer", "abre", "abrir", "revisa", "revisar", "busca", "buscar",
+    "enséñame", "ensename", "responde", "contesta", "respuesta",
+    "dice", "dijo",
 })
 
 
@@ -4528,7 +4562,19 @@ def result_reference_followup(message: str) -> bool:
         r"|(?:more\s+)?(?:info(?:rmation)?|details?)(?:\s+(?:on|about)\s+(?:that|this|it))?"
         r"|(?:give|show|send)\s+(?:me\s+)?(?:the\s+)?(?:links?|sources?|urls?)(?:\s+(?:for|to)\s+(?:that|this|it|those|these))?"
         r"|(?:open|read|expand)\s+(?:that|this|it|the\s+(?:first|second|third|last)\s+(?:one|result|link|source))"
-        r")(?:\s+(?:please|pls))?[.!?]*\s*", str(message or ''), re.I,
+        r"|(?:(?:puedes|could)\s+)?(?:(?:mu[eé]strame|muestra|ens[eé][ñn]a(?:me)?|dame|"
+        r"pasa(?:me)?|comparte|env[ií]a(?:me)?)\s+)?(?:los\s+|las\s+|el\s+|la\s+)?"
+        r"(?:enlaces?|fuentes?|urls?|links?)(?:\s+(?:de|para)\s+(?:eso|esto|ese|esa|ello))?"
+        r"|(?:m[aá]s\s+)?(?:info(?:rmaci[oó]n)?|detalles?)(?:\s+(?:sobre|de)\s+(?:eso|esto|ese|esa|ello))?"
+        r"|(?:abre|lee|ampl[ií]a|resume|responde|contesta|archiva|elimina|borra|marca|guarda)\s+"
+        r"(?:(?:a|al|el|la|los|las)\s+)?(?:eso|esto|ese|ese\s+correo|ese\s+mensaje|"
+        r"el\s+primero|el\s+segundo|el\s+tercero|el\s+[uú]ltimo|la\s+primera|la\s+[uú]ltima)"
+        r"|(?:qu[eé]\s+(?:dice|dijo)|qui[eé]n\s+lo\s+envi[oó]|cu[aá]ndo\s+lo\s+envi[oó]|"
+        r"de\s+qu[eé]\s+trata|qu[eé]\s+contiene)"
+        r"|(?:arch[ií]va|elim[ií]na|borra|marca|responde|contesta|env[ií]a|manda|guarda|"
+        r"resume|abre|lee|muestra|ens[eé][ñn]a)(?:r|lo|la|los|las|le|me)?"
+        r"|lo\s+mismo"
+        r")(?:\s+(?:please|pls|por\s+favor))?[.!?]*\s*", str(message or ''), re.I,
     ))
 
 
@@ -4766,6 +4812,169 @@ def corrected_browser_target(message: str, history: Iterable = ()) -> dict | Non
         # An intervening unrelated user request breaks the reference.
         return None
     return None
+
+
+_SPANISH_ACTION_SIGNAL = re.compile(
+    r"\b(?:"
+    r"f[ií]jate|f[ií]jat\w*|revis\w*|mir[ae]\w*|consult\w*|busc\w*|encontr\w*|"
+    r"le[ea]r?|abr\w*|mu[eé]str\w*|mostr\w*|ens[eé][ñn]\w*|dime|redact\w*|"
+    r"escrib\w*|env[ií]\w*|m[aá]nd\w*|respond\w*|contest\w*|a[ñn]ad\w*|agreg\w*|"
+    r"apunt\w*|anot\w*|guard\w*|recu[eé]rd\w*|program\w*|cre[ae]\w*|"
+    r"borr\w*|elim[ií]n\w*|arch[ií]v\w*|m[aá]rc\w*|descarg\w*|res[uú]m\w*|prepar\w*|"
+    r"comprueb\w*|verific\w*|actualiz\w*|activ\w*|desactiv\w*"
+    r")\b",
+    re.I,
+)
+
+# Spanish lexical routes mirror the legacy intent classifier. The English
+# embedding index does not retrieve Spanish product families reliably, so a
+# plain-language Spanish request must still resolve before the turn contract
+# is built (especially with Web: Always adding search_browser to the turn).
+_SPANISH_FAMILY_PATTERNS = (
+    ("email", re.compile(
+        r"\b(?:correos?|e-?mails?|bandeja(?:\s+de\s+entrada)?|buz[oó]n|"
+        r"reenv[ií]\w*|redact\w*\s+(?:un\s+|el\s+)?correo|"
+        r"respond\w*\s+(?:al|el|a\s+este)\s+correo)\b",
+        re.I,
+    )),
+    ("notes", re.compile(
+        r"\b(?:notas?|apunt[ae]\w*|anot[ae]\w*|recordatorios?|"
+        r"recu[eé]rd\w*|av[ií]sa\w*|pendientes|"
+        r"lista\s+de\s+(?:la\s+)?compra)\b",
+        re.I,
+    )),
+    ("calendar", re.compile(
+        r"\b(?:calendario|eventos?|reuni[oó]n(?:es)?|citas?|agenda\w*)\b",
+        re.I,
+    )),
+    ("tasks", re.compile(
+        r"\b(?:tareas?|lista\s+de\s+tareas|"
+        r"cada\s+(?:d[ií]a|mañana|tarde|noche|semana|lunes|martes|"
+        r"mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)|"
+        r"todos\s+los\s+d[ií]as|autom[aá]ticamente|tarea\s+programada)\b",
+        re.I,
+    )),
+    ("documents", re.compile(
+        r"\b(?:documentos?|borrador|carta|poema|cuento|ensayo|"
+        r"reescrib\w*|corrig[ea]\w*)\b",
+        re.I,
+    )),
+    ("search_browser", re.compile(
+        r"\b(?:internet|en\s+la\s+web|noticias|actualidad|pron[oó]stico|"
+        r"precios?\s+de|cotizaci[oó]n|p[aá]gina\s+web|sitio\s+web|"
+        r"investig\w*|temperatura|busca\s+(?:en\s+)?(?:internet|la\s+web|"
+        r"online)|b[uú]squeda)\b|"
+        r"\b(?:busca(?:r)?|encuentra|encontrar|averigua(?:r)?|indaga(?:r)?)\b"
+        r"(?!\s+(?:en\s+)?(?:mi|mis|el|la|los|las)?\s*"
+        r"(?:correo|correos|bandeja|buz[oó]n|nota|notas|calendario|tareas?|"
+        r"contactos?|archivos?|documentos?|memoria))|"
+        r"\b(?:el\s+tiempo|qu[eé]\s+tiempo\s+hace|qu[eé]\s+tiempo\s+har[aá])\b",
+        re.I,
+    )),
+    ("ui", re.compile(
+        r"\b(?:activa|activar|desactiva|desactivar|enciende|encender|apaga|apagar|"
+        r"habilita|habilitar|deshabilita|deshabilitar|"
+        r"cambia(?:r)?\s+(?:el\s+|de\s+)?modelo|"
+        r"abre(?:r)?\s+(?:el\s+|la\s+|mi\s+|mis\s+)?(?:panel|ventana|pesta[ñn]a|"
+        r"secci[oó]n|ajustes|configuraci[oó]n)|"
+        r"muestra(?:r)?\s+(?:el\s+|la\s+|mi\s+|mis\s+)?(?:panel|ventana|pesta[ñn]a|"
+        r"secci[oó]n|ajustes|configuraci[oó]n)|"
+        r"ajustes|barra\s+lateral|panel\s+de\s+control)\b",
+        re.I,
+    )),
+    ("sessions", re.compile(
+        r"\b(?:historial\s+de\s+(?:chats?|conversaciones)|"
+        r"renombr\w*\s+(?:el\s+|este\s+)?chat|borr\w*\s+(?:el\s+|este\s+)?chat|"
+        r"archiv\w*\s+(?:el\s+|este\s+)?chat|mis\s+chats|"
+        r"conversaciones\s+anteriores)\b",
+        re.I,
+    )),
+    ("shell_files", re.compile(
+        r"\b(?:archivos?|ficheros?|carpetas?|directorios?|repositorio|"
+        r"terminal|consola)\b",
+        re.I,
+    )),
+    ("cookbook_admin", re.compile(
+        r"\b(?:configuraci[oó]n|configur[ae]\w*|preferencias?|"
+        r"descarg\w*\s+(?:el\s+|un\s+|otro\s+)?modelo|"
+        r"serv\w*\s+(?:el\s+|un\s+)?modelo|lanz\w*\s+(?:el\s+|un\s+)?modelo|"
+        r"modelos?\s+(?:cargados?|instalados?|disponibles)|qu[eé]\s+modelos?)\b",
+        re.I,
+    )),
+    ("contacts", re.compile(
+        r"\b(?:contactos?|tel[eé]fono|libreta\s+de\s+direcciones)\b",
+        re.I,
+    )),
+)
+_SPANISH_EMAIL_REFERENCE = re.compile(
+    r"\b(?:mi|mis|nuestro|nuestra|nuestros|nuestras)\s+correos?\b|"
+    r"\b(?:bandeja\s+de\s+entrada|buz[oó]n)\b|"
+    r"\b(?:tengo|tienes|hay|alg[uú]n|cu[aá]ntos?)\b[^?!.]{0,80}"
+    r"\b(?:correos?|bandeja|buz[oó]n)\b|"
+    r"\b(?:asunto|remitente|destinatario|adjunto|hora|fecha)\b[^?!.]{0,60}"
+    r"\b(?:correos?|mensajes?|e-?mails?)\b|"
+    r"\b(?:correos?|mensajes?|e-?mails?)\b[^?!.]{0,60}"
+    r"\b(?:asunto|remitente|destinatario|adjunto|hora|fecha)\b|"
+    r"\b(?:[uú]ltim[oa]s?|primer[oa]s?|siguiente|nuev[oa]s?)\s+"
+    r"(?:correos?|mensajes?|e-?mails?)\b",
+    re.I,
+)
+
+
+_SPANISH_EXPLANATORY = re.compile(
+    r"^\s*[¿¡]?\s*(?:"
+    r"c[oó]mo\s+(?:hago|puedo|se\s+(?:hace|usa|crea|env[ií]a|responde|agrega|a[ñn]ade)|"
+    r"funciona(?:n)?|agrego|a[ñn]ado|creo|env[ií]o|respondo|programo|borro|elimino)|"
+    r"qu[eé]\s+es(?:\s+un[ao]?)?\b|expl[ií]came|me\s+explicas|cu[eé]ntame\s+c[oó]mo)\b",
+    re.I,
+)
+_SPANISH_PANEL_NAVIGATION = re.compile(
+    r"^\s*[¿¡]?\s*(?:(?:por\s+favor|oye|hola|vale)[\s,.!?-]+)*"
+    r"(?:(?:abre|abrir|ve\s+a|ir\s+a|entra(?:r)?\s+a)\s+(?:me\s+)?"
+    r"(?:el\s+|la\s+|los\s+|las\s+|mi\s+|mis\s+)?"
+    r"(?:(?:panel|ventana|pesta[ñn]a|secci[oó]n)\s+(?:de\s+)?)?"
+    r"(?:calendario|agenda|documentos?|biblioteca|galer[ií]a|im[aá]genes?|correos?|"
+    r"bandeja(?:\s+de\s+entrada)?|buz[oó]n|inbox|sesiones?|chats?|historial|notas?|"
+    r"memoria|recuerdos?|habilidades?|skills|ajustes|configuraci[oó]n|preferencias?|"
+    r"temas?|apariencia|cookbook|modelos?)"
+    r"(?:\s+(?:panel|ventana|pesta[ñn]a|secci[oó]n|vista))?"
+    r"|(?:muestra|mostrar|ens[eé][ñn]a(?:me)?)\s+(?:me\s+)?"
+    r"(?:el\s+|la\s+|los\s+|las\s+|mi\s+|mis\s+)?"
+    r"(?:(?:panel|ventana|pesta[ñn]a|secci[oó]n)\s+(?:de\s+)?"
+    r"(?:calendario|agenda|documentos?|biblioteca|galer[ií]a|correos?|bandeja|buz[oó]n|"
+    r"inbox|sesiones?|chats?|notas?|memoria|recuerdos?|habilidades?|skills|"
+    r"ajustes|configuraci[oó]n|preferencias?|temas?|apariencia|cookbook|modelos?)"
+    r"|(?:calendario|agenda|documentos?|biblioteca|galer[ií]a|correos?|bandeja|buz[oó]n|"
+    r"inbox|sesiones?|chats?|notas?|memoria|recuerdos?|habilidades?|skills|"
+    r"ajustes|configuraci[oó]n|preferencias?|temas?|apariencia|cookbook|modelos?)"
+    r"\s+(?:panel|ventana|pesta[ñn]a|secci[oó]n|vista)))"
+    r"(?:\s+(?:por\s+favor|otra\s+vez|ahora))?[.!?]*\s*$",
+    re.I,
+)
+
+
+def _spanish_request_families(text: str) -> frozenset[str]:
+    """Map explicit Spanish product vocabulary onto contract families."""
+    value = str(text or "")
+    if not value or _SPANISH_EXPLANATORY.match(value):
+        return frozenset()
+    action = bool(_SPANISH_ACTION_SIGNAL.search(value))
+    families = {
+        family for family, pattern in _SPANISH_FAMILY_PATTERNS
+        if pattern.search(value)
+    }
+    if "email" in families and not (
+        action or _SPANISH_EMAIL_REFERENCE.search(value)
+    ):
+        # Avoid treating a bare definitional mention ("¿qué es un correo?")
+        # as a request to open the mailbox.
+        families.discard("email")
+    # A shared Spanish form such as "panel" or "tema" is too ambiguous to
+    # authorize the UI family without an imperative. The action words above
+    # already cover menu/panel navigation.
+    if "ui" in families and not action:
+        families.discard("ui")
+    return frozenset(families)
 
 
 def requested_capabilities(message: str, history: Iterable = (), *, active_document=False, workspace=False, image_attachment=False) -> frozenset[str]:
@@ -6007,7 +6216,8 @@ def requested_capabilities(message: str, history: Iterable = (), *, active_docum
     # lookup rather than being stolen by UI routing.
     if (_PANEL_NAVIGATION.fullmatch(text) or _PANEL_POP_NAVIGATION.search(text)
             or _THEME_CHANGE.search(text) or _PANEL_CONTROLS_NAVIGATION.search(text)
-            or _CONTEXTUAL_UI_VIEW_CHANGE.search(text)):
+            or _CONTEXTUAL_UI_VIEW_CHANGE.search(text)
+            or _SPANISH_PANEL_NAVIGATION.fullmatch(text)):
         return frozenset({"ui"})
     if re.match(
         r"^\s*" + _REQUEST_PREFIX + r"open(?:\s+up)?\s+(?:the\s+)?(?:email|mail|inbox)\s+panel\b",
@@ -6136,7 +6346,9 @@ def requested_capabilities(message: str, history: Iterable = (), *, active_docum
             and _CONTEXTUAL_ITEM_DETAIL.search(text)
         ):
             return frozenset({recent[0]})
-        if _REFERENCE.search(text) and _has_action_signal(text):
+        if _REFERENCE.search(text) and (
+            _has_action_signal(text) or _SPANISH_ACTION_SIGNAL.search(text)
+        ):
             return frozenset({recent[0]})
         if recent[0] == "calendar" and (
             _CONTEXTUAL_STATE_LOOKUP.search(text)
@@ -6293,6 +6505,9 @@ def requested_capabilities(message: str, history: Iterable = (), *, active_docum
             if inherited:
                 families.update(inherited)
             break
+    spanish_families = _spanish_request_families(text)
+    if spanish_families:
+        families.update(spanish_families)
     if not families and (_has_action_signal(text) or _LOOKUP.search(text)):
         families.add("unknown")
     return frozenset(families)

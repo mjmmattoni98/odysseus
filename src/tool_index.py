@@ -405,15 +405,22 @@ class ToolIndex:
         r"\bevery\s+\w+"                                       # every day / dya / morning / monday / 2 hours
         r"|\b(?:daily|nightly|hourly|weekly|monthly)\b"
         r"|\beach\s+(?:day|morning|night|week|hour|evening)\b"
-        r"|\bat\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)\b",  # at 7:30 am / at 7am
+        r"|\bat\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)\b"  # at 7:30 am / at 7am
+        r"|\bcada\s+(?:d[ií]a|ma[ñn]ana|tarde|noche|semana|mes|a[ñn]o|hora|lunes|"
+        r"martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|\d+)\b"
+        r"|\btodos\s+los\s+d[ií]as\b|\bdiariamente\b|\bsemanalmente\b|"
+        r"\bmensualmente\b|\ba\s+las?\s+\d{1,2}(?::\d{2})?\b",
         re.I,
     )
     _CALENDAR_EVENT_RE = re.compile(
-        r"\b(?:calendar|event|meeting|appointment|reservation|dinner|lunch|breakfast|pickup|pick\s+up)\b",
+        r"\b(?:calendar|event|meeting|appointment|reservation|dinner|lunch|breakfast|pickup|pick\s+up)\b"
+        r"|\b(?:calendario|eventos?|reuni[oó]n(?:es)?|citas?|reservas?|cena|comida|almuerzo|desayuno)\b",
         re.I,
     )
     _WEB_RE = re.compile(
-        r"https?://|www\.|\b(?:visit|open|fetch|check|read)\s+(?:this\s+)?(?:url|link|site|website|page)\b",
+        r"https?://|www\.|\b(?:visit|open|fetch|check|read)\s+(?:this\s+)?(?:url|link|site|website|page)\b"
+        r"|\b(?:abre|abrir|visita|visitar|lee|leer|comprueba|comprobar|mira|mirar)\b.{0,40}"
+        r"\b(?:url|enlace|sitio|p[aá]gina|web)\b",
         re.I,
     )
 
@@ -423,9 +430,11 @@ class ToolIndex:
         # request (e.g. "visit <url> and tell me the title"), force-including the
         # whole email toolset and crowding out the relevant tools — the model then
         # believed it had only email tools and refused web/other tasks (#1707).
-        frozenset({"email", "emails", "mail", "mails", "gmail", "googlemail", "message", "messages", "send", "reply", "replies", "inbox", "unread"}):
+        frozenset({"email", "emails", "mail", "mails", "gmail", "googlemail", "message", "messages", "send", "reply", "replies", "inbox", "unread",
+                   "correo", "correos", "e-mail", "e-mails", "bandeja de entrada", "buzón", "buzon", "recibidos", "enviados"}):
             {"list_email_accounts", "list_emails", "search_emails", "read_email", "download_attachment", "scan_email_unsubscribes", "scan_spam", "unsubscribe_email", "send_email", "reply_to_email", "bulk_email", "block_sender", "manage_email_state", "delete_email", "archive_email", "mark_email_read", "resolve_contact", "ui_control"},
-        frozenset({"calendar", "event", "meeting", "schedule", "appointment"}):
+        frozenset({"calendar", "event", "meeting", "schedule", "appointment",
+                   "calendario", "evento", "eventos", "reunión", "reuniones", "reunion", "cita", "citas", "agenda"}):
             {"manage_calendar"},
         # Detached background `bash` jobs (#!bg): check on / read output / kill.
         frozenset({"background job", "background jobs", "bg job", "bg jobs",
@@ -440,14 +449,18 @@ class ToolIndex:
             {"youtube_tool", "web_search", "web_fetch", "private_browser"},
         frozenset({"local video", "video file", "watch this video", "movie clip", "video.mp4", "video.webm", "inspect image"}):
             {"inspect_media"},
-        frozenset({"note", "todo", "reminder", "remind", "checklist", "remember to"}):
+        frozenset({"note", "todo", "reminder", "remind", "checklist", "remember to",
+                   "nota", "notas", "recordatorio", "recordatorios", "recordar",
+                   "recuérdame", "recuerdame", "lista de compras", "lista de la compra", "pendientes"}):
             {"manage_notes"},
-        frozenset({"remember this", "remember that", "save this as memory", "store this in memory"}):
+        frozenset({"remember this", "remember that", "save this as memory", "store this in memory",
+                   "recuerda esto", "recuerda que", "guarda esto en memoria", "guardar en memoria", "memoria"}):
             {"manage_memory"},
         # Skill-library requests must survive a retrieval miss.  The skill
         # index is injected into context, but that context is not permission
         # to call the registry; keep the named registry tool in the schema.
-        frozenset({"skill", "skills", "tdd", "skill library", "skill index"}):
+        frozenset({"skill", "skills", "tdd", "skill library", "skill index",
+                   "habilidad", "habilidades", "biblioteca de skills"}):
             {"manage_skills"},
         # Chat/session management. "rename" alone maps to documents below, so a
         # request like "rename the last 12 sessions/chats" needs these session
@@ -458,20 +471,30 @@ class ToolIndex:
                    "rename the chat", "rename my chat", "rename the session",
                    "archive chat", "archive session", "delete chat",
                    "delete session", "fork chat", "fork session",
-                   "name the chats", "name my chats", "rename them"}):
+                   "name the chats", "name my chats", "rename them",
+                   "mis chats", "mis conversaciones", "historial de chats",
+                   "renombrar chat", "renombrar sesión", "renombrar sesion",
+                   "archivar chat", "borrar chat", "eliminar chat", "lista de chats"}):
             {"list_sessions", "manage_session"},
         frozenset({"recurring", "every day", "every hour", "every morning",
                    "every evening", "every night", "every week", "each morning",
                    "daily task", "background task", "scheduled task", "schedule a",
                    "automatically", "auto-summarize", "auto summarize",
                    "cron", "periodically", "on a schedule", "set up a task",
-                   "create a task", "summarize my inbox every", "remind me every"}):
+                   "create a task", "summarize my inbox every", "remind me every",
+                   "tarea", "tareas", "tarea programada", "cada día", "cada dia",
+                   "cada mañana", "cada manana", "cada semana", "todos los días",
+                   "todos los dias", "automáticamente", "automaticamente"}):
             {"manage_tasks"},
-        frozenset({"contact", "address", "phone", "who is"}):
+        frozenset({"contact", "address", "phone", "who is",
+                   "contacto", "contactos", "teléfono", "telefono"}):
             {"resolve_contact", "manage_contact"},
         frozenset({"save contact", "add contact", "new contact", "update contact",
                    "edit contact", "delete contact", "remove contact",
                    "save this person", "add to contacts", "save to contacts",
+                   "guardar contacto", "añadir contacto", "agregar contacto",
+                   "nuevo contacto", "guardar en contactos", "añadir a contactos",
+                   "agregar a contactos",
                    # "add <name> to (my) contacts" — words between 'add' and
                    # 'contacts' break the literal phrase match above, so anchor
                    # on the tail.
@@ -499,11 +522,19 @@ class ToolIndex:
                    "find info online", "find information online",
                    "find info", "find information", "online about",
                    "on the internet", "google", "latest", "current", "news",
-                   "weather", "forecast", "stock price", "price of"}):
+                   "weather", "forecast", "stock price", "price of",
+                   "buscar en internet", "busca en internet", "búsqueda en internet",
+                   "busqueda en internet", "en internet", "en línea", "en linea",
+                   "buscar en la web", "busca en la web", "noticias", "actualidad",
+                   "clima", "el tiempo", "qué tiempo", "que tiempo", "pronóstico",
+                   "pronostico", "precio de", "precios de", "cotización", "cotizacion",
+                   "página web", "pagina web", "sitio web", "googlear"}):
             {"web_search", "web_fetch", "get_weather"},
         frozenset({"research", "reserach", "reasearch", "look into", "investigate",
                    "deep dive", "deep research", "find out about", "study up on",
-                   "report on", "do research", "look up everything"}):
+                   "report on", "do research", "look up everything",
+                   "investiga", "investigar", "investigación", "investigacion",
+                   "investiga a fondo", "investigación profunda", "investigacion profunda"}):
             {"trigger_research"},
         # Settings-change intent — "change my…/set my…/use X for…/turn on…".
         frozenset({"change my", "set my", "use the voice", "change the voice",
@@ -514,7 +545,10 @@ class ToolIndex:
                    "max tool calls", "use this model for", "use that model for",
                    "my settings", "change setting", "change a setting", "set setting",
                    "writing style", "reply style", "email writing style",
-                   "preference", "preferences", "configure"}):
+                   "preference", "preferences", "configure",
+                   "configuración", "configuracion", "ajustes", "preferencias",
+                   "cambiar modelo", "cambia el modelo", "estilo de escritura",
+                   "voz", "canal de recordatorios"}):
             {"manage_settings", "ui_control"},
         # API-integration intent → the api_call tool. Mirrors the agent-loop
         # "integrations" domain so api_call still surfaces on the retrieval and
@@ -529,12 +563,20 @@ class ToolIndex:
                    "read research", "find research", "delete research",
                    "remove research", "list research", "my reports", "the report",
                    "saved research", "research library", "past research",
-                   "research i did", "research about"}):
+                   "research i did", "research about",
+                   "mi investigación", "mi investigacion", "la investigación",
+                   "investigación guardada", "investigacion guardada",
+                   "abrir investigación", "leer investigación", "borrar investigación",
+                   "mis informes", "informe guardado"}):
             {"manage_research", "trigger_research"},
         # Document edit/update intent
         frozenset({"edit", "change", "fix", "rewrite", "update",
                    "replace", "add a", "tweak", "modify", "rename", "paragraph",
-                   "section", "line", "the doc", "the docs", "the document", "the documents", "in the doc", "in the docs", "in document"}):
+                   "section", "line", "the doc", "the docs", "the document", "the documents", "in the doc", "in the docs", "in document",
+                   "edita", "editar", "cambia", "cambiar", "corrige", "corregir",
+                   "reescribe", "reescribir", "actualiza", "actualizar",
+                   "reemplaza", "reemplazar", "párrafo", "parrafo", "sección", "seccion",
+                   "el documento", "el doc", "los documentos"}):
             {"edit_document", "update_document", "create_document", "suggest_document"},
         # Document deletion / management — include generic open/find/read/show
         # verbs + file/doc synonyms so "open my <X>", "find the <X>", "delete
@@ -545,12 +587,18 @@ class ToolIndex:
                    "open the", "open my", "open document", "open doc", "find the",
                    "find my", "find document", "read the", "read my", "show me the",
                    "show my", "the file", "my file", "the report", "the write-up",
-                   "the writeup", "saved document", "in my library", "in the library"}):
+                   "the writeup", "saved document", "in my library", "in the library",
+                   "borrar documento", "eliminar documento", "lista de documentos",
+                   "mis documentos", "mi documento", "mis archivos", "mi archivo",
+                   "abrir documento", "leer documento", "abrir mis documentos",
+                   "en mi biblioteca", "la biblioteca"}):
             {"manage_documents", "edit_document"},
         # Theme / UI control intent
         frozenset({"theme", "color scheme", "colors of the ui", "make it dark",
                    "make it light", "make the ui", "switch theme", "change theme",
-                   "dark mode", "light mode", "toggle"}):
+                   "dark mode", "light mode", "toggle",
+                   "tema", "tema oscuro", "tema claro", "modo oscuro", "modo claro",
+                   "cambiar tema", "cambiar el tema", "esquema de colores"}):
             {"ui_control"},
         # Cookbook / model serving intent — user says "kill cookbook",
         # "stop the model", "what's running", etc.
@@ -559,14 +607,21 @@ class ToolIndex:
                    "what's running", "what is running", "whats running",
                    "running models", "running model", "running server",
                    "shut down vllm", "shutdown vllm", "stop vllm",
-                   "stop serving", "kill serve", "cancel serve"}):
+                   "stop serving", "kill serve", "cancel serve",
+                   "detén el modelo", "deten el modelo", "para el modelo",
+                   "apaga el modelo", "servidor de modelos", "modelos corriendo",
+                   "modelos en ejecución", "modelos en ejecucion"}):
             {"list_served_models", "stop_served_model"},
         # Cookbook serve / launch / preset / server selection
         frozenset({"serve", "launch", "spin up", "start the model", "run the model",
                    "debug launch", "launch command", "drivers", "driver",
                    "preset", "presets", "which server", "what servers",
                    "gpu box", "cookbook server", "vllm", "sglang", "mlx", "llama.cpp",
-                   "on the server", "on the gpu"}):
+                   "on the server", "on the gpu",
+                   "sirve el modelo", "servir modelo", "inicia el modelo",
+                   "iniciar modelo", "lanza el modelo", "lanzar modelo",
+                   "carga el modelo", "cargar modelo", "preselección",
+                   "qué servidor", "que servidor", "servidores cookbook"}):
             {"serve_preset", "serve_model", "list_serve_presets",
              "list_cookbook_servers", "list_cached_models"},
         # Cookbook/model downloads. Avoid bare "download" here: requests like
@@ -575,17 +630,24 @@ class ToolIndex:
         frozenset({"download model", "download a model", "download the model",
                    "downloading model", "model download", "model downloads",
                    "cancel download", "stop download", "kill download",
-                   "what's downloading", "download progress", "pull model", "grab model"}):
+                   "what's downloading", "download progress", "pull model", "grab model",
+                   "descargar modelo", "descarga el modelo", "descarga un modelo",
+                   "descargando modelo", "cancelar descarga", "progreso de descarga"}):
             {"list_downloads", "cancel_download", "download_model",
              "list_cookbook_servers"},
         # HuggingFace search + cached model browse
         frozenset({"huggingface", "hugging face", "hf search",
                    "find a model", "search models", "search for a model",
-                   "models for", "best model for"}):
+                   "models for", "best model for",
+                   "buscar modelos", "busca modelos", "encuentra un modelo",
+                   "mejor modelo para"}):
             {"search_hf_models", "list_cached_models", "app_api"},
         frozenset({"cached models", "list models", "my models",
                    "what models do i have", "is it downloaded",
-                   "do i have", "already downloaded", "on disk"}):
+                   "do i have", "already downloaded", "on disk",
+                   "modelos instalados", "modelos descargados", "modelos en caché",
+                   "modelos en cache", "qué modelos tengo", "que modelos tengo",
+                   "modelos disponibles", "mis modelos"}):
             {"list_cached_models", "search_hf_models"},
         # Tool on/off / panel open intent — user says "turn off shell",
         # "disable search", "open library", "show gallery", etc.
@@ -600,11 +662,22 @@ class ToolIndex:
                    "show library", "show gallery", "show calendar", "show schedule",
                    "show inbox", "show settings",
                    "show memory", "show memories", "show skills", "show notes",
-                   "show chats", "show sessions", "show documents"}):
+                   "show chats", "show sessions", "show documents",
+                   "abre el panel", "abrir panel", "abre biblioteca",
+                   "abre documentos", "abre galería", "abre galeria",
+                   "abre calendario", "abre correo", "abre bandeja",
+                   "abre ajustes", "abre memoria", "abre notas", "abre chats",
+                   "muestra el panel", "muestra biblioteca", "muestra documentos",
+                   "muestra galería", "muestra galeria", "muestra calendario",
+                   "muestra correo", "muestra notas", "muestra ajustes",
+                   "cambiar el modelo", "cambia el modelo"}):
             {"ui_control"},
         # Document creation intent
         frozenset({"write a", "create a doc", "draft", "compose", "poem", "story",
-                   "essay", "outline", "letter"}):
+                   "essay", "outline", "letter",
+                   "escribe un", "escribir un", "redacta un", "redactar un",
+                   "poema", "cuento", "ensayo", "carta", "crear un documento",
+                   "crea un documento"}):
             {"create_document", "edit_document", "update_document"},
     }
 
@@ -690,27 +763,39 @@ class ToolIndex:
             "tonight", "me", "us", "you", "him", "her", "them", "myself",
             "yourself", "next", "this", "that", "the", "a", "an", "future",
             "real", "use", "uses", "another", "future", "reference",
+            "luego", "después", "despues", "mañana", "manana", "ayer", "ahora",
+            "hoy", "esta", "noche", "yo", "mí", "mi", "nosotros", "él", "ella",
+            "ellos", "ellas", "próximo", "proximo", "siguiente", "futuro",
         }
         # Regex catches "save (this|it|the|her|...|<noun>) for <name>" / "to my
         # contacts" patterns. More forgiving than literal-keyword matching —
         # 'save this address for Alex' uses one extra word between 'save' and
         # 'for' that breaks the contiguous 'save this for' phrase.
         save_for_match = re.search(
-            r"\bsave\b(?:\s+\w+){0,3}\s+(?:for|to)\s+([A-Za-z]+)",
+            r"\b(?:save|keep|store|put)\b(?:\s+\w+){0,3}\s+(?:for|to|as)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ]+)"
+            r"|\b(?:guarda|guardar|agrega|agregar|a[ñn]ade|a[ñn]adir)\b(?:\s+\w+){0,3}"
+            r"\s+(?:para|como)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ]+)",
             ql,
         )
         # "to my contacts", "into my contacts", "in my address book", etc.
-        to_contacts = re.search(r"\b(?:to|in|into)\s+(?:my\s+)?(?:contacts|address\s+book)\b", ql)
+        to_contacts = re.search(
+            r"\b(?:to|in|into)\s+(?:my\s+)?(?:contacts|address\s+book)\b"
+            r"|\b(?:a|en)\s+(?:mis\s+)?(?:contactos|agenda\s+de\s+contactos)\b",
+            ql,
+        )
         # Possessive: "save (his|her|their) (address|phone|email|number) ..."
         # — strong contact signal even without "for <name>". Force-include
         # manage_contact here too since the keyword fallback misses this
         # construction.
         possessive_contact = re.search(
-            r"\bsave\b(?:\s+\w+){0,2}\s+(?:his|her|their)\s+(?:address|phone|number|email|contact|details)",
+            r"\bsave\b(?:\s+\w+){0,2}\s+(?:his|her|their)\s+(?:address|phone|number|email|contact|details)"
+            r"|\b(?:guarda|guardar|agrega|agregar|a[ñn]ade|a[ñn]adir)\b(?:\s+\w+){0,2}"
+            r"\s+(?:su|sus)\s+(?:dirección|direccion|tel[eé]fono|telefono|correo|n[uú]mero|numero|contacto|datos)",
             ql,
         )
         word_after = (
-            save_for_match.group(1).lower() if save_for_match else None
+            (save_for_match.group(1) or save_for_match.group(2) or "").lower()
+            if save_for_match else None
         )
         contact_only_signal = (
             (save_for_match is not None

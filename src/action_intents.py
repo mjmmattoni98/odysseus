@@ -37,8 +37,32 @@ _CALENDAR_ACTION = (
 _CALENDAR_THING = r"(?:calendar|calendar\s+(?:entry|item)|event|meeting|appointment|entry|call)"
 _CALENDAR_READ_THING = r"(?:calendar|schedule|events?|meetings?|appointments?|classes?)"
 _EXPLANATORY_PREFIX = re.compile(
-    r"^\s*(?:how\s+(?:do|can)\s+i|can\s+you\s+explain|what\s+about|tell\s+me\s+how|show\s+me\s+how)\b",
+    r"^\s*(?:¿\s*)?(?:how\s+(?:do|can)\s+i|can\s+you\s+explain|what\s+about|"
+    r"tell\s+me\s+how|show\s+me\s+how|"
+    r"c[oó]mo\s+(?:hago|puedo|se\s+(?:hace|usa|crea|env[ií]a|responde|agrega|a[ñn]ade)|"
+    r"funciona(?:n)?|agrego|a[ñn]ado|creo|env[ií]o|respondo|programo|borro|elimino)|"
+    r"qu[eé]\s+es(?:\s+un[ao]?)?\b|expl[ií]came|me\s+explicas|cu[eé]ntame\s+c[oó]mo)\b",
     re.I,
+)
+
+_SPANISH_PLEASE = (
+    r"^\s*[¿¡]?\s*(?:(?:por\s+favor|oye|hola|ok(?:ay)?|vale|bueno|entonces|tambi[eé]n)"
+    r"[\s,.!?¡-]+)*"
+)
+_SPANISH_DATE_OR_TIME = (
+    r"(?:"
+    r"\b(?:hoy|ma[ñn]ana|pasado\s+ma[ñn]ana|esta\s+noche|anoche|"
+    r"(?:el\s+)?(?:pr[oó]xim[oa]|este|esta|la\s+pr[oó]xima|el\s+pr[oó]ximo)\s+"
+    r"(?:semana|mes|a[ñn]o|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)|"
+    r"(?:el\s+)?(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))\b"
+    r"|\b(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|"
+    r"octubre|noviembre|diciembre)\s+\d{1,2}\b"
+    r"|\b\d{1,2}\s+de\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|"
+    r"septiembre|octubre|noviembre|diciembre)\b"
+    r"|\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b"
+    r"|\b\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?|h|hrs?)\b"
+    r"|\ba\s+las\s+\d{1,2}(?::\d{2})?\b"
+    r")"
 )
 
 _PANEL = (
@@ -221,6 +245,35 @@ _ROUTING_PATTERNS: tuple[tuple[str, str, Pattern[str]], ...] = tuple(
         ("shell", "bare shell command request", rf"{_PLEASE}{_SHELL_COMMAND}\b(?:\s+\S.*)?$"),
         ("shell", "assistant shell command request", rf"{_ACTION_QUESTION}{_SHELL_COMMAND}\b(?:\s+\S.*)?$"),
         ("shell", "system/file check request", r"\b(check|see)\s+(if|whether|what)\s+.{1,40}\b(running|process|service|port|file|exists?)\b"),
+
+        # Spanish equivalents. The local embedding model is multilingual, but
+        # chat→agent promotion relies on these deterministic lexical patterns;
+        # without them a Spanish tool request in Chat mode stays plain chat.
+        ("calendar", "spanish calendar action request", rf"{_SPANISH_PLEASE}(?:a[ñn]ad\w*|agreg\w*|cre[ae]\w*|program\w*|agend\w*|reserv\w*|pon\w*|haz|hacer|elimin\w*|borr\w*|cancel\w*|muev\w*|mover|reprogram\w*)\b.{{0,160}}\b(?:calendario|eventos?|reuni[oó]n(?:es)?|citas?|comidas?|cenas?|almuerzos?|llamadas?)\b"),
+        ("calendar", "spanish dated calendar action request", rf"{_SPANISH_PLEASE}(?:a[ñn]ad\w*|agreg\w*|cre[ae]\w*|program\w*|agend\w*|reserv\w*|pon\w*|haz|hacer|elimin\w*|borr\w*|cancel\w*|muev\w*|mover|reprogram\w*)\b.{{0,160}}{_SPANISH_DATE_OR_TIME}"),
+        ("calendar", "spanish calendar lookup request", rf"{_SPANISH_PLEASE}(?:qu[eé]|cu[aá]l(?:es)?|cu[aá]ndo|muestra|mu[eé]strame|ens[eé][ñn]a(?:me)?|lista|listar|revisa|revisar|ver|dime)\b.{{0,160}}\b(?:calendario|agenda|eventos?|reuni[oó]n(?:es)?|citas?)\b"),
+        ("calendar", "spanish calendar availability question", r"\b(?:tengo|tienes|hay|tendr[eé]|tendr[aá]s)\b.{0,100}\b(?:eventos?|reuni[oó]n(?:es)?|citas?)\b.{0,100}\b(?:hoy|ma[ñn]ana|esta\s+semana|pr[oó]xim[oa]s?)\b"),
+
+        ("notes", "spanish reminder request", rf"{_SPANISH_PLEASE}(?:recu[eé]rd\w*|ponme\s+un\s+recordatorio|cre[ae]\w*\s+un\s+recordatorio)\b"),
+        ("notes", "spanish note action request", rf"{_SPANISH_PLEASE}(?:apunt\w*|anot\w*|toma\s+(?:una\s+)?nota|cre[ae]\w*|a[ñn]ad\w*|agreg\w*|guard\w*|escrib\w*|pon\w*)\b.{{0,140}}\b(?:notas?|recordatorios?|checklist|lista\s+de\s+(?:la\s+)?compra|pendientes?|tareas?)\b"),
+
+        ("email", "spanish email action request", rf"{_SPANISH_PLEASE}(?:env[ií]\w*|mand\w*|escrib\w*|redact\w*|comp[oó]n\w*|respond\w*|reenv[ií]\w*|archiv\w*|elimin\w*|borr\w*|marc\w*|le[ea]r?|revis\w*|mir\w*|muestr\w*|abr\w*|busc\w*|list\w*|consult\w*)\b.{{0,140}}\b(?:correos?|e-?mails?|bandeja(?:\s+de\s+entrada)?|buz[oó]n|inbox|mensajes?)\b"),
+        ("email", "spanish email attention request", r"\b(?:f[ií]jate|fijate|revisa|mira|consulta)\b.{0,100}\b(?:correos?|e-?mails?|bandeja(?:\s+de\s+entrada)?|buz[oó]n|inbox|mensajes?)\b"),
+        ("email", "spanish unread email request", r"\b(?:correos?|e-?mails?|mensajes?)\b.{0,80}\b(?:sin\s+leer|no\s+le[ií]dos?|nuevos?|pendientes?|urgentes?)\b|\b(?:sin\s+leer|no\s+le[ií]dos?|nuevos?|pendientes?|urgentes?)\b.{0,80}\b(?:correos?|e-?mails?|mensajes?)\b"),
+
+        ("ui", "spanish open panel request", rf"{_SPANISH_PLEASE}(?:abre|abrir|muestra|mostrar|ens[eé][ñn]a(?:me)?|ve|ir|entra|entrar)\s+(?:el\s+|la\s+|los\s+|las\s+|mis?\s+|tu\s+)?(?:panel|ventana|pesta[ñn]a|secci[oó]n|ajustes|configuraci[oó]n|calendario|notas?|tareas?|documentos?|galer[ií]a|memoria|habilidades|skills|sesiones|chats?|correo|bandeja|inbox)\b"),
+        ("ui", "spanish toggle request", r"\b(?:activa|activar|desactiva|desactivar|enciende|encender|apaga|apagar|habilita|habilitar|deshabilita|deshabilitar|cambia(?:r)?\s+(?:el\s+|de\s+)?modelo)\b"),
+
+        ("web", "spanish explicit web search request", r"\b(?:busca|buscar|b[uú]sca|b[uú]squeda|encuentra|encontrar|mira|mirar|consulta|consultar|googlea|googlear|revisa|revisar)\b.{0,120}\b(?:en\s+internet|internet|en\s+la\s+web|la\s+web|online|en\s+l[ií]nea|web)\b"),
+        ("web", "spanish web lookup request", r"\b(?:busca|buscar|b[uú]sca|encuentra|encontrar|consulta|consultar|mira|mirar)\b.{0,100}\b(?:noticias|precios?|cotizaci[oó]n|clima|tiempo|pron[oó]stico|p[aá]gina|sitio|resultados?|informaci[oó]n|datos?)\b|\b(?:qu[eé]\s+tiempo\s+hace|c[oó]mo\s+est[aá]\s+el\s+tiempo|el\s+tiempo\s+(?:en|para|hoy)|el\s+clima\s+(?:en|para|hoy)|noticias\s+(?:de|sobre|en)|[uú]ltimas\s+noticias|precio\s+(?:de|del))\b"),
+        ("web", "spanish generic search request", rf"{_SPANISH_PLEASE}(?:busca|buscar|encuentra|encontrar|averigua|averiguar|indaga|indagar)\b(?!\s+(?:en\s+)?(?:mi|mis|el|la|los|las)?\s*(?:correo|correos|bandeja|buz[oó]n|notas?|calendario|tareas?|contactos?|archivos?|documentos?|memoria))"),
+        ("research", "spanish deep research request", rf"{_SPANISH_PLEASE}(?:investiga|investigar|haz\s+una\s+investigaci[oó]n|realiza\s+una\s+investigaci[oó]n)\b.{{0,200}}(?:sobre|acerca\s+de|de)\b.+|\b(?:investigaci[oó]n\s+(?:profunda|a\s+fondo)|investiga\s+a\s+fondo)\b"),
+
+        ("workspace", "spanish repo implementation request", r"\b(?:arregla|arreglar|corrige|corregir|depura|depurar|implementa|implementar|refactoriza|refactorizar|cambia|cambiar|actualiza|actualizar|revisa|revisar|prueba|probar)\b.{0,160}\b(?:repo(?:sitorio)?|c[oó]digo|proyecto|aplicaci[oó]n|app|servidor|backend|frontend|tests?|pruebas?|bug|error|issue|pr)\b"),
+        ("workspace", "spanish test command request", r"\b(?:ejecuta|ejecutar|corre|correr|lanza|lanzar|inicia|iniciar)\b.{0,80}\b(?:tests?|pruebas?|pytest|build|compilaci[oó]n|lint|benchmark|benchmarks?)\b"),
+        ("workspace", "spanish terminal workspace request", r"\b(?:terminal|consola|repositorio|pytest|docker|contenedor|git|rama|commit|diff|traza|traceback|benchmark|benchmarks?)\b"),
+
+        ("shell", "spanish shell command request", rf"{_SPANISH_PLEASE}(?:ejecuta|ejecutar|corre|correr|lanza|lanzar)\s+{_SHELL_COMMAND}\b(?:\s+\S.*)?$"),
     )
 )
 

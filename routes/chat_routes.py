@@ -255,14 +255,19 @@ def _is_personal_data_search_without_web_target(text: str) -> bool:
         r"\b(?:memory|memories|remembered|recall|brain|prior\s+chats?|"
         r"previous\s+chats?|past\s+conversations?|previous\s+conversations?|"
         r"chat\s+history|sessions?|notes?|todos?|tasks?|skills?|documents?|docs?|"
-        r"calendar|events?|meetings?|appointments?|schedule|emails?|inbox|contacts?)\b",
+        r"calendar|events?|meetings?|appointments?|schedule|emails?|inbox|contacts?|"
+        r"memoria|recuerdos?|recordar|chats?\s+anteriores|conversaciones?\s+"
+        r"(?:anteriores|pasadas)|historial\s+de\s+chats|sesiones?|notas?|tareas?|"
+        r"habilidades?|documentos?|archivos?|calendario|eventos?|reuniones?|"
+        r"citas?|correos?|e-?mails?|bandeja(?:\s+de\s+entrada)?|buz[oó]n|contactos?)\b",
         text,
         re.IGNORECASE,
     ):
         return False
     return not re.search(
         r"\b(?:web|internet|online|google|news|weather|website|url|"
-        r"browse|browser)\b",
+        r"browse|browser|noticias|actualidad|clima|tiempo|p[aá]gina\s+web|"
+        r"sitio\s+web|en\s+l[ií]nea|buscador|navega(?:r|dor)?)\b",
         text,
         re.IGNORECASE,
     )
@@ -273,7 +278,11 @@ def _explicitly_denies_web_lookup(text: str) -> bool:
         re.search(
             r"\b(?:no\s+web|do\s+not\s+search|don'?t\s+search|without\s+looking\s+it\s+up|"
             r"without\s+searching|answer\s+from\s+memory\s+only|from\s+memory|"
-            r"no\s+tools?|do\s+not\s+use\s+(?:any\s+)?tools?|don'?t\s+use\s+(?:any\s+)?tools?)\b",
+            r"no\s+tools?|do\s+not\s+use\s+(?:any\s+)?tools?|don'?t\s+use\s+(?:any\s+)?tools?|"
+            r"no\s+busques?|no\s+uses?\s+(?:la\s+)?(?:web|internet)|"
+            r"sin\s+(?:buscar|internet|usar\s+herramientas)|"
+            r"solo\s+(?:desde|con)\s+(?:tu\s+)?memoria|no\s+uses?\s+herramientas|"
+            r"sin\s+herramientas)\b",
             str(text or "").lower(),
         )
     )
@@ -282,7 +291,8 @@ def _explicitly_denies_web_lookup(text: str) -> bool:
 def _explicitly_denies_tool_use(text: str) -> bool:
     return bool(re.search(
         r"\b(?:no\s+tools?|do\s+not\s+use\s+(?:any\s+)?tools?|"
-        r"don'?t\s+use\s+(?:any\s+)?tools?)\b",
+        r"don'?t\s+use\s+(?:any\s+)?tools?|no\s+uses?\s+herramientas?|"
+        r"sin\s+herramientas?)\b",
         str(text or ""), re.I,
     ))
 
@@ -321,7 +331,11 @@ def _is_explicit_browser_automation_request(text: str) -> bool:
     return bool(re.search(
         r"\b(brow(?:ser|esr|sr)|browse|visit|go\s+to|navigate\s+to|"
         r"open\s+(?:the\s+)?(?:site|page|url|link)|click|fill(?:\s+out)?|"
-        r"submit|send\s+(?:the\s+)?form|contact\s+form|form\s+submission)\b",
+        r"submit|send\s+(?:the\s+)?form|contact\s+form|form\s+submission|"
+        r"navega\w*|visita\w*|ir\s+a|ve\s+a|entra\w*\s+en|"
+        r"abre\s+(?:el\s+|la\s+)?(?:sitio|p[aá]gina|enlace|url|web)|"
+        r"haz\s+clic|pulsa\w*|rellena\w*|completa\w*|"
+        r"env[ií]a\s+(?:el\s+)?formulario|formulario\s+de\s+contacto)\b",
         str(text or ""),
         re.IGNORECASE,
     ))
@@ -330,8 +344,11 @@ def _is_explicit_browser_automation_request(text: str) -> bool:
 def _is_external_discovery_request(text: str) -> bool:
     """Recognize requests to locate an authoritative public web source."""
     return bool(re.search(
-        r"\b(?:find|locate|get)\s+(?:me\s+)?(?:the\s+|an?\s+)?"
-        r"(?:official\s+)?(?:announcement|press\s+release|article|source|web\s*page|website|site)\b",
+        r"\b(?:find|locate|get|encontrar|encuentra|buscar|busca|localizar|halla)\s+"
+        r"(?:me\s+)?(?:the\s+|an?\s+|el\s+|la\s+|un\s+|una\s+)?"
+        r"(?:official\s+|oficial\s+)?(?:announcement|press\s+release|article|source|"
+        r"web\s*page|website|site|comunicado|nota\s+de\s+prensa|art[ií]culo|fuente|"
+        r"p[aá]gina\s+(?:web|oficial)|sitio\s+web)\b",
         str(text or ""),
         re.IGNORECASE,
     ))
@@ -375,10 +392,19 @@ def _prefers_structured_document_tools(text: str) -> bool:
 def _is_contextual_web_link_followup(history: List[ChatMessage], text: str) -> bool:
     """Enable web for terse link follow-ups only when prior chat gives a web topic."""
     latest = str(text or "").strip().lower()
-    if not re.fullmatch(
-        r"(?:send|sned|share|give|show)?\s*(?:me\s+)?(?:the\s+)?"
-        r"(?:links?|urls?|sources?)\s*(?:please|pls)?[.!?]?",
-        latest,
+    if not (
+        re.fullmatch(
+            r"(?:send|sned|share|give|show)?\s*(?:me\s+)?(?:the\s+)?"
+            r"(?:links?|urls?|sources?)\s*(?:please|pls)?[.!?]?",
+            latest,
+        )
+        or re.fullmatch(
+            r"(?:dame|muestra|mu[eé]strame|ens[eé][ñn]a(?:me)?|pasa(?:me)?|"
+            r"comparte|env[ií]a(?:me)?|cu[aá]les\s+son)?\s*"
+            r"(?:los\s+|las\s+|el\s+|la\s+)?(?:enlaces?|links?|urls?|fuentes?|sitios?)\s*"
+            r"(?:por\s+favor)?[.!?]?",
+            latest,
+        )
     ):
         return False
     chunks: list[str] = []
@@ -392,7 +418,11 @@ def _is_contextual_web_link_followup(history: List[ChatMessage], text: str) -> b
             break
     recent = "\n".join(chunks).lower()
     return bool(
-        re.search(r"\b(?:websites?|sites?|links?|urls?|sources?|resources?)\b", recent)
+        re.search(
+            r"\b(?:websites?|sites?|links?|urls?|sources?|resources?|"
+            r"sitios?|p[aá]ginas?|enlaces?|fuentes?|recursos?)\b",
+            recent,
+        )
         and re.search(
             r"\b(?:public domain|wikimedia|met(?:ropolitan)? museum|rijksmuseum|"
             r"smithsonian|library of congress|internet archive|art institute)\b",
@@ -1577,18 +1607,29 @@ _WEB_FOLLOWUP_RE = re.compile(
     r"what\s+else(?:\s+did\s+(?:it|this|that)\s+say)?(?:\s+about\s+.{1,120})?|"
     r"what\s+(?:did|does)\s+(?:it|this|that)\s+say(?:\s+about\s+.{1,120})?|"
     r"do\s+it|again|approved|approve(?:d)?|yes|ok(?:ay)?|proceed|go\s+ahead|"
-    r"send(?:\s+it)?|submit(?:\s+it)?|email(?:\s+them|\s+it)?)\??\s*$",
+    r"send(?:\s+it)?|submit(?:\s+it)?|email(?:\s+them|\s+it)?|"
+    r"busca(?:\s+(?:otra\s+vez|de\s+nuevo|en\s+internet))?|"
+    r"int[eé]ntalo\s+(?:de\s+nuevo|otra\s+vez)|prueba\s+(?:de\s+nuevo|otra\s+vez)|"
+    r"mira(?:\s+ahora)?|cu[eé]ntame\s+m[aá]s(?:\s+sobre\s+.{1,120})?|"
+    r"m[aá]s\s+sobre\s+.{1,120}|"
+    r"qu[eé]\s+m[aá]s\s+(?:dice|dijo|sali[oó])?(?:\s+sobre\s+.{1,120})?|"
+    r"qu[eé]\s+(?:dice|dijo)\s+(?:eso|esto|ello)(?:\s+sobre\s+.{1,120})?|"
+    r"hazlo|otra\s+vez|s[ií]|vale|adelante|contin[uú]a|env[ií]a(?:lo)?|manda(?:lo)?)\??\s*$",
     re.I,
 )
 _RECENT_WEB_CONTEXT_RE = re.compile(
     r"\b(?:weather|forecast|rain|raining|hourly|news|headlines|rate|exchange|currency|"
-    r"price|current|latest|search|look\s+up|online|fetch|https?://)\b",
+    r"price|current|latest|search|look\s+up|online|fetch|https?://|"
+    r"clima|tiempo|noticias|actualidad|precio|precios|b[uú]squeda|buscar|busca|"
+    r"en\s+l[ií]nea|buscador|consulta)\b",
     re.I,
 )
 _RECENT_BROWSER_CONTEXT_RE = re.compile(
     r"\b(?:browser|browse|open\s+(?:the\s+)?(?:site|page|url|link)|click|"
     r"fill(?:\s+out)?|submit|send\s+(?:the\s+)?form|contact\s+form|web\s*form|"
-    r"form\s+submission|playwright|automation)\b",
+    r"form\s+submission|playwright|automation|navegador|navegar|navega|"
+    r"abre\s+(?:la\s+|el\s+)?(?:p[aá]gina|sitio|url|enlace)|pulsa|clic|"
+    r"formulario|automatizaci[oó]n)\b",
     re.I,
 )
 _BROWSER_STATE_FOLLOWUP_RE = re.compile(
@@ -1597,7 +1638,13 @@ _BROWSER_STATE_FOLLOWUP_RE = re.compile(
     r"|\b(?:this|that|the|current|same)\s+(?:page|site|tab)\b.{0,100}"
     r"\b(?:show|read|check|inspect|open|click|visible|heading|title|link|button|form)\b"
     r"|\b(?:try|do|run)\s+(?:it\s+)?again\b.{0,100}"
-    r"\b(?:this|that|the|current|same)\s+(?:page|site|tab)\b",
+    r"\b(?:this|that|the|current|same)\s+(?:page|site|tab)\b"
+    r"|\b(?:qu[eé]|cu[aá]l|muestra|lee|revisa|abre|haz\s+clic|pulsa|dime)\b.{0,100}"
+    r"\b(?:esta|esa|la|misma)\s+(?:p[aá]gina|pesta[ñn]a|sitio|enlace|bot[oó]n|formulario)\b"
+    r"|\b(?:esta|esa|la|misma)\s+(?:p[aá]gina|pesta[ñn]a|sitio)\b.{0,100}"
+    r"\b(?:muestra|lee|revisa|abre|haz\s+clic|pulsa|visible|t[ií]tulo|enlace|bot[oó]n|formulario)\b"
+    r"|\b(?:int[eé]ntalo|hazlo|prueba)\s+(?:de\s+nuevo|otra\s+vez)\b.{0,100}"
+    r"\b(?:esta|esa|la|misma)\s+(?:p[aá]gina|pesta[ñn]a|sitio)\b",
     re.I,
 )
 _BROWSER_MCP_TOOLS = {
@@ -2718,13 +2765,19 @@ def setup_chat_routes(
             _explicit_url_target = _contains_explicit_url_target(_msg_l)
             _explicit_personal_store_intent = _is_personal_data_search_without_web_target(_msg_l)
             _explicit_web_target = bool(re.search(
-                r"\b(?:web|internet|online|google|news|weather|website|url|browse|browser)\b",
+                r"\b(?:web|internet|online|google|news|weather|website|url|browse|browser|"
+                r"noticias|actualidad|clima|tiempo|p[aá]gina\s+web|sitio\s+web|"
+                r"en\s+l[ií]nea|buscador)\b",
                 _msg_l,
             )) or _explicit_url_target
             _explicit_web_intent = (
                 _explicit_url_target
                 or bool(re.search(
-                r"\b(search|look\s+(?:(?:this|that|it|them|these|those)\s*)?up|lookup|find\s*out|google|browse|web|online|latest|current|today|news|weather|forecast|rate|exchange\s+rate)\b",
+                r"\b(search|look\s+(?:(?:this|that|it|them|these|those)\s*)?up|lookup|find\s*out|google|browse|web|online|latest|current|today|news|weather|forecast|rate|exchange\s+rate)\b"
+                r"|\b(?:busca(?:r)?|b[uú]sca|b[uú]squeda|encuentra|encontrar|consulta(?:r)?|"
+                r"investiga(?:r)?|mira(?:r)?|revisa(?:r)?)\b"
+                r"|\b(?:noticias|actualidad|clima|tiempo|precio|precios|cotizaci[oó]n|"
+                r"p[aá]gina\s+web|sitio\s+web|en\s+l[ií]nea)\b",
                 _msg_l,
                 ))
                 or requires_external_web_verification(message)
