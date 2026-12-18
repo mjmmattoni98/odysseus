@@ -1613,6 +1613,67 @@ def test_agent_loop_synthesizes_web_answer_after_tool_preamble(monkeypatch):
     )
 
 
+@pytest.mark.parametrize("message", [
+    "List my tasks.",
+    'Look up my scheduled task called "Orchid stock audit". Tell me its status and code. Leave it as it is.',
+])
+def test_scheduled_task_read_keeps_tool_evidence_for_synthesis(monkeypatch, message):
+    _patch_loop_basics(monkeypatch)
+    output = "Found 1 tasks:\n1. Orchid stock audit (fixture-task) — paused; prompt: Check stockroom tulip-2193."
+    calls = []
+
+    async def stream(_candidates, messages, **kwargs):
+        calls.append(list(messages))
+        if len(calls) == 1:
+            yield "data: " + json.dumps({"type": "tool_calls", "calls": [{
+                "id": "tasks-1", "name": "manage_tasks",
+                "arguments": json.dumps({"action": "list", "query": "Orchid stock audit"}),
+            }]}) + "\n\n"
+        else:
+            yield _delta_chunk("Orchid stock audit is paused. The stockroom code is tulip-2193.")
+        yield "data: [DONE]\n\n"
+
+    async def execute(block, **kwargs):
+        assert block.tool_type == "manage_tasks"
+        assert json.loads(block.content)["action"] == "list"
+        return "manage_tasks", {"response": output, "exit_code": 0}
+
+    monkeypatch.setattr(al, "stream_llm_with_fallback", stream)
+    monkeypatch.setattr(al, "execute_tool_block", execute)
+    events = _events(_collect(al.stream_agent_loop(
+        "http://local.test/v1", "gemma4:26b", [{"role": "user", "content": message}],
+        max_rounds=2, relevant_tools={"manage_tasks"},
+    )))
+
+    assert len(calls) == 2
+    assert any(msg.get("role") == "tool" and "tulip-2193" in msg["content"] for msg in calls[1])
+    assert any("tulip-2193" in (event.get("delta") or event.get("content") or "") for event in events)
+
+
+@pytest.mark.parametrize("message", [
+    'Look up my scheduled task called "Orchid stock audit". Tell me its status.',
+    'Pause my recurring task named "Orchid".',
+    'Show me the recurring task named "Create inventory report".',
+    'Create a summary of the recurring task named "Orchid".',
+    'Do not create a recurring task named "Orchid".',
+])
+def test_recurring_task_creation_fallback_requires_an_explicit_creation_request(message):
+    assert al._parse_qwen_explicit_recurring_task_request(message) is None
+
+
+@pytest.mark.parametrize("message", [
+    "Create a recurring task named Orchid daily at 07:30.",
+    "Create one disposable scheduled task named Orchid that runs daily at 07:30.",
+    "Every morning at 7:30, remind me to audit inventory. Name it Orchid.",
+    "Could you schedule a daily task named Orchid at 07:30?",
+])
+def test_recurring_task_creation_fallback_keeps_explicit_reminders(message):
+    tool, command = al._parse_qwen_explicit_recurring_task_request(message)
+    args = json.loads(command)
+    assert tool == "manage_tasks"
+    assert (args["action"], args["name"], args["scheduled_time"]) == ("create", "Orchid", "07:30")
+
+
 def test_open_calendar_request_uses_ui_control_panel_not_event_dump(monkeypatch):
     # Routing test written for the opt-out posture; the gate default is pinned in
     # tests/test_tool_approval_gate_default.py.

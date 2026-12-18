@@ -86,13 +86,14 @@ def _patch_loop(monkeypatch, rounds):
     return calls
 
 
-def test_rejected_native_call_is_fed_back_once(monkeypatch):
+@pytest.mark.parametrize("max_rounds", [4, None])
+def test_rejected_native_call_is_fed_back_once(monkeypatch, max_rounds):
     bad = {"id": "c1", "name": "frobnicate", "arguments": "{}"}
     calls = _patch_loop(monkeypatch, [{"tool_calls": [bad]}, {"tool_calls": [bad]}, {"text": "sorry"}])
     _collect(al.stream_agent_loop(
         "http://x/v1", "qwen3:14b",
         [{"role": "user", "content": "search the web for the latest news"}],
-        max_rounds=4, relevant_tools={"web_search"}, _is_teacher_run=True,
+        max_rounds=max_rounds, relevant_tools={"web_search"}, _is_teacher_run=True,
     ))
     assert len(calls) >= 2
     tool_msgs = [m for m in calls[1]["messages"] if m.get("role") == "tool"]

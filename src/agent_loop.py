@@ -2284,7 +2284,16 @@ def _parse_qwen_explicit_recurring_task_request(text: str) -> Optional[tuple[str
         re.IGNORECASE,
     ):
         return None
-    if not re.search(r"\b(?:remind|reminder|task|schedule|set up|create|add)\b", value, re.IGNORECASE):
+    if not re.match(
+        r"(?:(?:please|(?:can|could|would|will)\s+you)\s+){0,2}"
+        r"(?:(?:remind\s+me|schedule)\b"
+        r"|(?:set\s+up|create|add|make)\s+"
+        r"(?:(?:a|an|one|new|temporary|disposable|recurring|repeating|scheduled|daily|weekly)\s+)*"
+        r"(?:task|reminder|automation)\b"
+        r"|(?:every\s+[^,.;!?\n]+|daily|weekly)[,\s]+remind\s+me\b)",
+        value,
+        re.IGNORECASE,
+    ):
         return None
 
     title_match = re.search(
@@ -27140,6 +27149,7 @@ async def stream_agent_loop(
         count(1) if _round_limit is None else range(1, _round_limit + 1)
     ):
         _last_round_num = round_num
+        _has_next_round = _round_limit is None or round_num < _round_limit
         if _approved_effectful_completed or _approved_read_completed:
             break
         if _web_search_unavailable_turn:
@@ -29050,7 +29060,7 @@ async def stream_agent_loop(
             if (
                 not _truncated_call_feedback_used
                 and not _force_answer
-                and (_round_limit is None or round_num < _round_limit)
+                and _has_next_round
             ):
                 # Tell the model once, as the calls' results, and let it retry.
                 _truncated_call_feedback_used = True
@@ -31777,7 +31787,7 @@ async def stream_agent_loop(
                 _rejected_native_calls
                 and not _rejected_call_feedback_used
                 and not _force_answer
-                and round_num < max_rounds
+                and _has_next_round
             ):
                 _rejected_call_feedback_used = True
                 _rejected_texts = _rejected_tool_call_results(
@@ -31816,7 +31826,7 @@ async def stream_agent_loop(
                 _is_api_model
                 and not _native_schema_fallback_used
                 and bool(all_tool_schemas)
-                and round_num < max_rounds
+                and _has_next_round
                 and not _strip_think_blocks(strip_tool_blocks(round_response)).strip()
             ):
                 _native_schema_fallback_used = True
@@ -35207,6 +35217,7 @@ async def stream_agent_loop(
                 block.content,
                 result,
             )
+            _contract_write_signature = None
             if tool_result_is_successful(result):
                 _contract_write_signature = _contract_mutation_signature(block, turn_contract)
                 if _contract_write_signature is not None:
@@ -37425,18 +37436,12 @@ async def stream_agent_loop(
                         _qwen_endpoint_list_terminal_summary = _qwen_endpoint_list_terminal_summary[4:].strip()
                 _qwen_endpoint_list_completed = True
             if (
-                _qwen_explicit_tool
+                _contract_write_signature is not None
                 and block.tool_type == _qwen_explicit_tool
-                and tool_result_is_successful(result)
                 and _qwen_explicit_tool in {
                     "manage_notes", "manage_calendar", "manage_memory", "manage_contact",
                     "manage_tasks", "create_document", "edit_document", "manage_documents",
                 }
-                and not (
-                    _qwen_explicit_tool == "manage_memory"
-                    and str(_qwen_explicit_args or "").splitlines()[0].strip().lower()
-                    in {"search", "list"}
-                )
             ):
                 # A deterministic explicit create/add has completed. Do not
                 # give the compact router another turn to repeat the effect.

@@ -281,10 +281,13 @@ class ChatProcessor:
     def _is_memory_management_request(message: str) -> bool:
         """Do not preload memory for an explicit memory-management command."""
         text = re.sub(r"\s+", " ", str(message or "").strip().lower())
-        if not text or not re.search(r"\bmemories?\b|\bremember\b", text):
+        if not re.search(
+            r"\b(?:memories|remember|(?:saved|stored|pinned)\s+memory|memory\s+entr(?:y|ies))\b",
+            text,
+        ):
             return False
         return bool(re.search(
-            r"\b(list|show|find|search|look up|lookup|what do you remember|"
+            r"\b(list|show|read|view|find|search|look up|lookup|what do you remember|"
             r"delete|remove|edit|update|add|save|store|forget|clear)\b",
             text,
         ))

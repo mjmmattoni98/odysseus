@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+import pytest
+
 from src.chat_processor import ChatProcessor
 
 
@@ -178,7 +180,12 @@ def test_total_memory_injection_is_capped_at_five_across_pinned_and_recalled():
     assert sum(1 for m in processor._last_used_memories if m["type"] == "pinned") == 4
 
 
-def test_explicit_memory_management_skips_recall_injection():
+@pytest.mark.parametrize("message", [
+    "list my saved memories",
+    "List my saved memory entries. What is the Larch training lab code name?",
+    "Read my saved memory about my name.",
+])
+def test_explicit_memory_management_skips_recall_injection(message):
     rows = [{
         "id": "identity",
         "text": "User's name is Felix.",
@@ -189,7 +196,7 @@ def test_explicit_memory_management_skips_recall_injection():
 
     processor = _processor(rows)
     preface, _, _ = processor.build_context_preface(
-        message="list my saved memories",
+        message=message,
         session=SimpleNamespace(),
         use_rag=False,
         use_memory=True,
@@ -203,3 +210,4 @@ def test_memory_management_detection_does_not_disable_normal_recall():
     assert ChatProcessor._is_memory_management_request("find my saved memories")
     assert ChatProcessor._is_memory_management_request("what do you remember about my nationality?")
     assert not ChatProcessor._is_memory_management_request("Explain how memory allocation works")
+    assert not ChatProcessor._is_memory_management_request("Show me how memory allocation works")

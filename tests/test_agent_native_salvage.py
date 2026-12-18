@@ -12,6 +12,8 @@ once in fenced mode. That retry must:
 import asyncio
 import json
 
+import pytest
+
 import src.agent_loop as al
 
 
@@ -68,9 +70,10 @@ def _run_loop(monkeypatch, texts, model="qwen3:14b", max_rounds=3):
     return _types(_collect(gen)), calls
 
 
-def test_empty_native_round_retries_without_schemas_and_with_fenced_prompt(monkeypatch):
+@pytest.mark.parametrize("max_rounds", [3, None])
+def test_empty_native_round_retries_without_schemas_and_with_fenced_prompt(monkeypatch, max_rounds):
     _patch_common(monkeypatch)
-    events, calls = _run_loop(monkeypatch, ["", "Done: nothing needed."])
+    events, calls = _run_loop(monkeypatch, ["", "Done: nothing needed."], max_rounds=max_rounds)
 
     assert len(calls) >= 2, events
     assert calls[0]["tools"], "round 1 should carry native schemas"
@@ -86,6 +89,12 @@ def test_empty_native_round_retries_without_schemas_and_with_fenced_prompt(monke
     assert "```web_search" in note["content"]
     joined = "\n".join(c for c in calls[1]["system"] if c)
     assert "TOOL MODE CHANGE" not in joined
+
+
+def test_empty_native_round_does_not_retry_after_last_round(monkeypatch):
+    _patch_common(monkeypatch)
+    _, calls = _run_loop(monkeypatch, ["", "Unexpected second round."], max_rounds=1)
+    assert len(calls) == 1
 
 
 def test_salvage_fires_only_once(monkeypatch):
