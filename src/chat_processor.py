@@ -206,6 +206,12 @@ class ChatProcessor:
         state = _LAST_PREFACE_MEMORIES.get()
         return state[0] if state else []
 
+    @_last_used_memories.setter
+    def _last_used_memories(self, value) -> None:
+        state = _LAST_PREFACE_MEMORIES.get()
+        ids = state[1] if state else []
+        _LAST_PREFACE_MEMORIES.set((list(value or []), ids))
+
     @property
     def _last_used_memory_ids(self) -> list:
         """Ids of those memories; use counters are bumped from these."""
@@ -619,7 +625,15 @@ class ChatProcessor:
                     )
                     if isinstance(web_context, str) and len(web_context) > 6500:
                         web_context = bounded_search_observation(web_context, 6500)
-                    preface.append(untrusted_context_message("web search results", web_context))
+                    if web_sources:
+                        preface.append(untrusted_context_message("web search results", web_context))
+                    else:
+                        # An empty/failed lookup contributed no external
+                        # content, so it is status only and must not arm the
+                        # tool gate for the user's own request.
+                        preface.append(untrusted_context_message(
+                            "web search status", web_context, arm_tool_gate=False,
+                        ))
             except Exception as e:
                 logger.error(f"Web search failed: {e}")
                 from src.assistant_preferences import record_search_report

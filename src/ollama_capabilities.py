@@ -201,6 +201,11 @@ def is_ollama_url(url: str, *, probe: bool = True) -> bool:
         return False
     if port == OLLAMA_DEFAULT_PORT or _is_cloud_host(host):
         return True
+    # Never fingerprint privileged / discard ports from request paths: a
+    # placeholder endpoint such as 127.0.0.1:9 must not generate background
+    # probes. Custom Ollama ports are unprivileged and still fingerprint.
+    if port is not None and port < 1024:
+        return False
     cached = _cached_version_answer(root)
     if cached:
         return True

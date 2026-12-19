@@ -77,7 +77,7 @@ async def test_saved_mode_controls_prefetch_and_request_authority(monkeypatch, m
         yield 'data: {"delta":"done"}\n\n'
         yield "data: [DONE]\n\n"
 
-    monkeypatch.setattr(chat_routes, "stream_agent_loop", agent)
+    monkeypatch.setattr("src.agent_runtime.canonical_adapter.stream_application_turn", agent)
     request = _RouteRequest(mode)
     request._form["message"] = message
     if saved_mode == "off":

@@ -8,6 +8,7 @@ All modules should import from here instead of accessing files directly.
 import json
 import time
 import logging
+import os
 from typing import Any
 
 from src.constants import SETTINGS_FILE, FEATURES_FILE
@@ -19,7 +20,11 @@ logger = logging.getLogger(__name__)
 # must stay in ``DEFAULT_SETTINGS`` so old files continue to load without data
 # loss; callers that present or mutate settings should use this set as a
 # tombstone boundary.
-RETIRED_SETTING_KEYS = frozenset({"default_model_fallbacks"})
+# tool_approval_mode ("ask"/"off"): before Harness V2, "off" bypassed the
+# post-external-context approval gate on every run. No run reads it any more;
+# approval and autonomy are the per-chat execution policy. A stored "off" is
+# kept and reported to admins so the change is not silent on upgrade.
+RETIRED_SETTING_KEYS = frozenset({"default_model_fallbacks", "tool_approval_mode"})
 
 # Secret-valued settings, encrypted at rest in data/settings.json with the app
 # key (``src.secret_storage``, ``enc:`` prefix). This is the one list:
@@ -144,7 +149,7 @@ DEFAULT_SETTINGS = {
     # Tune via Settings or by editing data/settings.json.
     "research_run_timeout_seconds": 1800,
     "agent_max_tool_calls": 0,
-    "tool_approval_mode": "ask",
+    "tool_approval_mode": "ask",  # retired: see RETIRED_SETTING_KEYS
     "agent_max_rounds": 20,  # per-message agent step cap (clamped 1..200)
     # Thinking effort for local Ollama models: "auto" (model default; the
     # request paths keep their existing per-family suppression), "off"
@@ -414,14 +419,10 @@ def load_settings() -> dict:
     now = time.monotonic()
     if _settings_cache and (now - _settings_cache[0]) < _CACHE_TTL:
         return _settings_cache[1]
-    try:
-        with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
-            saved = json.load(f)
-        if not isinstance(saved, dict):
-            raise ValueError("settings must be an object")
-        merged = {**DEFAULT_SETTINGS, **saved}
-    except (FileNotFoundError, PermissionError, json.JSONDecodeError, ValueError):
-        merged = dict(DEFAULT_SETTINGS)
+    from core.optional_json import read_optional_json
+
+    saved = read_optional_json(SETTINGS_FILE, store="settings")
+    merged = {**DEFAULT_SETTINGS, **saved}
     _decrypt_secret_settings(merged)
     _settings_cache = (now, merged)
     return merged
@@ -432,8 +433,10 @@ def save_settings(settings: dict):
     encrypted on the way out; plaintext left by older versions is migrated by
     any save because callers pass the full settings dict."""
     import sys
-    from core.atomic_io import atomic_write_json
-    atomic_write_json(SETTINGS_FILE, _encrypt_secret_settings(settings), indent=2)
+    from core.optional_json import write_optional_json
+    write_optional_json(
+        SETTINGS_FILE, _encrypt_secret_settings(settings), store="settings", indent=2
+    )
     _invalidate_caches()
     # Clear cached search provider cooldowns (e.g. 401/403 after a key fix)
     # whenever settings are persisted, without adding an import-time dependency.
@@ -445,8 +448,25 @@ def save_settings(settings: dict):
             pass
 
 
+def held_native_authority_enabled() -> bool:
+    """Select explicit offline policy initialization, separately from enrollment."""
+    return os.getenv("ODYSSEUS_HELD_NATIVE_AUTHORITY_ENABLED", "").lower() in {"1", "true"}
+
+
 def get_setting(key: str, default: Any = None) -> Any:
     """Read a single setting value."""
+    if key == "disabled_tools" and held_native_authority_enabled():
+        from src.agent_runtime.tool_policy_authority import ToolPolicyError, list_disabled_tools_in_db
+
+        try:
+            from src.database import SessionLocal
+
+            with SessionLocal() as db:
+                return list_disabled_tools_in_db(db.connection())
+        except ToolPolicyError:
+            raise
+        except Exception:
+            raise ToolPolicyError("Authoritative tool policy is unavailable") from None
     return load_settings().get(key, default)
 
 
@@ -460,12 +480,8 @@ def is_setting_overridden(key: str) -> bool:
     so value-sensitive callers should compare against the default — see
     ``context_budget.budget_is_explicit``.)
     """
-    try:
-        with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
-            saved = json.load(f)
-        return isinstance(saved, dict) and key in saved
-    except (FileNotFoundError, json.JSONDecodeError):
-        return False
+    from core.optional_json import read_optional_json
+    return key in read_optional_json(SETTINGS_FILE, store="settings")
 
 
 # Per-user settings (user prefs override the global admin default). Used for

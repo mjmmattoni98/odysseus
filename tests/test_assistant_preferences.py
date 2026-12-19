@@ -149,6 +149,6 @@ def test_foreground_overtakes_queued_research_without_cancelling_active_research
         release.set()
         await asyncio.wait_for(asyncio.gather(first, research, foreground), 2)
         assert order == ["active finished", "foreground", "research"]
-        assert llm_core._LOCAL_MODEL_WAITING_FOREGROUND[gate_key] == 0
+        assert llm_core._LOCAL_MODEL_WAITING_FOREGROUND.get(gate_key, 0) == 0
         assert not llm_core._LOCAL_MODEL_LOCKS[gate_key].locked()
     asyncio.run(run())

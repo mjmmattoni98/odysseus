@@ -334,7 +334,8 @@ def test_null_arguments_delta_does_not_drop_sibling_calls(monkeypatch):
     # accumulator did `"" += None`, raising TypeError caught by the broad except
     # that wraps the whole chunk — so it abandoned the rest of the tool_calls
     # loop, silently dropping every LATER call in the same delta. Here the first
-    # call has arguments: null; the second (same delta) must still survive.
+    # call starts with arguments: null, then receives its complete object;
+    # the second (same delta) must still survive.
     lines = [
         _sse({"tool_calls": [
             {"index": 0, "id": "a", "type": "function",
@@ -342,6 +343,7 @@ def test_null_arguments_delta_does_not_drop_sibling_calls(monkeypatch):
             {"index": 1, "id": "b", "type": "function",
              "function": {"name": "second", "arguments": "{}"}},
         ]}),
+        _sse({"tool_calls": [{"index": 0, "function": {"arguments": "{}"}}]}),
         "data: [DONE]",
     ]
     events = _drive(monkeypatch, lines, model="gpt-4o-test")
@@ -383,7 +385,7 @@ def test_blank_runs_are_counted_per_tool_call():
     assert guard.check_tool_args(0, "\n" * 30) is not None
 
 
-def test_tool_calls_cut_off_at_the_output_limit_are_marked(monkeypatch):
+def test_tool_calls_cut_off_at_the_output_limit_are_not_released(monkeypatch):
     lines = [
         _sse({"tool_calls": [{"index": 0, "id": "c", "type": "function",
                               "function": {"name": "create_document", "arguments": '{"title": "Plan", "content": "Part one'}}]}),
@@ -392,9 +394,13 @@ def test_tool_calls_cut_off_at_the_output_limit_are_marked(monkeypatch):
         "data: [DONE]",
     ]
     events = _drive(monkeypatch, lines, model="gpt-4o-test")
-    tool_calls = next(e for e in events if e.get("type") == "tool_calls")
 
-    assert tool_calls["truncated"] is True
+    assert not any(e.get("type") == "tool_calls" for e in events)
+    assert any(
+        e.get("status") == 502 and e.get("fallback_eligible") is False
+        and "truncated" in str(e.get("error") or "").lower()
+        for e in events
+    )
 
 
 def test_tool_calls_of_a_finished_reply_are_not_marked(monkeypatch):
@@ -407,3 +413,48 @@ def test_tool_calls_of_a_finished_reply_are_not_marked(monkeypatch):
     events = _drive(monkeypatch, lines, model="gpt-4o-test")
 
     assert "truncated" not in next(e for e in events if e.get("type") == "tool_calls")
+
+def test_tool_call_id_arriving_in_a_later_fragment_is_kept(monkeypatch):
+    # Some gateways open the call with its name and send the id afterwards.
+    lines = [
+        _sse({"tool_calls": [{"index": 0, "type": "function",
+                              "function": {"name": "search", "arguments": '{"q":'}}]}),
+        _sse({"tool_calls": [{"index": 0, "id": "call_late",
+                              "function": {"arguments": '"cats"}'}}]}),
+        "data: [DONE]",
+    ]
+    events = _drive(monkeypatch, lines, model="gpt-4o-test")
+    calls = next(e["calls"] for e in events if e.get("type") == "tool_calls")
+    assert len(calls) == 1
+    assert calls[0]["id"] == "call_late"
+    assert calls[0]["name"] == "search"
+    assert calls[0]["arguments"] == '{"q":"cats"}'
+
+
+def test_interleaved_fragments_of_two_calls_stay_separate(monkeypatch):
+    lines = [
+        _sse({"tool_calls": [{"index": 0, "id": "a", "type": "function",
+                              "function": {"name": "first", "arguments": '{"x":'}}]}),
+        _sse({"tool_calls": [{"index": 1, "id": "b", "type": "function",
+                              "function": {"name": "second", "arguments": '{"y":'}}]}),
+        _sse({"tool_calls": [{"index": 0, "function": {"arguments": "1}"}}]}),
+        _sse({"tool_calls": [{"index": 1, "function": {"arguments": "2}"}}]}),
+        "data: [DONE]",
+    ]
+    events = _drive(monkeypatch, lines, model="gpt-4o-test")
+    calls = next(e["calls"] for e in events if e.get("type") == "tool_calls")
+    assert [(c["name"], c["arguments"]) for c in calls] == [
+        ("first", '{"x":1}'), ("second", '{"y":2}'),
+    ]
+
+
+def test_calls_are_emitted_in_index_order_even_when_they_arrive_reversed(monkeypatch):
+    lines = [
+        _sse({"tool_calls": [{"index": 2, "id": "c", "function": {"name": "third", "arguments": "{}"}}]}),
+        _sse({"tool_calls": [{"index": 0, "id": "a", "function": {"name": "first", "arguments": "{}"}}]}),
+        _sse({"tool_calls": [{"index": 1, "id": "b", "function": {"name": "second", "arguments": "{}"}}]}),
+        "data: [DONE]",
+    ]
+    events = _drive(monkeypatch, lines, model="gpt-4o-test")
+    calls = next(e["calls"] for e in events if e.get("type") == "tool_calls")
+    assert [c["name"] for c in calls] == ["first", "second", "third"]

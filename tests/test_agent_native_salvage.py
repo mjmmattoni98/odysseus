@@ -1,13 +1,13 @@
 """Behavioral tests for the native-tool empty-response salvage (#1567).
 
 When a native (schema-based) round returns no content at all — some local
-models stop after a token when tool schemas are present — the loop retries
-once in fenced mode. That retry must:
+models stop after a token when tool schemas are present — the canonical loop
+retries once in fenced/textual mode. That retry must:
 
   1. send NO tool schemas (built-in or MCP), because the model is switching to
      the textual channel, and
-  2. replace the native-only prompt (which forbids fenced tool syntax) with
-     explicit textual fenced-tool instructions.
+  2. replace the native-only prompt with explicit textual fenced-tool
+     instructions.
 """
 import asyncio
 import json
@@ -34,21 +34,14 @@ def _types(chunks):
     return out
 
 
-def _patch_common(monkeypatch):
-    monkeypatch.setattr(al, "get_setting", lambda key, default=None: default, raising=False)
-    monkeypatch.setattr(al, "get_mcp_manager", lambda: None, raising=False)
-    monkeypatch.setattr(al, "estimate_tokens", lambda *a, **k: 10, raising=False)
-
-    async def _fake_exec(block, *a, **k):
-        return (block.tool_type, {"output": "ok", "exit_code": 0})
-
-    monkeypatch.setattr(al, "execute_tool_block", _fake_exec, raising=False)
-
-
 def _run_loop(monkeypatch, texts, model="qwen3:14b", max_rounds=3):
+    from src import llm_core
+    from src.agent_runtime.authority import create_request_authority
+    from src.tool_policy import ToolPolicy
+
     calls = []
 
-    async def _fake_stream(_candidates, messages, **kwargs):
+    async def _fake_stream(url, model, messages, **kwargs):
         calls.append({
             "tools": kwargs.get("tools"),
             "system": [m.get("content") for m in messages if m.get("role") == "system"],
@@ -59,20 +52,27 @@ def _run_loop(monkeypatch, texts, model="qwen3:14b", max_rounds=3):
         yield f'data: {json.dumps({"delta": text})}\n\n'
         yield "data: [DONE]\n\n"
 
-    monkeypatch.setattr(al, "stream_llm_with_fallback", _fake_stream, raising=False)
+    monkeypatch.setattr(llm_core, "stream_llm", _fake_stream)
+    message = "search the web for the latest news"
+    policy = ToolPolicy()
+    authority = create_request_authority(
+        message, owner="alice", session_id="salvage", policy=policy,
+        capabilities={"search_browser"}, execution_allowed=True,
+    )
     gen = al.stream_agent_loop(
         "http://x/v1",
         model,
-        [{"role": "user", "content": "search the web for the latest news"}],
+        [{"role": "user", "content": message}],
         max_rounds=max_rounds,
         relevant_tools={"web_search"},
+        owner="alice", session_id="salvage",
+        request_authority=authority, tool_policy=policy,
     )
     return _types(_collect(gen)), calls
 
 
 @pytest.mark.parametrize("max_rounds", [3, None])
 def test_empty_native_round_retries_without_schemas_and_with_fenced_prompt(monkeypatch, max_rounds):
-    _patch_common(monkeypatch)
     events, calls = _run_loop(monkeypatch, ["", "Done: nothing needed."], max_rounds=max_rounds)
 
     assert len(calls) >= 2, events
@@ -89,10 +89,11 @@ def test_empty_native_round_retries_without_schemas_and_with_fenced_prompt(monke
     assert "```web_search" in note["content"]
     joined = "\n".join(c for c in calls[1]["system"] if c)
     assert "TOOL MODE CHANGE" not in joined
+    assert "Tool availability is turn-local" in joined
+    assert "Use the native tool schemas for this turn" not in joined
 
 
 def test_empty_native_round_does_not_retry_after_last_round(monkeypatch):
-    _patch_common(monkeypatch)
     _, calls = _run_loop(monkeypatch, ["", "Unexpected second round."], max_rounds=1)
     assert len(calls) == 1
 
@@ -100,12 +101,10 @@ def test_empty_native_round_does_not_retry_after_last_round(monkeypatch):
 def test_salvage_fires_only_once(monkeypatch):
     # Two consecutive empty rounds: the second must NOT trigger another retry
     # (the guard is one-shot), and rounds keep running until the cap.
-    _patch_common(monkeypatch)
     _events, calls = _run_loop(monkeypatch, ["", "", ""], max_rounds=4)
     assert len(calls) <= 3, "salvage must not loop on repeated empty rounds"
 
 
 def test_non_empty_native_round_does_not_retry(monkeypatch):
-    _patch_common(monkeypatch)
     _events, calls = _run_loop(monkeypatch, ["Here is the answer."])
     assert len(calls) == 1

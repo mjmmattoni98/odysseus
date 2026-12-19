@@ -83,6 +83,8 @@ class ResearchHandler:
     def __init__(self):
         self._legacy_engine = None
         self._active_tasks: Dict[str, dict] = {}
+        self._owned_tasks: set[asyncio.Task] = set()
+        self._shutdown = False
         self._initialize_legacy_engine()
         RESEARCH_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -297,6 +299,8 @@ class ResearchHandler:
         cache; a refresh always does, so its change summary compares the
         pages as they are now.
         """
+        if getattr(self, '_shutdown', False):
+            raise RuntimeError("Research handler is shut down")
         if _research_json_path(session_id) is None:
             raise ValueError("Invalid research session_id")
         from src.research_presets import resolve_report_length
@@ -395,6 +399,8 @@ class ResearchHandler:
                     ),
                     timeout=hard_timeout,
                 )
+                if entry["status"] != "running":
+                    return
                 entry["result"] = result
                 failure = self._failed_attempt(entry, previous_version)
                 if failure:
@@ -419,6 +425,8 @@ class ResearchHandler:
                 except Exception as cb_err:
                     logger.error(f"on_complete callback failed: {cb_err}")
             except asyncio.TimeoutError:
+                if entry["status"] != "running":
+                    return
                 logger.error(f"Research hard timeout ({hard_timeout}s) for session {session_id}")
                 entry["status"] = "error"
                 # If we have partial results, save what we have
@@ -448,6 +456,8 @@ class ResearchHandler:
                 entry["status"] = "cancelled"
                 raise
             except Exception as e:
+                if entry["status"] != "running":
+                    return
                 logger.error(f"Background research failed: {e}", exc_info=True)
                 # Preserve partial findings if available (mirrors timeout branch)
                 researcher = entry.get("researcher")
@@ -477,6 +487,12 @@ class ResearchHandler:
 
         task = asyncio.create_task(_run())
         entry["task"] = task
+        # A replacement removes its predecessor from _active_tasks while that
+        # task may still be closing a provider. Retain cleanup ownership too.
+        if not hasattr(self, '_owned_tasks'):
+            self._owned_tasks = set()
+        self._owned_tasks.add(task)
+        task.add_done_callback(self._owned_tasks.discard)
         return {
             "session_id": session_id, "status": "running", "query": query,
             "source_rules": entry["source_rules"], "report_length": entry["report_length"],
@@ -511,6 +527,24 @@ class ResearchHandler:
             entry["change_summary"] = build_change_summary(previous, current, conclusion_summary=note)
         except Exception as e:
             logger.warning(f"Research refresh comparison failed: {e}")
+
+    async def shutdown(self, timeout: float = 10) -> int:
+        """Cancel active research and wait up to timeout seconds for cleanup.
+
+        Returns the number of tasks still pending after the bounded wait.
+        """
+        self._shutdown = True
+        tasks = set(getattr(self, '_owned_tasks', ()))
+        for session_id, entry in list(self._active_tasks.items()):
+            if entry.get("status") == "running":
+                self.cancel_research(session_id)
+            task = entry.get("task")
+            if task is not None and not task.done():
+                tasks.add(task)
+        if not tasks:
+            return 0
+        _, pending = await asyncio.wait(tasks, timeout=max(0, timeout))
+        return len(pending)
 
     def get_status(self, session_id: str) -> Optional[dict]:
         """Get current research status for a session."""

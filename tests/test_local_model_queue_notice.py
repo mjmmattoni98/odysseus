@@ -85,23 +85,31 @@ def test_the_fallback_wrapper_passes_the_queue_status_on_at_once(monkeypatch):
 
 def test_the_agent_loop_forwards_the_queue_status(monkeypatch):
     import src.agent_loop as al
+    from src.agent_runtime.authority import create_request_authority
 
-    monkeypatch.setattr(al, "get_setting", lambda key, default=None: default, raising=False)
-    monkeypatch.setattr(al, "get_mcp_manager", lambda: None, raising=False)
     queued = llm_core._queue_status_event("queued", "Waiting for the local model (1 request ahead)", ahead=1)
 
-    async def _stream(_candidates, messages, **kwargs):
+    async def _stream(url, model, messages, **kwargs):
         yield queued
         yield 'data: {"delta": "No news today."}\n\n'
         yield "data: [DONE]\n\n"
 
-    monkeypatch.setattr(al, "stream_llm_with_fallback", _stream, raising=False)
+    monkeypatch.setattr(llm_core, "stream_llm", _stream)
+    message = "search the web for the latest news"
+    authority = create_request_authority(message, owner="alice", session_id="sess-q")
 
     async def run():
         return [chunk async for chunk in al.stream_agent_loop(
             LOCAL + "/chat/completions", "qwen3:14b",
-            [{"role": "user", "content": "search the web for the latest news"}],
-            max_rounds=2, relevant_tools={"web_search"}, _is_teacher_run=True,
+            [{"role": "user", "content": message}],
+            max_rounds=2, relevant_tools={"web_search"},
+            owner="alice", session_id="sess-q", request_authority=authority,
         )]
 
-    assert queued in asyncio.run(run())
+    chunks = asyncio.run(run())
+    statuses = [json.loads(chunk[6:]) for chunk in chunks if chunk.startswith("data: {")]
+    assert any(
+        event.get("type") == "context_status"
+        and event.get("data") == json.loads(queued[6:])["data"]
+        for event in statuses
+    )

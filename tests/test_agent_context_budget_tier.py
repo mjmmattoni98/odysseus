@@ -27,6 +27,7 @@ from src.context_budget import (
     tool_schema_token_budget,
 )
 from src.tool_schemas import FUNCTION_TOOL_SCHEMAS, small_context_tool_schema
+from tests.approval_security_helpers import security_admin  # noqa: F401
 
 LOCAL_URL = "http://localhost:11434/v1"
 LOCAL_MODEL = "local-model:latest"
@@ -65,15 +66,16 @@ class _FakeIndex:
 
 
 @pytest.fixture
-def local_route(monkeypatch):
+def local_route(monkeypatch, security_admin):
     """Patch a native-tool local Ollama /v1 route with a configurable window."""
+    from src import llm_core
+    from src.agent_runtime import tool_planning
+
     state = {"window": 32768, "native": True, "index": _FakeIndex(), "requests": []}
-    al._sticky_tool_sets.clear()
-    monkeypatch.setattr(al, "get_mcp_manager", lambda: None)
-    monkeypatch.setattr(al, "blocked_tools_for_owner", lambda owner: set())
+    tool_planning.sticky_tool_sets.clear()
     monkeypatch.setattr(
-        al,
-        "_agent_route_tool_mode",
+        tool_planning,
+        "route_tool_mode",
         lambda url, model, owner=None, headers=None: (state["native"], False, True),
     )
     monkeypatch.setattr(
@@ -83,25 +85,51 @@ def local_route(monkeypatch):
     )
     monkeypatch.setattr(tool_index, "get_tool_index", lambda: state["index"])
 
-    async def fake_stream(candidates, messages, **kwargs):
-        request = kwargs["candidate_request_factory"](0, *candidates[0])
-        if inspect.isawaitable(request):
-            request = await request
-        state["requests"].append(request)
+    async def fake_stream(**kwargs):
+        state["requests"].append({"messages": kwargs["messages"], "kwargs": kwargs})
         yield 'data: {"delta": "ok"}\n\n'
         yield "data: [DONE]\n\n"
 
-    monkeypatch.setattr(al, "stream_llm_with_fallback", fake_stream)
+    monkeypatch.setattr(llm_core, "stream_llm", fake_stream)
     yield state
-    al._sticky_tool_sets.clear()
+    tool_planning.sticky_tool_sets.clear()
+
+
+def _authority_for(messages, kwargs):
+    from src.agent_runtime.authority import create_request_authority
+    from src.tool_policy import ToolPolicy
+
+    message = next(
+        (str(m.get("content") or "") for m in reversed(messages)
+         if isinstance(m, dict) and m.get("role") == "user"),
+        "",
+    )
+    return create_request_authority(
+        message,
+        owner=kwargs.get("owner", "alice"),
+        session_id=kwargs.get("session_id"),
+        workspace=kwargs.get("workspace"),
+        policy=ToolPolicy(),
+        capabilities=(set(kwargs.get("capabilities"))
+                      if kwargs.get("capabilities") is not None else None),
+        execution_allowed=True,
+    )
+
+
+def _run_request(state, url, model, messages, **kwargs):
+    capabilities = kwargs.pop("capabilities", None)
+    kwargs.setdefault("session_id", "sess-ws3")
+    kwargs.setdefault("max_rounds", 1)
+    kwargs.setdefault("owner", "alice")
+    if "request_authority" not in kwargs:
+        auth_kwargs = {**kwargs, "capabilities": capabilities}
+        kwargs["request_authority"] = _authority_for(messages, auth_kwargs)
+    _collect(al.stream_agent_loop(url, model, messages, **kwargs))
+    return state["requests"][-1]
 
 
 def _run_turn(state, messages, **kwargs):
-    kwargs.setdefault("session_id", "sess-ws3")
-    kwargs.setdefault("max_rounds", 1)
-    kwargs.setdefault("_is_teacher_run", True)
-    _collect(al.stream_agent_loop(LOCAL_URL, LOCAL_MODEL, messages, **kwargs))
-    request = state["requests"][-1]
+    request = _run_request(state, LOCAL_URL, LOCAL_MODEL, messages, **kwargs)
     return request["kwargs"].get("tools") or [], request["messages"]
 
 
@@ -202,37 +230,53 @@ def test_compaction_counts_agent_overhead():
 # ---------------------------------------------------------------------------
 
 def test_local_cap_keeps_pinned_and_forced_tools_and_rebuilds_tool_list(local_route):
+    from src.turn_contract import FAMILY_TOOLS
+
     local_route["window"] = 20000  # budget 3000 tokens
     many = {s["function"]["name"] for s in FUNCTION_TOOL_SCHEMAS}
+    message = "organize my notes and emails and search the web"
     tools, messages = _run_turn(
         local_route,
-        [{"role": "user", "content": "organize my notes and emails and search the web"}],
+        [{"role": "user", "content": message}],
         relevant_tools=many,
-        forced_tools={"web_search", "web_fetch"},
         approved_plan="1. Organize notes. 2. Search the web.",
+        capabilities=set(FAMILY_TOOLS) | {"memory"},
     )
     names = _names(tools)
-    assert {"web_search", "web_fetch", "ask_user", "manage_memory", "update_plan"} <= set(names)
+    # Loop primitives are pinned ahead of the token cap.
+    assert {"ask_user", "manage_memory", "update_plan"} <= set(names)
     assert len(names) <= al._LOCAL_TOOL_SCHEMA_COUNT_CEILING
     pinned_cost = estimate_tool_tokens(
-        [t for t in tools if t["function"]["name"] in {"web_search", "web_fetch", "ask_user", "manage_memory", "update_plan"}]
+        [t for t in tools if t["function"]["name"] in {"ask_user", "manage_memory", "update_plan"}]
     )
     assert estimate_tool_tokens(tools) <= max(tool_schema_token_budget(20000), pinned_cost)
     system = _system_text(messages)
-    # Upstream native prompts defer tool availability to the actual schemas.
-    assert "native tool schemas provided for this turn" in system
+    # Native prompts defer tool availability to the actual schemas.
+    assert "Use the native tool schemas for this turn" in system
     assert "## Available tools" not in system
+    # Per-request forced tools are pinned and survive even an exhausted cap.
+    local_route["window"] = 4096
+    forced, _ = _run_turn(
+        local_route,
+        [{"role": "user", "content": message}],
+        forced_tools={"web_search", "web_fetch"},
+        capabilities=set(FAMILY_TOOLS) | {"memory"},
+    )
+    assert set(_names(forced)) == {"web_search", "web_fetch"}
 
 
-def test_cloud_routes_are_not_capped(local_route, monkeypatch):
+def test_cloud_routes_are_not_capped(local_route):
+    from src.turn_contract import FAMILY_TOOLS
+
     local_route["window"] = 20000
     many = {s["function"]["name"] for s in FUNCTION_TOOL_SCHEMAS}
-    _collect(al.stream_agent_loop(
+    request = _run_request(
+        local_route,
         "https://api.openai.com/v1", "gpt-test",
         [{"role": "user", "content": "organize my notes and emails and search the web"}],
-        relevant_tools=many, max_rounds=1, _is_teacher_run=True,
-    ))
-    tools = local_route["requests"][-1]["kwargs"].get("tools")
+        relevant_tools=many, max_rounds=1, capabilities=set(FAMILY_TOOLS),
+    )
+    tools = request["kwargs"].get("tools")
     assert len(tools) > al._LOCAL_TOOL_SCHEMA_COUNT_CEILING
 
 
@@ -241,33 +285,34 @@ def test_cloud_routes_are_not_capped(local_route, monkeypatch):
 # ---------------------------------------------------------------------------
 
 def test_sticky_tool_set_is_byte_identical_across_turns(local_route):
-    history = [{"role": "user", "content": "check my inbox for unread emails"}]
+    history = [{"role": "user", "content": "check my notes for reminders"}]
     first, _ = _run_turn(local_route, history)
     history += [
-        {"role": "assistant", "content": "You have two unread emails."},
-        {"role": "user", "content": "check my inbox for unread emails"},
+        {"role": "assistant", "content": "You have two note reminders."},
+        {"role": "user", "content": "check my notes for reminders"},
     ]
     second, _ = _run_turn(local_route, history)
     history += [
         {"role": "assistant", "content": "Anything else?"},
-        {"role": "user", "content": "check my inbox for unread emails"},
+        {"role": "user", "content": "check my notes for reminders"},
     ]
     third, _ = _run_turn(local_route, history)
-    assert first and "list_emails" in _names(first)
+    assert first and "manage_notes" in _names(first)
     assert json.dumps(second) == json.dumps(first)
     assert json.dumps(third) == json.dumps(first)
 
 
 def test_sticky_tool_set_appends_newly_needed_tools(local_route):
-    history = [{"role": "user", "content": "check my inbox for unread emails"}]
+    history = [{"role": "user", "content": "check my notes for reminders"}]
     first, _ = _run_turn(local_route, history)
     history += [
         {"role": "assistant", "content": "Done."},
-        {"role": "user", "content": "organize my notes and emails and search the web"},
+        {"role": "user", "content": "check my calendar, review my notes, and search the web"},
     ]
     second, _ = _run_turn(local_route, history)
     first_names, second_names = _names(first), _names(second)
-    assert "manage_notes" not in first_names and "manage_notes" in second_names
+    assert "manage_notes" in first_names and "manage_calendar" not in first_names
+    assert "manage_notes" in second_names and "manage_calendar" in second_names
     assert len(local_route["requests"]) == 2
     # Earlier tools keep their positions; the new ones are appended.
     kept = [name for name in second_names if name in first_names]
@@ -294,14 +339,17 @@ def test_small_tier_limits_retrieval_and_skips_domain_packs(local_route):
         retrieved=["bash", "python", "grep", "glob", "ls", "todowrite", "apply_patch", "read_file"]
     )
     tools, messages = _run_turn(
-        local_route, [{"role": "user", "content": "check my inbox emails"}], session_id=None,
+        local_route,
+        [{"role": "user", "content": "check my note and calendar reminder"}],
+        session_id=None,
+        capabilities={"notes", "calendar"},
     )
     call = local_route["index"].calls[-1]
     assert call["k"] <= 4 and call["min_score"] is not None
     names = set(_names(tools))
     assert len(names) <= al._SMALL_CONTEXT_TOOL_COUNT_CEILING + 2  # + pinned
-    assert "list_emails" in names
-    assert not names & {"bulk_email", "archive_email", "mark_email_read", "unsubscribe_email", "manage_session"}
+    assert "manage_notes" in names
+    assert not names & {"manage_documents", "suggest_document", "manage_session", "pipeline", "bulk_email"}
     assert "update_plan" not in names  # no approved plan
     assert estimate_tool_tokens(tools) <= tool_schema_token_budget(8192) + 500
 
@@ -405,21 +453,8 @@ def test_system_prompt_is_cut_at_a_section_boundary():
 # Item 7: text mode on Ollama
 # ---------------------------------------------------------------------------
 
-def test_non_native_ollama_route_gets_fenced_prompt_and_no_schemas(local_route, monkeypatch):
+def test_non_native_ollama_route_gets_fenced_prompt_and_no_schemas(local_route):
     local_route["native"] = False
-
-    class FakeMcp:
-        def get_all_openai_schemas(self, disabled_map):
-            return [{"type": "function", "function": {"name": "mcp__browser__navigate", "parameters": {}}}]
-
-        def get_all_tools(self):
-            return []
-
-        def get_tool_descriptions_for_prompt(self, disabled_map):
-            return ""
-
-    monkeypatch.setattr(al, "get_mcp_manager", lambda: FakeMcp())
-    monkeypatch.setattr(al, "_load_mcp_disabled_map", lambda: {})
     tools, messages = _run_turn(
         local_route, [{"role": "user", "content": "open the browser website and search the web for news"}],
     )

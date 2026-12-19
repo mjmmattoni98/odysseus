@@ -2008,9 +2008,11 @@ function initEndpointForm() {
     u = u.replace(/\/v1\/v1$/, '/v1');
     // Strip query params and fragments
     u = u.split('?')[0].split('#')[0];
+    let parsedHost = '';
     try {
       const parsed = new URL(u);
-      if (parsed.hostname.endsWith('ollama.com')) {
+      parsedHost = parsed.hostname.toLowerCase();
+      if (parsedHost === 'ollama.com' || parsedHost.endsWith('.ollama.com')) {
         u = 'https://ollama.com/api';
       }
     } catch(e) {}
@@ -2018,7 +2020,8 @@ function initEndpointForm() {
     // Ollama keeps the bare root: its native API is the default for new
     // registrations (context size, keep-alive, thinking); /v1 still works
     // when typed explicitly.
-    if (!u.includes('api.') && !u.includes('openrouter') && !u.includes('opencode.ai') && !u.includes('ollama.com') && !u.endsWith('/v1') && !_looksLikeOllamaBase(u)) {
+    const managedHosts = new Set(['api.openai.com', 'openrouter.ai', 'opencode.ai', 'ollama.com']);
+    if (!parsedHost.startsWith('api.') && !managedHosts.has(parsedHost) && !parsedHost.endsWith('.ollama.com') && !u.endsWith('/v1') && !_looksLikeOllamaBase(u)) {
       try {
         const parsed = new URL(u);
         if (!parsed.pathname || parsed.pathname === '/') {

@@ -3,8 +3,10 @@
 from contextlib import contextmanager
 from tempfile import TemporaryDirectory
 
+import sqlite3
+
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -20,6 +22,13 @@ def disposable_database(tmp_path):
             connect_args={"check_same_thread": False},
             poolclass=NullPool,
         )
+
+        @event.listens_for(engine, "connect")
+        def _durable_test_database(dbapi_connection, _record):
+            # The app-wide fork pragma uses NORMAL for throughput; native
+            # document durability requires FULL on test database connections.
+            if isinstance(dbapi_connection, sqlite3.Connection):
+                dbapi_connection.execute("PRAGMA synchronous=FULL")
         try:
             database.Base.metadata.create_all(engine)
             yield sessionmaker(bind=engine, autoflush=False, autocommit=False)
