@@ -5,6 +5,7 @@ Auto-compacts conversation history when approaching context window limits.
 Summarizes older messages via the same LLM, preserving key context.
 """
 
+import asyncio
 import hashlib
 import json
 import copy
@@ -1366,7 +1367,7 @@ async def maybe_compact(
     context cannot be projected safely.
     """
     if context_length is None:
-        context_length = get_context_length(endpoint_url, model)
+        context_length = await asyncio.to_thread(get_context_length, endpoint_url, model)
     try:
         overhead = max(0, int(overhead_tokens or 0))
     except (TypeError, ValueError):

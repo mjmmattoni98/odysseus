@@ -808,6 +808,9 @@ async def update_persona_memory(
             return
 
         system_prompt = HEALTH_PERSONA_MEMORY_SYSTEM_PROMPT if schema == "health" else PERSONA_MEMORY_SYSTEM_PROMPT
+        persona_effort = effort_for_call(
+            endpoint_url, model, getattr(session, "owner", None), session
+        )
         raw = await llm_call_async(
             endpoint_url,
             model,
@@ -824,9 +827,10 @@ async def update_persona_memory(
             temperature=0.1,
             max_tokens=1200,
             headers=headers,
-            reasoning_effort=effort_for_call(
-                endpoint_url, model, getattr(session, "owner", None), session
-            ),
+            workload="utility",
+            think=None if persona_effort else False,
+            thinking_mode=None if persona_effort else "off",
+            reasoning_effort=persona_effort,
         )
 
         updated = strip_think(str(raw or ""), prose=True, prompt_echo=True).strip()

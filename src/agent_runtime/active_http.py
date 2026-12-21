@@ -114,8 +114,10 @@ def native_http_turn(lifecycle, manager, *, owner, session_id, identity, message
                 async for chunk in stream:
                     yield chunk
 
+        from .provider_stream import TextAccumulator
+
         events = []
-        answer = ''
+        answer_acc = TextAccumulator()
         with enroll_native_application_invocation(holder, binding):
             gated = with_completion_gate(canonical, holder=holder)
             async with aclosing(gated(
@@ -146,9 +148,10 @@ def native_http_turn(lifecycle, manager, *, owner, session_id, identity, message
                         except ValueError:
                             continue
                         if payload.get('type') == 'final_response':
-                            answer = str(payload.get('content') or '')
+                            answer_acc = TextAccumulator(str(payload.get('content') or ''))
                         elif isinstance(payload.get('delta'), str) and not payload.get('thinking'):
-                            answer += payload['delta']
+                            answer_acc.append(payload['delta'])
+        answer = answer_acc.text
         decision = holder.completion_decision
         if decision is None or not decision.can_complete or not answer.strip():
             logger.warning('Native completion refused: decision=%s hazards=%s answer=%s',

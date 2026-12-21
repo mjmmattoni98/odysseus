@@ -55,6 +55,8 @@ _TAILSCALE_CGNAT = ipaddress.ip_network("100.64.0.0/10")
 _cache: dict[tuple[str, str], tuple[float, Optional[FrozenSet[str]]]] = {}
 _lock = threading.Lock()
 _context_windows: dict[tuple[str, str], int] = {}
+_thinking_values: dict[tuple[str, str], tuple[object, ...]] = {}
+_thinking_defaults: dict[tuple[str, str], object] = {}
 _version_cache: dict[str, tuple[float, bool]] = {}
 _version_warming: set[str] = set()
 _ps_cache: dict[str, tuple[float, Optional[List[dict]]]] = {}
@@ -254,6 +256,8 @@ def capability_tokens(url: str, model: str, *, timeout: float = _PROBE_TIMEOUT_S
 
     tokens: Optional[FrozenSet[str]] = None
     window = None
+    thinking_vals: Optional[tuple[object, ...]] = None
+    thinking_default_val: object = None
     try:
         response = httpx.post(
             f"{root}/api/show",
@@ -271,6 +275,13 @@ def capability_tokens(url: str, model: str, *, timeout: float = _PROBE_TIMEOUT_S
                 tokens = frozenset(
                     str(item).strip().lower() for item in raw if str(item).strip()
                 )
+            thinking_meta = payload.get("thinking")
+            if isinstance(thinking_meta, dict):
+                raw_vals = thinking_meta.get("values")
+                if isinstance(raw_vals, list) and raw_vals:
+                    thinking_vals = tuple(raw_vals)
+                if "default" in thinking_meta and thinking_meta["default"] is not None:
+                    thinking_default_val = thinking_meta["default"]
     except Exception as exc:  # noqa: BLE001 - capability probe must never raise
         logger.debug("Ollama capability probe failed for %s on %s: %s", model, root, exc)
 
@@ -280,6 +291,14 @@ def capability_tokens(url: str, model: str, *, timeout: float = _PROBE_TIMEOUT_S
             _context_windows[key] = window
         else:
             _context_windows.pop(key, None)
+        if thinking_vals is not None:
+            _thinking_values[key] = thinking_vals
+        else:
+            _thinking_values.pop(key, None)
+        if thinking_default_val is not None:
+            _thinking_defaults[key] = thinking_default_val
+        else:
+            _thinking_defaults.pop(key, None)
     return tokens
 
 
@@ -310,6 +329,26 @@ def supports_tool_calls(url: str, model: str) -> Optional[bool]:
 def supports_thinking(url: str, model: str) -> Optional[bool]:
     """Whether the model advertises a thinking/reasoning mode; ``None`` if unknown."""
     return _has_any(url, model, _THINKING_TOKENS)
+
+
+def cached_thinking_values(url: str, model: str) -> Optional[tuple[object, ...]]:
+    """Cached ``/api/show`` thinking values (e.g. ``(False, True)`` or ``('low', 'medium', 'high')``); never probes."""
+    root = ollama_api_root(url, probe=False)
+    if not root:
+        return None
+    key = (root, str(model or "").strip())
+    with _lock:
+        return _thinking_values.get(key)
+
+
+def cached_thinking_default(url: str, model: str) -> Optional[object]:
+    """Cached ``/api/show`` default thinking value; never probes."""
+    root = ollama_api_root(url, probe=False)
+    if not root:
+        return None
+    key = (root, str(model or "").strip())
+    with _lock:
+        return _thinking_defaults.get(key)
 
 
 def supports_vision(url: str, model: str) -> Optional[bool]:
@@ -376,8 +415,11 @@ def cached_non_chat_models(url: str) -> dict[str, str]:
 def model_context_window(url: str, model: str) -> Optional[int]:
     """Advertised maximum, distinct from the running allocation in /api/ps."""
     capability_tokens(url, model)
+    # Resolve the API root before taking the cache lock. is_ollama_url() reads
+    # the same lock, and a non-default Ollama port would otherwise deadlock.
+    root = ollama_api_root(url)
     with _lock:
-        return _context_windows.get((ollama_api_root(url), str(model or "").strip()))
+        return _context_windows.get((root, str(model or "").strip()))
 
 
 def _fetch_loaded_models(root: str) -> Optional[List[dict]]:
@@ -450,5 +492,7 @@ def reset_cache() -> None:
     with _lock:
         _cache.clear()
         _context_windows.clear()
+        _thinking_values.clear()
+        _thinking_defaults.clear()
         _version_cache.clear()
         _ps_cache.clear()

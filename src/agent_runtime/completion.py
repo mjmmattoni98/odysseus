@@ -429,10 +429,12 @@ def with_completion_gate(func, *, holder: ExecutionInvocationHolder | None = Non
                 journal.effects = inherited if inherited is not None else EffectLog(journal.run_id)
         else:
             journal = holder.invocation.journal
+        from .provider_stream import TextAccumulator
+
         journal.completion_requirements = requirements
         answer_events: list[dict] = []
         metrics_events: list[dict] = []
-        answer = ''
+        answer_acc = TextAccumulator()
         has_final = False
         done = False
         awaiting = False
@@ -506,7 +508,7 @@ def with_completion_gate(func, *, holder: ExecutionInvocationHolder | None = Non
                     if kind == 'final_response':
                         if first_answer_at is None:
                             first_answer_at = perf_counter()
-                        answer = str(data.get('content') or '')
+                        answer_acc = TextAccumulator(str(data.get('content') or ''))
                         has_final = True
                         answer_events.append(data)
                         continue
@@ -523,15 +525,16 @@ def with_completion_gate(func, *, holder: ExecutionInvocationHolder | None = Non
                                 continue
                         if data.get('thinking') is not True and 'delta' in data:
                             if has_final:
-                                answer = ''
+                                answer_acc = TextAccumulator()
                                 has_final = False
-                            answer += str(data.get('delta') or '')
+                            answer_acc.append(str(data.get('delta') or ''))
                         answer_events.append(data)
                         continue
                     yield chunk
             if provider_error and not answer_events and not metrics_events:
                 yield provider_error
                 return
+            answer = answer_acc.text
             presentation_replaced = False
             if not provider_error and not has_final and requirements.required_artifacts:
                 terminal_texts = next((event.get('data', {}).get('round_texts')

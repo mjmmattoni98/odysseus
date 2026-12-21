@@ -193,9 +193,11 @@ async def consume_live_d13(holder, session_manager, *, policy, retired_approval_
             async for chunk in stream:
                 yield chunk
 
+    from .provider_stream import TextAccumulator
+
     stream = with_completion_gate(run, holder=holder)
     events = []
-    answer = ""
+    answer_acc = TextAccumulator()
     with enroll_held_invocation(holder):
         # A server selection with the candidate switched off is still a refusal.
         if not candidate_enabled():
@@ -214,9 +216,10 @@ async def consume_live_d13(holder, session_manager, *, policy, retired_approval_
                     continue
                 payload = json.loads(chunk[6:])
                 if payload.get("type") == "final_response":
-                    answer = payload.get("content", "")
+                    answer_acc = TextAccumulator(payload.get("content", ""))
                 elif "delta" in payload and not payload.get("thinking"):
-                    answer += payload["delta"]
+                    answer_acc.append(payload["delta"])
+    answer = answer_acc.text
 
     decision = holder.completion_decision
     if decision is None or not decision.can_complete or not answer.strip():

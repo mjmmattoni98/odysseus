@@ -117,7 +117,7 @@ class BackgroundToolJobs:
              *background_result_context({'background_tool_result': payload}),
              {'role': 'user', 'content': 'Discuss the completed research: ' + payload['query']}],
             headers=headers, temperature=0, max_tokens=700, timeout=60, max_retries=1,
-            thinking_mode='off', workload='background', session_id=session.id)
+            think=False, thinking_mode='off', workload='background', session_id=session.id)
 
     async def tick(self):
         async with self._lock:

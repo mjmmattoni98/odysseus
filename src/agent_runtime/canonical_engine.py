@@ -871,11 +871,16 @@ async def stream_execution(options, profile):
             if not route_native:
                 options = {**options, 'force_textual_tool_transport': True}
         planning_relevant = options.get('relevant_tools')
-        # Small-context tier retrieval only runs when the caller did not
-        # already supply an explicit contract or selection.
+        canonical_selection = (
+            contract is not None and getattr(contract, 'selection_mode', None) == 'canonical'
+        )
+        # Small-context tier retrieval runs when no narrow contract/selection
+        # was supplied (including full-inventory canonical contracts on local
+        # routes so 8K-16K models stay inside their context window).
         if (local_tool_route and planning_window
                 and tool_planning.is_small_context_window(planning_window)
-                and contract is None and options.get('relevant_tools') is None
+                and (contract is None or canonical_selection)
+                and options.get('relevant_tools') is None
                 and not guide_only and last_user.strip()
                 and options.get('exact_approval') is None and hook is None):
             try:
@@ -928,6 +933,44 @@ async def stream_execution(options, profile):
                             planning_relevant = selected_names
             except Exception as exc:
                 logger.debug("small-context tool retrieval skipped: %s", exc)
+        planning_ranks = {}
+        if (local_tool_route and canonical_selection
+                and not guide_only and hook is None):
+            try:
+                from backend.agent.capabilities import (
+                    CANONICAL_OBSERVATION_MANAGERS,
+                    WORKSPACE_TOOLS,
+                    _PRIVATE_ACTION_READS,
+                    canonical_observation_tools,
+                )
+
+                ambient = canonical_observation_tools(
+                    workspace_bound=bool(effective_authority.workspace),
+                ) | {'app_api', 'api_call'}
+                for grant in effective_authority.grants:
+                    tool_name = grant.tool
+                    if tool_name in WORKSPACE_TOOLS or tool_name not in ambient:
+                        planning_ranks[tool_name] = tool_planning.TOOL_RANK_CORE
+                    elif tool_name in CANONICAL_OBSERVATION_MANAGERS and (
+                        grant.actions is None
+                        or not (grant.actions <= _PRIVATE_ACTION_READS.get(tool_name, frozenset()))
+                    ):
+                        planning_ranks[tool_name] = tool_planning.TOOL_RANK_CORE
+                for grant in effective_authority.approval_grants:
+                    planning_ranks.setdefault(grant.tool, tool_planning.TOOL_RANK_CORE)
+            except Exception:
+                pass
+            if planning_relevant is None and last_user.strip():
+                try:
+                    from src.tool_index import ToolIndex
+
+                    keyword_hints = ToolIndex.keyword_tools_for_query(last_user)
+                    if keyword_hints:
+                        planning_relevant = keyword_hints
+                        for hint in keyword_hints:
+                            planning_ranks[hint] = tool_planning.TOOL_RANK_CORE
+                except Exception:
+                    pass
         exact_approval_name = None
         if options.get('exact_approval') is not None:
             try:
@@ -942,6 +985,7 @@ async def stream_execution(options, profile):
             session_id=session_id,
             plan_mode=bool(options.get('plan_mode')),
             context_window=planning_window,
+            ranks=planning_ranks or None,
             relevant_tools=planning_relevant,
             forced_tools=forced,
             contract=contract,
@@ -1493,7 +1537,8 @@ async def stream_execution(options, profile):
                         texts = [entry['text'] for entry in entries]
                         records = [entry['record'] for entry in entries]
                         receipt_messages = [{
-                            'role': 'system',
+                            'role': 'user',
+                            '_agent_injected': True,
                             'content': 'Server receipt for the ongoing turn: the exact operation '
                             + json.dumps({'tool': approved.tool_name, 'call_id': call_id,
                                           'approval': approved.digest[:16],
@@ -1553,9 +1598,7 @@ async def stream_execution(options, profile):
                     from src.context_budget import estimate_tool_tokens
 
                     requested_output = max(0, int(options.get('max_tokens', 4096) or 0))
-                    full_inventory = (contract is not None and getattr(
-                        contract, 'selection_mode', None) == 'canonical')
-                    schema_tokens = 0 if full_inventory else estimate_tool_tokens(round_schemas)
+                    schema_tokens = estimate_tool_tokens(round_schemas) if round_schemas else 0
                     history = trim_for_context(
                         history, max(1, int(context_budget)),
                         reserve_tokens=requested_output + schema_tokens,
@@ -1806,8 +1849,12 @@ async def stream_execution(options, profile):
                         break
                     state.transition(Phase.EXECUTING)
                     if repeated_failure:
-                        history.append({'role': 'system', 'content': 'The repeated tool failure remains unresolved. '
-                                        'Answer from the available evidence and state what remains incomplete.'})
+                        history.append({
+                            'role': 'user',
+                            '_agent_injected': True,
+                            'content': 'The repeated tool failure remains unresolved. '
+                            'Answer from the available evidence and state what remains incomplete.',
+                        })
                         recovering_answer = AnswerRecovery.TOOL_FAILURE
                     else:
                         message = ('A failed or uncertain operation was repeated. Inspect the current state, '
@@ -1869,7 +1916,7 @@ async def stream_execution(options, profile):
                                       if m.get('role') == 'user' and isinstance(m.get('content'), str)), '')
                     hint = domain_followup(user_text, records)
                     if hint:
-                        history.append({'role': 'system', 'content': hint})
+                        history.append({'role': 'user', '_agent_injected': True, 'content': hint})
             else:
                 if not awaiting and not stop_after_approval:
                     finished_editor = editor_saved and finish_event is not None and finish_event.is_set()

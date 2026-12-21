@@ -387,8 +387,10 @@ def guard_launch_workspace(root):
     These are pathname/inode observations, not an atomic kernel access policy.
     They do not claim freedom from concurrent link replacement after checking.
     """
+    import stat as _stat
     from src import bg_jobs, containment, constants
     from src import browser_identity
+    from src.agent_runtime.path_policy import _is_sensitive_path
     from src.agent_runtime.resources import _control_plane_path, _control_plane_snapshot
     control = (Path(bg_jobs._STORE), Path(bg_jobs._JOBS_DIR), containment._store_path(), _LAUNCH_DIR,
                Path(constants.BROWSER_RESOURCES_DIR),
@@ -397,17 +399,57 @@ def guard_launch_workspace(root):
     base = Path(root.path)
     if any(Path(p).resolve().is_relative_to(base) for p in control):
         raise ResourceIdentityError("Launch boundary contains server control state")
+    data_dir_real = Path(os.path.realpath(constants.DATA_DIR))
+    base_touches_data_dir = (
+        base.is_relative_to(data_dir_real) or data_dir_real.is_relative_to(base)
+    )
     def unresolved(error):
         raise ResourceIdentityError("Launch workspace cannot be inspected") from error
     snapshot = None
+    base_touches_control_dirs = base_touches_data_dir
+
+    def _get_snapshot():
+        nonlocal snapshot, base_touches_control_dirs
+        if snapshot is None:
+            snapshot = _control_plane_snapshot()
+            if not base_touches_control_dirs:
+                base_touches_control_dirs = any(
+                    base.is_relative_to(d) or Path(d).is_relative_to(base)
+                    for d in snapshot[0]
+                )
+        return snapshot
+
     for directory, dirs, files in os.walk(base, followlinks=False, onerror=unresolved):
-        for name in (*dirs, *files):
-            path = Path(directory) / name
-            info = path.lstat()
-            if path.is_symlink() or info.st_nlink > 1:
-                if snapshot is None:
-                    snapshot = _control_plane_snapshot()
-                if _control_plane_path(str(path.resolve()), snapshot=snapshot):
+        for name in dirs:
+            entry_path = os.path.join(directory, name)
+            try:
+                info = os.lstat(entry_path)
+            except OSError as error:
+                raise ResourceIdentityError("Launch workspace cannot be inspected") from error
+            is_link = _stat.S_ISLNK(info.st_mode)
+            if is_link:
+                snap = _get_snapshot()
+                if _control_plane_path(str(Path(entry_path).resolve()), snapshot=snap):
+                    raise ResourceIdentityError("Launch boundary aliases server control state")
+            elif info.st_nlink > 1:
+                snap = _get_snapshot()
+                # Non-symlink subdirectories under resolved ``base`` only need
+                # full resolution when their path is sensitive, near DATA_DIR /
+                # any control-plane directory, or shares a control-plane inode.
+                if (base_touches_control_dirs
+                        or _is_sensitive_path(entry_path)
+                        or (info.st_dev, info.st_ino) in snap[2]):
+                    if _control_plane_path(str(Path(entry_path).resolve()), snapshot=snap):
+                        raise ResourceIdentityError("Launch boundary aliases server control state")
+        for name in files:
+            entry_path = os.path.join(directory, name)
+            try:
+                info = os.lstat(entry_path)
+            except OSError as error:
+                raise ResourceIdentityError("Launch workspace cannot be inspected") from error
+            if _stat.S_ISLNK(info.st_mode) or info.st_nlink > 1:
+                snap = _get_snapshot()
+                if _control_plane_path(str(Path(entry_path).resolve()), snapshot=snap):
                     raise ResourceIdentityError("Launch boundary aliases server control state")
 
 

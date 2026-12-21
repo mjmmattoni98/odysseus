@@ -388,10 +388,8 @@ def plan_route_tool_schemas(
     schemas = list(schemas or ())
     if not is_local_tool_route(endpoint_url):
         return schemas
-    if contract is not None and getattr(contract, "selection_mode", None) == "canonical":
-        # Full-inventory canonical contracts are an explicit complete offer;
-        # preserve every offered schema rather than applying the local cap.
-        return schemas
+    selection_mode = getattr(contract, "selection_mode", None) if contract is not None else None
+    canonical_contract = selection_mode == "canonical"
     window = int(context_window or 0)
     small = is_small_context_window(window)
     ranks = dict(ranks or {})
@@ -406,7 +404,7 @@ def plan_route_tool_schemas(
             schemas = [
                 s for s in schemas if canonical_name(schema_name(s)) != "update_plan"
             ]
-        if not (contract is not None and getattr(contract, "offered", None)):
+        if canonical_contract or not (contract is not None and getattr(contract, "offered", None)):
             explicit = {canonical_name(name) for name in
                         protected | set(relevant_tools or ())}
             schemas = [
@@ -421,12 +419,19 @@ def plan_route_tool_schemas(
             ranks.setdefault(name, TOOL_RANK_PINNED)
     for name in relevant_tools or ():
         ranks.setdefault(name, TOOL_RANK_INTENT)
-    if contract is not None:
+    if contract is not None and not canonical_contract:
         # An admitted out-of-band contract is already the authoritative offer:
         # never let the local presentation cap drop a contract tool (matching
-        # the legacy pinned contract-offered set).
+        # the legacy pinned contract-offered set). Canonical full-inventory
+        # contracts are still budgeted and ordered for local routes so prompt
+        # prefix bloat does not destroy KV-cache reuse or prefill latency.
         for name in getattr(contract, "offered", ()) or ():
             ranks[name] = TOOL_RANK_PINNED
+    sticky_key = sticky_tool_key(owner, session_id, endpoint_url, model, plan_mode)
+    established = sticky_tool_sets.get(sticky_key) or ()
+    for name in established:
+        ranks.setdefault(name, TOOL_RANK_STICKY)
+        ranks.setdefault(canonical_name(name), TOOL_RANK_STICKY)
     if small:
         # Lead tool of each domain outranks its siblings, matching the fork's
         # deterministic domain-core ordering under a tight small-window cap.
@@ -438,6 +443,12 @@ def plan_route_tool_schemas(
         priority = TOOL_RANK_CORE + len(DOMAIN_CORE_TOOLS) / 100
         if ranks.get("manage_tasks", TOOL_RANK_DEFAULT) > priority:
             ranks["manage_tasks"] = priority
+    elif canonical_contract:
+        # On local full-inventory canonical turns, prefer everyday non-admin
+        # core domain tools ahead of ambient admin/management schemas so the
+        # cap trims low-frequency expansion schemas first.
+        for name in CORE_TOOLS - ADMIN_TOOLS:
+            ranks.setdefault(name, TOOL_RANK_RETRIEVED)
     raw_ranks = dict(ranks)
     for schema in schemas:
         raw = schema_name(schema)
@@ -446,8 +457,6 @@ def plan_route_tool_schemas(
             raw_ranks[raw] = ranks[canonical]
         elif raw in ranks:
             raw_ranks[canonical] = ranks[raw]
-    sticky_key = sticky_tool_key(owner, session_id, endpoint_url, model, plan_mode)
-    established = sticky_tool_sets.get(sticky_key) or ()
     planned = plan_tool_schemas(
         schemas,
         ranks=raw_ranks,

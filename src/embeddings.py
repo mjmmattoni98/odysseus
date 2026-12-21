@@ -27,6 +27,7 @@ if os.name == "nt":
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 import logging
+import threading
 import numpy as np
 import httpx
 from typing import List, Optional
@@ -278,6 +279,9 @@ def configured_embedding_endpoint() -> dict:
 
 
 _http_embed_down = False  # process-level latch: skip re-probing a dead endpoint
+_fastembed_lock = threading.Lock()
+_fastembed_clients: dict[tuple, "FastEmbedClient"] = {}
+_fastembed_init_locks: dict[tuple, threading.Lock] = {}
 
 
 def reset_http_embed_state():
@@ -290,27 +294,72 @@ def reset_http_embed_state():
     _http_embed_down = False
 
 
-def get_embedding_client():
-    """Factory: try HTTP API first, fall back to local fastembed."""
+def reset_fastembed_cache():
+    """Drop cached FastEmbed singleton instances (for tests)."""
+    with _fastembed_lock:
+        _fastembed_clients.clear()
+
+
+def get_http_embedding_client():
+    """Return a healthy HTTP ``EmbeddingClient``, or ``None`` when unavailable.
+
+    Never instantiates the local FastEmbed fallback so callers probing only the
+    custom HTTP lane do not load and immediately discard an ONNX model.
+    """
     global _http_embed_down
 
     endpoint = configured_embedding_endpoint()
-    # Try the HTTP embedding API — unless we already found it down this process
-    # (avoids paying the connect timeout again on every RAG/memory/tool probe).
-    if not _http_embed_down:
-        try:
-            client = EmbeddingClient(**endpoint) if endpoint["url"] else EmbeddingClient()
-            client.get_sentence_embedding_dimension()  # health check
-            logger.info(f"Using HTTP embedding API: {client.url} model={client.model}")
+    if _http_embed_down:
+        return None
+    try:
+        client = EmbeddingClient(**endpoint) if endpoint["url"] else EmbeddingClient()
+        client.get_sentence_embedding_dimension()  # health check
+        logger.info(f"Using HTTP embedding API: {client.url} model={client.model}")
+        return client
+    except Exception as e:
+        _http_embed_down = True
+        logger.warning(f"HTTP embedding API unavailable ({e}); using local FastEmbed for the rest of this process")
+        return None
+
+
+def get_fastembed_client(model: Optional[str] = None):
+    """Return a shared process-wide ``FastEmbedClient`` instance."""
+    resolved_model = model or os.getenv("FASTEMBED_MODEL", _DEFAULT_FASTEMBED_MODEL)
+    key = (
+        FastEmbedClient,
+        resolved_model,
+        FASTEMBED_CACHE_DIR,
+        os.getenv("FASTEMBED_THREADS", "").strip(),
+    )
+    with _fastembed_lock:
+        cached = _fastembed_clients.get(key)
+        if cached is not None:
+            return cached
+        key_lock = _fastembed_init_locks.setdefault(key, threading.Lock())
+    with key_lock:
+        with _fastembed_lock:
+            cached = _fastembed_clients.get(key)
+            if cached is not None:
+                return cached
+        client = FastEmbedClient() if model is None else FastEmbedClient(model=model)
+        client.get_sentence_embedding_dimension()
+        with _fastembed_lock:
+            existing = _fastembed_clients.get(key)
+            if existing is not None:
+                return existing
+            _fastembed_clients[key] = client
             return client
-        except Exception as e:
-            _http_embed_down = True
-            logger.warning(f"HTTP embedding API unavailable ({e}); using local FastEmbed for the rest of this process")
+
+
+def get_embedding_client():
+    """Factory: try HTTP API first, fall back to local fastembed."""
+    client = get_http_embedding_client()
+    if client is not None:
+        return client
 
     # Fall back to local fastembed
     try:
-        client = FastEmbedClient()
-        client.get_sentence_embedding_dimension()
+        client = get_fastembed_client()
         logger.info(f"Using local FastEmbed: model={client.model}")
         return client
     except ImportError:

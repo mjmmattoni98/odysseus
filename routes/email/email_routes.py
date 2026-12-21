@@ -51,6 +51,9 @@ from src.llm_core import llm_call_async
 from src.prompt_security import UNTRUSTED_CONTEXT_POLICY, untrusted_context_message
 from src.upload_limits import read_upload_limited, EMAIL_COMPOSE_UPLOAD_MAX_BYTES
 
+_UNREAD_FALLBACK_CACHE: dict[tuple[str, str, str], tuple[float, dict]] = {}
+_UNREAD_FALLBACK_TTL_SECONDS = 30.0
+
 from .email_helpers import (
     _strip_think, _extract_reply, _apply_email_style_mechanics, require_owner, require_user,
     require_email_browser_session, require_email_browser_session_owner,
@@ -3027,8 +3030,8 @@ def setup_email_routes():
                 "folder": folder,
                 "sync": {"source": "local"},
             }
+        account_key = _account_cache_key(account_id, owner)
         try:
-            account_key = _account_cache_key(account_id, owner)
             conn = _sql3.connect(SCHEDULED_DB)
             try:
                 row = conn.execute(
@@ -3063,6 +3066,12 @@ def setup_email_routes():
         except Exception:
             logger.debug("unread-state index lookup skipped", exc_info=True)
 
+        cache_key = (owner or "", account_key, folder)
+        now = time.monotonic()
+        cached_entry = _UNREAD_FALLBACK_CACHE.get(cache_key)
+        if cached_entry is not None and now - cached_entry[0] < _UNREAD_FALLBACK_TTL_SECONDS:
+            return dict(cached_entry[1])
+
         result = await _asyncio.to_thread(
             _list_emails_sync, folder, 1, 0, "unread", account_id, None, False, owner,
         )
@@ -3073,12 +3082,17 @@ def setup_email_routes():
                 max_uid = max(int(e.get("uid") or 0) for e in emails)
             except Exception:
                 max_uid = 0
-        return {
+        response = {
             "unread_count": int((result or {}).get("total") or len(emails) or 0),
             "max_uid": max_uid,
             "folder": folder,
             "sync": {"source": "imap_fallback"},
         }
+        if response["unread_count"] == 0:
+            if len(_UNREAD_FALLBACK_CACHE) >= 128:
+                _UNREAD_FALLBACK_CACHE.clear()
+            _UNREAD_FALLBACK_CACHE[cache_key] = (now, response)
+        return response
 
     @router.post("/{uid}/unflag-spam")
     async def unflag_spam(uid: str, owner: str = Depends(require_email_browser_session)):

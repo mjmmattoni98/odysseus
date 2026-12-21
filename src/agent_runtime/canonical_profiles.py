@@ -39,7 +39,7 @@ class ExecutionProfile:
             schemas = [dynamic.get(s['function']['name'], s)
                        for s in compact_schemas(schemas, model=options['model'])]
             prompt = build_system_prompt(
-                current_utc=datetime.now(timezone.utc).isoformat(),
+                current_utc=None,
                 execute_code_enabled=any(s['function']['name'] in EXPLICIT_EXECUTE_TOOLS
                                          for s in schemas),
                 native_workspace_enabled=native_workspace_runtime(
@@ -87,11 +87,7 @@ class ExecutionProfile:
         prefix, schemas, temperature = self.fixed_prompt(options, schemas)
         from src.context_budget import estimate_tool_tokens
 
-        contract = options.get('turn_contract')
-        full_inventory = (contract is not None
-                          and getattr(contract, 'selection_mode', None) == 'canonical')
-        schema_tokens = 0 if full_inventory else (
-            estimate_tool_tokens(schemas) if schemas else 0)
+        schema_tokens = estimate_tool_tokens(schemas) if schemas else 0
         resolution = options.get('context_resolution')
         context_budget = (resolution.budget_limit if resolution is not None
                           and resolution.applies_to(options['endpoint_url'], options['model'])
@@ -121,6 +117,13 @@ class ExecutionProfile:
                         and (m.get('metadata') or {}).get('trusted') is False]
             history = conversation(SimpleNamespace(history=[m for m in prior if m not in memories]),
                                            [*memories, *current], owner=owner)
+            if history and history[-1].get('role') == 'user':
+                clock_note = {
+                    'role': 'user',
+                    '_agent_injected': True,
+                    'content': f'Current UTC date and time: {datetime.now(timezone.utc).isoformat()}.',
+                }
+                history = [*history[:-1], clock_note, history[-1]]
             if context_budget:
                 history = nondestructive_context_projection(
                     history, context_budget=context_budget,

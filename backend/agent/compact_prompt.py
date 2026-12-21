@@ -27,8 +27,9 @@ def build_system_prompt(*, current_utc, execute_code_enabled,
         if native_workspace_enabled else
         'This is a tool preview connected to the authenticated user’s real data. '
     )
+    clock_clause = f'Current UTC date and time: {current_utc}. ' if current_utc else ''
     system = (
-        f'You are Odysseus. Current UTC date and time: {current_utc}. '
+        f'You are Odysseus. {clock_clause}'
         + runtime_scope_clause
         + 'Use available tools when needed, including for personal records and current information. '
         'Preserve conversation context on follow-ups and choose arguments yourself. '

@@ -429,9 +429,21 @@ class _AgentRenderState:
     """Track replacement snapshots versus resumed synthesis at the SSE boundary."""
 
     def __init__(self):
+        from src.agent_runtime.provider_stream import TextAccumulator
+
         self.owner = "streamed"
-        self.content = ""
+        self._content_acc = TextAccumulator()
         self.replaced_turn = False
+
+    @property
+    def content(self) -> str:
+        return self._content_acc.text
+
+    @content.setter
+    def content(self, value: str) -> None:
+        from src.agent_runtime.provider_stream import TextAccumulator
+
+        self._content_acc = TextAccumulator(value)
 
     def consume(self, event):
         event = dict(event)
@@ -453,7 +465,7 @@ class _AgentRenderState:
                 self.content = ""
                 self.owner = "streamed"
                 event["replacement_scope"] = "turn"
-            self.content += event["delta"]
+            self._content_acc.append(event["delta"])
         if "delta" in event or event.get("type") == "final_response":
             event["render_owner"] = self.owner
         return event
@@ -1255,12 +1267,21 @@ def _verify_run_owner(request: Request, run: Any) -> None:
 
 
 async def _owned_run_stream(request: Request, session_id: str, run: Any) -> AsyncGenerator[str, None]:
+    try:
+        _verify_run_owner(request, run)
+    except HTTPException:
+        return
+    last_verified = time.monotonic()
     async with aclosing(agent_runs.subscribe(session_id, run)) as stream:
         async for chunk in stream:
-            try:
-                _verify_run_owner(request, run)
-            except HTTPException:
-                break
+            now = time.monotonic()
+            is_delta = chunk.startswith('data: {"delta"')
+            if not is_delta or now - last_verified >= 0.25:
+                try:
+                    _verify_run_owner(request, run)
+                except HTTPException:
+                    break
+                last_verified = now
             yield chunk
 
 
@@ -5124,6 +5145,11 @@ def setup_chat_routes(
                         )
 
                     # ── Chat mode: call stream_llm directly, NO tools, NO document access ──
+                    from src.agent_runtime.provider_stream import TextAccumulator as _TextAccumulator
+                    _chat_full_acc = _TextAccumulator()
+                    _chat_thinking_acc = _TextAccumulator()
+                    _last_chat_partial = 0.0
+                    _chat_partial_dirty = False
                     try:
                         async for chunk in stream_llm_with_fallback(
                             _foreground_candidates,
@@ -5145,10 +5171,13 @@ def setup_chat_routes(
                             thinking_mode=thinking_mode,
                             reasoning_effort=reasoning_effort,
                         ):
-                            _require_stream_session()
                             if chunk.startswith("data: ") and not chunk.startswith("data: [DONE]"):
                                 try:
                                     data = json.loads(chunk[6:])
+                                    if _chat_partial_dirty and "delta" not in data:
+                                        _last_chat_partial = time.monotonic()
+                                        _chat_partial_dirty = False
+                                        _stream_set(session, partial=_chat_full_acc.text)
                                     if "delta" in data:
                                         if _commit_chat_compaction(_actual_candidate_index):
                                             _compacted_length = _chat_request_state["context_lengths"].get(
@@ -5161,10 +5190,16 @@ def setup_chat_routes(
                                         # indicator, but don't fold them into the saved
                                         # reply (mirrors the rewrite path below).
                                         if data.get("thinking"):
-                                            thinking_response += data["delta"]
+                                            _chat_thinking_acc.append(data["delta"])
                                         else:
-                                            full_response += data["delta"]
-                                            _stream_set(session, partial=full_response)
+                                            _chat_full_acc.append(data["delta"])
+                                            _now_partial = time.monotonic()
+                                            if _now_partial - _last_chat_partial >= 0.1:
+                                                _last_chat_partial = _now_partial
+                                                _chat_partial_dirty = False
+                                                _stream_set(session, partial=_chat_full_acc.text)
+                                            else:
+                                                _chat_partial_dirty = True
                                         yield chunk
                                     elif data.get("type") == "context_status":
                                         # The local model is busy with other requests.
@@ -5264,6 +5299,8 @@ def setup_chat_routes(
                                 except json.JSONDecodeError:
                                     yield chunk
                             elif chunk.startswith("event: error"):
+                                full_response = _chat_full_acc.text
+                                thinking_response = _chat_thinking_acc.text
                                 logger.warning(f"Stream error for {sess.model} on {sess.endpoint_url}: {chunk!r}")
                                 if (
                                     not _chat_terminal_saved
@@ -5362,6 +5399,8 @@ def setup_chat_routes(
                                     _stream_set(session, status="error")
                                 yield chunk
                             elif chunk == "data: [DONE]\n\n":
+                                full_response = _chat_full_acc.text
+                                thinking_response = _chat_thinking_acc.text
                                 if _chat_terminal_saved:
                                     # Some providers append DONE after a terminal
                                     # error.  The failed partial is already saved;
@@ -5463,6 +5502,8 @@ def setup_chat_routes(
                                 _stream_set(session, status="done")
                                 yield chunk
                     except (asyncio.CancelledError, GeneratorExit):
+                        full_response = _chat_full_acc.text
+                        thinking_response = _chat_thinking_acc.text
                         if full_response and not incognito and _stream_session_current():
                             logger.info("Client disconnected mid-stream (chat mode) for session %s, saving partial (%d chars)", session, len(full_response))
                             _stopped_content, _stopped_md = clean_thinking_for_save(
@@ -5568,8 +5609,11 @@ def setup_chat_routes(
                             ),
                             _canonical_lifecycle=getattr(request.app.state, "_native_arbitration", None),
                         )
+                        from src.agent_runtime.provider_stream import TextAccumulator as _TextAccumulator
+                        _agent_thinking_acc = _TextAccumulator()
+                        _last_agent_partial = 0.0
+                        _agent_partial_dirty = False
                         async for chunk in _agent_stream:
-                            _require_stream_session()
                             if not _request_authority.owner_is_current():
                                 _stream_set(session, status="error")
                                 yield 'data: {"error": "The account for this operation is no longer active."}\n\n'
@@ -5579,15 +5623,26 @@ def setup_chat_routes(
                                 try:
                                     data = _render_state.consume(json.loads(chunk[6:]))
                                     chunk = "data: " + json.dumps(data) + "\n\n"
+                                    if _agent_partial_dirty and not ("delta" in data and data.get("type") != "final_response"):
+                                        full_response = _render_state.content
+                                        _last_agent_partial = time.monotonic()
+                                        _agent_partial_dirty = False
+                                        _stream_set(session, partial=full_response)
                                     if "delta" in data and data.get("type") != "final_response":
                                         # Reasoning tokens arrive flagged thinking:true.
                                         # Forward them for the live indicator, but keep
                                         # them out of the saved reply (same as chat mode).
                                         if data.get("thinking"):
-                                            thinking_response += data["delta"]
+                                            _agent_thinking_acc.append(data["delta"])
                                         else:
-                                            full_response = _render_state.content
-                                            _stream_set(session, partial=full_response)
+                                            _now_partial = time.monotonic()
+                                            if _now_partial - _last_agent_partial >= 0.1:
+                                                _last_agent_partial = _now_partial
+                                                _agent_partial_dirty = False
+                                                full_response = _render_state.content
+                                                _stream_set(session, partial=full_response)
+                                            else:
+                                                _agent_partial_dirty = True
                                         yield chunk
                                     elif data.get("type") == "final_response":
                                         # Some deterministic post-processing
@@ -5597,6 +5652,8 @@ def setup_chat_routes(
                                         # concatenating the replacement to the
                                         # draft that clients already received.
                                         full_response = _render_state.content
+                                        _last_agent_partial = time.monotonic()
+                                        _agent_partial_dirty = False
                                         _stream_set(session, partial=full_response)
                                         yield chunk
                                     elif data.get("type") == "web_sources":
@@ -5668,6 +5725,8 @@ def setup_chat_routes(
                                         data["requested_model"] = _requested_model
                                         yield f'data: {json.dumps(data)}\n\n'
                                     elif data.get("type") == "agent_terminal":
+                                        full_response = _render_state.content
+                                        thinking_response = _agent_thinking_acc.text
                                         terminal_metadata = _render_state.metadata(data.get("data"))
                                         if thinking_mode == "off":
                                             terminal_metadata.pop("thinking", None)
@@ -5712,6 +5771,8 @@ def setup_chat_routes(
                                         _client_terminal = _render_state.client_event(data, REPLAY_ONLY_EVENT_KEYS)
                                         yield chunk if _client_terminal is data else f'data: {json.dumps(_client_terminal)}\n\n'
                                     elif data.get("type") == "metrics":
+                                        full_response = _render_state.content
+                                        thinking_response = _agent_thinking_acc.text
                                         last_metrics = _render_state.metadata(data.get("data"))
                                         if thinking_mode == "off":
                                             last_metrics.pop("thinking", None)
@@ -5819,6 +5880,8 @@ def setup_chat_routes(
                             elif chunk.startswith("event: "):
                                 yield chunk
                             elif chunk == "data: [DONE]\n\n":
+                                full_response = _render_state.content
+                                thinking_response = _agent_thinking_acc.text
                                 _has_tool_events = bool((last_metrics or {}).get("tool_events"))
                                 if not _terminal_saved and (full_response or _has_tool_events):
                                     _metrics_to_save = _render_state.metadata(last_metrics)
@@ -5880,6 +5943,8 @@ def setup_chat_routes(
                                     )
                                 _stream_set(session, status="done")
                                 yield chunk
+                        full_response = _render_state.content
+                        thinking_response = _agent_thinking_acc.text
                         if _pending_failure and not _terminal_saved:
                             # A failed turn of a chat started from a note: keep
                             # what the loop answered (text before the error, or
@@ -5926,6 +5991,8 @@ def setup_chat_routes(
                             if _saved_id:
                                 yield f'data: {json.dumps(_render_state.message_saved(_saved_id))}\n\n'
                     except (asyncio.CancelledError, GeneratorExit):
+                        full_response = _render_state.content
+                        thinking_response = _agent_thinking_acc.text
                         # Client disconnected — save partial response. Wrap
                         # the save in its own try so an exception inside
                         # add_message / save_sessions doesn't mask the
@@ -6221,7 +6288,8 @@ def setup_chat_routes(
         ]
 
         async def stream_rewrite() -> AsyncGenerator[str, None]:
-            full_response = ""
+            from src.agent_runtime.provider_stream import TextAccumulator as _TextAccumulator
+            _rewrite_acc = _TextAccumulator()
             try:
                 async for chunk in stream_llm(
                     sess.endpoint_url,
@@ -6248,7 +6316,7 @@ def setup_chat_routes(
                                 # content. reasoning_content arrives flagged
                                 # with thinking:true.
                                 if not data.get("thinking"):
-                                    full_response += data["delta"]
+                                    _rewrite_acc.append(data["delta"])
                                 yield chunk
                         except json.JSONDecodeError:
                             yield chunk
@@ -6259,7 +6327,8 @@ def setup_chat_routes(
                         # Strip reasoning-model <think> blocks so the persisted
                         # rewrite is just the rewritten text, not its scratchpad.
                         from src.research_utils import strip_thinking
-                        full_response = strip_thinking(full_response).strip() or full_response
+                        raw_rewrite = _rewrite_acc.text
+                        full_response = strip_thinking(raw_rewrite).strip() or raw_rewrite
                         if full_response:
                             for msg in reversed(sess.history):
                                 if (isinstance(msg, ChatMessage) and msg.role == 'assistant') or \

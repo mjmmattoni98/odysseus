@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 from src.agent_evidence import CompletionStatus
+from .provider_stream import TextAccumulator
 
 
 _RESOLVING_VERDICTS = frozenset({'state_observed', 'contradicted'})
@@ -128,7 +129,9 @@ class RunText(str):
 class OutcomeReader:
     """Incremental SSE reader; stores projections, never the stream itself."""
     def __init__(self):
-        self.outcome = RunOutcome()
+        self._outcome = RunOutcome()
+        self._answer_acc = TextAccumulator()
+        self._buffer_parts: list[str] = []
         self._buffer = ''
         self._failed = self._cancelled = self._malformed = False
         self._provider_error = False
@@ -141,6 +144,16 @@ class OutcomeReader:
         self._student_run_id: str | None = None
         self._segment = 0
         self._refusal_ids: set[str] = set()
+
+    @property
+    def outcome(self) -> RunOutcome:
+        self._outcome.answer = self._answer_acc.text
+        return self._outcome
+
+    @outcome.setter
+    def outcome(self, value: RunOutcome) -> None:
+        self._outcome = value
+        self._answer_acc = TextAccumulator(value.answer)
 
     @property
     def segment(self) -> int:
@@ -158,7 +171,7 @@ class OutcomeReader:
             if action_id in self._refusal_ids:
                 return
             self._refusal_ids.add(action_id)
-        self.outcome.refusals.append({
+        self._outcome.refusals.append({
             'tool': tool or receipt.get('tool'),
             'round': round_number,
         })
@@ -169,7 +182,7 @@ class OutcomeReader:
             return []
         # Some in-process consumers historically pass one complete data frame
         # without the SSE separator. Keep accepting that producer shape.
-        if not self._buffer and chunk.startswith('data: ') and '\n' not in chunk:
+        if not self._buffer and not self._buffer_parts and chunk.startswith('data: ') and '\n' not in chunk:
             body = chunk[6:]
             try:
                 complete = body == '[DONE]' or isinstance(json.loads(body), dict)
@@ -177,7 +190,14 @@ class OutcomeReader:
                 complete = False
             if complete:
                 return self._frame(chunk)
-        self._buffer += chunk
+        if '\n' not in chunk and '\r' not in chunk:
+            self._buffer_parts.append(chunk)
+            return []
+        if self._buffer_parts:
+            self._buffer = self._buffer + ''.join(self._buffer_parts) + chunk
+            self._buffer_parts.clear()
+        else:
+            self._buffer += chunk
         self._buffer = self._buffer.replace('\r\n', '\n')
         events = []
         while '\n\n' in self._buffer:
@@ -215,7 +235,7 @@ class OutcomeReader:
         return [payload]
 
     def _observe(self, data: dict) -> None:
-        out = self.outcome
+        out = self._outcome
         kind = data.get('type')
         if kind is not None and not isinstance(kind, str):
             self._malformed = True
@@ -255,6 +275,7 @@ class OutcomeReader:
             self._takeover = True
             self._segment = 1
             # Segment transition: superseded student draft answer is cleared.
+            self._answer_acc = TextAccumulator()
             out.answer = ''
             out.actual_model = None
             self._replaced = False
@@ -344,17 +365,22 @@ class OutcomeReader:
         if kind == 'ask_user':
             self._approval = True
         if kind == 'final_response':
-            out.answer = str(data.get('content') or '')
+            self._answer_acc = TextAccumulator(str(data.get('content') or ''))
             self._replaced = True
         elif isinstance(data.get('delta'), str) and data.get('thinking') is not True:
             if self._replaced:
-                out.answer = ''
+                self._answer_acc = TextAccumulator()
                 self._replaced = False
-            out.answer += data['delta']
+            self._answer_acc.append(data['delta'])
 
     def finish(self, *, cancelled: bool = False, interrupted: bool = False) -> RunOutcome:
         self._cancelled |= cancelled
         self._interrupted |= interrupted
+        if self._buffer_parts:
+            self._buffer += ''.join(self._buffer_parts)
+            self._buffer_parts.clear()
+        if '\r\n' in self._buffer:
+            self._buffer = self._buffer.replace('\r\n', '\n')
         if self._buffer.strip():
             # An unterminated frame may have lost terminal data in transit.
             if any(line.strip() == 'event: error' for line in self._buffer.splitlines()):

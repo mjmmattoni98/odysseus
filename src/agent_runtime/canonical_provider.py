@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Callable
 
 from src import llm_core
 from .canonical_errors import RunValidationError
-from .provider_stream import StreamEventKind, classify_stream_chunk
+from .provider_stream import StreamEventKind, TextAccumulator, classify_stream_chunk
 from .runtime_hooks import RoundExitV1, RuntimeHook
 from .tool_task import ToolTask
 
@@ -94,18 +94,46 @@ def _public_provider_failure_message(status):
     return 'Provider request failed.'
 
 
-@dataclass
 class CandidateRound:
-    text: str = ''
-    reasoning: str = ''
-    calls: list[dict] = field(default_factory=list)
-    usage: list[dict] = field(default_factory=list)
-    done: bool = False
-    error: str | None = None
-    native_seen: bool = False
-    secondary_framing_error: bool = False
-    actual_model: str = ''
-    fallback_route: dict | None = None
+    def __init__(
+        self,
+        text: str = '',
+        reasoning: str = '',
+        calls: list[dict] | None = None,
+        usage: list[dict] | None = None,
+        done: bool = False,
+        error: str | None = None,
+        native_seen: bool = False,
+        secondary_framing_error: bool = False,
+        actual_model: str = '',
+        fallback_route: dict | None = None,
+    ):
+        self._text_acc = TextAccumulator(text)
+        self._reasoning_acc = TextAccumulator(reasoning)
+        self.calls: list[dict] = [] if calls is None else calls
+        self.usage: list[dict] = [] if usage is None else usage
+        self.done: bool = done
+        self.error: str | None = error
+        self.native_seen: bool = native_seen
+        self.secondary_framing_error: bool = secondary_framing_error
+        self.actual_model: str = actual_model
+        self.fallback_route: dict | None = fallback_route
+
+    @property
+    def text(self) -> str:
+        return self._text_acc.text
+
+    @text.setter
+    def text(self, value: str) -> None:
+        self._text_acc = TextAccumulator(value)
+
+    @property
+    def reasoning(self) -> str:
+        return self._reasoning_acc.text
+
+    @reasoning.setter
+    def reasoning(self, value: str) -> None:
+        self._reasoning_acc = TextAccumulator(value)
 
     def observe(self, chunk: str, *, hold_answer: bool = False, round_number: int = 1) -> list[str]:
         event = classify_stream_chunk(chunk)
@@ -177,11 +205,11 @@ class CandidateRound:
             if self.done:
                 raise RunValidationError('Provider content after round termination')
             if data.get('thinking') is True:
-                self.reasoning += str(data.get('delta') or '')
+                self._reasoning_acc.append(str(data.get('delta') or ''))
             else:
-                self.text += str(data.get('delta') or '')
+                self._text_acc.append(str(data.get('delta') or ''))
             if isinstance(data.get('thinking'), str):
-                self.reasoning += data['thinking']
+                self._reasoning_acc.append(data['thinking'])
             if hold_answer and 'delta' in data and data.get('thinking') is not True:
                 return []
             return ['data: ' + json.dumps({key: data[key] for key in ('delta', 'thinking')

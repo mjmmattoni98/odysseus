@@ -205,10 +205,11 @@ def app_runtime(args, info, root):
     endpoint_url = args.url if args.backend == "ollama" else args.url + "/v1"
     with SessionLocal.begin() as db:
         db.add(ModelEndpoint(id=ENDPOINT_ID, name="Benchmark model", base_url=endpoint_url,
-                             endpoint_kind="local", supports_tools=True, model_refresh_mode="manual",
+                             endpoint_kind="ollama" if args.backend == "ollama" else "local",
+                             supports_tools=True, model_refresh_mode="manual",
                              owner=fixtures.OWNER))
-    def email_environment(base_dir):
-        return {**python_environment(base_dir), **{
+    def email_environment(base_dir, *, server_id=None):
+        return {**python_environment(base_dir, server_id=server_id), **{
             key: os.environ[key] for key in ("ODYSSEUS_DATA_DIR", "ODYSSEUS_EMAIL_FIXTURE",
                                              "DATABASE_URL", "PYTHON_DOTENV_DISABLED")
         }}

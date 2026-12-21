@@ -1766,27 +1766,101 @@ def _normalize_think_override(value) -> Optional[str]:
     return text if text in _OLLAMA_THINK_EFFORT_CHOICES and text != "auto" else None
 
 
-def _ollama_think_value(url: str, model: str, override=None):
+def _normalize_reasoning_effort_for_ollama(value) -> Optional[str]:
+    """Map an explicit ``reasoning_effort`` argument to an Ollama effort choice."""
+    text = str(value or "").strip().lower()
+    if not text or text == "default":
+        return None
+    if text in {"none", "off"}:
+        return "off"
+    return text if text in _OLLAMA_THINK_EFFORT_CHOICES and text != "auto" else None
+
+
+def _chat_thinking_mode_applies_to_ollama(model: str, thinking_mode: Optional[str]) -> Optional[str]:
+    """Return normalized ``thinking_mode`` only for models with a UI thinking toggle.
+
+    Chat routes clamp ``thinking_mode`` to ``"off"`` whenever the UI hides the
+    thinking switch. Treating that clamp as an explicit off switch under
+    ``local_thinking_effort="auto"`` would permanently disable thinking for
+    Ollama-detected thinking families (e.g. phi4-reasoning, cogito, granite,
+    lfm, gpt-oss) with no UI switch to re-enable it. Utility calls that want
+    thinking disabled unconditionally pass ``think=False``.
+    """
+    mode = _normalize_thinking_mode(thinking_mode)
+    if not mode:
+        return None
+    from src.model_profiles import supports_user_thinking_toggle
+
+    return mode if supports_user_thinking_toggle(model) else None
+
+
+def _ollama_think_value(
+    url: str,
+    model: str,
+    override=None,
+    *,
+    thinking_mode: Optional[str] = None,
+    reasoning_effort: Optional[str] = None,
+):
     """Payload value for the selected effort, or ``None`` to send nothing.
 
-    ``None`` covers three cases: the setting is ``auto``, the route is not
-    Ollama, or the model does not advertise thinking support — Ollama rejects
-    thinking controls for unsupported models, so switching to a non-thinking
-    model must never carry the setting over. ``override`` is a per-call
-    ``think`` argument (see ``_normalize_think_override``) that takes
-    precedence over the conversation/settings effort.
+    ``None`` covers three cases: the effective setting is ``auto`` with no
+    applicable chat switch, the route is not Ollama, or the model does not
+    advertise thinking support — Ollama rejects thinking controls for
+    unsupported models, so switching to a non-thinking model must never carry
+    the setting over. ``override`` (per-call ``think``) and explicit
+    ``reasoning_effort`` take precedence over conversation/settings effort;
+    when conversation/settings effort is ``auto``, an explicit chat
+    ``thinking_mode`` (``"off"``/``"on"``) governs for models that expose a UI
+    thinking toggle.
     """
-    effort = _normalize_think_override(override) or _ollama_thinking_effort()
+    explicit = _normalize_think_override(override) or _normalize_reasoning_effort_for_ollama(reasoning_effort)
+    if explicit:
+        effort = explicit
+    else:
+        effort = _ollama_thinking_effort()
+        if effort == "auto":
+            mode = _chat_thinking_mode_applies_to_ollama(model, thinking_mode)
+            if mode in {"off", "on"}:
+                effort = mode
     if effort == "auto":
         return None
     if not (_is_ollama_native_url(url or "") or _is_ollama_openai_compat_url(url or "")):
         return None
     if not _route_supports_thinking(url, model):
         return None
-    return False if effort == "off" else effort
+    try:
+        from src.ollama_capabilities import cached_thinking_default, cached_thinking_values
+
+        values = cached_thinking_values(url, model)
+        default_val = cached_thinking_default(url, model)
+    except Exception:
+        values, default_val = None, None
+    if effort == "off":
+        if values and False not in values:
+            return "low" if "low" in values else None
+        return False
+    if effort == "on":
+        if values and True not in values:
+            if default_val in values:
+                return default_val
+            return "medium" if "medium" in values else values[0]
+        return True
+    if values and effort not in values and True in values:
+        return True
+    return effort
 
 
-def _apply_ollama_thinking_effort(payload: Dict, url: str, model: str, *, compat: bool = False, override=None) -> None:
+def _apply_ollama_thinking_effort(
+    payload: Dict,
+    url: str,
+    model: str,
+    *,
+    compat: bool = False,
+    override=None,
+    thinking_mode: Optional[str] = None,
+    reasoning_effort: Optional[str] = None,
+) -> None:
     """Attach the selected thinking effort to an Ollama payload.
 
     On the OpenAI-compatible surface the effective off switch is
@@ -1794,10 +1868,19 @@ def _apply_ollama_thinking_effort(payload: Dict, url: str, model: str, *, compat
     Ollama builds there. On the native surface ``think`` carries the value.
     Non-Ollama endpoints and non-thinking models are never touched.
     """
-    value = _ollama_think_value(url, model, override)
+    value = _ollama_think_value(
+        url,
+        model,
+        override,
+        thinking_mode=thinking_mode,
+        reasoning_effort=reasoning_effort,
+    )
     if value is None:
         return
     if compat:
+        if value is True:
+            payload.pop("think", None)
+            return
         payload["reasoning_effort"] = "none" if value is False else value
     else:
         payload["think"] = value
@@ -1831,6 +1914,8 @@ def _build_ollama_payload(
     url: Optional[str] = None,
     think=None,
     response_schema: Optional[Dict] = None,
+    thinking_mode: Optional[str] = None,
+    reasoning_effort: Optional[str] = None,
 ) -> Dict:
     """Build the JSON payload for Ollama's /api/chat endpoint.
 
@@ -1863,7 +1948,13 @@ def _build_ollama_payload(
         payload["format"] = response_schema
     if url:
         _apply_ollama_keep_alive(payload, url)
-        think_value = _ollama_think_value(url, model, think)
+        think_value = _ollama_think_value(
+            url,
+            model,
+            think,
+            thinking_mode=thinking_mode,
+            reasoning_effort=reasoning_effort,
+        )
         if think_value is not None:
             payload["think"] = think_value
     return payload
@@ -2259,18 +2350,22 @@ def _apply_local_qwen_thinking_mode(
     url: str,
     model: str,
     thinking_mode: Optional[str],
+    think=None,
 ) -> None:
-    """Control Qwen chat-template reasoning for local OpenAI-compatible servers.
+    """Control chat-template reasoning for local OpenAI-compatible servers.
 
-    vLLM accepts this as ``chat_template_kwargs.enable_thinking``.  Keep it
-    scoped to local Qwen/Odysseus models so hosted providers do not receive an
-    unknown parameter, and so teacher/eval callers can opt in per request.
+    vLLM and llama.cpp accept this as ``chat_template_kwargs.enable_thinking``.
+    Keep it scoped to local non-Ollama thinking models so hosted providers do
+    not receive an unknown parameter, and so teacher/eval/utility callers can
+    toggle reasoning per request.
     """
 
     mode = _normalize_thinking_mode(thinking_mode)
+    if not mode and _normalize_think_override(think) == "off":
+        mode = "off"
     if not mode:
         return
-    if not is_local_endpoint(url):
+    if not is_local_endpoint(url) or _is_ollama_openai_compat_url(url):
         return
     if not (_supports_thinking(model) or _is_odysseus_qwen_tool_router_model(model)):
         return
@@ -2824,8 +2919,8 @@ if _DEEPSEEK_REASONING_EFFORT not in {"high", "max"}:
 
 # Models that support structured thinking — may output </think> without opening tag
 _THINKING_MODEL_PATTERNS = (
-    "qwen3", "qwq", "deepseek-r1", "deepseek-reasoner", "deepseek-v4",
-    "minimax", "m2-reap", "gemma", "stepfun", "step-3", "step3",
+    "qwen3", "qwen4", "qwq", "deepseek-r1", "deepseek-reasoner", "deepseek-v4",
+    "minimax", "m2-reap", "gemma", "nemotron-3", "stepfun", "step-3", "step3",
     "magistral", "mistral-small", "mistral-medium", "ornith",
 )
 
@@ -3430,6 +3525,41 @@ def _nonstream_openai_response_text(msg: Dict) -> str:
     return strip_think(content, prompt_echo=False) if isinstance(content, str) else ""
 
 
+def _consolidate_system_messages(messages: List[Dict]) -> List[Dict]:
+    """Consolidate leading system messages without hoisting mid-turn system notes.
+
+    Some models (e.g. Qwen3.5) reject system messages that aren't first, while
+    hoisting a late mid-turn system note into ``messages[0]`` invalidates the
+    entire KV-cache prefix from token 0. Merge consecutive leading system
+    messages at index 0 and convert any later system message in place to a
+    ``user`` message so the cached prefix stays untouched. Run before
+    ``_sanitize_llm_messages`` so converted notes are merged with adjacent user
+    messages under strict role-alternation rules.
+    """
+    sys_parts: List[str] = []
+    rest: List[Dict] = []
+    seen_non_system = False
+    for m in messages or []:
+        if not isinstance(m, dict):
+            rest.append(m)
+            continue
+        if m.get("role") == "system":
+            raw_content = m.get("content")
+            if raw_content is None:
+                continue
+            if not seen_non_system:
+                content = raw_content if isinstance(raw_content, str) else _message_content_as_text(raw_content)
+                sys_parts.append(content)
+            elif raw_content:
+                rest.append({**m, "role": "user", "content": raw_content})
+        else:
+            seen_non_system = True
+            rest.append(m)
+    if sys_parts:
+        return [{"role": "system", "content": "\n\n".join(sys_parts)}] + rest
+    return rest
+
+
 def llm_call(url: str, model: str, messages: List[Dict], temperature: Optional[float] = None,
              max_tokens: int = LLMConfig.DEFAULT_MAX_TOKENS, headers: Optional[Dict] = None,
              timeout: int = LLMConfig.DEFAULT_TIMEOUT, prompt_type: Optional[str] = None,
@@ -3456,20 +3586,7 @@ def llm_call(url: str, model: str, messages: List[Dict], temperature: Optional[f
     if isinstance(headers, dict):
         h.update(headers)
 
-    messages_copy = _sanitize_llm_messages(messages)
-
-    # Consolidate multiple system messages into one at the start.
-    sys_parts = []
-    non_sys = []
-    for m in messages_copy:
-        if m.get("role") == "system":
-            sys_parts.append(m.get('content') or '')
-        else:
-            non_sys.append(m)
-    if sys_parts:
-        messages_copy = [{"role": "system", "content": "\n\n".join(sys_parts)}] + non_sys
-    else:
-        messages_copy = non_sys
+    messages_copy = _sanitize_llm_messages(_consolidate_system_messages(messages))
 
     provider = _detect_provider(url)
     cache_key = _get_cache_key(
@@ -3493,6 +3610,7 @@ def llm_call(url: str, model: str, messages: List[Dict], temperature: Optional[f
             model, messages_copy, temperature, max_tokens,
             stream=False, num_ctx=get_context_length(url, model), url=url,
             think=think, response_schema=response_schema,
+            thinking_mode=thinking_mode, reasoning_effort=reasoning_effort,
         )
         model_customization.apply_sampling(payload, url, model)
     else:
@@ -3510,20 +3628,24 @@ def llm_call(url: str, model: str, messages: List[Dict], temperature: Optional[f
         if max_tokens and max_tokens > 0:
             tok_key = "max_completion_tokens" if _uses_max_completion_tokens(model) else "max_tokens"
             payload[tok_key] = max_tokens
-        _apply_ollama_thinking_effort(payload, url, model, compat=True, override=think)
+        _apply_ollama_thinking_effort(
+            payload, url, model, compat=True, override=think,
+            thinking_mode=thinking_mode, reasoning_effort=reasoning_effort,
+        )
         _apply_ollama_keep_alive(payload, url)
         _apply_openai_compat_response_schema(payload, url, response_schema)
 
         model_customization.apply_sampling(payload, url, model)
         _apply_local_generation_stability(payload, target_url, model)
-        _apply_local_qwen_thinking_mode(payload, target_url, model, thinking_mode)
+        _apply_local_qwen_thinking_mode(payload, target_url, model, thinking_mode, think=think)
         _apply_hosted_thinking_mode(payload, provider, model, thinking_mode, target_url)
         _apply_deepseek_v4_reasoning_defaults(
             payload, target_url, model, thinking_mode
         )
         if provider == "mistral" and _supports_thinking(model):
             payload["reasoning_effort"] = _MISTRAL_REASONING_EFFORT
-        _apply_explicit_nonstream_reasoning_effort(payload, reasoning_effort)
+        if not _is_ollama_openai_compat_url(url) and _normalize_think_override(think) != "off":
+            _apply_explicit_nonstream_reasoning_effort(payload, reasoning_effort)
     try:
         note_model_activity(target_url, model)
         r = httpx_post_kimi_aware(target_url, h, json=payload, timeout=timeout)
@@ -3780,20 +3902,7 @@ async def llm_call_async(
     """
     temperature = model_customization.resolve_temperature(url, model, temperature)
     provider = _detect_provider(url)
-    messages_copy = _sanitize_llm_messages(messages)
-
-    # Consolidate multiple system messages into one at the start.
-    sys_parts = []
-    non_sys = []
-    for m in messages_copy:
-        if m.get("role") == "system":
-            sys_parts.append(m.get('content') or '')
-        else:
-            non_sys.append(m)
-    if sys_parts:
-        messages_copy = [{"role": "system", "content": "\n\n".join(sys_parts)}] + non_sys
-    else:
-        messages_copy = non_sys
+    messages_copy = _sanitize_llm_messages(_consolidate_system_messages(messages))
 
     # Non-streaming background callers historically inherited the 32k global
     # default even when the selected local endpoint exposed a smaller context
@@ -3909,6 +4018,7 @@ async def llm_call_async(
             model, messages_copy, temperature, max_tokens,
             stream=False, num_ctx=num_ctx, url=url,
             think=think, response_schema=response_schema,
+            thinking_mode=thinking_mode, reasoning_effort=reasoning_effort,
         )
         model_customization.apply_sampling(payload, url, model)
     else:
@@ -3932,14 +4042,19 @@ async def llm_call_async(
             tok_key = "max_completion_tokens" if _uses_max_completion_tokens(model) else "max_tokens"
             payload[tok_key] = max_tokens
         # Suppress thinking for qwen3/gemma4 on Ollama /v1 — same as stream_llm.
-        # Skipped when the operator selected an explicit thinking effort below.
+        # Skipped when an explicit effort or thinking_mode switch applies below.
         if (_ollama_thinking_effort() == "auto"
                 and _normalize_think_override(think) is None
+                and not _chat_thinking_mode_applies_to_ollama(model, thinking_mode)
+                and not _normalize_reasoning_effort_for_ollama(reasoning_effort)
                 and _is_ollama_openai_compat_url(url)
                 and _route_supports_thinking(url, model)
                 and not _is_odysseus_qwen_tool_router_model(model)):
             payload["think"] = False
-        _apply_ollama_thinking_effort(payload, url, model, compat=True, override=think)
+        _apply_ollama_thinking_effort(
+            payload, url, model, compat=True, override=think,
+            thinking_mode=thinking_mode, reasoning_effort=reasoning_effort,
+        )
         _apply_ollama_keep_alive(payload, url)
         _apply_openai_compat_response_schema(payload, url, response_schema)
         if provider == "mistral" and _supports_thinking(model):
@@ -3947,12 +4062,13 @@ async def llm_call_async(
         _apply_local_cache_affinity(payload, url, session_id)
         model_customization.apply_sampling(payload, url, model)
         _apply_local_generation_stability(payload, target_url, model)
-        _apply_local_qwen_thinking_mode(payload, target_url, model, thinking_mode)
+        _apply_local_qwen_thinking_mode(payload, target_url, model, thinking_mode, think=think)
         _apply_hosted_thinking_mode(payload, provider, model, thinking_mode, target_url)
         _apply_deepseek_v4_reasoning_defaults(
             payload, target_url, model, thinking_mode
         )
-        _apply_explicit_nonstream_reasoning_effort(payload, reasoning_effort)
+        if not _is_ollama_openai_compat_url(url) and _normalize_think_override(think) != "off":
+            _apply_explicit_nonstream_reasoning_effort(payload, reasoning_effort)
 
     if _is_host_dead(target_url):
         raise HTTPException(
@@ -4807,7 +4923,8 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: Op
 
 
 def _openai_stream_payload(url, target_url, provider, model, messages, temperature, max_tokens,
-                           tools, session_id, tool_choice_none, thinking_mode):
+                           tools, session_id, tool_choice_none, thinking_mode,
+                           reasoning_effort=None):
     payload = {
         "model": model,
         "messages": messages,
@@ -4833,13 +4950,18 @@ def _openai_stream_payload(url, target_url, provider, model, messages, temperatu
         payload["reasoning_effort"] = _MISTRAL_REASONING_EFFORT
     # For Ollama's OpenAI-compat /v1 endpoint with thinking models (qwen3,
     # gemma4, etc.), suppress thinking so tool calls aren't swallowed inside
-    #  thinking blocks unless an explicit thinking effort was selected.
+    # thinking blocks unless an explicit effort or thinking_mode switch applies.
     if (_ollama_thinking_effort() == "auto"
+            and not _chat_thinking_mode_applies_to_ollama(model, thinking_mode)
+            and not _normalize_reasoning_effort_for_ollama(reasoning_effort)
             and _is_ollama_openai_compat_url(url)
             and _route_supports_thinking(url, model)
             and not _is_odysseus_qwen_tool_router_model(model)):
         payload["think"] = False
-    _apply_ollama_thinking_effort(payload, url, model, compat=True)
+    _apply_ollama_thinking_effort(
+        payload, url, model, compat=True,
+        thinking_mode=thinking_mode, reasoning_effort=reasoning_effort,
+    )
     _apply_ollama_keep_alive(payload, url)
     _apply_local_cache_affinity(payload, url, session_id)
     model_customization.apply_sampling(payload, url, model)
@@ -4849,6 +4971,8 @@ def _openai_stream_payload(url, target_url, provider, model, messages, temperatu
     _apply_deepseek_v4_reasoning_defaults(
         payload, target_url, model, thinking_mode
     )
+    if not _is_ollama_openai_compat_url(url):
+        _apply_explicit_nonstream_reasoning_effort(payload, reasoning_effort)
     _scrub_openai_chat_tool_reasoning(payload, target_url, model)
     return payload
 
@@ -4904,26 +5028,15 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
         temperature = model_customization.resolve_temperature(url, model, temperature)
         provider = _detect_provider(url)
         try:
-            messages_copy = _sanitize_llm_messages(messages)
+            # Consolidate leading system messages at index 0 and convert later
+            # mid-turn system notes to user messages before sanitizing so
+            # consecutive user messages merge cleanly under strict alternation.
+            messages_copy = _sanitize_llm_messages(_consolidate_system_messages(messages))
         except ValueError as exc:
             yield 'event: error\ndata: ' + json.dumps({
                 "error": str(exc), "status": 502, "fallback_eligible": False,
             }) + '\n\n'
             return
-
-        # Consolidate multiple system messages into one at the start.
-        # Some models (e.g. Qwen3.5) reject system messages that aren't first.
-        sys_parts = []
-        non_sys = []
-        for m in messages_copy:
-            if m.get("role") == "system":
-                sys_parts.append(m.get('content') or '')
-            else:
-                non_sys.append(m)
-        if sys_parts:
-            messages_copy = [{"role": "system", "content": "\n\n".join(sys_parts)}] + non_sys
-        else:
-            messages_copy = non_sys
 
         if provider == "anthropic":
             target_url = _normalize_anthropic_url(url)
@@ -4941,6 +5054,7 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                 _build_ollama_payload,
                 model, messages_copy, temperature, max_tokens,
                 stream=True, tools=tools, num_ctx=num_ctx, url=url,
+                thinking_mode=thinking_mode, reasoning_effort=reasoning_effort,
             )
             model_customization.apply_sampling(payload, url, model)
         elif provider == "chatgpt-subscription":
@@ -4959,6 +5073,7 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
             payload = _openai_stream_payload(
                 url, target_url, provider, model, messages_copy, temperature, max_tokens,
                 tools, session_id, tool_choice_none, thinking_mode,
+                reasoning_effort=reasoning_effort,
             )
             h = _provider_headers(provider, headers)
             if provider == "copilot":
@@ -6628,7 +6743,7 @@ async def stream_llm_with_fallback(candidates, messages, **kwargs):
 
                 bounded_max_tokens = fit_output_token_budget(
                     requested_max_tokens,
-                    get_context_length(url, model),
+                    await asyncio.to_thread(get_context_length, url, model),
                     candidate_messages,
                     candidate_kwargs.get("tools"),
                 )

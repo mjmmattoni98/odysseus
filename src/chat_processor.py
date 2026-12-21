@@ -326,6 +326,8 @@ class ChatProcessor:
             for t in toks:
                 doc_freq[t] += 1
 
+        avg_len = max(sum(len(v) for v in mem_token_cache.values()) / N, 1)
+
         def _bm25_score(query_toks, mem_id):
             """BM25-inspired score between query and a memory."""
             mem_toks = mem_token_cache.get(mem_id, set())
@@ -333,7 +335,6 @@ class ChatProcessor:
                 return 0.0
             score = 0.0
             mem_len = len(mem_toks)
-            avg_len = max(sum(len(v) for v in mem_token_cache.values()) / N, 1)
             k1, b = 1.5, 0.75
             for qt in query_toks:
                 if qt not in mem_toks:
@@ -580,6 +581,7 @@ class ChatProcessor:
                         temperature=0.1,
                         max_tokens=50,
                         timeout=15,
+                        think=False,
                         thinking_mode="off",
                     )
                     # Models without a reasoning parser put thinking in the content.

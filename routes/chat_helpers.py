@@ -822,6 +822,8 @@ async def auto_name_session(session_manager, sess):
                     max_tokens=32,
                     headers=title_headers,
                     timeout=20,
+                    workload="utility",
+                    think=False,
                     thinking_mode="off",
                 )
             except Exception as e:
@@ -913,6 +915,7 @@ async def auto_name_session(session_manager, sess):
                 headers=t_headers,
                 timeout=15,
                 workload="utility",
+                think=None if title_effort else False,
                 reasoning_effort=title_effort,
                 thinking_mode=None if title_effort else "off",
             )
