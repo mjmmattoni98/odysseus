@@ -16,41 +16,48 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Merge upstream/dev into fork/dev
         env:
+          # The default token cannot push workflow changes. SYNC_TOKEN is an optional
+          # personal access token with "contents" and "workflows" write access.
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git clone "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
-          cd repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add upstream "https://github.com/pewdiepie-archdaemon/odysseus.git"
           git fetch upstream dev
 
           UPSTREAM_SHA="$(git rev-parse --short upstream/dev)"
 
-          if git merge-base --is-ancestor upstream/dev dev; then
+          if git merge-base --is-ancestor upstream/dev HEAD; then
             echo "fork/dev already contains upstream/dev (${UPSTREAM_SHA}); nothing to do."
             exit 0
           fi
 
-          echo "Upstream/dev advanced to ${UPSTREAM_SHA}. New commits:"
-          git log --oneline dev..upstream/dev
+          BEFORE="$(git rev-parse HEAD)"
           {
             echo "### Synced upstream → fork"
             echo
             echo "upstream/dev: \`${UPSTREAM_SHA}\`"
             echo
             echo "\`\`\`"
-            git log --oneline dev..upstream/dev
+            git log --oneline "${BEFORE}..upstream/dev"
             echo "\`\`\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
-          if ! git merge --no-edit upstream/dev; then
-            echo "::error::Merge conflicts between fork/dev and upstream/dev — resolve manually."
-            git diff --name-only --diff-filter=U || true
+          bash .github/scripts/sync_upstream.sh upstream/dev
+
+          if [ -z "$SYNC_TOKEN" ] && ! git diff --quiet "$BEFORE" HEAD -- .github/workflows; then
+            echo "::error::Upstream changed workflow files. Merge by hand, or add a SYNC_TOKEN secret with workflow access."
             exit 1
           fi
-
-          git push origin dev
+          git push "https://x-access-token:${SYNC_TOKEN:-$GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:dev
