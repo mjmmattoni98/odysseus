@@ -1,0 +1,13 @@
+{
+  "tests/approvalCardRendering.test.mjs": "Launches Chromium through Playwright, which supports Node only",
+  "tests/chatEditorProgress.test.mjs": "Launches Chromium through Playwright, which supports Node only",
+  "tests/chatPhotoEditorIntegrity.test.mjs": "Launches Chromium through Playwright, which supports Node only",
+  "tests/chatProcessingHandoff.test.mjs": "Launches Chromium through Playwright, which supports Node only",
+  "tests/galleryModelPickerSync.test.mjs": "Launches Chromium through Playwright, which supports Node only",
+  "tests/galleryPhotoGrid.test.mjs": "Registers a node:module loader hook to resolve /static/ URLs",
+  "tests/local_model_urls.test.mjs": "Imports modules from data: URLs that Bun fails to parse",
+  "tests/researchMobileButtons.test.mjs": "Launches Chromium through Playwright, which supports Node only",
+  "tests/search_evidence.test.mjs": "Uses module.registerHooks, which Bun does not implement",
+  "tests/slashCommandsTours.test.mjs": "Registers a node:module loader hook to resolve /static/ URLs",
+  "tests/streamingRendererRaf.test.mjs": "Launches Chromium through Playwright, which supports Node only"
+}

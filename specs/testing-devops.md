@@ -53,7 +53,7 @@ Current frontend/JS validation includes:
 - direct `.mjs` regressions under `tests/`;
 - `tests/bombadil-spec.ts`, which requires npm-installed Bombadil dev dependencies and a running/browser-capable UI workflow when used.
 
-Use `node --check static/js/<changed-file>.js` for syntax checks on changed JS files when applicable. This is not a full module-graph, browser-global, or DOM integration check.
+Run `bun lint --no-script --threads=4 --quiet` for syntax errors, undefined names and other likely bugs in JS. CI runs it on the whole repository. `.bun-version` pins Bun, `bunfig.toml` holds the rules, and `tests/test_js_toolchain_contract.py` rejects other linters, unpinned `setup-bun` steps and uncapped lint runs. This is not a full module-graph or DOM integration check. npm still installs dependencies, and Node still runs Playwright, the pytest JS snippets, the AST checkers and the suites in `tests/node-only-tests.json`.
 
 ## Dependencies
 
@@ -194,7 +194,7 @@ Common local checks:
 ```bash
 ./venv/bin/pytest tests/path.py::test_name
 ./venv/bin/python -m py_compile app.py routes/*.py src/*.py
-node --check static/js/changed-file.js
+bun lint --no-script --threads=4 --quiet
 docker compose config
 docker compose up -d --build
 docker compose logs --tail=120 odysseus

@@ -65,6 +65,9 @@ jobs:
         with:
           node-version: '22.23.4'
           cache: npm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -84,7 +87,8 @@ jobs:
       - name: Validate exhaustive disjoint runner mapping and execute native suites
         run: |
           node .github/scripts/run_native_tests.mjs
-          python .github/scripts/check_test_execution.py test-results/native-node/junit.xml --minimum 157
+          python .github/scripts/check_test_execution.py test-results/native-node/bun-junit.xml --minimum 372
+          python .github/scripts/check_test_execution.py test-results/native-node/junit.xml --minimum 54
       - name: Verify and sanitize native test results fail-closed
         id: verify-native-results
         if: always()

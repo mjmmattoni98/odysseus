@@ -21,7 +21,7 @@ The workflow implements a three-level execution architecture:
    - Unknown or unclassified paths fall back conservatively to full execution fail-closed.
 
 3. **Level C: Full Integration Validation**
-   Runs all 26 native Node suites (157 test cases) and all 36 Chromium suites (137 test cases) on:
+   Runs all 49 native suites (426 test cases) and all 36 Chromium suites (137 test cases) on:
    - Every push to `dev`.
    - Every push to `main`.
    - Explicit manual workflow dispatches (`workflow_dispatch`).
@@ -41,13 +41,13 @@ Repository administrators must configure branch protection or rulesets to requir
 
 ## Test Inventory and Execution Ownership
 
-All 84 discovered test files importing `node:test` are partitioned into explicit, disjoint categories in `tests/native-ci-manifest.json`:
-- **26 files in `native-ci`:** Directly executed by `node .github/scripts/run_native_tests.mjs` (157 test cases total, including `notesColors.test.mjs`, `notesReminderText.test.mjs`, `notesBrowserRunner.test.mjs`, `notesDraftRecovery.test.mjs`, `notesExports.test.mjs`, `notesMarkdownSanitize.test.mjs`, `notesMarkdownSerializer.test.mjs`, `notesQueries.test.mjs`, `notesWindowSync.test.mjs`, and `markdownPreviewParity.test.mjs`).
+All 124 discovered test files importing `node:test` are partitioned into explicit, disjoint categories in `tests/native-ci-manifest.json`:
+- **49 files in `native-ci`:** Directly executed by `node .github/scripts/run_native_tests.mjs`. It runs 38 files with `bun test` and the 11 files in `tests/node-only-tests.json` with `node --test`. New files run on Bun unless that list gives a reason they cannot (including `notesColors.test.mjs`, `notesReminderText.test.mjs`, `notesBrowserRunner.test.mjs`, `notesDraftRecovery.test.mjs`, `notesExports.test.mjs`, `notesMarkdownSanitize.test.mjs`, `notesMarkdownSerializer.test.mjs`, `notesQueries.test.mjs`, `notesWindowSync.test.mjs`, and `markdownPreviewParity.test.mjs`).
 - **1 file in `browser-ci`:** `tests/emailReplyBrowser.test.mjs`, executed against the disposable authenticated application via `tests/e2e/photo-editor/email-reply-native.spec.js`.
 - **1 file in `architecture-ci`:** `tests/frontendArchitecture.test.mjs`, executed during frontend architecture gates.
-- **15 files in `ci-syntax`:** Document behavior and reference suites executed in `ci.yml` `node-syntax`.
+- **16 files in `ci-syntax`:** Document behavior and reference suites executed in `ci.yml` `node-syntax`, partly on Bun.
 - **11 files in `behavior-delegates`:** Behavioral modules invoked via `runBehaviorSuite` by their corresponding runner tests.
-- **30 files in `python-ci`:** Validated via established pytest wrappers in `python-tests` shards.
+- **46 files in `python-ci`:** Validated via established pytest wrappers in `python-tests` shards.
 
 The manifest validator (`.github/scripts/coverage_decision.py --validate-manifest`) verifies that every assigned file exists, that wrappers execute their declared tests, and that no unassigned or duplicated tests exist.
 

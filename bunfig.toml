@@ -1,0 +1,14 @@
+# Linter config for `bun lint`. Keeping it at the repository root also stops Bun
+# from picking up a bunfig.toml or ESLint config in a parent directory.
+[lint]
+ignorePatterns = ["/static/lib/"]
+
+# These suites read names that their harness installs on globalThis at run time.
+[[lint.overrides]]
+files = ["tests/**"]
+rules = { "no-undef" = "off" }
+
+# Fixture cleanup throws into a catch block in the same `finally`, so nothing escapes.
+[[lint.overrides]]
+files = ["scripts/verify_record_read_recovery.mjs", "scripts/verify_supplemental_read_drilldowns.mjs"]
+rules = { "no-unsafe-finally" = "off" }

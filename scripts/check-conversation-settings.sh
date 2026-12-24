@@ -35,7 +35,6 @@ else
     PYTHONDONTWRITEBYTECODE=1 python -m pytest -q -p no:cacheprovider "${assistant_tests[@]}"
 fi
 node --test tests/assistant_controls.test.mjs tests/search_evidence.test.mjs
-for assistant_js in assistantControls searchEvidence chat chatRenderer sessions; do
-  node --check "static/js/$assistant_js.js"
-done
+bun lint --no-script --threads=4 --quiet \
+  static/js/{assistantControls,searchEvidence,chat,chatRenderer,sessions}.js
 git diff --check

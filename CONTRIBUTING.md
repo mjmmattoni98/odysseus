@@ -87,8 +87,12 @@ Run relevant checks for the affected area. Examples from the existing contributo
 ```bash
 python -m pytest
 python -m py_compile app.py routes/*.py src/*.py
-node --check static/js/<file-you-changed>.js
+bun lint --no-script --threads=4 --quiet
 ```
+
+JavaScript linting needs the Bun version in `.bun-version`. It reports syntax errors
+and likely bugs, and CI runs the same command. Rules live in `bunfig.toml`. The
+repository has no code formatter, so keep formatting changes out of your PR.
 
 For Docker-related changes:
 

@@ -69,7 +69,7 @@ This makes the **Merge** button refuse to work until the gating checks pass.
 5. Enable **Require status checks to pass before merging**.
 6. In the search box that appears, add these checks by name:
    - `Python syntax (compileall)`
-   - `JS syntax (node --check)`
+   - `JS lint and checks`
    - `gitleaks`
    - `actionlint`
    - `zizmor (Actions SAST)`
