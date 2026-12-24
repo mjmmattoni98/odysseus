@@ -65,6 +65,23 @@ def configure_runtime(config, runtime):
         )
 
 
+def hide_tailscale(root, patcher):
+    """Put a ``tailscale`` that fails at once first on PATH, for subprocesses too.
+
+    Endpoint resolution asks the CLI about every host DNS cannot resolve. A run
+    must not depend on the developer's tailnet, and inside scripts/test-isolated
+    the real CLI sees tailscaled but not its socket, so each call waits 5 s.
+    """
+    if os.name == "nt":
+        return
+    directory = root / "bin"
+    directory.mkdir(mode=0o700)
+    stub = directory / "tailscale"
+    stub.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    stub.chmod(0o700)
+    patcher.setenv("PATH", str(directory), prepend=os.pathsep)
+
+
 @contextmanager
 def isolated_runtime(worker="main"):
     """Own mutable defaults for one pytest process, including subprocesses.
@@ -92,6 +109,7 @@ def isolated_runtime(worker="main"):
             tmp.mkdir(mode=0o700)
             for name in ("TMPDIR", "TMP", "TEMP"):
                 patcher.setenv(name, str(tmp))
+            hide_tailscale(root, patcher)
             # tempfile may already have cached the caller's directory.
             patcher.setattr(tempfile, "tempdir", str(tmp))
             yield root

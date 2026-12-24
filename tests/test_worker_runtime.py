@@ -1,10 +1,12 @@
 """The default namespace must protect callers and simultaneous pytest runs."""
 
 import os
+import shutil
 import socket
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -71,6 +73,16 @@ def test_subprocess_inherits_private_temp_and_data_directories():
         assert (root / "data" / "child").read_text() == "data"
         assert (root / "tmp" / "child").read_text() == "temp"
     assert not root.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="requires a POSIX shell")
+def test_the_real_tailscale_cli_is_never_reached():
+    with isolated_runtime("gw3") as root:
+        started = time.monotonic()
+        result = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=10)
+        assert shutil.which("tailscale") == str(root / "bin" / "tailscale")
+        assert (result.returncode, result.stdout) == (1, "")
+        assert time.monotonic() - started < 2
 
 
 @pytest.mark.skipif(not hasattr(socket, "AF_UNIX"), reason="requires AF_UNIX")
