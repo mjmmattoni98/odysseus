@@ -111,6 +111,53 @@ def parse_shard_spec(value: str) -> ShardSpec:
     return ShardSpec(index=index, count=count)
 
 
+# Test modules by pytest's default naming, and the definitions that mark one as
+# holding tests. Matched as text so a shard can be planned before any import.
+_TEST_DEFINITION = re.compile(r"^[ \t]*(?:async[ \t]+)?def test|^[ \t]*class Test", re.MULTILINE)
+_SLOW_MARK = re.compile(r"^[ \t]*@pytest\.mark\.slow\b", re.MULTILINE)
+
+
+def is_test_file(path: str | Path) -> bool:
+    """True when pytest's default ``python_files`` patterns match ``path``."""
+    name = Path(path).name
+    return name.endswith(".py") and (name.startswith("test_") or name.endswith("_test.py"))
+
+
+def scan_test_files(root: str | Path) -> dict[str, list[bool]]:
+    """Map each test file under ``root``/tests to its ``is_slow`` flags.
+
+    Reads source text only. A file that defines no test maps to an empty list,
+    so callers can still see it. Parametrized tests count once, which only
+    affects the balance of files missing from the duration manifest.
+    """
+    files: dict[str, list[bool]] = {}
+    for path in sorted((Path(root) / "tests").rglob("*.py")):
+        if not is_test_file(path):
+            continue
+        source = path.read_text(encoding="utf-8", errors="replace")
+        total = len(_TEST_DEFINITION.findall(source))
+        slow = min(len(_SLOW_MARK.findall(source)), total)
+        files[relative_file_key(path, root)] = [True] * slow + [False] * (total - slow)
+    return files
+
+
+def plan_test_files(root: str | Path, count: int) -> tuple[frozenset[str], ...]:
+    """Partition the test files under ``root`` without importing any of them.
+
+    Files with no recognizable test go to shard 1 instead of being dropped, so
+    a test this scan cannot see still runs exactly once.
+    """
+    files = scan_test_files(root)
+    durations = load_duration_manifest(root=root)
+    weights = accumulate_file_weights(
+        ((key, slow) for key, flags in files.items() for slow in flags),
+        durations=durations,
+    )
+    fixed_loads = default_fixed_shard_loads(count, durations_active=durations is not None)
+    plan = plan_shards(weights, count, fixed_loads=fixed_loads)
+    return (plan[0] | (files.keys() - weights.keys()), *plan[1:])
+
+
 def item_weight(is_slow: bool) -> float:
     """Weight of a single test item, by whether it carries the ``slow`` marker."""
     return SLOW_ITEM_WEIGHT if is_slow else DEFAULT_ITEM_WEIGHT
