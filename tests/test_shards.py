@@ -2203,3 +2203,69 @@ def test_ci_workflow_mobile_layout_predicate_is_generic():
     assert "matrix.shard == '1/4'" not in text, (
         "ci.yml must not hardcode matrix.shard == '1/4'"
     )
+
+
+# --- planning before collection --------------------------------------------
+
+def _write_suite(root: Path) -> None:
+    tests = root / "tests"
+    (tests / "nested").mkdir(parents=True)
+    (tests / "test_plain.py").write_text("def test_one(): pass\ndef test_two(): pass\n", encoding="utf-8")
+    (tests / "nested" / "test_methods.py").write_text(
+        "import pytest\nclass TestThing:\n    @pytest.mark.slow\n    async def test_slow(self): pass\n",
+        encoding="utf-8",
+    )
+    (tests / "suffix_test.py").write_text("def test_suffix(): pass\n", encoding="utf-8")
+    (tests / "test_reexport.py").write_text("from tests.shared import *\n", encoding="utf-8")
+    (tests / "helper.py").write_text("def test_not_collected(): pass\n", encoding="utf-8")
+
+
+def test_scan_finds_pytest_files_and_slow_marks_without_importing(tmp_path):
+    from tests._shards import scan_test_files
+
+    _write_suite(tmp_path)
+    assert scan_test_files(tmp_path) == {
+        "tests/nested/test_methods.py": [True, False],
+        "tests/suffix_test.py": [False],
+        "tests/test_plain.py": [False, False],
+        "tests/test_reexport.py": [],
+    }
+
+
+@pytest.mark.parametrize("count", [2, 3, 6])
+def test_file_plan_is_exhaustive_and_keeps_unrecognized_files(tmp_path, count):
+    from tests._shards import plan_test_files, scan_test_files
+
+    _write_suite(tmp_path)
+    plan = plan_test_files(tmp_path, count)
+    assert sorted(key for shard in plan for key in shard) == sorted(scan_test_files(tmp_path))
+    assert "tests/test_reexport.py" in plan[0]
+
+
+def test_a_shard_does_not_import_files_of_other_shards(tmp_path):
+    """Run real pytest with this conftest's hooks over modules that log their import."""
+    import subprocess
+    import sys
+
+    names = [f"tests/test_mod_{i}.py" for i in range(4)]
+    (tmp_path / "tests").mkdir()
+    log = tmp_path / "imports.log"
+    for name in names:
+        (tmp_path / name).write_text(
+            f"open({str(log)!r}, 'a').write({name!r} + '\\n')\ndef test_it(): pass\n", encoding="utf-8"
+        )
+    seen = []
+    for shard in ("1/2", "2/2"):
+        log.unlink(missing_ok=True)
+        result = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "-p", "tests.conftest", "-p", "no:cacheprovider",
+             "--rootdir", str(tmp_path), "--import-mode=importlib", "--shard", shard, str(tmp_path / "tests")],
+            cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=60,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        imported = log.read_text(encoding="utf-8").split()
+        assert f"{len(imported)} passed" in result.stdout
+        assert "deselected" not in result.stdout
+        seen.append(imported)
+    assert all(seen)
+    assert sorted(seen[0] + seen[1]) == names
