@@ -258,7 +258,7 @@ identical digest or explain why it did not.
 The inventory, the baseline and the capture live in `tests/css_snapshot/`;
 `tests/css_snapshot/README.md` documents what is covered, what is deliberately
 not, and how to find the property that moved when it fails. The run takes about
-21 seconds and skips when `npm ci` has not been run.
+21 seconds and skips when `bun ci` has not been run.
 
 ## Release smoke suite
 

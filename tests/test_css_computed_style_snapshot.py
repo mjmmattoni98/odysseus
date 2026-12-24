@@ -21,7 +21,7 @@ snapshot = load_script("css_snapshot.py")
 _HAS_BROWSER = snapshot.playwright_available()
 _requires_browser = pytest.mark.skipif(
     not _HAS_BROWSER,
-    reason="node with the playwright package is required (npm ci)",
+    reason="node with the playwright package is required (bun ci)",
 )
 
 def static_origin() -> str:

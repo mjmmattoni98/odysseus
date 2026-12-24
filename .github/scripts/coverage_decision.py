@@ -57,7 +57,7 @@ SHARED_FRONTEND_PATTERNS = (
     re.compile(r"^static/js/storage\.js$"),
     re.compile(r"^frontend/"),
     re.compile(r"^package\.json$"),
-    re.compile(r"^package-lock\.json$"),
+    re.compile(r"^bun\.lock$"),
     re.compile(r"^scripts/build_frontend\.py$"),
     re.compile(r"^scripts/check_frontend\.mjs$"),
 )

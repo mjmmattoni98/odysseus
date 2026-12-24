@@ -68,7 +68,7 @@ maximum: 4 workers). Concurrency can be set via `--concurrency N` on the CLI
 or using the `CSS_SNAPSHOT_CONCURRENCY` environment variable. Values must be
 integers between 1 and 4.
 
-`npm ci` is required: the capture drives Playwright's Chromium. Without it the
+`bun ci` is required: the capture drives Playwright's Chromium. Without it the
 browser tests skip.
 
 ## When the test fails

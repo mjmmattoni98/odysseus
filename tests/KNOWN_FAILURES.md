@@ -25,7 +25,7 @@ file. A clean run needs all of:
 ```bash
 python3.11 -m venv venv
 ./venv/bin/python -m pip install -r requirements-dev.txt
-npm ci                              # the browser tests shell out to node
+bun ci                              # the browser tests shell out to node
 npx playwright install chromium     # ~30 tests drive a real browser
 mkdir -p data                       # SQLite lives at ./data/app.db
 ```
@@ -37,7 +37,7 @@ for the run. The client reaches Chroma over HTTP regardless of the data
 directory, so a test run will otherwise attach to whatever store is listening,
 including one holding real data.
 
-Miss `npm ci` and roughly 36 browser tests fail on `Cannot find package
+Miss `bun ci` and roughly 36 browser tests fail on `Cannot find package
 'playwright'`. That is not a regression, it is the missing install.
 
 ## The three that remain, and the seven that no longer do

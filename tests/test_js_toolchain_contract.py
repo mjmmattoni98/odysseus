@@ -18,7 +18,7 @@ RETIRED_CONFIG = re.compile(
     r"|\.jshintrc|\.stylelintrc(\..+)?|dprint\.json|\.lintstagedrc(\..+)?)$"
 )
 RETIRED_COMMAND = re.compile(
-    r"\bnode\s+(--check|-c)\b|\b(npx|bunx|npm exec|bun x)\s+(--?\S+\s+)*(eslint|prettier|oxlint|oxfmt|biome|@biomejs/biome)\b"
+    r"\bnode\s+(--check|-c)\b|\bnpm\s+(ci|install|i)\b|\bcache:\s*['\"]?npm\b|\b(npx|bunx|npm exec|bun x)\s+(--?\S+\s+)*(eslint|prettier|oxlint|oxfmt|biome|@biomejs/biome)\b"
     r"|(^|[;&|]\s*|run:\s*|\"\s*)(eslint|prettier|oxlint|oxfmt|biome)\s"
 )
 BUN_LINT = re.compile(r"\bbun\s+(?:run\s+)?(lint|fmt)\b[^\n;&|]*")
@@ -74,6 +74,11 @@ def test_retired_packages_and_configs_stay_out():
         assert not {"lint", "fmt"} & manifest.get("scripts", {}).keys(), path
 
 
+def test_bun_lock_is_the_only_root_lockfile():
+    lockfiles = {"bun.lock", "bun.lockb", "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml"}
+    assert {name for name in lockfiles if (ROOT / name).exists()} == {"bun.lock"}
+
+
 def test_commands_use_the_pinned_capped_toolchain():
     checked = [
         path for path in _tracked()
@@ -92,6 +97,8 @@ def test_ci_lints_the_whole_repository():
 
 @pytest.mark.parametrize("snippet", [
     "run: node --check static/app.js",
+    "run: npm ci --ignore-scripts",
+    "  cache: npm",
     "run: npx eslint .",
     "run: npx --yes prettier --check .",
     '"lint": "eslint ."',

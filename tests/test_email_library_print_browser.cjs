@@ -3,7 +3,7 @@
  *
  * Requirements:
  * - Node.js (v20+)
- * - Playwright (`npm ci` or `npm install -D @playwright/test`)
+ * - Playwright (`bun ci` or `bun add -d @playwright/test`)
  * - Chromium browser binary:
  *     - Standard Playwright install: `npx playwright install chromium`
  *     - Or custom executable via env vars:
@@ -26,7 +26,7 @@ try {
     console.error(
       'Error: Playwright module not found.\n' +
       'Please install dependencies by running:\n' +
-      '  npm ci\n' +
+      '  bun ci\n' +
       'or ensure NODE_PATH contains the playwright package.'
     );
     process.exit(1);

@@ -15,7 +15,7 @@ its test green.
 ## Run
 
 ```bash
-npm ci
+bun ci
 npx playwright install chromium            # add webkit for NOTES_QA_BROWSERS=webkit
 venv/bin/python tests/e2e/notes-qa/run_notes_qa.py
 ```

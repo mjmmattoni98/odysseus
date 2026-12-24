@@ -6,7 +6,7 @@ The photo editor release gate launches an isolated Odysseus server on port
 `7013` with a temporary SQLite database and disposable authenticated account.
 
 ```bash
-npm install
+bun ci
 npm run test:photo-editor:install
 npm run test:photo-editor
 ```
@@ -29,7 +29,7 @@ panes), and floating window restoration against an isolated local Odysseus serve
 running on port `17739`.
 
 ```bash
-npm install
+bun ci
 npm run test:ios-layout:chromium
 ```
 

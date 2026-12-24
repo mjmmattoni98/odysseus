@@ -44,7 +44,7 @@ def test_ci_checks_system_trust_before_project_installation():
     application_install = python_tests.index("uv pip install --system -r requirements-dev.txt")
 
     assert system_update < system_check < bootstrap < python_check < application_install
-    assert system_check < python_tests.index("npm ci")
+    assert system_check < python_tests.index("bun ci")
     assert system_check < python_tests.index("npx playwright install")
 
 

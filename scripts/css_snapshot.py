@@ -84,7 +84,7 @@ def node_available(node="node"):
 def playwright_available(node="node", cwd=ROOT):
     """True when node can resolve the playwright package from the repo root.
 
-    Playwright is a devDependency installed by ``npm ci``; a clean checkout
+    Playwright is a devDependency installed by ``bun ci``; a clean checkout
     that has not run it cannot drive a browser at all.
     """
     if not node_available(node):
@@ -254,7 +254,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if not playwright_available(args.node):
-        parser.error("node with the playwright package is required; run `npm ci` first")
+        parser.error("node with the playwright package is required; run `bun ci` first")
 
     variants = [v.strip() for v in args.variants.split(",")] if args.variants else None
     shutdown = None

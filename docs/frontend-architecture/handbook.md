@@ -141,7 +141,7 @@ owner, retention/reset behavior and compatibility format before moving it.
 ```sh
 python scripts/build_frontend.py
 python scripts/build_frontend.py --check
-npm ci --ignore-scripts --no-audit --no-fund
+bun ci --ignore-scripts
 node scripts/check_frontend.mjs
 node scripts/check_frontend.mjs --inventory
 node --test tests/frontendArchitecture.test.mjs

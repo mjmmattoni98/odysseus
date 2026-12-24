@@ -20,8 +20,8 @@ updates:
       python:
         patterns: ["*"]
 
-  # Frontend / tooling npm packages (package.json).
-  - package-ecosystem: npm
+  # Frontend / tooling npm packages (package.json and bun.lock).
+  - package-ecosystem: bun
     directory: "/"
     schedule:
       interval: weekly

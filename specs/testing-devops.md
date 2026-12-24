@@ -10,7 +10,7 @@ This spec covers development and validation surfaces in:
 - `tests/run_focus.py`, `tests/run_order_report.py`, `tests/_taxonomy.py`, `tests/TESTING_STANDARD.md`, and `tests/LAYOUT_INVENTORY.md`;
 - `pyproject.toml`;
 - `requirements.txt`, `requirements-dev.txt`, and `requirements-optional.txt`;
-- `package.json` and `package-lock.json`;
+- `package.json` and `bun.lock`;
 - `Dockerfile`, `docker-compose.yml`, `docker/gpu.nvidia.yml`, `docker/gpu.amd.yml`, `docker/host-docker.yml`, top-level standalone GPU compose files, and `docker/entrypoint.sh`;
 - `scripts/`, `scripts/odysseus`, `scripts/_lib/cli.py`, `scripts/_completion/*`, `scripts/pr_blocker_audit.py`, and `scripts/odysseus-*`;
 - GPU helper scripts `scripts/check-docker-gpu.sh` and `scripts/check-docker-amd-gpu.sh`;
@@ -45,7 +45,7 @@ Focused regression tests are preferred for narrow behavior changes. Broaden test
 
 ## JS And UI Tests
 
-`frontend/modules.json` maps canonical `frontend/src/` modules to committed outputs under `static/`. `scripts/build_frontend.py --check` verifies output freshness/publication attributes; `scripts/check_frontend.mjs` checks architecture/import boundaries. Root `package.json` owns Bombadil, Playwright and Acorn plus photo-editor browser-test scripts; the lockfile owns npm integrity/version state. This is an incremental source migration rather than a bundler-wide conversion.
+`frontend/modules.json` maps canonical `frontend/src/` modules to committed outputs under `static/`. `scripts/build_frontend.py --check` verifies output freshness/publication attributes; `scripts/check_frontend.mjs` checks architecture/import boundaries. Root `package.json` owns Bombadil, Playwright and Acorn plus photo-editor browser-test scripts; `bun.lock` owns npm package integrity/version state. This is an incremental source migration rather than a bundler-wide conversion.
 
 Current frontend/JS validation includes:
 
@@ -53,7 +53,7 @@ Current frontend/JS validation includes:
 - direct `.mjs` regressions under `tests/`;
 - `tests/bombadil-spec.ts`, which requires npm-installed Bombadil dev dependencies and a running/browser-capable UI workflow when used.
 
-Run `bun lint --no-script --threads=4 --quiet` for syntax errors, undefined names and other likely bugs in JS. CI runs it on the whole repository. `.bun-version` pins Bun, `bunfig.toml` holds the rules, and `tests/test_js_toolchain_contract.py` rejects other linters, unpinned `setup-bun` steps and uncapped lint runs. This is not a full module-graph or DOM integration check. npm still installs dependencies, and Node still runs Playwright, the pytest JS snippets, the AST checkers and the suites in `tests/node-only-tests.json`.
+Run `bun lint --no-script --threads=4 --quiet` for syntax errors, undefined names and other likely bugs in JS. CI runs it on the whole repository. `.bun-version` pins Bun, `bunfig.toml` holds the rules, and `tests/test_js_toolchain_contract.py` rejects other linters, unpinned `setup-bun` steps and uncapped lint runs. This is not a full module-graph or DOM integration check. `bun ci` installs dependencies, and Node still runs Playwright, the pytest JS snippets, the AST checkers and the suites in `tests/node-only-tests.json`.
 
 ## Dependencies
 
@@ -212,7 +212,7 @@ Run the app for user-facing or integration changes. Unit tests and syntax checks
 
 `tests/conftest.py` defaults the static origin to an ephemeral loopback port and publishes/restores `ODYSSEUS_TEST_STATIC_ORIGIN`; an explicit validated port can still collide. Threaded serving avoids idle-connection head-of-line blocking. Per-process random private data/mail/embedding/cache/temp paths and optional xdist basetemp avoid sharing runtime state; explicit basetemp wins. Disposable database helpers use isolated factories/cleanup rather than ORM reloads. A teardown guard removes and fails newly leaked bare `src`/`core` modules, using exact ModuleType/falsey-file detection; preexisting modules and mocks are outside that guard. The Unix socket path length fixture is character-bounded, not a universal byte-length proof.
 
-`tests/_shards.py` partitions collected files deterministically by weights and lexical tie-breaks across six CI shards; deselection occurs after collection/import. Optional parallel smoke and serial-only guards do not make every test xdist-safe. Pytest CI uses Node 22, locked npm dependencies, cached Chromium downloads keyed by OS/lockfile, system browser libraries, FFmpeg and a functional unprivileged bubblewrap probe. It uses setup-uv cache without automatic prune and pytest skip reasons/duration reporting. These workflow provisions are not evidence that every browser, media or containment test passed on another host.
+`tests/_shards.py` partitions collected files deterministically by weights and lexical tie-breaks across six CI shards; deselection occurs after collection/import. Optional parallel smoke and serial-only guards do not make every test xdist-safe. Pytest CI uses Node 22, dependencies locked in `bun.lock`, cached Chromium downloads keyed by OS/lockfile, system browser libraries, FFmpeg and a functional unprivileged bubblewrap probe. It uses setup-uv cache without automatic prune and pytest skip reasons/duration reporting. These workflow provisions are not evidence that every browser, media or containment test passed on another host.
 
 `tests/helpers/document_source.py` provides ordered implementation membership and lexical construct extraction; email JS helper enumeration is immediate rather than recursive. Stylesheet helpers follow shell order and cache identities; keyframe/hygiene/import/procfs guards are bounded textual or AST checks, not full semantic control-flow/browser proofs. The computed-style fixture, browser artifacts and reported historical suite counts remain specific to their recorded environments.
 
@@ -253,4 +253,4 @@ Notes tests include domain/characterization/application/infrastructure/reminder/
 - Bash/Zsh completion behavior is not covered.
 - `tests/KNOWN_FAILURES.md` records observed environment-dependent full-suite failures and prerequisites; its measured basis is historical, so verify applicability rather than treating it as a passing waiver.
 - There is no central CLI redaction/sensitive-output regression matrix across backup, logs, mail, MCP, tasks, and webhook scripts.
-- Dependency/image pinning policy is mixed: Python requirements are mostly unpinned, SearXNG is pinned, Chroma image currently uses `latest`, npm uses a lockfile, and browser MCP uses cache-gated `@playwright/mcp@latest`.
+- Dependency/image pinning policy is mixed: Python requirements are mostly unpinned, SearXNG is pinned, Chroma image currently uses `latest`, npm packages use `bun.lock`, and browser MCP uses cache-gated `@playwright/mcp@latest`.
