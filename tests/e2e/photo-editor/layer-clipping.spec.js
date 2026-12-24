@@ -16,8 +16,8 @@ test('clipping mask uses base alpha and survives undo, redo, and server reopen',
   await openBlankEditor(page, { width: 200, height: 100 }, 'Clipping E2E');
   await page.evaluate(async () => {
     const { state } = await import('/static/js/editor/state.js');
-    const base = state.layers.find(layer => layer.name === 'Background');
-    const color = state.layers.find(layer => layer.name === 'Edit');
+    const base = state.layers.find((layer) => layer.name === 'Background');
+    const color = state.layers.find((layer) => layer.name === 'Edit');
     for (const layer of [base, color]) layer.ctx.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
     base.ctx.fillStyle = '#ff0000';
     base.ctx.fillRect(0, 0, 100, 100);
@@ -29,7 +29,7 @@ test('clipping mask uses base alpha and survives undo, redo, and server reopen',
   await page.locator('.ge-layer-controls:visible .ge-layer-clip-btn').click();
   await expect(editRow).toHaveClass(/clipped/);
   await expect(editRow.locator('.ge-layer-clipped-marker')).toBeVisible();
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').clipped).toBe(true);
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').clipped).toBe(true);
   let pixels = await sampleComposite(page);
   expect(pixels.left).toEqual([0, 0, 255, 255]);
   expect(pixels.right[3]).toBe(0);
@@ -41,7 +41,7 @@ test('clipping mask uses base alpha and survives undo, redo, and server reopen',
 
   const draftId = await waitForDraft(page);
   await reopenDraft(page, draftId);
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').clipped).toBe(true);
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').clipped).toBe(true);
   expect((await sampleComposite(page)).right[3]).toBe(0);
   await expect(page.locator('.ge-layer-item.clipped .ge-layer-clipped-marker')).toBeVisible();
 
@@ -49,7 +49,7 @@ test('clipping mask uses base alpha and survives undo, redo, and server reopen',
   expect((await editorState(page)).layers).toHaveLength(1);
   expect((await sampleComposite(page)).right[3]).toBe(0);
   await page.locator('#ge-undo').click();
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').clipped).toBe(true);
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').clipped).toBe(true);
 
   await page.locator('.ge-layer-controls:visible .ge-layer-clip-btn').click();
   expect((await sampleComposite(page)).right).toEqual([0, 0, 255, 255]);

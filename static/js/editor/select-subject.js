@@ -140,10 +140,34 @@ export function computeSubjectMask(data, width, height, options = {}) {
       group.push(cell);
       const cx = cell % sw;
       const cy = (cell - cx) / sw;
-      if (cx > 0) { const nn = cell - 1; if (bin[nn] && !seen[nn]) { seen[nn] = 1; stack.push(nn); } }
-      if (cx < sw - 1) { const nn = cell + 1; if (bin[nn] && !seen[nn]) { seen[nn] = 1; stack.push(nn); } }
-      if (cy > 0) { const nn = cell - sw; if (bin[nn] && !seen[nn]) { seen[nn] = 1; stack.push(nn); } }
-      if (cy < sh - 1) { const nn = cell + sw; if (bin[nn] && !seen[nn]) { seen[nn] = 1; stack.push(nn); } }
+      if (cx > 0) {
+        const nn = cell - 1;
+        if (bin[nn] && !seen[nn]) {
+          seen[nn] = 1;
+          stack.push(nn);
+        }
+      }
+      if (cx < sw - 1) {
+        const nn = cell + 1;
+        if (bin[nn] && !seen[nn]) {
+          seen[nn] = 1;
+          stack.push(nn);
+        }
+      }
+      if (cy > 0) {
+        const nn = cell - sw;
+        if (bin[nn] && !seen[nn]) {
+          seen[nn] = 1;
+          stack.push(nn);
+        }
+      }
+      if (cy < sh - 1) {
+        const nn = cell + sw;
+        if (bin[nn] && !seen[nn]) {
+          seen[nn] = 1;
+          stack.push(nn);
+        }
+      }
     }
     if (!best || group.length > best.length) best = group;
   }

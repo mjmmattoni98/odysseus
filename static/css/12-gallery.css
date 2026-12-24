@@ -15,15 +15,21 @@
  * tests/test_css_computed_style_snapshot.py fail if that drifts.
  */
 .research-synapse.rs-phase-reading .rs-phase-chip,
-.research-synapse.rs-phase-analyzing .rs-phase-chip { color: var(--gold, #d4a72c); }
-.research-synapse.rs-phase-writing .rs-phase-chip { color: var(--color-success, #4caf50); }
+.research-synapse.rs-phase-analyzing .rs-phase-chip {
+  color: var(--gold, #d4a72c);
+}
+.research-synapse.rs-phase-writing .rs-phase-chip {
+  color: var(--color-success, #4caf50);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .research-synapse .rs-live-dot,
   .research-synapse .rs-pulse,
   .research-synapse .rs-node-new,
   .research-synapse .rs-node-expanded,
-  .research-synapse .rs-edge-firing { animation: none !important; }
+  .research-synapse .rs-edge-firing {
+    animation: none !important;
+  }
 }
 
 /* ── Raw findings items (inside sources-style box) ── */
@@ -73,9 +79,13 @@
   cursor: pointer;
   font-size: 13px;
   font-weight: 500;
-  transition: opacity 0.15s, border-color 0.15s;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s;
 }
-.gallery-tab:hover { opacity: 0.85; }
+.gallery-tab:hover {
+  opacity: 0.85;
+}
 .gallery-tab.active {
   opacity: 1;
   border-bottom-color: var(--red);
@@ -174,7 +184,9 @@
   align-items: center;
   opacity: 0.85;
 }
-.gallery-tab.active .gallery-tab-icon { opacity: 1; }
+.gallery-tab.active .gallery-tab-icon {
+  opacity: 1;
+}
 /* Close × on the Edit tab — appears on hover. */
 .gallery-tab-close {
   display: inline-flex;
@@ -185,7 +197,9 @@
   margin-left: 2px;
   border-radius: 4px;
   opacity: 0;
-  transition: opacity 0.12s, background 0.12s;
+  transition:
+    opacity 0.12s,
+    background 0.12s;
   /* Use a slightly larger glyph at a larger line-height so the × sits
      visually centered — the U+00D7 character has uneven em-box metrics. */
   font-size: 16px;
@@ -196,10 +210,18 @@
   box-sizing: border-box;
 }
 .gallery-tab:hover .gallery-tab-close,
-.gallery-tab.active .gallery-tab-close { opacity: 0.65; }
+.gallery-tab.active .gallery-tab-close {
+  opacity: 0.65;
+}
 /* Hide the close × entirely on the Edit tab when there's no edit open. */
-.gallery-tab[data-tab="editor"]:not(.has-edit) .gallery-tab-close { display: none !important; }
-.gallery-tab-close:hover { opacity: 1 !important; background: color-mix(in srgb, var(--red) 25%, transparent); color: var(--red); }
+.gallery-tab[data-tab='editor']:not(.has-edit) .gallery-tab-close {
+  display: none !important;
+}
+.gallery-tab-close:hover {
+  opacity: 1 !important;
+  background: color-mix(in srgb, var(--red) 25%, transparent);
+  color: var(--red);
+}
 /* Inline rename input shown when the Edit tab is double-clicked. */
 .gallery-tab-rename-input {
   background: var(--bg);
@@ -220,7 +242,9 @@
   overflow-y: auto;
   border: 2px dashed transparent;
   border-radius: 8px;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .gallery-settings-container {
   padding: 8px 4px;
@@ -232,7 +256,10 @@
   background: color-mix(in srgb, var(--red) 5%, transparent);
 }
 .gallery-albums-empty {
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   padding: 48px 16px;
   opacity: 0.7;
   font-size: 13px;
@@ -251,7 +278,10 @@
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+  transition:
+    transform 0.12s,
+    border-color 0.12s,
+    box-shadow 0.12s;
 }
 .gallery-album-card:hover {
   transform: translateY(-2px);
@@ -260,16 +290,22 @@
 }
 .gallery-album-menu-btn {
   position: absolute;
-  top: 6px; right: 6px;
-  width: 24px; height: 24px;
-  display: flex; align-items: center; justify-content: center;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: color-mix(in srgb, var(--bg) 70%, transparent);
   color: var(--fg);
   border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
   border-radius: 6px;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.12s, background 0.12s;
+  transition:
+    opacity 0.12s,
+    background 0.12s;
   z-index: 2;
   backdrop-filter: blur(4px);
   /* Plain "…" text — the previous SVG was rendering as a flat black
@@ -280,41 +316,58 @@
   padding: 0 0 4px;
 }
 .gallery-album-card:hover .gallery-album-menu-btn,
-.gallery-album-menu-btn:focus-visible { opacity: 1; }
-.gallery-album-menu-btn:hover { background: var(--bg); }
+.gallery-album-menu-btn:focus-visible {
+  opacity: 1;
+}
+.gallery-album-menu-btn:hover {
+  background: var(--bg);
+}
 .gallery-album-menu-pop {
   position: absolute;
-  top: 34px; right: 6px;
+  top: 34px;
+  right: 6px;
   min-width: 140px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--fg) 18%, transparent);
-  display: flex; flex-direction: column;
+  display: flex;
+  flex-direction: column;
   padding: 4px;
   z-index: 3;
 }
-.gallery-album-menu-pop[hidden] { display: none; }
+.gallery-album-menu-pop[hidden] {
+  display: none;
+}
 .gallery-album-cover {
   aspect-ratio: 4 / 3;
   background: color-mix(in srgb, var(--fg) 5%, var(--bg));
-  display: flex; align-items: center; justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
 .gallery-album-placeholder {
   opacity: 0.4;
   font-size: 40px;
-  display: flex; align-items: center; justify-content: center;
-  width: 100%; height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
 }
 .gallery-album-info {
   padding: 8px 10px;
-  display: flex; flex-direction: column; gap: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 .gallery-album-name {
   font-size: 13px;
   font-weight: 500;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .gallery-album-count {
   font-size: 11px;
@@ -324,14 +377,19 @@
   border-style: dashed;
   opacity: 0.7;
 }
-.gallery-album-card-add:hover { opacity: 1; }
+.gallery-album-card-add:hover {
+  opacity: 1;
+}
 .gallery-album-action-tile {
   background: color-mix(in srgb, var(--fg) 3%, var(--bg));
 }
 
 /* Edit-tab empty state — shown before any image is loaded. */
 .gallery-editor-landing {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 10px;
   padding: 28px 16px;
   flex: 1;
@@ -348,7 +406,10 @@
   align-items: center;
   gap: 7px;
 }
-.gallery-editor-heading > svg { opacity: 0.6; flex: 0 0 auto; }
+.gallery-editor-heading > svg {
+  opacity: 0.6;
+  flex: 0 0 auto;
+}
 /* "vision model" link in the AI-tagging description → opens Settings. */
 .ge-vision-link {
   color: var(--accent, var(--red));
@@ -356,7 +417,9 @@
   text-underline-offset: 2px;
   cursor: pointer;
 }
-.ge-vision-link:hover { opacity: 0.8; }
+.ge-vision-link:hover {
+  opacity: 0.8;
+}
 .ge-alpha-tag {
   font-size: 9px;
   font-weight: 700;
@@ -371,7 +434,8 @@
   top: -1px;
 }
 .gallery-editor-landing-actions {
-  display: flex; gap: 10px;
+  display: flex;
+  gap: 10px;
   margin-top: 8px;
 }
 /* Bigger primary action buttons specifically inside the editor landing —
@@ -417,7 +481,9 @@
   cursor: pointer;
   overflow: hidden;
 }
-.gallery-editor-template-option svg { color: var(--accent, var(--red)); }
+.gallery-editor-template-option svg {
+  color: var(--accent, var(--red));
+}
 .gallery-editor-template-option:hover,
 .gallery-editor-template-option:focus-visible {
   outline: none;
@@ -477,7 +543,7 @@
    original photo. Each card: thumbnail + name + last-saved hint + ×. */
 .gallery-editor-drafts {
   width: min(720px, 92%);
-  margin: 28px auto 0;   /* centered */
+  margin: 28px auto 0; /* centered */
   padding-top: 18px;
   border-top: 1px solid var(--border);
   display: flex;
@@ -501,7 +567,7 @@
 .gallery-editor-drafts-header {
   display: flex;
   align-items: center;
-  justify-content: center;   /* center the title / search / select */
+  justify-content: center; /* center the title / search / select */
   gap: 8px;
   margin-bottom: 8px;
 }
@@ -519,7 +585,7 @@
   flex: 1 1 auto;
   min-width: 0;
   max-width: none;
-  height: 26px;          /* same thickness as the Select button */
+  height: 26px; /* same thickness as the Select button */
   box-sizing: border-box;
   padding: 0 8px;
   font-size: 12px;
@@ -528,13 +594,16 @@
   border: 1px solid var(--border);
   border-radius: 4px;
 }
-.gallery-editor-drafts-search:focus { outline: none; border-color: var(--red); }
+.gallery-editor-drafts-search:focus {
+  outline: none;
+  border-color: var(--red);
+}
 /* The shared .gallery-select-btn has a -4px top margin + tall asymmetric padding
    meant for the main gallery toolbar; in this header it makes the button a
    different height / offset from the search box. Normalize so it lines up. */
 .gallery-editor-drafts-header .gallery-select-btn {
   margin-top: 0 !important;
-  height: 26px;          /* match the search bar */
+  height: 26px; /* match the search bar */
   box-sizing: border-box;
   padding: 0 10px;
   font-size: 12px;
@@ -577,7 +646,10 @@
 .cookbook-official-filter .toggle input:checked + .slider:before {
   transform: translateX(12px);
 }
-#gallery-editor-drafts-select { margin-left: auto; flex-shrink: 0; }
+#gallery-editor-drafts-select {
+  margin-left: auto;
+  flex-shrink: 0;
+}
 #gallery-editor-drafts-select.active {
   background: color-mix(in srgb, var(--accent, var(--red)) 18%, transparent);
   border-color: var(--accent, var(--red));
@@ -587,7 +659,9 @@
 .gallery-editor-draft-card.gallery-draft-removing {
   opacity: 0;
   transform: scale(0.92);
-  transition: opacity 0.24s ease, transform 0.24s ease;
+  transition:
+    opacity 0.24s ease,
+    transform 0.24s ease;
   pointer-events: none;
 }
 /* Draft select dot uses the standard small .gallery-select-dot look (same as the
@@ -600,27 +674,69 @@
 .gallery-drafts-just-opened > .gallery-editor-draft-card {
   animation: section-domino-in 0.36s cubic-bezier(0.22, 1.61, 0.36, 1) backwards;
 }
-.gallery-drafts-just-opened > :nth-child(1)  { animation-delay: 0.02s; }
-.gallery-drafts-just-opened > :nth-child(2)  { animation-delay: 0.04s; }
-.gallery-drafts-just-opened > :nth-child(3)  { animation-delay: 0.06s; }
-.gallery-drafts-just-opened > :nth-child(4)  { animation-delay: 0.08s; }
-.gallery-drafts-just-opened > :nth-child(5)  { animation-delay: 0.10s; }
-.gallery-drafts-just-opened > :nth-child(6)  { animation-delay: 0.12s; }
-.gallery-drafts-just-opened > :nth-child(7)  { animation-delay: 0.14s; }
-.gallery-drafts-just-opened > :nth-child(8)  { animation-delay: 0.16s; }
-.gallery-drafts-just-opened > :nth-child(9)  { animation-delay: 0.18s; }
-.gallery-drafts-just-opened > :nth-child(10) { animation-delay: 0.20s; }
-.gallery-drafts-just-opened > :nth-child(11) { animation-delay: 0.22s; }
-.gallery-drafts-just-opened > :nth-child(12) { animation-delay: 0.24s; }
-.gallery-drafts-just-opened > :nth-child(13) { animation-delay: 0.26s; }
-.gallery-drafts-just-opened > :nth-child(14) { animation-delay: 0.28s; }
-.gallery-drafts-just-opened > :nth-child(15) { animation-delay: 0.30s; }
-.gallery-drafts-just-opened > :nth-child(16) { animation-delay: 0.32s; }
-.gallery-drafts-just-opened > :nth-child(17) { animation-delay: 0.34s; }
-.gallery-drafts-just-opened > :nth-child(18) { animation-delay: 0.36s; }
-.gallery-drafts-just-opened > :nth-child(19) { animation-delay: 0.38s; }
-.gallery-drafts-just-opened > :nth-child(20) { animation-delay: 0.40s; }
-.gallery-drafts-just-opened > :nth-child(n+21) { animation-delay: 0.42s; }
+.gallery-drafts-just-opened > :nth-child(1) {
+  animation-delay: 0.02s;
+}
+.gallery-drafts-just-opened > :nth-child(2) {
+  animation-delay: 0.04s;
+}
+.gallery-drafts-just-opened > :nth-child(3) {
+  animation-delay: 0.06s;
+}
+.gallery-drafts-just-opened > :nth-child(4) {
+  animation-delay: 0.08s;
+}
+.gallery-drafts-just-opened > :nth-child(5) {
+  animation-delay: 0.1s;
+}
+.gallery-drafts-just-opened > :nth-child(6) {
+  animation-delay: 0.12s;
+}
+.gallery-drafts-just-opened > :nth-child(7) {
+  animation-delay: 0.14s;
+}
+.gallery-drafts-just-opened > :nth-child(8) {
+  animation-delay: 0.16s;
+}
+.gallery-drafts-just-opened > :nth-child(9) {
+  animation-delay: 0.18s;
+}
+.gallery-drafts-just-opened > :nth-child(10) {
+  animation-delay: 0.2s;
+}
+.gallery-drafts-just-opened > :nth-child(11) {
+  animation-delay: 0.22s;
+}
+.gallery-drafts-just-opened > :nth-child(12) {
+  animation-delay: 0.24s;
+}
+.gallery-drafts-just-opened > :nth-child(13) {
+  animation-delay: 0.26s;
+}
+.gallery-drafts-just-opened > :nth-child(14) {
+  animation-delay: 0.28s;
+}
+.gallery-drafts-just-opened > :nth-child(15) {
+  animation-delay: 0.3s;
+}
+.gallery-drafts-just-opened > :nth-child(16) {
+  animation-delay: 0.32s;
+}
+.gallery-drafts-just-opened > :nth-child(17) {
+  animation-delay: 0.34s;
+}
+.gallery-drafts-just-opened > :nth-child(18) {
+  animation-delay: 0.36s;
+}
+.gallery-drafts-just-opened > :nth-child(19) {
+  animation-delay: 0.38s;
+}
+.gallery-drafts-just-opened > :nth-child(20) {
+  animation-delay: 0.4s;
+}
+.gallery-drafts-just-opened > :nth-child(n + 21) {
+  animation-delay: 0.42s;
+}
 .gallery-drafts-view-toggle {
   display: inline-flex;
   position: relative;
@@ -647,8 +763,12 @@
   cursor: pointer;
   line-height: 0;
 }
-.gallery-drafts-view-toggle button:last-child { border-right: 0; }
-.gallery-drafts-view-toggle button:hover { color: var(--fg); }
+.gallery-drafts-view-toggle button:last-child {
+  border-right: 0;
+}
+.gallery-drafts-view-toggle button:hover {
+  color: var(--fg);
+}
 .gallery-drafts-view-toggle button.active {
   height: 22px;
   color: var(--accent, var(--red));
@@ -665,7 +785,9 @@
   background: transparent;
   color: var(--fg);
 }
-.gallery-editor-draft-delete-trash { display: none; }
+.gallery-editor-draft-delete-trash {
+  display: none;
+}
 .gallery-editor-drafts-grid.list-view .gallery-editor-draft-delete-trash {
   display: block;
   width: 18px;
@@ -688,7 +810,10 @@
   border-radius: 8px;
   background: color-mix(in srgb, var(--panel) 70%, transparent);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
   text-align: left;
 }
 .gallery-editor-draft-card:hover {
@@ -749,12 +874,16 @@
   justify-content: center;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.12s, background 0.12s;
+  transition:
+    opacity 0.12s,
+    background 0.12s;
 }
 .gallery-editor-draft-delete {
   padding-bottom: 2px;
 }
-.gallery-editor-draft-delete:hover { background: var(--red); }
+.gallery-editor-draft-delete:hover {
+  background: var(--red);
+}
 /* On very narrow phones, give project search its own row instead of
    compressing the title and view controls into an overflowing header. */
 @media (max-width: 360px) {
@@ -792,7 +921,11 @@
 }
 /* Pin the topbar to the top of the editor so its action buttons remain
    visible if the gallery modal body itself ends up scrolling. */
-.ge-topbar { position: sticky; top: 0; z-index: 5; }
+.ge-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
 
 /* Top bar */
 .ge-topbar {
@@ -809,7 +942,8 @@
   flex-shrink: 0;
   gap: 8px;
 }
-.ge-topbar-left, .ge-topbar-right {
+.ge-topbar-left,
+.ge-topbar-right {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -835,5 +969,7 @@
   color: color-mix(in srgb, var(--fg) 52%, transparent);
   font-size: 10px;
   line-height: 1;
-  transition: color 0.15s, opacity 0.15s;
+  transition:
+    color 0.15s,
+    opacity 0.15s;
 }

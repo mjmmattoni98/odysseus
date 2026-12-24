@@ -1,10 +1,5 @@
 /** Desktop and large-touch-device card reorder gestures. */
-export function createCardReorder({
-  lifecycle,
-  _isNotesMobileMode,
-  persistOrder,
-  state
-}) {
+export function createCardReorder({ lifecycle, _isNotesMobileMode, persistOrder, state }) {
   /** `scope`: one card re-rendered in place; the grid's listeners stay. */
   function _wireCardReorder(body, scope = body) {
     const whole = scope === body;
@@ -13,24 +8,33 @@ export function createCardReorder({
     // placeholder sorter below `_bindLongPressDrag`; native HTML5 dragging is
     // unreliable on touch browsers and can compete with the long-press flow.
     if (!_isNotesMobileMode()) {
-      scope.querySelectorAll('.note-card').forEach(card => {
+      scope.querySelectorAll('.note-card').forEach((card) => {
         card.addEventListener('dragstart', (e) => {
-          if (e.target.closest('.note-checkbox, .note-card-x, .note-card-select, .note-card-pin, .note-card-action, .note-card-color-dot, .note-card-title, .note-card-edit, .note-card-edit-corner, .note-card-done, .note-card-corner-menu, .note-agent-tag, .note-card-label-chip')) {
+          if (
+            e.target.closest(
+              '.note-checkbox, .note-card-x, .note-card-select, .note-card-pin, .note-card-action, .note-card-color-dot, .note-card-title, .note-card-edit, .note-card-edit-corner, .note-card-done, .note-card-corner-menu, .note-agent-tag, .note-card-label-chip',
+            )
+          ) {
             e.preventDefault();
             return;
           }
           card.classList.add('dragging');
           body.classList.add('drag-active');
           e.dataTransfer.effectAllowed = 'move';
-          try { e.dataTransfer.setData('text/plain', card.dataset.noteId); } catch {}
+          try {
+            e.dataTransfer.setData('text/plain', card.dataset.noteId);
+          } catch {}
         });
         card.addEventListener('dragend', async () => {
           card.classList.remove('dragging');
           body.classList.remove('drag-active');
-          body.querySelectorAll('.drop-before, .drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
-          const ids = [...body.querySelectorAll('.note-card')].map(c => c.dataset.noteId);
-          try { await persistOrder(ids); }
-          catch {}
+          body
+            .querySelectorAll('.drop-before, .drop-after')
+            .forEach((el) => el.classList.remove('drop-before', 'drop-after'));
+          const ids = [...body.querySelectorAll('.note-card')].map((c) => c.dataset.noteId);
+          try {
+            await persistOrder(ids);
+          } catch {}
         });
       });
     }
@@ -48,8 +52,8 @@ export function createCardReorder({
       // shifts, several cards reflow at once. Capture every card's pre-swap rect,
       // do the DOM swap, then animate any that actually moved. The dragging card
       // is excluded : it's already finger-tracked via translate3d.
-      const cards = [...body.querySelectorAll('.note-card')].filter(c => c !== dragging);
-      const prevRects = new Map(cards.map(c => [c, c.getBoundingClientRect()]));
+      const cards = [...body.querySelectorAll('.note-card')].filter((c) => c !== dragging);
+      const prevRects = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
       const draggingNext = dragging.nextSibling === target ? dragging : dragging.nextSibling;
       body.insertBefore(dragging, target);
       body.insertBefore(target, draggingNext);
@@ -64,7 +68,13 @@ export function createCardReorder({
         requestAnimationFrame(() => {
           c.style.transition = 'transform 0.22s cubic-bezier(0.34, 1.2, 0.64, 1)';
           c.style.transform = '';
-          c.addEventListener('transitionend', () => { c.style.transition = ''; }, { once: true });
+          c.addEventListener(
+            'transitionend',
+            () => {
+              c.style.transition = '';
+            },
+            { once: true },
+          );
         });
       }
       _lastSwapId = id;
@@ -75,7 +85,9 @@ export function createCardReorder({
       if (!dragging) return;
       _maybeSwap(dragging, e.clientX, e.clientY);
     });
-    lifecycle.listen(body, body, 'dragend', () => { _lastSwapId = null; });
+    lifecycle.listen(body, body, 'dragend', () => {
+      _lastSwapId = null;
+    });
 
     // Legacy touch drag for larger touch devices only. Phone-sized Notes uses
     // the placeholder sorter wired by `_bindLongPressDrag`; running both flows
@@ -84,14 +96,17 @@ export function createCardReorder({
       let dragCard = null;
       let isDragging = false;
       let longPressTimer = null;
-      let startX = 0, startY = 0;
+      let startX = 0,
+        startY = 0;
       const LONG_PRESS_MS = 350;
       const MOVE_THRESHOLD_PX = 8;
-      const _selectorSkip = '.note-checkbox, .note-card-x, .note-card-select, .note-card-pin, .note-card-action, .note-card-color-dot, .note-card-title, .note-card-edit, .note-card-edit-corner, .note-card-done, .note-card-corner-menu, .note-agent-tag, .note-card-label-chip, input, textarea, button, a';
+      const _selectorSkip =
+        '.note-checkbox, .note-card-x, .note-card-select, .note-card-pin, .note-card-action, .note-card-color-dot, .note-card-title, .note-card-edit, .note-card-edit-corner, .note-card-done, .note-card-corner-menu, .note-agent-tag, .note-card-label-chip, input, textarea, button, a';
 
       // Anchor for the finger-follow transform. Recomputed after every swap so
       // the card stays under the finger across reorderings.
-      let anchorX = 0, anchorY = 0;
+      let anchorX = 0,
+        anchorY = 0;
       const _follow = (clientX, clientY) => {
         if (!dragCard) return;
         const dx = clientX - anchorX;
@@ -122,7 +137,7 @@ export function createCardReorder({
         if (isDragging) {
           document.documentElement.style.touchAction = '';
           if (committed) {
-            const ids = [...body.querySelectorAll('.note-card')].map(c => c.dataset.noteId);
+            const ids = [...body.querySelectorAll('.note-card')].map((c) => c.dataset.noteId);
             persistOrder(ids).catch(() => {});
           }
         }
@@ -131,49 +146,64 @@ export function createCardReorder({
       };
       lifecycle.onDispose(body, () => _endDrag(false));
 
-      lifecycle.listen(body, body, 'touchstart', (e) => {
-        if (state.selectMode) return;
-        const card = e.target.closest('.note-card');
-        if (!card) return;
-        if (e.target.closest(_selectorSkip)) return;
-        const t = e.touches[0];
-        startX = t.clientX; startY = t.clientY;
-        dragCard = card;
-        longPressTimer = setTimeout(() => {
-          if (!dragCard) return;
-          isDragging = true;
-          dragCard.classList.add('dragging');
-          body.classList.add('drag-active');
-          document.documentElement.style.touchAction = 'none';
-          _reanchor(startX, startY);
-          try { if (navigator.vibrate) navigator.vibrate(15); } catch {}
-        }, LONG_PRESS_MS);
-      }, { passive: true });
+      lifecycle.listen(
+        body,
+        body,
+        'touchstart',
+        (e) => {
+          if (state.selectMode) return;
+          const card = e.target.closest('.note-card');
+          if (!card) return;
+          if (e.target.closest(_selectorSkip)) return;
+          const t = e.touches[0];
+          startX = t.clientX;
+          startY = t.clientY;
+          dragCard = card;
+          longPressTimer = setTimeout(() => {
+            if (!dragCard) return;
+            isDragging = true;
+            dragCard.classList.add('dragging');
+            body.classList.add('drag-active');
+            document.documentElement.style.touchAction = 'none';
+            _reanchor(startX, startY);
+            try {
+              if (navigator.vibrate) navigator.vibrate(15);
+            } catch {}
+          }, LONG_PRESS_MS);
+        },
+        { passive: true },
+      );
 
-      lifecycle.listen(body, body, 'touchmove', (e) => {
-        if (!dragCard) return;
-        const t = e.touches[0];
-        if (!isDragging) {
-          // Movement before long-press fires = user is scrolling; cancel pickup.
-          if (Math.abs(t.clientX - startX) > MOVE_THRESHOLD_PX || Math.abs(t.clientY - startY) > MOVE_THRESHOLD_PX) {
-            clearTimeout(longPressTimer);
-            longPressTimer = null;
-            dragCard = null;
+      lifecycle.listen(
+        body,
+        body,
+        'touchmove',
+        (e) => {
+          if (!dragCard) return;
+          const t = e.touches[0];
+          if (!isDragging) {
+            // Movement before long-press fires = user is scrolling; cancel pickup.
+            if (Math.abs(t.clientX - startX) > MOVE_THRESHOLD_PX || Math.abs(t.clientY - startY) > MOVE_THRESHOLD_PX) {
+              clearTimeout(longPressTimer);
+              longPressTimer = null;
+              dragCard = null;
+            }
+            return;
           }
-          return;
-        }
-        e.preventDefault();
-        // Live-follow the finger first, then check for a swap. After a swap the
-        // card's natural slot moves, so we re-anchor and re-apply the offset.
-        _follow(t.clientX, t.clientY);
-        const before = dragCard.parentNode && [...dragCard.parentNode.children].indexOf(dragCard);
-        _maybeSwap(dragCard, t.clientX, t.clientY);
-        const after = dragCard.parentNode && [...dragCard.parentNode.children].indexOf(dragCard);
-        if (before !== after) {
-          _reanchor(t.clientX, t.clientY);
+          e.preventDefault();
+          // Live-follow the finger first, then check for a swap. After a swap the
+          // card's natural slot moves, so we re-anchor and re-apply the offset.
           _follow(t.clientX, t.clientY);
-        }
-      }, { passive: false });
+          const before = dragCard.parentNode && [...dragCard.parentNode.children].indexOf(dragCard);
+          _maybeSwap(dragCard, t.clientX, t.clientY);
+          const after = dragCard.parentNode && [...dragCard.parentNode.children].indexOf(dragCard);
+          if (before !== after) {
+            _reanchor(t.clientX, t.clientY);
+            _follow(t.clientX, t.clientY);
+          }
+        },
+        { passive: false },
+      );
 
       lifecycle.listen(body, body, 'touchend', () => _endDrag(true));
       lifecycle.listen(body, body, 'touchcancel', () => _endDrag(false));

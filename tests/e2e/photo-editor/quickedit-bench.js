@@ -177,8 +177,19 @@ const CASES = [
   { id: 114, cat: 'poster', photo: P.fjord, prompt: 'make a travel poster titled VISIT NORWAY' },
   { id: 115, cat: 'poster', photo: P.face, prompt: 'add the title "DREAM" in a stylish font and a thin border' },
   { id: 116, cat: 'poster', photo: P.canyon, prompt: 'turn it into a vintage travel poster with the text EXPLORE' },
-  { id: 117, cat: 'poster', photo: P.city, setup: 'text', prompt: 'add a subtitle under the title and align it to the centre' },
-  { id: 118, cat: 'poster', photo: P.fjord, prompt: 'design a minimalist poster: add the title "SILENCE" and desaturate the background' },
+  {
+    id: 117,
+    cat: 'poster',
+    photo: P.city,
+    setup: 'text',
+    prompt: 'add a subtitle under the title and align it to the centre',
+  },
+  {
+    id: 118,
+    cat: 'poster',
+    photo: P.fjord,
+    prompt: 'design a minimalist poster: add the title "SILENCE" and desaturate the background',
+  },
 
   // reference (20): "make it look like <style>" — any film, photographer or era.
   { id: 119, cat: 'reference', photo: P.city, prompt: 'make it look like a Wes Anderson film' },
@@ -247,9 +258,17 @@ const CASES = [
 // Heavy in-process cases to skip. Default #90 (remove-background) while it
 // risked the 7011 OOM; now that heavy image ops proxy to seneca, set
 // PENDING= (empty) to run it.
-const PENDING = new Set(String(process.env.PENDING != null ? process.env.PENDING : '90')
-  .split(',').map(s => Number(s.trim())).filter(Boolean));
-for (const id of String(process.env.SKIP || '').split(',').map(s => Number(s.trim())).filter(Boolean)) PENDING.add(id);
+const PENDING = new Set(
+  String(process.env.PENDING != null ? process.env.PENDING : '90')
+    .split(',')
+    .map((s) => Number(s.trim()))
+    .filter(Boolean),
+);
+for (const id of String(process.env.SKIP || '')
+  .split(',')
+  .map((s) => Number(s.trim()))
+  .filter(Boolean))
+  PENDING.add(id);
 
 function authToken() {
   const data = JSON.parse(fs.readFileSync(SESSION_FILE, 'utf8'));
@@ -263,12 +282,12 @@ function authToken() {
 function selected() {
   let cases = CASES;
   if (process.env.CATS) {
-    const cats = new Set(process.env.CATS.split(',').map(s => s.trim()));
-    cases = cases.filter(c => cats.has(c.cat));
+    const cats = new Set(process.env.CATS.split(',').map((s) => s.trim()));
+    cases = cases.filter((c) => cats.has(c.cat));
   }
   if (process.env.PROMPTS) {
-    const want = new Set(process.env.PROMPTS.split(',').map(s => Number(s.trim())));
-    cases = cases.filter(c => want.has(c.id));
+    const want = new Set(process.env.PROMPTS.split(',').map((s) => Number(s.trim())));
+    cases = cases.filter((c) => want.has(c.id));
   }
   return cases;
 }
@@ -282,25 +301,50 @@ function saveShot(url, file) {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ headless: !process.env.HEADFUL });
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
-  await context.addCookies([{ name: 'odysseus_session', value: authToken(), domain: new URL(BASE).hostname, path: '/' }]);
+  await context.addCookies([
+    { name: 'odysseus_session', value: authToken(), domain: new URL(BASE).hostname, path: '/' },
+  ]);
   const page = await context.newPage();
-  page.on('pageerror', e => console.log('  [pageerror]', String(e).slice(0, 240)));
+  page.on('pageerror', (e) => console.log('  [pageerror]', String(e).slice(0, 240)));
   // Per-case image-op HTTP statuses so a real no-op (request succeeded but the
   // image is unchanged) is distinguishable from an outage (instant 5xx/000).
   let netLog = [];
-  page.on('response', r => {
+  page.on('response', (r) => {
     const m = r.url().match(/\/api\/image\/([a-z-]+)/);
     if (m) netLog.push({ op: m[1], status: r.status() });
   });
-  page.on('requestfailed', r => {
+  page.on('requestfailed', (r) => {
     const m = r.url().match(/\/api\/image\/([a-z-]+)/);
     if (m) netLog.push({ op: m[1], status: 'failed:' + ((r.failure() && r.failure().errorText) || '?') });
   });
 
   const results = [];
   for (const c of selected()) {
-    const tag = String(c.id).padStart(3, '0') + '-' + c.cat + '-' + c.prompt.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-    const rec = { id: c.id, cat: c.cat, prompt: c.prompt, photo: c.photo, ms: null, ok: null, blocked: null, reply: null, ops: [], newLayers: [], undoGroups: null, error: null, tag };
+    const tag =
+      String(c.id).padStart(3, '0') +
+      '-' +
+      c.cat +
+      '-' +
+      c.prompt
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 40);
+    const rec = {
+      id: c.id,
+      cat: c.cat,
+      prompt: c.prompt,
+      photo: c.photo,
+      ms: null,
+      ok: null,
+      blocked: null,
+      reply: null,
+      ops: [],
+      newLayers: [],
+      undoGroups: null,
+      error: null,
+      tag,
+    };
     if (PENDING.has(c.id)) {
       rec.pending = true;
       results.push(rec);
@@ -321,56 +365,96 @@ function saveShot(url, file) {
       const dataUrl = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(PHOTOS, c.photo)).toString('base64');
       const selfCheck = process.env.SELFCHECK !== '0';
       const mode = process.env.MODE || '';
-      await page.evaluate(async ({ selfCheck, mode, dataUrl }) => {
-        const editor = await import('/static/js/galleryEditor.js?qb=' + Date.now());
-        window.__geNoDraft = true;
-        if (editor.isEditorOpen()) editor.closeEditor({ force: true });
-        window.geQuickEditSelfCheck = selfCheck;
-        try { if (mode) localStorage.setItem('ge-ai-command-mode', mode); else localStorage.removeItem('ge-ai-command-mode'); } catch (_) {}
-        try { localStorage.setItem('ge-preflight-dismissed', '1'); } catch (_) {}
-        // Size the document to the photo's aspect so importing never leaves
-        // white letterbox margins (which the model then paints as an edge band).
-        const dim = await new Promise((res) => { const im = new Image(); im.onload = () => res({ w: im.naturalWidth || 800, h: im.naturalHeight || 600 }); im.onerror = () => res({ w: 800, h: 600 }); im.src = dataUrl; });
-        const W = 800; const H = Math.max(1, Math.min(1600, Math.round(W * dim.h / dim.w)));
-        editor.openEditor(null, null, { w: W, h: H }, 'BENCH ' + Date.now());
-      }, { selfCheck, mode, dataUrl });
+      await page.evaluate(
+        async ({ selfCheck, mode, dataUrl }) => {
+          const editor = await import('/static/js/galleryEditor.js?qb=' + Date.now());
+          window.__geNoDraft = true;
+          if (editor.isEditorOpen()) editor.closeEditor({ force: true });
+          window.geQuickEditSelfCheck = selfCheck;
+          try {
+            if (mode) localStorage.setItem('ge-ai-command-mode', mode);
+            else localStorage.removeItem('ge-ai-command-mode');
+          } catch (_) {}
+          try {
+            localStorage.setItem('ge-preflight-dismissed', '1');
+          } catch (_) {}
+          // Size the document to the photo's aspect so importing never leaves
+          // white letterbox margins (which the model then paints as an edge band).
+          const dim = await new Promise((res) => {
+            const im = new Image();
+            im.onload = () => res({ w: im.naturalWidth || 800, h: im.naturalHeight || 600 });
+            im.onerror = () => res({ w: 800, h: 600 });
+            im.src = dataUrl;
+          });
+          const W = 800;
+          const H = Math.max(1, Math.min(1600, Math.round((W * dim.h) / dim.w)));
+          editor.openEditor(null, null, { w: W, h: H }, 'BENCH ' + Date.now());
+        },
+        { selfCheck, mode, dataUrl },
+      );
       await page.locator('.ge-main-canvas').waitFor({ state: 'visible', timeout: 30000 });
       await page.waitForFunction(() => !!window.geEditorControl && !!window.geEditorAgent, null, { timeout: 20000 });
 
-      const out = await page.evaluate(async ({ dataUrl, prompt, setup }) => {
-        const invoke = (op, params) => window.geEditorControl.invoke(op, params);
-        await invoke('document.importImage', { dataUrl, name: 'photo', raster: true });
-        if (setup === 'text') await invoke('text.add', { text: 'Summer', x: 80, y: 80, size: 64 });
-        else if (setup === 'align') await invoke('layers.addRaster', {});
-        const before = (await invoke('screenshot')).result.dataUrl;
-        const mark0 = (await invoke('history.mark')).result;
-        const layers0 = (await invoke('layers.list')).result.map(l => l.name + ':' + l.kind);
-        const ops = [];
-        const control = window.geEditorControl;
-        const orig = control.invoke.bind(control);
-        control.invoke = async (op, params) => { ops.push(op); return orig(op, params); };
-        window.__selfCheckLog = [];
-        const t0 = Date.now();
-        let run = null, error = null;
-        try {
-          run = window.geQuickEditRun
-            ? await window.geQuickEditRun(prompt, {})
-            : await window.geEditorAgent.run(prompt, {});
-        }
-        catch (err) { error = String((err && err.message) || err); }
-        finally { control.invoke = orig; }
-        const ms = Date.now() - t0;
-        const after = (await invoke('screenshot')).result.dataUrl;
-        const mark1 = (await invoke('history.mark')).result;
-        const layers1 = (await invoke('layers.list')).result;
-        const newLayers = layers1.map(l => l.name + ':' + l.kind).filter(s => !layers0.includes(s));
-        return { before, after, mark0, mark1, newLayers, ms, ops, reply: run && (run.reply || run.message), ok: run && run.ok, blocked: run && run.blocked, error, selfChecks: window.__selfCheckLog || [] };
-      }, { dataUrl, prompt: c.prompt, setup: c.setup || null });
+      const out = await page.evaluate(
+        async ({ dataUrl, prompt, setup }) => {
+          const invoke = (op, params) => window.geEditorControl.invoke(op, params);
+          await invoke('document.importImage', { dataUrl, name: 'photo', raster: true });
+          if (setup === 'text') await invoke('text.add', { text: 'Summer', x: 80, y: 80, size: 64 });
+          else if (setup === 'align') await invoke('layers.addRaster', {});
+          const before = (await invoke('screenshot')).result.dataUrl;
+          const mark0 = (await invoke('history.mark')).result;
+          const layers0 = (await invoke('layers.list')).result.map((l) => l.name + ':' + l.kind);
+          const ops = [];
+          const control = window.geEditorControl;
+          const orig = control.invoke.bind(control);
+          control.invoke = async (op, params) => {
+            ops.push(op);
+            return orig(op, params);
+          };
+          window.__selfCheckLog = [];
+          const t0 = Date.now();
+          let run = null,
+            error = null;
+          try {
+            run = window.geQuickEditRun
+              ? await window.geQuickEditRun(prompt, {})
+              : await window.geEditorAgent.run(prompt, {});
+          } catch (err) {
+            error = String((err && err.message) || err);
+          } finally {
+            control.invoke = orig;
+          }
+          const ms = Date.now() - t0;
+          const after = (await invoke('screenshot')).result.dataUrl;
+          const mark1 = (await invoke('history.mark')).result;
+          const layers1 = (await invoke('layers.list')).result;
+          const newLayers = layers1.map((l) => l.name + ':' + l.kind).filter((s) => !layers0.includes(s));
+          return {
+            before,
+            after,
+            mark0,
+            mark1,
+            newLayers,
+            ms,
+            ops,
+            reply: run && (run.reply || run.message),
+            ok: run && run.ok,
+            blocked: run && run.blocked,
+            error,
+            selfChecks: window.__selfCheckLog || [],
+          };
+        },
+        { dataUrl, prompt: c.prompt, setup: c.setup || null },
+      );
 
-      rec.ms = out.ms; rec.ops = out.ops; rec.reply = out.reply; rec.ok = out.ok;
-      rec.blocked = out.blocked; rec.newLayers = out.newLayers;
+      rec.ms = out.ms;
+      rec.ops = out.ops;
+      rec.reply = out.reply;
+      rec.ok = out.ok;
+      rec.blocked = out.blocked;
+      rec.newLayers = out.newLayers;
       rec.selfChecks = out.selfChecks || [];
-      rec.undoGroups = (typeof out.mark1 === 'number' && typeof out.mark0 === 'number') ? out.mark1 - out.mark0 : null;
+      rec.undoGroups = typeof out.mark1 === 'number' && typeof out.mark0 === 'number' ? out.mark1 - out.mark0 : null;
       rec.error = out.error;
       rec.net = netLog.slice();
       saveShot(out.before, path.join(OUT, tag + '-before.png'));
@@ -379,16 +463,25 @@ function saveShot(url, file) {
       rec.error = String((err && err.message) || err);
     }
     results.push(rec);
-    for (const sc of (rec.selfChecks || [])) {
-      console.log(`SELFCHECK #${c.id} verdict=${JSON.stringify(sc.verdict)} retry=${sc.retry ? JSON.stringify(sc.retry) : 'null'}`);
+    for (const sc of rec.selfChecks || []) {
+      console.log(
+        `SELFCHECK #${c.id} verdict=${JSON.stringify(sc.verdict)} retry=${sc.retry ? JSON.stringify(sc.retry) : 'null'}`,
+      );
     }
-    console.log(`BENCH ${rec.ok === false ? 'FAIL' : 'OK'} #${c.id} [${c.cat}] "${c.prompt}" ${rec.ms}ms ops=${rec.ops.join(',') || rec.error} net=${JSON.stringify(rec.net || [])}`);
+    console.log(
+      `BENCH ${rec.ok === false ? 'FAIL' : 'OK'} #${c.id} [${c.cat}] "${c.prompt}" ${rec.ms}ms ops=${rec.ops.join(',') || rec.error} net=${JSON.stringify(rec.net || [])}`,
+    );
     fs.writeFileSync(path.join(OUT, 'quickedit-bench.json'), JSON.stringify({ base: BASE, results }, null, 2));
   }
 
-  const pending = results.filter(r => r.pending).length;
-  const ran = results.filter(r => !r.pending && r.ok !== false && !r.error).length;
-  console.log(`QUICKEDIT_BENCH ${ran}/${results.length - pending} ran without error (${pending} pending) -> ${path.join(OUT, 'quickedit-bench.json')}`);
+  const pending = results.filter((r) => r.pending).length;
+  const ran = results.filter((r) => !r.pending && r.ok !== false && !r.error).length;
+  console.log(
+    `QUICKEDIT_BENCH ${ran}/${results.length - pending} ran without error (${pending} pending) -> ${path.join(OUT, 'quickedit-bench.json')}`,
+  );
   await browser.close();
   process.exit(0);
-})().catch(err => { console.error('FAIL', err); process.exit(1); });
+})().catch((err) => {
+  console.error('FAIL', err);
+  process.exit(1);
+});

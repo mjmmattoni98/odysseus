@@ -1,21 +1,16 @@
 /** Card checklist editing and Today-step interactions. */
-export function createCardChecklist({
-  checklistOperations,
-  _openNoteWindow,
-  _renderNotes,
-  app,
-  spawnConfetti,
-  state
-}) {
-  const EDIT_ICON = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
-  const REMOVE_ICON = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+export function createCardChecklist({ checklistOperations, _openNoteWindow, _renderNotes, app, spawnConfetti, state }) {
+  const EDIT_ICON =
+    '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+  const REMOVE_ICON =
+    '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
   // The card body is rendered markdown. Give each interactive task row the
   // card checklist classes and hover buttons, so the existing card styles,
   // mobile rules and handlers below apply to it unchanged. data-idx is the
   // renderer's task index, which is the index the toggle endpoint flips.
   function _decorateCardTasks(body) {
-    body.querySelectorAll('.note-card[data-note-id] li.md-task[data-task-index]').forEach(li => {
+    body.querySelectorAll('.note-card[data-note-id] li.md-task[data-task-index]').forEach((li) => {
       const card = li.closest('.note-card');
       const noteId = card.dataset.noteId;
       // View only: the row keeps its look, but has no edit/remove buttons
@@ -34,11 +29,13 @@ export function createCardChecklist({
         li.querySelector('.md-task-box')?.removeAttribute('tabindex');
         return;
       }
-      li.insertAdjacentHTML('beforeend',
+      li.insertAdjacentHTML(
+        'beforeend',
         `<button class="note-checkbox-edit" data-note-id="${noteId}" data-idx="${idx}" title="Edit item">${EDIT_ICON}</button>` +
-        `<button class="note-checkbox-rm" data-note-id="${noteId}" data-idx="${idx}" title="Delete item">${REMOVE_ICON}</button>`);
+          `<button class="note-checkbox-rm" data-note-id="${noteId}" data-idx="${idx}" title="Delete item">${REMOVE_ICON}</button>`,
+      );
     });
-    body.querySelectorAll('.note-card .md-note-image').forEach(img => {
+    body.querySelectorAll('.note-card .md-note-image').forEach((img) => {
       img.classList.add('note-card-image');
       img.draggable = false;
     });
@@ -47,7 +44,7 @@ export function createCardChecklist({
   function _wireCardChecklist(body) {
     _decorateCardTasks(body);
     // Remove a single checklist item (hover X)
-    body.querySelectorAll('.note-checkbox-rm').forEach(btn => {
+    body.querySelectorAll('.note-checkbox-rm').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (state.selectMode) return;
@@ -59,11 +56,11 @@ export function createCardChecklist({
 
     function _startChecklistItemEdit(noteId, idx, span) {
       if (span.isContentEditable) return;
-      const note = state.notes.find(n => n.id === noteId);
+      const note = state.notes.find((n) => n.id === noteId);
       if (!note || !Array.isArray(note.items) || !note.items[idx]) return;
 
       span.textContent = note.items[idx].text || '';
-      span.contentEditable = "true";
+      span.contentEditable = 'true';
       span.spellcheck = false;
       span.focus();
 
@@ -75,7 +72,7 @@ export function createCardChecklist({
 
       const save = () => {
         if (!span.isContentEditable) return;
-        span.contentEditable = "false";
+        span.contentEditable = 'false';
         const newText = span.textContent.trim();
         checklistOperations.editItem(note, idx, newText);
       };
@@ -86,7 +83,7 @@ export function createCardChecklist({
           save();
         } else if (e.key === 'Escape') {
           e.preventDefault();
-          span.contentEditable = "false";
+          span.contentEditable = 'false';
           _renderNotes();
         }
       };
@@ -96,7 +93,7 @@ export function createCardChecklist({
     }
 
     // Edit a single checklist item (hover Edit button)
-    body.querySelectorAll('.note-checkbox-edit').forEach(btn => {
+    body.querySelectorAll('.note-checkbox-edit').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (state.selectMode) return;
@@ -108,7 +105,7 @@ export function createCardChecklist({
     });
 
     // Prevent clicks from toggling the row while actively editing inline
-    body.querySelectorAll('.note-check-text').forEach(span => {
+    body.querySelectorAll('.note-check-text').forEach((span) => {
       span.addEventListener('click', (e) => {
         if (span.isContentEditable) {
           e.stopPropagation();
@@ -117,7 +114,7 @@ export function createCardChecklist({
     });
 
     // Quick-add new checklist item (hover input at bottom of todo cards)
-    body.querySelectorAll('.note-cl-quickadd-input').forEach(input => {
+    body.querySelectorAll('.note-cl-quickadd-input').forEach((input) => {
       input.addEventListener('click', (e) => e.stopPropagation());
       input.addEventListener('keydown', async (e) => {
         e.stopPropagation();
@@ -126,7 +123,9 @@ export function createCardChecklist({
         const text = input.value.trim();
         if (!text) return;
         const noteId = input.dataset.noteId;
-        const persist = checklistOperations.addItem(noteId, text, () => { input.value = ''; });
+        const persist = checklistOperations.addItem(noteId, text, () => {
+          input.value = '';
+        });
         if (!persist) return;
         // Refocus the input on the same card
         setTimeout(() => {
@@ -138,7 +137,7 @@ export function createCardChecklist({
     });
 
     // Checkboxes (dot toggle, optimistic) : disabled in select mode
-    body.querySelectorAll('.note-checkbox').forEach(el => {
+    body.querySelectorAll('.note-checkbox').forEach((el) => {
       el.addEventListener('click', (e) => {
         if (e.target.closest('a')) return; // a link in the task text opens on its own
         if (el.closest('.note-card-readonly')) return; // opens the note instead
@@ -147,41 +146,52 @@ export function createCardChecklist({
         e.stopPropagation();
         const noteId = el.dataset.noteId;
         const idx = parseInt(el.dataset.idx);
-        checklistOperations.toggleItem(noteId, idx, done => {
-          el.classList.toggle('done', done);
-          el.querySelector('.md-task-box')?.setAttribute('aria-checked', String(done));
-        }, () => {
-          const card = el.closest('.note-card');
-          if (card) { const r = card.getBoundingClientRect(); spawnConfetti(r.left + r.width / 2, r.top + r.height / 2, 60); }
-        });
+        checklistOperations.toggleItem(
+          noteId,
+          idx,
+          (done) => {
+            el.classList.toggle('done', done);
+            el.querySelector('.md-task-box')?.setAttribute('aria-checked', String(done));
+          },
+          () => {
+            const card = el.closest('.note-card');
+            if (card) {
+              const r = card.getBoundingClientRect();
+              spawnConfetti(r.left + r.width / 2, r.top + r.height / 2, 60);
+            }
+          },
+        );
       });
     });
     // Keyboard: the rendered box is a focusable role=checkbox.
-    body.querySelectorAll('.note-card .md-task-box').forEach(box => {
+    body.querySelectorAll('.note-card .md-task-box').forEach((box) => {
       box.addEventListener('keydown', (e) => {
         if (e.key !== ' ' && e.key !== 'Enter') return;
         e.preventDefault();
         box.closest('.note-checkbox')?.click();
       });
     });
-
-
   }
 
   function _wireTodayView(body) {
-    body.querySelectorAll('.notes-today-row .note-check-dot').forEach(dot => {
+    body.querySelectorAll('.notes-today-row .note-check-dot').forEach((dot) => {
       dot.addEventListener('click', async (e) => {
         e.stopPropagation();
         const id = dot.dataset.noteId;
         const idx = parseInt(dot.dataset.idx);
         const row = dot.closest('.notes-today-row');
-        await checklistOperations.toggleTodayStep(id, idx, () => row?.classList.add('done'), () => {
-          const r = (row || dot).getBoundingClientRect();
-          spawnConfetti(r.left + r.width / 2, r.top + r.height / 2, 60);
-        });
+        await checklistOperations.toggleTodayStep(
+          id,
+          idx,
+          () => row?.classList.add('done'),
+          () => {
+            const r = (row || dot).getBoundingClientRect();
+            spawnConfetti(r.left + r.width / 2, r.top + r.height / 2, 60);
+          },
+        );
       });
     });
-    body.querySelectorAll('.notes-today-title').forEach(el => {
+    body.querySelectorAll('.notes-today-title').forEach((el) => {
       el.addEventListener('click', () => {
         const id = el.dataset.noteId;
         if (!id) return;

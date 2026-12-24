@@ -75,8 +75,12 @@ function snapToEdge(field, x, y, radius, contrast) {
 }
 
 export function createLassoTool({
-  activeLayer, saveState, commitSelectionMask,
-  composite, drawLassoOverlay, syncToolClearIndicators,
+  activeLayer,
+  saveState,
+  commitSelectionMask,
+  composite,
+  drawLassoOverlay,
+  syncToolClearIndicators,
 }) {
   let pendingMode = 'replace';
   let edgeField = null;
@@ -85,9 +89,7 @@ export function createLassoTool({
       pendingMode = selectionModeForEvent(e, state.wandMode || 'replace');
       state.lassoPoints = [];
       state.lassoActive = true;
-      edgeField = state.lassoMagnetic
-        ? buildEdgeField(activeLayer?.(), state.imgWidth, state.imgHeight)
-        : null;
+      edgeField = state.lassoMagnetic ? buildEdgeField(activeLayer?.(), state.imgWidth, state.imgHeight) : null;
       const coords = canvasCoords(e, state.mainCanvas);
       state.lassoPoints.push(coords);
     },
@@ -140,15 +142,7 @@ export function createLassoTool({
       const layer = activeLayer?.();
       if (!layer) return;
       saveState?.('Lasso selection');
-      const mask = buildLassoMask(
-        state.lassoPoints,
-        state.imgWidth,
-        state.imgHeight,
-        0,
-        0,
-        0,
-        0,
-      );
+      const mask = buildLassoMask(state.lassoPoints, state.imgWidth, state.imgHeight, 0, 0, 0, 0);
       commitSelectionMask?.(mask, layer, pendingMode, 'lasso', { x: 0, y: 0 });
       state.wandMaskVisible = true;
       state.wandLastSeed = null;

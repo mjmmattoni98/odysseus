@@ -14,14 +14,23 @@ import { unloadOnServerUrl } from './cookbookOllama.js';
 import { sameOllamaRoot } from './cookbookOllamaFormat.js';
 
 import {
-  _isFinishedDownload, _statusLabel, _downloadBadgeText, _taskBadge, _downloadNameFromPayload, _taskDisplayName,
+  _isFinishedDownload,
+  _statusLabel,
+  _downloadBadgeText,
+  _taskBadge,
+  _downloadNameFromPayload,
+  _taskDisplayName,
 } from './cookbook/domain/running/taskPresentation.js';
 import { _parseServePhase } from './cookbook/domain/running/servePhase.js';
 
 export { _parseServePhase };
 
 function _canLaunchDownloadedTask(task) {
-  return task?.type === 'download' && ['done', 'completed'].includes(task.status || '') && !!(task.payload?.repo_id || task.name);
+  return (
+    task?.type === 'download' &&
+    ['done', 'completed'].includes(task.status || '') &&
+    !!(task.payload?.repo_id || task.name)
+  );
 }
 
 function _downloadServeFields(task) {
@@ -45,13 +54,20 @@ function _downloadOutputLooksActive(task) {
   if (out.includes('DOWNLOAD_OK') || out.includes('DOWNLOAD_FAILED')) return false;
   // An active shard line: filename + a colon + a percentage that isn't 100%.
   // We catch any in-flight shard or "Downloading 'X' to ..." line (no %).
-  return /model-\d+-of-\d+\.[a-z]+:\s+(?!100%)\d+%/i.test(out)
-      || /Downloading\s+'[^']+'\s+to\s+'[^']*\.incomplete'/i.test(out);
+  return (
+    /model-\d+-of-\d+\.[a-z]+:\s+(?!100%)\d+%/i.test(out) ||
+    /Downloading\s+'[^']+'\s+to\s+'[^']*\.incomplete'/i.test(out)
+  );
 }
 
 function _canClearTask(task) {
   if (!task || task.status === 'running') return false;
-  if (task.type === 'serve' && (task.status === 'ready' || (!['error', 'crashed', 'failed', 'completed'].includes(task.status) && _serveOutputLooksReady(task)))) return false;
+  if (
+    task.type === 'serve' &&
+    (task.status === 'ready' ||
+      (!['error', 'crashed', 'failed', 'completed'].includes(task.status) && _serveOutputLooksReady(task)))
+  )
+    return false;
   // If the tmux output still shows an in-flight download, the task isn't
   // actually finished — hide the clear/check pill so it doesn't show on a
   // task that's still doing work. (The next render will reflect this and
@@ -85,8 +101,10 @@ function _depInstallSucceeded(output) {
   if (!text) return false;
   const exitMatch = text.match(/=== Process exited with code (-?\d+) ===/);
   if (exitMatch) return Number(exitMatch[1]) === 0;
-  return /\b(?:Successfully installed|Requirement already satisfied)\b/.test(text)
-    && !/\bERROR\b|No matching distribution|Could not find a version|Traceback \(most recent call last\)/.test(text);
+  return (
+    /\b(?:Successfully installed|Requirement already satisfied)\b/.test(text) &&
+    !/\bERROR\b|No matching distribution|Could not find a version|Traceback \(most recent call last\)/.test(text)
+  );
 }
 
 function _shouldOfferCrashReport(task) {
@@ -98,24 +116,31 @@ function _shouldOfferCrashReport(task) {
 function _serveTaskLooksAwqOnLocalBackend(task, outputText = '') {
   const repo = `${task?.payload?.repo_id || ''} ${task?.name || ''}`.toLowerCase();
   const cmd = `${task?.payload?._cmd || ''} ${outputText || ''}`.toLowerCase();
-  return /\b(awq|gptq|fp8)\b/.test(repo) && /(llama-server|llama_cpp\.server|ollama|ggml_cuda_enable_unified_memory)/.test(cmd);
+  return (
+    /\b(awq|gptq|fp8)\b/.test(repo) &&
+    /(llama-server|llama_cpp\.server|ollama|ggml_cuda_enable_unified_memory)/.test(cmd)
+  );
 }
 
 function _serveTaskLooksAwqWithoutUsableAccelerator(task, outputText = '') {
   const repo = `${task?.payload?.repo_id || ''} ${task?.name || ''}`.toLowerCase();
   const out = String(outputText || '').toLowerCase();
-  return /\b(awq|gptq|fp8)\b/.test(repo)
-    && /(no accelerator|no cuda runtime|failed to infer device type|triton is not supported|0 active driver)/i.test(out);
+  return (
+    /\b(awq|gptq|fp8)\b/.test(repo) &&
+    /(no accelerator|no cuda runtime|failed to infer device type|triton is not supported|0 active driver)/i.test(out)
+  );
 }
 
 async function _openDownloadForGgufTask(task) {
   const raw = task?.payload?.repo_id || task?.name || '';
-  const modelName = String(raw)
-    .split('/').pop()
-    .replace(/[-_](?:AWQ|GPTQ|FP8|4bit|8bit|Int4|Int8).*$/i, '')
-    .replace(/[-_]+$/g, '')
-    || String(raw).split('/').pop()
-    || raw;
+  const modelName =
+    String(raw)
+      .split('/')
+      .pop()
+      .replace(/[-_](?:AWQ|GPTQ|FP8|4bit|8bit|Int4|Int8).*$/i, '')
+      .replace(/[-_]+$/g, '') ||
+    String(raw).split('/').pop() ||
+    raw;
   const cookbook = window.cookbookModule;
   if (cookbook && typeof cookbook.open === 'function') {
     cookbook.open({ tab: 'Search' });
@@ -146,7 +171,8 @@ async function _openDownloadForGgufTask(task) {
 
 function _terminalServeDiagnosis(task, outputText) {
   const out = String(outputText || task?.output || '');
-  if (!task || task.type !== 'serve' || !['stopped', 'error', 'crashed', 'failed'].includes(task.status) || !out.trim()) return null;
+  if (!task || task.type !== 'serve' || !['stopped', 'error', 'crashed', 'failed'].includes(task.status) || !out.trim())
+    return null;
   // Suppress the crash diagnosis when the output proves the server
   // actually became reachable — e.g. an early `exit 127` from a failed
   // build attempt was followed by the shim/Python fallback successfully
@@ -159,13 +185,14 @@ function _terminalServeDiagnosis(task, outputText) {
   // NOT serve invocations. Their output is pip's own; the generic
   // "Serve stopped before the model became reachable" message + Edit-serve
   // fix make no sense. Bail so the panel just shows pip's output.
-  const _isPipTask = ((task.payload?.repo_id || '').startsWith('pip-'))
-    || /python3? -m pip\b/.test(task.payload?._cmd || '');
+  const _isPipTask =
+    (task.payload?.repo_id || '').startsWith('pip-') || /python3? -m pip\b/.test(task.payload?._cmd || '');
   if (_isPipTask) return null;
   if (_serveTaskLooksAwqOnLocalBackend(task, out)) {
     return {
       message: 'AWQ/GPTQ/FP8 cannot be served through llama.cpp/Ollama unified-memory mode.',
-      suggestion: 'Suggested action: use vLLM/SGLang on a compatible CUDA/ROCm GPU server, or download a GGUF version for llama.cpp/Ollama/unified-memory serving.',
+      suggestion:
+        'Suggested action: use vLLM/SGLang on a compatible CUDA/ROCm GPU server, or download a GGUF version for llama.cpp/Ollama/unified-memory serving.',
       fixes: [
         { label: 'Find GGUF download', action: () => _openDownloadForGgufTask(task) },
         { label: 'Edit serve', action: (panel) => _openServeEditForTask(task) },
@@ -175,22 +202,25 @@ function _terminalServeDiagnosis(task, outputText) {
   if (_serveTaskLooksAwqWithoutUsableAccelerator(task, out)) {
     return {
       message: 'AWQ/GPTQ/FP8 needs a working vLLM/SGLang accelerator path; this server did not expose one.',
-      suggestion: 'Suggested action: choose a CUDA/ROCm server where vLLM/SGLang can see the GPU, or download a GGUF version and serve it with llama.cpp/Ollama.',
+      suggestion:
+        'Suggested action: choose a CUDA/ROCm server where vLLM/SGLang can see the GPU, or download a GGUF version and serve it with llama.cpp/Ollama.',
       fixes: [
         { label: 'Find GGUF download', action: () => _openDownloadForGgufTask(task) },
         { label: 'Edit serve', action: (panel) => _openServeEditForTask(task) },
       ],
     };
   }
-  return _diagnose(out) || {
-    message: /Native llama-server not found|building llama-server|llama\.cpp/i.test(out)
-      ? 'llama.cpp build stopped before the server became reachable.'
-      : 'Serve stopped before the model became reachable.',
-    suggestion: /Native llama-server not found|building llama-server|llama\.cpp/i.test(out)
-      ? 'Suggested action: copy the troubleshooting bundle, then edit serve settings. For the quickest local/CPU path, use Ollama or a prebuilt llama-server; source builds can take several minutes and fail if build dependencies are incomplete.'
-      : 'Suggested action: copy the troubleshooting bundle, then edit serve settings or relaunch with a CPU/backend fallback.',
-    fixes: [{ label: 'Edit serve', action: (panel) => _openServeEditForTask(task) }],
-  };
+  return (
+    _diagnose(out) || {
+      message: /Native llama-server not found|building llama-server|llama\.cpp/i.test(out)
+        ? 'llama.cpp build stopped before the server became reachable.'
+        : 'Serve stopped before the model became reachable.',
+      suggestion: /Native llama-server not found|building llama-server|llama\.cpp/i.test(out)
+        ? 'Suggested action: copy the troubleshooting bundle, then edit serve settings. For the quickest local/CPU path, use Ollama or a prebuilt llama-server; source builds can take several minutes and fail if build dependencies are incomplete.'
+        : 'Suggested action: copy the troubleshooting bundle, then edit serve settings or relaunch with a CPU/backend fallback.',
+      fixes: [{ label: 'Edit serve', action: (panel) => _openServeEditForTask(task) }],
+    }
+  );
 }
 
 function _redactCrashReportText(text) {
@@ -201,7 +231,10 @@ function _redactCrashReportText(text) {
     .replace(/\b(sk-[A-Za-z0-9_-]{16,})\b/g, '[redacted-api-key]')
     .replace(/\b(xox[baprs]-[A-Za-z0-9-]{16,})\b/g, '[redacted-slack-token]')
     .replace(/\b(AIza[0-9A-Za-z_-]{20,})\b/g, '[redacted-google-key]')
-    .replace(/\b((?:HF_TOKEN|HUGGING_FACE_HUB_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|BRAVE_API_KEY|TAVILY_API_KEY|SERPER_API_KEY|YDC_API_KEY|GOOGLE_API_KEY|API_KEY|TOKEN|PASSWORD)\s*=\s*)(['"]?)[^\s'"\\]+/gi, '$1$2[redacted]')
+    .replace(
+      /\b((?:HF_TOKEN|HUGGING_FACE_HUB_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|BRAVE_API_KEY|TAVILY_API_KEY|SERPER_API_KEY|YDC_API_KEY|GOOGLE_API_KEY|API_KEY|TOKEN|PASSWORD)\s*=\s*)(['"]?)[^\s'"\\]+/gi,
+      '$1$2[redacted]',
+    )
     .replace(/\b(--(?:api-key|token|hf-token|password)\s+)([^\s]+)/gi, '$1[redacted]');
 }
 
@@ -237,7 +270,7 @@ function _buildCrashReport(task, outputText) {
     '### Task',
     `- ID: \`${task?.sessionId || task?.id || 'unknown'}\``,
     `- Type: \`${task?.type || 'unknown'}\``,
-    `- Status: \`${task?._unreachable ? 'unreachable' : (task?.status || 'unknown')}\``,
+    `- Status: \`${task?._unreachable ? 'unreachable' : task?.status || 'unknown'}\``,
     `- Model/repo: \`${task?.payload?.repo_id || task?.name || 'unknown'}\``,
     `- Host: \`${_taskHostLabel(task)}\``,
   ];
@@ -280,11 +313,12 @@ let _buildServeCmd;
 function _taskServerSelection(task) {
   const host = task?.remoteHost || task?.payload?.remote_host || '';
   const savedKey = task?.remoteServerKey || task?.payload?.remote_server_key || '';
-  const server = (savedKey ? _serverByVal(savedKey) : null)
-    || (host ? _serverByVal(host) : null)
-    || (host ? _envState.servers.find(s => s.host === host) : null)
-    || null;
-  const key = server ? (_serverKey ? _serverKey(server) : savedKey) : (savedKey || (host || 'local'));
+  const server =
+    (savedKey ? _serverByVal(savedKey) : null) ||
+    (host ? _serverByVal(host) : null) ||
+    (host ? _envState.servers.find((s) => s.host === host) : null) ||
+    null;
+  const key = server ? (_serverKey ? _serverKey(server) : savedKey) : savedKey || host || 'local';
   return { host, server, key };
 }
 
@@ -292,11 +326,14 @@ function _serverColorForTaskGroup(key, tasks) {
   const firstTask = Array.isArray(tasks) ? tasks[0] : null;
   const host = firstTask?.remoteHost || firstTask?.payload?.remote_host || '';
   const savedKey = firstTask?.remoteServerKey || firstTask?.payload?.remote_server_key || key || '';
-  const server = (savedKey ? _serverByVal?.(savedKey) : null)
-    || (key ? _serverByVal?.(key) : null)
-    || (host ? _serverByVal?.(host) : null)
-    || (key === 'local' || !key ? (_envState?.servers || []).find(s => !s.host || String(s.host).toLowerCase() === 'local') : null)
-    || null;
+  const server =
+    (savedKey ? _serverByVal?.(savedKey) : null) ||
+    (key ? _serverByVal?.(key) : null) ||
+    (host ? _serverByVal?.(host) : null) ||
+    (key === 'local' || !key
+      ? (_envState?.servers || []).find((s) => !s.host || String(s.host).toLowerCase() === 'local')
+      : null) ||
+    null;
   const color = String(server?.color || '').trim();
   return /^#[0-9a-fA-F]{6}$/.test(color) ? color : '';
 }
@@ -304,16 +341,17 @@ function _serverColorForTaskGroup(key, tasks) {
 function _serverHeaderStyle(color) {
   if (!color) return '';
   const c = color.toLowerCase();
-  const accent = (c === '#ffffff' || c === '#f8fafc') ? '#cbd5e1'
-    : (c === '#111827' || c === '#000000') ? '#64748b'
-    : color;
+  const accent =
+    c === '#ffffff' || c === '#f8fafc' ? '#cbd5e1' : c === '#111827' || c === '#000000' ? '#64748b' : color;
   return ` style="--cookbook-server-color:${esc(color)};--cookbook-server-accent:${esc(accent)};"`;
 }
 
 function _shouldAutoExpandTaskOutput(task) {
-  return task?.type === 'download'
-    && !task?.payload?._dep
-    && ['running', 'queued', 'error', 'crashed'].includes(String(task?.status || ''));
+  return (
+    task?.type === 'download' &&
+    !task?.payload?._dep &&
+    ['running', 'queued', 'error', 'crashed'].includes(String(task?.status || ''))
+  );
 }
 
 function _selectTaskServer(task) {
@@ -329,13 +367,15 @@ function _selectTaskServer(task) {
     _envState.envPath = '';
     _envState.platform = '';
   }
-  document.querySelectorAll('#hwfit-server-select, #hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server').forEach(sel => {
-    if (!sel || sel.tagName !== 'SELECT') return;
-    const wanted = key || (host || 'local');
-    if ([...sel.options].some(o => o.value === wanted)) sel.value = wanted;
-    else if (host && [...sel.options].some(o => o.value === host)) sel.value = host;
-    else sel.value = host ? wanted : 'local';
-  });
+  document
+    .querySelectorAll('#hwfit-server-select, #hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server')
+    .forEach((sel) => {
+      if (!sel || sel.tagName !== 'SELECT') return;
+      const wanted = key || host || 'local';
+      if ([...sel.options].some((o) => o.value === wanted)) sel.value = wanted;
+      else if (host && [...sel.options].some((o) => o.value === host)) sel.value = host;
+      else sel.value = host ? wanted : 'local';
+    });
   return { host, server, key };
 }
 
@@ -351,9 +391,9 @@ const SERVE_STATE_KEY = 'cookbook-serve-state';
 const SERVE_FAVORITES_KEY = 'cookbook-serve-favorite-models';
 
 // Polling / timeout intervals
-const TASK_POLL_INTERVAL_MS = 3000;       // delay between reconnect-loop iterations
-const BG_MONITOR_INTERVAL_MS = 10000;     // background task status poll
-const STALE_PROGRESS_MS = 5 * 60 * 1000;  // download with no progress this long = stale
+const TASK_POLL_INTERVAL_MS = 3000; // delay between reconnect-loop iterations
+const BG_MONITOR_INTERVAL_MS = 10000; // background task status poll
+const STALE_PROGRESS_MS = 5 * 60 * 1000; // download with no progress this long = stale
 const STARTUP_STALE_PROGRESS_MS = 45 * 1000; // 0%-forever startup stall: retry much sooner
 
 // ── Port auto-increment ──
@@ -362,13 +402,13 @@ function _nextAvailablePort() {
   const tasks = _loadTasks();
   const presets = _loadPresets();
   const usedPorts = new Set();
-  tasks.forEach(t => {
+  tasks.forEach((t) => {
     if (t.type === 'serve' && (t.status === 'running' || t.status === 'queued')) {
       const p = _taskPort(t);
       if (p) usedPorts.add(parseInt(p));
     }
   });
-  presets.forEach(p => {
+  presets.forEach((p) => {
     if (p.port) usedPorts.add(parseInt(p.port));
   });
   return nextFreePort(usedPorts);
@@ -382,8 +422,7 @@ async function _removeEndpointByUrl(baseUrl) {
     if (!res.ok) return;
     const endpoints = await res.json();
     const hostPort = baseUrl.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-    const ep = endpoints.find(e => e.base_url === baseUrl)
-            || endpoints.find(e => e.base_url.includes(hostPort));
+    const ep = endpoints.find((e) => e.base_url === baseUrl) || endpoints.find((e) => e.base_url.includes(hostPort));
     if (ep) {
       await _fetchWithTimeout(`/api/model-endpoints/${ep.id}`, { method: 'DELETE', credentials: 'same-origin' });
       _refreshModelsAfterEndpointChange();
@@ -404,13 +443,16 @@ function _refreshModelsAfterEndpointChange() {
     if (!window.sessionModule) return;
     const currentModel = window.sessionModule.getCurrentModel ? window.sessionModule.getCurrentModel() : null;
     if (currentModel) {
-      const items = (window.modelsModule && window.modelsModule.getCachedItems) ? window.modelsModule.getCachedItems() : [];
+      const items =
+        window.modelsModule && window.modelsModule.getCachedItems ? window.modelsModule.getCachedItems() : [];
       const allModels = [];
-      items.forEach(item => {
+      items.forEach((item) => {
         if (item.offline) return;
-        (item.models || []).concat(item.models_extra || []).forEach(m => allModels.push({ mid: m, url: item.url, endpointId: item.endpoint_id }));
+        (item.models || [])
+          .concat(item.models_extra || [])
+          .forEach((m) => allModels.push({ mid: m, url: item.url, endpointId: item.endpoint_id }));
       });
-      const stillExists = allModels.some(m => m.mid === currentModel);
+      const stillExists = allModels.some((m) => m.mid === currentModel);
       if (!stillExists && allModels.length > 0) {
         const fallback = allModels[0];
         if (window.sessionModule.createDirectChat) {
@@ -438,7 +480,9 @@ function _connectHostFromRemote(remoteHost, fallback = 'localhost') {
 }
 
 function _isAnyBindHost(host) {
-  const h = String(host || '').trim().toLowerCase();
+  const h = String(host || '')
+    .trim()
+    .toLowerCase();
   return h === '0.0.0.0' || h === '::' || h === '[::]';
 }
 
@@ -447,7 +491,7 @@ function _isAnyBindHost(host) {
 function _endpointFromAdvertisedUrl(rawUrl, currentHost, fallbackPort = '11434') {
   try {
     const u = new URL(rawUrl);
-    const host = _isAnyBindHost(u.hostname) ? currentHost : (u.hostname || currentHost);
+    const host = _isAnyBindHost(u.hostname) ? currentHost : u.hostname || currentHost;
     const port = u.port || fallbackPort;
     const bracketedHost = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
     return { host, port, baseUrl: `${u.protocol}//${bracketedHost}${port ? `:${port}` : ''}` };
@@ -459,18 +503,17 @@ function _endpointFromAdvertisedUrl(rawUrl, currentHost, fallbackPort = '11434')
 function _serveExpectedModel(task) {
   const fields = task?.payload?._fields || {};
   return String(
-    fields.served_model_name ||
-    fields.model_path ||
-    task?.payload?.repo_id ||
-    task?.model ||
-    task?.name ||
-    ''
+    fields.served_model_name || fields.model_path || task?.payload?.repo_id || task?.model || task?.name || '',
   ).trim();
 }
 
 function _modelIdMatchesExpected(modelId, expected) {
-  const got = String(modelId || '').trim().toLowerCase();
-  const want = String(expected || '').trim().toLowerCase();
+  const got = String(modelId || '')
+    .trim()
+    .toLowerCase();
+  const want = String(expected || '')
+    .trim()
+    .toLowerCase();
   if (!got || !want) return true;
   if (got === want) return true;
   const gotBase = got.split('/').pop();
@@ -482,7 +525,7 @@ function _endpointMatchesServe(ep, task) {
   const expected = _serveExpectedModel(task);
   const models = [...(ep?.models || []), ...(ep?.pinned_models || [])];
   if (!models.length) return true;
-  return models.some(mid => _modelIdMatchesExpected(mid, expected));
+  return models.some((mid) => _modelIdMatchesExpected(mid, expected));
 }
 
 function _markServeEndpointMismatch(task, ep, host, port) {
@@ -511,9 +554,9 @@ function _appendOllamaEndpointKind(fd, task, snapshot = '') {
 // An endpoint already registered for this serve's server — exact URL, or for
 // Ollama the same server through either its native or /v1 URL.
 function _findServeEndpoint(eps, baseUrl, task, snapshot = '') {
-  const exact = (eps || []).find(e => e.base_url === baseUrl);
+  const exact = (eps || []).find((e) => e.base_url === baseUrl);
   if (exact || !_taskLooksOllama(task, snapshot)) return exact || null;
-  return (eps || []).find(e => sameOllamaRoot(e.base_url, baseUrl)) || null;
+  return (eps || []).find((e) => sameOllamaRoot(e.base_url, baseUrl)) || null;
 }
 
 function _isImageServeTask(task) {
@@ -524,17 +567,16 @@ function _isImageServeTask(task) {
 // ── Download queue — runs one at a time per server ──
 
 function _isQueuedDownloadPlaceholder(task) {
-  return task?.type === 'download'
-    && String(task.sessionId || '').startsWith('queue-');
+  return task?.type === 'download' && String(task.sessionId || '').startsWith('queue-');
 }
 
 function _processQueue() {
   const tasks = _loadPrunedTasks();
-  const running = tasks.filter(t => t.type === 'download' && t.status === 'running');
-  const queued = tasks.filter(t => t.type === 'download' && t.status === 'queued');
+  const running = tasks.filter((t) => t.type === 'download' && t.status === 'running');
+  const queued = tasks.filter((t) => t.type === 'download' && t.status === 'queued');
   if (!queued.length) return;
 
-  const busyHosts = new Set(running.map(t => t.remoteHost || 'local'));
+  const busyHosts = new Set(running.map((t) => t.remoteHost || 'local'));
 
   for (const task of queued) {
     const host = task.remoteHost || 'local';
@@ -556,9 +598,9 @@ async function _startQueuedDownload(task) {
   // download mid-POST re-queued this one into a duplicate task.
   {
     const _pre = _loadTasks();
-    const _pt = _pre.find(t => t.sessionId === task.sessionId);
+    const _pt = _pre.find((t) => t.sessionId === task.sessionId);
     if (_pt) {
-      if (_pt.status === 'running' && _pt._startLaunched) return;  // already being started
+      if (_pt.status === 'running' && _pt._startLaunched) return; // already being started
       _pt.status = 'running';
       _pt._startLaunched = true;
       _saveTasks(_pre);
@@ -566,7 +608,8 @@ async function _startQueuedDownload(task) {
   }
   try {
     const res = await _fetchWithTimeout('/api/model/download', {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(task.payload),
     });
@@ -586,7 +629,7 @@ async function _startQueuedDownload(task) {
     const launchedTask = { ...task, sessionId: data.session_id, id: data.session_id, status: 'running' };
     const key = _downloadDedupeKey(launchedTask);
     let found = false;
-    const tasks = _loadTasks().filter(t => {
+    const tasks = _loadTasks().filter((t) => {
       if (t.sessionId === oldId) {
         found = true;
         t.sessionId = data.session_id;
@@ -602,7 +645,7 @@ async function _startQueuedDownload(task) {
     _saveTasks(tasks);
     _renderRunningTab();
     _startBackgroundMonitor();
-    await new Promise(r => setTimeout(r, 2000));
+    await new Promise((r) => setTimeout(r, 2000));
     _renderRunningTab();
   } catch (e) {
     _updateTask(task.sessionId, { status: 'error', output: e.message || 'Network error' });
@@ -614,10 +657,12 @@ async function _startQueuedDownload(task) {
 
 function _serveOutputLooksReady(task) {
   const out = String(task?.output || '');
-  return !!task?._serveReady
-    || /Application startup complete/i.test(out)
-    || /Ollama API ready on port\s+\d+/i.test(out)
-    || /(?:GET|POST)\s+\/[^\s]*\s+HTTP\/[\d.]+"\s*2\d\d/i.test(out);
+  return (
+    !!task?._serveReady ||
+    /Application startup complete/i.test(out) ||
+    /Ollama API ready on port\s+\d+/i.test(out) ||
+    /(?:GET|POST)\s+\/[^\s]*\s+HTTP\/[\d.]+"\s*2\d\d/i.test(out)
+  );
 }
 
 function _normalizeTaskForDisplay(task) {
@@ -626,8 +671,8 @@ function _normalizeTaskForDisplay(task) {
   // type so they get tmux + the Running tab. They are NOT serves — their
   // "ready" markers are pip's `Successfully installed` / `Requirement already
   // satisfied`, not "Application startup complete".
-  const _isPipTask = ((task.payload?.repo_id || '').startsWith('pip-'))
-    || /python3? -m pip\b/.test(task.payload?._cmd || '');
+  const _isPipTask =
+    (task.payload?.repo_id || '').startsWith('pip-') || /python3? -m pip\b/.test(task.payload?._cmd || '');
   if (_isPipTask) {
     // Override stale status: any pip task whose output carries pip's own
     // success markers gets displayed as `done` regardless of what's in
@@ -635,8 +680,9 @@ function _normalizeTaskForDisplay(task) {
     // stuck there even after we taught the rest of the flow about pip
     // tasks — this is the catch-all that flips them to Finished on render.
     const out = String(task.output || '');
-    const ranOk = /Successfully installed|Requirement already (?:satisfied|up-to-date)/i.test(out)
-      && !/error:|ERROR:/.test(out.slice(-1024));
+    const ranOk =
+      /Successfully installed|Requirement already (?:satisfied|up-to-date)/i.test(out) &&
+      !/error:|ERROR:/.test(out.slice(-1024));
     if (ranOk && task.status !== 'done' && task.status !== 'running') {
       return { ...task, status: 'done' };
     }
@@ -649,8 +695,11 @@ function _normalizeTaskForDisplay(task) {
 }
 
 export function _loadTasks() {
-  try { return (JSON.parse(localStorage.getItem(TASKS_KEY)) || []).map(_normalizeTaskForDisplay); }
-  catch { return []; }
+  try {
+    return (JSON.parse(localStorage.getItem(TASKS_KEY)) || []).map(_normalizeTaskForDisplay);
+  } catch {
+    return [];
+  }
 }
 
 function _downloadRepoKey(task) {
@@ -679,7 +728,7 @@ function _pruneQueuedDownloadDuplicates(tasks) {
 
   let changed = false;
   const seenQueued = new Set();
-  const next = tasks.filter(task => {
+  const next = tasks.filter((task) => {
     if (task?.type !== 'download' || task.status !== 'queued') return true;
     const key = _downloadDedupeKey(task);
     if (!key) return true;
@@ -720,8 +769,9 @@ function _loadTombstones() {
     }
     if (changed) localStorage.setItem(_REMOVED_KEY, JSON.stringify(tomb));
     return tomb;
+  } catch {
+    return {};
   }
-  catch { return {}; }
 }
 function _saveTombstones(tomb) {
   localStorage.setItem(_REMOVED_KEY, JSON.stringify(tomb || {}));
@@ -731,18 +781,23 @@ function _tombstoneTask(id) {
   const tomb = _loadTombstones();
   const now = Date.now();
   tomb[id] = now;
-  for (const k in tomb) { if (now - tomb[k] > _TOMBSTONE_TTL_MS) delete tomb[k]; }
+  for (const k in tomb) {
+    if (now - tomb[k] > _TOMBSTONE_TTL_MS) delete tomb[k];
+  }
   _saveTombstones(tomb);
 }
 function _isTombstoned(id) {
   const ts = _loadTombstones()[id];
-  return ts != null && (Date.now() - ts) <= _TOMBSTONE_TTL_MS;
+  return ts != null && Date.now() - ts <= _TOMBSTONE_TTL_MS;
 }
 
 function _redactStoredText(value) {
   return String(value || '')
     .replace(/hf_[A-Za-z0-9]{20,}/g, '[redacted-token]')
-    .replace(/((?:api[_-]?key|token|authorization|password|passwd|secret)\s*[=:]\s*)(["']?)[^\s"']+/gi, '$1$2[redacted]');
+    .replace(
+      /((?:api[_-]?key|token|authorization|password|passwd|secret)\s*[=:]\s*)(["']?)[^\s"']+/gi,
+      '$1$2[redacted]',
+    );
 }
 
 function _isServeOutputPlaceholder(value) {
@@ -792,16 +847,32 @@ export function _addTask(sessionId, name, type, payload) {
   // via the download card's "Serve →" button).
   if (type === 'serve' && payload && payload.repo_id) {
     const _repoId = payload.repo_id;
-    tasks = tasks.filter(t => !(t.type === 'download' && t.status === 'done' && t.payload && t.payload.repo_id === _repoId));
+    tasks = tasks.filter(
+      (t) => !(t.type === 'download' && t.status === 'done' && t.payload && t.payload.repo_id === _repoId),
+    );
   }
   if (type === 'download' && payload && payload.repo_id) {
     const key = _downloadDedupeKey({ type: 'download', payload, remoteHost });
-    tasks = tasks.filter(t => {
+    tasks = tasks.filter((t) => {
       if (t.sessionId === sessionId) return false;
       return !(key && t.type === 'download' && t.status === 'queued' && _downloadDedupeKey(t) === key);
     });
   }
-  const task = _redactTaskForStorage({ id: sessionId, sessionId, name, type, status: 'running', output: '', ts: Date.now(), payload: payload || null, remoteHost, remoteServerKey, remoteServerName, sshPort, platform });
+  const task = _redactTaskForStorage({
+    id: sessionId,
+    sessionId,
+    name,
+    type,
+    status: 'running',
+    output: '',
+    ts: Date.now(),
+    payload: payload || null,
+    remoteHost,
+    remoteServerKey,
+    remoteServerName,
+    sshPort,
+    platform,
+  });
   tasks.push(task);
   _saveTasks(tasks);
   // New action → collapse all other cards, leave only this one open.
@@ -821,7 +892,7 @@ export function _addTask(sessionId, name, type, payload) {
 
 function _updateTask(sessionId, updates) {
   const tasks = _loadTasks();
-  const task = tasks.find(t => t.sessionId === sessionId);
+  const task = tasks.find((t) => t.sessionId === sessionId);
   if (task) {
     Object.assign(task, updates);
     _saveTasks(tasks);
@@ -832,7 +903,10 @@ function _updateTask(sessionId, updates) {
   if (updates.status && updates.status !== 'running') {
     const el = document.querySelector(`.cookbook-task[data-task-id="${sessionId}"]`);
     if (el) {
-      if (el._uptimeInterval) { clearInterval(el._uptimeInterval); el._uptimeInterval = null; }
+      if (el._uptimeInterval) {
+        clearInterval(el._uptimeInterval);
+        el._uptimeInterval = null;
+      }
       const wave = el.querySelector('.cookbook-task-wave');
       if (wave) wave.style.display = 'none';
       const uptime = el.querySelector('.cookbook-task-uptime');
@@ -844,13 +918,17 @@ function _updateTask(sessionId, updates) {
 function _refreshDepsAfterInstall(task) {
   if (!task || task.type !== 'download' || !task.payload?._dep) return;
   try {
-    _refreshDependencies?.({ host: task.remoteHost || '', port: task.sshPort || '', venv: task.payload?.env_path || '' });
+    _refreshDependencies?.({
+      host: task.remoteHost || '',
+      port: task.sshPort || '',
+      venv: task.payload?.env_path || '',
+    });
   } catch {}
 }
 
 export function _removeTask(sessionId) {
-  _tombstoneTask(sessionId);  // so sync/poll can't resurrect it
-  const tasks = _loadTasks().filter(t => t.sessionId !== sessionId);
+  _tombstoneTask(sessionId); // so sync/poll can't resurrect it
+  const tasks = _loadTasks().filter((t) => t.sessionId !== sessionId);
   _saveTasks(tasks);
   _renderRunningTab();
 }
@@ -858,7 +936,10 @@ export function _removeTask(sessionId) {
 // Fade/slide the task card out, then remove it — so the smooth exit is the same
 // whether a task auto-stops or the user removes/kills it manually.
 function _animateOutThenRemove(el, sessionId) {
-  if (!el || !el.style) { _removeTask(sessionId); return; }
+  if (!el || !el.style) {
+    _removeTask(sessionId);
+    return;
+  }
   if (el._abort) el._abort.abort();
   el.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
   el.style.opacity = '0';
@@ -915,7 +996,9 @@ function _winSessionCmd(task, tmuxArgs) {
       : `$p = Get-Content (Join-Path $env:TEMP 'odysseus-tmux\\${sid}.pid') -ErrorAction SilentlyContinue; if ($p) { Stop-Process -Id $p -ErrorAction SilentlyContinue }`;
     return _winPowerShellCmd(task, ps);
   }
-  return host ? `ssh ${pf}${host} '${_remoteTmuxPrefix()}tmux ${tmuxArgs}' 2>/dev/null` : `tmux ${tmuxArgs} 2>/dev/null`;
+  return host
+    ? `ssh ${pf}${host} '${_remoteTmuxPrefix()}tmux ${tmuxArgs}' 2>/dev/null`
+    : `tmux ${tmuxArgs} 2>/dev/null`;
 }
 
 function _winPowerShellCmd(task, ps) {
@@ -1056,16 +1139,21 @@ async function _unloadOllamaForTask(task, outputText = '') {
   if (!model) return;
   try {
     if (await unloadOnServerUrl(_ollamaApiUrlForTask(task, outputText), model)) return;
-  } catch (_) { /* fall back */ }
+  } catch (_) {
+    /* fall back */
+  }
   const fallback = _ollamaUnloadCommand(task, outputText);
   if (!fallback) return;
   try {
     await _fetchWithTimeout('/api/shell/exec', {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ command: fallback }),
     });
-  } catch (_) { /* unload best-effort */ }
+  } catch (_) {
+    /* unload best-effort */
+  }
 }
 
 function _endpointUrlForTask(task, outputText = '') {
@@ -1090,14 +1178,23 @@ function _startWaveSync() {
   _waveTimer = setInterval(() => {
     _waveIdx = (_waveIdx + 1) % _waveFrames.length;
     for (const el of _waveEls) {
-      if (!el.isConnected) { _waveEls.delete(el); continue; }
+      if (!el.isConnected) {
+        _waveEls.delete(el);
+        continue;
+      }
       if (el.style.display !== 'none') el.textContent = _waveFrames[_waveIdx];
     }
-    if (!_waveEls.size) { clearInterval(_waveTimer); _waveTimer = null; }
+    if (!_waveEls.size) {
+      clearInterval(_waveTimer);
+      _waveTimer = null;
+    }
   }, 200);
 }
 
-function _registerWaveEl(el) { _waveEls.add(el); _startWaveSync(); }
+function _registerWaveEl(el) {
+  _waveEls.add(el);
+  _startWaveSync();
+}
 
 // Running cards are rebuilt when status changes, server groups change, or a
 // task is cleared. Dispose card-owned work before removing those DOM nodes so
@@ -1106,7 +1203,9 @@ function _registerWaveEl(el) { _waveEls.add(el); _startWaveSync(); }
 function _disposeTaskCard(el) {
   if (!el) return;
   if (el._abort) {
-    try { el._abort.abort(); } catch {}
+    try {
+      el._abort.abort();
+    } catch {}
     el._abort = null;
   }
   if (el._uptimeInterval) {
@@ -1134,11 +1233,18 @@ function _showCookbookNotif(isError = false) {
     dot.classList.toggle('cookbook-notif-error', isError);
   }
   const btn = document.getElementById('tool-cookbook-btn');
-  if (btn) { btn.style.opacity = '1'; btn.classList.add('cookbook-notif-active'); }
+  if (btn) {
+    btn.style.opacity = '1';
+    btn.classList.add('cookbook-notif-active');
+  }
   const railBtn = document.getElementById('rail-cookbook');
   if (railBtn) {
     railBtn.classList.remove('rail-notify-success', 'rail-notify-error');
-    railBtn.classList.add('rail-notify', isError ? 'rail-notify-error' : 'rail-notify-success', 'cookbook-notif-active');
+    railBtn.classList.add(
+      'rail-notify',
+      isError ? 'rail-notify-error' : 'rail-notify-success',
+      'cookbook-notif-active',
+    );
   }
   if (window._syncRailDynamic) window._syncRailDynamic();
 }
@@ -1147,7 +1253,10 @@ export function _clearCookbookNotif() {
   const dot = document.getElementById('cookbook-notif-dot');
   if (dot) dot.style.display = 'none';
   const btn = document.getElementById('tool-cookbook-btn');
-  if (btn) { btn.style.opacity = ''; btn.classList.remove('cookbook-notif-active'); }
+  if (btn) {
+    btn.style.opacity = '';
+    btn.classList.remove('cookbook-notif-active');
+  }
   const railBtn = document.getElementById('rail-cookbook');
   if (railBtn) {
     railBtn.classList.remove('rail-notify', 'rail-notify-success', 'cookbook-notif-active');
@@ -1191,8 +1300,20 @@ function _saveTaskAsPreset(task, label) {
   const portMatch = task.payload?._cmd?.match(/--port\s+(\d+)/);
   const port = portMatch ? portMatch[1] : '8000';
   const presets = _loadPresets();
-  if (presets.some(p => p.cmd === task.payload._cmd)) return false;
-  presets.push(_redactPresetForStorage({ name: task.name, model: task.payload.repo_id, backend: 'vllm', host, port, cmd: task.payload._cmd, remoteHost: task.remoteHost || '', label: label || task.name, ..._presetEnvFields(task) }));
+  if (presets.some((p) => p.cmd === task.payload._cmd)) return false;
+  presets.push(
+    _redactPresetForStorage({
+      name: task.name,
+      model: task.payload.repo_id,
+      backend: 'vllm',
+      host,
+      port,
+      cmd: task.payload._cmd,
+      remoteHost: task.remoteHost || '',
+      label: label || task.name,
+      ..._presetEnvFields(task),
+    }),
+  );
   _savePresets(presets.map(_redactPresetForStorage));
   return true;
 }
@@ -1201,8 +1322,9 @@ function _saveTaskAsPreset(task, label) {
 // counts the exact slots the Serve tab shows for this model.
 function _presetsForModelLocal(presets, repo) {
   const short = (repo || '').split('/').pop();
-  return presets.filter(p => {
-    const pm = p.model || '', pn = p.name || '';
+  return presets.filter((p) => {
+    const pm = p.model || '',
+      pn = p.name || '';
     return pm === repo || pn === repo || pm.split('/').pop() === short || pn === short;
   });
 }
@@ -1215,7 +1337,10 @@ function _autoConfigLabel(task) {
   const tp = cmd.match(/--tensor-parallel-size[=\s]+(\d+)/);
   if (tp && tp[1] !== '1') bits.push('TP' + tp[1]);
   const ml = cmd.match(/--max-model-len[=\s]+(\d+)/);
-  if (ml) { const n = parseInt(ml[1]); bits.push((n >= 1024 ? Math.round(n / 1024) + 'k' : n) + ' ctx'); }
+  if (ml) {
+    const n = parseInt(ml[1]);
+    bits.push((n >= 1024 ? Math.round(n / 1024) + 'k' : n) + ' ctx');
+  }
   const q = (task.name || '').match(/AWQ|GPTQ|FP8|Q4|Q5|Q6|Q8|INT8|INT4/i);
   if (q) bits.push(q[0].toUpperCase());
   return bits.length ? bits.join(' · ') : 'working';
@@ -1230,26 +1355,44 @@ function _autoSaveWorkingConfig(task) {
   if (task._autoSaved) return;
   const cmd = task.payload._cmd;
   // Diffusion/image servers aren't vLLM presets — skip them.
-  if (cmd.includes('diffusion_server') || cmd.includes('mlx_image_server')) { task._autoSaved = true; return; }
+  if (cmd.includes('diffusion_server') || cmd.includes('mlx_image_server')) {
+    task._autoSaved = true;
+    return;
+  }
   const model = task.payload.repo_id || task.name;
   const presets = _loadPresets();
-  const existing = presets.find(p => p.cmd === cmd);
+  const existing = presets.find((p) => p.cmd === cmd);
   if (existing) {
     task._autoSaved = true;
-    if (!existing.confirmedWorking) { existing.confirmedWorking = true; _savePresets(presets.map(_redactPresetForStorage)); }
-    return;   // already saved → just confirm it, no duplicate, no toast
+    if (!existing.confirmedWorking) {
+      existing.confirmedWorking = true;
+      _savePresets(presets.map(_redactPresetForStorage));
+    }
+    return; // already saved → just confirm it, no duplicate, no toast
   }
   // Respect the per-model cap the manual save flow uses (max 5).
-  if (_presetsForModelLocal(presets, model).length >= 5) { task._autoSaved = true; return; }
+  if (_presetsForModelLocal(presets, model).length >= 5) {
+    task._autoSaved = true;
+    return;
+  }
   const host = task.remoteHost || 'localhost';
   const portMatch = cmd.match(/--port[=\s]+(\d+)/);
   const port = portMatch ? portMatch[1] : '8000';
-  presets.push(_redactPresetForStorage({
-    name: task.name, model, backend: 'vllm', host, port,
-    cmd, remoteHost: task.remoteHost || '',
-    label: _autoConfigLabel(task), confirmedWorking: true, autoSaved: true,
-    ..._presetEnvFields(task),
-  }));
+  presets.push(
+    _redactPresetForStorage({
+      name: task.name,
+      model,
+      backend: 'vllm',
+      host,
+      port,
+      cmd,
+      remoteHost: task.remoteHost || '',
+      label: _autoConfigLabel(task),
+      confirmedWorking: true,
+      autoSaved: true,
+      ..._presetEnvFields(task),
+    }),
+  );
   _savePresets(presets.map(_redactPresetForStorage));
   task._autoSaved = true;
   uiModule.showToast('Saved working config');
@@ -1278,16 +1421,23 @@ function _syncToServer() {
         serveState: null,
         serveFavorites: [],
       };
-      try { state.serveState = JSON.parse(localStorage.getItem(SERVE_STATE_KEY)); } catch {}
+      try {
+        state.serveState = JSON.parse(localStorage.getItem(SERVE_STATE_KEY));
+      } catch {}
       try {
         const favorites = JSON.parse(localStorage.getItem(SERVE_FAVORITES_KEY) || '[]');
         state.serveFavorites = Array.isArray(favorites) ? favorites.filter(Boolean).map(String) : [];
       } catch {}
-      await _fetchWithTimeout('/api/cookbook/state', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(_stripStateSecrets(state)),
-      }, 15000);
+      await _fetchWithTimeout(
+        '/api/cookbook/state',
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(_stripStateSecrets(state)),
+        },
+        15000,
+      );
     } catch {}
   }, 400);
 }
@@ -1307,9 +1457,7 @@ function _normalizeState(state) {
       // Collapse legacy modelDir → modelDirs
       let dirs = Array.isArray(s.modelDirs) ? s.modelDirs : [];
       if (s.modelDir && !dirs.includes(s.modelDir)) dirs.push(s.modelDir);
-      dirs = dirs
-        .map(d => (d || '').replaceAll('\u2715', '').replaceAll('\u2716', '').trim())
-        .filter(Boolean);
+      dirs = dirs.map((d) => (d || '').replaceAll('\u2715', '').replaceAll('\u2716', '').trim()).filter(Boolean);
       if (!dirs.includes('~/.cache/huggingface/hub')) dirs.unshift('~/.cache/huggingface/hub');
       s.modelDirs = [...new Set(dirs)];
       delete s.modelDir; // Drop the legacy singular form
@@ -1332,7 +1480,7 @@ async function _syncFromServerImpl() {
 
     const localTasks = _loadTasks();
     const serverTasks = state.tasks || [];
-    const serverTombstones = (state.removedTasks && typeof state.removedTasks === 'object') ? state.removedTasks : {};
+    const serverTombstones = state.removedTasks && typeof state.removedTasks === 'object' ? state.removedTasks : {};
     const localTombstones = _loadTombstones();
     const mergedTombstones = { ...serverTombstones, ...localTombstones };
     for (const [id, ts] of Object.entries(serverTombstones)) {
@@ -1340,8 +1488,8 @@ async function _syncFromServerImpl() {
     }
     _saveTombstones(mergedTombstones);
 
-    const localIds = new Set(localTasks.map(t => t.sessionId));
-    const merged = localTasks.filter(t => !_isTombstoned(t.sessionId));
+    const localIds = new Set(localTasks.map((t) => t.sessionId));
+    const merged = localTasks.filter((t) => !_isTombstoned(t.sessionId));
     for (const t of serverTasks) {
       if (!localIds.has(t.sessionId) && !_isTombstoned(t.sessionId)) {
         merged.push(t);
@@ -1358,14 +1506,15 @@ async function _syncFromServerImpl() {
       const { remoteHost: _rh, env: _e, envPath: _ep, platform: _pf, ...settings } = state.env;
       delete settings.hfToken;
       Object.assign(_envState, settings);
-      const selected = (_envState.remoteServerKey && _serverByVal?.(_envState.remoteServerKey))
-        || (_envState.remoteHost ? (_envState.servers || []).find(s => s.host === _envState.remoteHost) : null);
+      const selected =
+        (_envState.remoteServerKey && _serverByVal?.(_envState.remoteServerKey)) ||
+        (_envState.remoteHost ? (_envState.servers || []).find((s) => s.host === _envState.remoteHost) : null);
       if (selected) {
         _envState.env = selected.env || 'none';
         _envState.envPath = selected.envPath || '';
         _envState.platform = selected.platform || '';
       } else if (!_envState.remoteHost) {
-        const local = (_envState.servers || []).find(s => !s.host || s.host === 'local');
+        const local = (_envState.servers || []).find((s) => !s.host || s.host === 'local');
         _envState.env = local?.env || 'none';
         _envState.envPath = local?.envPath || '';
         _envState.platform = local?.platform || '';
@@ -1384,7 +1533,9 @@ async function _syncFromServerImpl() {
     }
     document.dispatchEvent(new CustomEvent('cookbook:state-synced', { detail: state }));
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 // Boot, modal-open, focus, and visibility refreshes can converge on the same
@@ -1413,10 +1564,14 @@ const _DL_MAX_AUTO_RETRY = 2;
 async function _retryTask(el, task) {
   if (el && el._abort) el._abort.abort();
   const badge = el?.querySelector('.cookbook-task-status');
-  if (badge) { badge.textContent = 'restarting...'; badge.className = 'cookbook-task-status'; }
+  if (badge) {
+    badge.textContent = 'restarting...';
+    badge.className = 'cookbook-task-status';
+  }
   try {
     await _fetchWithTimeout('/api/shell/exec', {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ command: _tmuxGracefulKill(task) }),
     });
@@ -1426,10 +1581,14 @@ async function _retryTask(el, task) {
       _removeTask(task.sessionId);
       _launchServeTask(task.name, task.payload.repo_id, task.payload._cmd, task.payload._fields, task.remoteHost || '');
     } else {
-      uiModule.showToast('Retrying download — progress may look reset while HuggingFace checks cached files, then it should resume.', 7000);
+      uiModule.showToast(
+        'Retrying download — progress may look reset while HuggingFace checks cached files, then it should resume.',
+        7000,
+      );
       _updateTask(task.sessionId, {
         status: 'running',
-        output: `${task.output || ''}\n\n[odysseus] Retrying download. Progress may briefly look like a fresh download while HuggingFace checks cached/incomplete files; cached partial files will be reused when available.`.trim(),
+        output:
+          `${task.output || ''}\n\n[odysseus] Retrying download. Progress may briefly look like a fresh download while HuggingFace checks cached/incomplete files; cached partial files will be reused when available.`.trim(),
         _retrying: true,
       });
       _retryDownload(task.name, task.payload, task.sessionId);
@@ -1444,7 +1603,8 @@ async function _retryDownload(name, payload, replaceSessionId = '') {
     // from the cached .incomplete files, so no progress is lost).
     const _payload = { ...(payload || {}), disable_hf_transfer: true };
     const res = await _fetchWithTimeout('/api/model/download', {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(_payload),
     });
@@ -1461,7 +1621,7 @@ async function _retryDownload(name, payload, replaceSessionId = '') {
     }
     if (replaceSessionId) {
       const tasks = _loadTasks();
-      const task = tasks.find(t => t.sessionId === replaceSessionId);
+      const task = tasks.find((t) => t.sessionId === replaceSessionId);
       if (task) {
         task.name = _downloadNameFromPayload(name || task.name, _payload);
         task.id = data.session_id;
@@ -1498,7 +1658,7 @@ async function _retryDownload(name, payload, replaceSessionId = '') {
 function _guardServeRetry(panel, taskEl) {
   if (!taskEl || taskEl.dataset.retrying) return false;
   taskEl.dataset.retrying = '1';
-  panel.querySelectorAll('button').forEach(b => {
+  panel.querySelectorAll('button').forEach((b) => {
     b.disabled = true;
     b.style.opacity = '0.5';
     b.style.pointerEvents = 'none';
@@ -1511,14 +1671,15 @@ export async function _serveAutoFix(panel, envVar) {
   if (!taskEl) return;
   const taskId = taskEl.dataset.taskId;
   const tasks = _loadTasks();
-  const task = tasks.find(t => t.sessionId === taskId);
+  const task = tasks.find((t) => t.sessionId === taskId);
   if (!task || !task.payload) return;
   if (!_guardServeRetry(panel, taskEl)) return;
 
   const killCmd = _tmuxCmd(task, `kill-session -t ${taskId}`);
   try {
     await _fetchWithTimeout('/api/shell/exec', {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ command: killCmd }),
     });
@@ -1547,12 +1708,15 @@ export async function _serveAutoFix(panel, envVar) {
 // adjusted setting, instead of blindly relaunching).
 async function _openServeEditForTask(task, cmdOverride, fieldOverrides = null) {
   const repo = task.payload?.repo_id;
-  if (!repo) { uiModule.showToast('No model info on this task'); return; }
+  if (!repo) {
+    uiModule.showToast('No model info on this task');
+    return;
+  }
   const cmd = cmdOverride || task.payload?._cmd;
   // A modified cmd must be re-parsed; otherwise prefer the exact launch fields.
   let fields = cmdOverride
     ? _parseServeCmdToFields(cmd)
-    : (task.payload?._fields || (cmd ? _parseServeCmdToFields(cmd) : null));
+    : task.payload?._fields || (cmd ? _parseServeCmdToFields(cmd) : null);
   if (fieldOverrides && typeof fieldOverrides === 'object') {
     fields = { ...(fields || {}), ...fieldOverrides };
   }
@@ -1575,13 +1739,14 @@ export async function _serveAutoRetryReplace(panel, flag, value) {
   if (!taskEl) return;
   const taskId = taskEl.dataset.taskId;
   const tasks = _loadTasks();
-  const task = tasks.find(t => t.sessionId === taskId);
+  const task = tasks.find((t) => t.sessionId === taskId);
   if (!task || !task.payload || !task.payload._cmd) return;
   if (!_guardServeRetry(panel, taskEl)) return;
 
   try {
     await _fetchWithTimeout('/api/shell/exec', {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ command: _tmuxCmd(task, `kill-session -t ${taskId}`) }),
     });
@@ -1617,13 +1782,14 @@ export async function _serveAutoRetryRemove(panel, flag) {
   if (!taskEl) return;
   const taskId = taskEl.dataset.taskId;
   const tasks = _loadTasks();
-  const task = tasks.find(t => t.sessionId === taskId);
+  const task = tasks.find((t) => t.sessionId === taskId);
   if (!task || !task.payload || !task.payload._cmd) return;
   if (!_guardServeRetry(panel, taskEl)) return;
 
   try {
     await _fetchWithTimeout('/api/shell/exec', {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ command: _tmuxCmd(task, `kill-session -t ${taskId}`) }),
     });
@@ -1633,7 +1799,10 @@ export async function _serveAutoRetryRemove(panel, flag) {
 
   let newCmd = task.payload._cmd;
   const re = new RegExp(flag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+\\S+');
-  newCmd = newCmd.replace(re, '').replace(/\s{2,}/g, ' ').trim();
+  newCmd = newCmd
+    .replace(re, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 
   const origHost = _envState.remoteHost;
   if (task.remoteHost) _envState.remoteHost = task.remoteHost;
@@ -1650,13 +1819,14 @@ export async function _serveAutoRetry(panel, flag) {
   if (!taskEl) return;
   const taskId = taskEl.dataset.taskId;
   const tasks = _loadTasks();
-  const task = tasks.find(t => t.sessionId === taskId);
+  const task = tasks.find((t) => t.sessionId === taskId);
   if (!task || !task.payload || !task.payload._cmd) return;
   if (!_guardServeRetry(panel, taskEl)) return;
 
   try {
     await _fetchWithTimeout('/api/shell/exec', {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ command: _tmuxCmd(task, `kill-session -t ${taskId}`) }),
     });
@@ -1698,7 +1868,10 @@ function _promptEditServeCmd(currentCmd) {
     const ta = overlay.querySelector('.cookbook-edit-textarea');
     ta.value = currentCmd || '';
     document.body.appendChild(overlay);
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 0);
+    setTimeout(() => {
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    }, 0);
 
     const close = (result) => {
       overlay.remove();
@@ -1711,7 +1884,9 @@ function _promptEditServeCmd(currentCmd) {
     };
     overlay.querySelector('.cookbook-edit-cancel').addEventListener('click', () => close(null));
     overlay.querySelector('.cookbook-edit-save').addEventListener('click', () => close(ta.value.trim() || null));
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close(null);
+    });
     document.addEventListener('keydown', onKey);
   });
 }
@@ -1723,17 +1898,34 @@ function _promptEditServeCmd(currentCmd) {
 // Mirrors the regex parser in cookbookServe.js's _loadSlotIntoPanel.
 function _parseServeCmdToFields(cmd) {
   if (!cmd) return null;
-  const ex = (re) => { const m = cmd.match(re); return m ? m[1] : ''; };
-    const fields = {
-      backend: cmd.includes('llama_cpp') || cmd.includes('llama-server') ? 'llamacpp'
-      : cmd.includes('mlx_image_server') ? 'mlx_image'
-      : cmd.includes('mlx_lm.server') ? 'mlx'
-      : cmd.includes('diffusion_server') ? 'diffusers'
-      : cmd.includes('sglang') ? 'sglang'
-      : cmd.includes('ollama') ? 'ollama' : 'vllm',
+  const ex = (re) => {
+    const m = cmd.match(re);
+    return m ? m[1] : '';
+  };
+  const fields = {
+    backend:
+      cmd.includes('llama_cpp') || cmd.includes('llama-server')
+        ? 'llamacpp'
+        : cmd.includes('mlx_image_server')
+          ? 'mlx_image'
+          : cmd.includes('mlx_lm.server')
+            ? 'mlx'
+            : cmd.includes('diffusion_server')
+              ? 'diffusers'
+              : cmd.includes('sglang')
+                ? 'sglang'
+                : cmd.includes('ollama')
+                  ? 'ollama'
+                  : 'vllm',
     port: ex(/--port\s+(\d+)/) || '8000',
     tp: ex(/--tensor-parallel-size\s+(\d+)/) || '1',
-    ctx: ex(/--max-model-len\s+(\d+)/) || ex(/--context-length\s+(\d+)/) || ex(/--max-tokens\s+(\d+)/) || ex(/--n_ctx\s+(\d+)/) || ex(/-c\s+(\d+)/) || '8192',
+    ctx:
+      ex(/--max-model-len\s+(\d+)/) ||
+      ex(/--context-length\s+(\d+)/) ||
+      ex(/--max-tokens\s+(\d+)/) ||
+      ex(/--n_ctx\s+(\d+)/) ||
+      ex(/-c\s+(\d+)/) ||
+      '8192',
     gpu_mem: ex(/--gpu-memory-utilization\s+([\d.]+)/) || '0.90',
     swap: ex(/--swap-space\s+(\d+)/) || '',
     dtype: ex(/--dtype\s+(\w+)/) || 'auto',
@@ -1760,8 +1952,13 @@ function _parseServeCmdToFields(cmd) {
     llama_speculative_mtp: /--spec-type\s+\S*draft-mtp/.test(cmd),
     speculative: cmd.includes('--speculative-config'),
   };
-  const spec = cmd.match(/--speculative-config\s+'?\{[^}]*"method"\s*:\s*"([^"]+)"[^}]*"num_speculative_tokens"\s*:\s*(\d+)/);
-  if (spec) { fields.spec_method = spec[1]; fields.spec_tokens = spec[2]; }
+  const spec = cmd.match(
+    /--speculative-config\s+'?\{[^}]*"method"\s*:\s*"([^"]+)"[^}]*"num_speculative_tokens"\s*:\s*(\d+)/,
+  );
+  if (spec) {
+    fields.spec_method = spec[1];
+    fields.spec_tokens = spec[2];
+  }
   return fields;
 }
 
@@ -1769,14 +1966,16 @@ function _serveCmdNeedsGpuPreflight(cmd, repo) {
   const c = String(cmd || '').toLowerCase();
   const r = String(repo || '').toLowerCase();
   if (!c || /gpu-cleanup|sglang-kernel|mlx-lm|pip\s+install|python\d*\s+-m\s+pip/.test(`${r} ${c}`)) return false;
-  return /\b(vllm\s+serve|sglang(?:\.launch_server|\s+serve)|mlx_lm\.server|mlx_image_server\.py|diffusion_server\.py|llama-server|llama_cpp\.server|text-generation-launcher|aphrodite|ollama\s+(?:serve|run))\b/.test(c);
+  return /\b(vllm\s+serve|sglang(?:\.launch_server|\s+serve)|mlx_lm\.server|mlx_image_server\.py|diffusion_server\.py|llama-server|llama_cpp\.server|text-generation-launcher|aphrodite|ollama\s+(?:serve|run))\b/.test(
+    c,
+  );
 }
 
 function _selectedGpuIndexes(gpus) {
   const raw = String(gpus || '').trim();
   if (!raw) return null;
   const out = new Set();
-  raw.split(',').forEach(part => {
+  raw.split(',').forEach((part) => {
     const p = part.trim();
     const range = p.match(/^(\d+)\s*-\s*(\d+)$/);
     if (range) {
@@ -1799,20 +1998,27 @@ function _gbFromMb(mb) {
 
 function _gpuPreflightIssues(data, selected) {
   const backend = String(data?.backend || data?.source || '').toLowerCase();
-  const isCuda = backend.includes('cuda') || String(data?.source || '').toLowerCase().includes('nvidia');
+  const isCuda =
+    backend.includes('cuda') ||
+    String(data?.source || '')
+      .toLowerCase()
+      .includes('nvidia');
   const rows = Array.isArray(data?.gpus) ? data.gpus : [];
   const issues = [];
-  rows.forEach(g => {
+  rows.forEach((g) => {
     const idx = Number(g?.index);
     if (selected && !selected.has(idx)) return;
     const procs = Array.isArray(g?.processes) ? g.processes : [];
     if (procs.length) {
-      procs.slice(0, 3).forEach(p => {
-        const name = String(p?.name || 'process').split(/[\\/]/).pop();
+      procs.slice(0, 3).forEach((p) => {
+        const name = String(p?.name || 'process')
+          .split(/[\\/]/)
+          .pop();
         const used = _gbFromMb(p?.used_mb);
         issues.push(`GPU ${idx}: ${name}${p?.pid ? ` #${p.pid}` : ''}${used ? ` (${used})` : ''}`);
       });
-      if (procs.length > 3) issues.push(`GPU ${idx}: +${procs.length - 3} more process${procs.length - 3 === 1 ? '' : 'es'}`);
+      if (procs.length > 3)
+        issues.push(`GPU ${idx}: +${procs.length - 3} more process${procs.length - 3 === 1 ? '' : 'es'}`);
       return;
     }
     const total = Number(g?.total_mb || 0);
@@ -1864,22 +2070,25 @@ export async function _launchServeTask(shortName, repo, cmd, fields, hostOverrid
   // host (resolved from the dropdown the user actually picked), use it and look
   // up that server's port/platform from the shared servers list. Only fall back
   // to _envState.remoteHost for legacy callers (diagnosis/pip-update).
-  const _host = (hostOverride !== undefined) ? (hostOverride || '') : (_envState.remoteHost || '');
+  const _host = hostOverride !== undefined ? hostOverride || '' : _envState.remoteHost || '';
   const _targetKey = targetMeta?.serverKey || '';
-  const _hsrv = (_targetKey && _targetKey !== 'local' ? _serverByVal(_targetKey) : null)
-    || (hostOverride === undefined ? _serverByVal(_envState.remoteServerKey || _host) : null)
-    || _envState.servers.find(s => s.host === _host) || {};
-  const _serverMetaKey = _targetKey || (_hsrv && _serverKey ? _serverKey(_hsrv) : '') || (_host || 'local');
+  const _hsrv =
+    (_targetKey && _targetKey !== 'local' ? _serverByVal(_targetKey) : null) ||
+    (hostOverride === undefined ? _serverByVal(_envState.remoteServerKey || _host) : null) ||
+    _envState.servers.find((s) => s.host === _host) ||
+    {};
+  const _serverMetaKey = _targetKey || (_hsrv && _serverKey ? _serverKey(_hsrv) : '') || _host || 'local';
   const _serverMetaName = targetMeta?.serverName || _hsrv.name || (_host ? _host : 'Local');
-  const _hplatform = _host ? (_hsrv.platform || '') : (_envState.hostPlatform || '');
+  const _hplatform = _host ? _hsrv.platform || '' : _envState.hostPlatform || '';
   const _replaceTaskId = fields?._replaceTaskId || '';
   const _launchAnyway = !!targetMeta?.launchAnyway;
   if (_replaceTaskId) {
     try {
-      const _old = _loadTasks().find(t => t.sessionId === _replaceTaskId);
+      const _old = _loadTasks().find((t) => t.sessionId === _replaceTaskId);
       if (_old && _old.type === 'serve') {
         await _fetchWithTimeout('/api/shell/exec', {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ command: _tmuxGracefulKill(_old) }),
         });
@@ -1891,26 +2100,28 @@ export async function _launchServeTask(shortName, repo, cmd, fields, hostOverrid
   // servers on one port, so re-serving (or retrying) should stop & remove the
   // old one instead of leaving a dead duplicate behind. (The retry buttons
   // already removed their own task, so this is a no-op for them.)
-  if (!_launchAnyway) try {
-    const _pm = cmd.match(/--port[=\s]+(\d+)/) || cmd.match(/(?:^|\s)-p[=\s]+(\d+)/);
-    const _newPort = _pm ? _pm[1] : '';
-    if (_newPort) {
-      for (const _t of _loadTasks()) {
-        if (_t.type !== 'serve' || !_t.payload || !_t.payload._cmd) continue;
-        const _tm = _t.payload._cmd.match(/--port[=\s]+(\d+)/) || _t.payload._cmd.match(/(?:^|\s)-p[=\s]+(\d+)/);
-        if ((_tm ? _tm[1] : '') === _newPort && (_t.remoteHost || '') === _host) {
-          try {
-            await _fetchWithTimeout('/api/shell/exec', {
-              method: 'POST', credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ command: _tmuxGracefulKill(_t) }),
-            });
-          } catch {}
-          _removeTask(_t.sessionId);
+  if (!_launchAnyway)
+    try {
+      const _pm = cmd.match(/--port[=\s]+(\d+)/) || cmd.match(/(?:^|\s)-p[=\s]+(\d+)/);
+      const _newPort = _pm ? _pm[1] : '';
+      if (_newPort) {
+        for (const _t of _loadTasks()) {
+          if (_t.type !== 'serve' || !_t.payload || !_t.payload._cmd) continue;
+          const _tm = _t.payload._cmd.match(/--port[=\s]+(\d+)/) || _t.payload._cmd.match(/(?:^|\s)-p[=\s]+(\d+)/);
+          if ((_tm ? _tm[1] : '') === _newPort && (_t.remoteHost || '') === _host) {
+            try {
+              await _fetchWithTimeout('/api/shell/exec', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ command: _tmuxGracefulKill(_t) }),
+              });
+            } catch {}
+            _removeTask(_t.sessionId);
+          }
         }
       }
-    }
-  } catch {}
+    } catch {}
   // Capture the env + GPU pin used for THIS launch BEFORE building the request.
   // The serve panel sets _envState.env/envPath/gpus, calls us, then restores them
   // synchronously — and our payload is built after an `await`, so reading
@@ -1923,7 +2134,13 @@ export async function _launchServeTask(shortName, repo, cmd, fields, hostOverrid
   let envPrefix = '';
   if (_isWindows()) {
     if (_envState.env === 'venv' && _envState.envPath) {
-      envPrefix = '& ' + _psQuote(_envState.envPath.endsWith('\\Scripts\\Activate.ps1') ? _envState.envPath : _envState.envPath + '\\Scripts\\Activate.ps1');
+      envPrefix =
+        '& ' +
+        _psQuote(
+          _envState.envPath.endsWith('\\Scripts\\Activate.ps1')
+            ? _envState.envPath
+            : _envState.envPath + '\\Scripts\\Activate.ps1',
+        );
     } else if (_envState.env === 'conda' && _envState.envPath) {
       envPrefix = 'conda activate ' + _envState.envPath;
     }
@@ -1954,7 +2171,8 @@ export async function _launchServeTask(shortName, repo, cmd, fields, hostOverrid
       return;
     }
     const res = await _fetchWithTimeout('/api/model/serve', {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(reqBody),
     });
@@ -1973,7 +2191,18 @@ export async function _launchServeTask(shortName, repo, cmd, fields, hostOverrid
     // _fields = the exact structured serve-form values used for this launch,
     // so the "Edit / relaunch" button can re-open the Serve panel pre-filled
     // with these precise settings (not just the last-used-for-repo state).
-    const payload = { repo_id: repo, remote_host: _host || undefined, remote_server_key: _serverMetaKey || undefined, remote_server_name: _serverMetaName || undefined, ssh_port: _sp || undefined, _cmd: cmd, _fields: fields || undefined, _env: _usedEnv, _envPath: _usedEnvPath, _gpus: _usedGpus };
+    const payload = {
+      repo_id: repo,
+      remote_host: _host || undefined,
+      remote_server_key: _serverMetaKey || undefined,
+      remote_server_name: _serverMetaName || undefined,
+      ssh_port: _sp || undefined,
+      _cmd: cmd,
+      _fields: fields || undefined,
+      _env: _usedEnv,
+      _envPath: _usedEnvPath,
+      _gpus: _usedGpus,
+    };
     if (data.reused_ollama) {
       // The backend found an Ollama daemon already running on this host and
       // attached the task to it instead of starting a second one.
@@ -1982,14 +2211,22 @@ export async function _launchServeTask(shortName, repo, cmd, fields, hostOverrid
     }
     _addTask(data.session_id, shortName, 'serve', payload);
     if (data.reused_ollama) {
-      uiModule.showToast(`Ollama ${data.reused_ollama.version || ''} is already running at ${data.reused_ollama.url || 'this host'} — reusing it instead of starting a second daemon.`.replace('  ', ' '), 8000);
+      uiModule.showToast(
+        `Ollama ${data.reused_ollama.version || ''} is already running at ${data.reused_ollama.url || 'this host'} — reusing it instead of starting a second daemon.`.replace(
+          '  ',
+          ' ',
+        ),
+        8000,
+      );
     } else {
       uiModule.showToast(`Serving ${shortName}...`);
     }
     // Auto-register may have enabled an existing (offline) endpoint for this
     // host:port. Refresh the picker so the row is no longer dimmed, and the
     // user doesn't see "offline" on a serve they just started.
-    try { _refreshModelsAfterEndpointChange(); } catch (_) {}
+    try {
+      _refreshModelsAfterEndpointChange();
+    } catch (_) {}
   } catch (e) {
     uiModule.showToast('Failed: ' + e.message);
   }
@@ -2003,7 +2240,9 @@ export function _renderRunningTab() {
   // event but the matching clear only ran on modal-open, so the highlight
   // persisted indefinitely after tasks finished in the background.
   try {
-    const _activeTasks = _loadPrunedTasks().filter(t => t.status === 'running' || t.status === 'queued' || t.status === 'error');
+    const _activeTasks = _loadPrunedTasks().filter(
+      (t) => t.status === 'running' || t.status === 'queued' || t.status === 'error',
+    );
     if (!_activeTasks.length) _clearCookbookNotif();
   } catch {}
 
@@ -2014,8 +2253,8 @@ export function _renderRunningTab() {
   // had open. Task output: presence of .cookbook-task-collapsed means collapsed.
   // Section body: inline display:none means collapsed.
   const _collapsedTaskIds = new Set();
-  const _expandedTaskIds = new Set();  // mobile: tasks the user explicitly opened
-  body.querySelectorAll('.cookbook-task').forEach(tEl => {
+  const _expandedTaskIds = new Set(); // mobile: tasks the user explicitly opened
+  body.querySelectorAll('.cookbook-task').forEach((tEl) => {
     const id = tEl.dataset.taskId;
     if (!id) return;
     const wrap = tEl.querySelector('.cookbook-output-wrap');
@@ -2029,7 +2268,9 @@ export function _renderRunningTab() {
     const _allIds = new Set([..._collapsedTaskIds, ..._expandedTaskIds]);
     _collapsedTaskIds.clear();
     _expandedTaskIds.clear();
-    _allIds.forEach(id => { if (id !== _soloExpandTaskId) _collapsedTaskIds.add(id); });
+    _allIds.forEach((id) => {
+      if (id !== _soloExpandTaskId) _collapsedTaskIds.add(id);
+    });
     _expandedTaskIds.add(_soloExpandTaskId);
     _soloExpandTaskId = null;
   }
@@ -2038,7 +2279,7 @@ export function _renderRunningTab() {
   // ones are re-opened from _expandedTaskIds below.
   const _mobileCollapseDefault = window.innerWidth <= 768;
   const _collapsedSectionIds = new Set();
-  body.querySelectorAll('.cookbook-section-body').forEach(sb => {
+  body.querySelectorAll('.cookbook-section-body').forEach((sb) => {
     if (sb.style.display === 'none' && sb.id) _collapsedSectionIds.add(sb.id);
   });
 
@@ -2054,10 +2295,8 @@ export function _renderRunningTab() {
   // Without the output check, a task whose status got stuck at 'done' /
   // 'crashed' (before auto-reconnect catches it) would read as "Running 0"
   // even when the model is actively downloading on the host.
-  const activeCount = tasks.filter(t =>
-    t.status === 'running'
-    || t.status === 'queued'
-    || _downloadOutputLooksActive(t)
+  const activeCount = tasks.filter(
+    (t) => t.status === 'running' || t.status === 'queued' || _downloadOutputLooksActive(t),
   ).length;
   const activeCountHtml = activeCount ? ` <span class="cookbook-tab-count">${activeCount}</span>` : '';
 
@@ -2068,20 +2307,22 @@ export function _renderRunningTab() {
     runTab = document.createElement('button');
     runTab.className = 'cookbook-tab';
     runTab.dataset.backend = 'Running';
-    const _errCount = tasks.filter(t => t.status === 'error' || t.status === 'crashed').length;
+    const _errCount = tasks.filter((t) => t.status === 'error' || t.status === 'crashed').length;
     runTab.innerHTML = `Active${activeCountHtml}${_errCount ? `<span class="cookbook-tab-error-dot"></span>` : ''}`;
     tabBar.insertBefore(runTab, tabBar.firstChild);
     runTab.addEventListener('click', () => {
-      tabBar.querySelectorAll('.cookbook-tab').forEach(t => t.classList.remove('active'));
+      tabBar.querySelectorAll('.cookbook-tab').forEach((t) => t.classList.remove('active'));
       runTab.classList.add('active');
-      body.querySelectorAll('.cookbook-group').forEach(g => {
+      body.querySelectorAll('.cookbook-group').forEach((g) => {
         g.classList.toggle('hidden', g.dataset.backendGroup !== 'Running');
       });
       setTimeout(() => _renderRunningTab(), 0);
     });
   } else if (runTab) {
-    const _errCount2 = tasks.filter(t => t.status === 'error' || t.status === 'crashed').length;
-    runTab.innerHTML = tasks.length ? `Active${activeCountHtml}${_errCount2 ? '<span class="cookbook-tab-error-dot"></span>' : ''}` : 'Active';
+    const _errCount2 = tasks.filter((t) => t.status === 'error' || t.status === 'crashed').length;
+    runTab.innerHTML = tasks.length
+      ? `Active${activeCountHtml}${_errCount2 ? '<span class="cookbook-tab-error-dot"></span>' : ''}`
+      : 'Active';
     if (!hasContent) {
       if (runTab.classList.contains('active')) {
         const wfTab = tabBar.querySelector('.cookbook-tab[data-backend="Search"]');
@@ -2100,9 +2341,12 @@ export function _renderRunningTab() {
     // .cookbook-group > .admin-card), flex:1 collapsed the card to body height
     // and the body's scrollHeight stopped tracking the overflowing children.
     // Sized-to-content means cookbook-body's overflow-y:auto kicks in naturally.
-    group.innerHTML = '<div class="admin-card" style="display:flex;flex-direction:column;">' +
+    group.innerHTML =
+      '<div class="admin-card" style="display:flex;flex-direction:column;">' +
       '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px;">' +
-      '<h2 style="margin:0;padding:0;line-height:1;">Active <span id="running-count" class="memory-count" style="font-size:0.6em;opacity:0.6;font-weight:normal">' + activeCount + '</span></h2>' +
+      '<h2 style="margin:0;padding:0;line-height:1;">Active <span id="running-count" class="memory-count" style="font-size:0.6em;opacity:0.6;font-weight:normal">' +
+      activeCount +
+      '</span></h2>' +
       '</div>' +
       '<p class="memory-desc doclib-desc" style="margin-top:6px;">Active downloads, installs and model launches.</p>' +
       '</div>';
@@ -2146,7 +2390,7 @@ export function _renderRunningTab() {
       const srv = task.remoteServerKey ? _serverByVal(task.remoteServerKey) : null;
       if (srv?.name) return srv.name;
       if (!task.remoteHost) return 'Local';
-      return (_envState.servers.find(s => s.host === task.remoteHost)?.name) || task.remoteHost;
+      return _envState.servers.find((s) => s.host === task.remoteHost)?.name || task.remoteHost;
     }
     const key = keyOrTask || '';
     if (!key || key === 'local') return 'Local';
@@ -2160,21 +2404,21 @@ export function _renderRunningTab() {
     serverGroups[key][t.type === 'serve' ? 'serve' : 'download'].push(t);
   }
 
-
   // ── Server-grouped sections ──
-  group.querySelectorAll('.cookbook-serve-section, .cookbook-dl-section').forEach(el => el.remove());
+  group.querySelectorAll('.cookbook-serve-section, .cookbook-dl-section').forEach((el) => el.remove());
 
   const serverKeys = Object.keys(serverGroups).sort((a, b) => {
-    if (!a) return -1; if (!b) return 1;
+    if (!a) return -1;
+    if (!b) return 1;
     return serverGroups[a].name.localeCompare(serverGroups[b].name);
   });
 
   // Prune stale server sections: a server that no longer has ANY tasks isn't in
   // serverKeys, so its section header/dropdown would otherwise linger until the
   // user manually cleared it. Drop those automatically on each render.
-  const _liveSafeKeys = new Set(serverKeys.map(k => (k || 'local').replace(/[^a-zA-Z0-9-]/g, '_')));
-  (_adminCard || group).querySelectorAll('[class*="cookbook-server-section-"]').forEach(el => {
-    const cls = [...el.classList].find(c => c.startsWith('cookbook-server-section-'));
+  const _liveSafeKeys = new Set(serverKeys.map((k) => (k || 'local').replace(/[^a-zA-Z0-9-]/g, '_')));
+  (_adminCard || group).querySelectorAll('[class*="cookbook-server-section-"]').forEach((el) => {
+    const cls = [...el.classList].find((c) => c.startsWith('cookbook-server-section-'));
     if (cls && !_liveSafeKeys.has(cls.replace('cookbook-server-section-', ''))) el.remove();
   });
 
@@ -2189,27 +2433,30 @@ export function _renderRunningTab() {
       const clearId = `clear-server-${key || 'local'}`;
       // Glowy status dot next to the server name (like the Settings server card):
       // green when reachable, red if any serve task on it is crashed/unreachable.
-      const _secDot = (key && allTasks.some(_serveTaskFailed)) ? 'fail' : 'ok';
+      const _secDot = key && allTasks.some(_serveTaskFailed) ? 'fail' : 'ok';
       const _dotTitle = key ? (_secDot === 'fail' ? 'Server not responding' : 'Reachable') : 'Local (this machine)';
       const _srvColor = _serverColorForTaskGroup(key || 'local', allTasks);
-      sec.insertAdjacentHTML('afterbegin', `<div class="cookbook-section-header${_srvColor ? ' has-server-color' : ''}" data-collapse="${bodyId}"${_serverHeaderStyle(_srvColor)}><svg class="cookbook-section-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg><span class="cookbook-srv-status ${_secDot}" title="${_dotTitle}" style="flex-shrink:0;position:relative;top:0px;"></span><span class="cookbook-section-title" style="margin:0;">${esc(sg.name)}</span><button class="cookbook-btn cookbook-stop-all-btn" data-stop-server="${esc(key)}" title="Stop all running servers"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true" style="vertical-align:-1px;margin-right:4px;"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>Stop all</button><button class="cookbook-btn cookbook-clear-btn" data-clear-server="${esc(key)}" title="Clear finished tasks"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-1px;margin-right:4px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Clear finished</button></div><div id="${bodyId}" class="cookbook-section-body"></div>`);
+      sec.insertAdjacentHTML(
+        'afterbegin',
+        `<div class="cookbook-section-header${_srvColor ? ' has-server-color' : ''}" data-collapse="${bodyId}"${_serverHeaderStyle(_srvColor)}><svg class="cookbook-section-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg><span class="cookbook-srv-status ${_secDot}" title="${_dotTitle}" style="flex-shrink:0;position:relative;top:0px;"></span><span class="cookbook-section-title" style="margin:0;">${esc(sg.name)}</span><button class="cookbook-btn cookbook-stop-all-btn" data-stop-server="${esc(key)}" title="Stop all running servers"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true" style="vertical-align:-1px;margin-right:4px;"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>Stop all</button><button class="cookbook-btn cookbook-clear-btn" data-clear-server="${esc(key)}" title="Clear finished tasks"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-1px;margin-right:4px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Clear finished</button></div><div id="${bodyId}" class="cookbook-section-body"></div>`,
+      );
     }
   }
 
   // Wire clear all buttons
-  group.querySelectorAll('[data-clear-server]').forEach(btn => {
+  group.querySelectorAll('[data-clear-server]').forEach((btn) => {
     if (btn._bound) return;
     btn._bound = true;
     btn.addEventListener('click', async (e) => {
-      e.stopPropagation();  // don't toggle the section collapse (was an inline onclick, blocked by CSP)
+      e.stopPropagation(); // don't toggle the section collapse (was an inline onclick, blocked by CSP)
       const host = btn.dataset.clearServer;
       const allTasks = _loadTasks();
-      const toRemove = allTasks.filter(t => _taskServerKey(t) === host && _canClearTask(t));
+      const toRemove = allTasks.filter((t) => _taskServerKey(t) === host && _canClearTask(t));
       // Bail with a clear message instead of silently doing nothing when
       // every task on this server is still running (nothing finished to
       // clear yet) — the previous behavior looked like the button was dead.
       if (!toRemove.length) {
-        const stillRunning = allTasks.filter(t => _taskServerKey(t) === host && t.status === 'running').length;
+        const stillRunning = allTasks.filter((t) => _taskServerKey(t) === host && t.status === 'running').length;
         const _msg = stillRunning
           ? `No finished tasks on ${_serverName(host)} — ${stillRunning} still running. Stop them first to clear.`
           : `No finished tasks on ${_serverName(host)}.`;
@@ -2217,13 +2464,19 @@ export function _renderRunningTab() {
         else alert(_msg);
         return;
       }
-      if (!await window.styledConfirm(`Clear ${toRemove.length} finished task${toRemove.length === 1 ? '' : 's'} on ${_serverName(host)}?`, { confirmText: 'Clear' })) return;
-      toRemove.forEach(t => _tombstoneTask(t.sessionId));
-      const remaining = allTasks.filter(t => _taskServerKey(t) !== host || !_canClearTask(t));
+      if (
+        !(await window.styledConfirm(
+          `Clear ${toRemove.length} finished task${toRemove.length === 1 ? '' : 's'} on ${_serverName(host)}?`,
+          { confirmText: 'Clear' },
+        ))
+      )
+        return;
+      toRemove.forEach((t) => _tombstoneTask(t.sessionId));
+      const remaining = allTasks.filter((t) => _taskServerKey(t) !== host || !_canClearTask(t));
       _saveTasks(remaining);
       // Fade/slide each finished card out (same exit as the per-card clear)
       // instead of yanking them instantly.
-      toRemove.forEach(t => {
+      toRemove.forEach((t) => {
         const el = document.querySelector(`.cookbook-task[data-task-id="${t.sessionId}"]`);
         if (el) {
           _disposeTaskCard(el);
@@ -2234,7 +2487,7 @@ export function _renderRunningTab() {
       });
       // After the animation, remove the cards and tidy up the now-empty section.
       setTimeout(() => {
-        toRemove.forEach(t => {
+        toRemove.forEach((t) => {
           const el = document.querySelector(`.cookbook-task[data-task-id="${t.sessionId}"]`);
           if (el) {
             _disposeTaskCard(el);
@@ -2252,21 +2505,30 @@ export function _renderRunningTab() {
   });
 
   // Wire "Stop all" buttons — stop every running task on that server.
-  group.querySelectorAll('[data-stop-server]').forEach(btn => {
+  group.querySelectorAll('[data-stop-server]').forEach((btn) => {
     if (btn._bound) return;
     btn._bound = true;
     btn.addEventListener('click', async (e) => {
-      e.stopPropagation();  // don't toggle the section collapse
+      e.stopPropagation(); // don't toggle the section collapse
       const host = btn.dataset.stopServer;
-      const running = _loadTasks().filter(t => _taskServerKey(t) === host && t.status === 'running');
-      if (!running.length) { uiModule.showToast(`Nothing running on ${_serverName(host)}`); return; }
-      if (!await window.styledConfirm(`Stop ${running.length} running task${running.length > 1 ? 's' : ''} on ${_serverName(host)}?`, { confirmText: 'Stop all' })) return;
+      const running = _loadTasks().filter((t) => _taskServerKey(t) === host && t.status === 'running');
+      if (!running.length) {
+        uiModule.showToast(`Nothing running on ${_serverName(host)}`);
+        return;
+      }
+      if (
+        !(await window.styledConfirm(
+          `Stop ${running.length} running task${running.length > 1 ? 's' : ''} on ${_serverName(host)}?`,
+          { confirmText: 'Stop all' },
+        ))
+      )
+        return;
       // Mark every task as user-stopped BEFORE firing the kills so that the
       // download auto-retry logic never restarts a task the user just stopped.
-      running.forEach(t => _updateTask(t.sessionId, { _userStopped: true }));
+      running.forEach((t) => _updateTask(t.sessionId, { _userStopped: true }));
       // Reuse each task's own Stop action so it does the full teardown
       // (send C-c, drop the endpoint, mark stopped) consistently.
-      running.forEach(t => {
+      running.forEach((t) => {
         const el = document.querySelector(`.cookbook-task[data-task-id="${t.sessionId}"]`);
         el?.querySelector('.cookbook-task-action-stop')?.click();
       });
@@ -2275,7 +2537,7 @@ export function _renderRunningTab() {
   });
 
   // Section collapse/expand
-  group.querySelectorAll('.cookbook-section-header[data-collapse]').forEach(hdr => {
+  group.querySelectorAll('.cookbook-section-header[data-collapse]').forEach((hdr) => {
     if (hdr._bound) return;
     hdr._bound = true;
     hdr.addEventListener('click', () => {
@@ -2295,10 +2557,10 @@ export function _renderRunningTab() {
 
   // Only add new tasks or update existing ones
   const existingIds = new Set();
-  group.querySelectorAll('.cookbook-task').forEach(el => {
+  group.querySelectorAll('.cookbook-task').forEach((el) => {
     const id = el.dataset.taskId;
     existingIds.add(id);
-    const task = tasks.find(t => t.sessionId === id);
+    const task = tasks.find((t) => t.sessionId === id);
     if (task) {
       el.dataset.status = task.status;
       // Type chip doubles as the "finished" badge once a task completes — both
@@ -2328,14 +2590,17 @@ export function _renderRunningTab() {
         if (label) label.textContent = _clearPillLabel(task);
       }
       const startNow = el.querySelector('.cookbook-task-start-now');
-      if (startNow) startNow.style.display = (task.type === 'download' && task.status === 'queued') ? '' : 'none';
+      if (startNow) startNow.style.display = task.type === 'download' && task.status === 'queued' ? '' : 'none';
       const pre = el.querySelector('.cookbook-output-pre');
       if (pre && typeof task.output === 'string' && task.output && pre.textContent !== task.output) {
-        const atBottom = (pre.scrollHeight - pre.scrollTop - pre.clientHeight) < 40;
+        const atBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40;
         pre.textContent = task.output;
         if (atBottom) pre.scrollTop = pre.scrollHeight;
       }
-      const terminalDiag = _terminalServeDiagnosis(task, el.querySelector('.cookbook-output-pre')?.textContent || task.output || '');
+      const terminalDiag = _terminalServeDiagnosis(
+        task,
+        el.querySelector('.cookbook-output-pre')?.textContent || task.output || '',
+      );
       if (terminalDiag) {
         _showDiagnosis(el, terminalDiag, el.querySelector('.cookbook-output-pre')?.textContent || task.output || '');
       } else {
@@ -2359,26 +2624,28 @@ export function _renderRunningTab() {
     if (existingIds.has(task.sessionId)) continue;
 
     const el = document.createElement('div');
-    el.className = 'cookbook-task' + (task._unreachable && task.status === 'running' ? ' cookbook-task-unreachable' : '');
+    el.className =
+      'cookbook-task' + (task._unreachable && task.status === 'running' ? ' cookbook-task-unreachable' : '');
     el.dataset.taskId = task.sessionId;
     el.dataset.status = task.status;
     el.dataset.type = task.type || '';
 
     const _bdg = _taskBadge(task);
-    const _bdgTitle = (task._unreachable && task.status === 'running') ? ' title="Server not responding — it may have crashed"' : '';
+    const _bdgTitle =
+      task._unreachable && task.status === 'running' ? ' title="Server not responding — it may have crashed"' : '';
     const displayName = _taskDisplayName(task);
-    const logoName = task.type === 'download' ? (task.payload?.repo_id || task.name) : task.name;
+    const logoName = task.type === 'download' ? task.payload?.repo_id || task.name : task.name;
     el.innerHTML = `
       <div class="cookbook-task-header">
         <span class="cookbook-task-type${_isFinishedDownload(task.status, task.type) ? ' cookbook-task-type-done' : ''}" data-type="${esc(task.type)}">${esc(_isFinishedDownload(task.status, task.type) ? 'finished' : task.type)}</span>
         <span class="cookbook-task-name">${modelLogo(logoName)}${esc(displayName)}</span>
         <span class="cookbook-task-indicator"><span class="cookbook-task-wave" style="display:${task.status === 'running' ? '' : 'none'}"></span>${_canLaunchDownloadedTask(task) ? '<button type="button" class="cookbook-task-serve-btn" title="Open in Launch"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Launch</span></button>' : ''}<span class="cookbook-task-check" title="Clear" style="display:${_canClearTask(task) ? '' : 'none'}"><svg class="cookbook-task-check-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#50fa7b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><svg class="cookbook-task-clear-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span class="cookbook-task-done-label">${esc(_clearPillLabel(task))}</span><span class="cookbook-task-clear-label">clear</span></span></span>
-        <button type="button" class="cookbook-task-start-now" title="Start this queued download now" style="display:${(task.type === 'download' && task.status === 'queued') ? '' : 'none'}"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"/></svg><span>start now</span></button>
+        <button type="button" class="cookbook-task-start-now" title="Start this queued download now" style="display:${task.type === 'download' && task.status === 'queued' ? '' : 'none'}"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"/></svg><span>start now</span></button>
         <span class="cookbook-task-status ${_bdg.cls}"${_bdgTitle}>${esc(_bdg.text)}</span>
         <button type="button" class="cookbook-task-menu-btn" title="Actions">&#8942;</button>
       </div>
-      <div class="cookbook-task-sub"><span class="cookbook-task-session">${esc(task.sessionId)}</span><span class="cookbook-task-uptime" style="display:${((task.type === 'serve' || task.type === 'download') && task.status === 'running') ? '' : 'none'}"></span>${(task.type === 'download') ? `<span class="cookbook-task-dldir" title="Download destination" style="font-size:9px;color:var(--fg-muted);font-family:'Fira Code',monospace;opacity:0.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40ch;">Dir: ${esc(task.payload?.local_dir || '~/.cache/huggingface/hub')}</span>` : ''}</div>
-      <div class="cookbook-output-wrap cookbook-task-collapsible${(_mobileCollapseDefault && !_shouldAutoExpandTaskOutput(task)) ? ' cookbook-task-collapsed' : ''}"><pre class="cookbook-output-pre">${esc(task.output || '')}</pre><button type="button" class="copy-code cookbook-output-copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+      <div class="cookbook-task-sub"><span class="cookbook-task-session">${esc(task.sessionId)}</span><span class="cookbook-task-uptime" style="display:${(task.type === 'serve' || task.type === 'download') && task.status === 'running' ? '' : 'none'}"></span>${task.type === 'download' ? `<span class="cookbook-task-dldir" title="Download destination" style="font-size:9px;color:var(--fg-muted);font-family:'Fira Code',monospace;opacity:0.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40ch;">Dir: ${esc(task.payload?.local_dir || '~/.cache/huggingface/hub')}</span>` : ''}</div>
+      <div class="cookbook-output-wrap cookbook-task-collapsible${_mobileCollapseDefault && !_shouldAutoExpandTaskOutput(task) ? ' cookbook-task-collapsed' : ''}"><pre class="cookbook-output-pre">${esc(task.output || '')}</pre><button type="button" class="copy-code cookbook-output-copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
     `;
 
     const _waveEl = el.querySelector('.cookbook-task-wave');
@@ -2399,9 +2666,10 @@ export function _renderRunningTab() {
         const h = Math.floor(secs / 3600);
         const m = Math.floor((secs % 3600) / 60);
         const s = secs % 60;
-        const _timer = h > 0
-          ? `${_prefix}: ${h}h ${String(m).padStart(2,'0')}m`
-          : `${_prefix}: ${m}m ${String(s).padStart(2,'0')}s`;
+        const _timer =
+          h > 0
+            ? `${_prefix}: ${h}h ${String(m).padStart(2, '0')}m`
+            : `${_prefix}: ${m}m ${String(s).padStart(2, '0')}s`;
         // ETA — only for downloads, only when we have a meaningful overall %.
         // Reads the badge text (which already shows the true overall % we
         // compute in the live-polling block) and back-derives a remaining-time
@@ -2418,9 +2686,12 @@ export function _renderRunningTab() {
             const _eh = Math.floor(_remain / 3600);
             const _em = Math.floor((_remain % 3600) / 60);
             const _es = _remain % 60;
-            _eta = _eh > 0
-              ? ` · ETA ${_eh}h ${String(_em).padStart(2,'0')}m`
-              : (_em > 0 ? ` · ETA ${_em}m ${String(_es).padStart(2,'0')}s` : ` · ETA ${_es}s`);
+            _eta =
+              _eh > 0
+                ? ` · ETA ${_eh}h ${String(_em).padStart(2, '0')}m`
+                : _em > 0
+                  ? ` · ETA ${_em}m ${String(_es).padStart(2, '0')}s`
+                  : ` · ETA ${_es}s`;
           }
         }
         _uptimeEl.textContent = _timer + _eta;
@@ -2443,7 +2714,10 @@ export function _renderRunningTab() {
         _serveBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
           const repo = task.payload?.repo_id || task.name;
-          if (!repo) { uiModule.showToast('No model info on this task'); return; }
+          if (!repo) {
+            uiModule.showToast('No model info on this task');
+            return;
+          }
           // Point the active server at the exact profile it downloaded to.
           _selectTaskServer(task);
           try {
@@ -2452,7 +2726,9 @@ export function _renderRunningTab() {
             // Serving it supersedes the finished download — clear the card from
             // the Running tab (smooth exit) now that we've jumped to Serve.
             _animateOutThenRemove(el, task.sessionId);
-          } catch (err) { uiModule.showToast('Could not open Serve: ' + err.message); }
+          } catch (err) {
+            uiModule.showToast('Could not open Serve: ' + err.message);
+          }
         });
       }
     }
@@ -2470,7 +2746,7 @@ export function _renderRunningTab() {
         // "clear". The pill label already reflects this via _clearPillLabel.
         if (_downloadOutputLooksActive(task)) {
           const _fresh = _loadTasks();
-          const _ft = _fresh.find(t => t.sessionId === task.sessionId);
+          const _ft = _fresh.find((t) => t.sessionId === task.sessionId);
           if (_ft) {
             _ft.status = 'running';
             _ft._selfHealed = true;
@@ -2492,7 +2768,8 @@ export function _renderRunningTab() {
         // then animate out + remove the row.
         try {
           _fetchWithTimeout('/api/shell/exec', {
-            method: 'POST', credentials: 'same-origin',
+            method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ command: _tmuxCmd(task, `kill-session -t ${task.sessionId}`) }),
           }).catch(() => {});
@@ -2526,7 +2803,9 @@ export function _renderRunningTab() {
         _collapsedTaskIds.add(task.sessionId);
         _expandedTaskIds.delete(task.sessionId);
         if (el._abort) {
-          try { el._abort.abort(); } catch {}
+          try {
+            el._abort.abort();
+          } catch {}
           el._abort = null;
         }
       }
@@ -2542,28 +2821,37 @@ export function _renderRunningTab() {
       let _lpCanceled = false;
       const _lpStart = (e) => {
         _lpCanceled = false;
-        _lpStartY = (e.touches?.[0]?.clientY) ?? 0;
+        _lpStartY = e.touches?.[0]?.clientY ?? 0;
         if (el._longPressTimer) clearTimeout(el._longPressTimer);
         el._longPressTimer = setTimeout(() => {
           el._longPressTimer = null;
           if (_lpCanceled) return;
-          _lpCanceled = true;  // suppress the subsequent click-through
-          try { menuBtn.click(); } catch {}
+          _lpCanceled = true; // suppress the subsequent click-through
+          try {
+            menuBtn.click();
+          } catch {}
         }, 500);
       };
       const _lpCancel = () => {
-        if (el._longPressTimer) { clearTimeout(el._longPressTimer); el._longPressTimer = null; }
+        if (el._longPressTimer) {
+          clearTimeout(el._longPressTimer);
+          el._longPressTimer = null;
+        }
       };
       const _lpMove = (e) => {
-        const y = (e.touches?.[0]?.clientY) ?? 0;
+        const y = e.touches?.[0]?.clientY ?? 0;
         if (Math.abs(y - _lpStartY) > 8) _lpCancel();
       };
-      el.addEventListener('touchstart', (e) => {
-        // Skip if the user is starting touch on a button / link inside the
-        // card — those already have their own tap handlers.
-        if (e.target.closest('button, a, input, textarea, .cookbook-task-dropdown')) return;
-        _lpStart(e);
-      }, { passive: true });
+      el.addEventListener(
+        'touchstart',
+        (e) => {
+          // Skip if the user is starting touch on a button / link inside the
+          // card — those already have their own tap handlers.
+          if (e.target.closest('button, a, input, textarea, .cookbook-task-dropdown')) return;
+          _lpStart(e);
+        },
+        { passive: true },
+      );
       el.addEventListener('touchmove', _lpMove, { passive: true });
       el.addEventListener('touchend', _lpCancel, { passive: true });
       el.addEventListener('touchcancel', _lpCancel, { passive: true });
@@ -2577,7 +2865,10 @@ export function _renderRunningTab() {
           else existing.remove();
           return;
         }
-        document.querySelectorAll('.cookbook-task-dropdown').forEach(d => { if (typeof d._dismiss === 'function') d._dismiss(); else d.remove(); });
+        document.querySelectorAll('.cookbook-task-dropdown').forEach((d) => {
+          if (typeof d._dismiss === 'function') d._dismiss();
+          else d.remove();
+        });
 
         const dropdown = document.createElement('div');
         dropdown.className = 'cookbook-task-dropdown';
@@ -2589,10 +2880,15 @@ export function _renderRunningTab() {
         // Queued download: let the user jump the queue and start it immediately
         // (downloads otherwise run one-at-a-time per server).
         if (task.type === 'download' && task.status === 'queued') {
-          items.push({ group: 'run', label: 'Start now', action: 'start-now', custom: () => {
-            _startQueuedDownload(task);
-            _renderRunningTab();
-          }});
+          items.push({
+            group: 'run',
+            label: 'Start now',
+            action: 'start-now',
+            custom: () => {
+              _startQueuedDownload(task);
+              _renderRunningTab();
+            },
+          });
         }
         if (task.status !== 'running' && task.status !== 'queued') {
           items.push({ group: 'run', label: 'Reconnect tmux', action: 'reconnect' });
@@ -2604,67 +2900,96 @@ export function _renderRunningTab() {
         // cmd & relaunch" raw-text dialog is now reachable from inside
         // that panel (Show command). Single entry-point per task.
         if (task.type === 'serve' && task.payload?.repo_id) {
-          items.push({ group: 'edit', label: 'Edit & relaunch', action: 'edit-panel', tooltip: 'Open the Serve config panel pre-filled with this task — pick a different backend, change GPUs, edit env vars or the raw cmd, then Launch.', custom: () => _openEdit() });
+          items.push({
+            group: 'edit',
+            label: 'Edit & relaunch',
+            action: 'edit-panel',
+            tooltip:
+              'Open the Serve config panel pre-filled with this task — pick a different backend, change GPUs, edit env vars or the raw cmd, then Launch.',
+            custom: () => _openEdit(),
+          });
         }
         if (task.type === 'serve' && task.payload?._cmd) {
-          items.push({ group: 'edit', label: 'Save serve', action: 'save', custom: () => {
-            if (!_saveTaskAsPreset(task)) { uiModule.showToast('Already saved'); return; }
-            uiModule.showToast('Saved to presets');
-            _renderRunningTab();
-          }});
+          items.push({
+            group: 'edit',
+            label: 'Save serve',
+            action: 'save',
+            custom: () => {
+              if (!_saveTaskAsPreset(task)) {
+                uiModule.showToast('Already saved');
+                return;
+              }
+              uiModule.showToast('Saved to presets');
+              _renderRunningTab();
+            },
+          });
         }
         // ── Endpoint section ────────────────────────────────────────
         // Manual endpoint registration — fallback for when auto-add fails
         // (e.g. probe timeout on a remote that's slow). Forces adding this
         // serve to the model-endpoints list regardless of prior flag state.
         if (task.type === 'serve' && task.payload?._cmd) {
-          items.push({ group: 'endpoint', label: 'Register endpoint', action: 'register-endpoint', custom: async () => {
-            const host = _connectHostFromRemote(task.remoteHost);
-            const _outText = el.querySelector('.cookbook-output-pre')?.textContent || task.output || '';
-            const _isOllamaTask = _taskLooksOllama(task, _outText);
-            const portMatch = task.payload?._cmd?.match(/--port\s+(\d+)/);
-            const baseUrl = _isOllamaTask ? _ollamaApiUrlForTask(task, _outText) : `http://${host}:${portMatch ? portMatch[1] : '8000'}/v1`;
-            const port = baseUrl.match(/:(\d+)(?:\/|$)/)?.[1] || (portMatch ? portMatch[1] : '8000');
-            try {
-              // Check existing first — offer to overwrite if present
-              const eps = await (await _fetchWithTimeout('/api/model-endpoints', { credentials: 'same-origin' })).json();
-              const existing = _findServeEndpoint(eps, baseUrl, task, _outText);
-              if (existing) {
-                uiModule.showToast(`Already registered as "${existing.name}"`);
-                task._endpointAdded = true;
-                _updateTask(task.sessionId, { _endpointAdded: true });
-                _refreshModelsAfterEndpointChange();
-                // If it's still offline (registered before the server finished
-                // loading), keep probing until it answers instead of leaving it
-                // stuck offline until a manual delete/re-add.
-                if (existing.id && !(existing.models || []).length) _probeEndpointUntilOnline(existing.id, host, port);
-                return;
+          items.push({
+            group: 'endpoint',
+            label: 'Register endpoint',
+            action: 'register-endpoint',
+            custom: async () => {
+              const host = _connectHostFromRemote(task.remoteHost);
+              const _outText = el.querySelector('.cookbook-output-pre')?.textContent || task.output || '';
+              const _isOllamaTask = _taskLooksOllama(task, _outText);
+              const portMatch = task.payload?._cmd?.match(/--port\s+(\d+)/);
+              const baseUrl = _isOllamaTask
+                ? _ollamaApiUrlForTask(task, _outText)
+                : `http://${host}:${portMatch ? portMatch[1] : '8000'}/v1`;
+              const port = baseUrl.match(/:(\d+)(?:\/|$)/)?.[1] || (portMatch ? portMatch[1] : '8000');
+              try {
+                // Check existing first — offer to overwrite if present
+                const eps = await (
+                  await _fetchWithTimeout('/api/model-endpoints', { credentials: 'same-origin' })
+                ).json();
+                const existing = _findServeEndpoint(eps, baseUrl, task, _outText);
+                if (existing) {
+                  uiModule.showToast(`Already registered as "${existing.name}"`);
+                  task._endpointAdded = true;
+                  _updateTask(task.sessionId, { _endpointAdded: true });
+                  _refreshModelsAfterEndpointChange();
+                  // If it's still offline (registered before the server finished
+                  // loading), keep probing until it answers instead of leaving it
+                  // stuck offline until a manual delete/re-add.
+                  if (existing.id && !(existing.models || []).length)
+                    _probeEndpointUntilOnline(existing.id, host, port);
+                  return;
+                }
+                const fd = new FormData();
+                fd.append('base_url', baseUrl);
+                fd.append('name', task.name);
+                fd.append('skip_probe', 'true');
+                _appendCookbookEndpointScope(fd, task.remoteHost || '');
+                if (_isOllamaTask) fd.append('endpoint_kind', 'ollama');
+                if (_isImageServeTask(task)) fd.append('model_type', 'image');
+                const res = await _fetchWithTimeout('/api/model-endpoints', {
+                  method: 'POST',
+                  credentials: 'same-origin',
+                  body: fd,
+                });
+                if (res.ok) {
+                  task._endpointAdded = true;
+                  _updateTask(task.sessionId, { _endpointAdded: true });
+                  uiModule.showToast(`Endpoint registered: ${host}:${port}`);
+                  _refreshModelsAfterEndpointChange();
+                  // Added with skip_probe → probe until the (possibly still
+                  // warming) server answers, so it flips online on its own.
+                  const _ep = await res.json().catch(() => ({}));
+                  if (_ep && _ep.id) _probeEndpointUntilOnline(_ep.id, host, port);
+                } else {
+                  const body = await res.text().catch(() => '');
+                  uiModule.showError(`Register failed: ${res.status} ${body.slice(0, 140)}`);
+                }
+              } catch (e) {
+                uiModule.showError(`Register failed: ${e.message || e}`);
               }
-              const fd = new FormData();
-              fd.append('base_url', baseUrl);
-              fd.append('name', task.name);
-              fd.append('skip_probe', 'true');
-              _appendCookbookEndpointScope(fd, task.remoteHost || '');
-              if (_isOllamaTask) fd.append('endpoint_kind', 'ollama');
-              if (_isImageServeTask(task)) fd.append('model_type', 'image');
-              const res = await _fetchWithTimeout('/api/model-endpoints', { method: 'POST', credentials: 'same-origin', body: fd });
-              if (res.ok) {
-                task._endpointAdded = true;
-                _updateTask(task.sessionId, { _endpointAdded: true });
-                uiModule.showToast(`Endpoint registered: ${host}:${port}`);
-                _refreshModelsAfterEndpointChange();
-                // Added with skip_probe → probe until the (possibly still
-                // warming) server answers, so it flips online on its own.
-                const _ep = await res.json().catch(() => ({}));
-                if (_ep && _ep.id) _probeEndpointUntilOnline(_ep.id, host, port);
-              } else {
-                const body = await res.text().catch(() => '');
-                uiModule.showError(`Register failed: ${res.status} ${body.slice(0, 140)}`);
-              }
-            } catch (e) {
-              uiModule.showError(`Register failed: ${e.message || e}`);
-            }
-          }});
+            },
+          });
         }
         // ── Copy section ────────────────────────────────────────────
         if (_isWindows(task)) {
@@ -2673,40 +2998,61 @@ export function _renderRunningTab() {
           const logCmd = host
             ? `ssh ${_sshPrefix(_getPort(task))}${host} "powershell -Command \\"Get-Content '${sd}\\${task.sessionId}.log' -Wait\\""`
             : `powershell -Command "Get-Content (Join-Path $env:TEMP 'odysseus-tmux\\${task.sessionId}.log') -Wait"`;
-          items.push({ group: 'copy', label: 'Copy log cmd', action: 'copy-tmux', custom: () => {
-            _copyText(logCmd);
-          }});
+          items.push({
+            group: 'copy',
+            label: 'Copy log cmd',
+            action: 'copy-tmux',
+            custom: () => {
+              _copyText(logCmd);
+            },
+          });
         } else {
           // Just the tmux command itself — no ssh wrapper.
           const tmuxAttach = `tmux attach -t ${task.sessionId}`;
-          items.push({ group: 'copy', label: 'Copy tmux', action: 'copy-tmux', custom: () => {
-            _copyText(tmuxAttach);
-          }});
+          items.push({
+            group: 'copy',
+            label: 'Copy tmux',
+            action: 'copy-tmux',
+            custom: () => {
+              _copyText(tmuxAttach);
+            },
+          });
         }
         if (_shouldOfferCrashReport(task)) {
-          items.push({ group: 'copy', label: 'Copy crash report', action: 'copy-crash-report', custom: () => {
-            const out = (el.querySelector('.cookbook-output-pre')?.textContent || task.output || '');
-            _copyText(_buildCrashReport(task, out));
-            uiModule.showToast('Copied crash report');
-          }});
+          items.push({
+            group: 'copy',
+            label: 'Copy crash report',
+            action: 'copy-crash-report',
+            custom: () => {
+              const out = el.querySelector('.cookbook-output-pre')?.textContent || task.output || '';
+              _copyText(_buildCrashReport(task, out));
+              uiModule.showToast('Copied crash report');
+            },
+          });
         }
         // Copy the last 50 lines of the task's output/log.
-        items.push({ group: 'copy', label: 'Copy last 50 lines', action: 'copy-log', custom: () => {
-          const out = (el.querySelector('.cookbook-output-pre')?.textContent || task.output || '');
-          const last = out.split('\n').slice(-50).join('\n');
-          if (!last.trim()) {
-            uiModule.showToast('No log content available yet');
-            return;
-          }
-          _copyText(last);
-          uiModule.showToast('Copied last 50 lines');
-        }});
+        items.push({
+          group: 'copy',
+          label: 'Copy last 50 lines',
+          action: 'copy-log',
+          custom: () => {
+            const out = el.querySelector('.cookbook-output-pre')?.textContent || task.output || '';
+            const last = out.split('\n').slice(-50).join('\n');
+            if (!last.trim()) {
+              uiModule.showToast('No log content available yet');
+              return;
+            }
+            _copyText(last);
+            uiModule.showToast('Copied last 50 lines');
+          },
+        });
         // Label matches behavior — the kill handler ALWAYS first kills
         // the live tmux session and (for serve tasks) deletes the
         // matching model-endpoint, THEN animates the task card out.
         // Just "Remove" hid that it stops the live serve too.
         // ── Danger section ──────────────────────────────────────────
-        const _isLive = task.type === 'serve' && ['running', 'ready', 'loading', 'warming', 'starting'].includes(task.status || '');
+        const _isLive =
+          task.type === 'serve' && ['running', 'ready', 'loading', 'warming', 'starting'].includes(task.status || '');
         items.push({
           group: 'danger',
           label: _isLive ? 'Stop and remove' : 'Remove',
@@ -2725,12 +3071,16 @@ export function _renderRunningTab() {
           retry: '<path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/>',
           stop: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
           edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/>',
-          'edit-panel': '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/>',
+          'edit-panel':
+            '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/>',
           'register-endpoint': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
           save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
-          'copy-tmux': '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-          'copy-crash-report': '<path d="M10.3 2.3 1.8 17a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 2.3a2 2 0 0 0-3.4 0z"/><path d="M12 8v5M12 17h.01"/>',
-          'copy-log': '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+          'copy-tmux':
+            '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+          'copy-crash-report':
+            '<path d="M10.3 2.3 1.8 17a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 2.3a2 2 0 0 0-3.4 0z"/><path d="M12 8v5M12 17h.01"/>',
+          'copy-log':
+            '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
           kill: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
           cancel: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
         };
@@ -2742,21 +3092,26 @@ export function _renderRunningTab() {
           if (item.group && _lastGroup && item.group !== _lastGroup) {
             const sep = document.createElement('div');
             sep.className = 'cookbook-dropdown-divider';
-            sep.style.cssText = 'height:1px;margin:4px 6px;background:color-mix(in srgb, var(--fg) 12%, transparent);pointer-events:none;';
+            sep.style.cssText =
+              'height:1px;margin:4px 6px;background:color-mix(in srgb, var(--fg) 12%, transparent);pointer-events:none;';
             dropdown.appendChild(sep);
           }
           _lastGroup = item.group || _lastGroup;
           const div = document.createElement('div');
-          div.className = 'dropdown-item-compact'
-            + (item.danger ? ' cookbook-dropdown-danger' : '')
-            + (item.mobileOnly ? ' dropdown-cancel-mobile' : '');
+          div.className =
+            'dropdown-item-compact' +
+            (item.danger ? ' cookbook-dropdown-danger' : '') +
+            (item.mobileOnly ? ' dropdown-cancel-mobile' : '');
           div.style.cssText = 'display:flex;align-items:center;gap:8px;';
           if (item.tooltip) div.title = item.tooltip;
           const ic = _MENU_ICONS[item.action] || '';
           div.innerHTML = `<span style="display:inline-flex;flex-shrink:0;opacity:0.7;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span><span>${item.label}</span>`;
           div.addEventListener('click', () => {
             _cleanup();
-            if (item.custom) { item.custom(); return; }
+            if (item.custom) {
+              item.custom();
+              return;
+            }
             el.querySelector('.cookbook-task-action-' + item.action)?.click();
           });
           dropdown.appendChild(div);
@@ -2766,7 +3121,7 @@ export function _renderRunningTab() {
         dropdown.style.position = 'fixed';
         dropdown.style.zIndex = String(topPortalZ());
         dropdown.style.top = rect.bottom + 2 + 'px';
-        dropdown.style.right = (window.innerWidth - rect.right) + 'px';
+        dropdown.style.right = window.innerWidth - rect.right + 'px';
         document.body.appendChild(dropdown);
         // Clamp into the *visible* area. On mobile (esp. Firefox) window.innerHeight
         // includes the strip hidden under the dynamic toolbar, so a menu that "fits"
@@ -2798,7 +3153,8 @@ export function _renderRunningTab() {
         const scrollClose = () => _cleanup();
         let _unreg = () => {};
         const _cleanup = () => {
-          _unreg(); _unreg = () => {};
+          _unreg();
+          _unreg = () => {};
           dropdown.remove();
           menuBtn.classList.remove('cookbook-menu-active');
           document.removeEventListener('click', closeHandler);
@@ -2814,11 +3170,15 @@ export function _renderRunningTab() {
         _unreg = registerMenuDismiss(_cleanup);
       };
       menuBtn.addEventListener('click', _openTaskMenu);
-      menuBtn.addEventListener('touchend', (e) => {
-        e.preventDefault();
-        _lastTouchMenuOpenAt = Date.now();
-        _openTaskMenu(e);
-      }, { passive: false });
+      menuBtn.addEventListener(
+        'touchend',
+        (e) => {
+          e.preventDefault();
+          _lastTouchMenuOpenAt = Date.now();
+          _openTaskMenu(e);
+        },
+        { passive: false },
+      );
     }
 
     // Hidden action buttons for menu dispatch
@@ -2837,7 +3197,10 @@ export function _renderRunningTab() {
       _updateTask(task.sessionId, { status: 'running' });
       el.dataset.status = 'running';
       const badge = el.querySelector('.cookbook-task-status');
-      if (badge) { badge.textContent = _statusLabel('running', task.type); badge.className = 'cookbook-task-status cookbook-task-running'; }
+      if (badge) {
+        badge.textContent = _statusLabel('running', task.type);
+        badge.className = 'cookbook-task-status cookbook-task-running';
+      }
       _reconnectTask(el, task);
     });
 
@@ -2848,7 +3211,10 @@ export function _renderRunningTab() {
       // trigger an auto-retry after a manual stop.
       if (el._abort) el._abort.abort();
       const badge = el.querySelector('.cookbook-task-status');
-      if (badge) { badge.textContent = 'stopping...'; badge.className = 'cookbook-task-status cookbook-task-stopping'; }
+      if (badge) {
+        badge.textContent = 'stopping...';
+        badge.className = 'cookbook-task-status cookbook-task-stopping';
+      }
       el.dataset.status = 'stopped';
       _updateTask(task.sessionId, { _userStopped: true });
       const outputText = el.querySelector('.cookbook-output-pre')?.textContent || task.output || '';
@@ -2864,7 +3230,8 @@ export function _renderRunningTab() {
       // Gracefully stop (C-c, then kill the session) so it's fully down...
       try {
         await _fetchWithTimeout('/api/shell/exec', {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ command: _tmuxGracefulKill(task) }),
         });
@@ -2881,12 +3248,14 @@ export function _renderRunningTab() {
     // row disappeared from the UI.
     el.querySelector('.cookbook-task-action-kill').addEventListener('click', async () => {
       const outputText = el.querySelector('.cookbook-output-pre')?.textContent || task.output || '';
-      const isLive = task.type === 'serve' && ['running', 'ready', 'loading', 'warming', 'starting'].includes(task.status || '');
+      const isLive =
+        task.type === 'serve' && ['running', 'ready', 'loading', 'warming', 'starting'].includes(task.status || '');
       await _unloadOllamaForTask(task, outputText);
       let killOk = true;
       try {
         const r = await _fetchWithTimeout('/api/shell/exec', {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ command: _tmuxGracefulKill(task) }),
         });
@@ -2897,7 +3266,8 @@ export function _renderRunningTab() {
           if (task.sessionId && isLive) {
             try {
               const probe = await _fetchWithTimeout('/api/shell/exec', {
-                method: 'POST', credentials: 'same-origin',
+                method: 'POST',
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ command: _tmuxCmd(task, `has-session -t ${task.sessionId}`) }),
               });
@@ -2906,15 +3276,21 @@ export function _renderRunningTab() {
                 // has-session exits 0 when session STILL exists; non-zero = gone.
                 if ((pj.exit_code || 0) === 0) killOk = false;
               }
-            } catch (_) { /* probe best-effort; trust kill */ }
+            } catch (_) {
+              /* probe best-effort; trust kill */
+            }
           }
         } else {
           killOk = false;
         }
-      } catch (_) { killOk = false; }
+      } catch (_) {
+        killOk = false;
+      }
       if (!killOk) {
-        try { uiModule.showToast('Kill failed — session may still be running. Check `tmux ls` on the server.', 'error'); } catch (_) {}
-        return;  // leave the row so the user can retry
+        try {
+          uiModule.showToast('Kill failed — session may still be running. Check `tmux ls` on the server.', 'error');
+        } catch (_) {}
+        return; // leave the row so the user can retry
       }
       if (task.type === 'serve' && task.payload && !task.payload._reusedOllama) {
         const endpointUrl = _endpointUrlForTask(task, outputText);
@@ -2922,11 +3298,16 @@ export function _renderRunningTab() {
         const modelName = task.payload.model || task.name || '';
         if (modelName) {
           _fetchWithTimeout('/api/model-endpoints', { credentials: 'same-origin' })
-            .then(r => r.json())
-            .then(eps => {
-              const ep = eps.find(e => e.name === modelName || e.base_url === endpointUrl);
-              if (ep) _fetchWithTimeout(`/api/model-endpoints/${ep.id}`, { method: 'DELETE', credentials: 'same-origin' }).then(() => _refreshModelsAfterEndpointChange());
-            }).catch(() => {});
+            .then((r) => r.json())
+            .then((eps) => {
+              const ep = eps.find((e) => e.name === modelName || e.base_url === endpointUrl);
+              if (ep)
+                _fetchWithTimeout(`/api/model-endpoints/${ep.id}`, {
+                  method: 'DELETE',
+                  credentials: 'same-origin',
+                }).then(() => _refreshModelsAfterEndpointChange());
+            })
+            .catch(() => {});
         }
       }
       _animateOutThenRemove(el, task.sessionId);
@@ -2946,9 +3327,13 @@ export function _renderRunningTab() {
       _copyText(text).then(() => {
         const btn = el.querySelector('.cookbook-output-copy');
         const origHTML = btn.innerHTML;
-        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+        btn.innerHTML =
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
         btn.classList.add('copied');
-        setTimeout(() => { btn.innerHTML = origHTML; btn.classList.remove('copied'); }, 1500);
+        setTimeout(() => {
+          btn.innerHTML = origHTML;
+          btn.classList.remove('copied');
+        }, 1500);
       });
     });
 
@@ -2966,12 +3351,17 @@ export function _renderRunningTab() {
     // _reconnectTask never fires for status 'ready'/'loading'/'warming'.
     const _wrapForStream = el.querySelector('.cookbook-output-wrap');
     const _streamExpanded = _wrapForStream && !_wrapForStream.classList.contains('cookbook-task-collapsed');
-    if (_isRunningTabVisible() && _streamExpanded && task.sessionId && ['serve', 'download'].includes(task.type || '')) {
+    if (
+      _isRunningTabVisible() &&
+      _streamExpanded &&
+      task.sessionId &&
+      ['serve', 'download'].includes(task.type || '')
+    ) {
       _reconnectTask(el, task);
     }
   }
 
-  if (tasks.some(t => t.status === 'running')) _startWaveSync();
+  if (tasks.some((t) => t.status === 'running')) _startWaveSync();
 
   // Re-apply captured expansion state so re-renders don't fold open tasks/sections.
   _collapsedTaskIds.forEach((id) => {
@@ -2991,7 +3381,10 @@ export function _renderRunningTab() {
     if (sb) sb.style.display = 'none';
     const hdr = body.querySelector(`.cookbook-section-header[data-collapse="${sid}"]`);
     const chevron = hdr?.querySelector('.cookbook-section-chevron');
-    if (chevron) { chevron.style.transform = 'rotate(-90deg)'; chevron.style.opacity = ''; }
+    if (chevron) {
+      chevron.style.transform = 'rotate(-90deg)';
+      chevron.style.opacity = '';
+    }
   });
 }
 
@@ -3012,13 +3405,19 @@ async function _reconnectTask(el, task) {
 
   while (!controller.signal.aborted) {
     const liveWrap = el.querySelector('.cookbook-output-wrap');
-    if (!el.isConnected || !_isRunningTabVisible() || !liveWrap || liveWrap.classList.contains('cookbook-task-collapsed')) {
+    if (
+      !el.isConnected ||
+      !_isRunningTabVisible() ||
+      !liveWrap ||
+      liveWrap.classList.contains('cookbook-task-collapsed')
+    ) {
       controller.abort();
       break;
     }
     try {
       const res = await _fetchWithTimeout('/api/shell/exec', {
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command: _tmuxCmd(task, `capture-pane -t ${task.sessionId} -p -S -500`), timeout: 15 }),
       });
@@ -3027,23 +3426,24 @@ async function _reconnectTask(el, task) {
       if (data.exit_code !== 0) {
         failCount++;
         if (failCount < 5) {
-          await new Promise(r => setTimeout(r, 3000));
+          await new Promise((r) => setTimeout(r, 3000));
           continue;
         }
         try {
           const verify = await _fetchWithTimeout('/api/shell/exec', {
-            method: 'POST', credentials: 'same-origin',
+            method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ command: _tmuxCmd(task, `has-session -t ${task.sessionId}`) }),
           });
           const vData = await verify.json();
           if (vData.exit_code === 0) {
             failCount = 0;
-            await new Promise(r => setTimeout(r, 5000));
+            await new Promise((r) => setTimeout(r, 5000));
             continue;
           }
         } catch {
-          await new Promise(r => setTimeout(r, 10000));
+          await new Promise((r) => setTimeout(r, 10000));
           continue;
         }
 
@@ -3054,8 +3454,8 @@ async function _reconnectTask(el, task) {
         // etc.) are routinely matched against the previous tmux scrollback,
         // tagging a clean pip success as a crashed serve. Detection is the
         // same shape as the looksSuccessful branch below.
-        const _isPipTaskDiag = ((task.payload?.repo_id || '').startsWith('pip-'))
-          || /python3? -m pip\b/.test(task.payload?._cmd || '');
+        const _isPipTaskDiag =
+          (task.payload?.repo_id || '').startsWith('pip-') || /python3? -m pip\b/.test(task.payload?._cmd || '');
         const diag = _isPipTaskDiag ? null : _diagnose(lastOutput);
         if (diag) {
           let diagEl = el.querySelector('.cookbook-diagnosis');
@@ -3068,37 +3468,48 @@ async function _reconnectTask(el, task) {
           _updateTask(task.sessionId, { status: 'error' });
           el.dataset.status = 'error';
           const badge = el.querySelector('.cookbook-task-status');
-          if (badge) { badge.textContent = _statusLabel('error', task.type); badge.className = 'cookbook-task-status cookbook-task-error'; }
+          if (badge) {
+            badge.textContent = _statusLabel('error', task.type);
+            badge.className = 'cookbook-task-status cookbook-task-error';
+          }
           _showCookbookNotif(true);
         } else {
-          const downloadLooksSuccessful = !lastOutput.includes('DOWNLOAD_FAILED')
-            && (lastOutput.includes('DONE') || lastOutput.includes('100%') || lastOutput.includes('/snapshots/') || lastOutput.includes('Download complete') || lastOutput.includes('DOWNLOAD_OK'));
+          const downloadLooksSuccessful =
+            !lastOutput.includes('DOWNLOAD_FAILED') &&
+            (lastOutput.includes('DONE') ||
+              lastOutput.includes('100%') ||
+              lastOutput.includes('/snapshots/') ||
+              lastOutput.includes('Download complete') ||
+              lastOutput.includes('DOWNLOAD_OK'));
           // Pip install / reinstall tasks are launched via _launchServeTask (so
           // they show up in the Running tab + use tmux) but they aren't real
           // serves — the cmd is `python3 -m pip ...` and the success markers
           // are pip's own. Without this branch, a successful reinstall ends
           // with no "Uvicorn running on" line and gets mis-flagged as a crashed
           // serve.
-          const _isPipTask = ((task.payload?.repo_id || '').startsWith('pip-'))
-            || /python3? -m pip\b/.test(task.payload?._cmd || '');
-          const pipLooksSuccessful = _isPipTask
-            && /Successfully installed|Requirement already (?:satisfied|up-to-date)/i.test(lastOutput)
-            && !/error:|ERROR:/.test(lastOutput.slice(-1024));
+          const _isPipTask =
+            (task.payload?.repo_id || '').startsWith('pip-') || /python3? -m pip\b/.test(task.payload?._cmd || '');
+          const pipLooksSuccessful =
+            _isPipTask &&
+            /Successfully installed|Requirement already (?:satisfied|up-to-date)/i.test(lastOutput) &&
+            !/error:|ERROR:/.test(lastOutput.slice(-1024));
           const serveLooksReady = task.type === 'serve' && _serveOutputLooksReady({ ...task, output: lastOutput });
           // Dependency installs are tracked as download tasks but finish with a
           // pip exit-0 sentinel, not HF download markers — check that too.
           // Standalone pip-* serves finish with pip's own success line, not
           // HF or "Uvicorn running on".
           const depInstallSucceeded = !!task.payload?._dep && _depInstallSucceeded(lastOutput);
-          const looksSuccessful = depInstallSucceeded
-            || (task.type === 'download'
-              ? downloadLooksSuccessful
-              : (_isPipTask ? pipLooksSuccessful : serveLooksReady));
+          const looksSuccessful =
+            depInstallSucceeded ||
+            (task.type === 'download' ? downloadLooksSuccessful : _isPipTask ? pipLooksSuccessful : serveLooksReady);
           if (!lastOutput.trim() || !looksSuccessful) {
             _updateTask(task.sessionId, { status: 'crashed' });
             el.dataset.status = 'crashed';
             const badge = el.querySelector('.cookbook-task-status');
-            if (badge) { badge.textContent = _statusLabel('crashed', task.type); badge.className = 'cookbook-task-status cookbook-task-crashed'; }
+            if (badge) {
+              badge.textContent = _statusLabel('crashed', task.type);
+              badge.className = 'cookbook-task-status cookbook-task-crashed';
+            }
             if (_isPipTask) {
               // Pip tasks: don't run the serve diagnosis (which would yell
               // "Serve stopped before the model became reachable"). Show a
@@ -3106,30 +3517,39 @@ async function _reconnectTask(el, task) {
               // directly above.
               const _ranOk = /Successfully installed|Requirement already (?:satisfied|up-to-date)/i.test(lastOutput);
               if (!_ranOk) {
-                _showDiagnosis(el, {
-                  message: 'Pip install did not finish with a success marker. Check the output for the underlying error.',
-                  suggestion: 'Suggested action: copy the troubleshooting bundle. Common causes: missing build deps, network blip, mismatched torch ABI.',
-                  fixes: [],
-                }, lastOutput);
+                _showDiagnosis(
+                  el,
+                  {
+                    message:
+                      'Pip install did not finish with a success marker. Check the output for the underlying error.',
+                    suggestion:
+                      'Suggested action: copy the troubleshooting bundle. Common causes: missing build deps, network blip, mismatched torch ABI.',
+                    fixes: [],
+                  },
+                  lastOutput,
+                );
               }
             } else if (task.type === 'serve') {
               const diag = _diagnose(lastOutput) || {
                 message: _serveTaskLooksAwqOnLocalBackend(task, lastOutput)
                   ? 'AWQ/GPTQ/FP8 cannot be served through llama.cpp/Ollama unified-memory mode.'
                   : /Native llama-server not found|building llama-server|llama\.cpp/i.test(lastOutput)
-                  ? 'llama.cpp build stopped before the server became reachable.'
-                  : 'Serve stopped before the model became reachable.',
+                    ? 'llama.cpp build stopped before the server became reachable.'
+                    : 'Serve stopped before the model became reachable.',
                 suggestion: _serveTaskLooksAwqOnLocalBackend(task, lastOutput)
                   ? 'Suggested action: use vLLM/SGLang on a compatible CUDA/ROCm GPU server, or download a GGUF version for llama.cpp/Ollama/unified-memory serving.'
                   : /Native llama-server not found|building llama-server|llama\.cpp/i.test(lastOutput)
-                  ? 'Suggested action: copy the troubleshooting bundle, then edit serve settings. For the quickest local/CPU path, use Ollama or a prebuilt llama-server; source builds can take several minutes and fail if build dependencies are incomplete.'
-                  : 'Suggested action: copy the troubleshooting bundle, then edit serve settings or relaunch with a CPU/backend fallback.',
+                    ? 'Suggested action: copy the troubleshooting bundle, then edit serve settings. For the quickest local/CPU path, use Ollama or a prebuilt llama-server; source builds can take several minutes and fail if build dependencies are incomplete.'
+                    : 'Suggested action: copy the troubleshooting bundle, then edit serve settings or relaunch with a CPU/backend fallback.',
                 fixes: [{ label: 'Edit serve', action: (panel) => _openServeEditForTask(task) }],
               };
               _showDiagnosis(el, diag, lastOutput);
             } else if (task.type === 'download') {
               const isDisk = /no space left|disk quota|enospc/i.test(lastOutput);
-              const isNetwork = /connection|timeout|timed out|incompleteread|chunkedencoding|reset by peer|protocolerror|all connection attempts failed/i.test(lastOutput);
+              const isNetwork =
+                /connection|timeout|timed out|incompleteread|chunkedencoding|reset by peer|protocolerror|all connection attempts failed/i.test(
+                  lastOutput,
+                );
               const progressMatch = String(lastOutput || '').match(/(\d+)%\|/);
               const nearDone = progressMatch && Number(progressMatch[1]) >= 80;
               // Reconnect: most "crashed" downloads near the end are actually
@@ -3144,11 +3564,16 @@ async function _reconnectTask(el, task) {
                   _updateTask(task.sessionId, { status: 'running' });
                   el.dataset.status = 'running';
                   const badge2 = el.querySelector('.cookbook-task-status');
-                  if (badge2) { badge2.textContent = _statusLabel('running', task.type); badge2.className = 'cookbook-task-status'; }
+                  if (badge2) {
+                    badge2.textContent = _statusLabel('running', task.type);
+                    badge2.className = 'cookbook-task-status';
+                  }
                   const _diagEl = el.querySelector('.cookbook-diagnosis');
                   if (_diagEl) _diagEl.remove();
-                  const _wave = el.querySelector('.cookbook-task-wave'); if (_wave) _wave.style.display = '';
-                  const _up = el.querySelector('.cookbook-task-uptime'); if (_up) _up.style.display = '';
+                  const _wave = el.querySelector('.cookbook-task-wave');
+                  if (_wave) _wave.style.display = '';
+                  const _up = el.querySelector('.cookbook-task-uptime');
+                  if (_up) _up.style.display = '';
                   _reconnectTask(el, task);
                 },
               };
@@ -3156,30 +3581,42 @@ async function _reconnectTask(el, task) {
                 message: isDisk
                   ? 'Download stopped because this server ran out of disk space.'
                   : isNetwork
-                  ? 'Download stopped after the HuggingFace connection was interrupted.'
-                  : nearDone
-                  ? 'Download stopped near the end before the final completion marker was captured.'
-                  : 'Download stopped before HuggingFace reported completion.',
+                    ? 'Download stopped after the HuggingFace connection was interrupted.'
+                    : nearDone
+                      ? 'Download stopped near the end before the final completion marker was captured.'
+                      : 'Download stopped before HuggingFace reported completion.',
                 suggestion: isDisk
                   ? 'Suggested action: free disk space, then retry the download. HuggingFace resumes incomplete files when possible.'
                   : nearDone
-                  ? 'Suggested action: hit Reconnect first — the download may have finished after the output buffer rolled over. Retry only if reconnect cannot recover.'
-                  : 'Suggested action: hit Reconnect to re-attach to the tmux session. If that fails, retry — HuggingFace resumes incomplete files when possible.',
+                    ? 'Suggested action: hit Reconnect first — the download may have finished after the output buffer rolled over. Retry only if reconnect cannot recover.'
+                    : 'Suggested action: hit Reconnect to re-attach to the tmux session. If that fails, retry — HuggingFace resumes incomplete files when possible.',
                 fixes: isDisk
                   ? [
                       { label: 'Retry download', action: () => _retryTask(el, task) },
-                      { label: 'Copy last 50 lines', action: () => {
-                        const last = String(lastOutput || '').split('\n').slice(-50).join('\n');
-                        _copyText(last || 'No download log available.');
-                      } },
+                      {
+                        label: 'Copy last 50 lines',
+                        action: () => {
+                          const last = String(lastOutput || '')
+                            .split('\n')
+                            .slice(-50)
+                            .join('\n');
+                          _copyText(last || 'No download log available.');
+                        },
+                      },
                     ]
                   : [
                       _reconnectFix,
                       { label: 'Retry download', action: () => _retryTask(el, task) },
-                      { label: 'Copy last 50 lines', action: () => {
-                        const last = String(lastOutput || '').split('\n').slice(-50).join('\n');
-                        _copyText(last || 'No download log available.');
-                      } },
+                      {
+                        label: 'Copy last 50 lines',
+                        action: () => {
+                          const last = String(lastOutput || '')
+                            .split('\n')
+                            .slice(-50)
+                            .join('\n');
+                          _copyText(last || 'No download log available.');
+                        },
+                      },
                     ],
               };
               _showDiagnosis(el, diag, lastOutput);
@@ -3187,7 +3624,10 @@ async function _reconnectTask(el, task) {
               // genuinely still in progress), _selfHealStaleTasks flips the
               // task back to running and the diagnosis disappears without
               // the user needing to click Reconnect.
-              if (nearDone) setTimeout(() => { _selfHealStaleTasks().catch(() => {}); }, 1200);
+              if (nearDone)
+                setTimeout(() => {
+                  _selfHealStaleTasks().catch(() => {});
+                }, 1200);
             }
             _showCookbookNotif(true);
           } else {
@@ -3198,15 +3638,20 @@ async function _reconnectTask(el, task) {
             // the 30s debounce — the debounce only exists to guard against
             // ambiguous markers (bare "100%" / "Download complete") which can
             // appear mid-stream during multi-file downloads.
-            const _strongDone = task.type === 'download'
-              && (lastOutput.includes('DOWNLOAD_OK') || lastOutput.includes('/snapshots/'));
+            const _strongDone =
+              task.type === 'download' && (lastOutput.includes('DOWNLOAD_OK') || lastOutput.includes('/snapshots/'));
             if (_strongDone) {
               _updateTask(task.sessionId, { status: 'done', _doneConfirmAt: null, _lastStatusFlipAt: Date.now() });
               el.dataset.status = 'done';
               const badge = el.querySelector('.cookbook-task-status');
-              if (badge) { badge.textContent = _statusLabel('done', task.type); badge.className = 'cookbook-task-status cookbook-task-done'; }
-              const _chk = el.querySelector('.cookbook-task-check'); if (_chk) _chk.style.display = '';
-              const _sb = el.querySelector('.cookbook-task-serve-btn'); if (_sb) _sb.style.display = '';
+              if (badge) {
+                badge.textContent = _statusLabel('done', task.type);
+                badge.className = 'cookbook-task-status cookbook-task-done';
+              }
+              const _chk = el.querySelector('.cookbook-task-check');
+              if (_chk) _chk.style.display = '';
+              const _sb = el.querySelector('.cookbook-task-serve-btn');
+              if (_sb) _sb.style.display = '';
               _showCookbookNotif();
               _refreshDepsAfterInstall(task);
               _renderRunningTab();
@@ -3226,28 +3671,43 @@ async function _reconnectTask(el, task) {
               _updateTask(task.sessionId, { _doneConfirmAt: Date.now() + 30000 });
               setTimeout(async () => {
                 try {
-                  const fresh = _loadTasks().find(t => t.sessionId === task.sessionId);
+                  const fresh = _loadTasks().find((t) => t.sessionId === task.sessionId);
                   if (!fresh) return;
                   let stillAlive = false;
                   try {
                     const probe = await _fetchWithTimeout('/api/shell/exec', {
-                      method: 'POST', credentials: 'same-origin',
+                      method: 'POST',
+                      credentials: 'same-origin',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({ command: _tmuxCmd(task, `has-session -t ${task.sessionId}`), timeout: 5 }),
                     });
                     const pData = await probe.json();
                     stillAlive = pData.exit_code === 0;
-                  } catch { /* network blip — treat as inconclusive, prefer running */ stillAlive = true; }
+                  } catch {
+                    /* network blip — treat as inconclusive, prefer running */ stillAlive = true;
+                  }
                   if (stillAlive) {
-                    _updateTask(task.sessionId, { status: 'running', _doneConfirmAt: null, _lastStatusFlipAt: Date.now() });
+                    _updateTask(task.sessionId, {
+                      status: 'running',
+                      _doneConfirmAt: null,
+                      _lastStatusFlipAt: Date.now(),
+                    });
                     const _el = document.querySelector(`.cookbook-task[data-task-id="${task.sessionId}"]`);
                     if (_el) {
                       _el.dataset.status = 'running';
                       const _badge = _el.querySelector('.cookbook-task-status');
-                      if (_badge) { _badge.textContent = _statusLabel('running', task.type); _badge.className = 'cookbook-task-status'; }
-                      const _wave = _el.querySelector('.cookbook-task-wave'); if (_wave) _wave.style.display = '';
-                      const _up = _el.querySelector('.cookbook-task-uptime'); if (_up) _up.style.display = '';
-                      _reconnectTask(_el, _loadTasks().find(t => t.sessionId === task.sessionId));
+                      if (_badge) {
+                        _badge.textContent = _statusLabel('running', task.type);
+                        _badge.className = 'cookbook-task-status';
+                      }
+                      const _wave = _el.querySelector('.cookbook-task-wave');
+                      if (_wave) _wave.style.display = '';
+                      const _up = _el.querySelector('.cookbook-task-uptime');
+                      if (_up) _up.style.display = '';
+                      _reconnectTask(
+                        _el,
+                        _loadTasks().find((t) => t.sessionId === task.sessionId),
+                      );
                     }
                     return;
                   }
@@ -3257,15 +3717,22 @@ async function _reconnectTask(el, task) {
                     _clearDiagnosis(_el);
                     _el.dataset.status = 'done';
                     const _badge = _el.querySelector('.cookbook-task-status');
-                    if (_badge) { _badge.textContent = _statusLabel('done', task.type); _badge.className = 'cookbook-task-status cookbook-task-done'; }
-                    const _chk = _el.querySelector('.cookbook-task-check'); if (_chk) _chk.style.display = '';
-                    const _sb = _el.querySelector('.cookbook-task-serve-btn'); if (_sb) _sb.style.display = '';
+                    if (_badge) {
+                      _badge.textContent = _statusLabel('done', task.type);
+                      _badge.className = 'cookbook-task-status cookbook-task-done';
+                    }
+                    const _chk = _el.querySelector('.cookbook-task-check');
+                    if (_chk) _chk.style.display = '';
+                    const _sb = _el.querySelector('.cookbook-task-serve-btn');
+                    if (_sb) _sb.style.display = '';
                   }
                   _showCookbookNotif();
                   _refreshDepsAfterInstall(task);
                   _renderRunningTab();
                   _processQueue();
-                } catch { /* swallow — next polling cycle will retry */ }
+                } catch {
+                  /* swallow — next polling cycle will retry */
+                }
               }, 30000);
             }
           }
@@ -3282,7 +3749,7 @@ async function _reconnectTask(el, task) {
         // alone so a fresh snapshot doesn't yank them back to the tail.
         // 40px tolerance covers sub-pixel rounding + the moment between
         // releasing the scrollbar and the next poll arriving.
-        const _atBottom = (output.scrollHeight - output.scrollTop - output.clientHeight) < 40;
+        const _atBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 40;
         output.textContent = snapshot;
         if (_atBottom) output.scrollTop = output.scrollHeight;
 
@@ -3320,11 +3787,16 @@ async function _reconnectTask(el, task) {
             // and restarted mid-build, looping forever (#1568).
             const curProgress = computeProgressSignal(_bytes, _dlAgg, lastPct, snapshot);
             const _fetchPctMatches = [...snapshot.matchAll(/Fetching\s+\d+\s+files:\s*(\d+)%/g)];
-            const _fetchPct = _fetchPctMatches.length ? parseInt(_fetchPctMatches[_fetchPctMatches.length - 1][1]) : null;
+            const _fetchPct = _fetchPctMatches.length
+              ? parseInt(_fetchPctMatches[_fetchPctMatches.length - 1][1])
+              : null;
             const isPipDep = !!(task.payload && task.payload._dep);
-            const _startupStalled = !_bytes && ((_dlAgg === 0) || (_fetchPct === 0)) && curProgress === '0';
+            const _startupStalled = !_bytes && (_dlAgg === 0 || _fetchPct === 0) && curProgress === '0';
             const _STALE_TIMEOUT = _startupStalled ? STARTUP_STALE_PROGRESS_MS : STALE_PROGRESS_MS;
-            if (!el._lastProgress) { el._lastProgress = curProgress; el._lastProgressTime = Date.now(); }
+            if (!el._lastProgress) {
+              el._lastProgress = curProgress;
+              el._lastProgressTime = Date.now();
+            }
             if (curProgress !== el._lastProgress) {
               el._lastProgress = curProgress;
               el._lastProgressTime = Date.now();
@@ -3339,7 +3811,10 @@ async function _reconnectTask(el, task) {
               badge.style.cursor = 'pointer';
               if (!badge._retryBound) {
                 badge._retryBound = true;
-                badge.addEventListener('click', (e) => { e.stopPropagation(); _retryTask(el, task); });
+                badge.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  _retryTask(el, task);
+                });
               }
             } else if (!isPipDep && Date.now() - (el._lastProgressTime || 0) > _STALE_TIMEOUT && !task._autoRestarted) {
               task._autoRestarted = true;
@@ -3349,7 +3824,8 @@ async function _reconnectTask(el, task) {
               _showCookbookNotif(true);
               try {
                 await _fetchWithTimeout('/api/shell/exec', {
-                  method: 'POST', credentials: 'same-origin',
+                  method: 'POST',
+                  credentials: 'same-origin',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ command: _tmuxCmd(task, `kill-session -t ${task.sessionId}`) }),
                 });
@@ -3367,7 +3843,8 @@ async function _reconnectTask(el, task) {
                 // "source <path>" form. The bare envPath would miss the `source` and
                 // the venv never activates (so hf CLI falls off PATH).
                 const res = await _fetchWithTimeout('/api/model/download', {
-                  method: 'POST', credentials: 'same-origin',
+                  method: 'POST',
+                  credentials: 'same-origin',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(dlPayload),
                 });
@@ -3409,10 +3886,8 @@ async function _reconnectTask(el, task) {
               // Multi-shard download: compute TRUE overall as completed shards
               // plus the current shard's fraction. _dlAgg / lastPct represent
               // *this shard's* progress, not the whole download.
-              const curShardFrac = (_dlAgg != null)
-                ? _dlAgg / 100
-                : (lastPct ? parseInt(lastPct, 10) / 100 : 0);
-              let overallPct = Math.round((((_curShardNum - 1) + curShardFrac) / _totalShards) * 100);
+              const curShardFrac = _dlAgg != null ? _dlAgg / 100 : lastPct ? parseInt(lastPct, 10) / 100 : 0;
+              let overallPct = Math.round(((_curShardNum - 1 + curShardFrac) / _totalShards) * 100);
               if (_fetchPct != null) overallPct = Math.max(overallPct, _fetchPct);
               let text = `${overallPct}%`;
               if (lastSpeed) text += ` · ${lastSpeed}`;
@@ -3451,26 +3926,42 @@ async function _reconnectTask(el, task) {
               // A gated/auth failure can NEVER be fixed by retrying (the HF token
               // is sent, but its account isn't approved for this repo) — skip the
               // auto-retries and surface the gated diagnosis straight away.
-              const _accessDenied = /Access to model.*is restricted|gated repo|GatedRepoError|401 Unauthorized|403 Forbidden|not in the authorized list|awaiting a review|must (?:be authenticated|have access)/i.test(snapshot);
+              const _accessDenied =
+                /Access to model.*is restricted|gated repo|GatedRepoError|401 Unauthorized|403 Forbidden|not in the authorized list|awaiting a review|must (?:be authenticated|have access)/i.test(
+                  snapshot,
+                );
               const _dlKey = task.payload?.repo_id || task.name;
               const _dlN = _dlRetryCount.get(_dlKey) || 0;
-              if (!controller.signal.aborted && !_accessDenied && task.type === 'download' && task.payload && _dlN < _DL_MAX_AUTO_RETRY) {
+              if (
+                !controller.signal.aborted &&
+                !_accessDenied &&
+                task.type === 'download' &&
+                task.payload &&
+                _dlN < _DL_MAX_AUTO_RETRY
+              ) {
                 // Auto-retry: kill the dead session and re-launch (resumes from
                 // the cached .incomplete files) after a short delay.
                 _dlRetryCount.set(_dlKey, _dlN + 1);
                 badge.textContent = `retrying (${_dlN + 1}/${_DL_MAX_AUTO_RETRY})…`;
                 badge.className = 'cookbook-task-status cookbook-task-running';
-                uiModule.showToast(`Download interrupted — retrying (${_dlN + 1}/${_DL_MAX_AUTO_RETRY}), resumes where it stopped…`, 6000);
-                const _p = task.payload, _nm = task.name;
+                uiModule.showToast(
+                  `Download interrupted — retrying (${_dlN + 1}/${_DL_MAX_AUTO_RETRY}), resumes where it stopped…`,
+                  6000,
+                );
+                const _p = task.payload,
+                  _nm = task.name;
                 try {
                   await _fetchWithTimeout('/api/shell/exec', {
-                    method: 'POST', credentials: 'same-origin',
+                    method: 'POST',
+                    credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ command: _tmuxCmd(task, `kill-session -t ${task.sessionId}`) }),
                   });
                 } catch {}
                 _removeTask(task.sessionId);
-                setTimeout(() => { _retryDownload(_nm, _p); }, 8000);
+                setTimeout(() => {
+                  _retryDownload(_nm, _p);
+                }, 8000);
                 break;
               }
               // Out of auto-retries (or not a download) — surface the error; the
@@ -3485,14 +3976,21 @@ async function _reconnectTask(el, task) {
                 const _diag = _diagnose(snapshot);
                 if (_diag) {
                   let diagEl = el.querySelector('.cookbook-diagnosis');
-                  if (!diagEl) { diagEl = document.createElement('div'); diagEl.className = 'cookbook-diagnosis'; el.appendChild(diagEl); }
+                  if (!diagEl) {
+                    diagEl = document.createElement('div');
+                    diagEl.className = 'cookbook-diagnosis';
+                    el.appendChild(diagEl);
+                  }
                   _showDiagnosis(el, _diag, snapshot);
                 }
               }
               _showCookbookNotif(true);
               break;
             }
-            if (snapshot.includes('DOWNLOAD_OK') || (snapshot.includes('/snapshots/') && completed >= totalFiles && totalFiles > 0)) {
+            if (
+              snapshot.includes('DOWNLOAD_OK') ||
+              (snapshot.includes('/snapshots/') && completed >= totalFiles && totalFiles > 0)
+            ) {
               _clearDiagnosis(el);
               _dlRetryCount.delete(task.payload?.repo_id || task.name);
               badge.textContent = _statusLabel('done', task.type);
@@ -3500,13 +3998,18 @@ async function _reconnectTask(el, task) {
               // Flip the type chip from "download" to the green "finished"
               // badge so the header reads as completed without a stale label.
               const _typeChip = el.querySelector('.cookbook-task-type');
-              if (_typeChip) { _typeChip.textContent = 'finished'; _typeChip.classList.add('cookbook-task-type-done'); }
+              if (_typeChip) {
+                _typeChip.textContent = 'finished';
+                _typeChip.classList.add('cookbook-task-type-done');
+              }
               _updateTask(task.sessionId, { status: 'done' });
-              const _sb2 = el.querySelector('.cookbook-task-serve-btn'); if (_sb2) _sb2.style.display = '';
+              const _sb2 = el.querySelector('.cookbook-task-serve-btn');
+              if (_sb2) _sb2.style.display = '';
               _showCookbookNotif();
               _refreshDepsAfterInstall(task);
               _fetchWithTimeout('/api/shell/exec', {
-                method: 'POST', credentials: 'same-origin',
+                method: 'POST',
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ command: _tmuxCmd(task, `kill-session -t ${task.sessionId}`) }),
               }).catch(() => {});
@@ -3528,7 +4031,9 @@ async function _reconnectTask(el, task) {
               // server was coming up. Now that it's reachable, nudge the
               // picker to re-probe so the offline pill clears without the
               // user having to reopen Settings or refresh the page.
-              try { _refreshModelsAfterEndpointChange(); } catch (_) {}
+              try {
+                _refreshModelsAfterEndpointChange();
+              } catch (_) {}
             }
             if (info.phase) {
               badge.textContent = info.phase;
@@ -3576,12 +4081,13 @@ async function _reconnectTask(el, task) {
         if (task.type === 'serve' && !task._endpointAdded && !task._endpointAddInFlight && task._serveReady) {
           task._endpointAddInFlight = true;
           let host = _connectHostFromRemote(task.remoteHost);
-          const portMatch = task.payload?._cmd?.match(/--port[=\s]+(\d+)/)
-            || task.payload?._cmd?.match(/(?:^|\s)-p[=\s]+(\d+)/)
-            || snapshot.match(/Uvicorn running on\D*?:(\d+)/i)
-            || snapshot.match(/running on\D*?:(\d+)/i)
-            || snapshot.match(/listening on\D*?:(\d+)/i)
-            || snapshot.match(/port[:=\s]+(\d+)/i);
+          const portMatch =
+            task.payload?._cmd?.match(/--port[=\s]+(\d+)/) ||
+            task.payload?._cmd?.match(/(?:^|\s)-p[=\s]+(\d+)/) ||
+            snapshot.match(/Uvicorn running on\D*?:(\d+)/i) ||
+            snapshot.match(/running on\D*?:(\d+)/i) ||
+            snapshot.match(/listening on\D*?:(\d+)/i) ||
+            snapshot.match(/port[:=\s]+(\d+)/i);
           let port = portMatch ? portMatch[1] : '8000';
           let baseUrl = `http://${host}:${port}/v1`;
           const ollamaUrlMatch = snapshot.match(/Ollama API ready on port\s+\d+:\s*(http:\/\/[^\s]+)/i);
@@ -3595,7 +4101,7 @@ async function _reconnectTask(el, task) {
             baseUrl = `http://${host}:${port}`;
           }
           _fetchWithTimeout('/api/model-endpoints', { credentials: 'same-origin' })
-            .then(r => r.json())
+            .then((r) => r.json())
             .then(async (eps) => {
               // Match only exact base_url — don't dedup by friendly name,
               // because other endpoints may happen to share a model name.
@@ -3613,10 +4119,12 @@ async function _reconnectTask(el, task) {
                 }
                 task._endpointAdded = true;
                 _updateTask(task.sessionId, { _endpointAdded: true });
-                _autoSaveWorkingConfig(task);   // endpoint live → remember these settings
+                _autoSaveWorkingConfig(task); // endpoint live → remember these settings
                 if (window.modelsModule?.refreshModels) await window.modelsModule.refreshModels(false);
                 if (window.sessionModule?.updateModelPicker) window.sessionModule.updateModelPicker();
-                window.dispatchEvent(new CustomEvent('ge:model-endpoints-updated', { detail: { baseUrl, host, port, model: task.name } }));
+                window.dispatchEvent(
+                  new CustomEvent('ge:model-endpoints-updated', { detail: { baseUrl, host, port, model: task.name } }),
+                );
                 if (_ex && _ex.id && !(_ex.models || []).length) _probeEndpointUntilOnline(_ex.id, host, port);
                 return null;
               }
@@ -3629,14 +4137,18 @@ async function _reconnectTask(el, task) {
               _appendPinnedServeModel(fd, task);
               _appendOllamaEndpointKind(fd, task, snapshot);
               if (_isDiffusion) fd.append('model_type', 'image');
-              return _fetchWithTimeout('/api/model-endpoints', { method: 'POST', credentials: 'same-origin', body: fd });
+              return _fetchWithTimeout('/api/model-endpoints', {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: fd,
+              });
             })
             .then(async (res) => {
               if (res && res.ok) {
                 // Flip the flag only on confirmed success
                 task._endpointAdded = true;
                 _updateTask(task.sessionId, { _endpointAdded: true });
-                _autoSaveWorkingConfig(task);   // endpoint live → remember these settings
+                _autoSaveWorkingConfig(task); // endpoint live → remember these settings
                 uiModule.showToast(`Model endpoint added: ${host}:${port}`);
                 // Retry-probe until the warming server answers, so it
                 // flips online without a manual enable/disable toggle.
@@ -3644,7 +4156,9 @@ async function _reconnectTask(el, task) {
                 if (_epData && _epData.id && !(_epData.models || []).length) {
                   _probeEndpointUntilOnline(_epData.id, host, port);
                 }
-                window.dispatchEvent(new CustomEvent('ge:model-endpoints-updated', { detail: { baseUrl, host, port, model: task.name } }));
+                window.dispatchEvent(
+                  new CustomEvent('ge:model-endpoints-updated', { detail: { baseUrl, host, port, model: task.name } }),
+                );
                 const _trySelectModel = async (attempt) => {
                   if (window.modelsModule?.refreshModels) await window.modelsModule.refreshModels(false);
                   const items = window.modelsModule?.getCachedItems?.() || [];
@@ -3668,17 +4182,26 @@ async function _reconnectTask(el, task) {
               } else if (res && !res.ok) {
                 const body = await res.text().catch(() => '');
                 console.warn('Endpoint auto-add failed', res.status, body);
-                uiModule.showError(`Auto-register endpoint failed (${res.status}). Use ⋮ → Register endpoint to retry.`);
+                uiModule.showError(
+                  `Auto-register endpoint failed (${res.status}). Use ⋮ → Register endpoint to retry.`,
+                );
               }
             })
             .catch((e) => {
               console.warn('Endpoint auto-add error', e);
-              uiModule.showError(`Auto-register endpoint error: ${e.message || e}. Use ⋮ → Register endpoint to retry.`);
+              uiModule.showError(
+                `Auto-register endpoint error: ${e.message || e}. Use ⋮ → Register endpoint to retry.`,
+              );
             })
-            .finally(() => { task._endpointAddInFlight = false; });
+            .finally(() => {
+              task._endpointAddInFlight = false;
+            });
           _updateTask(task.sessionId, { status: 'running' });
           const badge = el.querySelector('.cookbook-task-status');
-          if (badge) { badge.textContent = 'running'; badge.className = 'cookbook-task-status cookbook-task-running'; }
+          if (badge) {
+            badge.textContent = 'running';
+            badge.className = 'cookbook-task-status cookbook-task-running';
+          }
           _showCookbookNotif();
         }
         // Detect process exit
@@ -3687,11 +4210,13 @@ async function _reconnectTask(el, task) {
           const code = codeMatch ? parseInt(codeMatch[1]) : -1;
           // Serve tasks that exit without reaching ready state are always errors —
           // a serve process should run indefinitely
-          const status = (task.type === 'serve' && !task._serveReady) ? 'error'
-            : (code === 0 ? 'done' : 'error');
+          const status = task.type === 'serve' && !task._serveReady ? 'error' : code === 0 ? 'done' : 'error';
           _updateTask(task.sessionId, { status });
           const badge = el.querySelector('.cookbook-task-status');
-          if (badge) { badge.textContent = status; badge.className = `cookbook-task-status cookbook-task-${status}`; }
+          if (badge) {
+            badge.textContent = status;
+            badge.className = `cookbook-task-status cookbook-task-${status}`;
+          }
           _renderRunningTab();
         }
         _updateTask(task.sessionId, { output: snapshot.slice(-5000) });
@@ -3699,12 +4224,12 @@ async function _reconnectTask(el, task) {
     } catch {
       failCount++;
       if (failCount > 10) break;
-      await new Promise(r => setTimeout(r, 10000));
+      await new Promise((r) => setTimeout(r, 10000));
       continue;
     }
 
     failCount = 0;
-    await new Promise(r => setTimeout(r, TASK_POLL_INTERVAL_MS));
+    await new Promise((r) => setTimeout(r, TASK_POLL_INTERVAL_MS));
   }
 }
 
@@ -3718,11 +4243,8 @@ const BG_LEADER_TTL_MS = 15000;
 
 function _hasLiveTasks(tasks = null) {
   const list = tasks || _loadTasks();
-  return list.some(t =>
-    t.status === 'running'
-    || t.status === 'queued'
-    || t.status === 'ready'
-    || _downloadOutputLooksActive(t)
+  return list.some(
+    (t) => t.status === 'running' || t.status === 'queued' || t.status === 'ready' || _downloadOutputLooksActive(t),
   );
 }
 
@@ -3757,12 +4279,7 @@ function _claimBackgroundLeader() {
   try {
     const raw = localStorage.getItem(BG_LEADER_KEY);
     const current = raw ? JSON.parse(raw) : null;
-    if (
-      !current
-      || !current.id
-      || current.id === BG_LEADER_ID
-      || now - Number(current.ts || 0) > BG_LEADER_TTL_MS
-    ) {
+    if (!current || !current.id || current.id === BG_LEADER_ID || now - Number(current.ts || 0) > BG_LEADER_TTL_MS) {
       localStorage.setItem(BG_LEADER_KEY, JSON.stringify({ id: BG_LEADER_ID, ts: now }));
       return true;
     }
@@ -3784,8 +4301,7 @@ function _canBackgroundPoll() {
 function _fetchWithTimeout(input, init = {}, timeoutMs = 15000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  return fetch(input, { ...init, signal: controller.signal })
-    .finally(() => clearTimeout(timer));
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
 }
 
 // Reachability check for running serve tasks. The tmux pane can stay alive
@@ -3806,7 +4322,7 @@ async function _checkServeReachability() {
   _serveReachabilityLastAt = now;
   let serveTasks;
   try {
-    serveTasks = _loadTasks().filter(t => t.type === 'serve' && t.status === 'running');
+    serveTasks = _loadTasks().filter((t) => t.type === 'serve' && t.status === 'running');
   } catch {
     _serveReachabilityInFlight = false;
     return;
@@ -3815,21 +4331,26 @@ async function _checkServeReachability() {
     _serveReachabilityInFlight = false;
     return;
   }
-  let eps = [], probe = {};
+  let eps = [],
+    probe = {};
   try {
     [eps, probe] = await Promise.all([
-      _fetchWithTimeout('/api/model-endpoints', { credentials: 'same-origin' }).then(r => r.json()).catch(() => []),
-      _fetchWithTimeout('/api/model-endpoints/probe-local', { credentials: 'same-origin' }, 20000).then(r => r.json()).catch(() => ({})),
+      _fetchWithTimeout('/api/model-endpoints', { credentials: 'same-origin' })
+        .then((r) => r.json())
+        .catch(() => []),
+      _fetchWithTimeout('/api/model-endpoints/probe-local', { credentials: 'same-origin' }, 20000)
+        .then((r) => r.json())
+        .catch(() => ({})),
     ]);
     for (const task of serveTasks) {
       const host = _connectHostFromRemote(task.remoteHost);
       const portMatch = task.payload?._cmd?.match(/--port\s+(\d+)/);
       const port = portMatch ? portMatch[1] : '8000';
       const baseUrl = `http://${host}:${port}/v1`;
-      const ep = (eps || []).find(e => e.base_url === baseUrl);
-      if (!ep) continue;                       // not registered yet — can't judge
+      const ep = (eps || []).find((e) => e.base_url === baseUrl);
+      if (!ep) continue; // not registered yet — can't judge
       const pr = probe[ep.id];
-      if (!pr || pr.alive === undefined) continue;  // not probed (non-local) — skip
+      if (!pr || pr.alive === undefined) continue; // not probed (non-local) — skip
       // Record the first time it actually answers. Until then the server is still
       // LOADING/warming (the endpoint can get registered on the 300s timeout for a
       // big model that hasn't finished loading), and a not-yet-answering server is
@@ -3840,7 +4361,7 @@ async function _checkServeReachability() {
         _updateTask(task.sessionId, { _everReachable: true });
       }
       const unreachable = pr.alive === false;
-      if (unreachable && !task._everReachable) continue;  // still coming up, not crashed
+      if (unreachable && !task._everReachable) continue; // still coming up, not crashed
       if (!!task._unreachable !== unreachable) {
         _updateTask(task.sessionId, { _unreachable: unreachable });
       }
@@ -3884,7 +4405,7 @@ function _setServerDot(dot, failed, title) {
 }
 
 function _syncSettingsServerDots(byKey) {
-  document.querySelectorAll('.cookbook-server-entry').forEach(entry => {
+  document.querySelectorAll('.cookbook-server-entry').forEach((entry) => {
     const hostEl = entry.querySelector('.cookbook-srv-host');
     const dot = entry.querySelector('.cookbook-srv-status');
     const msg = entry.querySelector('.cookbook-srv-test-msg');
@@ -3923,11 +4444,17 @@ function _syncSettingsServerDots(byKey) {
 // no endpoint to be "unreachable".
 function _refreshServerDots() {
   let tasks;
-  try { tasks = _loadTasks(); } catch { return; }
+  try {
+    tasks = _loadTasks();
+  } catch {
+    return;
+  }
   const byKey = {};
   const _taskServerKeyForDot = (task) => task?.remoteServerKey || task?.remoteHost || '';
-  for (const t of tasks) { (byKey[_taskServerKeyForDot(t)] = byKey[_taskServerKeyForDot(t)] || []).push(t); }
-  document.querySelectorAll('.cookbook-section-header').forEach(header => {
+  for (const t of tasks) {
+    (byKey[_taskServerKeyForDot(t)] = byKey[_taskServerKeyForDot(t)] || []).push(t);
+  }
+  document.querySelectorAll('.cookbook-section-header').forEach((header) => {
     const dot = header.querySelector('.cookbook-srv-status');
     if (!dot) return;
     const key = header.querySelector('[data-stop-server]')?.dataset.stopServer || '';
@@ -3961,7 +4488,7 @@ async function _selfHealStaleTasksImpl(opts = {}) {
     _selfHealLastTs = now;
   }
   const tasks = _loadTasks();
-  const candidates = tasks.filter(t => {
+  const candidates = tasks.filter((t) => {
     if (t.type !== 'download') return false;
     if (!['done', 'error', 'crashed', 'stopped'].includes(t.status)) return false;
     if (!t.sessionId || String(t.sessionId).startsWith('queue-')) return false;
@@ -3975,7 +4502,7 @@ async function _selfHealStaleTasksImpl(opts = {}) {
     // Cooldown: never flip the same task more than once every 45s. A flapping
     // SSH connection used to drive the badge back-and-forth on every probe
     // cycle; this enforces a stable view between flaps.
-    if (t._lastStatusFlipAt && (Date.now() - t._lastStatusFlipAt < 45000)) return false;
+    if (t._lastStatusFlipAt && Date.now() - t._lastStatusFlipAt < 45000) return false;
     return true;
   });
   if (!candidates.length) return;
@@ -3983,7 +4510,8 @@ async function _selfHealStaleTasksImpl(opts = {}) {
   for (const t of candidates) {
     try {
       const res = await _fetchWithTimeout('/api/shell/exec', {
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command: _tmuxCmd(t, `has-session -t ${t.sessionId}`), timeout: 5 }),
       });
@@ -3991,7 +4519,7 @@ async function _selfHealStaleTasksImpl(opts = {}) {
       if (data.exit_code === 0) {
         // Session still alive → the task is actually still running.
         const fresh = _loadTasks();
-        const ft = fresh.find(x => x.sessionId === t.sessionId);
+        const ft = fresh.find((x) => x.sessionId === t.sessionId);
         if (ft && ft.status !== 'running') {
           ft.status = 'running';
           ft._selfHealed = true;
@@ -4010,7 +4538,9 @@ async function _selfHealStaleTasksImpl(opts = {}) {
           }
         }
       }
-    } catch { /* network blip — skip this one */ }
+    } catch {
+      /* network blip — skip this one */
+    }
   }
   if (flipped) {
     console.log(`[cookbook] auto-reconnect: revived ${flipped} task(s) whose tmux session was still alive`);
@@ -4072,27 +4602,42 @@ async function _probeEndpointUntilOnline(epId, host, port) {
   // interval out so we're not hammering during a long warmup.
   const MAX_TRIES = 40;
   for (let i = 0; i < MAX_TRIES; i++) {
-    const interval = i < 12 ? 5000 : 10000;   // 5s for the first minute, then 10s
-    await new Promise(r => setTimeout(r, interval));
+    const interval = i < 12 ? 5000 : 10000; // 5s for the first minute, then 10s
+    await new Promise((r) => setTimeout(r, interval));
     if (!_isCookbookVisible() || _foregroundChatBusy()) return;
     try {
       // Hit the probe endpoint — it re-probes server-side and updates
       // cached_models. We consume (and discard) the SSE stream.
-      const probeRes = await _fetchWithTimeout(`/api/model-endpoints/${epId}/probe`, { credentials: 'same-origin' }, 20000).catch(() => null);
+      const probeRes = await _fetchWithTimeout(
+        `/api/model-endpoints/${epId}/probe`,
+        { credentials: 'same-origin' },
+        20000,
+      ).catch(() => null);
       if (probeRes && probeRes.status === 404) return;
       if (probeRes) await probeRes.text().catch(() => {});
-      const eps = await _fetchWithTimeout('/api/model-endpoints', { credentials: 'same-origin' }).then(r => r.json()).catch(() => []);
-      const ep = (eps || []).find(e => e.id === epId);
+      const eps = await _fetchWithTimeout('/api/model-endpoints', { credentials: 'same-origin' })
+        .then((r) => r.json())
+        .catch(() => []);
+      const ep = (eps || []).find((e) => e.id === epId);
       if (ep && (ep.models || []).length) {
         if (window.modelsModule?.refreshModels) await window.modelsModule.refreshModels(false);
         if (window.sessionModule?.updateModelPicker) window.sessionModule.updateModelPicker();
-        window.dispatchEvent(new CustomEvent('ge:model-endpoints-updated', {
-          detail: { baseUrl: ep.base_url || `http://${host}:${port}/v1`, host, port, model: (ep.models || [])[0] || '' },
-        }));
+        window.dispatchEvent(
+          new CustomEvent('ge:model-endpoints-updated', {
+            detail: {
+              baseUrl: ep.base_url || `http://${host}:${port}/v1`,
+              host,
+              port,
+              model: (ep.models || [])[0] || '',
+            },
+          }),
+        );
         uiModule.showToast(`${host}:${port} is online`);
         return;
       }
-    } catch (_) { /* keep retrying */ }
+    } catch (_) {
+      /* keep retrying */
+    }
   }
 }
 
@@ -4107,10 +4652,10 @@ async function _pollBackgroundStatus() {
       const stateRes = await _fetchWithTimeout('/api/cookbook/state', { credentials: 'same-origin' });
       if (stateRes.ok) {
         const serverState = await stateRes.json();
-        const serverTasks = (serverState && Array.isArray(serverState.tasks)) ? serverState.tasks : [];
+        const serverTasks = serverState && Array.isArray(serverState.tasks) ? serverState.tasks : [];
         if (serverTasks.length) {
           const localTasks = _loadTasks();
-          const localIds = new Set(localTasks.map(t => t.sessionId));
+          const localIds = new Set(localTasks.map((t) => t.sessionId));
           const merged = [...localTasks];
           let added = 0;
           for (const t of serverTasks) {
@@ -4125,7 +4670,9 @@ async function _pollBackgroundStatus() {
           }
         }
       }
-    } catch (_) { /* non-fatal */ }
+    } catch (_) {
+      /* non-fatal */
+    }
 
     const res = await _fetchWithTimeout('/api/cookbook/tasks/status', { credentials: 'same-origin' }, 30000);
     if (!res.ok) return;
@@ -4138,36 +4685,38 @@ async function _pollBackgroundStatus() {
     // dependency installs could finish server-side while localStorage stayed
     // stuck at "running".
     try {
-      const statusById = new Map(tasks.map(t => [t.session_id, t]));
+      const statusById = new Map(tasks.map((t) => [t.session_id, t]));
       const localTasks = _loadTasks();
       let changed = false;
       const completedDeps = [];
-      const localIds = new Set(localTasks.map(t => t.sessionId).filter(Boolean));
+      const localIds = new Set(localTasks.map((t) => t.sessionId).filter(Boolean));
       for (const live of tasks) {
         const sid = live?.session_id;
         if (!sid || localIds.has(sid) || _isTombstoned(sid)) continue;
         const liveType = live.type || 'download';
         if (_isQueuedDownloadPlaceholder({ sessionId: sid, type: liveType })) continue;
-        const liveStatus = live.status === 'completed' ? 'done' : (live.status || 'running');
+        const liveStatus = live.status === 'completed' ? 'done' : live.status || 'running';
         const name = live.model || sid;
         const remoteHost = live.remote && live.remote !== 'local' ? live.remote : '';
-        localTasks.push(_redactTaskForStorage({
-          id: sid,
-          sessionId: sid,
-          name,
-          type: liveType,
-          status: liveStatus,
-          progress: live.progress || '',
-          output: live.output_tail || '',
-          ts: Date.now(),
-          payload: {
-            repo_id: name,
-            remote_host: remoteHost,
-            _cmd: live.cmd || '(adopted from live tmux status)',
-          },
-          remoteHost,
-          _adoptedExternally: true,
-        }));
+        localTasks.push(
+          _redactTaskForStorage({
+            id: sid,
+            sessionId: sid,
+            name,
+            type: liveType,
+            status: liveStatus,
+            progress: live.progress || '',
+            output: live.output_tail || '',
+            ts: Date.now(),
+            payload: {
+              repo_id: name,
+              remote_host: remoteHost,
+              _cmd: live.cmd || '(adopted from live tmux status)',
+            },
+            remoteHost,
+            _adoptedExternally: true,
+          }),
+        );
         localIds.add(sid);
         changed = true;
       }
@@ -4192,22 +4741,27 @@ async function _pollBackgroundStatus() {
         // stream to debounce against), so unlike the reconnect loop it keys
         // off the conclusive exit sentinel only, never the `/snapshots/` path,
         // which can be printed mid-stream for multi-file downloads.
-        const downloadDone = task.type === 'download'
-          && String(combinedOutput || '').includes('DOWNLOAD_OK');
-        const serveReady = task.type === 'serve'
-          && (live.status === 'ready' || _serveOutputLooksReady({ ...task, output: live.output_tail || task.output || '' }));
+        const downloadDone = task.type === 'download' && String(combinedOutput || '').includes('DOWNLOAD_OK');
+        const serveReady =
+          task.type === 'serve' &&
+          (live.status === 'ready' ||
+            _serveOutputLooksReady({ ...task, output: live.output_tail || task.output || '' }));
         const completedByOutput = depDone || downloadDone;
         const nextStatus = completedByOutput
           ? 'done'
-          : (serveReady
-          ? 'ready'
-          : (live.status === 'completed'
-          ? 'done'
-          : (live.status === 'error'
-            ? 'error'
-            : (live.status === 'stopped'
-                ? ((depDone || downloadDone) ? 'done' : (task.type === 'download' ? 'crashed' : 'stopped'))
-                : null))));
+          : serveReady
+            ? 'ready'
+            : live.status === 'completed'
+              ? 'done'
+              : live.status === 'error'
+                ? 'error'
+                : live.status === 'stopped'
+                  ? depDone || downloadDone
+                    ? 'done'
+                    : task.type === 'download'
+                      ? 'crashed'
+                      : 'stopped'
+                  : null;
         if (nextStatus && task.status !== nextStatus) {
           updates.status = nextStatus;
           if (nextStatus === 'done' && task.payload?._dep) completedDeps.push(task);
@@ -4215,7 +4769,12 @@ async function _pollBackgroundStatus() {
         if (serveReady && !task._serveReady) {
           updates._serveReady = true;
         }
-        if ((live.status === 'running' || live.status === 'ready') && task.status !== live.status && !serveReady && !completedByOutput) {
+        if (
+          (live.status === 'running' || live.status === 'ready') &&
+          task.status !== live.status &&
+          !serveReady &&
+          !completedByOutput
+        ) {
           updates.status = live.status === 'ready' ? 'ready' : 'running';
         }
         if (live.progress && live.progress !== task.progress) updates.progress = live.progress;
@@ -4249,24 +4808,27 @@ async function _pollBackgroundStatus() {
           if (!el || el.querySelector('.cookbook-diagnosis')) continue;
           _showDiagnosis(el, task._backendDiagnosis, task.output || '');
         }
-        completedDeps.forEach(t => _refreshDepsAfterInstall(t));
+        completedDeps.forEach((t) => _refreshDepsAfterInstall(t));
       }
-    } catch (_) { /* non-fatal: background status should never break polling */ }
+    } catch (_) {
+      /* non-fatal: background status should never break polling */
+    }
 
     const statusEl = document.getElementById('cookbook-bg-status');
-    const activeTasks = tasks.filter(t => t.status === 'running' || t.status === 'ready');
-    const errorTasks = tasks.filter(t => t.status === 'error');
-    const completedTasks = tasks.filter(t => t.status === 'completed');
+    const activeTasks = tasks.filter((t) => t.status === 'running' || t.status === 'ready');
+    const errorTasks = tasks.filter((t) => t.status === 'error');
+    const completedTasks = tasks.filter((t) => t.status === 'completed');
 
     // Auto-add serve endpoints that became ready (works even when modal is closed)
-    const readyServes = tasks.filter(t => t.type === 'serve' && t.status === 'ready');
+    const readyServes = tasks.filter((t) => t.type === 'serve' && t.status === 'ready');
     for (const t of readyServes) {
       const localTasks = _loadTasks();
-      const localTask = localTasks.find(lt => lt.sessionId === t.session_id);
+      const localTask = localTasks.find((lt) => lt.sessionId === t.session_id);
 
       let host = _connectHostFromRemote(localTask?.remoteHost || t.remote);
-      const portMatch = localTask?.payload?._cmd?.match(/--port\s+(\d+)/)
-        || localTask?.payload?._cmd?.match(/OLLAMA_HOST=[^\s:]+:(\d+)/);
+      const portMatch =
+        localTask?.payload?._cmd?.match(/--port\s+(\d+)/) ||
+        localTask?.payload?._cmd?.match(/OLLAMA_HOST=[^\s:]+:(\d+)/);
       let port = portMatch ? portMatch[1] : '8000';
       let baseUrl = `http://${host}:${port}/v1`;
       const snapshot = t.output || localTask?.output || '';
@@ -4282,7 +4844,7 @@ async function _pollBackgroundStatus() {
       const _isDiffusion = _isImageServeTask(localTask);
 
       _updateTask(t.session_id, { _serveReady: true });
-      if (localTask) _autoSaveWorkingConfig(localTask);   // remember working settings (modal may be closed)
+      if (localTask) _autoSaveWorkingConfig(localTask); // remember working settings (modal may be closed)
 
       // Auto-detect function-calling support from the serve cmd.
       // vLLM emits OpenAI-style tool_calls only when launched with
@@ -4290,15 +4852,27 @@ async function _pollBackgroundStatus() {
       // hallucinate a fake [TOOL_CALL]...[/TOOL_CALL] text format
       // the backend can't parse.
       const _cmd = localTask?.payload?._cmd || '';
-      const _supportsTools = _cmd.includes('--enable-auto-tool-choice') || _isDiffusion === false && /(?:^|\s)(?:deepseek|gpt-[45o]|claude|gemini|qwen3|qwen2\.5|mixtral|llama-[34]|minimax|kimi|hermes|glm-4)/i.test(t.model);
+      const _supportsTools =
+        _cmd.includes('--enable-auto-tool-choice') ||
+        (_isDiffusion === false &&
+          /(?:^|\s)(?:deepseek|gpt-[45o]|claude|gemini|qwen3|qwen2\.5|mixtral|llama-[34]|minimax|kimi|hermes|glm-4)/i.test(
+            t.model,
+          ));
 
       _fetchWithTimeout('/api/model-endpoints', { credentials: 'same-origin' })
-        .then(r => r.json())
-        .then(eps => {
+        .then((r) => r.json())
+        .then((eps) => {
           const hostPort = `${host}:${port}`;
-          const existing = eps.find(e => e.base_url === baseUrl || e.base_url.includes(hostPort) || e.name === t.model);
+          const existing = eps.find(
+            (e) => e.base_url === baseUrl || e.base_url.includes(hostPort) || e.name === t.model,
+          );
           if (existing) {
-            const taskForMatch = localTask || { sessionId: t.session_id, name: t.model, model: t.model, payload: { repo_id: t.model, _cmd } };
+            const taskForMatch = localTask || {
+              sessionId: t.session_id,
+              name: t.model,
+              model: t.model,
+              payload: { repo_id: t.model, _cmd },
+            };
             if (!_endpointMatchesServe(existing, taskForMatch)) {
               _markServeEndpointMismatch(taskForMatch, existing, host, port);
               return null;
@@ -4315,7 +4889,10 @@ async function _pollBackgroundStatus() {
           fd.append('name', t.model);
           fd.append('skip_probe', 'true');
           _appendCookbookEndpointScope(fd, localTask?.remoteHost || t.remote || '');
-          _appendPinnedServeModel(fd, localTask || { name: t.model, model: t.model, payload: { repo_id: t.model, _cmd } });
+          _appendPinnedServeModel(
+            fd,
+            localTask || { name: t.model, model: t.model, payload: { repo_id: t.model, _cmd } },
+          );
           _appendOllamaEndpointKind(fd, localTask || { payload: { _cmd } }, snapshot);
           if (_isDiffusion) fd.append('model_type', 'image');
           if (_supportsTools) fd.append('supports_tools', 'true');

@@ -38,14 +38,21 @@ import { beginAIOperation, decodeAIImage } from './ai-operation.js';
 const KNOWN_DEPS = ['realesrgan', 'rembg'];
 
 export function createApplyImageTool({
-  flatten, saveState, createLayer, composite, renderLayerPanel,
-  deriveBusyLabel, getSelectedAIEndpoint,
-  openCookbookForDependency, openCookbookForImg2img,
-  spinnerModule, uiModule,
+  flatten,
+  saveState,
+  createLayer,
+  composite,
+  renderLayerPanel,
+  deriveBusyLabel,
+  getSelectedAIEndpoint,
+  openCookbookForDependency,
+  openCookbookForImg2img,
+  spinnerModule,
+  uiModule,
 }) {
   return async function applyImageTool(endpoint, extraPayload, layerName, btn, opts) {
     const origHTML = btn.innerHTML;
-    const origWidth = btn.offsetWidth;  // lock width so the button doesn't jump
+    const origWidth = btn.offsetWidth; // lock width so the button doesn't jump
     const operation = beginAIOperation(btn, () => uiModule?.showToast('Cancelled'));
     btn.classList.add('ge-btn-processing');
     btn.style.minWidth = origWidth + 'px';
@@ -64,7 +71,9 @@ export function createApplyImageTool({
       txt.textContent = busyLabel;
       btn.appendChild(txt);
       btnSpinner.start();
-    } catch { btn.textContent = busyLabel; }
+    } catch {
+      btn.textContent = busyLabel;
+    }
     // Tool-specific model picker — pulled from the per-tool select
     // (harmonize/style) if available, otherwise the global
     // fallback. Derived from the endpoint URL.
@@ -77,8 +86,11 @@ export function createApplyImageTool({
         if (sel.model && !extraPayload._model) extraPayload._model = sel.model;
       }
       const removeBackground = endpoint === '/api/image/remove-bg';
-      const targetLayer = removeBackground ? state.layers.find(layer => layer.id === state.activeLayerId) : null;
-      if (removeBackground && (!targetLayer?.canvas || targetLayer.kind === 'adjustment' || targetLayer.locks?.pixels)) {
+      const targetLayer = removeBackground ? state.layers.find((layer) => layer.id === state.activeLayerId) : null;
+      if (
+        removeBackground &&
+        (!targetLayer?.canvas || targetLayer.kind === 'adjustment' || targetLayer.locks?.pixels)
+      ) {
         throw new Error('Select an unlocked image layer first');
       }
       const flatCanvas = removeBackground ? targetLayer.canvas : flatten();
@@ -86,13 +98,17 @@ export function createApplyImageTool({
       const body = { image: imageB64, ...extraPayload };
       const res = await fetch(endpoint, {
         signal: operation.signal,
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
       if (!res.ok) {
         let err = res.statusText;
-        try { const e = await res.json(); err = e.detail || e.error || err; } catch {}
+        try {
+          const e = await res.json();
+          err = e.detail || e.error || err;
+        } catch {}
         throw new Error(err);
       }
       const data = await res.json();
@@ -120,7 +136,11 @@ export function createApplyImageTool({
       }
       {
         saveState();
-        const layer = createLayer(data.method === 'pil' ? layerName + ' (non-AI)' : layerName, state.imgWidth, state.imgHeight);
+        const layer = createLayer(
+          data.method === 'pil' ? layerName + ' (non-AI)' : layerName,
+          state.imgWidth,
+          state.imgHeight,
+        );
         layer.ctx.drawImage(img, 0, 0);
         state.layers.push(layer);
         state.activeLayerId = layer.id;
@@ -132,15 +152,13 @@ export function createApplyImageTool({
       if (operation.signal.aborted) return;
       // Detect known failure modes and surface an action-toast.
       const msg = (e?.message || '').toLowerCase();
-      const needsImg2Img = (
-        msg.includes('img2img') ||
-        msg.includes('diffusion server') ||
-        msg.includes("doesn't expose")
-      );
+      const needsImg2Img =
+        msg.includes('img2img') || msg.includes('diffusion server') || msg.includes("doesn't expose");
       let depMatch = null;
       for (const pkg of KNOWN_DEPS) {
         if (msg.includes(`${pkg} not installed`) || msg.includes(`no module named '${pkg}'`)) {
-          depMatch = pkg; break;
+          depMatch = pkg;
+          break;
         }
       }
       if (uiModule) {
@@ -164,7 +182,9 @@ export function createApplyImageTool({
       operation.finish();
       btn.disabled = false;
       btn.classList.remove('ge-btn-processing');
-      try { btnSpinner?.destroy(); } catch {}
+      try {
+        btnSpinner?.destroy();
+      } catch {}
       btn.innerHTML = origHTML;
       btn.style.minWidth = '';
     }

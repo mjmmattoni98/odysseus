@@ -23,7 +23,9 @@ function readStdin() {
   return new Promise((resolve, reject) => {
     let raw = '';
     process.stdin.setEncoding('utf8');
-    process.stdin.on('data', chunk => { raw += chunk; });
+    process.stdin.on('data', (chunk) => {
+      raw += chunk;
+    });
     process.stdin.on('end', () => resolve(raw));
     process.stdin.on('error', reject);
   });
@@ -53,7 +55,7 @@ function swapRuleOccurrences(css, selector) {
       }
     }
   }
-  const matches = blocks.filter(b => b.selector === selector && b.end !== undefined);
+  const matches = blocks.filter((b) => b.selector === selector && b.end !== undefined);
   if (matches.length < 2) {
     // The selector is not in this sheet, or appears once. The stylesheet is
     // split across several files, so that is expected for most of them: the
@@ -95,7 +97,8 @@ function pageMeasure(job) {
           else el.setAttribute(attr.slice(0, eq), attr.slice(eq + 1).replace(/^["']|["']$/g, ''));
         }
       }
-      if (parent) parent.appendChild(el); else root = el;
+      if (parent) parent.appendChild(el);
+      else root = el;
       parent = el;
       leaf = el;
     }
@@ -131,8 +134,15 @@ function pageMeasure(job) {
       // rather than the platform's pixel height. Only inventory opt-ins use it.
       const ruler = document.createElement('div');
       ruler.style.cssText = 'all:initial;position:absolute;left:-10000px;height:1lh;';
-      for (const prop of ['font-family', 'font-size', 'font-weight', 'font-style',
-                          'font-stretch', 'font-variant', 'line-height']) {
+      for (const prop of [
+        'font-family',
+        'font-size',
+        'font-weight',
+        'font-style',
+        'font-stretch',
+        'font-variant',
+        'line-height',
+      ]) {
         ruler.style.setProperty(prop, cs.getPropertyValue(prop));
       }
       document.body.appendChild(ruler);
@@ -175,25 +185,35 @@ function pageMeasure(job) {
       }
       node = node.parentElement;
     }
-    return () => { for (const fn of undo.reverse()) fn(); };
+    return () => {
+      for (const fn of undo.reverse()) fn();
+    };
   }
 
   const measured = {};
   const missing = [];
 
-  for (const entry of (job.elements || [])) {
+  for (const entry of job.elements || []) {
     const el = document.querySelector(entry.selector);
-    if (!el) { missing.push(entry.key); continue; }
+    if (!el) {
+      missing.push(entry.key);
+      continue;
+    }
     const restore = entry.unhide ? reveal(el) : null;
     // Reading a layout property forces the style and layout pass before the
     // computed values are read back.
     void document.body.offsetHeight;
-    measured[entry.key] = readStyle(el, entry.pseudo, job.properties, !!entry.custom,
-                                   entry.lineRelativeProperties || []);
+    measured[entry.key] = readStyle(
+      el,
+      entry.pseudo,
+      job.properties,
+      !!entry.custom,
+      entry.lineRelativeProperties || [],
+    );
     if (restore) restore();
   }
 
-  for (const selector of (job.bench || [])) {
+  for (const selector of job.bench || []) {
     let built;
     try {
       built = buildBenchNode(selector);
@@ -234,9 +254,9 @@ async function preparePageBaseHtml(parser, origin, page) {
 
   // Browser parsing handles HTML/SVG scripts and unusual end tags.
   // The parsed document is inert; only the script-free shell is served.
-  html = await parser.evaluate(source => {
+  html = await parser.evaluate((source) => {
     const doc = new DOMParser().parseFromString(source, 'text/html');
-    doc.querySelectorAll('script').forEach(script => script.remove());
+    doc.querySelectorAll('script').forEach((script) => script.remove());
     const doctype = doc.doctype ? new XMLSerializer().serializeToString(doc.doctype) : '';
     return doctype + doc.documentElement.outerHTML;
   }, html);
@@ -255,7 +275,8 @@ async function preparePageBaseHtml(parser, origin, page) {
   }
   const scriptPolicy = "script-src 'none'";
   headers['content-security-policy'] = headers['content-security-policy']
-    ? `${headers['content-security-policy']}, ${scriptPolicy}` : scriptPolicy;
+    ? `${headers['content-security-policy']}, ${scriptPolicy}`
+    : scriptPolicy;
   headers['content-type'] = 'text/html; charset=utf-8';
 
   return { baseHtml: html, headers };
@@ -300,7 +321,7 @@ async function main() {
   try {
     // Keep parsing separate from the page whose navigation is intercepted.
     const parser = await browser.newPage();
-    await parser.route('**/*', route => route.abort());
+    await parser.route('**/*', (route) => route.abort());
 
     // Prepare immutable base HTML once per page rather than per variant.
     const preparedPages = new Map();
@@ -344,7 +365,7 @@ async function main() {
         try {
           const tab = await context.newPage();
           if (job.recordResponses) {
-            tab.on('response', res => {
+            tab.on('response', (res) => {
               recordedResponses.push({ url: res.url(), status: res.status() });
             });
           }
@@ -355,7 +376,7 @@ async function main() {
 
           // Registered first so the document/stylesheet handlers below win:
           // Playwright matches the most recently registered route.
-          await tab.route('**/*', route => {
+          await tab.route('**/*', (route) => {
             const type = route.request().resourceType();
             if (type === 'image' || type === 'media' || type === 'font') return route.abort();
             return route.continue();
@@ -365,7 +386,7 @@ async function main() {
             // The cascade is spread over several files, so find the one that
             // actually holds two top-level blocks of the selector and rewrite
             // only that one. Every other sheet passes through untouched.
-            await tab.route('**/static/**/*.css*', async route => {
+            await tab.route('**/static/**/*.css*', async (route) => {
               const url = route.request().url();
               let pending = cssCache.get(url);
               if (!pending) {
@@ -387,7 +408,7 @@ async function main() {
                     headers: { ...headers, 'content-type': 'text/css; charset=utf-8' },
                     didSwap: true,
                   };
-                })().catch(err => {
+                })().catch((err) => {
                   cssCache.delete(url);
                   throw err;
                 });
@@ -400,12 +421,19 @@ async function main() {
           }
 
           const { baseHtml, headers } = preparedPages.get(page.name);
-          const classes = [variant.theme === 'light' ? 'light' : '', variant.density && variant.density !== 'comfortable' ? `density-${variant.density}` : '']
-            .filter(Boolean).join(' ');
-          const variantHtml = baseHtml.replace(/<html\b([^>]*)>/i, (match, attrs) => `<html${attrs.replace(/\sclass="[^"]*"/i, '')} class="${classes}">`);
+          const classes = [
+            variant.theme === 'light' ? 'light' : '',
+            variant.density && variant.density !== 'comfortable' ? `density-${variant.density}` : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          const variantHtml = baseHtml.replace(
+            /<html\b([^>]*)>/i,
+            (match, attrs) => `<html${attrs.replace(/\sclass="[^"]*"/i, '')} class="${classes}">`,
+          );
 
           const documentPath = page.url.split('?')[0];
-          await tab.route(`**${documentPath}`, async route => {
+          await tab.route(`**${documentPath}`, async (route) => {
             await route.fulfill({ body: variantHtml, headers });
           });
 
@@ -461,7 +489,7 @@ async function main() {
   }
 }
 
-main().catch(err => {
+main().catch((err) => {
   process.stderr.write(String(err && err.stack ? err.stack : err) + '\n');
   process.exit(1);
 });

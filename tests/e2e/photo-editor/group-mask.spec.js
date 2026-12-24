@@ -13,14 +13,20 @@ async function compositeAlphaAtCenter(page) {
 
 test('group mask paints, toggles, survives history and reopen, and protects ungroup', async ({ page, request }) => {
   await openBlankEditor(page, { width: 420, height: 300 }, 'Group mask E2E');
-  await page.locator('.ge-layer-item[data-layer-id]').filter({ hasText: 'Background' }).first().click({ modifiers: ['Control'] });
+  await page
+    .locator('.ge-layer-item[data-layer-id]')
+    .filter({ hasText: 'Background' })
+    .first()
+    .click({ modifiers: ['Control'] });
   await page.locator('#ge-group-selected').click();
   const groupId = (await editorState(page)).groups[0].id;
   const groupRow = page.locator(`.ge-layer-group-row[data-group-id="${groupId}"]`);
   await page.locator('.ge-layer-controls:visible .ge-group-mask-btn').click();
 
   await expect(page.locator('.ge-group-mask-sub-item')).toHaveCount(1);
-  await expect(page.locator('.ge-layer-controls:visible button[title="Delete group masks before ungrouping"]')).toBeDisabled();
+  await expect(
+    page.locator('.ge-layer-controls:visible button[title="Delete group masks before ungrouping"]'),
+  ).toBeDisabled();
   let current = await editorState(page);
   expect(current.groups[0].masks).toHaveLength(1);
   expect(current.groups[0].masks[0]).toMatchObject({ mode: 'group', size: [420, 300] });

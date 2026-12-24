@@ -20,13 +20,15 @@ export function createModelDefaultCards({ resolveAccess, catalog }) {
    */
   function getModelDefaultsStore() {
     if (!_modelDefaultsStorePromise) {
-      _modelDefaultsStorePromise = resolveAccess().then(function(access) {
+      _modelDefaultsStorePromise = resolveAccess().then(function (access) {
         return createModelDefaultsStore({
           personal: personalModelDefaults(access),
           clearOwnOverrides: Boolean(access.authEnabled && access.canManage),
         });
       });
-      _modelDefaultsStorePromise.catch(function() { _modelDefaultsStorePromise = null; });
+      _modelDefaultsStorePromise.catch(function () {
+        _modelDefaultsStorePromise = null;
+      });
     }
     return _modelDefaultsStorePromise;
   }
@@ -41,16 +43,23 @@ export function createModelDefaultCards({ resolveAccess, catalog }) {
     var store = null;
     var endpointsLoaded = false;
     return {
-      store: function() { return store; },
-      load: async function() {
+      store: function () {
+        return store;
+      },
+      load: async function () {
         if (!store) store = await getModelDefaultsStore();
         if (!endpointsLoaded) {
           try {
-            var cached = typeof catalog.getLastModelDefaultEndpoints === 'function' ? catalog.getLastModelDefaultEndpoints() : null;
-            var endpoints = cached || await catalog.fetchModelDefaultEndpoints();
+            var cached =
+              typeof catalog.getLastModelDefaultEndpoints === 'function'
+                ? catalog.getLastModelDefaultEndpoints()
+                : null;
+            var endpoints = cached || (await catalog.fetchModelDefaultEndpoints());
             onEndpoints(endpoints, store);
             endpointsLoaded = true;
-          } catch (e) { console.warn('Failed to load endpoints for ' + label, e); }
+          } catch (e) {
+            console.warn('Failed to load endpoints for ' + label, e);
+          }
         }
         return store.load();
       },
@@ -72,7 +81,9 @@ function createModelDefaultLoader(opts) {
   var retryBtn = null;
 
   function setControlsDisabled(disabled) {
-    opts.controls().forEach(function(control) { if (control) control.disabled = disabled; });
+    opts.controls().forEach(function (control) {
+      if (control) control.disabled = disabled;
+    });
     if (typeof opts.onDisabledChange === 'function') opts.onDisabledChange(disabled);
   }
 
@@ -91,7 +102,7 @@ function createModelDefaultLoader(opts) {
     retryBtn.type = 'button';
     retryBtn.className = 'settings-fallback-add settings-model-default-retry';
     retryBtn.textContent = 'Retry';
-    retryBtn.addEventListener('click', async function() {
+    retryBtn.addEventListener('click', async function () {
       var button = retryBtn;
       button.disabled = true;
       var ok = await run();
@@ -120,7 +131,12 @@ function createModelDefaultLoader(opts) {
   }
 
   setControlsDisabled(true);
-  return { run: run, isLoaded: function() { return loaded; } };
+  return {
+    run: run,
+    isLoaded: function () {
+      return loaded;
+    },
+  };
 }
 
 function showCardMessage(msgEl, text, failed) {
@@ -128,6 +144,8 @@ function showCardMessage(msgEl, text, failed) {
   msgEl.textContent = text;
   msgEl.style.color = failed ? 'var(--red)' : 'var(--fg)';
   if (!failed && text) {
-    setTimeout(function() { if (msgEl.textContent === text) msgEl.textContent = ''; }, 2000);
+    setTimeout(function () {
+      if (msgEl.textContent === text) msgEl.textContent = '';
+    }, 2000);
   }
 }

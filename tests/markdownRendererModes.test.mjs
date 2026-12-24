@@ -34,7 +34,10 @@ test('Documents keep static task rows and their images unrestricted by the Notes
   assert.match(tasks, /<li class="task-item"><span class="task-check"/);
   assert.equal(tasks.includes('md-task'), false);
   assert.equal(tasks.includes('data-task-index'), false);
-  assert.match(mdToHtml(EXTERNAL_IMAGE, DOCUMENT), /<img class="chat-inline-image" src="https:\/\/evil\.example\/p\.png"/);
+  assert.match(
+    mdToHtml(EXTERNAL_IMAGE, DOCUMENT),
+    /<img class="chat-inline-image" src="https:\/\/evil\.example\/p\.png"/,
+  );
 });
 
 test('Notes keep interactive tasks and same-origin images, and ignore the Document fence scanner', () => {
@@ -48,7 +51,7 @@ test('Notes keep interactive tasks and same-origin images, and ignore the Docume
   const fenced = mdToHtml(FENCES, NOTES);
   assert.match(fenced, /<code class="language-js" data-lang="js">const a = 1;<\/code>/);
   assert.match(fenced, /<code data-lang="">- \[ \] in fence<\/code>/);
-  assert.equal([...fenced.matchAll(/data-task-index="(\d+)"/g)].map(m => m[1]).join(), '0');
+  assert.equal([...fenced.matchAll(/data-task-index="(\d+)"/g)].map((m) => m[1]).join(), '0');
 });
 
 test('Document fences keep their text exactly while Notes trim it as before', () => {
@@ -57,12 +60,16 @@ test('Document fences keep their text exactly while Notes trim it as before', ()
 });
 
 test('combined options leak no placeholders and keep both contracts', () => {
-  const source = '- [ ] a \\*b\\* `c\\d`\n\n![up](/api/upload/1)\n\n![ext](https://evil.example/p.png)\n\n```\n- [ ] fenced\n```\n\n- [x] done';
+  const source =
+    '- [ ] a \\*b\\* `c\\d`\n\n![up](/api/upload/1)\n\n![ext](https://evil.example/p.png)\n\n```\n- [ ] fenced\n```\n\n- [x] done';
   const html = mdToHtml(source, { ...DOCUMENT, ...NOTES });
   for (const marker of ['___MD_TASK_', '___ESC', '___CODE_BLOCK_', '___INLINE_CODE_', '___ALLOWED_HTML_']) {
     assert.equal(html.includes(marker), false, marker);
   }
-  assert.match(html, /<li class="md-task" data-task-index="0"[^>]*>.*<span class="md-task-text">a \*b\* <code>c\\d<\/code><\/span>/);
+  assert.match(
+    html,
+    /<li class="md-task" data-task-index="0"[^>]*>.*<span class="md-task-text">a \*b\* <code>c\\d<\/code><\/span>/,
+  );
   assert.match(html, /<li class="md-task md-task-done" data-task-index="1"/);
   assert.match(html, /<img class="md-note-image" src="\/api\/upload\/1"/);
   assert.equal(html.includes('evil.example/p.png" alt'), false);

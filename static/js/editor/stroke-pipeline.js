@@ -6,8 +6,10 @@ import { isLayerTransparencyLocked } from './layer-groups.js';
 const PAINT_TOOLS = new Set(['brush', 'pixel', 'eraser', 'clone', 'heal', 'smudge', 'dodge', 'burn', 'inpaint']);
 
 function toolSettings(tool) {
-  if (tool === 'eraser') return { opacity: state.eraserOpacity, flow: state.eraserFlow, softness: state.eraserSoftness };
-  if (tool === 'clone' || tool === 'heal') return { opacity: state.cloneOpacity, flow: state.cloneFlow, softness: state.cloneSoftness };
+  if (tool === 'eraser')
+    return { opacity: state.eraserOpacity, flow: state.eraserFlow, softness: state.eraserSoftness };
+  if (tool === 'clone' || tool === 'heal')
+    return { opacity: state.cloneOpacity, flow: state.cloneFlow, softness: state.cloneSoftness };
   if (tool === 'smudge') return { opacity: state.smudgeStrength, flow: state.brushFlow, softness: state.brushSoftness };
   return { opacity: state.brushOpacity, flow: state.brushFlow, softness: state.brushSoftness };
 }
@@ -25,8 +27,14 @@ function transparentColor(color, alpha = 0) {
 function colorWithAlpha(color, alpha) {
   if (color.startsWith('#')) {
     const raw = color.slice(1);
-    const expanded = raw.length === 3 ? raw.split('').map(char => char + char).join('') : raw;
-    const rgb = [0, 2, 4].map(index => parseInt(expanded.slice(index, index + 2), 16));
+    const expanded =
+      raw.length === 3
+        ? raw
+            .split('')
+            .map((char) => char + char)
+            .join('')
+        : raw;
+    const rgb = [0, 2, 4].map((index) => parseInt(expanded.slice(index, index + 2), 16));
     return `rgba(${rgb.join(',')},${alpha})`;
   }
   const match = color.match(/rgba?\(([^)]+)\)/);
@@ -110,8 +118,14 @@ function pixelLine(ctx, x0, y0, x1, y1, size, operation, color) {
     ctx.fillRect(cx * s, cy * s, s, s);
     if (cx === cx1 && cy === cy1) break;
     const e2 = 2 * err;
-    if (e2 >= dy) { err += dy; cx += sx; }
-    if (e2 <= dx) { err += dx; cy += sy; }
+    if (e2 >= dy) {
+      err += dy;
+      cx += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      cy += sy;
+    }
   }
   ctx.restore();
 }
@@ -152,19 +166,20 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
   }
 
   function targetFor(tool, layer) {
-    const activeMask = state.quickMaskActive && state.wandMask
-      ? { mode: 'quick-selection', canvas: state.wandMask, ctx: state.wandMask.getContext('2d') }
-      : getActiveMaskLayer();
+    const activeMask =
+      state.quickMaskActive && state.wandMask
+        ? { mode: 'quick-selection', canvas: state.wandMask, ctx: state.wandMask.getContext('2d') }
+        : getActiveMaskLayer();
     const paintingMask = !!activeMask && ['brush', 'eraser', 'inpaint'].includes(tool);
-    const ctx = paintingMask ? activeMask.ctx : (tool === 'inpaint' ? state.maskCtx : layer.ctx);
+    const ctx = paintingMask ? activeMask.ctx : tool === 'inpaint' ? state.maskCtx : layer.ctx;
     const layerOff = state.layerOffsets.get(layer.id) || { x: 0, y: 0 };
     const documentMask = paintingMask && activeMask.mode !== 'layer';
-    const maskOff = paintingMask && activeMask.mode === 'layer' ? (activeMask.offset || { x: 0, y: 0 }) : { x: 0, y: 0 };
+    const maskOff = paintingMask && activeMask.mode === 'layer' ? activeMask.offset || { x: 0, y: 0 } : { x: 0, y: 0 };
     return {
       ctx,
       paintingMask,
-      xOffset: (documentMask || tool === 'inpaint') ? 0 : layerOff.x + maskOff.x,
-      yOffset: (documentMask || tool === 'inpaint') ? 0 : layerOff.y + maskOff.y,
+      xOffset: documentMask || tool === 'inpaint' ? 0 : layerOff.x + maskOff.x,
+      yOffset: documentMask || tool === 'inpaint' ? 0 : layerOff.y + maskOff.y,
     };
   }
 
@@ -174,8 +189,9 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
     const diameter = pressureValue(state.brushSize, sample.pressure, state.pressureSize);
     const radius = Math.max(0.5, diameter / 2);
     const settings = toolSettings(heal ? 'heal' : 'clone');
-    const alpha = pressureValue(settings.opacity / 100, sample.pressure, state.pressureOpacity)
-      * pressureValue(settings.flow / 100, sample.pressure, state.pressureFlow);
+    const alpha =
+      pressureValue(settings.opacity / 100, sample.pressure, state.pressureOpacity) *
+      pressureValue(settings.flow / 100, sample.pressure, state.pressureFlow);
     const sx = state.cloneSourceX - (state.cloneSourceOffsetX || 0) + (sample.x - state.cloneStrokeStartX);
     const sy = state.cloneSourceY - (state.cloneSourceOffsetY || 0) + (sample.y - state.cloneStrokeStartY);
     const size = Math.max(2, Math.ceil(radius * 2));
@@ -205,8 +221,9 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
     const diameter = pressureValue(state.brushSize, sample.pressure, state.pressureSize);
     const radius = Math.max(0.5, diameter / 2);
     const settings = toolSettings('heal');
-    const alpha = pressureValue(settings.opacity / 100, sample.pressure, state.pressureOpacity)
-      * pressureValue(settings.flow / 100, sample.pressure, state.pressureFlow);
+    const alpha =
+      pressureValue(settings.opacity / 100, sample.pressure, state.pressureOpacity) *
+      pressureValue(settings.flow / 100, sample.pressure, state.pressureFlow);
     const x = Math.round(sample.x - off.x);
     const y = Math.round(sample.y - off.y);
     const ring = Math.max(2, Math.ceil(radius * 2.2));
@@ -216,7 +233,11 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
     const bottom = Math.min(layer.canvas.height - 1, y + ring);
     if (right < left || bottom < top) return;
     const pixels = layer.ctx.getImageData(left, top, right - left + 1, bottom - top + 1).data;
-    let red = 0, green = 0, blue = 0, alphaSum = 0, weightSum = 0;
+    let red = 0,
+      green = 0,
+      blue = 0,
+      alphaSum = 0,
+      weightSum = 0;
     const exclusion = Math.max(1, radius * 0.72);
     for (let py = top; py <= bottom; py += 1) {
       for (let px = left; px <= right; px += 1) {
@@ -233,7 +254,16 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
     }
     if (!weightSum) return;
     const color = `rgba(${Math.round(red / weightSum)},${Math.round(green / weightSum)},${Math.round(blue / weightSum)},${Math.max(0, Math.min(1, alphaSum / weightSum / 255))})`;
-    circleStamp(layer.ctx, x, y, radius, Math.max(0, Math.min(1, settings.softness / 300)), color, alpha, 'source-over');
+    circleStamp(
+      layer.ctx,
+      x,
+      y,
+      radius,
+      Math.max(0, Math.min(1, settings.softness / 300)),
+      color,
+      alpha,
+      'source-over',
+    );
   }
 
   function smudgeStamp(sample, layer) {
@@ -244,19 +274,18 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
     const diameter = pressureValue(state.brushSize, sample.pressure, state.pressureSize);
     const radius = Math.max(0.5, diameter / 2);
     const settings = toolSettings('smudge');
-    const alpha = pressureValue(settings.opacity / 100, sample.pressure, state.pressureOpacity)
-      * pressureValue(settings.flow / 100, sample.pressure, state.pressureFlow);
+    const alpha =
+      pressureValue(settings.opacity / 100, sample.pressure, state.pressureOpacity) *
+      pressureValue(settings.flow / 100, sample.pressure, state.pressureFlow);
     const size = Math.max(2, Math.ceil(radius * 2));
     const off = state.layerOffsets.get(layer.id) || { x: 0, y: 0 };
     if (!smudgeBuffer || smudgeBuffer.width !== size || smudgeBuffer.height !== size) {
       smudgeBuffer = document.createElement('canvas');
       smudgeBuffer.width = size;
       smudgeBuffer.height = size;
-      smudgeBuffer.getContext('2d').drawImage(
-        layer.canvas,
-        previousX - off.x - radius, previousY - off.y - radius, size, size,
-        0, 0, size, size,
-      );
+      smudgeBuffer
+        .getContext('2d')
+        .drawImage(layer.canvas, previousX - off.x - radius, previousY - off.y - radius, size, size, 0, 0, size, size);
       return;
     }
     const stamp = document.createElement('canvas');
@@ -280,11 +309,9 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
     // Capture the newly mixed patch so the next sample carries the smear
     // forward instead of repeatedly sampling the untouched canvas.
     smudgeBuffer.getContext('2d').clearRect(0, 0, size, size);
-    smudgeBuffer.getContext('2d').drawImage(
-      layer.canvas,
-      sample.x - off.x - radius, sample.y - off.y - radius, size, size,
-      0, 0, size, size,
-    );
+    smudgeBuffer
+      .getContext('2d')
+      .drawImage(layer.canvas, sample.x - off.x - radius, sample.y - off.y - radius, size, size, 0, 0, size, size);
   }
 
   function renderSample(sample) {
@@ -301,9 +328,7 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
       // A healing stroke without a picked source uses the convenient local
       // spot correction. With a source snapshot, blend sampled texture into
       // the destination instead of silently falling back to ring averaging.
-      return state.cloneSourceSnapshot
-        ? cloneStamp(sample, layer, true)
-        : spotHealStamp(sample, layer);
+      return state.cloneSourceSnapshot ? cloneStamp(sample, layer, true) : spotHealStamp(sample, layer);
     }
     if (tool === 'smudge') return smudgeStamp(sample, layer);
     const target = targetFor(tool, layer);
@@ -317,8 +342,10 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
     let color = state.color;
     let alpha = opacity * flow;
     let softness = Math.max(0, Math.min(4, settings.softness / 300));
-    if (tool === 'eraser') { operation = 'destination-out'; color = 'rgba(0,0,0,1)'; }
-    else if (tool === 'inpaint') {
+    if (tool === 'eraser') {
+      operation = 'destination-out';
+      color = 'rgba(0,0,0,1)';
+    } else if (tool === 'inpaint') {
       operation = state.inpaintEraseStroke ? 'destination-out' : 'source-over';
       color = 'rgba(255,255,255,1)';
       alpha = 1;
@@ -337,9 +364,11 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
       operation = 'multiply';
       color = 'rgba(0,0,0,1)';
       alpha = Math.max(0.004, Math.min(0.6, alpha * intensity * 0.5));
-    }
-    else if (target.paintingMask) { color = 'rgba(255,255,255,1)'; alpha = 1; softness = 0; }
-    else operation = isLayerTransparencyLocked(state, layer) ? 'source-atop' : state.brushBlendMode;
+    } else if (target.paintingMask) {
+      color = 'rgba(255,255,255,1)';
+      alpha = 1;
+      softness = 0;
+    } else operation = isLayerTransparencyLocked(state, layer) ? 'source-atop' : state.brushBlendMode;
     // The Pixel tool always stamps hard squares; the bundle flag makes a
     // regular Brush/Eraser do the same when the (legacy) pixel preset is on.
     if ((tool === 'pixel' || (state.brushPixel && (tool === 'brush' || tool === 'eraser'))) && !target.paintingMask) {
@@ -372,7 +401,16 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
       pixelLast = { x: px, y: py };
       return;
     }
-    circleStamp(target.ctx, sample.x - target.xOffset, sample.y - target.yOffset, radius, softness, color, alpha, operation);
+    circleStamp(
+      target.ctx,
+      sample.x - target.xOffset,
+      sample.y - target.yOffset,
+      radius,
+      softness,
+      color,
+      alpha,
+      operation,
+    );
   }
 
   const sampler = createBrushSampler({
@@ -386,7 +424,7 @@ export function createStrokePipeline({ activeLayer, getActiveMaskLayer, composit
     strokeTool = tool;
     smudgeBuffer = null;
     pixelLast = null;
-    pixelAnchor = (sample && sample.shift && pixelClickAnchor) ? { x: pixelClickAnchor.x, y: pixelClickAnchor.y } : null;
+    pixelAnchor = sample && sample.shift && pixelClickAnchor ? { x: pixelClickAnchor.x, y: pixelClickAnchor.y } : null;
     sampler.begin(sample);
     state.lastX = sample.x;
     state.lastY = sample.y;

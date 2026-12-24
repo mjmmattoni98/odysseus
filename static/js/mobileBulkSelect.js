@@ -18,8 +18,7 @@ function _selectButtonFor(card) {
 function _cardAfterRerender(card) {
   if (card.matches('.skill-card')) {
     const name = card.dataset.skillName;
-    return [...document.querySelectorAll('.skill-card[data-skill-name]')]
-      .find(el => el.dataset.skillName === name);
+    return [...document.querySelectorAll('.skill-card[data-skill-name]')].find((el) => el.dataset.skillName === name);
   }
   const isTask = card.matches('.task-card');
   const attr = isTask ? 'data-id' : 'data-memory-id';
@@ -59,8 +58,12 @@ function _bind(card) {
       timer = null;
       fired = true;
       card._suppressNextClick = true;
-      setTimeout(() => { card._suppressNextClick = false; }, 500);
-      try { navigator.vibrate?.(15); } catch (_) {}
+      setTimeout(() => {
+        card._suppressNextClick = false;
+      }, 500);
+      try {
+        navigator.vibrate?.(15);
+      } catch (_) {}
       _selectCard(card);
     }, HOLD_MS);
   });
@@ -68,7 +71,13 @@ function _bind(card) {
     if (!start) return;
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > MOVE_CANCEL_PX) cancel();
   });
-  card.addEventListener('pointerup', () => { if (!fired) cancel(); else { start = null; fired = false; } });
+  card.addEventListener('pointerup', () => {
+    if (!fired) cancel();
+    else {
+      start = null;
+      fired = false;
+    }
+  });
   card.addEventListener('pointercancel', cancel);
 }
 

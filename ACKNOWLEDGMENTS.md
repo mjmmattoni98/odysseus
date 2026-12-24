@@ -45,25 +45,25 @@ These services are pulled as images by the project's `docker-compose.yml`
 and run alongside Odysseus on `docker compose up`. They are not modified —
 just composed.
 
-| Service | Image | Purpose | License |
-|---|---|---|---|
-| [SearXNG](https://github.com/searxng/searxng) | `searxng/searxng:2026.9.25-12f8b6515` (pinned tag; see compose) | Default metasearch backend | AGPL-3.0 |
-| [ChromaDB](https://github.com/chroma-core/chroma) | `chromadb/chroma:1.5.9` (pinned digest; see compose) | Vector store for memory / RAG | Apache-2.0 |
-| [ntfy](https://github.com/binwiederhier/ntfy) | `binwiederhier/ntfy:v2.32.0` (pinned digest; see compose) | Push notifications (self-hosted reminders) | Apache-2.0 / GPL-2.0 |
+| Service                                           | Image                                                           | Purpose                                    | License              |
+| ------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------ | -------------------- |
+| [SearXNG](https://github.com/searxng/searxng)     | `searxng/searxng:2026.9.25-12f8b6515` (pinned tag; see compose) | Default metasearch backend                 | AGPL-3.0             |
+| [ChromaDB](https://github.com/chroma-core/chroma) | `chromadb/chroma:1.5.9` (pinned digest; see compose)            | Vector store for memory / RAG              | Apache-2.0           |
+| [ntfy](https://github.com/binwiederhier/ntfy)     | `binwiederhier/ntfy:v2.32.0` (pinned digest; see compose)       | Push notifications (self-hosted reminders) | Apache-2.0 / GPL-2.0 |
 
 ## Bundled front-end libraries
 
 Vendored in `static/lib/` and served directly:
 
-| Library | Purpose | License |
-|---|---|---|
-| [highlight.js](https://github.com/highlightjs/highlight.js) v11.9.0 | Code syntax highlighting | BSD-3-Clause ([full notice](licenses/highlightjs-BSD-3-Clause.txt)) |
-| [SheetJS / xlsx](https://github.com/SheetJS/sheetjs) v0.20.3 (`xlsx.full.min.js`) | Spreadsheet (`.xlsx`) read/write | Apache-2.0 ([full notice](licenses/SheetJS-Apache-2.0.txt)) |
-| [docx](https://github.com/dolanmiu/docx) v8.5.0 (`docx.umd.min.js`) | Generate `.docx` documents | MIT and bundled permissive notices ([full notices](licenses/docx-8.5.0-NOTICES.txt)) |
-| [mammoth.js](https://github.com/mwilliamson/mammoth.js) v1.8.0 | Convert `.docx` → HTML | BSD-2-Clause and bundled permissive notices ([full notices](licenses/mammoth-1.8.0-NOTICES.txt)) |
-| [KaTeX](https://github.com/KaTeX/KaTeX) v0.16.22 (`katex/katex.min.{js,css}` + `katex/fonts/*.woff2`) | Math typesetting | MIT ([`licenses/KaTeX-MIT-LICENSE.txt`](licenses/KaTeX-MIT-LICENSE.txt)) |
-| [Mermaid](https://github.com/mermaid-js/mermaid) v11.16.1 (`mermaid.min.js`) | Diagrams from text | MIT ([`licenses/Mermaid-MIT-LICENSE.txt`](licenses/Mermaid-MIT-LICENSE.txt)) |
-| [DOMPurify](https://github.com/cure53/DOMPurify) v3.5.1 (`dompurify/purify.es.mjs`) | HTML sanitization | Apache-2.0 OR MPL-2.0 (used under Apache-2.0; [`licenses/DOMPurify-Apache-2.0.txt`](licenses/DOMPurify-Apache-2.0.txt)) |
+| Library                                                                                               | Purpose                          | License                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| [highlight.js](https://github.com/highlightjs/highlight.js) v11.9.0                                   | Code syntax highlighting         | BSD-3-Clause ([full notice](licenses/highlightjs-BSD-3-Clause.txt))                                                     |
+| [SheetJS / xlsx](https://github.com/SheetJS/sheetjs) v0.20.3 (`xlsx.full.min.js`)                     | Spreadsheet (`.xlsx`) read/write | Apache-2.0 ([full notice](licenses/SheetJS-Apache-2.0.txt))                                                             |
+| [docx](https://github.com/dolanmiu/docx) v8.5.0 (`docx.umd.min.js`)                                   | Generate `.docx` documents       | MIT and bundled permissive notices ([full notices](licenses/docx-8.5.0-NOTICES.txt))                                    |
+| [mammoth.js](https://github.com/mwilliamson/mammoth.js) v1.8.0                                        | Convert `.docx` → HTML           | BSD-2-Clause and bundled permissive notices ([full notices](licenses/mammoth-1.8.0-NOTICES.txt))                        |
+| [KaTeX](https://github.com/KaTeX/KaTeX) v0.16.22 (`katex/katex.min.{js,css}` + `katex/fonts/*.woff2`) | Math typesetting                 | MIT ([`licenses/KaTeX-MIT-LICENSE.txt`](licenses/KaTeX-MIT-LICENSE.txt))                                                |
+| [Mermaid](https://github.com/mermaid-js/mermaid) v11.16.1 (`mermaid.min.js`)                          | Diagrams from text               | MIT ([`licenses/Mermaid-MIT-LICENSE.txt`](licenses/Mermaid-MIT-LICENSE.txt))                                            |
+| [DOMPurify](https://github.com/cure53/DOMPurify) v3.5.1 (`dompurify/purify.es.mjs`)                   | HTML sanitization                | Apache-2.0 OR MPL-2.0 (used under Apache-2.0; [`licenses/DOMPurify-Apache-2.0.txt`](licenses/DOMPurify-Apache-2.0.txt)) |
 
 KaTeX and Mermaid are loaded on first use by `static/js/markdown.js` rather than
 from `index.html`, so a session that renders no math and no diagram never fetches
@@ -84,53 +84,53 @@ generated by the Python qrcode dependency listed below.
 
 Referenced from `cdn.jsdelivr.net` / `cdnjs.cloudflare.com` at runtime — not vendored:
 
-| Library | Purpose | License |
-|---|---|---|
-| [Pyodide](https://github.com/pyodide/pyodide) 0.27.5 | In-browser Python runtime | MPL-2.0 |
-| [PDFObject](https://github.com/pipwerks/PDFObject) 2.1.1 | Inline PDF embedding | MIT |
+| Library                                                  | Purpose                   | License |
+| -------------------------------------------------------- | ------------------------- | ------- |
+| [Pyodide](https://github.com/pyodide/pyodide) 0.27.5     | In-browser Python runtime | MPL-2.0 |
+| [PDFObject](https://github.com/pipwerks/PDFObject) 2.1.1 | Inline PDF embedding      | MIT     |
 
 ## Fonts
 
 Bundled in `static/fonts/`:
 
-| Font | License | Author |
-|---|---|---|
-| [Fira Code](https://github.com/tonsky/FiraCode) 6.2 | SIL Open Font License 1.1 ([full notice](licenses/FiraCode-OFL-1.1.txt)) | Nikita Prokopov & contributors |
-| [Inter](https://github.com/rsms/inter) 4.1 (hinted WOFF2) | SIL Open Font License 1.1 ([full notice](licenses/Inter-OFL-1.1.txt)) | Rasmus Andersson |
-| [OpenDyslexic](https://opendyslexic.org/) (`fonts/OpenDyslexic-{Regular,Bold}.woff2`) | SIL Open Font License 1.1 ([`licenses/OpenDyslexic-OFL.txt`](licenses/OpenDyslexic-OFL.txt)) | Abbie Gonzalez |
+| Font                                                                                  | License                                                                                      | Author                         |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------ |
+| [Fira Code](https://github.com/tonsky/FiraCode) 6.2                                   | SIL Open Font License 1.1 ([full notice](licenses/FiraCode-OFL-1.1.txt))                     | Nikita Prokopov & contributors |
+| [Inter](https://github.com/rsms/inter) 4.1 (hinted WOFF2)                             | SIL Open Font License 1.1 ([full notice](licenses/Inter-OFL-1.1.txt))                        | Rasmus Andersson               |
+| [OpenDyslexic](https://opendyslexic.org/) (`fonts/OpenDyslexic-{Regular,Bold}.woff2`) | SIL Open Font License 1.1 ([`licenses/OpenDyslexic-OFL.txt`](licenses/OpenDyslexic-OFL.txt)) | Abbie Gonzalez                 |
 
 ## Python dependencies
 
 Core (`requirements.txt`) and optional (`requirements-optional.txt`):
 
-| Package | License |
-|---|---|
-| FastAPI | MIT |
-| Uvicorn | BSD-3-Clause |
-| python-multipart | Apache-2.0 |
-| python-dotenv | BSD-3-Clause |
-| HTTPX | BSD-3-Clause |
-| Pydantic / pydantic-settings | MIT |
-| SQLAlchemy | MIT |
-| pypdf | BSD-3-Clause |
-| BeautifulSoup4 | MIT |
-| charset-normalizer | MIT |
-| NumPy | BSD-3-Clause |
-| fastembed | Apache-2.0 |
-| youtube-transcript-api | MIT |
-| markdown | BSD-3-Clause |
-| icalendar | BSD-2-Clause |
-| caldav | GPL-3.0-or-later OR Apache-2.0 (dual; used under Apache-2.0) |
-| cryptography | Apache-2.0 / BSD-3-Clause |
-| bcrypt | Apache-2.0 |
-| MCP (Model Context Protocol SDK) | MIT |
-| pyotp | MIT |
-| qrcode\[pil] | BSD-3-Clause |
-| croniter | MIT |
-| pytest / pytest-asyncio | MIT / Apache-2.0 |
-| duckduckgo-search (optional) | MIT |
-| markitdown (optional — Office/EPUB text extraction) | MIT |
-| **PyMuPDF** *(optional — form-filling only)* | **AGPL-3.0** — see note below |
+| Package                                             | License                                                      |
+| --------------------------------------------------- | ------------------------------------------------------------ |
+| FastAPI                                             | MIT                                                          |
+| Uvicorn                                             | BSD-3-Clause                                                 |
+| python-multipart                                    | Apache-2.0                                                   |
+| python-dotenv                                       | BSD-3-Clause                                                 |
+| HTTPX                                               | BSD-3-Clause                                                 |
+| Pydantic / pydantic-settings                        | MIT                                                          |
+| SQLAlchemy                                          | MIT                                                          |
+| pypdf                                               | BSD-3-Clause                                                 |
+| BeautifulSoup4                                      | MIT                                                          |
+| charset-normalizer                                  | MIT                                                          |
+| NumPy                                               | BSD-3-Clause                                                 |
+| fastembed                                           | Apache-2.0                                                   |
+| youtube-transcript-api                              | MIT                                                          |
+| markdown                                            | BSD-3-Clause                                                 |
+| icalendar                                           | BSD-2-Clause                                                 |
+| caldav                                              | GPL-3.0-or-later OR Apache-2.0 (dual; used under Apache-2.0) |
+| cryptography                                        | Apache-2.0 / BSD-3-Clause                                    |
+| bcrypt                                              | Apache-2.0                                                   |
+| MCP (Model Context Protocol SDK)                    | MIT                                                          |
+| pyotp                                               | MIT                                                          |
+| qrcode\[pil]                                        | BSD-3-Clause                                                 |
+| croniter                                            | MIT                                                          |
+| pytest / pytest-asyncio                             | MIT / Apache-2.0                                             |
+| duckduckgo-search (optional)                        | MIT                                                          |
+| markitdown (optional — Office/EPUB text extraction) | MIT                                                          |
+| **PyMuPDF** _(optional — form-filling only)_        | **AGPL-3.0** — see note below                                |
 
 ## Companion services (interoperated with, not bundled)
 
@@ -157,16 +157,16 @@ concerns from earlier are resolved:
   detection** uses **`charset-normalizer`** (MIT). chardet (LGPL-2.1) has been
   removed entirely.
 - **PyMuPDF (AGPL-3.0)** is no longer a core dependency. It is **optional** and
-  used *only* by the PDF form-filling feature (`src/pdf_forms.py` and the form
+  used _only_ by the PDF form-filling feature (`src/pdf_forms.py` and the form
   endpoints in `routes/document_routes.py`), lazy-imported and listed in
   `requirements-optional.txt`. The MIT core runs without it. If you choose to
-  install it, AGPL's network clause then applies to *that feature* for your
+  install it, AGPL's network clause then applies to _that feature_ for your
   deployment (Artifex also sells a commercial PyMuPDF license that lifts this).
 - **`caldav`** (Python lib) is **dual-licensed GPL-3.0-or-later OR Apache-2.0**.
   Odysseus uses it under **Apache-2.0**, which is permissive and MIT-compatible.
 - **`dompurify`** (vendored frontend library) is **dual-licensed MPL-2.0 OR Apache-2.0**.
   Odysseus uses it under **Apache-2.0**, which is permissive and MIT-compatible.
-- **`markitdown`** (Microsoft) is **MIT** and used only as an *optional* dependency for Office/EPUB text
+- **`markitdown`** (Microsoft) is **MIT** and used only as an _optional_ dependency for Office/EPUB text
   extraction (`src/markitdown_runtime.py`), lazy-imported with graceful fallback — the MIT core runs without
   it. The cloud `az-doc-intel` extra is deliberately **not** installed, keeping extraction fully local.
 

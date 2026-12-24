@@ -9,9 +9,9 @@ test('paint tools require confirmation before rasterizing text layers, preservin
   const text = page.locator('.ge-direct-text-editor');
   await text.fill('Keep editable');
   await text.press('Control+Enter');
-  const retained = (await editorState(page)).layers.find(layer => layer.kind === 'text');
+  const retained = (await editorState(page)).layers.find((layer) => layer.kind === 'text');
   expect(retained).toBeDefined();
-  const kind = async () => (await editorState(page)).layers.find(layer => layer.id === retained.id)?.kind;
+  const kind = async () => (await editorState(page)).layers.find((layer) => layer.id === retained.id)?.kind;
 
   // Tool selection alone does not prompt and does not rasterize
   for (const tool of ['brush', 'eraser']) {

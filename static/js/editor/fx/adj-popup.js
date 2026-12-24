@@ -51,7 +51,13 @@ import {
 import { drawHistogram } from './histogram.js';
 import { parseCubeLut, generateCubeLut } from './cube-lut.js';
 
-export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, getAdjustmentSource = null, schedulePersist = null }) {
+export function createAdjPopupSystem({
+  composite,
+  saveState,
+  renderLayerPanel,
+  getAdjustmentSource = null,
+  schedulePersist = null,
+}) {
   function suppressLayerGhostTap() {
     window.__geSuppressLayerTapUntil = Date.now() + 650;
   }
@@ -74,11 +80,12 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     if (a.saturation === undefined) a.saturation = 1;
     if (a.hue === undefined) a.hue = 0;
     if (!a.levels) a.levels = { inBlack: 0, inWhite: 255, gamma: 1.0, outBlack: 0, outWhite: 255 };
-    if (!a.colorBalance) a.colorBalance = {
-      shadows: { r: 0, g: 0, b: 0 },
-      midtones: { r: 0, g: 0, b: 0 },
-      highlights: { r: 0, g: 0, b: 0 },
-    };
+    if (!a.colorBalance)
+      a.colorBalance = {
+        shadows: { r: 0, g: 0, b: 0 },
+        midtones: { r: 0, g: 0, b: 0 },
+        highlights: { r: 0, g: 0, b: 0 },
+      };
     return a;
   }
 
@@ -118,23 +125,34 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     // element still carries a now-recycled `_layerId`) used to make
     // this guard fire and silently swallow the first click. Verify the
     // element is still in the document before treating it as "open".
-    if (state.fxMenuEl && document.body.contains(state.fxMenuEl) &&
-        state.fxMenuEl._layerId === layer.id) { closeFxMenu(); return; }
+    if (state.fxMenuEl && document.body.contains(state.fxMenuEl) && state.fxMenuEl._layerId === layer.id) {
+      closeFxMenu();
+      return;
+    }
     closeFxMenu();
     if (!layer.adjLayers) layer.adjLayers = [];
     const backdrop = document.createElement('div');
     backdrop.id = 'ge-fx-menu-backdrop';
-    backdrop.style.cssText = 'position:fixed;inset:0;z-index:10001;background:transparent;pointer-events:auto;touch-action:none;';
+    backdrop.style.cssText =
+      'position:fixed;inset:0;z-index:10001;background:transparent;pointer-events:auto;touch-action:none;';
     document.body.appendChild(backdrop);
-    backdrop.addEventListener('pointerdown', (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      closeFxMenu();
-    }, true);
-    backdrop.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-    }, true);
+    backdrop.addEventListener(
+      'pointerdown',
+      (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeFxMenu();
+      },
+      true,
+    );
+    backdrop.addEventListener(
+      'click',
+      (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      },
+      true,
+    );
     const menu = document.createElement('div');
     menu.className = 'ge-fx-menu ge-frosted';
     menu._layerId = layer.id;
@@ -143,27 +161,30 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     menu.style.pointerEvents = 'auto';
     const items = [
       { type: 'brightness-contrast', label: 'Brightness / Contrast' },
-      { type: 'exposure',            label: 'Exposure' },
-      { type: 'white-balance',       label: 'White Balance' },
-      { type: 'hue-saturation',      label: 'Hue / Saturation' },
-      { type: 'vibrance',            label: 'Vibrance' },
-      { type: 'black-white',         label: 'Black & White' },
-      { type: 'shadows-highlights',  label: 'Shadows / Highlights' },
-      { type: 'levels',              label: 'Levels' },
-      { type: 'curves',              label: 'Curves' },
-      { type: 'color-balance',       label: 'Color Balance' },
-      { type: 'selective-color',     label: 'Selective Color' },
-      { type: 'gradient-map',        label: 'Gradient Map' },
-      { type: 'invert',              label: 'Invert' },
-      { type: 'posterize',           label: 'Posterize' },
-      { type: 'threshold',           label: 'Threshold' },
-      { type: 'photo-filter',        label: 'Photo Filter' },
-      { type: 'channel-mixer',       label: 'Channel Mixer' },
-      { type: 'color-lookup',        label: 'Color Lookup' },
+      { type: 'exposure', label: 'Exposure' },
+      { type: 'white-balance', label: 'White Balance' },
+      { type: 'hue-saturation', label: 'Hue / Saturation' },
+      { type: 'vibrance', label: 'Vibrance' },
+      { type: 'black-white', label: 'Black & White' },
+      { type: 'shadows-highlights', label: 'Shadows / Highlights' },
+      { type: 'levels', label: 'Levels' },
+      { type: 'curves', label: 'Curves' },
+      { type: 'color-balance', label: 'Color Balance' },
+      { type: 'selective-color', label: 'Selective Color' },
+      { type: 'gradient-map', label: 'Gradient Map' },
+      { type: 'invert', label: 'Invert' },
+      { type: 'posterize', label: 'Posterize' },
+      { type: 'threshold', label: 'Threshold' },
+      { type: 'photo-filter', label: 'Photo Filter' },
+      { type: 'channel-mixer', label: 'Channel Mixer' },
+      { type: 'color-lookup', label: 'Color Lookup' },
     ];
-    menu.innerHTML = items.map(i =>
-      `<button class="ge-fx-menu-item" data-fx-type="${i.type}"><span class="ge-fx-menu-icon">${ADJ_ICONS[i.type] || ''}</span><span>${i.label}</span></button>`
-    ).join('');
+    menu.innerHTML = items
+      .map(
+        (i) =>
+          `<button class="ge-fx-menu-item" data-fx-type="${i.type}"><span class="ge-fx-menu-icon">${ADJ_ICONS[i.type] || ''}</span><span>${i.label}</span></button>`,
+      )
+      .join('');
     document.body.appendChild(menu);
     state.fxMenuEl = menu;
     const activateMenuItem = (btn, ev) => {
@@ -176,19 +197,31 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       closeFxMenu();
       openAdjPopup(layer, type, anchorEl);
     };
-    menu.addEventListener('pointerdown', (ev) => {
-      ev.stopPropagation();
-    }, true);
-    menu.addEventListener('pointerup', (ev) => {
-      const btn = ev.target.closest('.ge-fx-menu-item');
-      if (btn) activateMenuItem(btn, ev);
-      else ev.stopPropagation();
-    }, true);
-    menu.addEventListener('click', (ev) => {
-      const btn = ev.target.closest('.ge-fx-menu-item');
-      if (btn) activateMenuItem(btn, ev);
-      else ev.stopPropagation();
-    }, true);
+    menu.addEventListener(
+      'pointerdown',
+      (ev) => {
+        ev.stopPropagation();
+      },
+      true,
+    );
+    menu.addEventListener(
+      'pointerup',
+      (ev) => {
+        const btn = ev.target.closest('.ge-fx-menu-item');
+        if (btn) activateMenuItem(btn, ev);
+        else ev.stopPropagation();
+      },
+      true,
+    );
+    menu.addEventListener(
+      'click',
+      (ev) => {
+        const btn = ev.target.closest('.ge-fx-menu-item');
+        if (btn) activateMenuItem(btn, ev);
+        else ev.stopPropagation();
+      },
+      true,
+    );
 
     const isMobile = window.matchMedia('(max-width: 820px)').matches;
     const r = isMobile ? null : anchorEl?.getBoundingClientRect?.();
@@ -201,7 +234,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       const menuW = 220;
       const menuH = menu.offsetHeight || 200;
       const rightX = r.right + 4;
-      const leftX  = r.left - menuW - 4;
+      const leftX = r.left - menuW - 4;
       const fitsRight = rightX + menuW <= window.innerWidth - 8;
       let left = fitsRight ? rightX : Math.max(8, leftX);
       left = Math.min(window.innerWidth - menuW - 8, Math.max(8, left));
@@ -211,7 +244,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       top = Math.min(window.innerHeight - menuH - 8, Math.max(8, top));
       menu.style.top = top + 'px';
     }
-    menu.querySelectorAll('.ge-fx-menu-item').forEach(btn => {
+    menu.querySelectorAll('.ge-fx-menu-item').forEach((btn) => {
       const activate = (ev) => {
         activateMenuItem(btn, ev);
       };
@@ -240,7 +273,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     const type = pop._type;
     const r = pop.getBoundingClientRect();
     pop._stashLeft = r.left;
-    pop._stashTop  = r.top;
+    pop._stashTop = r.top;
     pop.style.display = 'none';
     if (state.adjPopupEl === pop) state.adjPopupEl = null;
     const popupId = pop._modalId || `ge-fx-popup-${Math.random().toString(36).slice(2, 8)}`;
@@ -250,7 +283,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       icon: ADJ_ICONS[type] || '',
       restoreFn: () => {
         pop.style.left = pop._stashLeft + 'px';
-        pop.style.top  = pop._stashTop  + 'px';
+        pop.style.top = pop._stashTop + 'px';
         pop.style.display = '';
         if (state.adjPopupEl && state.adjPopupEl !== pop) {
           const other = state.adjPopupEl;
@@ -284,10 +317,13 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
         layer._adjCompare = false;
         if (layer._stagedAdj) layer._stagedAdj = null;
         if (layer._newAdjustmentLayer) {
-          const index = state.layers.findIndex(item => item.id === layer.id);
+          const index = state.layers.findIndex((item) => item.id === layer.id);
           if (index >= 0) state.layers.splice(index, 1);
           state.layerOffsets.delete(layer.id);
-          if (Number.isInteger(layer._newAdjustmentUndoLength) && state.undoStack.length > layer._newAdjustmentUndoLength) {
+          if (
+            Number.isInteger(layer._newAdjustmentUndoLength) &&
+            state.undoStack.length > layer._newAdjustmentUndoLength
+          ) {
             state.undoStack.length = layer._newAdjustmentUndoLength;
           }
           state.activeLayerId = state.layers[state.layers.length - 1]?.id || null;
@@ -302,7 +338,9 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
         document.removeEventListener('keydown', state.adjPopupEl._escHandler, true);
       }
       if (state.adjPopupEl._modalId) {
-        try { modalManager.unregister(state.adjPopupEl._modalId); } catch {}
+        try {
+          modalManager.unregister(state.adjPopupEl._modalId);
+        } catch {}
       }
       state.adjPopupEl.remove();
       state.adjPopupEl = null;
@@ -316,9 +354,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     const firstClass = layer?.kind === 'adjustment';
     const editing = !!existingAdj;
     const presetOptions = adjustmentPresetOptions(type);
-    const startParams = editing
-      ? JSON.parse(JSON.stringify(existingAdj.params))
-      : defaultAdjParams(type);
+    const startParams = editing ? JSON.parse(JSON.stringify(existingAdj.params)) : defaultAdjParams(type);
     layer._stagedAdj = { type, params: startParams };
     layer._adjPreview = true;
     state.adjPreviewLayer = layer;
@@ -346,7 +382,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     <label class="ge-adj-preset-field">Preset
       <select class="ge-adj-preset-select">
         <option value="custom"${editing ? ' selected' : ''}>Custom</option>
-        ${presetOptions.map(name => `<option value="${name}"${!editing && name === 'Default' ? ' selected' : ''}>${name}</option>`).join('')}
+        ${presetOptions.map((name) => `<option value="${name}"${!editing && name === 'Default' ? ' selected' : ''}>${name}</option>`).join('')}
       </select>
     </label>
     <div class="ge-adj-body" data-adj-body></div>
@@ -367,7 +403,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     let left;
     if (r) {
       const rightX = r.right + 8;
-      const leftX  = r.left - pw - 8;
+      const leftX = r.left - pw - 8;
       const fitsRight = rightX + pw <= window.innerWidth - 8;
       left = fitsRight ? rightX : Math.max(8, leftX);
     } else {
@@ -375,7 +411,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     }
     const top = r ? Math.max(8, r.top - 20) : 60;
     pop.style.left = left + 'px';
-    pop.style.top  = top  + 'px';
+    pop.style.top = top + 'px';
 
     const body = pop.querySelector('[data-adj-body]');
     buildAdjBody(layer, type, body, pop);
@@ -385,7 +421,10 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     });
     const popupRect = pop.getBoundingClientRect();
     if (!window.matchMedia('(max-width: 820px)').matches) {
-      const clampedTop = Math.max(8, Math.min(Number.parseFloat(pop.style.top) || 8, window.innerHeight - popupRect.height - 8));
+      const clampedTop = Math.max(
+        8,
+        Math.min(Number.parseFloat(pop.style.top) || 8, window.innerHeight - popupRect.height - 8),
+      );
       pop.style.top = `${clampedTop}px`;
     }
 
@@ -412,13 +451,14 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       head.addEventListener('pointerdown', (e) => {
         if (e.target.closest('button')) return;
         e.preventDefault();
-        const startX = e.clientX, startY = e.clientY;
+        const startX = e.clientX,
+          startY = e.clientY;
         const r0 = pop.getBoundingClientRect();
         head.setPointerCapture(e.pointerId);
         head.style.cursor = 'grabbing';
         const onMove = (ev) => {
           const nx = Math.max(0, Math.min(window.innerWidth - 60, r0.left + (ev.clientX - startX)));
-          const ny = Math.max(0, Math.min(window.innerHeight - 30, r0.top  + (ev.clientY - startY)));
+          const ny = Math.max(0, Math.min(window.innerHeight - 30, r0.top + (ev.clientY - startY)));
           setPos(nx, ny);
         };
         const onUp = () => {
@@ -494,7 +534,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
         layer._newAdjustmentLayer = false;
         layer._newAdjustmentUndoLength = null;
       } else if (editing) {
-        const existing = (layer.adjLayers || []).find(a => a.id === existingAdj.id);
+        const existing = (layer.adjLayers || []).find((a) => a.id === existingAdj.id);
         if (existing) existing.params = params;
         layer._editingAdjId = null;
       } else {
@@ -539,9 +579,10 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     };
     // Params come from project files and drafts, which only validate the
     // adjustment type; coerce anything interpolated into markup below.
-    const finite = value => (Number.isFinite(Number(value)) ? Number(value) : 0);
+    const finite = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
     const hexColor = (value, fallback) => (/^#[0-9a-f]{6}$/i.test(value) ? value : fallback);
-    const revertIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
+    const revertIcon =
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
     const sliderRow = (key, label, min, max, rawValue, suffix, defaultValue) => {
       const value = finite(rawValue);
       return `
@@ -558,7 +599,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       const cSlider = Math.round((p.contrast - 1) * 100);
       body.innerHTML = `
       ${sliderRow('brightness', 'Brightness', -100, 100, bSlider, '')}
-      ${sliderRow('contrast',   'Contrast',   -100, 100, cSlider, '')}
+      ${sliderRow('contrast', 'Contrast', -100, 100, cSlider, '')}
     `;
     } else if (type === 'exposure') {
       body.innerHTML = `
@@ -594,9 +635,9 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       const hSlider = Math.round(p.hue);
       const sSlider = Math.round((p.saturation - 1) * 100);
       body.innerHTML = `
-      ${sliderRow('hue',        'Hue',        -180, 180, hSlider, ' °')}
+      ${sliderRow('hue', 'Hue', -180, 180, hSlider, ' °')}
       ${sliderRow('saturation', 'Saturation', -100, 100, sSlider, '')}
-      ${sliderRow('lightness',  'Lightness',  -100, 100, Math.round(p.lightness || 0), '')}
+      ${sliderRow('lightness', 'Lightness', -100, 100, Math.round(p.lightness || 0), '')}
     `;
     } else if (type === 'vibrance') {
       body.innerHTML = `
@@ -646,16 +687,17 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
         </div>
         <div class="ge-adj-clip-status" aria-live="polite"></div>
       </details>
-      ${sliderRow('inBlack',  'Input black',  0, 254, values.inBlack, '')}
-      ${sliderRow('inWhite',  'Input white',  1, 255, values.inWhite, '')}
-      ${sliderRow('gamma',    'Gamma',        10, 990, Math.round((values.gamma || 1) * 100), 'γ')}
+      ${sliderRow('inBlack', 'Input black', 0, 254, values.inBlack, '')}
+      ${sliderRow('inWhite', 'Input white', 1, 255, values.inWhite, '')}
+      ${sliderRow('gamma', 'Gamma', 10, 990, Math.round((values.gamma || 1) * 100), 'γ')}
       ${sliderRow('outBlack', 'Output black', 0, 255, values.outBlack, '')}
       ${sliderRow('outWhite', 'Output white', 0, 255, values.outWhite, '')}
     `;
       const hist = body.querySelector('.ge-adj-histogram');
-      const histogramLayer = layer.kind === 'adjustment' && getAdjustmentSource
-        ? { canvas: getAdjustmentSource(layer), _stagedAdj: { params: values } }
-        : layer;
+      const histogramLayer =
+        layer.kind === 'adjustment' && getAdjustmentSource
+          ? { canvas: getAdjustmentSource(layer), _stagedAdj: { params: values } }
+          : layer;
       const clipStatus = body.querySelector('.ge-adj-clip-status');
       const renderHistogram = () => {
         const channel = ['red', 'green', 'blue'].includes(p.channel) ? p.channel : 'rgb';
@@ -672,9 +714,9 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       body.querySelector('.ge-adj-hist-details')?.addEventListener('toggle', (e) => {
         if (e.target.open) renderHistogram();
       });
-      body.querySelector('.ge-adj-channel-select')?.addEventListener('change', event => {
+      body.querySelector('.ge-adj-channel-select')?.addEventListener('change', (event) => {
         const allowedChannels = ['rgb', 'red', 'green', 'blue'];
-        p.channel = allowedChannels.find(c => c === event.target.value) || 'rgb';
+        p.channel = allowedChannels.find((c) => c === event.target.value) || 'rgb';
         buildAdjBody(layer, type, body, popEl);
       });
     } else if (type === 'curves') {
@@ -696,9 +738,9 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       `;
       const canvas = body.querySelector('.ge-curves-canvas');
       wireCurveEditor(canvas, layer);
-      body.querySelector('.ge-adj-channel-select')?.addEventListener('change', event => {
+      body.querySelector('.ge-adj-channel-select')?.addEventListener('change', (event) => {
         const allowedChannels = ['rgb', 'red', 'green', 'blue'];
-        p.channel = allowedChannels.find(c => c === event.target.value) || 'rgb';
+        p.channel = allowedChannels.find((c) => c === event.target.value) || 'rgb';
         buildAdjBody(layer, type, body, popEl);
       });
     } else if (type === 'color-balance') {
@@ -716,12 +758,12 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       // last picked tone on the popup so re-renders (revert button
       // etc.) keep it.
       const allowedTones = ['shadows', 'midtones', 'highlights'];
-      const tone = allowedTones.find(t => t === popEl._cbTone) || 'shadows';
+      const tone = allowedTones.find((t) => t === popEl._cbTone) || 'shadows';
       popEl._cbTone = tone;
       const toneSliders = (t) => `
-      ${cbRow(`${t}-r`, '#00d2d2', '#ff5555', 'Cyan ↔ Red',      p[t].r)}
+      ${cbRow(`${t}-r`, '#00d2d2', '#ff5555', 'Cyan ↔ Red', p[t].r)}
       ${cbRow(`${t}-g`, '#d855d8', '#55d855', 'Magenta ↔ Green', p[t].g)}
-      ${cbRow(`${t}-b`, '#e6e64a', '#4a78ff', 'Yellow ↔ Blue',   p[t].b)}
+      ${cbRow(`${t}-b`, '#e6e64a', '#4a78ff', 'Yellow ↔ Blue', p[t].b)}
     `;
       body.innerHTML = `
       <div class="ge-adj-cb-tone-picker">
@@ -736,7 +778,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       </div>
     `;
       body.querySelector('.ge-adj-cb-tone-select')?.addEventListener('change', (e) => {
-        popEl._cbTone = allowedTones.find(t => t === e.target.value) || 'shadows';
+        popEl._cbTone = allowedTones.find((t) => t === e.target.value) || 'shadows';
         body.innerHTML = '';
         buildAdjBody(layer, type, body, popEl);
       });
@@ -748,7 +790,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       body.innerHTML = `
         <label class="ge-adj-channel-field">Colors
           <select class="ge-adj-selective-range">
-            ${ranges.map(name => `<option value="${name}"${p.range === name ? ' selected' : ''}>${name[0].toUpperCase() + name.slice(1)}</option>`).join('')}
+            ${ranges.map((name) => `<option value="${name}"${p.range === name ? ' selected' : ''}>${name[0].toUpperCase() + name.slice(1)}</option>`).join('')}
           </select>
         </label>
         ${sliderRow('cyan', 'Cyan', -100, 100, values.cyan, '')}
@@ -756,8 +798,8 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
         ${sliderRow('yellow', 'Yellow', -100, 100, values.yellow, '')}
         ${sliderRow('black', 'Black', -100, 100, values.black, '')}
       `;
-      body.querySelector('.ge-adj-selective-range')?.addEventListener('change', event => {
-        p.range = ranges.find(r => r === event.target.value) || 'reds';
+      body.querySelector('.ge-adj-selective-range')?.addEventListener('change', (event) => {
+        p.range = ranges.find((r) => r === event.target.value) || 'reds';
         buildAdjBody(layer, type, body, popEl);
       });
     } else if (type === 'gradient-map') {
@@ -773,7 +815,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
         ${sliderRow('midpoint', 'Midpoint', 1, 99, Math.round(p.midpoint), '%')}
         <label class="ge-adj-toggle-row"><span>Reverse</span><input type="checkbox" data-gradient-reverse${p.reverse ? ' checked' : ''}><span class="ge-toggle-track"></span></label>
       `;
-      body.querySelectorAll('[data-gradient-key]').forEach(input => {
+      body.querySelectorAll('[data-gradient-key]').forEach((input) => {
         input.addEventListener('input', () => {
           p[input.dataset.gradientKey] = input.value;
           const preview = body.querySelector('.ge-gradient-map-preview');
@@ -782,7 +824,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
           scheduleAdjRefresh(layer);
         });
       });
-      body.querySelector('[data-gradient-reverse]')?.addEventListener('change', event => {
+      body.querySelector('[data-gradient-reverse]')?.addEventListener('change', (event) => {
         p.reverse = event.target.checked;
         scheduleAdjRefresh(layer);
       });
@@ -809,11 +851,11 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
         ${sliderRow('density', 'Density', 0, 100, Math.round(p.density ?? 25), '%')}
         <label class="ge-adj-toggle-row"><span>Preserve luminosity</span><input type="checkbox" data-photo-preserve${p.preserve_luminosity ? ' checked' : ''}><span class="ge-toggle-track"></span></label>
       `;
-      body.querySelector('[data-photo-key="color"]')?.addEventListener('input', event => {
+      body.querySelector('[data-photo-key="color"]')?.addEventListener('input', (event) => {
         p.color = event.target.value;
         scheduleAdjRefresh(layer);
       });
-      body.querySelector('[data-photo-preserve]')?.addEventListener('change', event => {
+      body.querySelector('[data-photo-preserve]')?.addEventListener('change', (event) => {
         p.preserve_luminosity = event.target.checked;
         scheduleAdjRefresh(layer);
       });
@@ -839,25 +881,32 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
         <label class="ge-adj-toggle-row"><span>Monochrome</span><input type="checkbox" data-cm-monochrome${p.monochrome ? ' checked' : ''}><span class="ge-toggle-track"></span></label>
         <p class="ge-adj-help">Mixes source channels into the selected output channel.</p>
       `;
-      body.querySelector('.ge-adj-cm-channel-select')?.addEventListener('change', event => {
+      body.querySelector('.ge-adj-cm-channel-select')?.addEventListener('change', (event) => {
         popEl._cmMixChannel = event.target.value;
         body.innerHTML = '';
         buildAdjBody(layer, type, body, popEl);
       });
-      body.querySelector('[data-cm-monochrome]')?.addEventListener('change', event => {
+      body.querySelector('[data-cm-monochrome]')?.addEventListener('change', (event) => {
         p.monochrome = event.target.checked;
         scheduleAdjRefresh(layer);
       });
     } else if (type === 'color-lookup') {
       const presets = ['none', 'teal_orange', 'cold', 'warm', 'high_contrast', 'sepia'];
-      const presetLabels = { none: 'None', teal_orange: 'Teal & Orange', cold: 'Cold', warm: 'Warm', high_contrast: 'High Contrast', sepia: 'Sepia' };
+      const presetLabels = {
+        none: 'None',
+        teal_orange: 'Teal & Orange',
+        cold: 'Cold',
+        warm: 'Warm',
+        high_contrast: 'High Contrast',
+        sepia: 'Sepia',
+      };
       const strength = p.strength == null ? 100 : p.strength;
       const hasCube = !!(p.cube && p.cube.size && p.cube.data);
       const lutName = hasCube ? `Loaded LUT · ${finite(p.cube.size)}³` : 'No .cube loaded';
       body.innerHTML = `
         <label class="ge-adj-channel-field">Lookup preset
           <select class="ge-adj-lut-select">
-            ${presets.map(name => `<option value="${name}"${(p.preset || 'none') === name ? ' selected' : ''}>${presetLabels[name]}</option>`).join('')}
+            ${presets.map((name) => `<option value="${name}"${(p.preset || 'none') === name ? ' selected' : ''}>${presetLabels[name]}</option>`).join('')}
           </select>
         </label>
         <div class="ge-adj-lut-actions">
@@ -870,7 +919,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
         ${sliderRow('strength', 'Strength', 0, 100, strength, '%', 100)}
         <p class="ge-adj-help">Import an Adobe .cube 3D LUT (or pick a built-in look). Strength blends the LUT with the original pixels.</p>
       `;
-      body.querySelector('.ge-adj-lut-select')?.addEventListener('change', event => {
+      body.querySelector('.ge-adj-lut-select')?.addEventListener('change', (event) => {
         p.preset = event.target.value;
         scheduleAdjRefresh(layer);
       });
@@ -910,17 +959,20 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
         const blob = new Blob([text], { type: 'text/plain' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = 'look.cube';
-        document.body.appendChild(a); a.click(); a.remove();
+        a.href = url;
+        a.download = 'look.cube';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       });
     }
     // Wire all sliders.
-    body.querySelectorAll('input[type="range"]').forEach(sl => {
+    body.querySelectorAll('input[type="range"]').forEach((sl) => {
       sl.addEventListener('input', () => onAdjSliderInput(layer, type, sl));
     });
     // Per-slider revert buttons.
-    body.querySelectorAll('.ge-adj-revert').forEach(btn => {
+    body.querySelectorAll('.ge-adj-revert').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const key = btn.dataset.revertKey;
@@ -937,7 +989,22 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
   function revertAdjKey(layer, type, key) {
     const defaults = defaultAdjParams(type);
     const p = layer._stagedAdj.params;
-    if (['brightness-contrast', 'exposure', 'white-balance', 'hue-saturation', 'vibrance', 'black-white', 'shadows-highlights', 'gradient-map', 'posterize', 'threshold', 'photo-filter', 'color-lookup'].includes(type)) {
+    if (
+      [
+        'brightness-contrast',
+        'exposure',
+        'white-balance',
+        'hue-saturation',
+        'vibrance',
+        'black-white',
+        'shadows-highlights',
+        'gradient-map',
+        'posterize',
+        'threshold',
+        'photo-filter',
+        'color-lookup',
+      ].includes(type)
+    ) {
       p[key] = defaults[key];
     } else if (type === 'levels') {
       const channel = ['red', 'green', 'blue'].includes(p.channel) ? p.channel : 'rgb';
@@ -972,19 +1039,32 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       if (key === 'brightness' || key === 'contrast' || key === 'saturation') {
         p[key] = 1 + raw / 100;
       } else if (key === 'hue') {
-        p.hue = raw; display = raw + ' °';
+        p.hue = raw;
+        display = raw + ' °';
       } else if (key === 'lightness') {
         p.lightness = raw;
       }
     } else if (type === 'exposure') {
-      if (key === 'exposure') { p.exposure = raw / 100; display = (raw / 100).toFixed(2) + ' EV'; }
-      else if (key === 'offset') { p.offset = raw / 100; display = (raw / 100).toFixed(2); }
-      else if (key === 'gamma') { p.gamma = raw / 100; display = (raw / 100).toFixed(2) + 'γ'; }
+      if (key === 'exposure') {
+        p.exposure = raw / 100;
+        display = (raw / 100).toFixed(2) + ' EV';
+      } else if (key === 'offset') {
+        p.offset = raw / 100;
+        display = (raw / 100).toFixed(2);
+      } else if (key === 'gamma') {
+        p.gamma = raw / 100;
+        display = (raw / 100).toFixed(2) + 'γ';
+      }
     } else if (type === 'develop') {
-      if (key === 'exposure') { p.exposure = raw / 100; display = (raw / 100).toFixed(2) + ' EV'; }
-      else { p[key] = raw; }
+      if (key === 'exposure') {
+        p.exposure = raw / 100;
+        display = (raw / 100).toFixed(2) + ' EV';
+      } else {
+        p[key] = raw;
+      }
     } else if (type === 'color-lookup') {
-      p.strength = raw; display = raw + '%';
+      p.strength = raw;
+      display = raw + '%';
     } else if (type === 'white-balance') {
       p[key] = raw;
     } else if (type === 'vibrance') {
@@ -997,7 +1077,8 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       const channel = ['red', 'green', 'blue'].includes(p.channel) ? p.channel : 'rgb';
       const values = channel === 'rgb' ? p : p.channels[channel];
       if (key === 'gamma') {
-        values.gamma = raw / 100; display = (raw / 100).toFixed(2) + 'γ';
+        values.gamma = raw / 100;
+        display = (raw / 100).toFixed(2) + 'γ';
       } else {
         values[key] = raw;
       }
@@ -1031,7 +1112,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     const params = layer._stagedAdj.params;
     const channelColor = { rgb: '#f1f5f9', red: '#ff6b78', green: '#57d68d', blue: '#69a7ff' };
     const points = () => params.points[params.channel] || params.points.rgb;
-    const canvasPoint = event => {
+    const canvasPoint = (event) => {
       const rect = canvas.getBoundingClientRect();
       return {
         x: Math.max(0, Math.min(255, ((event.clientX - rect.left) / rect.width) * 255)),
@@ -1039,9 +1120,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       };
     };
     const draw = () => {
-      const source = layer.kind === 'adjustment' && getAdjustmentSource
-        ? getAdjustmentSource(layer)
-        : layer.canvas;
+      const source = layer.kind === 'adjustment' && getAdjustmentSource ? getAdjustmentSource(layer) : layer.canvas;
       drawHistogram(canvas, { canvas: source });
       const ctx = canvas.getContext('2d');
       const width = canvas.width;
@@ -1049,41 +1128,54 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       ctx.strokeStyle = 'rgba(255,255,255,.12)';
       ctx.lineWidth = 1;
       for (let index = 1; index < 4; index += 1) {
-        const x = Math.round(width * index / 4) + .5;
-        const y = Math.round(height * index / 4) + .5;
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+        const x = Math.round((width * index) / 4) + 0.5;
+        const y = Math.round((height * index) / 4) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
       }
       const list = points();
       ctx.strokeStyle = channelColor[params.channel] || channelColor.rgb;
       ctx.lineWidth = 2;
       ctx.beginPath();
       list.forEach((point, index) => {
-        const x = point[0] / 255 * width;
-        const y = height - point[1] / 255 * height;
-        if (index) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+        const x = (point[0] / 255) * width;
+        const y = height - (point[1] / 255) * height;
+        if (index) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
       });
       ctx.stroke();
       for (const point of list) {
-        const x = point[0] / 255 * width;
-        const y = height - point[1] / 255 * height;
+        const x = (point[0] / 255) * width;
+        const y = height - (point[1] / 255) * height;
         ctx.fillStyle = '#0b0d10';
         ctx.strokeStyle = channelColor[params.channel] || channelColor.rgb;
         ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       }
     };
-    const nearestIndex = event => {
+    const nearestIndex = (event) => {
       const point = canvasPoint(event);
       let nearest = -1;
       let distance = 14;
       points().forEach((candidate, index) => {
         const next = Math.hypot(candidate[0] - point.x, candidate[1] - point.y);
-        if (next < distance) { distance = next; nearest = index; }
+        if (next < distance) {
+          distance = next;
+          nearest = index;
+        }
       });
       return nearest;
     };
-    canvas.addEventListener('pointerdown', event => {
+    canvas.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       const list = points();
       let index = nearestIndex(event);
@@ -1091,15 +1183,17 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
         const point = canvasPoint(event);
         list.push([Math.round(point.x), Math.round(point.y)]);
         list.sort((a, b) => a[0] - b[0]);
-        index = list.findIndex(item => item[0] === Math.round(point.x) && item[1] === Math.round(point.y));
+        index = list.findIndex((item) => item[0] === Math.round(point.x) && item[1] === Math.round(point.y));
       }
       canvas.setPointerCapture(event.pointerId);
-      const move = moveEvent => {
+      const move = (moveEvent) => {
         const next = canvasPoint(moveEvent);
         const current = list[index];
         const endpoint = index === 0 || index === list.length - 1;
         current[0] = endpoint
-          ? (index === 0 ? 0 : 255)
+          ? index === 0
+            ? 0
+            : 255
           : Math.round(Math.max(list[index - 1][0] + 1, Math.min(list[index + 1][0] - 1, next.x)));
         current[1] = Math.round(next.y);
         draw();
@@ -1115,7 +1209,7 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
       draw();
       scheduleAdjRefresh(layer);
     });
-    canvas.addEventListener('dblclick', event => {
+    canvas.addEventListener('dblclick', (event) => {
       const index = nearestIndex(event);
       const list = points();
       if (index <= 0 || index >= list.length - 1) return;
@@ -1141,22 +1235,22 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
     const placeHandles = () => {
       const w = canvas.getBoundingClientRect().width;
       const p = levelParams();
-      const xB = (p.inBlack  / 255) * w;
-      const xW = (p.inWhite  / 255) * w;
+      const xB = (p.inBlack / 255) * w;
+      const xW = (p.inWhite / 255) * w;
       // Gamma handle sits at a fraction of the (xB..xW) span, mapped
       // from gamma's log scale (1 = midpoint, 0.1 = far right, 10 = far left).
-      const gammaT = 1 - (Math.log(p.gamma || 1) / Math.log(10) * 0.5 + 0.5);
+      const gammaT = 1 - ((Math.log(p.gamma || 1) / Math.log(10)) * 0.5 + 0.5);
       const xG = xB + (xW - xB) * gammaT;
       const set = (sel, x) => {
         const el = bodyEl.querySelector(sel);
-        if (el) el.style.left = (x - 6) + 'px';
+        if (el) el.style.left = x - 6 + 'px';
       };
       set('.hist-h-black', xB);
       set('.hist-h-gamma', xG);
       set('.hist-h-white', xW);
     };
     placeHandles();
-    handles.forEach(h => {
+    handles.forEach((h) => {
       h.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -1193,12 +1287,14 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
           const values = levelParams();
           if (which === 'inBlack') updateRow('inBlack', String(values.inBlack));
           if (which === 'inWhite') updateRow('inWhite', String(values.inWhite));
-          if (which === 'gamma')   updateRow('gamma',   values.gamma.toFixed(2) + 'γ');
-          const histogramLayer = layer.kind === 'adjustment' && getAdjustmentSource
-            ? { canvas: getAdjustmentSource(layer), _stagedAdj: { params: values } }
-            : layer;
+          if (which === 'gamma') updateRow('gamma', values.gamma.toFixed(2) + 'γ');
+          const histogramLayer =
+            layer.kind === 'adjustment' && getAdjustmentSource
+              ? { canvas: getAdjustmentSource(layer), _stagedAdj: { params: values } }
+              : layer;
           const channel = ['red', 'green', 'blue'].includes(layer._stagedAdj.params.channel)
-            ? layer._stagedAdj.params.channel : 'rgb';
+            ? layer._stagedAdj.params.channel
+            : 'rgb';
           const stats = drawHistogram(canvas, histogramLayer, channel);
           const clipStatus = bodyEl.querySelector('.ge-adj-clip-status');
           if (clipStatus) {
@@ -1220,12 +1316,19 @@ export function createAdjPopupSystem({ composite, saveState, renderLayerPanel, g
 
   // Legacy sidebar-FX panel sync — FX now lives in a per-layer popup;
   // stubbed so any stale callers don't error.
-  function syncFxPanelToActiveLayerIfPresent() { /* no-op */ }
+  function syncFxPanelToActiveLayerIfPresent() {
+    /* no-op */
+  }
 
   return {
-    openFxPopup, openAdjPopup, editAdjLayer,
-    closeFxPopup, closeFxMenu, closeAdjPopup,
-    ensureFxDock, ensureAdjustments,
+    openFxPopup,
+    openAdjPopup,
+    editAdjLayer,
+    closeFxPopup,
+    closeFxMenu,
+    closeAdjPopup,
+    ensureFxDock,
+    ensureAdjustments,
     syncFxPanelToActiveLayerIfPresent,
     minimiseAdjPopup,
   };

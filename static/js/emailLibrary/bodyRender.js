@@ -71,14 +71,18 @@ function _bubblesDisabled() {
   return true;
 }
 function _setBubblesDisabled(v) {
-  try { localStorage.setItem(_BUBBLES_DISABLED_KEY, v ? '1' : '0'); } catch {}
+  try {
+    localStorage.setItem(_BUBBLES_DISABLED_KEY, v ? '1' : '0');
+  } catch {}
 }
 
 export function _renderEmailBody(data) {
-  const plain = (typeof data?.body === 'string' && data.body.length) ? data.body : '';
+  const plain = typeof data?.body === 'string' && data.body.length ? data.body : '';
   const folder = String(data?.folder || '').toLowerCase();
   const isSentFolder = folder.includes('sent');
-  const fromAddr = String(data?.from_address || '').toLowerCase().trim();
+  const fromAddr = String(data?.from_address || '')
+    .toLowerCase()
+    .trim();
   const isMine = !!fromAddr && _meEmailAddrs().has(fromAddr);
 
   // Messages authored by the user (Sent folder or self-sent copies in INBOX)
@@ -98,32 +102,29 @@ export function _renderEmailBody(data) {
   // to the HTML walker creates phantom chains such as "Earlier reply >
   // Earlier reply > sender". The plain representation has the actual quote
   // levels and gives us one stable fold per real quoted message.
-  const hasPlainThreadMarkers = plain && (
-    /^\s*>/m.test(plain)
-    || /^\s*-{5,}\s*(?:Previous message|Original message)\s*-{5,}\s*$/im.test(plain)
-    || /^\s*On\s.+?\s(?:wrote|skrev|schrieb|écrit|escribió)\s*:\s*$/im.test(plain)
-  );
+  const hasPlainThreadMarkers =
+    plain &&
+    (/^\s*>/m.test(plain) ||
+      /^\s*-{5,}\s*(?:Previous message|Original message)\s*-{5,}\s*$/im.test(plain) ||
+      /^\s*On\s.+?\s(?:wrote|skrev|schrieb|écrit|escribió)\s*:\s*$/im.test(plain));
   if (hasPlainThreadMarkers) {
     const plainThread = _renderPlaintextThread(plain);
-    if (plainThread) return _foldSignature(plainThread, data && data.sender_signature || null);
+    if (plainThread) return _foldSignature(plainThread, (data && data.sender_signature) || null);
   }
 
   // Prefer the server-cached thread parse — that's the richest structure
   // and the one the chat-bubble layout is built around. Skip when the user
   // has manually disabled bubble rendering.
   if (!_bubblesDisabled() && Array.isArray(data && data.thread_turns) && data.thread_turns.length) {
-    return _foldSignature(
-      _renderTurnsAsBubbles(data.thread_turns, data),
-      data && data.sender_signature || null,
-    );
+    return _foldSignature(_renderTurnsAsBubbles(data.thread_turns, data), (data && data.sender_signature) || null);
   }
   const b = data && data.boundaries;
   // Use cached boundaries when present AND we have plain-text body to slice
   if (b && plain && (b.sig_start >= 0 || b.quote_start >= 0)) {
     // Pick the EARLIER of the two as the cut for "everything below this is
     // foldable", but render sig and quote with their own labels.
-    let sig = (typeof b.sig_start === 'number' && b.sig_start >= 0) ? b.sig_start : -1;
-    let quote = (typeof b.quote_start === 'number' && b.quote_start >= 0) ? b.quote_start : -1;
+    let sig = typeof b.sig_start === 'number' && b.sig_start >= 0 ? b.sig_start : -1;
+    let quote = typeof b.quote_start === 'number' && b.quote_start >= 0 ? b.quote_start : -1;
     // Clamp
     if (sig >= plain.length) sig = -1;
     if (quote >= plain.length) quote = -1;
@@ -150,15 +151,16 @@ export function _renderEmailBody(data) {
     const fmt = (s) => _escLinkify(s).replace(/\n/g, '<br>');
     let out = fmt(head);
     if (quoteSection) {
-      out += '<details class="email-quote-fold">'
-           + _foldSummary('Earlier thread', _QUOTE_ICON, _extractQuoteMeta(quoteSection))
-           + fmt(quoteSection) + '</details>';
+      out +=
+        '<details class="email-quote-fold">' +
+        _foldSummary('Earlier thread', _QUOTE_ICON, _extractQuoteMeta(quoteSection)) +
+        fmt(quoteSection) +
+        '</details>';
     }
     if (sigSection) {
       const sigHtml = fmt(sigSection);
       if (_isBloatedSig(sigHtml)) {
-        out += '<details class="email-sig-fold">' + _foldSummary('Signature', _SIG_ICON)
-             + sigHtml + '</details>';
+        out += '<details class="email-sig-fold">' + _foldSummary('Signature', _SIG_ICON) + sigHtml + '</details>';
       } else {
         // Short closing — leave inline; folding would just add chrome.
         out += sigHtml;
@@ -187,7 +189,7 @@ export function _safeRenderEmailBody(data) {
     return _prepareEmailInlineImages(_renderEmailBody(data));
   } catch (e) {
     console.error('email body render failed:', e);
-    const plain = (typeof data?.body === 'string') ? data.body : '';
+    const plain = typeof data?.body === 'string' ? data.body : '';
     if (plain) return _escLinkify(plain).replace(/\n/g, '<br>');
     if (data?.body_html) return _prepareEmailInlineImages(_sanitizeHtml(data.body_html));
     return '<span style="opacity:.65">No body</span>';
@@ -236,14 +238,13 @@ function _prepareEmailInlineImages(html) {
 export function _wireEmailInlineImages(reader) {
   if (!reader) return;
   const placeholders = Array.from(reader.querySelectorAll('.email-inline-image-placeholder'));
-  const visiblePlaceholders = placeholders.filter(ph => (
-    ph.isConnected &&
-    (ph.dataset.emailImgSrc || ph.dataset.emailImgCid) &&
-    getComputedStyle(ph).display !== 'none'
-  ));
+  const visiblePlaceholders = placeholders.filter(
+    (ph) =>
+      ph.isConnected && (ph.dataset.emailImgSrc || ph.dataset.emailImgCid) && getComputedStyle(ph).display !== 'none',
+  );
   const autoLoadInlineImages = state._libViewInlineImages !== false;
   const manualPlaceholders = autoLoadInlineImages
-    ? visiblePlaceholders.filter(ph => !ph.dataset.emailImgCid)
+    ? visiblePlaceholders.filter((ph) => !ph.dataset.emailImgCid)
     : visiblePlaceholders;
   const existingBulkBar = reader.querySelector('.email-inline-image-load-all');
   if (!manualPlaceholders.length) existingBulkBar?.remove();
@@ -305,7 +306,9 @@ export function _wireEmailInlineImages(reader) {
       if (sub) sub.textContent = err?.message ? `Image failed: ${err.message}` : 'Image failed to load';
       if (actions) actions.style.display = '';
       if (objectUrl) {
-        try { URL.revokeObjectURL(objectUrl); } catch {}
+        try {
+          URL.revokeObjectURL(objectUrl);
+        } catch {}
       }
     };
     const loadDirect = () => {
@@ -315,15 +318,21 @@ export function _wireEmailInlineImages(reader) {
       if (img.complete && img.naturalWidth > 0) showLoaded();
     };
     img.addEventListener('load', showLoaded, { once: true });
-    img.addEventListener('error', () => {
-      if (!directFallbackUsed && objectUrl && isCidImage) {
-        try { URL.revokeObjectURL(objectUrl); } catch {}
-        objectUrl = '';
-        loadDirect();
-        return;
-      }
-      showError();
-    }, { once: true });
+    img.addEventListener(
+      'error',
+      () => {
+        if (!directFallbackUsed && objectUrl && isCidImage) {
+          try {
+            URL.revokeObjectURL(objectUrl);
+          } catch {}
+          objectUrl = '';
+          loadDirect();
+          return;
+        }
+        showError();
+      },
+      { once: true },
+    );
     if (isCidImage || isRemoteImage) {
       loadDirect();
       setTimeout(() => {
@@ -336,7 +345,7 @@ export function _wireEmailInlineImages(reader) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20000);
     fetch(loadSrc, { credentials: 'same-origin', signal: controller.signal })
-      .then(async res => {
+      .then(async (res) => {
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const blob = await res.blob();
@@ -347,12 +356,15 @@ export function _wireEmailInlineImages(reader) {
         img.src = objectUrl;
         if (img.complete && img.naturalWidth > 0) showLoaded();
         if (!settled && typeof img.decode === 'function') {
-          img.decode().then(showLoaded).catch(() => {
-            if (img.complete && img.naturalWidth === 0) showError();
-          });
+          img
+            .decode()
+            .then(showLoaded)
+            .catch(() => {
+              if (img.complete && img.naturalWidth === 0) showError();
+            });
         }
       })
-      .catch(err => {
+      .catch((err) => {
         clearTimeout(timeoutId);
         showError(err?.name === 'AbortError' ? new Error('request timed out') : err);
       });
@@ -376,22 +388,22 @@ export function _wireEmailInlineImages(reader) {
       <button type="button" data-email-img-dismiss-all>Dismiss</button>
       <button type="button" data-email-img-load-all>Load all</button>
     `;
-    bar.querySelector('[data-email-img-load-all]')?.addEventListener('click', ev => {
+    bar.querySelector('[data-email-img-load-all]')?.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       bar.remove();
       manualPlaceholders.forEach(loadPlaceholder);
     });
-    bar.querySelector('[data-email-img-dismiss-all]')?.addEventListener('click', ev => {
+    bar.querySelector('[data-email-img-dismiss-all]')?.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       bar.remove();
-      manualPlaceholders.forEach(ph => ph.remove());
+      manualPlaceholders.forEach((ph) => ph.remove());
       _disableInlineImages().catch(() => {});
     });
     first.parentNode?.insertBefore(bar, first);
   }
-  placeholders.forEach(ph => {
+  placeholders.forEach((ph) => {
     if (ph.dataset.wired !== '1') {
       ph.dataset.wired = '1';
       const src = (ph.dataset.emailImgSrc || '').trim();
@@ -438,7 +450,7 @@ export function _wireEmailInlineImages(reader) {
 
 function _meEmailAddrs() {
   const set = new Set();
-  for (const a of (state._libAccounts || [])) {
+  for (const a of state._libAccounts || []) {
     if (a && a.from_address) set.add(String(a.from_address).toLowerCase().trim());
     if (a && a.imap_user) set.add(String(a.imap_user).toLowerCase().trim());
   }
@@ -451,7 +463,9 @@ function _meEmailAddrs() {
 function _renderTurnsAsBubbles(turns, data) {
   if (!Array.isArray(turns) || !turns.length) return '';
   const mineSet = _meEmailAddrs();
-  const lvl0Email = String(data && data.from_address || '').toLowerCase().trim();
+  const lvl0Email = String((data && data.from_address) || '')
+    .toLowerCase()
+    .trim();
   const lvl0Mine = !!lvl0Email && mineSet.has(lvl0Email);
   const lvl0Author = (data && (data.from_name || data.from_address)) || '';
   const lvl0Date = _formatBubbleDate(data && data.date);
@@ -469,7 +483,7 @@ function _renderTurnsAsBubbles(turns, data) {
     const p = _parseTurnMeta(t.meta || '');
     return { email: p.email, author: p.author };
   });
-  const anyMine = turnIdentity.some(x => x.email && mineSet.has(x.email));
+  const anyMine = turnIdentity.some((x) => x.email && mineSet.has(x.email));
   // When the user isn't a participant in this thread (forwarded chains,
   // historical archives, etc.), assign the two most frequent senders to
   // opposite sides so the conversation still reads side-to-side. Third+
@@ -484,18 +498,17 @@ function _renderTurnsAsBubbles(turns, data) {
       freq.set(key, (freq.get(key) || 0) + 1);
       if (!firstSeen.has(key)) firstSeen.set(key, i);
     });
-    const sorted = [...freq.entries()]
-      .sort((a, b) => (b[1] - a[1]) || (firstSeen.get(a[0]) - firstSeen.get(b[0])));
-    const leftKey  = sorted[0] && sorted[0][0];
+    const sorted = [...freq.entries()].sort((a, b) => b[1] - a[1] || firstSeen.get(a[0]) - firstSeen.get(b[0]));
+    const leftKey = sorted[0] && sorted[0][0];
     const rightKey = sorted[1] && sorted[1][0];
     return (key) => {
       if (!key) return 'theirs';
-      if (key === leftKey)  return 'theirs';
+      if (key === leftKey) return 'theirs';
       if (key === rightKey) return 'mine';
       // Stable hash for 3rd+ parties.
       let h = 0;
       for (let i = 0; i < key.length; i++) h = ((h << 5) - h + key.charCodeAt(i)) | 0;
-      return (h & 1) ? 'mine' : 'theirs';
+      return h & 1 ? 'mine' : 'theirs';
     };
   })();
 
@@ -508,7 +521,7 @@ function _renderTurnsAsBubbles(turns, data) {
     } else {
       const p = _parseTurnMeta(t.meta || '');
       isMine = !!p.email && mineSet.has(p.email);
-      author = p.author || (t.meta || 'Earlier reply');
+      author = p.author || t.meta || 'Earlier reply';
       date = p.date;
     }
     // No-self fallback: route by per-sender side mapping.
@@ -521,20 +534,20 @@ function _renderTurnsAsBubbles(turns, data) {
     const initials = _initials(author);
     const color = _senderColor(author || (t.level === 0 ? lvl0Email : ''));
     const head =
-      `<div class="email-bubble-head">`
-      + `<span class="email-bubble-author" style="color:${color}">${_esc(author)}</span>`
-      + (date ? `<span class="email-bubble-date">${_esc(date)}</span>` : '')
-      + `</div>`;
+      `<div class="email-bubble-head">` +
+      `<span class="email-bubble-author" style="color:${color}">${_esc(author)}</span>` +
+      (date ? `<span class="email-bubble-date">${_esc(date)}</span>` : '') +
+      `</div>`;
     const avatar = `<div class="email-bubble-avatar" aria-hidden="true" style="background:${color}">${_esc(initials)}</div>`;
     return (
-      `<div class="email-bubble-row email-bubble-${side}" style="--bubble-accent:${color}">`
-      + (isMine ? '' : avatar)
-      + `<div class="email-bubble">`
-      +   head
-      +   `<div class="email-bubble-body">${_sanitizeHtml(t.body_html || '')}</div>`
-      + `</div>`
-      + (isMine ? avatar : '')
-      + `</div>`
+      `<div class="email-bubble-row email-bubble-${side}" style="--bubble-accent:${color}">` +
+      (isMine ? '' : avatar) +
+      `<div class="email-bubble">` +
+      head +
+      `<div class="email-bubble-body">${_sanitizeHtml(t.body_html || '')}</div>` +
+      `</div>` +
+      (isMine ? avatar : '') +
+      `</div>`
     );
   });
   return `<div class="email-bubbles">${rows.join('')}</div>`;
@@ -549,24 +562,26 @@ function _renderTurnsFromServer(turns) {
   let out = '';
   const stack = []; // [{ level, html }]
   const wrap = (t) =>
-    `<details class="email-thread-turn email-quote-fold">`
-    + _foldSummary('Earlier reply', _QUOTE_ICON, t.meta || '')
-    + `<div class="email-thread-turn-body">${t.html}</div>`
-    + '</details>';
+    `<details class="email-thread-turn email-quote-fold">` +
+    _foldSummary('Earlier reply', _QUOTE_ICON, t.meta || '') +
+    `<div class="email-thread-turn-body">${t.html}</div>` +
+    '</details>';
 
   for (const t of turns) {
     if (t.level === 0) {
       while (stack.length) {
         const top = stack.pop();
         const w = wrap(top);
-        if (stack.length) stack[stack.length - 1].html += w; else out += w;
+        if (stack.length) stack[stack.length - 1].html += w;
+        else out += w;
       }
       out += _sanitizeHtml(t.body_html || '');
     } else {
       while (stack.length && stack[stack.length - 1].level > t.level) {
         const top = stack.pop();
         const w = wrap(top);
-        if (stack.length) stack[stack.length - 1].html += w; else out += w;
+        if (stack.length) stack[stack.length - 1].html += w;
+        else out += w;
       }
       if (!stack.length || stack[stack.length - 1].level < t.level) {
         stack.push({ level: t.level, meta: t.meta, html: _sanitizeHtml(t.body_html || '') });
@@ -581,16 +596,17 @@ function _renderTurnsFromServer(turns) {
   while (stack.length) {
     const top = stack.pop();
     const w = wrap(top);
-    if (stack.length) stack[stack.length - 1].html += w; else out += w;
+    if (stack.length) stack[stack.length - 1].html += w;
+    else out += w;
   }
   // Mark the bottom-most fold for rounded corners.
   const lastIdx = out.lastIndexOf('<details class="email-thread-turn email-quote-fold"');
   if (lastIdx >= 0) {
-    out = out.slice(0, lastIdx)
-        + out.slice(lastIdx).replace(
-            'email-thread-turn email-quote-fold"',
-            'email-thread-turn email-quote-fold last-fold"'
-          );
+    out =
+      out.slice(0, lastIdx) +
+      out
+        .slice(lastIdx)
+        .replace('email-thread-turn email-quote-fold"', 'email-thread-turn email-quote-fold last-fold"');
   }
   return out;
 }
@@ -613,15 +629,16 @@ function _renderTurnsFromServer(turns) {
 function _renderThreadStructure(html) {
   if (!html || typeof html !== 'string' || html.length > 200000) return null;
   let doc;
-  try { doc = new DOMParser().parseFromString(`<div id="__t">${html}</div>`, 'text/html'); }
-  catch { return null; }
+  try {
+    doc = new DOMParser().parseFromString(`<div id="__t">${html}</div>`, 'text/html');
+  } catch {
+    return null;
+  }
   const root = doc.getElementById('__t');
   if (!root) return null;
 
   // Find top-level blockquotes (not nested inside another blockquote).
-  const tops = Array.from(root.querySelectorAll('blockquote')).filter(b =>
-    !b.parentElement.closest('blockquote')
-  );
+  const tops = Array.from(root.querySelectorAll('blockquote')).filter((b) => !b.parentElement.closest('blockquote'));
   if (!tops.length) return null;
 
   // Build the current-message body: everything in root up to the first
@@ -655,10 +672,10 @@ function _renderThreadStructure(html) {
     // from making the signature appear as a phantom prior email.
     if (!meta && _looksLikeSignature(innerHtml)) {
       turnsHtml.push(
-        '<details class="email-sig-fold">'
-        + _foldSummary('Signature', _SIG_ICON)
-        + `<div class="email-sig-body">${innerHtml}</div>`
-        + '</details>'
+        '<details class="email-sig-fold">' +
+          _foldSummary('Signature', _SIG_ICON) +
+          `<div class="email-sig-body">${innerHtml}</div>` +
+          '</details>',
       );
       attribution = null;
       continue;
@@ -670,10 +687,10 @@ function _renderThreadStructure(html) {
     const bodyHtml = nested || innerHtml;
     const isLast = i === tops.length - 1;
     turnsHtml.push(
-      `<details class="email-thread-turn email-quote-fold${isLast ? ' last-fold' : ''}">`
-        + _foldSummary('Earlier reply', _QUOTE_ICON, meta || '')
-        + `<div class="email-thread-turn-body">${bodyHtml}</div>`
-      + '</details>'
+      `<details class="email-thread-turn email-quote-fold${isLast ? ' last-fold' : ''}">` +
+        _foldSummary('Earlier reply', _QUOTE_ICON, meta || '') +
+        `<div class="email-thread-turn-body">${bodyHtml}</div>` +
+        '</details>',
     );
     // Only the first turn uses the harvested attribution; deeper turns
     // get their own from inside the blockquote.
@@ -714,11 +731,11 @@ function _renderThreadStructure(html) {
 function _renderPlaintextThread(text) {
   if (!text || typeof text !== 'string' || text.length > 200000) return null;
   const lines = text.split(/\r?\n/);
-  const levels = lines.map(l => {
+  const levels = lines.map((l) => {
     const m = l.match(/^((?:>\s?)+)/);
     return m ? (m[1].match(/>/g) || []).length : 0;
   });
-  const hasQuotes = levels.some(l => l > 0);
+  const hasQuotes = levels.some((l) => l > 0);
   const attribLineRe = new RegExp(`(?:^|\\n)\\s*On\\s.+?\\s${_TALON_WROTE}\\s*:\\s*$`, 'im');
   const hasAttrib = attribLineRe.test(text) || _TALON_ORIG_RE.test(text);
   if (!hasQuotes && !hasAttrib) return null;
@@ -739,12 +756,12 @@ function _renderPlaintextThread(text) {
     const raw = lines[i];
     const stripped = lvl > 0 ? raw.replace(/^(?:>\s?)+/, '') : raw;
     const isSeparatorLine = lvl === 0 && /^-{5,}\s*Previous message\s*-{5,}$/i.test(raw.trim());
-    const isAttribLine = lvl === 0
-      && (new RegExp(`^\\s*On\\s.+?\\s${_TALON_WROTE}\\s*:\\s*$`, 'i').test(raw)
-          || _TALON_ORIG_RE.test('\n' + raw));
+    const isAttribLine =
+      lvl === 0 &&
+      (new RegExp(`^\\s*On\\s.+?\\s${_TALON_WROTE}\\s*:\\s*$`, 'i').test(raw) || _TALON_ORIG_RE.test('\n' + raw));
     if (isSeparatorLine || isAttribLine) {
       flush();
-      pendingMeta = isSeparatorLine ? null : (_extractQuoteMeta(raw) || raw.trim());
+      pendingMeta = isSeparatorLine ? null : _extractQuoteMeta(raw) || raw.trim();
       curLevel = 1;
       continue;
     }
@@ -758,28 +775,30 @@ function _renderPlaintextThread(text) {
 
   if (!turns.length || (turns.length === 1 && turns[0].level === 0)) return null;
 
-  const fmt = s => _escLinkify(s).replace(/\n/g, '<br>');
+  const fmt = (s) => _escLinkify(s).replace(/\n/g, '<br>');
   let out = '';
   const stack = [];
   const wrapTurn = (t) =>
-    `<details class="email-thread-turn email-quote-fold">`
-    + _foldSummary('Earlier reply', _QUOTE_ICON, t.meta || '')
-    + `<div class="email-thread-turn-body">${t.html}</div>`
-    + '</details>';
+    `<details class="email-thread-turn email-quote-fold">` +
+    _foldSummary('Earlier reply', _QUOTE_ICON, t.meta || '') +
+    `<div class="email-thread-turn-body">${t.html}</div>` +
+    '</details>';
 
   for (const t of turns) {
     if (t.level === 0) {
       while (stack.length) {
         const top = stack.pop();
         const wrapped = wrapTurn(top);
-        if (stack.length) stack[stack.length - 1].html += wrapped; else out += wrapped;
+        if (stack.length) stack[stack.length - 1].html += wrapped;
+        else out += wrapped;
       }
       out += fmt(t.text);
     } else {
       while (stack.length && stack[stack.length - 1].level > t.level) {
         const top = stack.pop();
         const wrapped = wrapTurn(top);
-        if (stack.length) stack[stack.length - 1].html += wrapped; else out += wrapped;
+        if (stack.length) stack[stack.length - 1].html += wrapped;
+        else out += wrapped;
       }
       if (!stack.length || stack[stack.length - 1].level < t.level) {
         stack.push({ level: t.level, meta: t.meta, html: fmt(t.text) });
@@ -792,15 +811,16 @@ function _renderPlaintextThread(text) {
   while (stack.length) {
     const top = stack.pop();
     const wrapped = wrapTurn(top);
-    if (stack.length) stack[stack.length - 1].html += wrapped; else out += wrapped;
+    if (stack.length) stack[stack.length - 1].html += wrapped;
+    else out += wrapped;
   }
   const lastIdx = out.lastIndexOf('<details class="email-thread-turn email-quote-fold"');
   if (lastIdx >= 0) {
-    out = out.slice(0, lastIdx)
-        + out.slice(lastIdx).replace(
-            'email-thread-turn email-quote-fold"',
-            'email-thread-turn email-quote-fold last-fold"'
-          );
+    out =
+      out.slice(0, lastIdx) +
+      out
+        .slice(lastIdx)
+        .replace('email-thread-turn email-quote-fold"', 'email-thread-turn email-quote-fold last-fold"');
   }
   return out;
 }
@@ -823,8 +843,8 @@ function _foldQuotedReplies(html) {
       // already inside another blockquote). The inner blockquote chain stays
       // intact inside the fold and renders with the existing
       // .email-quote-fold blockquote styles, so everything matches.
-      const tops = Array.from(root.querySelectorAll('blockquote')).filter(b =>
-        !b.parentElement.closest('blockquote')
+      const tops = Array.from(root.querySelectorAll('blockquote')).filter(
+        (b) => !b.parentElement.closest('blockquote'),
       );
       if (tops.length) {
         for (const bq of tops) {
@@ -856,16 +876,19 @@ function _foldQuotedReplies(html) {
   const SUBJ = '(?:Subject|Ämne|Betreff|Objet|Oggetto|Asunto|Onderwerp|Тема|Temat)';
   const outlookRe = new RegExp(
     `(<br\\s*/?>|</p>|</div>|<p[^>]*>|<div[^>]*>|\\n)\\s*((?:<[^>]+>\\s*)*${FROM}\\s*:\\s*[^<\\n]+(?:<[^>]+>\\s*|\\s)*${SENT}\\s*:[\\s\\S]+?${SUBJ}\\s*:[\\s\\S]+)$`,
-    'i'
+    'i',
   );
   const m = html.match(outlookRe);
   if (m) {
     const idx = html.lastIndexOf(m[0]);
     // Outlook fallback only ever produces ONE fold, so tag it as last.
-    html = html.slice(0, idx) + m[1]
-      + '<details class="email-quote-fold last-fold">'
-      + _foldSummary('Earlier thread', _QUOTE_ICON, _extractQuoteMeta(m[2]))
-      + m[2] + '</details>';
+    html =
+      html.slice(0, idx) +
+      m[1] +
+      '<details class="email-quote-fold last-fold">' +
+      _foldSummary('Earlier thread', _QUOTE_ICON, _extractQuoteMeta(m[2])) +
+      m[2] +
+      '</details>';
   }
   return html;
 }

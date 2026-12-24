@@ -22,7 +22,9 @@ function registerCompareActions({ stopAll, resetCompare }) {
   _resetCompare = resetCompare;
 }
 
-function _slotChar(i) { return state._parallel ? String.fromCharCode(65 + i) : String(i + 1); }
+function _slotChar(i) {
+  return state._parallel ? String.fromCharCode(65 + i) : String(i + 1);
+}
 
 /** Response state of each pane's latest answer (stamped by stream.js). */
 function _paneResponseStates() {
@@ -89,9 +91,7 @@ function buildVoteBar(n) {
   for (let i = 0; i < n; i++) {
     const paneBtn = document.querySelector('.compare-pane[data-pane="' + i + '"] .pane-vote-btn');
     if (!paneBtn) continue;
-    const label = state._blindMode
-      ? 'Vote ' + _slotChar(i)
-      : 'Vote ' + state._selectedModels[i].name;
+    const label = state._blindMode ? 'Vote ' + _slotChar(i) : 'Vote ' + state._selectedModels[i].name;
     paneBtn.querySelector('.pane-vote-label').textContent = label;
   }
 
@@ -107,7 +107,8 @@ function buildVoteBar(n) {
   // before a prompt) since viewing the scoreboard is always allowed.
   const scoreBtn = document.createElement('button');
   scoreBtn.className = 'compare-vote-btn compare-score-btn';
-  scoreBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="compare-score-label">Score</span>';
+  scoreBtn.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="compare-score-label">Score</span>';
   scoreBtn.title = 'Scoreboard';
   scoreBtn.addEventListener('click', () => showScoreboard());
   bar.insertBefore(scoreBtn, tieBtn); // furthest left, before Tie
@@ -116,7 +117,8 @@ function buildVoteBar(n) {
     const revealBtn = document.createElement('button');
     revealBtn.className = 'compare-vote-btn';
     revealBtn.style.opacity = noPrompt ? '0.25' : '0.5';
-    revealBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Reveal';
+    revealBtn.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Reveal';
     if (noPrompt) revealBtn.disabled = true;
     revealBtn.addEventListener('click', () => handleVote(-2));
     bar.appendChild(revealBtn);
@@ -127,8 +129,11 @@ function buildVoteBar(n) {
   // Reset button (always)
   const resetBtn = document.createElement('button');
   resetBtn.className = 'compare-vote-btn compare-rematch-btn';
-  resetBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:3px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Reset';
-  resetBtn.addEventListener('click', () => { if (_resetCompare) _resetCompare(); });
+  resetBtn.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:3px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Reset';
+  resetBtn.addEventListener('click', () => {
+    if (_resetCompare) _resetCompare();
+  });
   bar.appendChild(resetBtn);
 }
 
@@ -140,10 +145,10 @@ function _saveVote(winnerIdx) {
   // failed, stopped or still-streaming pane records neither a loss nor a
   // share of the tie.
   const { contestants } = _voteAvailability();
-  const judged = state._selectedModels.map((_, i) => i).filter(i => contestants[i]);
-  const modelNames = judged.map(i => allNames[i]);
+  const judged = state._selectedModels.map((_, i) => i).filter((i) => contestants[i]);
+  const modelNames = judged.map((i) => allNames[i]);
   // Calculate per-model costs
-  const costs = judged.map(i => {
+  const costs = judged.map((i) => {
     const m = state._selectedModels[i];
     const pm = state._paneMetrics[i];
     if (!pm) return null;
@@ -176,7 +181,7 @@ function _saveVote(winnerIdx) {
         winner: winner,
         is_blind: state._blindMode,
       }),
-    }).catch(() => {});   // silently ignore errors
+    }).catch(() => {}); // silently ignore errors
   } catch (_) {}
 }
 
@@ -188,11 +193,14 @@ function handleVote(winnerIdx) {
   if (winnerIdx === -2) {
     for (let i = 0; i < state._selectedModels.length; i++) {
       const el = document.getElementById('cmp-title-' + i);
-      if (el) el.innerHTML = '<strong>' + escapeHtml(displayNames[i]) + '</strong> <span class="pane-title-caret">&#x25BE;</span>';
+      if (el)
+        el.innerHTML =
+          '<strong>' + escapeHtml(displayNames[i]) + '</strong> <span class="pane-title-caret">&#x25BE;</span>';
       const hist = document.getElementById('cmp-history-' + i);
-      if (hist) hist.querySelectorAll('.msg-ai .role').forEach(roleEl => {
-        if (roleEl.textContent.trim() === 'AI') roleEl.textContent = displayNames[i];
-      });
+      if (hist)
+        hist.querySelectorAll('.msg-ai .role').forEach((roleEl) => {
+          if (roleEl.textContent.trim() === 'AI') roleEl.textContent = displayNames[i];
+        });
     }
     return;
   }
@@ -224,21 +232,29 @@ function handleVote(winnerIdx) {
 
     let html = '';
     const caret = ' <span class="pane-title-caret">&#x25BE;</span>';
-    if (isWinner) html = '<span style="color:var(--green, #50fa7b);margin-right:4px;">&#x2605;</span><strong>' + escapeHtml(name) + '</strong> <span style="color:var(--green, #50fa7b);font-size:0.82em;font-weight:800;text-transform:uppercase;letter-spacing:1px;position:relative;top:0;">Winner!</span>' + caret;
-    else if (isTie) html = '<span style="opacity:0.5;margin-right:4px;">=</span><strong>' + escapeHtml(name) + '</strong>' + caret;
+    if (isWinner)
+      html =
+        '<span style="color:var(--green, #50fa7b);margin-right:4px;">&#x2605;</span><strong>' +
+        escapeHtml(name) +
+        '</strong> <span style="color:var(--green, #50fa7b);font-size:0.82em;font-weight:800;text-transform:uppercase;letter-spacing:1px;position:relative;top:0;">Winner!</span>' +
+        caret;
+    else if (isTie)
+      html = '<span style="opacity:0.5;margin-right:4px;">=</span><strong>' + escapeHtml(name) + '</strong>' + caret;
     else html = '<strong>' + escapeHtml(name) + '</strong>' + caret;
     el.innerHTML = html;
 
     if (pane) {
-      if (isWinner) { pane.classList.add('winner'); }
-      else if (winnerIdx >= 0 && avail.contestants[i]) pane.classList.add('loser'); }
+      if (isWinner) {
+        pane.classList.add('winner');
+      } else if (winnerIdx >= 0 && avail.contestants[i]) pane.classList.add('loser');
+    }
   }
 
   // Swap "AI" role labels to real model names in each pane's messages
   for (let i = 0; i < state._selectedModels.length; i++) {
     const hist = document.getElementById('cmp-history-' + i);
     if (!hist) continue;
-    hist.querySelectorAll('.msg-ai .role').forEach(roleEl => {
+    hist.querySelectorAll('.msg-ai .role').forEach((roleEl) => {
       if (roleEl.textContent.trim() === 'AI') {
         roleEl.textContent = displayNames[i];
       }
@@ -247,9 +263,12 @@ function handleVote(winnerIdx) {
 
   // Disable vote buttons but keep reset active — include the per-pane vote
   // buttons (.pane-vote-btn) so they can't be spammed after a vote.
-  document.querySelectorAll('.compare-vote-btn:not(.compare-rematch-btn):not(.compare-score-btn), .pane-vote-btn').forEach(b => {
-    b.disabled = true; b.style.opacity = '0.4';
-  });
+  document
+    .querySelectorAll('.compare-vote-btn:not(.compare-rematch-btn):not(.compare-score-btn), .pane-vote-btn')
+    .forEach((b) => {
+      b.disabled = true;
+      b.style.opacity = '0.4';
+    });
 
   // Confetti burst at the winner's pane header
   if (winnerIdx >= 0) {

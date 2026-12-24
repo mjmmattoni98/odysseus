@@ -5,16 +5,18 @@ import { readFile } from 'node:fs/promises';
 // admin.js / slashCommands.js are browser modules with DOM imports; load just
 // the named pure functions from their source.
 function extractFunctions(source, names) {
-  return names.map(name => {
-    const start = source.search(new RegExp(`function ${name}\\(`));
-    assert.ok(start >= 0, `${name} not found`);
-    let depth = 0;
-    for (let i = source.indexOf('{', start); i < source.length; i++) {
-      if (source[i] === '{') depth++;
-      else if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
-    }
-    throw new Error(`unterminated ${name}`);
-  }).join('\n');
+  return names
+    .map((name) => {
+      const start = source.search(new RegExp(`function ${name}\\(`));
+      assert.ok(start >= 0, `${name} not found`);
+      let depth = 0;
+      for (let i = source.indexOf('{', start); i < source.length; i++) {
+        if (source[i] === '{') depth++;
+        else if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
+      }
+      throw new Error(`unterminated ${name}`);
+    })
+    .join('\n');
 }
 
 async function load(file, names) {
@@ -36,7 +38,10 @@ test('admin URL normalization keeps Ollama native and /v1 for other servers', as
 
 test('setup guide registers Ollama natively and opens /api/chat', async () => {
   const fns = await load('slashCommands.js', [
-    '_looksLikeOllamaBase', '_normalizeSetupBaseUrl', 'detectProvider', 'setupChatUrlForEndpoint',
+    '_looksLikeOllamaBase',
+    '_normalizeSetupBaseUrl',
+    'detectProvider',
+    'setupChatUrlForEndpoint',
   ]);
   assert.equal(fns._normalizeSetupBaseUrl('localhost:11434'), 'http://localhost:11434');
   assert.equal(fns._normalizeSetupBaseUrl('http://gpu:8000'), 'http://gpu:8000/v1');
@@ -46,7 +51,10 @@ test('setup guide registers Ollama natively and opens /api/chat', async () => {
   const lmstudio = fns.detectProvider('localhost:1234');
   assert.equal(lmstudio.base_url, 'http://localhost:1234/v1');
   assert.equal(fns.setupChatUrlForEndpoint(lmstudio), 'http://localhost:1234/v1/chat/completions');
-  assert.equal(fns.setupChatUrlForEndpoint({ base_url: 'http://localhost:11434/v1' }), 'http://localhost:11434/v1/chat/completions');
+  assert.equal(
+    fns.setupChatUrlForEndpoint({ base_url: 'http://localhost:11434/v1' }),
+    'http://localhost:11434/v1/chat/completions',
+  );
 });
 
 test('settings warns about roles that swap models on the chat server', async () => {
@@ -56,15 +64,22 @@ test('settings warns about roles that swap models on the chat server', async () 
     { id: 'oa', name: 'OpenAI', category: 'api', models: ['gpt-4o'] },
   ];
   const settings = {
-    default_endpoint_id: 'ol', default_model: 'qwen3.8:27b',
-    utility_endpoint_id: 'ol', utility_model: 'gemma4:12b',
-    research_endpoint_id: 'oa', research_model: 'gpt-4o',
-    task_endpoint_id: 'ol', task_model: 'qwen3.8:27b',
+    default_endpoint_id: 'ol',
+    default_model: 'qwen3.8:27b',
+    utility_endpoint_id: 'ol',
+    utility_model: 'gemma4:12b',
+    research_endpoint_id: 'oa',
+    research_model: 'gpt-4o',
+    task_endpoint_id: 'ol',
+    task_model: 'qwen3.8:27b',
     vision_model: 'gemma4:12b',
-    teacher_enabled: true, teacher_model: 'gemma4:12b@ollama',
+    teacher_enabled: true,
+    teacher_model: 'gemma4:12b@ollama',
   };
   assert.deepEqual(localModelSwapWarnings(settings, endpoints), [
-    'Utility uses gemma4:12b', 'Vision uses gemma4:12b', 'Teacher uses gemma4:12b',
+    'Utility uses gemma4:12b',
+    'Vision uses gemma4:12b',
+    'Teacher uses gemma4:12b',
   ]);
   assert.deepEqual(localModelSwapWarnings({ ...settings, default_endpoint_id: 'oa' }, endpoints), []);
   assert.equal(parseContextDefault('65536'), 65536);
@@ -74,12 +89,17 @@ test('settings warns about roles that swap models on the chat server', async () 
 
 test('conversation context note explains reloads for non-default caps', async () => {
   globalThis.document = { readyState: 'loading', addEventListener() {}, getElementById: () => null };
-  const source = (await readFile(new URL('../static/js/assistantControls.js', import.meta.url), 'utf8'))
-    .replace(/import ui from '\.\/ui\.js(?:\?[^']*)?';/, 'const ui = { showError() {} };');
+  const source = (await readFile(new URL('../static/js/assistantControls.js', import.meta.url), 'utf8')).replace(
+    /import ui from '\.\/ui\.js(?:\?[^']*)?';/,
+    'const ui = { showError() {} };',
+  );
   const controls = await import(`data:text/javascript,${encodeURIComponent(source)}#${Math.random()}`);
   globalThis.fetch = async () => ({
     ok: true,
-    json: async () => ({ preferences: { thinking: 'auto', instructions: '', context_limits: {} }, runtime: { native: true, model: 'm', default_context_limit: 32768 } }),
+    json: async () => ({
+      preferences: { thinking: 'auto', instructions: '', context_limits: {} },
+      runtime: { native: true, model: 'm', default_context_limit: 32768 },
+    }),
   });
   await controls.loadSession('s');
   assert.equal(controls.contextReloadNote(32768), '');

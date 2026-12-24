@@ -10,10 +10,10 @@ const _boundModals = new WeakSet();
 export function activateSettingsPanel(modalEl, tab) {
   if (!modalEl || !tab) return null;
 
-  modalEl.querySelectorAll('[data-settings-tab]').forEach(button => {
+  modalEl.querySelectorAll('[data-settings-tab]').forEach((button) => {
     button.classList.toggle('active', button.dataset.settingsTab === tab);
   });
-  modalEl.querySelectorAll('[data-settings-panel]').forEach(panel => {
+  modalEl.querySelectorAll('[data-settings-panel]').forEach((panel) => {
     panel.classList.toggle('hidden', panel.dataset.settingsPanel !== tab);
   });
   return tab;
@@ -21,11 +21,15 @@ export function activateSettingsPanel(modalEl, tab) {
 
 export function findSettingsSectionElement(modalEl, panelId, sectionId) {
   if (!modalEl || !panelId || !sectionId) return null;
-  const panelEl = Array.from(modalEl.querySelectorAll('[data-settings-panel]'))
-    .find(element => element.dataset.settingsPanel === panelId);
+  const panelEl = Array.from(modalEl.querySelectorAll('[data-settings-panel]')).find(
+    (element) => element.dataset.settingsPanel === panelId,
+  );
   if (!panelEl) return null;
-  return Array.from(panelEl.querySelectorAll('[data-settings-section]'))
-    .find(element => element.dataset.settingsSection === sectionId) || null;
+  return (
+    Array.from(panelEl.querySelectorAll('[data-settings-section]')).find(
+      (element) => element.dataset.settingsSection === sectionId,
+    ) || null
+  );
 }
 
 /**
@@ -65,9 +69,10 @@ export function revealSettingsSection(modalEl, panelId, sectionId) {
     sectionEl.setAttribute('tabindex', '-1');
   }
 
-  const reduceMotion = typeof window !== 'undefined'
-    && typeof window.matchMedia === 'function'
-    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (typeof sectionEl.scrollIntoView === 'function') {
     sectionEl.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
   }
@@ -80,9 +85,12 @@ export function revealSettingsSection(modalEl, panelId, sectionId) {
   void sectionEl.offsetWidth;
   sectionEl.classList.add(SECTION_TARGET_CLASS);
   clearTimeout(_targetTimers.get(sectionEl));
-  _targetTimers.set(sectionEl, setTimeout(() => {
-    sectionEl.classList.remove(SECTION_TARGET_CLASS);
-  }, 1800));
+  _targetTimers.set(
+    sectionEl,
+    setTimeout(() => {
+      sectionEl.classList.remove(SECTION_TARGET_CLASS);
+    }, 1800),
+  );
   return true;
 }
 
@@ -99,7 +107,7 @@ export function bindSettingsNavigation(modalEl, options = {}) {
   const openAdminTab = options.openAdminTab;
   const onPanelActivated = options.onPanelActivated;
 
-  modalEl.querySelectorAll('[data-settings-tab]').forEach(button => {
+  modalEl.querySelectorAll('[data-settings-tab]').forEach((button) => {
     button.addEventListener('click', () => {
       const tab = button.dataset.settingsTab;
       if (!tab) return;
@@ -107,11 +115,7 @@ export function bindSettingsNavigation(modalEl, options = {}) {
       // Preserve the existing lazy-admin path: when the admin module accepts
       // the tab, it owns activation/rendering and the Settings shell does not
       // perform a second local switch.
-      if (
-        isAdminManagedSettingsTab(tab)
-        && typeof openAdminTab === 'function'
-        && openAdminTab(tab, button) === true
-      ) {
+      if (isAdminManagedSettingsTab(tab) && typeof openAdminTab === 'function' && openAdminTab(tab, button) === true) {
         return;
       }
 

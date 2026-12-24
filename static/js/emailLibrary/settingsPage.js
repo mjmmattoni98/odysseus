@@ -55,19 +55,22 @@ function _writeEmailInlineImagesPreference(enabled, accountId = state._libAccoun
 export async function _disableInlineImages(accountId = state._libAccountId) {
   state._libViewInlineImages = false;
   _writeEmailInlineImagesPreference(false, accountId);
-  document.querySelectorAll('#email-settings-view-inline-images').forEach(toggle => {
+  document.querySelectorAll('#email-settings-view-inline-images').forEach((toggle) => {
     toggle.checked = true;
     toggle.dispatchEvent(new Event('change', { bubbles: true }));
   });
   try {
-    const res = await fetch(emailApiUrl('/api/email/config', {
-      account_id: accountId || undefined,
-    }), {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ email_view_inline_images: false }),
-    });
+    const res = await fetch(
+      emailApiUrl('/api/email/config', {
+        account_id: accountId || undefined,
+      }),
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email_view_inline_images: false }),
+      },
+    );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
   } catch (err) {
     console.error('Failed to disable inline images:', err);
@@ -75,8 +78,10 @@ export async function _disableInlineImages(accountId = state._libAccountId) {
 }
 
 export const _EMAIL_SETTINGS_ICON = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.3l.06.06A1.65 1.65 0 0 0 8.92 4a1.65 1.65 0 0 0 1-1.51V2a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`;
-const _EMAIL_SAVE_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>';
-const _EMAIL_SAVED_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+const _EMAIL_SAVE_ICON =
+  '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>';
+const _EMAIL_SAVED_ICON =
+  '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
 
 function _setEmailSaveIcon(button, saved) {
   if (!button) return;
@@ -91,13 +96,17 @@ function _normalizeAutoReplyConfig(cfg = {}) {
   const normalized = Object.prototype.hasOwnProperty.call(cfg, 'enabled');
   return {
     enabled: normalized ? !!cfg.enabled : !!cfg.email_auto_reply,
-    start: String(normalized ? (cfg.start || '') : (cfg.email_auto_reply_start || '')),
-    end: String(normalized ? (cfg.end || '') : (cfg.email_auto_reply_end || '')),
-    subject: String(normalized ? (cfg.subject || _DEFAULT_AUTO_REPLY_SUBJECT) : (cfg.email_auto_reply_subject || _DEFAULT_AUTO_REPLY_SUBJECT)),
-    message: String(normalized ? (cfg.message || '') : (cfg.email_auto_reply_message || '')),
-    cooldown: String(normalized ? (cfg.cooldown || 'period') : (cfg.email_auto_reply_cooldown || 'period')),
-    scope: String(normalized ? (cfg.scope || 'all') : (cfg.email_auto_reply_scope || 'all')),
-    accountId: String(normalized ? (cfg.accountId || '') : (cfg.email_auto_reply_account_id || '')),
+    start: String(normalized ? cfg.start || '' : cfg.email_auto_reply_start || ''),
+    end: String(normalized ? cfg.end || '' : cfg.email_auto_reply_end || ''),
+    subject: String(
+      normalized
+        ? cfg.subject || _DEFAULT_AUTO_REPLY_SUBJECT
+        : cfg.email_auto_reply_subject || _DEFAULT_AUTO_REPLY_SUBJECT,
+    ),
+    message: String(normalized ? cfg.message || '' : cfg.email_auto_reply_message || ''),
+    cooldown: String(normalized ? cfg.cooldown || 'period' : cfg.email_auto_reply_cooldown || 'period'),
+    scope: String(normalized ? cfg.scope || 'all' : cfg.email_auto_reply_scope || 'all'),
+    accountId: String(normalized ? cfg.accountId || '' : cfg.email_auto_reply_account_id || ''),
     excludeAutomated: normalized ? cfg.excludeAutomated !== false : cfg.email_auto_reply_exclude_automated !== false,
     pauseNotifications: normalized ? !!cfg.pauseNotifications : !!cfg.email_auto_reply_pause_notifications,
     viewInlineImages: normalized ? cfg.viewInlineImages !== false : cfg.email_view_inline_images !== false,
@@ -112,7 +121,7 @@ function _autoReplyDateValue(value) {
 
 function _todayDateInputValue() {
   const now = new Date();
-  const pad = value => String(value).padStart(2, '0');
+  const pad = (value) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
@@ -125,7 +134,11 @@ function _autoReplyCalendarKey(accountId) {
 
 function _readAutoReplyCalendarUid(accountId) {
   if (!accountId) return '';
-  try { return String(localStorage.getItem(_autoReplyCalendarKey(accountId)) || ''); } catch (_) { return ''; }
+  try {
+    return String(localStorage.getItem(_autoReplyCalendarKey(accountId)) || '');
+  } catch (_) {
+    return '';
+  }
 }
 
 function _writeAutoReplyCalendarUid(accountId, uid) {
@@ -140,7 +153,7 @@ function _addLocalCalendarDays(value, days) {
   const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return '';
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days);
-  const pad = n => String(n).padStart(2, '0');
+  const pad = (n) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
@@ -163,15 +176,18 @@ async function _findAutoReplyCalendarEventUids(cfg, accountId) {
   const startYear = Number(start.slice(0, 4)) || new Date().getFullYear();
   const endYear = Math.max(startYear, Number(end.slice(0, 4)) || startYear);
   try {
-    const response = await fetch(`${API_BASE}/api/calendar/events?start=${startYear - 1}-01-01&end=${endYear + 2}-01-01`, {
-      credentials: 'same-origin',
-    });
+    const response = await fetch(
+      `${API_BASE}/api/calendar/events?start=${startYear - 1}-01-01&end=${endYear + 2}-01-01`,
+      {
+        credentials: 'same-origin',
+      },
+    );
     if (!response.ok) return [];
     const data = await response.json().catch(() => ({}));
     const marker = `Odysseus email auto reply - account:${String(accountId || '')}`;
     return (data.events || [])
-      .filter(ev => String(ev?.description || '').startsWith(marker))
-      .map(ev => String(ev?.uid || '').trim())
+      .filter((ev) => String(ev?.description || '').startsWith(marker))
+      .map((ev) => String(ev?.uid || '').trim())
       .filter(Boolean);
   } catch (_) {
     return [];
@@ -183,17 +199,20 @@ async function _syncAutoReplyCalendarEventNow(cfg, accountId) {
   if (!accountId) return false;
   let uid = _readAutoReplyCalendarUid(accountId);
   const headers = { 'Content-Type': 'application/json' };
-  const request = (url, options = {}) => fetch(url, {
-    credentials: 'same-origin',
-    ...options,
-    headers: { ...headers, ...(options.headers || {}) },
-  });
+  const request = (url, options = {}) =>
+    fetch(url, {
+      credentials: 'same-origin',
+      ...options,
+      headers: { ...headers, ...(options.headers || {}) },
+    });
 
   if (!cfg?.enabled) {
     const knownUids = new Set(uid ? [uid] : []);
-    (await _findAutoReplyCalendarEventUids(cfg, accountId)).forEach(foundUid => knownUids.add(foundUid));
+    (await _findAutoReplyCalendarEventUids(cfg, accountId)).forEach((foundUid) => knownUids.add(foundUid));
     for (const eventUid of knownUids) {
-      const response = await request(`${API_BASE}/api/calendar/events/${encodeURIComponent(eventUid)}`, { method: 'DELETE' });
+      const response = await request(`${API_BASE}/api/calendar/events/${encodeURIComponent(eventUid)}`, {
+        method: 'DELETE',
+      });
       if (!response.ok && response.status !== 404) throw new Error(`Calendar HTTP ${response.status}`);
     }
     _writeAutoReplyCalendarUid(accountId, '');
@@ -207,7 +226,8 @@ async function _syncAutoReplyCalendarEventNow(cfg, accountId) {
   }
   if (uid) {
     const response = await request(`${API_BASE}/api/calendar/events/${encodeURIComponent(uid)}`, {
-      method: 'PUT', body: JSON.stringify(payload),
+      method: 'PUT',
+      body: JSON.stringify(payload),
     });
     if (response.ok) return true;
     if (response.status !== 404) throw new Error(`Calendar HTTP ${response.status}`);
@@ -215,7 +235,8 @@ async function _syncAutoReplyCalendarEventNow(cfg, accountId) {
   }
 
   const response = await request(`${API_BASE}/api/calendar/events`, {
-    method: 'POST', body: JSON.stringify(payload),
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.uid) throw new Error(`Calendar HTTP ${response.status}`);
@@ -259,9 +280,12 @@ export function _syncEmailAutoReplyTitle(active) {
 }
 
 export async function _fetchEmailSettingsConfig() {
-  const res = await fetch(emailApiUrl('/api/email/config', {
-    account_id: state._libAccountId || undefined,
-  }), { credentials: 'include' });
+  const res = await fetch(
+    emailApiUrl('/api/email/config', {
+      account_id: state._libAccountId || undefined,
+    }),
+    { credentials: 'include' },
+  );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const normalized = _normalizeAutoReplyConfig(await res.json());
   state._libViewInlineImages = normalized.viewInlineImages;
@@ -270,9 +294,12 @@ export async function _fetchEmailSettingsConfig() {
 }
 
 export async function _fetchEmailWritingStyle() {
-  const res = await fetch(emailApiUrl('/api/email/style', {
-    account_id: state._libAccountId || undefined,
-  }), { credentials: 'include' });
+  const res = await fetch(
+    emailApiUrl('/api/email/style', {
+      account_id: state._libAccountId || undefined,
+    }),
+    { credentials: 'include' },
+  );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json().catch(() => ({}));
   return String(data.style || '');
@@ -293,7 +320,7 @@ export function _emailSettingsLoadingHtml(label = 'Loading') {
 }
 
 export function _emailSettingsFormHtml(cfg) {
-  const activeAccount = state._libAccounts?.find(a => a && a.id === state._libAccountId);
+  const activeAccount = state._libAccounts?.find((a) => a && a.id === state._libAccountId);
   const accountAddress = activeAccount
     ? String(activeAccount.from_address || activeAccount.imap_user || activeAccount.email || '').trim()
     : '';
@@ -350,7 +377,7 @@ export function _emailSettingsFormHtml(cfg) {
 }
 
 export function _emailCleanupSettingsHtml() {
-  const activeAccount = state._libAccounts?.find(a => a && a.id === state._libAccountId);
+  const activeAccount = state._libAccounts?.find((a) => a && a.id === state._libAccountId);
   const accountAddress = activeAccount
     ? String(activeAccount.from_address || activeAccount.imap_user || activeAccount.email || '').trim()
     : '';
@@ -426,51 +453,53 @@ export function _emailDisplaySettingsHtml(cfg = {}) {
 export function _emailSettingsAccountSelectHtml() {
   const accounts = Array.isArray(state._libAccounts)
     ? state._libAccounts
-      .filter(a => a && a.enabled !== false)
-      .slice()
-      .sort((a, b) => Number(!!b.is_default) - Number(!!a.is_default))
+        .filter((a) => a && a.enabled !== false)
+        .slice()
+        .sort((a, b) => Number(!!b.is_default) - Number(!!a.is_default))
     : [];
   if (!accounts.length) return '';
   const nameCounts = new Map();
-  accounts.forEach(a => {
+  accounts.forEach((a) => {
     const name = String(a.name || '').trim();
     if (name) nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
   });
-  const opts = accounts.map(a => {
-    const name = String(a.name || '').trim();
-    const address = String(a.from_address || a.imap_user || '').trim();
-    const label = name && nameCounts.get(name) > 1 && address
-      ? `${name} · ${address}`
-      : (name || address || 'account');
-    const suffix = a.is_default ? ' · (default)' : '';
-    return `<option value="${_esc(a.id || '')}" ${state._libAccountId === a.id ? 'selected' : ''}>${_esc(label + suffix)}</option>`;
-  }).join('');
-  const selected = accounts.find(a => a.id === state._libAccountId) || accounts[0];
+  const opts = accounts
+    .map((a) => {
+      const name = String(a.name || '').trim();
+      const address = String(a.from_address || a.imap_user || '').trim();
+      const label = name && nameCounts.get(name) > 1 && address ? `${name} · ${address}` : name || address || 'account';
+      const suffix = a.is_default ? ' · (default)' : '';
+      return `<option value="${_esc(a.id || '')}" ${state._libAccountId === a.id ? 'selected' : ''}>${_esc(label + suffix)}</option>`;
+    })
+    .join('');
+  const selected = accounts.find((a) => a.id === state._libAccountId) || accounts[0];
   const active = !!selected?.is_default;
   const icon = active
     ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg>'
     : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>';
   const defaultTitle = active ? 'Default account' : 'Make this the default account';
-  return `<div class="email-settings-account-picker" style="margin-left:auto;display:inline-flex;align-items:center;gap:8px;">`
-    + `<span class="cookbook-srv-default email-settings-default${active ? ' active' : ''}" role="button" tabindex="0" aria-pressed="${active ? 'true' : 'false'}" data-email-default-id="${_esc(selected?.id || '')}" title="${defaultTitle}"><span class="cookbook-srv-default-icon" aria-hidden="true">${icon}</span><span class="cookbook-srv-default-label">default</span></span>`
-    + `<select id="email-settings-account-select" class="memory-toolbar-btn" title="Active email for all email settings" style="height:28px;max-width:240px;position:relative;top:-2px;">${opts}</select>`
-    + `</div>`;
+  return (
+    `<div class="email-settings-account-picker" style="margin-left:auto;display:inline-flex;align-items:center;gap:8px;">` +
+    `<span class="cookbook-srv-default email-settings-default${active ? ' active' : ''}" role="button" tabindex="0" aria-pressed="${active ? 'true' : 'false'}" data-email-default-id="${_esc(selected?.id || '')}" title="${defaultTitle}"><span class="cookbook-srv-default-icon" aria-hidden="true">${icon}</span><span class="cookbook-srv-default-label">default</span></span>` +
+    `<select id="email-settings-account-select" class="memory-toolbar-btn" title="Active email for all email settings" style="height:28px;max-width:240px;position:relative;top:-2px;">${opts}</select>` +
+    `</div>`
+  );
 }
 
 export function _syncEmailSettingsAccountPicker(page) {
   const select = page?.querySelector('#email-settings-account-select');
-  const selected = (state._libAccounts || []).find(a => a && a.id === state._libAccountId);
+  const selected = (state._libAccounts || []).find((a) => a && a.id === state._libAccountId);
   if (select && selected) {
     [...select.options]
       .sort((a, b) => {
-        const aAccount = (state._libAccounts || []).find(account => account && account.id === a.value);
-        const bAccount = (state._libAccounts || []).find(account => account && account.id === b.value);
+        const aAccount = (state._libAccounts || []).find((account) => account && account.id === a.value);
+        const bAccount = (state._libAccounts || []).find((account) => account && account.id === b.value);
         return Number(!!bAccount?.is_default) - Number(!!aAccount?.is_default);
       })
-      .forEach(option => select.appendChild(option));
+      .forEach((option) => select.appendChild(option));
     select.value = selected.id;
-    [...select.options].forEach(option => {
-      const account = (state._libAccounts || []).find(a => a && a.id === option.value);
+    [...select.options].forEach((option) => {
+      const account = (state._libAccounts || []).find((a) => a && a.id === option.value);
       if (!account) return;
       const label = account.name || account.from_address || account.imap_user || 'account';
       option.textContent = label + (account.is_default ? ' · (default)' : '');
@@ -549,27 +578,29 @@ export async function _showEmailSettingsPage() {
     if (oldPicker) oldPicker.remove();
     const title = head?.querySelector('.email-settings-title');
     if (title && accountSelectHtml) title.insertAdjacentHTML('beforeend', accountSelectHtml);
-    [cfg, writingStyle] = await Promise.all([
-      _fetchEmailSettingsConfig(),
-      _fetchEmailWritingStyle().catch(() => ''),
-    ]);
+    [cfg, writingStyle] = await Promise.all([_fetchEmailSettingsConfig(), _fetchEmailWritingStyle().catch(() => '')]);
   } catch (err) {
-    page.querySelector('.email-settings-body').innerHTML = `<div class="email-settings-error">Could not load settings.</div>`;
+    page.querySelector('.email-settings-body').innerHTML =
+      `<div class="email-settings-error">Could not load settings.</div>`;
     return;
   }
-  page.querySelector('.email-settings-body').innerHTML = _emailWritingStyleHtml(writingStyle) + _emailDisplaySettingsHtml(cfg) + _emailCleanupSettingsHtml() + _emailSettingsFormHtml(cfg);
+  page.querySelector('.email-settings-body').innerHTML =
+    _emailWritingStyleHtml(writingStyle) +
+    _emailDisplaySettingsHtml(cfg) +
+    _emailCleanupSettingsHtml() +
+    _emailSettingsFormHtml(cfg);
   page.querySelector('.email-settings-body')?.scrollTo(0, 0);
   state._libAutoReplyActive = _isAutoReplyActiveForCurrentAccount(cfg);
   state._libAutoReplyDraftActive = null;
   _syncEmailAutoReplyTitle(state._libAutoReplyActive);
   _renderAccountsStrip();
   _syncAutoReplyCalendarEvent(cfg).catch((err) => console.warn('Failed to reconcile auto-reply calendar event:', err));
-    page.querySelector('#email-settings-account-select')?.addEventListener('change', async (ev) => {
-      state._libAccountId = ev.currentTarget.value || null;
-      state._libAutoReplyDraftActive = null;
-      _publishActiveAccount();
-      _syncEmailSettingsAccountPicker(page);
-      _renderAccountsStrip();
+  page.querySelector('#email-settings-account-select')?.addEventListener('change', async (ev) => {
+    state._libAccountId = ev.currentTarget.value || null;
+    state._libAutoReplyDraftActive = null;
+    _publishActiveAccount();
+    _syncEmailSettingsAccountPicker(page);
+    _renderAccountsStrip();
     _resetEmailListForFreshLoad();
     _loadEmails({ useCache: true });
     _loadFolders({ resetMissing: true }).catch(() => {});
@@ -581,25 +612,33 @@ export async function _showEmailSettingsPage() {
         _fetchEmailSettingsConfig(),
         _fetchEmailWritingStyle().catch(() => ''),
       ]);
-      if (body) body.innerHTML = _emailWritingStyleHtml(nextStyle) + _emailDisplaySettingsHtml(nextCfg) + _emailCleanupSettingsHtml() + _emailSettingsFormHtml(nextCfg);
+      if (body)
+        body.innerHTML =
+          _emailWritingStyleHtml(nextStyle) +
+          _emailDisplaySettingsHtml(nextCfg) +
+          _emailCleanupSettingsHtml() +
+          _emailSettingsFormHtml(nextCfg);
       state._libAutoReplyActive = _isAutoReplyActiveForCurrentAccount(nextCfg);
       state._libAutoReplyDraftActive = null;
       _syncEmailAutoReplyTitle(state._libAutoReplyActive);
       _renderAccountsStrip();
-      _syncAutoReplyCalendarEvent(nextCfg).catch((err) => console.warn('Failed to reconcile auto-reply calendar event:', err));
+      _syncAutoReplyCalendarEvent(nextCfg).catch((err) =>
+        console.warn('Failed to reconcile auto-reply calendar event:', err),
+      );
       _bindEmailSettingsPageControls(page);
     } catch (_) {
       if (body) body.innerHTML = `<div class="email-settings-error">Could not load settings.</div>`;
-      }
-    });
+    }
+  });
   page.querySelector('.email-settings-default')?.addEventListener('click', async (ev) => {
     ev.stopPropagation();
     const acctId = ev.currentTarget.dataset.emailDefaultId;
-    const account = (state._libAccounts || []).find(a => a && a.id === acctId);
+    const account = (state._libAccounts || []).find((a) => a && a.id === acctId);
     if (!acctId || account?.is_default) return;
     try {
       const response = await fetch(`${API_BASE}/api/email/accounts/${encodeURIComponent(acctId)}/set-default`, {
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       for (const a of state._libAccounts) a.is_default = a.id === acctId;
@@ -658,16 +697,19 @@ export function _bindEmailSettingsPageControls(page) {
     _writeEmailInlineImagesPreference(enabled);
     syncInlineImagesState();
     try {
-      const res = await fetch(emailApiUrl('/api/email/config', {
-        account_id: state._libAccountId || undefined,
-      }), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ email_view_inline_images: enabled }),
-      });
+      const res = await fetch(
+        emailApiUrl('/api/email/config', {
+          account_id: state._libAccountId || undefined,
+        }),
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email_view_inline_images: enabled }),
+        },
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      document.querySelectorAll('.email-card-reader').forEach(reader => _wireEmailInlineImages(reader));
+      document.querySelectorAll('.email-card-reader').forEach((reader) => _wireEmailInlineImages(reader));
     } catch (err) {
       state._libViewInlineImages = previous;
       _writeEmailInlineImagesPreference(previous);
@@ -718,14 +760,17 @@ export function _bindEmailSettingsPageControls(page) {
       email_auto_reply_pause_notifications: !!page.querySelector('#email-auto-reply-pause')?.checked,
     };
     try {
-      const res = await fetch(emailApiUrl('/api/email/config', {
-        account_id: state._libAccountId || undefined,
-      }), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(payload),
-      });
+      const res = await fetch(
+        emailApiUrl('/api/email/config', {
+          account_id: state._libAccountId || undefined,
+        }),
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(payload),
+        },
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const savedCfg = {
         enabled: !!payload.email_auto_reply,
@@ -751,7 +796,13 @@ export function _bindEmailSettingsPageControls(page) {
       _syncEmailAutoReplyTitle(state._libAutoReplyActive);
       _renderAccountsStrip();
       _refreshUnreadBadge({ preserveAutoReplyTitle: true }).catch(() => {});
-      setTimeout(() => { _setEmailSaveIcon(saveBtn, false); if (status) status.textContent = ''; }, quiet ? 900 : 1400);
+      setTimeout(
+        () => {
+          _setEmailSaveIcon(saveBtn, false);
+          if (status) status.textContent = '';
+        },
+        quiet ? 900 : 1400,
+      );
       return true;
     } catch (err) {
       if (status) {
@@ -796,14 +847,17 @@ export function _bindEmailSettingsPageControls(page) {
       status.textContent = 'Saving…';
     }
     try {
-      const res = await fetch(emailApiUrl('/api/email/style', {
-        account_id: state._libAccountId || undefined,
-      }), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ style: page.querySelector('#email-writing-style-text')?.value || '' }),
-      });
+      const res = await fetch(
+        emailApiUrl('/api/email/style', {
+          account_id: state._libAccountId || undefined,
+        }),
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ style: page.querySelector('#email-writing-style-text')?.value || '' }),
+        },
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       if (status) {
         status.classList.add('is-success');
@@ -811,7 +865,10 @@ export function _bindEmailSettingsPageControls(page) {
       }
       _setEmailSaveIcon(saveBtn, true);
       showToast?.('Email writing style saved');
-      setTimeout(() => { _setEmailSaveIcon(saveBtn, false); if (status) status.textContent = ''; }, 1400);
+      setTimeout(() => {
+        _setEmailSaveIcon(saveBtn, false);
+        if (status) status.textContent = '';
+      }, 1400);
     } catch (err) {
       if (status) {
         status.classList.add('is-error');
@@ -842,25 +899,34 @@ export function _bindEmailSettingsPageControls(page) {
       }
     }
     try {
-      const res = await fetch(emailApiUrl('/api/email/extract-style', {
-        account_id: state._libAccountId || undefined,
-      }), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ sample_count: 15 }),
-      });
+      const res = await fetch(
+        emailApiUrl('/api/email/extract-style', {
+          account_id: state._libAccountId || undefined,
+        }),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ sample_count: 15 }),
+        },
+      );
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success || !data.style) throw new Error(data.error || `HTTP ${res.status}`);
       if (styleEl) styleEl.value = data.style;
       if (status) status.textContent = 'Extracted';
       showToast?.('Email writing style extracted');
-      setTimeout(() => { if (status) status.textContent = ''; }, 1800);
+      setTimeout(() => {
+        if (status) status.textContent = '';
+      }, 1800);
     } catch (err) {
       if (status) status.textContent = err?.message || 'Extract failed';
       showToast?.('Failed to extract email writing style');
     } finally {
-      if (wp && wp.destroy) { try { wp.destroy(); } catch (_) {} }
+      if (wp && wp.destroy) {
+        try {
+          wp.destroy();
+        } catch (_) {}
+      }
       extractBtn.disabled = false;
       if (saveBtn) saveBtn.disabled = false;
     }

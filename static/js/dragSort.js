@@ -47,7 +47,7 @@ export function enable(containerId, itemSelector, options = {}) {
   function getItems() {
     let all = Array.from(container.querySelectorAll(itemSelector));
     if (config.excludeSelector) {
-      all = all.filter(el => !el.matches(config.excludeSelector));
+      all = all.filter((el) => !el.matches(config.excludeSelector));
     }
     return all;
   }
@@ -89,7 +89,7 @@ export function enable(containerId, itemSelector, options = {}) {
       pointerEvents: 'none',
       margin: '0',
       boxSizing: 'border-box',
-      transition: 'none'
+      transition: 'none',
     });
   }
 
@@ -99,7 +99,7 @@ export function enable(containerId, itemSelector, options = {}) {
     const newTop = clientY - offsetY - containerRect.top + container.scrollTop;
     draggedEl.style.top = newTop + 'px';
 
-    const otherItems = items.filter(i => i !== draggedEl);
+    const otherItems = items.filter((i) => i !== draggedEl);
     const dragRect = draggedEl.getBoundingClientRect();
     const dragCenter = dragRect.top + dragRect.height / 2;
     let insertBefore = null;
@@ -147,9 +147,9 @@ export function enable(containerId, itemSelector, options = {}) {
       draggedEl.style.cssText = '';
 
       if (config.storageKey) {
-        const ids = getItems().map(el =>
-          el.dataset.sessionId || el.dataset.modelId || el.dataset.filePath
-        ).filter(Boolean);
+        const ids = getItems()
+          .map((el) => el.dataset.sessionId || el.dataset.modelId || el.dataset.filePath)
+          .filter(Boolean);
         if (ids.length) {
           Storage.setJSON(config.storageKey, ids);
         }
@@ -290,7 +290,9 @@ export function enable(containerId, itemSelector, options = {}) {
     _pointerId = e.pointerId;
     _touchItem = item;
     _touchStartY = e.clientY;
-    try { container.setPointerCapture(_pointerId); } catch {}
+    try {
+      container.setPointerCapture(_pointerId);
+    } catch {}
     _touchTimer = setTimeout(() => {
       _touchTimer = null;
       if (!_touchItem) return;
@@ -326,7 +328,9 @@ export function enable(containerId, itemSelector, options = {}) {
       draggedEl.classList.remove('touch-dragging');
       endDrag();
     }
-    try { container.releasePointerCapture(_pointerId); } catch {}
+    try {
+      container.releasePointerCapture(_pointerId);
+    } catch {}
     _pointerId = null;
   }
 
@@ -352,7 +356,9 @@ export function enable(containerId, itemSelector, options = {}) {
       container.removeEventListener('touchend', onTouchEnd);
       container.removeEventListener('touchcancel', onTouchEnd);
     },
-    refresh: () => { items = getItems(); }
+    refresh: () => {
+      items = getItems();
+    },
   };
   instances.set(key, instance);
   return instance;

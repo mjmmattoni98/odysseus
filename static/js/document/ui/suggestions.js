@@ -20,19 +20,31 @@ function topPortalZ() {
 }
 
 function _getTextarea() {
-  return (_deps.getTextarea && _deps.getTextarea()) || (typeof document !== 'undefined' ? document.getElementById('doc-editor-textarea') : null);
+  return (
+    (_deps.getTextarea && _deps.getTextarea()) ||
+    (typeof document !== 'undefined' ? document.getElementById('doc-editor-textarea') : null)
+  );
 }
 
 function _getWrap() {
-  return (_deps.getWrap && _deps.getWrap()) || (typeof document !== 'undefined' ? document.getElementById('doc-editor-wrap') : null);
+  return (
+    (_deps.getWrap && _deps.getWrap()) ||
+    (typeof document !== 'undefined' ? document.getElementById('doc-editor-wrap') : null)
+  );
 }
 
 function _getPane() {
-  return (_deps.getPane && _deps.getPane()) || (typeof document !== 'undefined' ? document.querySelector('.doc-editor-pane') : null);
+  return (
+    (_deps.getPane && _deps.getPane()) ||
+    (typeof document !== 'undefined' ? document.querySelector('.doc-editor-pane') : null)
+  );
 }
 
 function _getCodeEl() {
-  return (_deps.getCodeEl && _deps.getCodeEl()) || (typeof document !== 'undefined' ? document.getElementById('doc-editor-code') : null);
+  return (
+    (_deps.getCodeEl && _deps.getCodeEl()) ||
+    (typeof document !== 'undefined' ? document.getElementById('doc-editor-code') : null)
+  );
 }
 
 function _getActiveDocId() {
@@ -98,11 +110,11 @@ function _clearSuggestionTextSelection() {
   const textarea = _getTextarea();
   const range = _suggestionSelectionRange;
   if (
-    textarea
-    && range
-    && textarea.selectionStart === range.start
-    && textarea.selectionEnd === range.end
-    && typeof textarea.setSelectionRange === 'function'
+    textarea &&
+    range &&
+    textarea.selectionStart === range.start &&
+    textarea.selectionEnd === range.end &&
+    typeof textarea.setSelectionRange === 'function'
   ) {
     textarea.setSelectionRange(range.end, range.end);
   }
@@ -115,7 +127,13 @@ function _saveSuggestionsToStorage(docId) {
   if (!activeDocId) return;
   const storage = _getStorage();
   if (!storage) return;
-  const data = _activeSuggestions.map(s => ({ id: s.id, find: s.find, replace: s.replace, reason: s.reason, reviewed_revision: s.reviewed_revision }));
+  const data = _activeSuggestions.map((s) => ({
+    id: s.id,
+    find: s.find,
+    replace: s.replace,
+    reason: s.reason,
+    reviewed_revision: s.reviewed_revision,
+  }));
   try {
     if (data.length) {
       storage.setItem('odysseus-suggestions-' + activeDocId, JSON.stringify(data));
@@ -157,7 +175,14 @@ function _restoreSuggestionsFromStorage(docId) {
     if (!raw) return;
     const data = JSON.parse(raw);
     if (!Array.isArray(data) || !data.length) return;
-    _activeSuggestions = data.map(s => ({ id: s.id, find: s.find, replace: s.replace, reason: s.reason, reviewed_revision: s.reviewed_revision, cardEl: null }));
+    _activeSuggestions = data.map((s) => ({
+      id: s.id,
+      find: s.find,
+      replace: s.replace,
+      reason: s.reason,
+      reviewed_revision: s.reviewed_revision,
+      cardEl: null,
+    }));
     _suggestionTotal = _activeSuggestions.length;
     _suggestionIndex = 0;
     _showCurrentSuggestion();
@@ -173,7 +198,8 @@ function _restoreSuggestionsFromStorage(docId) {
  *  follow-up batch) can keep adding edits while the user reviews; the count
  *  and "n of m" header update on the fly. */
 export async function handleDocSuggestions(data) {
-  const isDiffActive = typeof _deps.isDiffModeActive === 'function' ? _deps.isDiffModeActive() : Boolean(_deps.isDiffModeActive);
+  const isDiffActive =
+    typeof _deps.isDiffModeActive === 'function' ? _deps.isDiffModeActive() : Boolean(_deps.isDiffModeActive);
   if (isDiffActive && typeof _deps.exitDiffMode === 'function') {
     _deps.exitDiffMode(true);
   }
@@ -182,9 +208,15 @@ export async function handleDocSuggestions(data) {
   const docs = _getDocs();
   const activeDocId = _getActiveDocId();
   const isOpen = typeof _deps.isOpen === 'function' ? _deps.isOpen() : Boolean(_deps.isOpen);
-  const openPanel = () => { if (typeof _deps.openPanel === 'function') _deps.openPanel(); };
-  const loadDocument = (id) => { if (typeof _deps.loadDocument === 'function') return _deps.loadDocument(id); };
-  const switchToDoc = (id) => { if (typeof _deps.switchToDoc === 'function') return _deps.switchToDoc(id); };
+  const openPanel = () => {
+    if (typeof _deps.openPanel === 'function') _deps.openPanel();
+  };
+  const loadDocument = (id) => {
+    if (typeof _deps.loadDocument === 'function') return _deps.loadDocument(id);
+  };
+  const switchToDoc = (id) => {
+    if (typeof _deps.switchToDoc === 'function') return _deps.switchToDoc(id);
+  };
   const uiModule = _deps.uiModule || (typeof _deps.getUiModule === 'function' ? _deps.getUiModule() : null);
 
   const openedPanel = !isOpen;
@@ -193,8 +225,7 @@ export async function handleDocSuggestions(data) {
     if (!docs.has(data.doc_id)) {
       const activated = await loadDocument(data.doc_id);
       if (activated === false) return;
-    }
-    else switchToDoc(data.doc_id);
+    } else switchToDoc(data.doc_id);
   } else if (data.doc_id && openedPanel && docs.has(data.doc_id)) {
     // openPanel creates a fresh editor shell. Rebind it even when the
     // logical active ID did not change, or the shell remains empty and its
@@ -211,8 +242,8 @@ export async function handleDocSuggestions(data) {
   if (!targetDocId || !docs.has(targetDocId)) return;
   if (_suggestionDocId !== targetDocId) _restoreSuggestionsFromStorage(targetDocId);
   const hadPending = _activeSuggestions.length > 0;
-  const existingIds = new Set(_activeSuggestions.map(s => s.id));
-  const existingFinds = new Set(_activeSuggestions.map(s => s.find));
+  const existingIds = new Set(_activeSuggestions.map((s) => s.id));
+  const existingFinds = new Set(_activeSuggestions.map((s) => s.find));
 
   // Append new suggestions, skipping any IDs already in the queue so a
   // re-sent batch doesn't duplicate.
@@ -255,8 +286,9 @@ export async function handleDocSuggestions(data) {
 }
 
 const _positionCard = (card, sugg = _activeSuggestions[0]) => {
-  const pane = typeof document !== 'undefined' ? (document.querySelector('.doc-editor-pane') || _getPane()) : null;
-  const textarea = typeof document !== 'undefined' ? (document.getElementById('doc-editor-textarea') || _getTextarea()) : null;
+  const pane = typeof document !== 'undefined' ? document.querySelector('.doc-editor-pane') || _getPane() : null;
+  const textarea =
+    typeof document !== 'undefined' ? document.getElementById('doc-editor-textarea') || _getTextarea() : null;
   if (!card || !pane) return;
   card.style.zIndex = String(Math.max(topPortalZ(), (parseInt(getComputedStyle(pane).zIndex, 10) || 0) + 1));
   if (typeof window !== 'undefined' && window.innerWidth <= 768) {
@@ -264,7 +296,7 @@ const _positionCard = (card, sugg = _activeSuggestions[0]) => {
     const top = viewport?.offsetTop || 0;
     const height = viewport?.height || window.innerHeight;
     card.style.position = 'fixed';
-    card.style.left = ((viewport?.offsetLeft || 0) + 8) + 'px';
+    card.style.left = (viewport?.offsetLeft || 0) + 8 + 'px';
     card.style.right = 'auto';
     card.style.width = Math.max(0, (viewport?.width || window.innerWidth) - 16) + 'px';
     card.style.maxHeight = Math.max(0, height - 16) + 'px';
@@ -280,7 +312,7 @@ const _positionCard = (card, sugg = _activeSuggestions[0]) => {
   const lineH = parseFloat(getComputedStyle(textarea).lineHeight) || 20;
   const textareaRect = textarea.getBoundingClientRect();
   const paddingTop = parseFloat(getComputedStyle(textarea).paddingTop) || 10;
-  const rawTop = textareaRect.top + paddingTop + (linesBefore * lineH) - textarea.scrollTop;
+  const rawTop = textareaRect.top + paddingTop + linesBefore * lineH - textarea.scrollTop;
   const winHeight = typeof window !== 'undefined' ? window.innerHeight : 800;
   const winWidth = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const clampedTop = Math.max(60, Math.min(rawTop, winHeight - 220));
@@ -291,11 +323,11 @@ const _positionCard = (card, sugg = _activeSuggestions[0]) => {
   const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
   if (!isMobile) {
     if (paneRect.right + 270 < winWidth) {
-      card.style.left = (paneRect.right + 16) + 'px';
+      card.style.left = paneRect.right + 16 + 'px';
       card.style.right = '';
     } else {
       card.style.left = '';
-      card.style.right = (winWidth - paneRect.left + 16) + 'px';
+      card.style.right = winWidth - paneRect.left + 16 + 'px';
     }
   }
 
@@ -304,95 +336,105 @@ const _positionCard = (card, sugg = _activeSuggestions[0]) => {
   _highlightSuggestionText(sugg.find);
 };
 
-  /** Render the current suggestion card (one at a time) + inline diff in document */
-  function _showCurrentSuggestion() {
-    if (_suggestionDocId && _suggestionDocId !== _getActiveDocId()) return;
-    const wrap = (typeof _getWrap === 'function' ? _getWrap() : null) || (typeof document !== 'undefined' ? document.getElementById('doc-editor-wrap') : null);
-    const pane = (typeof _getPane === 'function' ? _getPane() : null) || (typeof document !== 'undefined' ? document.querySelector('.doc-editor-pane') : null);
-    if (!wrap || !pane) return;
+/** Render the current suggestion card (one at a time) + inline diff in document */
+function _showCurrentSuggestion() {
+  if (_suggestionDocId && _suggestionDocId !== _getActiveDocId()) return;
+  const wrap =
+    (typeof _getWrap === 'function' ? _getWrap() : null) ||
+    (typeof document !== 'undefined' ? document.getElementById('doc-editor-wrap') : null);
+  const pane =
+    (typeof _getPane === 'function' ? _getPane() : null) ||
+    (typeof document !== 'undefined' ? document.querySelector('.doc-editor-pane') : null);
+  if (!wrap || !pane) return;
 
-    // Remove previous card and inline diff
-    const old = document.getElementById('doc-suggestion-active');
-    if (old) { if (old._cleanup) old._cleanup(); old.remove(); }
-    _clearSuggestionHighlight();
-    _clearInlineDiff();
+  // Remove previous card and inline diff
+  const old = document.getElementById('doc-suggestion-active');
+  if (old) {
+    if (old._cleanup) old._cleanup();
+    old.remove();
+  }
+  _clearSuggestionHighlight();
+  _clearInlineDiff();
 
-    if (_activeSuggestions.length === 0) {
-      _clearSuggestionTextSelection();
+  if (_activeSuggestions.length === 0) {
+    _clearSuggestionTextSelection();
+    return;
+  }
+
+  const sugg = _activeSuggestions[0];
+  const remaining = _activeSuggestions.length;
+  const num = _suggestionTotal - remaining + 1;
+
+  const textarea =
+    (typeof _getTextarea === 'function' ? _getTextarea() : null) ||
+    (typeof document !== 'undefined' ? document.getElementById('doc-editor-textarea') : null);
+
+  // Scroll to the change text
+  if (textarea) {
+    const text = textarea.value || '';
+    const idx = text.indexOf(sugg.find);
+    if (idx >= 0) {
+      const lineNum = text.substring(0, idx).split('\n').length - 1;
+      const lineH =
+        (typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(textarea).lineHeight) : 20) || 20;
+      const target = Math.max(0, lineNum * lineH - (textarea.clientHeight || 400) / 3);
+      textarea.scrollTop = target;
+      _selectSuggestionText(textarea, idx, idx + sugg.find.length);
+    }
+  }
+
+  // Position card next to the highlighted text
+  function _positionCard(card) {
+    card.style.zIndex = String(Math.max(topPortalZ(), (parseInt(getComputedStyle(pane).zIndex, 10) || 0) + 1));
+    if (window.innerWidth <= 768) {
+      const viewport = window.visualViewport;
+      const top = viewport?.offsetTop || 0;
+      const height = viewport?.height || window.innerHeight;
+      card.style.position = 'fixed';
+      card.style.left = (viewport?.offsetLeft || 0) + 8 + 'px';
+      card.style.right = 'auto';
+      card.style.width = Math.max(0, (viewport?.width || window.innerWidth) - 16) + 'px';
+      card.style.maxHeight = Math.max(0, height - 16) + 'px';
+      card.style.top = Math.max(top + 8, top + height - card.offsetHeight - 8) + 'px';
       return;
     }
+    if (!textarea) return;
+    const text = textarea.value;
+    const idx = text.indexOf(sugg.find);
+    if (idx < 0) return;
 
-    const sugg = _activeSuggestions[0];
-    const remaining = _activeSuggestions.length;
-    const num = _suggestionTotal - remaining + 1;
+    const linesBefore = text.substring(0, idx).split('\n').length - 1;
+    const lineH = parseFloat(getComputedStyle(textarea).lineHeight) || 20;
+    const textareaRect = textarea.getBoundingClientRect();
+    const paddingTop = parseFloat(getComputedStyle(textarea).paddingTop) || 10;
+    const rawTop = textareaRect.top + paddingTop + linesBefore * lineH - textarea.scrollTop;
+    const clampedTop = Math.max(60, Math.min(rawTop, window.innerHeight - 220));
+    card.style.position = 'fixed';
+    card.style.top = clampedTop + 'px';
 
-    const textarea = (typeof _getTextarea === 'function' ? _getTextarea() : null) || (typeof document !== 'undefined' ? document.getElementById('doc-editor-textarea') : null);
-
-    // Scroll to the change text
-    if (textarea) {
-      const text = textarea.value || '';
-      const idx = text.indexOf(sugg.find);
-      if (idx >= 0) {
-        const lineNum = text.substring(0, idx).split('\n').length - 1;
-        const lineH = (typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(textarea).lineHeight) : 20) || 20;
-        const target = Math.max(0, lineNum * lineH - ((textarea.clientHeight || 400) / 3));
-        textarea.scrollTop = target;
-        _selectSuggestionText(textarea, idx, idx + sugg.find.length);
+    const paneRect = pane.getBoundingClientRect();
+    const isMobile = window.innerWidth <= 768;
+    if (!isMobile) {
+      if (paneRect.right + 270 < window.innerWidth) {
+        card.style.left = paneRect.right + 16 + 'px';
+        card.style.right = '';
+      } else {
+        card.style.left = '';
+        card.style.right = window.innerWidth - paneRect.left + 16 + 'px';
       }
     }
 
-    // Position card next to the highlighted text
-    function _positionCard(card) {
-      card.style.zIndex = String(Math.max(topPortalZ(), (parseInt(getComputedStyle(pane).zIndex, 10) || 0) + 1));
-      if (window.innerWidth <= 768) {
-        const viewport = window.visualViewport;
-        const top = viewport?.offsetTop || 0;
-        const height = viewport?.height || window.innerHeight;
-        card.style.position = 'fixed';
-        card.style.left = ((viewport?.offsetLeft || 0) + 8) + 'px';
-        card.style.right = 'auto';
-        card.style.width = Math.max(0, (viewport?.width || window.innerWidth) - 16) + 'px';
-        card.style.maxHeight = Math.max(0, height - 16) + 'px';
-        card.style.top = Math.max(top + 8, top + height - card.offsetHeight - 8) + 'px';
-        return;
-      }
-      if (!textarea) return;
-      const text = textarea.value;
-      const idx = text.indexOf(sugg.find);
-      if (idx < 0) return;
+    // Also position the highlight overlay
+    _clearSuggestionHighlight();
+    _highlightSuggestionText(sugg.find);
+  }
 
-      const linesBefore = text.substring(0, idx).split('\n').length - 1;
-      const lineH = parseFloat(getComputedStyle(textarea).lineHeight) || 20;
-      const textareaRect = textarea.getBoundingClientRect();
-      const paddingTop = parseFloat(getComputedStyle(textarea).paddingTop) || 10;
-      const rawTop = textareaRect.top + paddingTop + (linesBefore * lineH) - textarea.scrollTop;
-      const clampedTop = Math.max(60, Math.min(rawTop, window.innerHeight - 220));
-      card.style.position = 'fixed';
-      card.style.top = clampedTop + 'px';
+  // Build the card
+  const card = document.createElement('div');
+  card.id = 'doc-suggestion-active';
+  card.className = 'doc-suggestion-card';
 
-      const paneRect = pane.getBoundingClientRect();
-      const isMobile = window.innerWidth <= 768;
-      if (!isMobile) {
-        if (paneRect.right + 270 < window.innerWidth) {
-          card.style.left = (paneRect.right + 16) + 'px';
-          card.style.right = '';
-        } else {
-          card.style.left = '';
-          card.style.right = (window.innerWidth - paneRect.left + 16) + 'px';
-        }
-      }
-
-      // Also position the highlight overlay
-      _clearSuggestionHighlight();
-      _highlightSuggestionText(sugg.find);
-    }
-
-    // Build the card
-    const card = document.createElement('div');
-    card.id = 'doc-suggestion-active';
-    card.className = 'doc-suggestion-card';
-
-    card.innerHTML = `
+  card.innerHTML = `
       <div class="doc-suggestion-header">
         <div class="doc-suggestion-nav">
           <button class="doc-suggestion-nav-btn doc-suggestion-prev" title="Previous">&lsaquo;</button>
@@ -409,355 +451,386 @@ const _positionCard = (card, sugg = _activeSuggestions[0]) => {
       </div>
     `;
 
-    // Wire buttons
-    card.querySelector('.doc-suggestion-close').addEventListener('click', clearAllSuggestions);
-    card.querySelector('.doc-suggestion-prev').addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const current = _activeSuggestions.shift();
-      _activeSuggestions.push(current);
-      const prev = _activeSuggestions.pop();
-      _activeSuggestions.unshift(prev);
-      _suggestionIndex = (_suggestionIndex - 1 + _suggestionTotal) % _suggestionTotal;
-      _showCurrentSuggestion();
-    });
-    card.querySelector('.doc-suggestion-next').addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const current = _activeSuggestions.shift();
-      _activeSuggestions.push(current);
-      _suggestionIndex = (_suggestionIndex + 1) % _suggestionTotal;
-      _showCurrentSuggestion();
-    });
-    card.querySelector('.doc-suggestion-accept').addEventListener('click', () => acceptSuggestion(sugg.id));
-    card.querySelector('.doc-suggestion-dismiss').addEventListener('click', () => {
-      _activeSuggestions.shift();
+  // Wire buttons
+  card.querySelector('.doc-suggestion-close').addEventListener('click', clearAllSuggestions);
+  card.querySelector('.doc-suggestion-prev').addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const current = _activeSuggestions.shift();
+    _activeSuggestions.push(current);
+    const prev = _activeSuggestions.pop();
+    _activeSuggestions.unshift(prev);
+    _suggestionIndex = (_suggestionIndex - 1 + _suggestionTotal) % _suggestionTotal;
+    _showCurrentSuggestion();
+  });
+  card.querySelector('.doc-suggestion-next').addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const current = _activeSuggestions.shift();
+    _activeSuggestions.push(current);
+    _suggestionIndex = (_suggestionIndex + 1) % _suggestionTotal;
+    _showCurrentSuggestion();
+  });
+  card.querySelector('.doc-suggestion-accept').addEventListener('click', () => acceptSuggestion(sugg.id));
+  card.querySelector('.doc-suggestion-dismiss').addEventListener('click', () => {
+    _activeSuggestions.shift();
+    _animateNext();
+  });
+  const acceptAllBtn = card.querySelector('.doc-suggestion-accept-all');
+  if (acceptAllBtn) {
+    acceptAllBtn.addEventListener('click', async () => {
+      const applied = new Set(await _applySuggestions([..._activeSuggestions]));
+      if (!applied.size) return;
+      _activeSuggestions = _activeSuggestions.filter((s) => !applied.has(s.id));
       _animateNext();
     });
-    const acceptAllBtn = card.querySelector('.doc-suggestion-accept-all');
-    if (acceptAllBtn) {
-      acceptAllBtn.addEventListener('click', async () => {
-        const applied = new Set(await _applySuggestions([..._activeSuggestions]));
-        if (!applied.size) return;
-        _activeSuggestions = _activeSuggestions.filter(s => !applied.has(s.id));
-        _animateNext();
-      });
-    }
-
-    sugg.cardEl = card;
-    document.body.appendChild(card);
-
-    // Position after a tick so scroll has taken effect
-    requestAnimationFrame(() => _positionCard(card));
-
-    // Reposition on scroll/resize so the card stays anchored
-    const _reposition = () => { if (card.isConnected) _positionCard(card); };
-    if (textarea) textarea.addEventListener('scroll', _reposition);
-    window.addEventListener('resize', _reposition);
-    window.visualViewport?.addEventListener('resize', _reposition);
-    window.visualViewport?.addEventListener('scroll', _reposition);
-    // Store cleanup refs on the card
-    card._cleanup = () => {
-      if (textarea) textarea.removeEventListener('scroll', _reposition);
-      window.removeEventListener('resize', _reposition);
-      window.visualViewport?.removeEventListener('resize', _reposition);
-      window.visualViewport?.removeEventListener('scroll', _reposition);
-    };
   }
 
-  /** Show inline diff by modifying the code highlight element directly */
-  function _showInlineDiff(findText, replaceText) {
-    const codeEl = _getCodeEl();
-    const textarea = _getTextarea();
-    if (!codeEl || !textarea) return;
+  sugg.cardEl = card;
+  document.body.appendChild(card);
 
-    const text = textarea.value || '';
-    const idx = text.indexOf(findText);
-    if (idx === -1) return;
+  // Position after a tick so scroll has taken effect
+  requestAnimationFrame(() => _positionCard(card));
 
-    const before = text.substring(0, idx);
-    const after = text.substring(idx + findText.length);
+  // Reposition on scroll/resize so the card stays anchored
+  const _reposition = () => {
+    if (card.isConnected) _positionCard(card);
+  };
+  if (textarea) textarea.addEventListener('scroll', _reposition);
+  window.addEventListener('resize', _reposition);
+  window.visualViewport?.addEventListener('resize', _reposition);
+  window.visualViewport?.addEventListener('scroll', _reposition);
+  // Store cleanup refs on the card
+  card._cleanup = () => {
+    if (textarea) textarea.removeEventListener('scroll', _reposition);
+    window.removeEventListener('resize', _reposition);
+    window.visualViewport?.removeEventListener('resize', _reposition);
+    window.visualViewport?.removeEventListener('scroll', _reposition);
+  };
+}
 
-    // Character-level diff
-    let cPre = 0;
-    while (cPre < findText.length && cPre < replaceText.length && findText[cPre] === replaceText[cPre]) cPre++;
-    let cSuf = 0;
-    while (cSuf < (findText.length - cPre) && cSuf < (replaceText.length - cPre) &&
-           findText[findText.length - 1 - cSuf] === replaceText[replaceText.length - 1 - cSuf]) cSuf++;
+/** Show inline diff by modifying the code highlight element directly */
+function _showInlineDiff(findText, replaceText) {
+  const codeEl = _getCodeEl();
+  const textarea = _getTextarea();
+  if (!codeEl || !textarea) return;
 
-    const commonBefore = findText.substring(0, cPre);
-    const commonAfter = findText.substring(findText.length - cSuf);
-    const delPart = findText.substring(cPre, findText.length - cSuf);
-    const addPart = replaceText.substring(cPre, replaceText.length - cSuf);
+  const text = textarea.value || '';
+  const idx = text.indexOf(findText);
+  if (idx === -1) return;
 
-    // Replace codeEl content with diff-marked version
-    codeEl.innerHTML = '';
-    codeEl.appendChild(document.createTextNode(before));
-    if (commonBefore) codeEl.appendChild(document.createTextNode(commonBefore));
+  const before = text.substring(0, idx);
+  const after = text.substring(idx + findText.length);
 
-    if (delPart) {
-      const del = document.createElement('span');
-      del.className = 'sugg-inline-del';
-      del.textContent = delPart;
-      codeEl.appendChild(del);
-    }
-    if (addPart) {
-      const add = document.createElement('span');
-      add.className = 'sugg-inline-add';
-      add.textContent = addPart;
-      codeEl.appendChild(add);
-    }
+  // Character-level diff
+  let cPre = 0;
+  while (cPre < findText.length && cPre < replaceText.length && findText[cPre] === replaceText[cPre]) cPre++;
+  let cSuf = 0;
+  while (
+    cSuf < findText.length - cPre &&
+    cSuf < replaceText.length - cPre &&
+    findText[findText.length - 1 - cSuf] === replaceText[replaceText.length - 1 - cSuf]
+  )
+    cSuf++;
 
-    if (commonAfter) codeEl.appendChild(document.createTextNode(commonAfter));
-    codeEl.appendChild(document.createTextNode(after + '\n'));
+  const commonBefore = findText.substring(0, cPre);
+  const commonAfter = findText.substring(findText.length - cSuf);
+  const delPart = findText.substring(cPre, findText.length - cSuf);
+  const addPart = replaceText.substring(cPre, replaceText.length - cSuf);
 
-    // Mark that we have an active diff so syncHighlighting doesn't overwrite it
-    if (codeEl.dataset) codeEl.dataset.hasDiff = '1';
+  // Replace codeEl content with diff-marked version
+  codeEl.innerHTML = '';
+  codeEl.appendChild(document.createTextNode(before));
+  if (commonBefore) codeEl.appendChild(document.createTextNode(commonBefore));
+
+  if (delPart) {
+    const del = document.createElement('span');
+    del.className = 'sugg-inline-del';
+    del.textContent = delPart;
+    codeEl.appendChild(del);
+  }
+  if (addPart) {
+    const add = document.createElement('span');
+    add.className = 'sugg-inline-add';
+    add.textContent = addPart;
+    codeEl.appendChild(add);
   }
 
-  /** Clear inline diff - restore normal highlighting */
-  function _clearInlineDiff() {
-    const codeEl = _getCodeEl();
-    if (codeEl && codeEl.dataset && codeEl.dataset.hasDiff) {
-      delete codeEl.dataset.hasDiff;
-      _syncHighlighting();
-    }
-  }
+  if (commonAfter) codeEl.appendChild(document.createTextNode(commonAfter));
+  codeEl.appendChild(document.createTextNode(after + '\n'));
 
-  /** Apply exact suggestion matches to the active editor surface, then save once. */
-  async function _applySuggestions(suggestions) {
-    const id = _getActiveDocId();
-    const doc = _getDocs().get(id);
-    const generation = _suggestionGeneration;
-    const current = () => generation === _suggestionGeneration && _getActiveDocId() === id
-      && _getDocs().get(id) === doc && _suggestionDocId === id;
-    if (!doc || !current() || !suggestions.length) return [];
-    try {
-      return await _deps.runSerializedWrite(id, async () => {
-        if (!current() || !suggestions.every(s => _activeSuggestions.includes(s))) return [];
-        _deps.saveCurrentToMap?.();
-        const draft = doc.content || '';
-        const revision = suggestions[0].reviewed_revision;
-        const sameRevision = r => revision && r && r.doc_id === id && revision.doc_id === id
-          && r.session_id === revision.session_id && r.version === revision.version && r.digest === revision.digest;
-        if (!suggestions.every(s => sameRevision(s.reviewed_revision))) throw new Error('Missing or mixed revisions');
-        // Locate all edits in the original draft; a replacement cannot introduce
-        // a new anchor for a sibling. Reject overlap or ambiguity as one batch.
-        const ranges = suggestions.map(s => {
+  // Mark that we have an active diff so syncHighlighting doesn't overwrite it
+  if (codeEl.dataset) codeEl.dataset.hasDiff = '1';
+}
+
+/** Clear inline diff - restore normal highlighting */
+function _clearInlineDiff() {
+  const codeEl = _getCodeEl();
+  if (codeEl && codeEl.dataset && codeEl.dataset.hasDiff) {
+    delete codeEl.dataset.hasDiff;
+    _syncHighlighting();
+  }
+}
+
+/** Apply exact suggestion matches to the active editor surface, then save once. */
+async function _applySuggestions(suggestions) {
+  const id = _getActiveDocId();
+  const doc = _getDocs().get(id);
+  const generation = _suggestionGeneration;
+  const current = () =>
+    generation === _suggestionGeneration &&
+    _getActiveDocId() === id &&
+    _getDocs().get(id) === doc &&
+    _suggestionDocId === id;
+  if (!doc || !current() || !suggestions.length) return [];
+  try {
+    return await _deps.runSerializedWrite(id, async () => {
+      if (!current() || !suggestions.every((s) => _activeSuggestions.includes(s))) return [];
+      _deps.saveCurrentToMap?.();
+      const draft = doc.content || '';
+      const revision = suggestions[0].reviewed_revision;
+      const sameRevision = (r) =>
+        revision &&
+        r &&
+        r.doc_id === id &&
+        revision.doc_id === id &&
+        r.session_id === revision.session_id &&
+        r.version === revision.version &&
+        r.digest === revision.digest;
+      if (!suggestions.every((s) => sameRevision(s.reviewed_revision))) throw new Error('Missing or mixed revisions');
+      // Locate all edits in the original draft; a replacement cannot introduce
+      // a new anchor for a sibling. Reject overlap or ambiguity as one batch.
+      const ranges = suggestions
+        .map((s) => {
           const start = draft.indexOf(s.find);
           if (!s.find || start < 0 || draft.indexOf(s.find, start + 1) !== -1) throw new Error('Ambiguous anchor');
-          return {start, end: start + s.find.length, replacement: s.replace};
-        }).sort((a, b) => b.start - a.start);
-        let proposed = draft, limit = draft.length;
-        for (const {start, end, replacement} of ranges) {
-          if (end > limit) throw new Error('Overlapping anchors');
-          proposed = proposed.slice(0, start) + replacement + proposed.slice(end);
-          limit = start;
-        }
-        const saved = await _deps.saveReview(id, proposed, {...revision, draft});
-        if (!current()) return [];
-        _deps.saveCurrentToMap?.();
-        if (doc.content !== draft || saved.id !== id || !saved.reviewed_revision) throw new Error('Draft changed');
-        doc.version = saved.version_count;
-        _showAcceptedContent(doc, saved.current_content);
-        // Carry only surviving, unique anchors through this exact local commit.
-        if (saved.current_content === proposed) {
-          for (const s of _activeSuggestions) {
-            const start = draft.indexOf(s.find), end = start + s.find.length;
-            if (sameRevision(s.reviewed_revision) && start >= 0 && draft.indexOf(s.find, start + 1) < 0
-                && ranges.every(r => r.end <= start || r.start >= end)
-                && proposed.indexOf(s.find) >= 0 && proposed.indexOf(s.find, proposed.indexOf(s.find) + 1) < 0) {
-              s.reviewed_revision = saved.reviewed_revision;
-            }
+          return { start, end: start + s.find.length, replacement: s.replace };
+        })
+        .sort((a, b) => b.start - a.start);
+      let proposed = draft,
+        limit = draft.length;
+      for (const { start, end, replacement } of ranges) {
+        if (end > limit) throw new Error('Overlapping anchors');
+        proposed = proposed.slice(0, start) + replacement + proposed.slice(end);
+        limit = start;
+      }
+      const saved = await _deps.saveReview(id, proposed, { ...revision, draft });
+      if (!current()) return [];
+      _deps.saveCurrentToMap?.();
+      if (doc.content !== draft || saved.id !== id || !saved.reviewed_revision) throw new Error('Draft changed');
+      doc.version = saved.version_count;
+      _showAcceptedContent(doc, saved.current_content);
+      // Carry only surviving, unique anchors through this exact local commit.
+      if (saved.current_content === proposed) {
+        for (const s of _activeSuggestions) {
+          const start = draft.indexOf(s.find),
+            end = start + s.find.length;
+          if (
+            sameRevision(s.reviewed_revision) &&
+            start >= 0 &&
+            draft.indexOf(s.find, start + 1) < 0 &&
+            ranges.every((r) => r.end <= start || r.start >= end) &&
+            proposed.indexOf(s.find) >= 0 &&
+            proposed.indexOf(s.find, proposed.indexOf(s.find) + 1) < 0
+          ) {
+            s.reviewed_revision = saved.reviewed_revision;
           }
         }
-        return suggestions.map(s => s.id);
-      });
-    } catch (_) {
-      _deps.showError?.('Suggestions could not be applied. Review the current document again.');
-      return [];
+      }
+      return suggestions.map((s) => s.id);
+    });
+  } catch (_) {
+    _deps.showError?.('Suggestions could not be applied. Review the current document again.');
+    return [];
+  }
+}
+
+function _showAcceptedContent(doc, content) {
+  doc.content = content;
+  const textarea = _getTextarea();
+  const isRich = typeof _deps.isRichTextLang === 'function' ? _deps.isRichTextLang(doc.language) : false;
+  const isRender = typeof _deps.isRenderLang === 'function' ? _deps.isRenderLang(doc.language) : false;
+  const htmlPreviewActive =
+    typeof _deps.isHtmlPreviewActive === 'function' ? _deps.isHtmlPreviewActive() : Boolean(_deps.htmlPreviewActive);
+
+  if (isRich && typeof _deps.showRichTextEditor === 'function') {
+    _deps.showRichTextEditor(doc);
+  } else if (doc.language === 'email' && typeof _deps.showEmailFields === 'function') {
+    _deps.showEmailFields(doc, { applyLocalDraft: false, forceHeaderFields: true });
+  } else if (textarea) {
+    textarea.value = content;
+    _syncHighlighting();
+    if (typeof _deps.refreshVisualMarkdownIfActive === 'function') {
+      _deps.refreshVisualMarkdownIfActive(doc);
+    }
+    if (typeof _deps.refreshMarkdownPreviewIfVisible === 'function') {
+      _deps.refreshMarkdownPreviewIfVisible(doc.id, content);
+    }
+    if (htmlPreviewActive && isRender && typeof document !== 'undefined') {
+      const iframe = document.getElementById('doc-html-preview');
+      if (iframe && typeof _deps.themedRenderSrcdoc === 'function') {
+        iframe.srcdoc = _deps.themedRenderSrcdoc(content, doc.language);
+      }
     }
   }
+}
 
-  function _showAcceptedContent(doc, content) {
-    doc.content = content;
-    const textarea = _getTextarea();
-    const isRich = typeof _deps.isRichTextLang === 'function' ? _deps.isRichTextLang(doc.language) : false;
-    const isRender = typeof _deps.isRenderLang === 'function' ? _deps.isRenderLang(doc.language) : false;
-    const htmlPreviewActive = typeof _deps.isHtmlPreviewActive === 'function' ? _deps.isHtmlPreviewActive() : Boolean(_deps.htmlPreviewActive);
+/** Animate transition to next suggestion */
+function _animateNext() {
+  _saveSuggestionsToStorage();
+  const old = typeof document !== 'undefined' ? document.getElementById('doc-suggestion-active') : null;
+  if (old) {
+    if (old._cleanup) old._cleanup();
+    old.style.transition = 'opacity 0.15s, transform 0.15s';
+    old.style.opacity = '0';
+    old.style.transform = 'translateY(-10px)';
+    const generation = _suggestionGeneration;
+    setTimeout(() => {
+      old.remove();
+      if (generation === _suggestionGeneration) _showCurrentSuggestion();
+    }, 150);
+  } else {
+    _showCurrentSuggestion();
+  }
+}
 
-    if (isRich && typeof _deps.showRichTextEditor === 'function') {
-      _deps.showRichTextEditor(doc);
-    } else if (doc.language === 'email' && typeof _deps.showEmailFields === 'function') {
-      _deps.showEmailFields(doc, { applyLocalDraft: false, forceHeaderFields: true });
-    } else if (textarea) {
-      textarea.value = content;
-      _syncHighlighting();
-      if (typeof _deps.refreshVisualMarkdownIfActive === 'function') {
-        _deps.refreshVisualMarkdownIfActive(doc);
-      }
-      if (typeof _deps.refreshMarkdownPreviewIfVisible === 'function') {
-        _deps.refreshMarkdownPreviewIfVisible(doc.id, content);
-      }
-      if (htmlPreviewActive && isRender && typeof document !== 'undefined') {
-        const iframe = document.getElementById('doc-html-preview');
-        if (iframe && typeof _deps.themedRenderSrcdoc === 'function') {
-          iframe.srcdoc = _deps.themedRenderSrcdoc(content, doc.language);
-        }
-      }
-    }
+/** Accept a suggestion - apply the edit */
+async function acceptSuggestion(id) {
+  const sugg = _activeSuggestions.find((s) => s.id === id);
+  if (!sugg || !(await _applySuggestions([sugg])).length) return;
+  _activeSuggestions = _activeSuggestions.filter((s) => s !== sugg);
+  _animateNext();
+}
 
+/** Dismiss a suggestion - just remove the card */
+function dismissSuggestion(id) {
+  const sugg = _activeSuggestions.find((s) => s.id === id);
+  if (!sugg) return;
+
+  if (sugg.cardEl && sugg.cardEl.style) {
+    sugg.cardEl.style.transition = 'opacity 0.15s';
+    sugg.cardEl.style.opacity = '0';
+    setTimeout(() => sugg.cardEl?.remove(), 150);
   }
 
-  /** Animate transition to next suggestion */
-  function _animateNext() {
-    _saveSuggestionsToStorage();
-    const old = typeof document !== 'undefined' ? document.getElementById('doc-suggestion-active') : null;
+  _activeSuggestions = _activeSuggestions.filter((s) => s.id !== id);
+  _clearSuggestionHighlight();
+
+  if (_activeSuggestions.length === 0 && typeof document !== 'undefined') {
+    const container = document.getElementById('doc-suggestions-container');
+    if (container) container.style.display = 'none';
+  }
+}
+
+/** Clear all suggestion cards */
+function clearAllSuggestions() {
+  _activeSuggestions = [];
+  _suggestionTotal = 0;
+  _saveSuggestionsToStorage();
+  _clearSuggestionHighlight();
+  _clearSuggestionTextSelection();
+  _clearInlineDiff();
+  if (typeof document !== 'undefined') {
+    const old = document.getElementById('doc-suggestion-active');
     if (old) {
       if (old._cleanup) old._cleanup();
-      old.style.transition = 'opacity 0.15s, transform 0.15s';
-      old.style.opacity = '0';
-      old.style.transform = 'translateY(-10px)';
-      const generation = _suggestionGeneration;
-      setTimeout(() => {
-        old.remove();
-        if (generation === _suggestionGeneration) _showCurrentSuggestion();
-      }, 150);
-    } else {
-      _showCurrentSuggestion();
+      old.remove();
+    }
+    const container = document.getElementById('doc-suggestions-container');
+    if (container) {
+      container.innerHTML = '';
+      container.style.display = 'none';
     }
   }
+  // Restore line numbers
+  const ta = _getTextarea();
+  if (ta && ta.value) _updateLineNumbers(ta.value);
+}
 
-  /** Accept a suggestion - apply the edit */
-  async function acceptSuggestion(id) {
-    const sugg = _activeSuggestions.find(s => s.id === id);
-    if (!sugg || !(await _applySuggestions([sugg])).length) return;
-    _activeSuggestions = _activeSuggestions.filter(s => s !== sugg);
-    _animateNext();
+/** Highlight the exact text referenced by the active suggestion. */
+function _highlightSuggestionText(findText) {
+  _clearSuggestionHighlight();
+  const textarea = _getTextarea();
+  const wrap = _getWrap();
+  if (!textarea || !wrap || typeof getComputedStyle !== 'function' || typeof document === 'undefined') return;
+
+  const text = textarea.value || '';
+  const idx = text.indexOf(findText);
+  if (idx === -1) return;
+
+  const style = getComputedStyle(textarea);
+  const lineHeight = parseFloat(style.lineHeight) || 20;
+
+  let mirror = document.getElementById('doc-selection-mirror');
+  if (!mirror) {
+    mirror = document.createElement('div');
+    mirror.id = 'doc-selection-mirror';
+    mirror.style.cssText =
+      'position:absolute;top:0;left:0;right:0;visibility:hidden;pointer-events:none;' +
+      'white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;overflow:hidden;box-sizing:border-box;';
+    wrap.appendChild(mirror);
+  }
+  mirror.style.font = style.font;
+  mirror.style.padding = style.padding;
+  mirror.style.borderWidth = style.borderWidth;
+  mirror.style.borderStyle = 'solid';
+  mirror.style.borderColor = 'transparent';
+  mirror.style.width = (textarea.clientWidth || 800) + 'px';
+  mirror.style.tabSize = style.tabSize;
+  mirror.style.letterSpacing = style.letterSpacing;
+  mirror.style.wordSpacing = style.wordSpacing;
+  mirror.style.textIndent = style.textIndent;
+
+  const startPos = _measurePos(mirror, text, idx);
+  const endPos = _measurePos(mirror, text, idx + findText.length);
+  mirror.innerHTML = '';
+
+  const addRect = (top, left, width, height) => {
+    const highlight = document.createElement('div');
+    highlight.className = 'doc-suggestion-highlight';
+    highlight.style.top = top - (textarea.scrollTop || 0) + 'px';
+    highlight.style.left = left + 'px';
+    if (width == null) highlight.style.right = '8px';
+    else highlight.style.width = Math.max(width, 2) + 'px';
+    highlight.style.height = height + 'px';
+    wrap.appendChild(highlight);
+  };
+
+  if (Math.abs(endPos.y - startPos.y) < 1) {
+    addRect(startPos.y, startPos.x, endPos.x - startPos.x, lineHeight);
+  } else {
+    addRect(startPos.y, startPos.x, null, lineHeight);
+    const middleTop = startPos.y + lineHeight;
+    const middleHeight = endPos.y - middleTop;
+    if (middleHeight > 0) addRect(middleTop, parseFloat(style.paddingLeft) || 0, null, middleHeight);
+    addRect(endPos.y, parseFloat(style.paddingLeft) || 0, endPos.x - (parseFloat(style.paddingLeft) || 0), lineHeight);
   }
 
-  /** Dismiss a suggestion - just remove the card */
-  function dismissSuggestion(id) {
-    const sugg = _activeSuggestions.find(s => s.id === id);
-    if (!sugg) return;
+  // Don't auto-scroll here - caller handles scrolling
+}
 
-    if (sugg.cardEl && sugg.cardEl.style) {
-      sugg.cardEl.style.transition = 'opacity 0.15s';
-      sugg.cardEl.style.opacity = '0';
-      setTimeout(() => sugg.cardEl?.remove(), 150);
-    }
-
-    _activeSuggestions = _activeSuggestions.filter(s => s.id !== id);
-    _clearSuggestionHighlight();
-
-    if (_activeSuggestions.length === 0 && typeof document !== 'undefined') {
-      const container = document.getElementById('doc-suggestions-container');
-      if (container) container.style.display = 'none';
-    }
+/** Remove hover highlight */
+function _clearSuggestionHighlight() {
+  const wrap = _getWrap();
+  if (wrap && typeof wrap.querySelectorAll === 'function') {
+    wrap.querySelectorAll('.doc-suggestion-highlight').forEach((el) => el.remove());
   }
+}
 
-  /** Clear all suggestion cards */
-  function clearAllSuggestions() {
-    _activeSuggestions = [];
-    _suggestionTotal = 0;
-    _saveSuggestionsToStorage();
-    _clearSuggestionHighlight();
-    _clearSuggestionTextSelection();
-    _clearInlineDiff();
-    if (typeof document !== 'undefined') {
-      const old = document.getElementById('doc-suggestion-active');
-      if (old) { if (old._cleanup) old._cleanup(); old.remove(); }
-      const container = document.getElementById('doc-suggestions-container');
-      if (container) { container.innerHTML = ''; container.style.display = 'none'; }
-    }
-    // Restore line numbers
-    const ta = _getTextarea();
-    if (ta && ta.value) _updateLineNumbers(ta.value);
+function _measurePos(mirror, text, pos) {
+  if (typeof _deps.measurePos === 'function') {
+    return _deps.measurePos(mirror, text, pos);
   }
-
-  /** Highlight the exact text referenced by the active suggestion. */
-  function _highlightSuggestionText(findText) {
-    _clearSuggestionHighlight();
-    const textarea = _getTextarea();
-    const wrap = _getWrap();
-    if (!textarea || !wrap || typeof getComputedStyle !== 'function' || typeof document === 'undefined') return;
-
-    const text = textarea.value || '';
-    const idx = text.indexOf(findText);
-    if (idx === -1) return;
-
-    const style = getComputedStyle(textarea);
-    const lineHeight = parseFloat(style.lineHeight) || 20;
-
-    let mirror = document.getElementById('doc-selection-mirror');
-    if (!mirror) {
-      mirror = document.createElement('div');
-      mirror.id = 'doc-selection-mirror';
-      mirror.style.cssText = 'position:absolute;top:0;left:0;right:0;visibility:hidden;pointer-events:none;' +
-        'white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;overflow:hidden;box-sizing:border-box;';
-      wrap.appendChild(mirror);
-    }
-    mirror.style.font = style.font;
-    mirror.style.padding = style.padding;
-    mirror.style.borderWidth = style.borderWidth;
-    mirror.style.borderStyle = 'solid';
-    mirror.style.borderColor = 'transparent';
-    mirror.style.width = (textarea.clientWidth || 800) + 'px';
-    mirror.style.tabSize = style.tabSize;
-    mirror.style.letterSpacing = style.letterSpacing;
-    mirror.style.wordSpacing = style.wordSpacing;
-    mirror.style.textIndent = style.textIndent;
-
-    const startPos = _measurePos(mirror, text, idx);
-    const endPos = _measurePos(mirror, text, idx + findText.length);
-    mirror.innerHTML = '';
-
-    const addRect = (top, left, width, height) => {
-      const highlight = document.createElement('div');
-      highlight.className = 'doc-suggestion-highlight';
-      highlight.style.top = (top - (textarea.scrollTop || 0)) + 'px';
-      highlight.style.left = left + 'px';
-      if (width == null) highlight.style.right = '8px';
-      else highlight.style.width = Math.max(width, 2) + 'px';
-      highlight.style.height = height + 'px';
-      wrap.appendChild(highlight);
-    };
-
-    if (Math.abs(endPos.y - startPos.y) < 1) {
-      addRect(startPos.y, startPos.x, endPos.x - startPos.x, lineHeight);
-    } else {
-      addRect(startPos.y, startPos.x, null, lineHeight);
-      const middleTop = startPos.y + lineHeight;
-      const middleHeight = endPos.y - middleTop;
-      if (middleHeight > 0) addRect(middleTop, parseFloat(style.paddingLeft) || 0, null, middleHeight);
-      addRect(endPos.y, parseFloat(style.paddingLeft) || 0, endPos.x - (parseFloat(style.paddingLeft) || 0), lineHeight);
-    }
-
-    // Don't auto-scroll here - caller handles scrolling
-  }
-
-  /** Remove hover highlight */
-  function _clearSuggestionHighlight() {
-    const wrap = _getWrap();
-    if (wrap && typeof wrap.querySelectorAll === 'function') {
-      wrap.querySelectorAll('.doc-suggestion-highlight').forEach(el => el.remove());
-    }
-  }
-
-  function _measurePos(mirror, text, pos) {
-    if (typeof _deps.measurePos === 'function') {
-      return _deps.measurePos(mirror, text, pos);
-    }
-    if (!mirror || typeof document === 'undefined') return { x: 0, y: 0 };
-    mirror.innerHTML = '';
-    if (pos > 0) mirror.appendChild(document.createTextNode(text.substring(0, pos)));
-    const marker = document.createElement('span');
-    marker.textContent = '\u200b';
-    mirror.appendChild(marker);
-    const r = marker.getBoundingClientRect();
-    const m = mirror.getBoundingClientRect();
-    return { x: r.left - m.left, y: r.top - m.top };
-  }
+  if (!mirror || typeof document === 'undefined') return { x: 0, y: 0 };
+  mirror.innerHTML = '';
+  if (pos > 0) mirror.appendChild(document.createTextNode(text.substring(0, pos)));
+  const marker = document.createElement('span');
+  marker.textContent = '\u200b';
+  mirror.appendChild(marker);
+  const r = marker.getBoundingClientRect();
+  const m = mirror.getBoundingClientRect();
+  return { x: r.left - m.left, y: r.top - m.top };
+}
 
 export function initSuggestions(options = {}) {
   _deps = { ..._deps, ...options };

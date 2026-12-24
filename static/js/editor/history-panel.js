@@ -54,7 +54,7 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
     const panel = state.historyPanelEl;
     const r = panel.getBoundingClientRect();
     panel._stashLeft = r.left;
-    panel._stashTop  = r.top;
+    panel._stashTop = r.top;
     panel.style.display = 'none';
     state.historyPanelEl = null;
     const modalId = panel._modalId || 'ge-history-panel-min';
@@ -64,7 +64,7 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
       icon: HISTORY_ICON,
       restoreFn: () => {
         panel.style.left = panel._stashLeft + 'px';
-        panel.style.top  = panel._stashTop  + 'px';
+        panel.style.top = panel._stashTop + 'px';
         panel.style.display = '';
         state.historyPanelEl = panel;
         refreshHistoryPanelIfOpen();
@@ -78,7 +78,10 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
   }
 
   function toggleHistoryPanel() {
-    if (state.historyPanelEl) { closeHistoryPanel(); return; }
+    if (state.historyPanelEl) {
+      closeHistoryPanel();
+      return;
+    }
     const panel = document.createElement('div');
     panel.id = 'ge-history-panel';
     panel.className = 'ge-frosted';
@@ -92,19 +95,19 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
     if (btn) {
       const r = btn.getBoundingClientRect();
       panel.style.left = Math.max(8, r.left) + 'px';
-      panel.style.top  = (r.bottom + 6) + 'px';
+      panel.style.top = r.bottom + 6 + 'px';
       // Anchor under the button, but if the panel would run off the bottom of
       // the viewport (the History button lives in the footer) flip it above the
       // button and clamp both edges so it is always fully visible.
       const ph = panel.offsetHeight || 200;
       const pw = panel.offsetWidth || 240;
-      let top  = r.bottom + 6;
+      let top = r.bottom + 6;
       let left = Math.max(8, Math.min(r.left, window.innerWidth - pw - 8));
       if (top + ph > window.innerHeight - 8) {
         top = Math.max(8, r.top - ph - 6);
         if (top < 8) top = Math.max(8, window.innerHeight - ph - 8);
       }
-      panel.style.top  = top + 'px';
+      panel.style.top = top + 'px';
       panel.style.left = left + 'px';
     }
     panel.querySelector('.ge-adj-min').addEventListener('click', minimiseHistoryPanel);
@@ -129,15 +132,16 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
     head.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button')) return;
       e.preventDefault();
-      const startX = e.clientX, startY = e.clientY;
+      const startX = e.clientX,
+        startY = e.clientY;
       const r0 = panel.getBoundingClientRect();
       head.setPointerCapture(e.pointerId);
       head.style.cursor = 'grabbing';
       const onMove = (ev) => {
         const nx = Math.max(0, Math.min(window.innerWidth - 60, r0.left + (ev.clientX - startX)));
-        const ny = Math.max(0, Math.min(window.innerHeight - 30, r0.top  + (ev.clientY - startY)));
+        const ny = Math.max(0, Math.min(window.innerHeight - 30, r0.top + (ev.clientY - startY)));
         panel.style.left = nx + 'px';
-        panel.style.top  = ny + 'px';
+        panel.style.top = ny + 'px';
       };
       const onUp = () => {
         head.releasePointerCapture(e.pointerId);
@@ -173,16 +177,20 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
     rows.push({ offset: 0, label: 'Current', ts: Date.now(), current: true });
     for (let i = state.redoStack.length - 1; i >= 0; i--) {
       const s = state.redoStack[i];
-      rows.push({ offset: (state.redoStack.length - i), label: s._label || 'Edit', ts: s._ts, future: true });
+      rows.push({ offset: state.redoStack.length - i, label: s._label || 'Edit', ts: s._ts, future: true });
     }
-    list.innerHTML = rows.map(r => `
+    list.innerHTML = rows
+      .map(
+        (r) => `
     <button class="ge-history-row${r.current ? ' current' : ''}${r.future ? ' future' : ''}" data-offset="${r.offset}">
       <span class="ge-history-row-dot"></span>
-      <span class="ge-history-row-label">${(r.label || '').replace(/[<>&]/g,'')}</span>
+      <span class="ge-history-row-label">${(r.label || '').replace(/[<>&]/g, '')}</span>
       <span class="ge-history-row-time">${relTime(r.ts)}</span>
     </button>
-  `).join('');
-    list.querySelectorAll('.ge-history-row').forEach(btn => {
+  `,
+      )
+      .join('');
+    list.querySelectorAll('.ge-history-row').forEach((btn) => {
       btn.addEventListener('click', () => {
         const off = parseInt(btn.dataset.offset, 10);
         jumpToHistory(off);
@@ -197,14 +205,12 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
     // while the tab strips above stay put.
     const cur = list.querySelector('.current');
     if (cur) {
-      const scroller = list.scrollHeight > list.clientHeight + 1
-        ? list
-        : list.closest('.ge-dock-panels');
+      const scroller = list.scrollHeight > list.clientHeight + 1 ? list : list.closest('.ge-dock-panels');
       if (scroller) {
         const c = cur.getBoundingClientRect();
         const s = scroller.getBoundingClientRect();
-        if (c.bottom > s.bottom) scroller.scrollTop += (c.bottom - s.bottom) + 8;
-        else if (c.top < s.top) scroller.scrollTop -= (s.top - c.top) + 8;
+        if (c.bottom > s.bottom) scroller.scrollTop += c.bottom - s.bottom + 8;
+        else if (c.top < s.top) scroller.scrollTop -= s.top - c.top + 8;
       }
     }
   }
@@ -212,11 +218,14 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
   // Named snapshots (Photoshop-style restore points) section — a camera
   // button plus one row per snapshot. Rendered above the timeline in both
   // the floating panel and the docked History panel.
-  const SNAPSHOT_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>';
+  const SNAPSHOT_ICON =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>';
   function renderSnapshots(container) {
     if (!container) return;
-    const snaps = (typeof listSnapshots === 'function') ? (listSnapshots() || []) : [];
-    const rows = snaps.map(s => `
+    const snaps = typeof listSnapshots === 'function' ? listSnapshots() || [] : [];
+    const rows = snaps
+      .map(
+        (s) => `
     <div class="ge-history-snap-row" data-snap-id="${s.id}">
       <button class="ge-history-snap-restore" type="button" data-snap-id="${s.id}" title="Restore this snapshot">
         <span class="ge-history-snap-dot"></span>
@@ -224,7 +233,9 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
       </button>
       <span class="ge-history-row-time">${relTime(s.ts)}</span>
       <button class="ge-history-snap-del" type="button" data-snap-id="${s.id}" title="Delete snapshot" aria-label="Delete snapshot">&times;</button>
-    </div>`).join('');
+    </div>`,
+      )
+      .join('');
     container.innerHTML = `
     <div class="ge-history-snap-head">
       <span class="ge-history-snap-title">Snapshots</span>
@@ -237,13 +248,17 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
       const n = ((typeof listSnapshots === 'function' && listSnapshots()) || []).length + 1;
       const label = window.prompt('Snapshot name', 'Snapshot ' + n);
       if (label == null) return;
-      takeSnapshot(label.trim() || ('Snapshot ' + n));
+      takeSnapshot(label.trim() || 'Snapshot ' + n);
     });
-    container.querySelectorAll('.ge-history-snap-restore').forEach(btn => {
-      btn.addEventListener('click', () => { if (typeof restoreSnapshot === 'function') restoreSnapshot(btn.dataset.snapId); });
+    container.querySelectorAll('.ge-history-snap-restore').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (typeof restoreSnapshot === 'function') restoreSnapshot(btn.dataset.snapId);
+      });
     });
-    container.querySelectorAll('.ge-history-snap-del').forEach(btn => {
-      btn.addEventListener('click', () => { if (typeof deleteSnapshot === 'function') deleteSnapshot(btn.dataset.snapId); });
+    container.querySelectorAll('.ge-history-snap-del').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (typeof deleteSnapshot === 'function') deleteSnapshot(btn.dataset.snapId);
+      });
     });
   }
 
@@ -268,5 +283,12 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
     }
   }
 
-  return { toggleHistoryPanel, closeHistoryPanel, refreshHistoryPanelIfOpen, renderHistoryList, renderSnapshots, jumpToHistory };
+  return {
+    toggleHistoryPanel,
+    closeHistoryPanel,
+    refreshHistoryPanelIfOpen,
+    renderHistoryList,
+    renderSnapshots,
+    jumpToHistory,
+  };
 }

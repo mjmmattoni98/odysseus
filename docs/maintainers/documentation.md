@@ -4,13 +4,13 @@ Repository Markdown is the canonical source for project documentation. A public 
 
 ## Where information belongs
 
-| Location | Purpose |
-|---|---|
-| `/design` | Product intent, proposals, and accepted decisions (when those paths are used) |
-| `/specs` | Technical contracts and invariants |
-| `/website` | User, setup, configuration, and deployment guidance (published as the docs site) |
-| `/docs` | Developer, architecture, security, and maintainer guidance |
-| Root Markdown | Discoverable entry points and policies |
+| Location      | Purpose                                                                          |
+| ------------- | -------------------------------------------------------------------------------- |
+| `/design`     | Product intent, proposals, and accepted decisions (when those paths are used)    |
+| `/specs`      | Technical contracts and invariants                                               |
+| `/website`    | User, setup, configuration, and deployment guidance (published as the docs site) |
+| `/docs`       | Developer, architecture, security, and maintainer guidance                       |
+| Root Markdown | Discoverable entry points and policies                                           |
 
 Keep root documents easy to find:
 

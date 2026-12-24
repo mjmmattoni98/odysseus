@@ -14,7 +14,7 @@ const DIFF_MODE_THRESHOLD = 3; // min changed lines to trigger diff mode
 export let _diffModeActive = false;
 let _diffOldContent = null;
 let _diffNewContent = null;
-let _diffChunks = [];          // [{id, oldLines, newLines, startLine, resolved, accepted}]
+let _diffChunks = []; // [{id, oldLines, newLines, startLine, resolved, accepted}]
 let _diffUnresolvedCount = 0;
 let _currentChunkIndex = -1;
 let _diffHiddenVisualMode = false;
@@ -76,7 +76,8 @@ let updateLineNumbers = (text) => {
 function diffLines(oldText, newText, { maxCells = 500000 } = {}) {
   const oldLines = (oldText || '').split('\n');
   const newLines = (newText || '').split('\n');
-  const m = oldLines.length, n = newLines.length;
+  const m = oldLines.length,
+    n = newLines.length;
 
   let suffix = 0;
   while (suffix < m && suffix < n && oldLines[m - 1 - suffix] === newLines[n - 1 - suffix]) {
@@ -84,7 +85,7 @@ function diffLines(oldText, newText, { maxCells = 500000 } = {}) {
   }
 
   let prefix = 0;
-  while (prefix < (m - suffix) && prefix < (n - suffix) && oldLines[prefix] === newLines[prefix]) {
+  while (prefix < m - suffix && prefix < n - suffix && oldLines[prefix] === newLines[prefix]) {
     prefix++;
   }
 
@@ -105,18 +106,18 @@ function diffLines(oldText, newText, { maxCells = 500000 } = {}) {
     const dp = Array.from({ length: mMid + 1 }, () => new Uint16Array(nMid + 1));
     for (let i = 1; i <= mMid; i++) {
       for (let j = 1; j <= nMid; j++) {
-        dp[i][j] = oldMid[i - 1] === newMid[j - 1]
-          ? dp[i - 1][j - 1] + 1
-          : Math.max(dp[i - 1][j], dp[i][j - 1]);
+        dp[i][j] = oldMid[i - 1] === newMid[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
       }
     }
 
     const midEntries = [];
-    let i = mMid, j = nMid;
+    let i = mMid,
+      j = nMid;
     while (i > 0 || j > 0) {
       if (i > 0 && j > 0 && oldMid[i - 1] === newMid[j - 1]) {
         midEntries.push({ type: 'equal', text: oldMid[i - 1] });
-        i--; j--;
+        i--;
+        j--;
       } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
         midEntries.push({ type: 'insert', text: newMid[j - 1] });
         j--;
@@ -150,7 +151,7 @@ function _computeLineDiff(oldText, newText) {
     for (const line of newLines) entries.push({ type: 'insert', line });
     return entries;
   }
-  return raw.map(e => ({ type: e.type, line: e.text }));
+  return raw.map((e) => ({ type: e.type, line: e.text }));
 }
 
 /** Group diff entries into chunks (contiguous change blocks) */
@@ -167,7 +168,8 @@ function _buildDiffChunks(entries) {
     } else {
       // Gather contiguous non-equal entries into a chunk
       const startLine = lineIdx;
-      const oldLines = [], newLines = [];
+      const oldLines = [],
+        newLines = [];
       while (i < entries.length && entries[i].type !== 'equal') {
         if (entries[i].type === 'delete') oldLines.push(entries[i].line);
         else newLines.push(entries[i].line);
@@ -239,7 +241,8 @@ function _renderDiffOverlay(entries) {
 
   codeEl.innerHTML = '';
   let gutterHtml = '';
-  let oldNum = 0, newNum = 0;
+  let oldNum = 0,
+    newNum = 0;
 
   // Pre-assign chunk IDs to entries by walking chunks and entries together
   let chunkIdx = 0;
@@ -262,7 +265,8 @@ function _renderDiffOverlay(entries) {
   for (let i = 0; i < entries.length; i++) {
     const e = entries[i];
     if (e.type === 'equal') {
-      oldNum++; newNum++;
+      oldNum++;
+      newNum++;
       const el = document.createElement('span');
       el.className = 'diff-line-equal';
       el.textContent = e.line + '\n';
@@ -293,7 +297,7 @@ function _renderDiffOverlay(entries) {
   // Sync textarea to show the combined view (old + new interleaved) for scroll sizing
   const textarea = _getTextarea();
   if (textarea) {
-    const allLines = entries.map(e => e.line);
+    const allLines = entries.map((e) => e.line);
     textarea.value = allLines.join('\n') + '\n';
   }
 }
@@ -402,13 +406,19 @@ function _renderDiffGutter() {
       acceptBtn.className = 'diff-chunk-btn diff-chunk-btn-accept';
       acceptBtn.title = 'Accept change';
       acceptBtn.innerHTML = '✓';
-      acceptBtn.addEventListener('click', (e) => { e.stopPropagation(); _resolveChunk(chunk.id, true); });
+      acceptBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _resolveChunk(chunk.id, true);
+      });
 
       const rejectBtn = document.createElement('button');
       rejectBtn.className = 'diff-chunk-btn diff-chunk-btn-reject';
       rejectBtn.title = 'Reject change';
       rejectBtn.innerHTML = '✗';
-      rejectBtn.addEventListener('click', (e) => { e.stopPropagation(); _resolveChunk(chunk.id, false); });
+      rejectBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _resolveChunk(chunk.id, false);
+      });
 
       actions.appendChild(acceptBtn);
       actions.appendChild(rejectBtn);
@@ -440,16 +450,20 @@ function _scrollToDiffChunk(chunkId) {
   highlight.scrollTop = target;
   if (textarea) textarea.scrollTop = target;
   const gutter = _getGutter();
-  const lineNums = gutter && (_deps.lineNumberContentEl ? _deps.lineNumberContentEl(gutter) : (gutter.querySelector?.('.doc-line-number-content') || gutter));
+  const lineNums =
+    gutter &&
+    (_deps.lineNumberContentEl
+      ? _deps.lineNumberContentEl(gutter)
+      : gutter.querySelector?.('.doc-line-number-content') || gutter);
   if (lineNums && lineNums.style) lineNums.style.transform = `translateY(${-target}px)`;
 }
 
 function _highlightActiveChunk(chunkId) {
   const codeEl = _getCodeEl();
   if (!codeEl) return;
-  codeEl.querySelectorAll('.diff-chunk-active').forEach(el => el.classList.remove('diff-chunk-active'));
+  codeEl.querySelectorAll('.diff-chunk-active').forEach((el) => el.classList.remove('diff-chunk-active'));
   if (chunkId != null) {
-    codeEl.querySelectorAll(`[data-chunk-id="${chunkId}"]`).forEach(el => el.classList.add('diff-chunk-active'));
+    codeEl.querySelectorAll(`[data-chunk-id="${chunkId}"]`).forEach((el) => el.classList.add('diff-chunk-active'));
   }
 }
 
@@ -457,15 +471,15 @@ function _getCurrentChunk() {
   if (_currentChunkIndex >= 0 && _currentChunkIndex < _diffChunks.length) {
     return _diffChunks[_currentChunkIndex];
   }
-  return _diffChunks.find(c => !c.resolved) || null;
+  return _diffChunks.find((c) => !c.resolved) || null;
 }
 
 function _navigateToDiffChunk(direction) {
   if (_diffChunks.length === 0) return;
   if (direction === 'prev') {
-    _currentChunkIndex = (_currentChunkIndex <= 0) ? _diffChunks.length - 1 : _currentChunkIndex - 1;
+    _currentChunkIndex = _currentChunkIndex <= 0 ? _diffChunks.length - 1 : _currentChunkIndex - 1;
   } else {
-    _currentChunkIndex = (_currentChunkIndex >= _diffChunks.length - 1) ? 0 : _currentChunkIndex + 1;
+    _currentChunkIndex = _currentChunkIndex >= _diffChunks.length - 1 ? 0 : _currentChunkIndex + 1;
   }
   const chunk = _diffChunks[_currentChunkIndex];
   if (chunk) {
@@ -476,7 +490,7 @@ function _navigateToDiffChunk(direction) {
 
 /** Resolve a single chunk */
 function _resolveChunk(chunkId, accept) {
-  const chunk = _diffChunks.find(c => c.id === chunkId);
+  const chunk = _diffChunks.find((c) => c.id === chunkId);
   if (!chunk || chunk.resolved) return;
 
   chunk.resolved = true;
@@ -486,7 +500,7 @@ function _resolveChunk(chunkId, accept) {
   // Fade resolved lines in the overlay
   const codeEl = _getCodeEl();
   if (codeEl) {
-    codeEl.querySelectorAll(`[data-chunk-id="${chunkId}"]`).forEach(el => {
+    codeEl.querySelectorAll(`[data-chunk-id="${chunkId}"]`).forEach((el) => {
       el.classList.add('diff-chunk-resolved');
     });
   }
@@ -504,9 +518,9 @@ function _resolveChunk(chunkId, accept) {
   if (_diffUnresolvedCount === 0) {
     setTimeout(() => exitDiffMode(false), 300);
   } else {
-    const nextChunk = _diffChunks.find(c => !c.resolved);
+    const nextChunk = _diffChunks.find((c) => !c.resolved);
     if (nextChunk) {
-      _currentChunkIndex = _diffChunks.findIndex(c => c.id === nextChunk.id);
+      _currentChunkIndex = _diffChunks.findIndex((c) => c.id === nextChunk.id);
       _raf(() => {
         _scrollToDiffChunk(nextChunk.id);
         _highlightActiveChunk(nextChunk.id);
@@ -530,7 +544,8 @@ function _applyResolvedChunksToTextarea() {
       i++;
     } else {
       const chunk = _diffChunks[chunkIdx++];
-      const chunkOld = [], chunkNew = [];
+      const chunkOld = [],
+        chunkNew = [];
       while (i < entries.length && entries[i].type !== 'equal') {
         if (entries[i].type === 'delete') chunkOld.push(entries[i].line);
         else chunkNew.push(entries[i].line);
@@ -559,105 +574,117 @@ function _resolveAllChunks(accept) {
   exitDiffMode(false);
 }
 
-  /** Exit diff mode and apply resolved changes */
-  function exitDiffMode(discard, { persist = true } = {}) {
-    if (!_diffModeActive) return;
-    _diffModeActive = false;
-    const acceptedAnyDiffChunk = !discard && _diffChunks.some(chunk => chunk && chunk.resolved && chunk.accepted);
+/** Exit diff mode and apply resolved changes */
+function exitDiffMode(discard, { persist = true } = {}) {
+  if (!_diffModeActive) return;
+  _diffModeActive = false;
+  const acceptedAnyDiffChunk = !discard && _diffChunks.some((chunk) => chunk && chunk.resolved && chunk.accepted);
 
-    const textarea = document.getElementById('doc-editor-textarea');
-    const codeEl = document.getElementById('doc-editor-code');
-    const wrap = document.getElementById('doc-editor-wrap');
-    if (wrap) wrap.classList.remove('diff-mode');
+  const textarea = document.getElementById('doc-editor-textarea');
+  const codeEl = document.getElementById('doc-editor-code');
+  const wrap = document.getElementById('doc-editor-wrap');
+  if (wrap) wrap.classList.remove('diff-mode');
 
-    if (discard) {
-      // Reject all - restore original content
-      if (textarea) textarea.value = _diffOldContent || '';
-    } else {
-      // Build final content from resolved chunks
-      const oldLines = (_diffOldContent || '').split('\n');
-      const newLines = (_diffNewContent || '').split('\n');
-      const entries = _computeLineDiff(_diffOldContent || '', _diffNewContent || '');
+  if (discard) {
+    // Reject all - restore original content
+    if (textarea) textarea.value = _diffOldContent || '';
+  } else {
+    // Build final content from resolved chunks
+    const oldLines = (_diffOldContent || '').split('\n');
+    const newLines = (_diffNewContent || '').split('\n');
+    const entries = _computeLineDiff(_diffOldContent || '', _diffNewContent || '');
 
-      const result = [];
-      let chunkIdx = 0;
-      let i = 0;
-      while (i < entries.length) {
-        if (entries[i].type === 'equal') {
-          result.push(entries[i].line);
-          i++;
-        } else {
-          // Find the matching chunk
-          const chunk = _diffChunks[chunkIdx++];
-          // Skip all entries belonging to this chunk
-          const chunkOld = [], chunkNew = [];
-          while (i < entries.length && entries[i].type !== 'equal') {
-            if (entries[i].type === 'delete') chunkOld.push(entries[i].line);
-            else chunkNew.push(entries[i].line);
-            i++;
-          }
-          if (chunk && chunk.accepted) {
-            result.push(...chunkNew);
-          } else {
-            result.push(...chunkOld);
-          }
-        }
-      }
-      if (textarea) textarea.value = result.join('\n');
-    }
-
-    // Restore editor state
-    if (textarea) textarea.readOnly = false;
-    if (codeEl) delete codeEl.dataset.hasDiff;
-
-    // Clean up toolbar and any remaining chunk action buttons
-    const toolbar = document.getElementById('doc-diff-toolbar');
-    if (toolbar) toolbar.remove();
-    document.querySelectorAll('.diff-chunk-actions').forEach(el => el.remove());
-
-    // Reset state
-    _diffOldContent = null;
-    _diffNewContent = null;
-    _diffChunks = [];
-    _diffUnresolvedCount = 0;
-    _currentChunkIndex = -1;
-
-    const diffBtn = document.getElementById('doc-diff-toggle-btn');
-    if (diffBtn) diffBtn.classList.remove('active');
-
-    syncHighlighting();
-    updateLineNumbers(textarea ? textarea.value : '');
-    const restoreVisual = _diffHiddenVisualMode;
-    _diffHiddenVisualMode = false;
-    if (restoreVisual) {
-      const doc = _deps.getActiveDoc?.();
-      // The resolved source is authoritative; capture it, then re-render the
-      // visual view from it.
-      _deps.captureSourceToDoc?.();
-      if (!acceptedAnyDiffChunk && doc && _deps.isVisualMarkdownDoc?.(doc) && _deps.resolveMarkdownEditorMode?.(doc) === 'visual') {
-        _deps.showMarkdownVisualEditor?.(doc);
-        _deps.syncHeaderActions?.();
-      }
-    }
-    if (persist) saveDocument({ silent: true });
-    if (acceptedAnyDiffChunk) {
-      if (typeof _deps !== 'undefined' && _deps.onAcceptChanges) {
-        _deps.onAcceptChanges();
+    const result = [];
+    let chunkIdx = 0;
+    let i = 0;
+    while (i < entries.length) {
+      if (entries[i].type === 'equal') {
+        result.push(entries[i].line);
+        i++;
       } else {
-        const lang = ((typeof docs !== 'undefined' && docs.get(typeof activeDocId !== 'undefined' ? activeDocId : null)?.language) || document.getElementById('doc-language-select')?.value || '').toLowerCase();
-        if (lang === 'markdown') {
-          _raf(() => {
-            if (typeof _setMarkdownPreviewActive === 'function') {
-              _setMarkdownPreviewActive(true, { remember: true });
-            }
-          });
+        // Find the matching chunk
+        const chunk = _diffChunks[chunkIdx++];
+        // Skip all entries belonging to this chunk
+        const chunkOld = [],
+          chunkNew = [];
+        while (i < entries.length && entries[i].type !== 'equal') {
+          if (entries[i].type === 'delete') chunkOld.push(entries[i].line);
+          else chunkNew.push(entries[i].line);
+          i++;
         }
+        if (chunk && chunk.accepted) {
+          result.push(...chunkNew);
+        } else {
+          result.push(...chunkOld);
+        }
+      }
+    }
+    if (textarea) textarea.value = result.join('\n');
+  }
+
+  // Restore editor state
+  if (textarea) textarea.readOnly = false;
+  if (codeEl) delete codeEl.dataset.hasDiff;
+
+  // Clean up toolbar and any remaining chunk action buttons
+  const toolbar = document.getElementById('doc-diff-toolbar');
+  if (toolbar) toolbar.remove();
+  document.querySelectorAll('.diff-chunk-actions').forEach((el) => el.remove());
+
+  // Reset state
+  _diffOldContent = null;
+  _diffNewContent = null;
+  _diffChunks = [];
+  _diffUnresolvedCount = 0;
+  _currentChunkIndex = -1;
+
+  const diffBtn = document.getElementById('doc-diff-toggle-btn');
+  if (diffBtn) diffBtn.classList.remove('active');
+
+  syncHighlighting();
+  updateLineNumbers(textarea ? textarea.value : '');
+  const restoreVisual = _diffHiddenVisualMode;
+  _diffHiddenVisualMode = false;
+  if (restoreVisual) {
+    const doc = _deps.getActiveDoc?.();
+    // The resolved source is authoritative; capture it, then re-render the
+    // visual view from it.
+    _deps.captureSourceToDoc?.();
+    if (
+      !acceptedAnyDiffChunk &&
+      doc &&
+      _deps.isVisualMarkdownDoc?.(doc) &&
+      _deps.resolveMarkdownEditorMode?.(doc) === 'visual'
+    ) {
+      _deps.showMarkdownVisualEditor?.(doc);
+      _deps.syncHeaderActions?.();
+    }
+  }
+  if (persist) saveDocument({ silent: true });
+  if (acceptedAnyDiffChunk) {
+    if (typeof _deps !== 'undefined' && _deps.onAcceptChanges) {
+      _deps.onAcceptChanges();
+    } else {
+      const lang = (
+        (typeof docs !== 'undefined' && docs.get(typeof activeDocId !== 'undefined' ? activeDocId : null)?.language) ||
+        document.getElementById('doc-language-select')?.value ||
+        ''
+      ).toLowerCase();
+      if (lang === 'markdown') {
+        _raf(() => {
+          if (typeof _setMarkdownPreviewActive === 'function') {
+            _setMarkdownPreviewActive(true, { remember: true });
+          }
+        });
       }
     }
   }
+}
 
-  /** Check if diff mode is active */
-  function isDiffModeActive() { return _diffModeActive; }
+/** Check if diff mode is active */
+function isDiffModeActive() {
+  return _diffModeActive;
+}
 
 export function initDiffViewer(options = {}) {
   _deps = { ...options };

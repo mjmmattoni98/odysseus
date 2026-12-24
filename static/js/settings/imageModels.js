@@ -30,15 +30,15 @@ export async function initImageSettings({ restricted = () => false } = {}) {
     }
     const imageModels = new Set();
     const editModels = new Set();
-    (Array.isArray(endpoints) ? endpoints : []).forEach(endpoint => {
+    (Array.isArray(endpoints) ? endpoints : []).forEach((endpoint) => {
       if (!endpoint.is_enabled || !endpoint.online) return;
-      (Array.isArray(endpoint.models) ? endpoint.models : []).forEach(modelId => {
+      (Array.isArray(endpoint.models) ? endpoint.models : []).forEach((modelId) => {
         if (modelId && modelCaps(modelId, '', endpoint.model_type).gen) imageModels.add(String(modelId));
         if (modelId && modelCaps(modelId, '', endpoint.model_type).inpaint) editModels.add(String(modelId));
       });
     });
     modelSel.length = 1;
-    sortModelIds(Array.from(imageModels)).forEach(mid => {
+    sortModelIds(Array.from(imageModels)).forEach((mid) => {
       const opt = document.createElement('option');
       opt.value = mid;
       opt.textContent = mid;
@@ -53,7 +53,9 @@ export async function initImageSettings({ restricted = () => false } = {}) {
         editModelSel.appendChild(option);
       }
     }
-  } catch (e) { console.warn('Failed to load models for image settings', e); }
+  } catch (e) {
+    console.warn('Failed to load models for image settings', e);
+  }
   let currentEnabled = enabledToggle ? enabledToggle.checked : false;
   try {
     const settings = await readImagePreferences();
@@ -64,7 +66,9 @@ export async function initImageSettings({ restricted = () => false } = {}) {
       enabledToggle.checked = settings.image_gen_enabled === true;
       currentEnabled = enabledToggle.checked;
     }
-  } catch (e) { console.warn('Failed to load settings', e); }
+  } catch (e) {
+    console.warn('Failed to load settings', e);
+  }
 
   function syncImgDisabled() {
     var off = enabledToggle && !enabledToggle.checked;
@@ -103,7 +107,11 @@ export async function initImageSettings({ restricted = () => false } = {}) {
         image_quality: qualSel ? qualSel.value : 'medium',
       });
       if (!res.ok) throw new Error(await res.text().catch(() => `HTTP ${res.status}`));
-      msg.textContent = 'Saved'; msg.style.color = 'var(--fg)'; setTimeout(() => { msg.textContent = ''; }, 2000);
+      msg.textContent = 'Saved';
+      msg.style.color = 'var(--fg)';
+      setTimeout(() => {
+        msg.textContent = '';
+      }, 2000);
     } catch (e) {
       if (e.globalSaved) {
         msg.textContent = 'Policy saved, but failed to clear preferences: ' + (e.message || 'cleanup error');
@@ -128,7 +136,11 @@ export async function initImageSettings({ restricted = () => false } = {}) {
       const res = await _postSettings({ image_gen_enabled: targetState });
       if (!res.ok) throw new Error(await res.text().catch(() => `HTTP ${res.status}`));
       if (enabledToggle) currentEnabled = enabledToggle.checked;
-      msg.textContent = 'Saved'; msg.style.color = 'var(--fg)'; setTimeout(() => { msg.textContent = ''; }, 2000);
+      msg.textContent = 'Saved';
+      msg.style.color = 'var(--fg)';
+      setTimeout(() => {
+        msg.textContent = '';
+      }, 2000);
     } catch (e) {
       if (e.globalSaved) {
         currentEnabled = targetState;
@@ -161,7 +173,7 @@ export async function initImageSettings({ restricted = () => false } = {}) {
   if (editModelSel) editModelSel.addEventListener('change', saveModelPreferences);
   if (qualSel) qualSel.addEventListener('change', saveModelPreferences);
   if (enabledToggle) {
-    enabledToggle.addEventListener('change', async function() {
+    enabledToggle.addEventListener('change', async function () {
       if (!checkIsAdmin()) {
         enabledToggle.checked = currentEnabled;
         syncImgDisabled();
@@ -175,7 +187,7 @@ export async function initImageSettings({ restricted = () => false } = {}) {
   }
 
   if (preferencesListener) window.removeEventListener('image-preferences-changed', preferencesListener);
-  preferencesListener = event => {
+  preferencesListener = (event) => {
     if ('image_model' in event.detail && modelSel) modelSel.value = event.detail.image_model || '';
     if (editModelSel && 'image_edit_model' in event.detail) editModelSel.value = event.detail.image_edit_model || '';
     if ('image_gen_enabled' in event.detail && enabledToggle) {

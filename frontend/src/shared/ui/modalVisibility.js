@@ -32,7 +32,7 @@ export function hideModal(modal) {
     cancelClose(modal);
     modal.classList.add('hidden');
   };
-  pending.onEnd = event => {
+  pending.onEnd = (event) => {
     if (event.target === content) finish();
   };
   _pendingCloses.set(modal, pending);

@@ -9,15 +9,19 @@ function imageDataBytes(imageData) {
 
 function pixelSlots(snapshot) {
   const slots = [];
-  const add = (object, key = 'imageData') => { if (object?.[key]) slots.push([object, key]); };
-  add(snapshot?.wand); add(snapshot?.lastSelection);
+  const add = (object, key = 'imageData') => {
+    if (object?.[key]) slots.push([object, key]);
+  };
+  add(snapshot?.wand);
+  add(snapshot?.lastSelection);
   for (const item of snapshot?.savedSelections || []) add(item);
   for (const group of snapshot?.layerGroups || []) {
     for (const mask of group.masks || []) add(mask);
     for (const effect of group.effects || []) add(effect.mask);
   }
   for (const layer of snapshot?.layers || []) {
-    add(layer); add(layer.placed, 'sourceImageData');
+    add(layer);
+    add(layer.placed, 'sourceImageData');
     for (const mask of layer.masks || []) add(mask);
     for (const effect of layer.effects || []) add(effect.mask);
   }
@@ -26,7 +30,8 @@ function pixelSlots(snapshot) {
 
 function samePixels(image, other) {
   if (image === other) return true;
-  if (image.width !== other.width || image.height !== other.height || image.data.length !== other.data.length) return false;
+  if (image.width !== other.width || image.height !== other.height || image.data.length !== other.data.length)
+    return false;
   const length = image.data.length;
   // Compare 4 bytes at a time: the byte-by-byte loop dominated selection
   // commits on large documents (every layer of the previous snapshot was
@@ -46,7 +51,7 @@ export function shareSnapshotPixels(snapshot, previous) {
   const candidates = pixelSlots(previous).map(([object, key]) => object[key]);
   for (const [object, key] of pixelSlots(snapshot)) {
     const image = object[key];
-    const match = candidates.find(other => samePixels(image, other));
+    const match = candidates.find((other) => samePixels(image, other));
     if (match) object[key] = match;
   }
   return snapshot;
@@ -57,10 +62,17 @@ export function historyByteSize(stack) {
   let bytes = 0;
   for (const snapshot of stack) {
     const slots = pixelSlots(snapshot);
-    if (!slots.length) { bytes += snapshotByteSize(snapshot); continue; }
+    if (!slots.length) {
+      bytes += snapshotByteSize(snapshot);
+      continue;
+    }
     for (const [object, key] of slots) {
-      const image = object[key], buffer = image.data.buffer || image.data;
-      if (!buffers.has(buffer)) { buffers.add(buffer); bytes += buffer.byteLength || imageDataBytes(image); }
+      const image = object[key],
+        buffer = image.data.buffer || image.data;
+      if (!buffers.has(buffer)) {
+        buffers.add(buffer);
+        bytes += buffer.byteLength || imageDataBytes(image);
+      }
     }
   }
   return bytes;
@@ -83,11 +95,7 @@ export function snapshotByteSize(snapshot) {
   return bytes;
 }
 
-export function trimHistoryStack(
-  stack,
-  maxEntries = MAX_HISTORY_ENTRIES,
-  maxBytes = MAX_HISTORY_BYTES,
-) {
+export function trimHistoryStack(stack, maxEntries = MAX_HISTORY_ENTRIES, maxBytes = MAX_HISTORY_BYTES) {
   while (stack.length > maxEntries) stack.shift();
   let bytes = historyByteSize(stack);
   // Keep the newest state even when one snapshot alone exceeds the budget.

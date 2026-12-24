@@ -4,7 +4,7 @@ export function createWindowLayout({
   snapModalToZone,
   clearDockSide,
   applyEdgeDock,
-  topToolWindowZ
+  topToolWindowZ,
 }) {
   function _notesFullscreenSafeRect() {
     const vw = window.innerWidth || document.documentElement.clientWidth || 0;
@@ -14,9 +14,10 @@ export function createWindowLayout({
 
     const sidebar = document.getElementById('sidebar');
     const rail = document.getElementById('icon-rail');
-    const hamburgerRight = document.body.classList.contains('hamburger-right')
-      || sidebar?.classList.contains('right-side')
-      || rail?.classList.contains('right-side');
+    const hamburgerRight =
+      document.body.classList.contains('hamburger-right') ||
+      sidebar?.classList.contains('right-side') ||
+      rail?.classList.contains('right-side');
 
     const reserve = (el) => {
       if (!el || getComputedStyle(el).display === 'none') return;
@@ -76,9 +77,20 @@ export function createWindowLayout({
     pane.classList.remove('notes-window-fullscreen', 'modal-left-docked', 'modal-right-docked');
     if (hadLeft) clearDockSide('left', pane);
     if (hadRight) clearDockSide('right', pane);
-    ['position', 'left', 'top', 'right', 'bottom', 'width', 'max-width', 'height',
-      'max-height', 'margin', 'transform', 'border-radius']
-      .forEach((prop) => pane.style.removeProperty(prop));
+    [
+      'position',
+      'left',
+      'top',
+      'right',
+      'bottom',
+      'width',
+      'max-width',
+      'height',
+      'max-height',
+      'margin',
+      'transform',
+      'border-radius',
+    ].forEach((prop) => pane.style.removeProperty(prop));
     delete pane.dataset._tilePreSnap;
     delete pane.dataset._tileZone;
     delete pane._preDockSnapshot;
@@ -103,12 +115,13 @@ export function createWindowLayout({
     const z = _topToolWindowZ(backdrop) + 1;
     if (backdrop) backdrop.style.setProperty('z-index', String(z), 'important');
     try {
-      window.dispatchEvent(new CustomEvent('odysseus:modal-opened', {
-        detail: { id: 'notes-panel', modal: pane },
-      }));
+      window.dispatchEvent(
+        new CustomEvent('odysseus:modal-opened', {
+          detail: { id: 'notes-panel', modal: pane },
+        }),
+      );
     } catch (_) {}
   }
-
 
   return { _wireNotesWindow, _restoreNotesSidebarDock, _bringNotesToFront };
 }

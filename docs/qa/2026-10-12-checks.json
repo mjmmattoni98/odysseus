@@ -21,14 +21,7 @@
     "result": "ISSUE",
     "kind": "finding",
     "evidence": {
-      "models": [
-        "clef-flash:latest",
-        "muse-glimmer:30b",
-        "ornith-1.5:9b",
-        "qwen3.8:27b",
-        "gemma4:26b",
-        "gemma4:12b"
-      ],
+      "models": ["clef-flash:latest", "muse-glimmer:30b", "ornith-1.5:9b", "qwen3.8:27b", "gemma4:26b", "gemma4:12b"],
       "non_chat_model": "clef-flash:latest"
     }
   },
@@ -43,10 +36,7 @@
           {
             "status": "ok",
             "latency_ms": 5,
-            "capabilities": [
-              "decision",
-              "vision"
-            ],
+            "capabilities": ["decision", "vision"],
             "method": "capabilities",
             "model": "clef-flash:latest",
             "endpoint_id": "d10f2253"
@@ -79,10 +69,7 @@
     "result": "PASS",
     "kind": "check",
     "evidence": {
-      "dimensions": [
-        180,
-        320
-      ]
+      "dimensions": [180, 320]
     }
   },
   {

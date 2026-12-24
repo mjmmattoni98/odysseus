@@ -12,7 +12,7 @@ function scopeByLayer(editorState) {
 
 export function clippingBaseForLayer(editorState, layerId) {
   const layers = editorState.layers || [];
-  const index = layers.findIndex(layer => layer.id === layerId);
+  const index = layers.findIndex((layer) => layer.id === layerId);
   if (index < 0 || !layers[index]?.clipped || index === 0) return null;
   const scopes = scopeByLayer(editorState);
   const scope = scopes.get(layerId) || null;
@@ -29,7 +29,7 @@ export function clippingBaseForLayer(editorState, layerId) {
 }
 
 export function canToggleLayerClipping(editorState, layerId) {
-  const layer = (editorState.layers || []).find(item => item.id === layerId);
+  const layer = (editorState.layers || []).find((item) => item.id === layerId);
   if (!layer) return false;
   if (layer.clipped) return true;
   layer.clipped = true;
@@ -62,7 +62,7 @@ function ensureScratchCanvas(editorState) {
 /** Draw one contiguous stack scope, bottom to top. */
 export function drawLayerStack(target, editorState, layers, renderLayer, renderAdjustment = null) {
   let base = null;
-  const drawNormal = layer => {
+  const drawNormal = (layer) => {
     if (!layer.visible) return;
     const offset = editorState.layerOffsets.get(layer.id) || { x: 0, y: 0 };
     blendDraw(target, renderLayer(layer), layer.blendMode, layer.opacity, offset.x, offset.y);
@@ -97,9 +97,16 @@ export function drawLayerStack(target, editorState, layers, renderLayer, renderA
 }
 
 /** Async counterpart used by the worker-backed live effect compositor. */
-export async function drawLayerStackAsync(target, editorState, layers, renderLayer, renderAdjustment = null, shouldContinue = () => true) {
+export async function drawLayerStackAsync(
+  target,
+  editorState,
+  layers,
+  renderLayer,
+  renderAdjustment = null,
+  shouldContinue = () => true,
+) {
   let base = null;
-  const drawNormal = async layer => {
+  const drawNormal = async (layer) => {
     if (!layer.visible || !shouldContinue()) return;
     const offset = editorState.layerOffsets.get(layer.id) || { x: 0, y: 0 };
     const rendered = await renderLayer(layer);

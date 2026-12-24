@@ -3,8 +3,14 @@
 // tests/test_model_customization_panel_js.py.
 
 export const SETTING_NAMES = [
-  'temperature', 'top_p', 'top_k', 'min_p',
-  'presence_penalty', 'repeat_penalty', 'num_ctx', 'thinking',
+  'temperature',
+  'top_p',
+  'top_k',
+  'min_p',
+  'presence_penalty',
+  'repeat_penalty',
+  'num_ctx',
+  'thinking',
 ];
 
 const INTEGER_SETTINGS = new Set(['top_k', 'num_ctx']);
@@ -56,8 +62,8 @@ let cascadeData = [];
 let wired = false;
 
 const byId = (id) => document.getElementById(id);
-const panelControls = () => Object.fromEntries(
-  SETTING_NAMES.map((name) => [name, byId('adm-mc-' + name)]).filter(([, node]) => node));
+const panelControls = () =>
+  Object.fromEntries(SETTING_NAMES.map((name) => [name, byId('adm-mc-' + name)]).filter(([, node]) => node));
 
 function showMessage(text, isError) {
   const msg = byId('adm-mcMsg');
@@ -112,7 +118,11 @@ async function refresh() {
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const data = await res.json();
   cascadeData = Array.isArray(data && data.endpoints) ? data.endpoints : [];
-  fillSelect(byId('adm-mcEndpoint'), 'Select an endpoint', cascadeData.map((ep) => [ep.id, ep.name || ep.id]));
+  fillSelect(
+    byId('adm-mcEndpoint'),
+    'Select an endpoint',
+    cascadeData.map((ep) => [ep.id, ep.name || ep.id]),
+  );
   renderEndpoint();
 }
 
@@ -131,7 +141,10 @@ async function save() {
     });
     const body = await res.json().catch(() => null);
     if (!res.ok) {
-      showMessage(res.status === 403 ? 'Admin access is required to change these settings.' : saveErrorMessage(body), true);
+      showMessage(
+        res.status === 403 ? 'Admin access is required to change these settings.' : saveErrorMessage(body),
+        true,
+      );
       return;
     }
     await refresh();

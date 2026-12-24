@@ -8,15 +8,15 @@
 
 Nominal identity types live in the existing `src/agent_runtime/identity.py`. They provide static naming distinctions over strings, not runtime validation, authentication or allocation.
 
-| Meaning | Type and current projection | Owner |
-| --- | --- | --- |
-| Durable logical job across attempts | `LogicalExecutionId`; no current invocation property/value | Reserved for B2's actual durable admission owner |
-| One durable execution attempt | `ExecutionAttemptId`; no current invocation property/value | Reserved for B2's actual attempt owner |
-| Current journal invocation | `JournalInvocationId`; `invocation.journal_invocation_id` derives from `journal.run_id` | Existing completion/journal owner |
-| Parent journal invocation reference | `JournalInvocationId | None`; `parent_journal_invocation_id` derives from `journal.parent_run_id` | Existing parent selection/teacher handoff; same namespace as the referenced journal |
-| One action dispatch | `ActionDispatchId | None`; `ActionReceipt.dispatch_id` derives from legacy `execution_id` | Existing `mark_dispatch`, after required effect-claim handling |
-| Detached UI stream run | `DetachedUIRunId`; maps existing `agent_runs._Run.run_id` | Existing detached transport owner |
-| Stable intended schedule occurrence | `ScheduledOccurrenceId`; no allocator added | Future scheduler/admission association; not inferred from mutable next_run or TaskRun.id |
+| Meaning                             | Type and current projection                                                             | Owner                                                                                    |
+| ----------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Durable logical job across attempts | `LogicalExecutionId`; no current invocation property/value                              | Reserved for B2's actual durable admission owner                                         |
+| One durable execution attempt       | `ExecutionAttemptId`; no current invocation property/value                              | Reserved for B2's actual attempt owner                                                   |
+| Current journal invocation          | `JournalInvocationId`; `invocation.journal_invocation_id` derives from `journal.run_id` | Existing completion/journal owner                                                        |
+| Parent journal invocation reference | `JournalInvocationId                                                                    | None`; `parent_journal_invocation_id`derives from`journal.parent_run_id`                 | Existing parent selection/teacher handoff; same namespace as the referenced journal |
+| One action dispatch                 | `ActionDispatchId                                                                       | None`; `ActionReceipt.dispatch_id`derives from legacy`execution_id`                      | Existing `mark_dispatch`, after required effect-claim handling                      |
+| Detached UI stream run              | `DetachedUIRunId`; maps existing `agent_runs._Run.run_id`                               | Existing detached transport owner                                                        |
+| Stable intended schedule occurrence | `ScheduledOccurrenceId`; no allocator added                                             | Future scheduler/admission association; not inferred from mutable next_run or TaskRun.id |
 
 B1 exposes only the journal IDs it actually owns. The misleading `ExecutionInvocation.execution_id` and `parent_execution_id` properties from 036 are removed without aliases. They are never redefined to mean logical durable execution. This is an internal contract correction; existing external metrics retain `run_id` and `parent_run_id` with their original journal meanings. Receipt/effect `execution_id` fields retain their legacy dispatch meanings and serialized shapes.
 

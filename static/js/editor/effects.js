@@ -5,11 +5,22 @@ export function effectsWithPreview(owner) {
   const effects = owner.effects || [];
   const preview = owner._effectPreview;
   if (!preview) return effects;
-  const index = preview.id ? effects.findIndex(effect => effect.id === preview.id) : -1;
-  return index < 0 ? [...effects, preview] : effects.map((effect, i) => i === index ? preview : effect);
+  const index = preview.id ? effects.findIndex((effect) => effect.id === preview.id) : -1;
+  return index < 0 ? [...effects, preview] : effects.map((effect, i) => (i === index ? preview : effect));
 }
 
-const EFFECT_TYPES = new Set(['gaussian-blur', 'sharpen', 'motion-blur', 'zoom-blur', 'pixelate', 'color-overlay', 'drop-shadow', 'stroke', 'linear-gradient', 'radial-gradient']);
+const EFFECT_TYPES = new Set([
+  'gaussian-blur',
+  'sharpen',
+  'motion-blur',
+  'zoom-blur',
+  'pixelate',
+  'color-overlay',
+  'drop-shadow',
+  'stroke',
+  'linear-gradient',
+  'radial-gradient',
+]);
 for (const type of Object.keys(LAYER_STYLES)) EFFECT_TYPES.add(type);
 
 export const EFFECT_PRESETS = {
@@ -47,11 +58,18 @@ export function defaultEffectParams(type) {
   if (type === 'color-overlay') return { color: '#ffffff', opacity: 0.2, blendMode: 'source-atop' };
   if (type === 'drop-shadow') return { color: '#000000', opacity: 0.45, blur: 12, x: 4, y: 6 };
   if (type === 'stroke') return { color: '#ffffff', opacity: 1, width: 3 };
-  if (type === 'linear-gradient' || type === 'radial-gradient') return {
-    x1: 0, y1: 0, x2: 1, y2: 0,
-    stops: [{ position: 0, color: '#e06c75', alpha: 1 }, { position: 100, color: '#ffffff', alpha: 1 }],
-    opacity: 1,
-  };
+  if (type === 'linear-gradient' || type === 'radial-gradient')
+    return {
+      x1: 0,
+      y1: 0,
+      x2: 1,
+      y2: 0,
+      stops: [
+        { position: 0, color: '#e06c75', alpha: 1 },
+        { position: 100, color: '#ffffff', alpha: 1 },
+      ],
+      opacity: 1,
+    };
   return {};
 }
 
@@ -63,9 +81,8 @@ export function effectPreset(name) {
 export function normalizeEffect(effect) {
   const type = EFFECT_TYPES.has(effect?.type) ? effect.type : 'gaussian-blur';
   const defaults = defaultEffectParams(type);
-  const params = effect?.params && typeof effect.params === 'object'
-    ? { ...defaults, ...clone(effect.params) }
-    : defaults;
+  const params =
+    effect?.params && typeof effect.params === 'object' ? { ...defaults, ...clone(effect.params) } : defaults;
   if (LAYER_STYLES[type]) Object.assign(params, styleParams(type, params));
   if (type === 'gaussian-blur') params.radius = Math.max(0, Math.min(200, Number(params.radius) || 0));
   if (type === 'sharpen') params.amount = Math.max(0, Math.min(1, Number(params.amount) || 0));
@@ -101,11 +118,14 @@ export function normalizeEffect(effect) {
     }
     params.opacity = Math.max(0, Math.min(1, Number(params.opacity) || 0));
     const stops = Array.isArray(params.stops) ? params.stops : defaults.stops;
-    params.stops = stops.map(stop => ({
-      position: Math.max(0, Math.min(100, Number(stop?.position) || 0)),
-      color: /^#[0-9a-f]{6}$/i.test(stop?.color) ? stop.color : '#000000',
-      alpha: Math.max(0, Math.min(1, Number(stop?.alpha ?? 1) || 0)),
-    })).sort((a, b) => a.position - b.position).slice(0, 12);
+    params.stops = stops
+      .map((stop) => ({
+        position: Math.max(0, Math.min(100, Number(stop?.position) || 0)),
+        color: /^#[0-9a-f]{6}$/i.test(stop?.color) ? stop.color : '#000000',
+        alpha: Math.max(0, Math.min(1, Number(stop?.alpha ?? 1) || 0)),
+      }))
+      .sort((a, b) => a.position - b.position)
+      .slice(0, 12);
     if (params.stops.length < 2) params.stops = clone(defaults.stops);
   }
   return {
@@ -121,18 +141,20 @@ export function normalizeEffect(effect) {
 
 export function effectLabel(type) {
   if (LAYER_STYLES[type]) return LAYER_STYLES[type].label;
-  return {
-    'gaussian-blur': 'Gaussian Blur',
-    sharpen: 'Sharpen',
-    'motion-blur': 'Motion Blur',
-    'zoom-blur': 'Zoom Blur',
-    pixelate: 'Pixelate',
-    'color-overlay': 'Color Overlay',
-    'drop-shadow': 'Drop Shadow',
-    'stroke': 'Stroke',
-    'linear-gradient': 'Gradient',
-    'radial-gradient': 'Radial Gradient',
-  }[type] || type;
+  return (
+    {
+      'gaussian-blur': 'Gaussian Blur',
+      sharpen: 'Sharpen',
+      'motion-blur': 'Motion Blur',
+      'zoom-blur': 'Zoom Blur',
+      pixelate: 'Pixelate',
+      'color-overlay': 'Color Overlay',
+      'drop-shadow': 'Drop Shadow',
+      stroke: 'Stroke',
+      'linear-gradient': 'Gradient',
+      'radial-gradient': 'Radial Gradient',
+    }[type] || type
+  );
 }
 
 function copyCanvas(source) {
@@ -146,15 +168,16 @@ function copyCanvas(source) {
 function gradientColor(value, alpha = 1) {
   const raw = String(value || '').replace(/^#/, '');
   if (!/^[0-9a-f]{6}$/i.test(raw)) return `rgba(0,0,0,${alpha})`;
-  const channels = [0, 2, 4].map(offset => parseInt(raw.slice(offset, offset + 2), 16));
+  const channels = [0, 2, 4].map((offset) => parseInt(raw.slice(offset, offset + 2), 16));
   return `rgba(${channels.join(',')},${alpha})`;
 }
 
 function renderGradient(ctx, effect, width, height) {
   const p = effect.params;
-  const gradient = effect.type === 'radial-gradient'
-    ? ctx.createRadialGradient(p.x1, p.y1, 0, p.x1, p.y1, Math.max(0.5, Math.hypot(p.x2 - p.x1, p.y2 - p.y1)))
-    : ctx.createLinearGradient(p.x1, p.y1, p.x2, p.y2);
+  const gradient =
+    effect.type === 'radial-gradient'
+      ? ctx.createRadialGradient(p.x1, p.y1, 0, p.x1, p.y1, Math.max(0.5, Math.hypot(p.x2 - p.x1, p.y2 - p.y1)))
+      : ctx.createLinearGradient(p.x1, p.y1, p.x2, p.y2);
   for (const stop of p.stops) gradient.addColorStop(stop.position / 100, gradientColor(stop.color, stop.alpha));
   ctx.globalAlpha = p.opacity;
   ctx.fillStyle = gradient;
@@ -227,13 +250,13 @@ export function renderEffects(source, effects = [], shouldContinue = () => true)
       ctx.drawImage(sharpened, 0, 0);
     } else if (effect.type === 'motion-blur') {
       const dist = effect.params.distance;
-      const rad = (effect.params.angle || 0) * Math.PI / 180;
+      const rad = ((effect.params.angle || 0) * Math.PI) / 180;
       const dx = Math.cos(rad);
       const dy = Math.sin(rad);
       const samples = Math.max(1, Math.min(64, Math.round(dist) || 1));
       ctx.globalAlpha = 1 / samples;
       for (let s = 0; s < samples; s += 1) {
-        const t = (samples > 1 ? (s / (samples - 1) - 0.5) : 0) * dist;
+        const t = (samples > 1 ? s / (samples - 1) - 0.5 : 0) * dist;
         ctx.drawImage(current, dx * t, dy * t);
       }
       ctx.globalAlpha = 1;
@@ -287,9 +310,8 @@ export function renderEffects(source, effects = [], shouldContinue = () => true)
       renderGradient(ctx, effect, next.width, next.height);
     }
     ctx.globalCompositeOperation = 'source-over';
-    const contribution = effect.mask?.canvas && effect.mask.visible !== false
-      ? applyEffectMask(current, next, effect.mask)
-      : next;
+    const contribution =
+      effect.mask?.canvas && effect.mask.visible !== false ? applyEffectMask(current, next, effect.mask) : next;
     const blended = copyCanvas(current);
     const blendCtx = blended.getContext('2d');
     if (effect.type === 'drop-shadow' && !effect.params.inside) blendCtx.globalCompositeOperation = 'destination-over';
@@ -307,7 +329,11 @@ export function renderEffects(source, effects = [], shouldContinue = () => true)
  */
 export async function renderEffectsAsync(source, effects = [], shouldContinue = () => true) {
   if (!source || !Array.isArray(effects) || effects.length === 0) return source;
-  if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') {
+  if (
+    typeof Worker === 'undefined' ||
+    typeof OffscreenCanvas === 'undefined' ||
+    typeof createImageBitmap !== 'function'
+  ) {
     return renderEffects(source, effects, shouldContinue);
   }
   if (!shouldContinue()) return source;
@@ -321,9 +347,9 @@ export async function renderEffectsAsync(source, effects = [], shouldContinue = 
         for (const bitmap of maskBitmaps) bitmap?.close?.();
         return null;
       }
-      maskBitmaps.push(effect?.mask?.canvas && effect.mask.visible !== false
-        ? await createImageBitmap(effect.mask.canvas)
-        : null);
+      maskBitmaps.push(
+        effect?.mask?.canvas && effect.mask.visible !== false ? await createImageBitmap(effect.mask.canvas) : null,
+      );
     }
   } catch {
     sourceBitmap?.close?.();
@@ -343,13 +369,13 @@ export async function renderEffectsAsync(source, effects = [], shouldContinue = 
     for (const bitmap of maskBitmaps) bitmap?.close?.();
     return shouldContinue() ? renderEffects(source, effects, shouldContinue) : null;
   }
-  const payloadEffects = effects.map(raw => {
+  const payloadEffects = effects.map((raw) => {
     const effect = normalizeEffect(raw);
     return { ...effect, mask: null };
   });
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     let settled = false;
-    const finish = result => {
+    const finish = (result) => {
       if (settled) return;
       settled = true;
       worker.terminate();
@@ -357,7 +383,7 @@ export async function renderEffectsAsync(source, effects = [], shouldContinue = 
       for (const bitmap of maskBitmaps) bitmap?.close?.();
       resolve(result);
     };
-    worker.onmessage = event => {
+    worker.onmessage = (event) => {
       const { bitmap, error } = event.data || {};
       if (error || !bitmap || !shouldContinue()) {
         bitmap?.close?.();

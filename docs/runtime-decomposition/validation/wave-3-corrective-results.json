@@ -32,24 +32,17 @@
       "resolution": "Bound through authorized_handler with sealed launch reservation"
     },
     "tests/test_agent_external_tool_schemas.py": {
-      "nodes": [
-        "test_known_native_tool_reaches_scoped_bridge_without_redeclared_schema"
-      ],
+      "nodes": ["test_known_native_tool_reaches_scoped_bridge_without_redeclared_schema"],
       "classification": "A",
       "resolution": "Sealed bridge external backend resources on RequestAuthority"
     },
     "tests/test_client_tool_routing.py": {
-      "nodes": [
-        "test_no_bridge_falls_back_to_backend_execution",
-        "test_host_shell_requires_bridge_context"
-      ],
+      "nodes": ["test_no_bridge_falls_back_to_backend_execution", "test_host_shell_requires_bridge_context"],
       "classification": "C / B",
       "resolution": "Replaced legacy _call_mcp_tool patch with _direct_fallback (C); asserted fail-closed unresolved backend identity (B)"
     },
     "tests/test_edit_file.py": {
-      "nodes": [
-        "test_edit_file_blocked_at_execution_for_non_admin"
-      ],
+      "nodes": ["test_edit_file_blocked_at_execution_for_non_admin"],
       "classification": "A",
       "resolution": "Executed inside sealed FilesystemRoot and workspace"
     },
@@ -62,9 +55,7 @@
       "resolution": "Asserted fail-closed terminal denial on ambiguous note selector without database mutation"
     },
     "tests/test_preview_execution_evidence.py": {
-      "nodes": [
-        "test_failed_shell_retains_exit_status_and_both_streams_for_followup"
-      ],
+      "nodes": ["test_failed_shell_retains_exit_status_and_both_streams_for_followup"],
       "classification": "A",
       "resolution": "Executed under launch_authority with explicit session binding"
     },
@@ -89,9 +80,7 @@
       "resolution": "Added surface: odysseus-tui to bridge context; implemented resource_identity on _FakeMcpManager; sealed workspace for write_file; asserted fail-closed on invalid bridge URL"
     },
     "tests/test_tool_approvals.py": {
-      "nodes": [
-        "test_dispatcher_rejects_approved_document_action_without_target"
-      ],
+      "nodes": ["test_dispatcher_rejects_approved_document_action_without_target"],
       "classification": "D",
       "resolution": "Eliminated database contamination in tests/test_scheduler_restart_doublefire.py via monkeypatch.setattr"
     }

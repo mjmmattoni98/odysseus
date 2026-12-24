@@ -21,7 +21,7 @@ export async function copyChatById(sessionId, { getApiBase, uiModule } = {}) {
     const res = await fetch(`${apiBase}/api/history/${sessionId}`, { credentials: 'same-origin' });
     if (!res.ok) throw new Error(res.statusText);
     const data = await res.json();
-    const history = Array.isArray(data) ? data : (data.history || []);
+    const history = Array.isArray(data) ? data : data.history || [];
     const lines = [];
     for (const m of history) {
       if (m.role !== 'user' && m.role !== 'assistant') continue;
@@ -93,14 +93,16 @@ export function createChatsView(deps) {
     grid.innerHTML = '';
     grid.appendChild(spinnerModule.createLoadingRow('Loading…'));
     fetch(_apiBase() + '/api/sessions', { credentials: 'same-origin' })
-      .then(r => r.json())
-      .then(data => {
-        const raw = Array.isArray(data) ? data : (data.sessions || []);
-        _chatsSessions = raw.filter(s => !s.archived);
+      .then((r) => r.json())
+      .then((data) => {
+        const raw = Array.isArray(data) ? data : data.sessions || [];
+        _chatsSessions = raw.filter((s) => !s.archived);
         renderGrid();
         renderChips();
       })
-      .catch(() => { grid.innerHTML = '<div class="doclib-empty">Failed to load</div>'; });
+      .catch(() => {
+        grid.innerHTML = '<div class="doclib-empty">Failed to load</div>';
+      });
   }
 
   async function togglePreview(card, session) {
@@ -109,12 +111,15 @@ export function createChatsView(deps) {
     const isOpen = card.classList.contains('doclib-card-expanded');
     const grid = card.closest('.doclib-grid');
     if (grid) {
-      grid.querySelectorAll('.doclib-card-expanded').forEach(c => {
+      grid.querySelectorAll('.doclib-card-expanded').forEach((c) => {
         if (c !== card) {
           unbindExpandedCardDismiss(c);
           c.classList.remove('doclib-card-expanded');
           const p = c.querySelector('.doclib-chat-preview');
-          if (p) { p.style.display = 'none'; p.innerHTML = ''; }
+          if (p) {
+            p.style.display = 'none';
+            p.innerHTML = '';
+          }
         }
       });
     }
@@ -139,117 +144,135 @@ export function createChatsView(deps) {
       const res = await fetch(`${_apiBase()}/api/history/${session.id}`, { credentials: 'same-origin' });
       if (!res.ok) throw new Error('Failed');
       const data = await res.json();
-      const history = Array.isArray(data) ? data : (data.history || []);
-      const recent = history.filter(m => m.role === 'user' || m.role === 'assistant').slice(-5);
+      const history = Array.isArray(data) ? data : data.history || [];
+      const recent = history.filter((m) => m.role === 'user' || m.role === 'assistant').slice(-5);
       const sessionModel = (session.model || '').split('/').pop();
       const msgsHtml = recent.length
-        ? recent.map(m => {
-            const isUser = m.role === 'user';
-            const raw = m.content || '';
-            const truncated = raw.length > 600 ? raw.slice(0, 600) + '…' : raw;
-            const cleaned = truncated
-              .replace(/<think>[\s\S]*?<\/think>/g, '')
-              .replace(/<think>[\s\S]*$/, '')
-              .trim();
-            let body;
-            try {
-              body = markdownModule.mdToHtml(cleaned);
-            } catch { body = esc(cleaned); }
-            const msgModel = (m.metadata && (m.metadata.model || m.metadata.model_name)) || '';
-            const modelTag = !isUser && (msgModel || sessionModel)
-              ? `<span class="doclib-chat-msg-model">${esc(msgModel || sessionModel)}</span>`
-              : '';
-            return `<div class="doclib-chat-bubble-row ${isUser ? 'user' : 'assistant'}">
+        ? recent
+            .map((m) => {
+              const isUser = m.role === 'user';
+              const raw = m.content || '';
+              const truncated = raw.length > 600 ? raw.slice(0, 600) + '…' : raw;
+              const cleaned = truncated
+                .replace(/<think>[\s\S]*?<\/think>/g, '')
+                .replace(/<think>[\s\S]*$/, '')
+                .trim();
+              let body;
+              try {
+                body = markdownModule.mdToHtml(cleaned);
+              } catch {
+                body = esc(cleaned);
+              }
+              const msgModel = (m.metadata && (m.metadata.model || m.metadata.model_name)) || '';
+              const modelTag =
+                !isUser && (msgModel || sessionModel)
+                  ? `<span class="doclib-chat-msg-model">${esc(msgModel || sessionModel)}</span>`
+                  : '';
+              return `<div class="doclib-chat-bubble-row ${isUser ? 'user' : 'assistant'}">
               <div class="doclib-chat-bubble">
                 ${modelTag}
                 <div class="doclib-chat-bubble-body">${body}</div>
               </div>
             </div>`;
-          }).join('')
+            })
+            .join('')
         : '<div style="opacity:0.4;font-size:11px;padding:6px 4px;">No messages yet</div>';
 
       const isArchive = !!session.archived;
       const archiveHtml = isArchive
         ? '<button class="doclib-chat-restore-btn">' +
-            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M4 9h11a5 5 0 0 1 5 5v0a5 5 0 0 1-5 5H9"/></svg>' +
-            'Restore' +
+          '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M4 9h11a5 5 0 0 1 5 5v0a5 5 0 0 1-5 5H9"/></svg>' +
+          'Restore' +
           '</button>'
         : '<button class="doclib-chat-archive-btn">' +
-            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>' +
-            'Archive' +
+          '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>' +
+          'Archive' +
           '</button>';
-      const copyHtml = isArchive ? '' : '<button class="doclib-chat-copy-btn">' +
-            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
-            'Copy' +
+      const copyHtml = isArchive
+        ? ''
+        : '<button class="doclib-chat-copy-btn">' +
+          '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+          'Copy' +
           '</button>';
-      const deleteHtml = '<button class="doclib-chat-delete-btn">' +
-            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>' +
-            'Delete' +
-          '</button>';
+      const deleteHtml =
+        '<button class="doclib-chat-delete-btn">' +
+        '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>' +
+        'Delete' +
+        '</button>';
 
       preview.innerHTML =
-        '<div class="doclib-chat-preview-messages">' + msgsHtml + '</div>' +
+        '<div class="doclib-chat-preview-messages">' +
+        msgsHtml +
+        '</div>' +
         '<div class="doclib-chat-preview-actions">' +
-          deleteHtml +
-          archiveHtml +
-          copyHtml +
-          '<button class="doclib-chat-open-btn">' +
-            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>' +
-            'Open' +
-          '</button>' +
+        deleteHtml +
+        archiveHtml +
+        copyHtml +
+        '<button class="doclib-chat-open-btn">' +
+        '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>' +
+        'Open' +
+        '</button>' +
         '</div>';
 
       const openBtn = preview.querySelector('.doclib-chat-open-btn');
-      if (openBtn) openBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const sm = _sessionMod();
-        if (sm) sm.selectSession(session.id);
-        closeLibrary();
-        if (window.innerWidth <= 768) {
-          const sb = document.getElementById('sidebar');
-          if (sb) {
-            sb.classList.add('hidden');
-            try { window.syncRailSide && window.syncRailSide(); } catch {}
+      if (openBtn)
+        openBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sm = _sessionMod();
+          if (sm) sm.selectSession(session.id);
+          closeLibrary();
+          if (window.innerWidth <= 768) {
+            const sb = document.getElementById('sidebar');
+            if (sb) {
+              sb.classList.add('hidden');
+              try {
+                window.syncRailSide && window.syncRailSide();
+              } catch {}
+            }
           }
-        }
-      });
+        });
 
       const archiveBtn = preview.querySelector('.doclib-chat-archive-btn');
-      if (archiveBtn) archiveBtn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        await fetch(_apiBase() + '/api/session/' + session.id + '/archive', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+      if (archiveBtn)
+        archiveBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          await fetch(_apiBase() + '/api/session/' + session.id + '/archive', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+          });
+          load();
         });
-        load();
-      });
 
       const restoreBtn = preview.querySelector('.doclib-chat-restore-btn');
-      if (restoreBtn) restoreBtn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        await fetch(_apiBase() + '/api/session/' + session.id + '/unarchive', { method: 'POST' });
-        onRefreshArchive?.();
-      });
+      if (restoreBtn)
+        restoreBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          await fetch(_apiBase() + '/api/session/' + session.id + '/unarchive', { method: 'POST' });
+          onRefreshArchive?.();
+        });
 
       const copyBtn = preview.querySelector('.doclib-chat-copy-btn');
-      if (copyBtn) copyBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        copyChatById(session.id, { getApiBase, uiModule });
-      });
+      if (copyBtn)
+        copyBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          copyChatById(session.id, { getApiBase, uiModule });
+        });
 
       const deleteBtn = preview.querySelector('.doclib-chat-delete-btn');
-      if (deleteBtn) deleteBtn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        if (!await _confirm('Delete this chat?', { confirmText: 'Delete', danger: true })) return;
-        await fetch(_apiBase() + '/api/session/' + session.id, { method: 'DELETE' });
-        card.style.maxHeight = `${Math.max(card.getBoundingClientRect().height, card.scrollHeight)}px`;
-        card.classList.add('memory-tidy-removing');
-        await new Promise(r => setTimeout(r, 520));
-        if (isArchive) onRefreshArchive?.();
-        else load();
-      });
+      if (deleteBtn)
+        deleteBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (!(await _confirm('Delete this chat?', { confirmText: 'Delete', danger: true }))) return;
+          await fetch(_apiBase() + '/api/session/' + session.id, { method: 'DELETE' });
+          card.style.maxHeight = `${Math.max(card.getBoundingClientRect().height, card.scrollHeight)}px`;
+          card.classList.add('memory-tidy-removing');
+          await new Promise((r) => setTimeout(r, 520));
+          if (isArchive) onRefreshArchive?.();
+          else load();
+        });
     } catch {
-      preview.innerHTML = '<div style="opacity:0.5;font-size:11px;padding:6px 4px;color:var(--color-error);">Failed to load preview</div>';
+      preview.innerHTML =
+        '<div style="opacity:0.5;font-size:11px;padding:6px 4px;color:var(--color-error);">Failed to load preview</div>';
     }
   }
 
@@ -265,13 +288,15 @@ export function createChatsView(deps) {
     let filtered = _chatsSessions.slice();
     if (_chatsSearch) {
       const q = _chatsSearch.toLowerCase();
-      filtered = filtered.filter(s => (s.name || '').toLowerCase().includes(q) || (s.model || '').toLowerCase().includes(q));
+      filtered = filtered.filter(
+        (s) => (s.name || '').toLowerCase().includes(q) || (s.model || '').toLowerCase().includes(q),
+      );
     }
-    if (_chatsModelFilter) filtered = filtered.filter(s => s.folder === _chatsModelFilter);
-    if (_chatsSort === 'oldest') filtered.sort((a, b) => (a.updated_at || '') > (b.updated_at || '') ? 1 : -1);
+    if (_chatsModelFilter) filtered = filtered.filter((s) => s.folder === _chatsModelFilter);
+    if (_chatsSort === 'oldest') filtered.sort((a, b) => ((a.updated_at || '') > (b.updated_at || '') ? 1 : -1));
     else if (_chatsSort === 'most-messages') filtered.sort((a, b) => (b.message_count || 0) - (a.message_count || 0));
     else if (_chatsSort === 'alpha') filtered.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-    else filtered.sort((a, b) => (b.updated_at || '') > (a.updated_at || '') ? 1 : -1);
+    else filtered.sort((a, b) => ((b.updated_at || '') > (a.updated_at || '') ? 1 : -1));
 
     const stats = document.getElementById('doclib-chats-stats');
     if (stats) stats.textContent = filtered.length + ' chat' + (filtered.length !== 1 ? 's' : '');
@@ -294,28 +319,43 @@ export function createChatsView(deps) {
       card.style.cursor = 'pointer';
       card.dataset.sid = s.id;
       const model = (s.model || '').split('/').pop();
-      const cbHtml = _chatsSelectMode ? '<input type="checkbox" class="memory-select-cb"' + (_chatsSelected.has(s.id) ? ' checked' : '') + '>' : '';
-      const chatIconSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;opacity:0.4;flex-shrink:0;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
-      const chevronSvg = '<span class="doclib-card-chevron"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>';
-      const chatMsgs = s.message_count || 0;
-      const msgCountHtml = chatMsgs > 0
-        ? '<span style="color:var(--accent,var(--red));opacity:0.8;font-weight:normal;font-size:0.9em;margin-left:6px;">\u00b7 ' + chatMsgs + ' msg' + (chatMsgs === 1 ? '' : 's') + '</span>'
+      const cbHtml = _chatsSelectMode
+        ? '<input type="checkbox" class="memory-select-cb"' + (_chatsSelected.has(s.id) ? ' checked' : '') + '>'
         : '';
+      const chatIconSvg =
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;opacity:0.4;flex-shrink:0;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+      const chevronSvg =
+        '<span class="doclib-card-chevron"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>';
+      const chatMsgs = s.message_count || 0;
+      const msgCountHtml =
+        chatMsgs > 0
+          ? '<span style="color:var(--accent,var(--red));opacity:0.8;font-weight:normal;font-size:0.9em;margin-left:6px;">\u00b7 ' +
+            chatMsgs +
+            ' msg' +
+            (chatMsgs === 1 ? '' : 's') +
+            '</span>'
+          : '';
       card.innerHTML =
         '<div class="doclib-chat-header" style="display:flex;align-items:center;width:100%;gap:6px;">' +
-          cbHtml +
-          '<div style="flex:1;min-width:0;">' +
-            '<div class="memory-item-title">' + chatIconSvg + esc(s.name || 'Untitled') + msgCountHtml + '</div>' +
-            '<div class="memory-item-meta" style="font-size:10px;opacity:0.4;margin-top:2px;">' + [model, formatArchiveRelativeTime(s.updated_at)].filter(Boolean).join(' \u00b7 ') + '</div>' +
-          '</div>' +
-          chevronSvg +
-          '<div class="memory-item-actions"><button class="memory-item-btn _chat-menu" title="Actions"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>' +
+        cbHtml +
+        '<div style="flex:1;min-width:0;">' +
+        '<div class="memory-item-title">' +
+        chatIconSvg +
+        esc(s.name || 'Untitled') +
+        msgCountHtml +
+        '</div>' +
+        '<div class="memory-item-meta" style="font-size:10px;opacity:0.4;margin-top:2px;">' +
+        [model, formatArchiveRelativeTime(s.updated_at)].filter(Boolean).join(' \u00b7 ') +
+        '</div>' +
+        '</div>' +
+        chevronSvg +
+        '<div class="memory-item-actions"><button class="memory-item-btn _chat-menu" title="Actions"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>' +
         '</div>' +
         '<div class="doclib-chat-preview" style="display:none;"></div>';
 
       const cb = card.querySelector('.memory-select-cb');
       if (cb) {
-        cb.addEventListener('click', e => e.stopPropagation());
+        cb.addEventListener('click', (e) => e.stopPropagation());
         cb.addEventListener('change', () => {
           if (cb.checked) _chatsSelected.add(s.id);
           else _chatsSelected.delete(s.id);
@@ -325,34 +365,56 @@ export function createChatsView(deps) {
 
       card.querySelector('._chat-menu').addEventListener('click', (e) => {
         e.stopPropagation();
-        showLibDropdown(e.currentTarget, [
-          { label: 'Open', action: () => { const sm = _sessionMod(); if (sm) sm.selectSession(s.id); } },
-          { label: 'Copy', action: () => copyChatById(s.id, { getApiBase, uiModule }) },
-          { label: 'Archive', action: async () => { await fetch(_apiBase() + '/api/session/' + s.id + '/archive', { method: 'POST', headers: { 'Content-Type': 'application/json' } }); load(); } },
+        showLibDropdown(
+          e.currentTarget,
+          [
+            {
+              label: 'Open',
+              action: () => {
+                const sm = _sessionMod();
+                if (sm) sm.selectSession(s.id);
+              },
+            },
+            { label: 'Copy', action: () => copyChatById(s.id, { getApiBase, uiModule }) },
+            {
+              label: 'Archive',
+              action: async () => {
+                await fetch(_apiBase() + '/api/session/' + s.id + '/archive', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                });
+                load();
+              },
+            },
+            {
+              label: 'Delete',
+              danger: true,
+              action: async () => {
+                if (!(await _confirm('Delete this chat?', { confirmText: 'Delete', danger: true }))) return;
+                await fetch(_apiBase() + '/api/session/' + s.id, { method: 'DELETE' });
+                card.style.maxHeight = `${Math.max(card.getBoundingClientRect().height, card.scrollHeight)}px`;
+                card.classList.add('memory-tidy-removing');
+                await new Promise((r) => setTimeout(r, 520));
+                load();
+              },
+            },
+          ],
           {
-            label: 'Delete',
-            danger: true,
-            action: async () => {
-              if (!await _confirm('Delete this chat?', { confirmText: 'Delete', danger: true })) return;
-              await fetch(_apiBase() + '/api/session/' + s.id, { method: 'DELETE' });
-              card.style.maxHeight = `${Math.max(card.getBoundingClientRect().height, card.scrollHeight)}px`;
-              card.classList.add('memory-tidy-removing');
-              await new Promise(r => setTimeout(r, 520));
-              load();
+            onSelect: () => {
+              _chatsSelectMode = true;
+              _chatsSelected.add(s.id);
+              document.getElementById('doclib-chats-bulk')?.classList.remove('hidden');
+              renderGrid();
             },
           },
-        ], {
-          onSelect: () => {
-            _chatsSelectMode = true;
-            _chatsSelected.add(s.id);
-            document.getElementById('doclib-chats-bulk')?.classList.remove('hidden');
-            renderGrid();
-          },
-        });
+        );
       });
 
       card.addEventListener('click', (e) => {
-        if (card._suppressNextClick) { card._suppressNextClick = false; return; }
+        if (card._suppressNextClick) {
+          card._suppressNextClick = false;
+          return;
+        }
         if (_chatsSelectMode) {
           const c = card.querySelector('.memory-select-cb');
           if (c) {
@@ -363,7 +425,12 @@ export function createChatsView(deps) {
           }
           return;
         }
-        if (e.target.closest('._chat-menu') || e.target.closest('.memory-select-cb') || e.target.closest('.doclib-chat-open-btn')) return;
+        if (
+          e.target.closest('._chat-menu') ||
+          e.target.closest('.memory-select-cb') ||
+          e.target.closest('.doclib-chat-open-btn')
+        )
+          return;
         togglePreview(card, s);
       });
 
@@ -381,9 +448,15 @@ export function createChatsView(deps) {
     const el = document.getElementById('doclib-chats-chips');
     if (!el) return;
     const counts = {};
-    _chatsSessions.forEach(s => { const f = s.folder; if (f) counts[f] = (counts[f] || 0) + 1; });
+    _chatsSessions.forEach((s) => {
+      const f = s.folder;
+      if (f) counts[f] = (counts[f] || 0) + 1;
+    });
     const folders = Object.keys(counts).sort();
-    if (folders.length < 1) { el.innerHTML = ''; return; }
+    if (folders.length < 1) {
+      el.innerHTML = '';
+      return;
+    }
     el.innerHTML = '';
     const mk = (label, val, count) => {
       const c = document.createElement('button');
@@ -397,15 +470,17 @@ export function createChatsView(deps) {
       el.appendChild(c);
     };
     mk('All', '', _chatsSessions.length);
-    folders.forEach(f => mk(f, f, counts[f]));
+    folders.forEach((f) => mk(f, f, counts[f]));
   }
 
   function _chatsToggleAll() {
     const allCb = document.getElementById('doclib-chats-select-all');
     const newState = _chatsSelected.size < _chatsSessions.length;
     if (allCb) allCb.checked = newState;
-    document.querySelectorAll('#doclib-chats-grid .memory-select-cb').forEach(cb => { cb.checked = newState; });
-    _chatsSessions.forEach(s => {
+    document.querySelectorAll('#doclib-chats-grid .memory-select-cb').forEach((cb) => {
+      cb.checked = newState;
+    });
+    _chatsSessions.forEach((s) => {
       if (newState) _chatsSelected.add(s.id);
       else _chatsSelected.delete(s.id);
     });
@@ -449,7 +524,7 @@ export function createChatsView(deps) {
       if (!count) return;
       const grid = document.getElementById('doclib-chats-grid');
       if (grid) {
-        grid.querySelectorAll('.doclib-card').forEach(card => {
+        grid.querySelectorAll('.doclib-card').forEach((card) => {
           const sid = card.dataset.sid || card.dataset.sessionId;
           if (sid && _chatsSelected.has(sid)) {
             card.style.transition = 'opacity 0.25s, transform 0.25s';
@@ -458,17 +533,21 @@ export function createChatsView(deps) {
           }
         });
       }
-      await new Promise(r => setTimeout(r, 250));
+      await new Promise((r) => setTimeout(r, 250));
       const ids = [..._chatsSelected];
       const results = await Promise.all(
-        ids.map(sid => fetch(_apiBase() + '/api/session/' + sid + '/archive', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
-          .then(r => ({ sid, ok: r.ok }))
-          .catch(() => ({ sid, ok: false }))
-        )
+        ids.map((sid) =>
+          fetch(_apiBase() + '/api/session/' + sid + '/archive', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+          })
+            .then((r) => ({ sid, ok: r.ok }))
+            .catch(() => ({ sid, ok: false })),
+        ),
       );
-      const failed = results.filter(r => !r.ok).map(r => r.sid);
+      const failed = results.filter((r) => !r.ok).map((r) => r.sid);
       if (failed.length && grid) {
-        grid.querySelectorAll('.doclib-card').forEach(card => {
+        grid.querySelectorAll('.doclib-card').forEach((card) => {
           const sid = card.dataset.sid || card.dataset.sessionId;
           if (sid && failed.includes(sid)) {
             card.style.opacity = '';
@@ -487,10 +566,16 @@ export function createChatsView(deps) {
     document.getElementById('doclib-chats-bulk-delete')?.addEventListener('click', async () => {
       const count = _chatsSelected.size;
       if (!count) return;
-      if (!await _confirm(`Delete ${count} chat${count > 1 ? 's' : ''}? This cannot be undone.`, { confirmText: 'Delete', danger: true })) return;
+      if (
+        !(await _confirm(`Delete ${count} chat${count > 1 ? 's' : ''}? This cannot be undone.`, {
+          confirmText: 'Delete',
+          danger: true,
+        }))
+      )
+        return;
       const grid = document.getElementById('doclib-chats-grid');
       if (grid) {
-        grid.querySelectorAll('.doclib-card').forEach(card => {
+        grid.querySelectorAll('.doclib-card').forEach((card) => {
           const sid = card.dataset.sid || card.dataset.sessionId;
           if (sid && _chatsSelected.has(sid)) {
             card.style.transition = 'opacity 0.25s, transform 0.25s';
@@ -499,17 +584,18 @@ export function createChatsView(deps) {
           }
         });
       }
-      await new Promise(r => setTimeout(r, 250));
+      await new Promise((r) => setTimeout(r, 250));
       const ids = [..._chatsSelected];
       const results = await Promise.all(
-        ids.map(sid => fetch(_apiBase() + '/api/session/' + sid, { method: 'DELETE' })
-          .then(r => ({ sid, ok: r.ok }))
-          .catch(() => ({ sid, ok: false }))
-        )
+        ids.map((sid) =>
+          fetch(_apiBase() + '/api/session/' + sid, { method: 'DELETE' })
+            .then((r) => ({ sid, ok: r.ok }))
+            .catch(() => ({ sid, ok: false })),
+        ),
       );
-      const failed = results.filter(r => !r.ok).map(r => r.sid);
+      const failed = results.filter((r) => !r.ok).map((r) => r.sid);
       if (failed.length && grid) {
-        grid.querySelectorAll('.doclib-card').forEach(card => {
+        grid.querySelectorAll('.doclib-card').forEach((card) => {
           const sid = card.dataset.sid || card.dataset.sessionId;
           if (sid && failed.includes(sid)) {
             card.style.opacity = '';

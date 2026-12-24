@@ -9,8 +9,10 @@ assert.equal((source.match(/if \(_selections.length\) clearSelection\(\{ preserv
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
-  await page.setContent('<div id="rich" contenteditable="true">before SELECT after</div><span id="doc-selection-badge"></span>');
-  await page.evaluate(cleanup => {
+  await page.setContent(
+    '<div id="rich" contenteditable="true">before SELECT after</div><span id="doc-selection-badge"></span>',
+  );
+  await page.evaluate((cleanup) => {
     let _selections = [{ kind: 'rich' }];
     const _richSelectionHighlightName = 'test-selection';
     const rich = document.getElementById('rich');

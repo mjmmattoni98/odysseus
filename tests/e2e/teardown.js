@@ -28,7 +28,7 @@ function validateTestPath(targetPath, allowedBases, label) {
 module.exports = async (options = {}) => {
   // If options is a Playwright FullConfig object, ignore it and use safe defaults
   const isPlaywrightConfig = options && (options.configFile || options.rootDir);
-  const testOpts = (!isPlaywrightConfig && typeof options === 'object') ? options : {};
+  const testOpts = !isPlaywrightConfig && typeof options === 'object' ? options : {};
 
   // Validate fixture ownership before removing its temporary directory.
   const disposableCI = disposableCIArtifacts();
@@ -73,12 +73,13 @@ module.exports = async (options = {}) => {
         const fullPath = path.join(dir, entry.name);
         if (entry.isDirectory()) {
           purgeSensitiveArtifacts(fullPath);
-        } else if (entry.isFile() && (
-          entry.name.endsWith('.zip') ||
-          entry.name.endsWith('.tmp') ||
-          entry.name.endsWith('.png') ||
-          entry.name.endsWith('.har')
-        )) {
+        } else if (
+          entry.isFile() &&
+          (entry.name.endsWith('.zip') ||
+            entry.name.endsWith('.tmp') ||
+            entry.name.endsWith('.png') ||
+            entry.name.endsWith('.har'))
+        ) {
           try {
             fs.rmSync(fullPath, { force: true });
           } catch (_) {}
@@ -110,7 +111,11 @@ module.exports = async (options = {}) => {
     } else {
       const python = process.env.ODYSSEUS_TEST_PYTHON || 'python';
       const sanitizerScript = testOpts.sanitizerScript
-        ? validateTestPath(testOpts.sanitizerScript, [path.join(repoRoot, 'scripts'), os.tmpdir(), '/var/tmp', '/tmp'], 'sanitizerScript')
+        ? validateTestPath(
+            testOpts.sanitizerScript,
+            [path.join(repoRoot, 'scripts'), os.tmpdir(), '/var/tmp', '/tmp'],
+            'sanitizerScript',
+          )
         : defaultSanitizerScript;
       const rawTimeout = Number(testOpts.timeout) || 30_000;
       const timeout = Math.max(100, Math.min(rawTimeout, 120_000));
@@ -133,11 +138,14 @@ module.exports = async (options = {}) => {
       } else if (disposableCI) {
         // Re-affirm fixture proof in resultsDir so independent verifier can establish ownership
         try {
-          fs.writeFileSync(path.join(resultsDir, marker), JSON.stringify({
-            synthetic: true,
-            authenticated: true,
-            database: process.env.PHOTO_EDITOR_E2E_DB_PATH || path.join(dataDirectory || '', 'app.db'),
-          }));
+          fs.writeFileSync(
+            path.join(resultsDir, marker),
+            JSON.stringify({
+              synthetic: true,
+              authenticated: true,
+              database: process.env.PHOTO_EDITOR_E2E_DB_PATH || path.join(dataDirectory || '', 'app.db'),
+            }),
+          );
         } catch (_) {}
       }
     }

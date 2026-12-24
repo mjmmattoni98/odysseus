@@ -18,31 +18,31 @@ test('layered document survives edit, mask, transform, crop, reopen, and export'
   const initial = await editorState(page);
 
   await selectTool(page, 'brush');
-  await dragOnCanvas(page, { x: 0.20, y: 0.30 }, { x: 0.72, y: 0.60 });
+  await dragOnCanvas(page, { x: 0.2, y: 0.3 }, { x: 0.72, y: 0.6 });
   const painted = await editorState(page);
-  const paintedLayer = painted.layers.find(layer => layer.name === 'Edit');
-  const initialLayer = initial.layers.find(layer => layer.name === 'Edit');
+  const paintedLayer = painted.layers.find((layer) => layer.name === 'Edit');
+  const initialLayer = initial.layers.find((layer) => layer.name === 'Edit');
   expect(paintedLayer.pixelHash).not.toBe(initialLayer.pixelHash);
 
   const editItem = page.locator('.ge-layer-item').filter({ hasText: 'Edit' }).first();
   await editItem.click();
   await editItem.locator('.ge-true-mask-btn').click();
   let current = await editorState(page);
-  expect(current.layers.find(layer => layer.name === 'Edit').masks).toHaveLength(1);
+  expect(current.layers.find((layer) => layer.name === 'Edit').masks).toHaveLength(1);
 
   await selectTool(page, 'transform');
   await expect(page.locator('#ge-transform-w')).toBeVisible();
   await page.locator('#ge-transform-w').fill('560');
   await page.locator('#ge-transform-apply').click();
   current = await editorState(page);
-  const transformed = current.layers.find(layer => layer.name === 'Edit');
+  const transformed = current.layers.find((layer) => layer.name === 'Edit');
   expect(transformed.size[0]).toBe(560);
   expect(transformed.masks[0].size).toEqual(transformed.size);
 
   await page.locator('#ge-undo').click();
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').size[0]).toBe(640);
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').size[0]).toBe(640);
   await page.locator('#ge-redo').click();
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').size[0]).toBe(560);
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').size[0]).toBe(560);
 
   await selectTool(page, 'text');
   await expect(page.locator('#ge-text-section')).toBeVisible();
@@ -54,7 +54,7 @@ test('layered document survives edit, mask, transform, crop, reopen, and export'
   await expect(page.locator('.ge-layer-item').filter({ hasText: 'Durable photo edit' })).toBeVisible();
 
   await selectTool(page, 'crop');
-  await dragOnCanvas(page, { x: 0.08, y: 0.10 }, { x: 0.92, y: 0.88 });
+  await dragOnCanvas(page, { x: 0.08, y: 0.1 }, { x: 0.92, y: 0.88 });
   await expect(page.locator('.ge-crop-apply-btn')).toBeVisible();
   await page.locator('.ge-crop-apply-btn').click();
   const cropped = await editorState(page);

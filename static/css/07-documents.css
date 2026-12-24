@@ -114,7 +114,7 @@
 #doclib-panel-chats .memory-sort-select,
 #doclib-panel-archive .memory-sort-select,
 #doclib-panel-research .memory-sort-select,
-[data-doclib-panel="documents"] .memory-sort-select {
+[data-doclib-panel='documents'] .memory-sort-select {
   height: 24px;
   font-size: 11px;
   width: 86px;
@@ -122,15 +122,20 @@
 #doclib-panel-chats .memory-toolbar-btn,
 #doclib-panel-archive .memory-toolbar-btn,
 #doclib-panel-research .memory-toolbar-btn,
-[data-doclib-panel="documents"] .memory-toolbar-btn {
+[data-doclib-panel='documents'] .memory-toolbar-btn {
   height: 24px;
   font-size: 11px;
   position: relative;
   top: -3px;
 }
 /* Research's Recent (sort) + Select sat 1px lower than the other tabs — nudge up. */
-#doclib-panel-research .memory-sort-select { position: relative; top: 1.5px; }
-#doclib-panel-research .memory-toolbar-btn { top: -4.5px; }
+#doclib-panel-research .memory-sort-select {
+  position: relative;
+  top: 1.5px;
+}
+#doclib-panel-research .memory-toolbar-btn {
+  top: -4.5px;
+}
 .library-sort-picker {
   width: 108px;
   flex: 0 0 108px;
@@ -144,7 +149,7 @@
   top: calc(100% + 4px);
   width: max(100%, 154px);
 }
-.library-sort-picker .library-sort-item[aria-selected="true"] {
+.library-sort-picker .library-sort-item[aria-selected='true'] {
   background: color-mix(in srgb, var(--accent, var(--red)) 13%, transparent);
 }
 #doclib-panel-chats #doclib-chats-tidy-btn,
@@ -155,24 +160,35 @@
 #doclib-panel-chats .doclib-chip-scroll-arrow {
   top: calc(50% - 9px) !important;
 }
-[data-doclib-panel="documents"] .doclib-chip-scroll-arrow {
+[data-doclib-panel='documents'] .doclib-chip-scroll-arrow {
   top: calc(50% - 9px) !important;
 }
 #doclib-modal .doclib-chip-scroll-arrow {
   top: calc(50% - 19px) !important;
 }
-[data-doclib-panel="documents"] #doclib-tidy-btn,
-[data-doclib-panel="documents"] #doclib-select-btn {
+[data-doclib-panel='documents'] #doclib-tidy-btn,
+[data-doclib-panel='documents'] #doclib-select-btn {
   top: 1px;
 }
 #doclib-panel-research #doclib-research-tidy-btn,
 #doclib-panel-research #doclib-research-select-btn {
   top: -0.5px;
 }
-#doclib-panel-research .library-sort-picker { top: -0.5px; }
-[data-doclib-panel] { padding-top: 6px !important; }
-#doclib-panel-chats, #doclib-panel-archive { padding-top: 14px !important; }
-#doclib-panel-chats .memory-desc, #doclib-panel-archive .memory-desc, #doclib-panel-research .memory-desc { margin-top: 7px; }
+#doclib-panel-research .library-sort-picker {
+  top: -0.5px;
+}
+[data-doclib-panel] {
+  padding-top: 6px !important;
+}
+#doclib-panel-chats,
+#doclib-panel-archive {
+  padding-top: 14px !important;
+}
+#doclib-panel-chats .memory-desc,
+#doclib-panel-archive .memory-desc,
+#doclib-panel-research .memory-desc {
+  margin-top: 7px;
+}
 #doclib-panel-chats .memory-search-input,
 #doclib-panel-archive .memory-search-input {
   height: 30px !important;
@@ -185,7 +201,7 @@
 #doclib-panel-chats .memory-search-input,
 #doclib-panel-archive .memory-search-input,
 #doclib-panel-research .memory-search-input,
-[data-doclib-panel="documents"] .memory-search-input,
+[data-doclib-panel='documents'] .memory-search-input,
 #memory-modal .memory-search-input,
 #tasks-modal .memory-search-input {
   height: 30px;
@@ -221,7 +237,9 @@
   pointer-events: none;
   margin: 0 !important;
   padding: 0 !important;
-  transition: opacity 0.12s ease, max-height 0.2s ease;
+  transition:
+    opacity 0.12s ease,
+    max-height 0.2s ease;
 }
 .admin-card:has(.doclib-card-expanded) > .memory-bulk-bar {
   display: none;
@@ -280,7 +298,7 @@
   /* Neutral frame on the active email — the accent border + glow felt
      overbearing on desktop; the size jump alone is enough signal. */
   border: 1px solid var(--border) !important;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.12) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12) !important;
   animation: none !important;
 }
 /* Desktop-only, ONLY on the currently-expanded email card. Nudges the title
@@ -336,10 +354,14 @@
   height: 100% !important;
 }
 #email-lib-modal .modal-content {
-  transition: width 0.22s ease-out, height 0.22s ease-out;
+  transition:
+    width 0.22s ease-out,
+    height 0.22s ease-out;
 }
 @media (min-width: 769px) {
-  body:not(.email-doc-split-active) #email-lib-modal:not(.email-lib-fullscreen):not(.modal-left-docked):not(.modal-right-docked) .modal-content:not([style*="height"]) {
+  body:not(.email-doc-split-active)
+    #email-lib-modal:not(.email-lib-fullscreen):not(.modal-left-docked):not(.modal-right-docked)
+    .modal-content:not([style*='height']) {
     min-height: min(560px, 85vh);
   }
 }
@@ -349,17 +371,17 @@
    inside has overflow:visible. On short windows that combination
    clipped the cards off the bottom with no scrollbar. Make the list
    itself the scroll surface so the rest of the card stays put. */
-.cookbook-group[data-backend-group="Serve"] > .admin-card {
+.cookbook-group[data-backend-group='Serve'] > .admin-card {
   min-height: 0;
 }
-.cookbook-group[data-backend-group="Serve"] > .admin-card > #hwfit-cached-list,
-.cookbook-group[data-backend-group="Serve"] > .admin-card > .hwfit-cached-list {
+.cookbook-group[data-backend-group='Serve'] > .admin-card > #hwfit-cached-list,
+.cookbook-group[data-backend-group='Serve'] > .admin-card > .hwfit-cached-list {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto !important;
   overscroll-behavior: contain;
 }
-.cookbook-group[data-backend-group="Serve"] > .admin-card > .hwfit-cached-list .doclib-card.doclib-card-expanded {
+.cookbook-group[data-backend-group='Serve'] > .admin-card > .hwfit-cached-list .doclib-card.doclib-card-expanded {
   flex: 0 0 auto !important;
   overflow: visible !important;
 }
@@ -369,19 +391,45 @@
 #cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card {
   animation: section-domino-in 0.36s cubic-bezier(0.22, 1.61, 0.36, 1) backwards;
 }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(1)  { animation-delay: 0.04s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(2)  { animation-delay: 0.08s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(3)  { animation-delay: 0.12s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(4)  { animation-delay: 0.16s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(5)  { animation-delay: 0.20s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(6)  { animation-delay: 0.24s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(7)  { animation-delay: 0.28s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(8)  { animation-delay: 0.32s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(9)  { animation-delay: 0.36s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(10) { animation-delay: 0.40s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(11) { animation-delay: 0.44s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(12) { animation-delay: 0.48s; }
-#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(n+13) { animation-delay: 0.48s; }
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(1) {
+  animation-delay: 0.04s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(2) {
+  animation-delay: 0.08s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(3) {
+  animation-delay: 0.12s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(4) {
+  animation-delay: 0.16s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(5) {
+  animation-delay: 0.2s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(6) {
+  animation-delay: 0.24s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(7) {
+  animation-delay: 0.28s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(8) {
+  animation-delay: 0.32s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(9) {
+  animation-delay: 0.36s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(10) {
+  animation-delay: 0.4s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(11) {
+  animation-delay: 0.44s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(12) {
+  animation-delay: 0.48s;
+}
+#cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card:nth-child(n + 13) {
+  animation-delay: 0.48s;
+}
 @media (prefers-reduced-motion: reduce) {
   #cookbook-modal .hwfit-cached-list.cookbook-serve-models-just-loaded > .doclib-card {
     animation: none;
@@ -427,8 +475,8 @@
      truncates rows. Drop the cap whenever an explicit width OR height has
      been written inline by the resize handle / drag handler. */
 }
-.email-window-modal .modal-content[style*="width"],
-.email-window-modal .modal-content[style*="height"] {
+.email-window-modal .modal-content[style*='width'],
+.email-window-modal .modal-content[style*='height'] {
   max-height: calc(100vh - 16px) !important;
 }
 .email-window-modal .email-window-body {
@@ -482,7 +530,9 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   transform: none !important;
 }
 @media (min-width: 769px) {
-  body.hamburger-right:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.modal-right-docked) .modal-content {
+  body.hamburger-right:not(.email-doc-split-active)
+    #email-lib-modal.email-lib-fullscreen:not(.modal-right-docked)
+    .modal-content {
     left: var(--safe-left) !important;
     right: calc(var(--safe-right) + var(--icon-rail-w, 48px) + var(--sidebar-w, 0px)) !important;
   }
@@ -572,14 +622,13 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
     overflow-y: auto;
     align-content: flex-start;
   }
-#email-lib-modal .email-attachment-chip {
+  #email-lib-modal .email-attachment-chip {
     padding: 1px 6px !important;
     font-size: 10px !important;
     max-width: min(240px, calc(100vw - 44px)) !important;
     line-height: 18px !important;
   }
 }
-
 
 /* Mobile: only ONE scroll surface inside the cookbook modal. The
    modal-content is the scroller. Everything inside (cookbook-body,
@@ -616,7 +665,7 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
     min-height: 0 !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    overscroll-behavior: auto;  /* chain to the modal at the scroll boundary */
+    overscroll-behavior: auto; /* chain to the modal at the scroll boundary */
   }
   /* cookbook-body's flex:1 was needed when it owned scrolling — drop it
      so the inner content drives modal-content's scroll height. */
@@ -630,8 +679,8 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
      models render but the list area is invisible because the flex
      basis is 0 and there's no free space to grow into. Switch to
      content-sized flex so the list grows with its children. */
-  #cookbook-modal .cookbook-group[data-backend-group="Serve"] > .admin-card > .hwfit-cached-list,
-  #cookbook-modal .cookbook-group[data-backend-group="Serve"] > .admin-card > #hwfit-cached-list {
+  #cookbook-modal .cookbook-group[data-backend-group='Serve'] > .admin-card > .hwfit-cached-list,
+  #cookbook-modal .cookbook-group[data-backend-group='Serve'] > .admin-card > #hwfit-cached-list {
     flex: 0 0 auto !important;
     overflow: visible !important;
   }
@@ -640,7 +689,9 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   flex-shrink: 0;
 }
 .memory-toolbar {
-  transition: opacity 0.12s ease, max-height 0.2s ease;
+  transition:
+    opacity 0.12s ease,
+    max-height 0.2s ease;
   max-height: 120px;
 }
 .doclib-card {
@@ -648,7 +699,10 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   border: 1px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.15s, opacity 0.3s, max-height 0.3s ease;
+  transition:
+    all 0.15s,
+    opacity 0.3s,
+    max-height 0.3s ease;
   position: relative;
 }
 .doclib-card.doclib-card-deleting {
@@ -828,11 +882,19 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
      desktop (.modal-content's Inter rule is inside @media min-width:769px).
      Mirror that here so all three footers match in both contexts. */
   font-family: var(--font-family, 'Fira Code', monospace);
-  transition: border-color 0.15s, color 0.15s;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
 }
 @media (min-width: 769px) {
   .doclib-card-action-btn {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family:
+      'Inter',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
     letter-spacing: -0.015em;
   }
 }
@@ -861,7 +923,9 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 .doclib-card-expanded-actions > .doclib-expanded-archive-btn {
   left: 0 !important;
 }
-.doclib-expanded-mobile-more { display: none; }
+.doclib-expanded-mobile-more {
+  display: none;
+}
 .doclib-btn-hint {
   font-weight: normal;
   opacity: 0.35;
@@ -871,7 +935,9 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   box-sizing: border-box;
 }
 @media (max-width: 768px) {
-  .doclib-btn-hint { display: none !important; }
+  .doclib-btn-hint {
+    display: none !important;
+  }
 }
 
 /* Chat row expand preview — matches the documents-tab expand style. */
@@ -886,29 +952,55 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   line-height: 0;
   opacity: 0.3;
   transform: rotate(0deg);
-  transition: transform 0.2s ease, opacity 0.15s;
+  transition:
+    transform 0.2s ease,
+    opacity 0.15s;
 }
-.doclib-card-chevron svg { display: block; }
+.doclib-card-chevron svg {
+  display: block;
+}
 .doclib-card-expanded .doclib-card-chevron,
 .task-card.expanded .doclib-card-chevron {
   opacity: 0.8;
   transform: rotate(180deg);
 }
-.doclib-card > .memory-item-actions { order: 1; }
-.doclib-card > .doclib-card-chevron { order: 2; }
+.doclib-card > .memory-item-actions {
+  order: 1;
+}
+.doclib-card > .doclib-card-chevron {
+  order: 2;
+}
 .doclib-chat-header .memory-item-actions,
-.task-card .memory-item-actions { order: 2; }
+.task-card .memory-item-actions {
+  order: 2;
+}
 .doclib-chat-header .doclib-card-chevron,
-.task-card .doclib-card-chevron { order: 3; }
-.hwfit-cached-list > .doclib-card > .memory-item-actions { order: 2; }
-.hwfit-cached-list > .doclib-card > .doclib-card-chevron { order: 3; }
-#email-lib-modal .doclib-card > .memory-item-actions { order: 1; align-self: center; }
-#email-lib-modal .doclib-card > .doclib-card-chevron { display: none; }
-.doclib-chat-row { flex-direction: column; align-items: stretch; }
+.task-card .doclib-card-chevron {
+  order: 3;
+}
+.hwfit-cached-list > .doclib-card > .memory-item-actions {
+  order: 2;
+}
+.hwfit-cached-list > .doclib-card > .doclib-card-chevron {
+  order: 3;
+}
+#email-lib-modal .doclib-card > .memory-item-actions {
+  order: 1;
+  align-self: center;
+}
+#email-lib-modal .doclib-card > .doclib-card-chevron {
+  display: none;
+}
+.doclib-chat-row {
+  flex-direction: column;
+  align-items: stretch;
+}
 .doclib-chat-row .doclib-card-chevron {
   display: inline-flex;
   opacity: 0.55;
-  transition: transform 0.2s ease, opacity 0.15s;
+  transition:
+    transform 0.2s ease,
+    opacity 0.15s;
   flex-shrink: 0;
 }
 .doclib-chat-row:not(.doclib-card-expanded) .doclib-card-chevron {
@@ -992,7 +1084,9 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   background: none;
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 0.15s, color 0.15s;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
 }
 .doclib-chat-preview .task-completed-report-btn {
   color: var(--accent, var(--red));
@@ -1075,7 +1169,9 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   background: none;
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 0.15s, color 0.15s;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
 }
 .doclib-chat-archive-btn,
 .doclib-chat-restore-btn,
@@ -1109,7 +1205,9 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 }
 /* Hide the "..." menu while the chat card is expanded — archive +
    delete live in the preview footer instead. */
-.doclib-chat-row.doclib-card-expanded ._chat-menu { display: none; }
+.doclib-chat-row.doclib-card-expanded ._chat-menu {
+  display: none;
+}
 .doclib-chat-preview-actions.doclib-chat-preview-actions-top {
   border-top: none;
   border-bottom: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
@@ -1151,8 +1249,12 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   display: flex;
   margin: 6px 0;
 }
-.doclib-chat-bubble-row.user { justify-content: flex-end; }
-.doclib-chat-bubble-row.assistant { justify-content: flex-start; }
+.doclib-chat-bubble-row.user {
+  justify-content: flex-end;
+}
+.doclib-chat-bubble-row.assistant {
+  justify-content: flex-start;
+}
 .doclib-chat-bubble {
   max-width: 85%;
   padding: 6px 10px 8px;
@@ -1183,10 +1285,18 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   background: color-mix(in srgb, var(--fg) 8%, transparent);
   color: var(--fg-muted, var(--fg));
 }
-.doclib-chat-bubble-body { word-break: break-word; }
-.doclib-chat-bubble-body p { margin: 4px 0; }
-.doclib-chat-bubble-body p:first-child { margin-top: 0; }
-.doclib-chat-bubble-body p:last-child { margin-bottom: 0; }
+.doclib-chat-bubble-body {
+  word-break: break-word;
+}
+.doclib-chat-bubble-body p {
+  margin: 4px 0;
+}
+.doclib-chat-bubble-body p:first-child {
+  margin-top: 0;
+}
+.doclib-chat-bubble-body p:last-child {
+  margin-bottom: 0;
+}
 .doclib-chat-bubble-body pre {
   font-size: 10px;
   margin: 4px 0;
@@ -1201,7 +1311,10 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   border-radius: 3px;
   background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
-.doclib-chat-bubble-body pre code { background: none; padding: 0; }
+.doclib-chat-bubble-body pre code {
+  background: none;
+  padding: 0;
+}
 .doclib-chat-bubble-body ul,
 .doclib-chat-bubble-body ol {
   margin: 4px 0;
@@ -1223,7 +1336,10 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   cursor: pointer;
   flex-shrink: 0;
   margin: 0 0 0 4px;
-  transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+  transition:
+    opacity 0.15s,
+    background 0.15s,
+    border-color 0.15s;
 }
 .doclib-card-collapse-chevron:hover {
   opacity: 1;
@@ -1261,11 +1377,14 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   max-height: none !important;
   gap: 4px !important;
 }
-.doclib-card.doclib-card-expanded > .memory-item-actions { display: none; }
+.doclib-card.doclib-card-expanded > .memory-item-actions {
+  display: none;
+}
 /* Non-preview children of an expanded doc card carry an inline flex:1 from
    the row layout. With the card now flex-column those children would steal
    half the height and shrink the preview — pin them at auto height. */
-.doclib-card.doclib-card-expanded > div:not(.doclib-card-preview):not(.doclib-card-header):not(.memory-item-actions):not(.email-card-reader) {
+.doclib-card.doclib-card-expanded
+  > div:not(.doclib-card-preview):not(.doclib-card-header):not(.memory-item-actions):not(.email-card-reader) {
   flex: 0 0 auto !important;
 }
 /* The email reader IS the scroll container — keep its flex:1 so its

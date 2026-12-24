@@ -27,7 +27,7 @@ export async function showCalDavForm({ formEl, renderList, closeForm }, editId) 
     try {
       const r = await fetch('/api/calendar/config/accounts', { credentials: 'same-origin' });
       const d = await r.json();
-      const acc = (d.accounts || []).find(a => a.id === editId);
+      const acc = (d.accounts || []).find((a) => a.id === editId);
       if (acc) {
         el('uf-caldav-label').value = acc.label || '';
         el('uf-caldav-url').value = acc.url || '';
@@ -38,7 +38,10 @@ export async function showCalDavForm({ formEl, renderList, closeForm }, editId) 
 
   el('uf-caldav-cancel').addEventListener('click', () => {
     if (typeof closeForm === 'function') closeForm();
-    else { formEl.style.display = 'none'; formEl.innerHTML = ''; }
+    else {
+      formEl.style.display = 'none';
+      formEl.innerHTML = '';
+    }
   });
 
   const _runCalDavTest = async () => {
@@ -50,7 +53,8 @@ export async function showCalDavForm({ formEl, renderList, closeForm }, editId) 
     if (!isNew && !body.password) body.account_id = editId;
     try {
       const r = await fetch('/api/calendar/test', {
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
@@ -84,13 +88,15 @@ export async function showCalDavForm({ formEl, renderList, closeForm }, editId) 
       let resp;
       if (isNew) {
         resp = await fetch('/api/calendar/config/accounts', {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
       } else {
         resp = await fetch(`/api/calendar/config/accounts/${editId}`, {
-          method: 'PUT', credentials: 'same-origin',
+          method: 'PUT',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
@@ -113,6 +119,6 @@ export async function showCalDavForm({ formEl, renderList, closeForm }, editId) 
     _setCalDavMsg('Testing…', true);
     el('uf-caldav-msg').style.color = '';
     const d = await _runCalDavTest();
-    _setCalDavMsg(d.ok ? 'Connected' : (d.error || 'Failed'), d.ok);
+    _setCalDavMsg(d.ok ? 'Connected' : d.error || 'Failed', d.ok);
   });
 }

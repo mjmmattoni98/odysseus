@@ -16,23 +16,23 @@ The main workflows work, but model eligibility and Compare error handling need a
 
 **What worked**
 
-| Area | Automated evidence | Browser or live evidence |
-| --- | --- | --- |
-| Login and settings | A preference survived a separate login | Admin login, endpoint creation, and conversation settings worked |
-| Chat | Buffered reply, streamed reply, and saved history passed | Qwen answered arithmetic correctly; history and settings survived reload |
-| Cancellation | Additional audit check read the persisted cancelled turn | Stop worked; the next prompt returned `17` without remaining stuck |
-| Web search | Outside the deterministic smoke suite | Five sources found, three pages retrieved; sources and fallback evidence survived reload |
-| Deep Research | Additional audit check read the saved report | A real one-round run completed in 133.1 seconds, and its HTML report opened |
-| Compare | Two stub replies, voting, and reveal passed | Gemma answered `42`; the incompatible model failed silently in its pane, detailed below |
-| Notes | Create, read, edit, and delete passed | A note created through the UI persisted and opened for editing on mobile |
-| Calendar | Create, list, and delete passed | An event created through the UI appeared in the calendar and API |
-| Tasks | Create, list, and pause passed | The Tasks panel loaded its built-in tasks |
-| Documents | Create, version, and restore passed | Rich-text edits saved; HTML export contained the text; the downloaded DOCX was a valid ZIP containing the edited text |
-| Document indexing | Upload, chunk, index, and list passed | Semantic question answering over a document was not exercised |
-| Memory | Add, search, and delete passed | A fact added through the UI persisted; chat displayed a recalled-memory count |
-| Gallery | Separate live API checks verified upload and persisted rotation | Image displayed; editor canvas loaded the rotated 180 × 320 image |
-| Cookbook | Hardware detection, fresh-catalog guidance, and saved state passed | The hardware/catalog panel loaded; actual download and model provisioning were not tested |
-| Email | Fixture inbox, opening, and mark-read passed | An unconfigured inbox showed setup guidance; real mail delivery was not tested |
+| Area               | Automated evidence                                                 | Browser or live evidence                                                                                              |
+| ------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Login and settings | A preference survived a separate login                             | Admin login, endpoint creation, and conversation settings worked                                                      |
+| Chat               | Buffered reply, streamed reply, and saved history passed           | Qwen answered arithmetic correctly; history and settings survived reload                                              |
+| Cancellation       | Additional audit check read the persisted cancelled turn           | Stop worked; the next prompt returned `17` without remaining stuck                                                    |
+| Web search         | Outside the deterministic smoke suite                              | Five sources found, three pages retrieved; sources and fallback evidence survived reload                              |
+| Deep Research      | Additional audit check read the saved report                       | A real one-round run completed in 133.1 seconds, and its HTML report opened                                           |
+| Compare            | Two stub replies, voting, and reveal passed                        | Gemma answered `42`; the incompatible model failed silently in its pane, detailed below                               |
+| Notes              | Create, read, edit, and delete passed                              | A note created through the UI persisted and opened for editing on mobile                                              |
+| Calendar           | Create, list, and delete passed                                    | An event created through the UI appeared in the calendar and API                                                      |
+| Tasks              | Create, list, and pause passed                                     | The Tasks panel loaded its built-in tasks                                                                             |
+| Documents          | Create, version, and restore passed                                | Rich-text edits saved; HTML export contained the text; the downloaded DOCX was a valid ZIP containing the edited text |
+| Document indexing  | Upload, chunk, index, and list passed                              | Semantic question answering over a document was not exercised                                                         |
+| Memory             | Add, search, and delete passed                                     | A fact added through the UI persisted; chat displayed a recalled-memory count                                         |
+| Gallery            | Separate live API checks verified upload and persisted rotation    | Image displayed; editor canvas loaded the rotated 180 × 320 image                                                     |
+| Cookbook           | Hardware detection, fresh-catalog guidance, and saved state passed | The hardware/catalog panel loaded; actual download and model provisioning were not tested                             |
+| Email              | Fixture inbox, opening, and mark-read passed                       | An unconfigured inbox showed setup guidance; real mail delivery was not tested                                        |
 
 Search engines returned rate limits or CAPTCHAs during the real search. The fallback provider `searxng_yep` returned results, and the chat UI correctly explained the fallback, partial page text, snippet-only sources, and failed reads.
 

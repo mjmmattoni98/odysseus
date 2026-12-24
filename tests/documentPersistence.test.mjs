@@ -28,12 +28,12 @@ import {
   retainClosingDraft,
   releaseClosingDraft,
   bumpNavigationGeneration,
-  _documentNavigationGeneration
+  _documentNavigationGeneration,
 } from '../frontend/src/features/documents/application/documentState.js';
 
 import {
   bindDocumentCommands,
-  _resetDocumentCommandsForTesting
+  _resetDocumentCommandsForTesting,
 } from '../frontend/src/features/documents/application/documentCommands.js';
 
 import {
@@ -50,7 +50,7 @@ import {
   awaitWrites,
   runSerializedWrite,
   bindPersistenceHooks,
-  _resetPersistenceHooksForTesting
+  _resetPersistenceHooksForTesting,
 } from '../frontend/src/features/documents/application/persistence.js';
 
 // Helper for deterministic deferred promises
@@ -90,31 +90,44 @@ describe('Document Persistence Engine', () => {
     commandsLog = {
       saveCurrentToMap: 0,
       renderTabs: 0,
-      _syncDocIndicator: 0
+      _syncDocIndicator: 0,
     };
 
     _resetDocumentCommandsForTesting();
-    bindDocumentCommands({
-      openPanel: () => {},
-      closePanel: () => {},
-      switchToDoc: () => {},
-      saveCurrentToMap: () => { commandsLog.saveCurrentToMap++; },
-      renderTabs: () => { commandsLog.renderTabs++; },
-      _syncDocIndicator: () => { commandsLog._syncDocIndicator++; },
-      _syncHeaderActions: () => {},
-      showEmptyState: () => {},
-      _showLoadingOverlay: () => {},
-      _hideLoadingOverlay: () => {},
-      _minimizeNotesForDocumentOpen: () => {},
-      _ensureDocChipRegistered: () => {}
-    }, { idempotent: true });
+    bindDocumentCommands(
+      {
+        openPanel: () => {},
+        closePanel: () => {},
+        switchToDoc: () => {},
+        saveCurrentToMap: () => {
+          commandsLog.saveCurrentToMap++;
+        },
+        renderTabs: () => {
+          commandsLog.renderTabs++;
+        },
+        _syncDocIndicator: () => {
+          commandsLog._syncDocIndicator++;
+        },
+        _syncHeaderActions: () => {},
+        showEmptyState: () => {},
+        _showLoadingOverlay: () => {},
+        _hideLoadingOverlay: () => {},
+        _minimizeNotesForDocumentOpen: () => {},
+        _ensureDocChipRegistered: () => {},
+      },
+      { idempotent: true },
+    );
 
     // Mock UI module
     mockUiModule = {
       toasts: [],
       errors: [],
-      showToast(msg) { this.toasts.push(msg); },
-      showError(msg) { this.errors.push(msg); }
+      showToast(msg) {
+        this.toasts.push(msg);
+      },
+      showError(msg) {
+        this.errors.push(msg);
+      },
     };
     globalThis.uiModule = mockUiModule;
 
@@ -130,12 +143,16 @@ describe('Document Persistence Engine', () => {
             style: { display: '' },
             dataset: {},
             title: '',
-            setAttribute(k, v) { this[k] = v; },
-            querySelector() { return { textContent: '' }; }
+            setAttribute(k, v) {
+              this[k] = v;
+            },
+            querySelector() {
+              return { textContent: '' };
+            },
           });
         }
         return mockElements.get(id);
-      }
+      },
     };
 
     // Mock fetch tracking
@@ -146,7 +163,7 @@ describe('Document Persistence Engine', () => {
       return {
         ok: true,
         status: 200,
-        json: async () => ({ id: 'doc-1', version_count: 2 })
+        json: async () => ({ id: 'doc-1', version_count: 2 }),
       };
     };
   });
@@ -211,11 +228,14 @@ describe('Document Persistence Engine', () => {
 
     it('routes version badge updates through bound _renderVersionBadge port without direct DOM access', async () => {
       const badgeCalls = [];
-      bindPersistenceHooks({
-        _renderVersionBadge(docId, version) {
-          badgeCalls.push({ docId, version });
-        }
-      }, { idempotent: true });
+      bindPersistenceHooks(
+        {
+          _renderVersionBadge(docId, version) {
+            badgeCalls.push({ docId, version });
+          },
+        },
+        { idempotent: true },
+      );
 
       const badge = globalThis.document.getElementById('doc-version-badge');
       badge.textContent = 'untouched';
@@ -241,7 +261,7 @@ describe('Document Persistence Engine', () => {
       globalThis.fetch = async () => ({
         ok: false,
         status: 500,
-        statusText: 'Internal Server Error'
+        statusText: 'Internal Server Error',
       });
 
       const doc = { id: 'doc-1', title: 'Important Notes', content: 'unpersisted data', version: 1, _editRevision: 1 };
@@ -277,7 +297,7 @@ describe('Document Persistence Engine', () => {
     it('sets error and returns false on silent email 404', async () => {
       globalThis.fetch = async () => ({
         ok: false,
-        status: 404
+        status: 404,
       });
 
       const doc = { id: 'doc-email', title: 'Reply', content: 'reply body', language: 'email', version: 1 };
@@ -491,7 +511,7 @@ describe('Document Persistence Engine', () => {
 
       globalThis.fetch = async () => ({
         ok: false,
-        status: 500
+        status: 500,
       });
 
       const closePromise = _saveClosingDraft('doc-1', doc);
@@ -550,13 +570,13 @@ describe('Document Persistence Engine', () => {
       beginDelete('doc-1', deleteDeferred.promise);
 
       let saveResolved = false;
-      const savePromise = saveDocument({ silent: true, docId: 'doc-1' }).then(r => {
+      const savePromise = saveDocument({ silent: true, docId: 'doc-1' }).then((r) => {
         saveResolved = true;
         return r;
       });
 
       // While delete is in flight, save must await
-      await new Promise(r => setTimeout(r, 10));
+      await new Promise((r) => setTimeout(r, 10));
       assert.equal(saveResolved, false);
 
       // Complete delete
@@ -662,7 +682,7 @@ describe('Document Persistence Engine', () => {
       _cancelAutoSave('doc-1');
       assert.equal(_pendingAutoSaves.has('doc-1'), false);
 
-      await new Promise(r => setTimeout(r, 70));
+      await new Promise((r) => setTimeout(r, 70));
       assert.equal(fetchCalls.length, 0, 'cancelled autosave must not trigger fetch');
     });
 
@@ -718,7 +738,7 @@ describe('Document Persistence Engine', () => {
       });
 
       // Verify restore waits for in-flight save
-      await new Promise(r => setTimeout(r, 10));
+      await new Promise((r) => setTimeout(r, 10));
       assert.equal(restoreExecuted, false, 'restore must wait for in-flight write to complete');
 
       defSave.resolve();
@@ -747,7 +767,7 @@ describe('Document Persistence Engine', () => {
         settled = true;
       });
 
-      await new Promise(r => setTimeout(r, 10));
+      await new Promise((r) => setTimeout(r, 10));
       assert.equal(settled, false);
 
       deferred.resolve();
@@ -768,8 +788,12 @@ describe('Document Persistence Engine', () => {
       let pdfSyncCalled = false;
 
       bindPersistenceHooks({
-        _cancelPdfPaneSave: (id) => { if (id === 'doc-pdf') pdfCancelCalled = true; },
-        _syncPdfPaneToDoc: (id) => { if (id === 'doc-pdf') pdfSyncCalled = true; }
+        _cancelPdfPaneSave: (id) => {
+          if (id === 'doc-pdf') pdfCancelCalled = true;
+        },
+        _syncPdfPaneToDoc: (id) => {
+          if (id === 'doc-pdf') pdfSyncCalled = true;
+        },
       });
 
       await saveDocument({ silent: true, docId: 'doc-pdf' });
@@ -786,7 +810,9 @@ describe('Document Persistence Engine', () => {
 
       let pdfSyncCalled = false;
       bindPersistenceHooks({
-        _syncPdfPaneToDoc: () => { pdfSyncCalled = true; }
+        _syncPdfPaneToDoc: () => {
+          pdfSyncCalled = true;
+        },
       });
 
       await saveDocument({ silent: true, docId: 'doc-pdf', skipPdfSync: true });
@@ -800,7 +826,7 @@ describe('Document Persistence Engine', () => {
       registerDocument(doc);
 
       bindPersistenceHooks({
-        _hasPendingPdfPaneSave: (id) => id === 'doc-pdf'
+        _hasPendingPdfPaneSave: (id) => id === 'doc-pdf',
       });
 
       const flushed = await _flushAutoSave('doc-pdf');
@@ -814,7 +840,7 @@ describe('Document Persistence Engine', () => {
       registerDocument(doc);
 
       bindPersistenceHooks({
-        getChatDocumentId: () => 'doc-chat'
+        getChatDocumentId: () => 'doc-chat',
       });
 
       const ok = await saveDocument({ silent: true });

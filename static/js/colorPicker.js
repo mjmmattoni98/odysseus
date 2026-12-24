@@ -11,36 +11,54 @@ const MAX_RECENT = 12;
 
 let _popover = null;
 let _input = null;
-let _h = 0, _s = 100, _v = 100;   // HSV
-let _drag = null;                  // 'sl' | 'hue' | null
+let _h = 0,
+  _s = 100,
+  _v = 100; // HSV
+let _drag = null; // 'sl' | 'hue' | null
 let _onOutside = null;
 
 // ── Color math ────────────────────────────────────────────────────────
-function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
 
 function hexToRgb(hex) {
   hex = String(hex || '').replace('#', '');
-  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  if (hex.length === 3)
+    hex = hex
+      .split('')
+      .map((c) => c + c)
+      .join('');
   if (!/^[0-9a-f]{6}$/i.test(hex)) return { r: 0, g: 0, b: 0 };
   const n = parseInt(hex, 16);
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
 }
 
 function rgbToHex(r, g, b) {
-  return '#' + [r, g, b].map(v =>
-    Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')
-  ).join('');
+  return (
+    '#' +
+    [r, g, b]
+      .map((v) =>
+        Math.round(clamp(v, 0, 255))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
 }
 
 function rgbToHsv(r, g, b) {
-  r /= 255; g /= 255; b /= 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b);
   const d = max - min;
   let h;
   const s = max === 0 ? 0 : d / max;
   const v = max;
   if (d === 0) h = 0;
-  else if (max === r) h = ((g - b) / d + (g < b ? 6 : 0));
+  else if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
   else if (max === g) h = (b - r) / d + 2;
   else h = (r - g) / d + 4;
   return { h: h * 60, s: s * 100, v: v * 100 };
@@ -48,7 +66,9 @@ function rgbToHsv(r, g, b) {
 
 function hsvToRgb(h, s, v) {
   h = ((h % 360) + 360) % 360;
-  h /= 60; s /= 100; v /= 100;
+  h /= 60;
+  s /= 100;
+  v /= 100;
   const i = Math.floor(h);
   const f = h - i;
   const p = v * (1 - s);
@@ -56,57 +76,96 @@ function hsvToRgb(h, s, v) {
   const t = v * (1 - (1 - f) * s);
   let r, g, b;
   switch (i % 6) {
-    case 0: r = v; g = t; b = p; break;
-    case 1: r = q; g = v; b = p; break;
-    case 2: r = p; g = v; b = t; break;
-    case 3: r = p; g = q; b = v; break;
-    case 4: r = t; g = p; b = v; break;
-    case 5: r = v; g = p; b = q; break;
+    case 0:
+      r = v;
+      g = t;
+      b = p;
+      break;
+    case 1:
+      r = q;
+      g = v;
+      b = p;
+      break;
+    case 2:
+      r = p;
+      g = v;
+      b = t;
+      break;
+    case 3:
+      r = p;
+      g = q;
+      b = v;
+      break;
+    case 4:
+      r = t;
+      g = p;
+      b = v;
+      break;
+    case 5:
+      r = v;
+      g = p;
+      b = q;
+      break;
   }
   return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255) };
 }
 
-function hsvToHex(h, s, v) { const { r, g, b } = hsvToRgb(h, s, v); return rgbToHex(r, g, b); }
+function hsvToHex(h, s, v) {
+  const { r, g, b } = hsvToRgb(h, s, v);
+  return rgbToHex(r, g, b);
+}
 
-function hexToHsv(hex) { const { r, g, b } = hexToRgb(hex); return rgbToHsv(r, g, b); }
+function hexToHsv(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  return rgbToHsv(r, g, b);
+}
 
 // ── Storage ───────────────────────────────────────────────────────────
 function getRecents() {
   try {
     const values = JSON.parse(localStorage.getItem(LS_RECENT) || '[]');
     return Array.isArray(values)
-      ? values.filter(value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)).slice(0, MAX_RECENT)
+      ? values.filter((value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)).slice(0, MAX_RECENT)
       : [];
+  } catch {
+    return [];
   }
-  catch { return []; }
 }
 
 function addRecent(hex) {
   if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
-  let recents = getRecents().filter(c => c.toLowerCase() !== hex.toLowerCase());
+  let recents = getRecents().filter((c) => c.toLowerCase() !== hex.toLowerCase());
   recents.unshift(hex.toLowerCase());
   recents = recents.slice(0, MAX_RECENT);
-  try { localStorage.setItem(LS_RECENT, JSON.stringify(recents)); } catch {}
+  try {
+    localStorage.setItem(LS_RECENT, JSON.stringify(recents));
+  } catch {}
 }
 
 // ── Suggestions based on current color (5 harmony swatches) ──────────
 function suggestionsForHsv(h, s, v) {
   // Complement, analogous ±30°, split-complement (+150), tone shift
   return [
-    { hex: hsvToHex(h + 180, s, v),                                   label: 'Complement' },
-    { hex: hsvToHex(h + 30, s, v),                                    label: 'Analogous +30°' },
-    { hex: hsvToHex(h - 30, s, v),                                    label: 'Analogous -30°' },
-    { hex: hsvToHex(h + 150, s, v),                                   label: 'Split-complement' },
+    { hex: hsvToHex(h + 180, s, v), label: 'Complement' },
+    { hex: hsvToHex(h + 30, s, v), label: 'Analogous +30°' },
+    { hex: hsvToHex(h - 30, s, v), label: 'Analogous -30°' },
+    { hex: hsvToHex(h + 150, s, v), label: 'Split-complement' },
     { hex: hsvToHex(h, s, clamp(v > 50 ? v - 30 : v + 30, 10, 95)), label: 'Tone shift' },
   ];
 }
 
 // ── Reusable helpers for hosts that surface swatches inline ──────────
 // (e.g. the editor's SWATCHES panel showing suggestions + recents).
-function computeSuggestions() { return suggestionsForHsv(_h, _s, _v); }
+function computeSuggestions() {
+  return suggestionsForHsv(_h, _s, _v);
+}
 
-export function getRecentColors() { return getRecents(); }
-export function recordRecentColor(hex) { addRecent(hex); }
+export function getRecentColors() {
+  return getRecents();
+}
+export function recordRecentColor(hex) {
+  addRecent(hex);
+}
 export function suggestColorsFor(hex) {
   const { h, s, v } = hexToHsv(hex || '#000000');
   return suggestionsForHsv(h, s, v);
@@ -159,12 +218,12 @@ function syncUI() {
   const preview = _popover.querySelector('.cp-preview');
 
   const pureHue = hsvToHex(_h, 100, 100);
-  sl.style.background = pureHue;   // base hue — white/black layers stacked on top via CSS
+  sl.style.background = pureHue; // base hue — white/black layers stacked on top via CSS
 
-  slH.style.left = (_s) + '%';
-  slH.style.top = (100 - _v) + '%';
+  slH.style.left = _s + '%';
+  slH.style.top = 100 - _v + '%';
 
-  hueH.style.left = (_h / 360 * 100) + '%';
+  hueH.style.left = (_h / 360) * 100 + '%';
 
   const current = hsvToHex(_h, _s, _v);
   preview.style.background = current;
@@ -173,42 +232,50 @@ function syncUI() {
   // Suggestions
   const sContainer = _popover.querySelector('.cp-suggestions');
   const sugs = computeSuggestions();
-  sContainer.innerHTML = sugs.map(s =>
-    `<button class="cp-swatch" title="${s.label}: ${s.hex}" data-hex="${s.hex}" style="background:${s.hex}"></button>`
-  ).join('');
+  sContainer.innerHTML = sugs
+    .map(
+      (s) =>
+        `<button class="cp-swatch" title="${s.label}: ${s.hex}" data-hex="${s.hex}" style="background:${s.hex}"></button>`,
+    )
+    .join('');
 
   // Recents
   const rContainer = _popover.querySelector('.cp-recent');
   const recs = getRecents();
   rContainer.innerHTML = recs.length
-    ? recs.map(h => `<button class="cp-swatch" title="${h}" data-hex="${h}" style="background:${h}"></button>`).join('')
+    ? recs
+        .map((h) => `<button class="cp-swatch" title="${h}" data-hex="${h}" style="background:${h}"></button>`)
+        .join('')
     : '<div class="cp-recent-empty">(none yet)</div>';
 }
 
 function applyToInput(pushChange) {
   if (!_input) return;
   const hex = hsvToHex(_h, _s, _v);
-  _input.value = hex;  // setter also updates style.background
+  _input.value = hex; // setter also updates style.background
   if (pushChange) _input.dispatchEvent(new Event('input', { bubbles: true }));
   syncUI();
 }
 
 function setFromHex(hex) {
   const v = hexToHsv(hex);
-  _h = v.h; _s = v.s; _v = v.v;
+  _h = v.h;
+  _s = v.s;
+  _v = v.v;
 }
 
 function cssColorToHex(value) {
-  const match = String(value || '').match(/rgba?\(\s*([\d.]+)[, ]+\s*([\d.]+)[, ]+\s*([\d.]+)(?:[, /]+\s*([\d.]+%?))?\s*\)/i);
+  const match = String(value || '').match(
+    /rgba?\(\s*([\d.]+)[, ]+\s*([\d.]+)[, ]+\s*([\d.]+)(?:[, /]+\s*([\d.]+%?))?\s*\)/i,
+  );
   if (!match) return null;
-  const alpha = match[4] == null ? 1 : (match[4].endsWith('%') ? parseFloat(match[4]) / 100 : parseFloat(match[4]));
+  const alpha = match[4] == null ? 1 : match[4].endsWith('%') ? parseFloat(match[4]) / 100 : parseFloat(match[4]);
   if (!Number.isFinite(alpha) || alpha <= 0) return null;
   return rgbToHex(parseFloat(match[1]), parseFloat(match[2]), parseFloat(match[3]));
 }
 
 function colorAtPoint(x, y) {
-  const candidates = document.elementsFromPoint(x, y)
-    .filter(el => el !== _popover && !_popover?.contains(el));
+  const candidates = document.elementsFromPoint(x, y).filter((el) => el !== _popover && !_popover?.contains(el));
   for (const el of candidates) {
     const style = getComputedStyle(el);
     for (const value of [style.backgroundColor, style.borderTopColor, style.color]) {
@@ -223,7 +290,8 @@ function openFallbackEyedropper() {
   return new Promise((resolve) => {
     const hint = document.createElement('div');
     hint.textContent = 'Click a visible color to sample · Esc to cancel';
-    hint.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483647;padding:5px 9px;border:1px solid var(--border,#555);border-radius:5px;background:var(--bg,#222);color:var(--fg,#fff);font:12px sans-serif;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)';
+    hint.style.cssText =
+      'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483647;padding:5px 9px;border:1px solid var(--border,#555);border-radius:5px;background:var(--bg,#222);color:var(--fg,#fff);font:12px sans-serif;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)';
     document.body.appendChild(hint);
     const finish = (value) => {
       document.removeEventListener('click', onClick, true);
@@ -255,7 +323,9 @@ let _windowPointerInstalled = false;
 function _installWindowPointer() {
   if (_windowPointerInstalled) return;
   _windowPointerInstalled = true;
-  window.addEventListener('pointermove', (e) => { if (_drag) handleDrag(e); });
+  window.addEventListener('pointermove', (e) => {
+    if (_drag) handleDrag(e);
+  });
   window.addEventListener('pointerup', () => {
     if (_drag) {
       _drag = null;
@@ -289,8 +359,13 @@ function wireHandlers(p) {
     }
   });
   hex.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { commitCurrent(); close(); }
-    if (e.key === 'Escape') { close(); }
+    if (e.key === 'Enter') {
+      commitCurrent();
+      close();
+    }
+    if (e.key === 'Escape') {
+      close();
+    }
   });
 
   copy.addEventListener('click', async (e) => {
@@ -305,12 +380,14 @@ function wireHandlers(p) {
       document.execCommand('copy');
       hex.setSelectionRange(hex.value.length, hex.value.length);
     }
-    copy.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    copy.innerHTML =
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
     copy.title = 'Copied';
     copy.setAttribute('aria-label', 'Copied');
     setTimeout(() => {
       if (!copy.isConnected) return;
-      copy.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+      copy.innerHTML =
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
       copy.title = 'Copy color';
       copy.setAttribute('aria-label', 'Copy color');
     }, 900);
@@ -326,34 +403,39 @@ function wireHandlers(p) {
   });
 
   eye.addEventListener('click', async (ev) => {
-      ev.stopPropagation();
-      // Suppress the outside-click close while the OS eyedropper is open.
-      // Without this, the user's pixel-pick fires a window click that
-      // hits our document-capture listener and closes the popover.
-      const wasOnOutside = _onOutside;
-      _detachOutsideHandlers();
-      try {
-        const r = window.EyeDropper
-          ? await new window.EyeDropper().open()
-          : { sRGBHex: await openFallbackEyedropper() };
-        if (r && r.sRGBHex) {
-          setFromHex(r.sRGBHex);
-          applyToInput(true);
-          commitCurrent();
-        }
-      } catch (_) { /* user cancelled */ }
-      // Re-arm outside-click handler after a frame so the eyedropper's
-      // own pick-click doesn't immediately re-close us.
-      if (wasOnOutside && _popover) {
-        requestAnimationFrame(() => {
-          if (!_popover) return;
-          _onOutside = wasOnOutside;
-          _onEsc = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
-          document.addEventListener('click', _onOutside, true);
-          document.addEventListener('keydown', _onEsc, true);
-        });
+    ev.stopPropagation();
+    // Suppress the outside-click close while the OS eyedropper is open.
+    // Without this, the user's pixel-pick fires a window click that
+    // hits our document-capture listener and closes the popover.
+    const wasOnOutside = _onOutside;
+    _detachOutsideHandlers();
+    try {
+      const r = window.EyeDropper ? await new window.EyeDropper().open() : { sRGBHex: await openFallbackEyedropper() };
+      if (r && r.sRGBHex) {
+        setFromHex(r.sRGBHex);
+        applyToInput(true);
+        commitCurrent();
       }
-    });
+    } catch (_) {
+      /* user cancelled */
+    }
+    // Re-arm outside-click handler after a frame so the eyedropper's
+    // own pick-click doesn't immediately re-close us.
+    if (wasOnOutside && _popover) {
+      requestAnimationFrame(() => {
+        if (!_popover) return;
+        _onOutside = wasOnOutside;
+        _onEsc = (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            close();
+          }
+        };
+        document.addEventListener('click', _onOutside, true);
+        document.addEventListener('keydown', _onEsc, true);
+      });
+    }
+  });
   if (!window.EyeDropper) {
     eye.title = 'Click a visible UI color to sample it';
   }
@@ -448,7 +530,7 @@ function open(inputEl) {
   syncUI();
 
   _onOutside = (e) => {
-    if (_drag) return;                        // ignore during drag
+    if (_drag) return; // ignore during drag
     if (!_popover) return;
     if (_popover.contains(e.target)) return;
     if (e.target === _input) return;
@@ -515,7 +597,9 @@ export function attachColorPicker(inputEl) {
   // Wrap .value so ANY assignment (from theme.js applyColors etc.) auto-updates the swatch bg.
   Object.defineProperty(inputEl, 'value', {
     configurable: true,
-    get() { return _NATIVE_VALUE_DESC.get.call(this); },
+    get() {
+      return _NATIVE_VALUE_DESC.get.call(this);
+    },
     set(v) {
       _NATIVE_VALUE_DESC.set.call(this, v);
       _syncSwatch(this);

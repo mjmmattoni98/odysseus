@@ -47,7 +47,7 @@ export async function loadPersonalDocs() {
       return;
     }
 
-    files.forEach(f => {
+    files.forEach((f) => {
       const row = document.createElement('div');
       row.className = 'list-item';
       row.style.cssText = 'display:flex;align-items:center;gap:4px;';
@@ -68,7 +68,8 @@ export async function loadPersonalDocs() {
       del.className = 'rag-file-delete';
       del.textContent = 'x';
       del.title = 'Remove from RAG';
-      del.style.cssText = 'background:none;border:none;color:var(--color-error);cursor:pointer;padding:2px 4px;font-size:12px;flex-shrink:0;';
+      del.style.cssText =
+        'background:none;border:none;color:var(--color-error);cursor:pointer;padding:2px 4px;font-size:12px;flex-shrink:0;';
       del.addEventListener('click', (e) => {
         e.stopPropagation();
         _deleteFile(f.path || f.name, f.name.split('/').pop());
@@ -88,11 +89,12 @@ export async function loadPersonalDocs() {
 }
 
 async function _deleteFile(filepath, displayName) {
-  if (!await uiModule.styledConfirm(`Remove "${displayName}" from RAG?`, { confirmText: 'Remove', danger: true })) return;
+  if (!(await uiModule.styledConfirm(`Remove "${displayName}" from RAG?`, { confirmText: 'Remove', danger: true })))
+    return;
   try {
     const res = await fetch(`${API_BASE}/api/personal/file?filepath=${encodeURIComponent(filepath)}`, {
       method: 'DELETE',
-      credentials: 'same-origin'
+      credentials: 'same-origin',
     });
     if (!res.ok) throw new Error(await res.text());
     await loadPersonalDocs();
@@ -120,7 +122,7 @@ export async function uploadRagFiles(fileList) {
     const res = await fetch(`${API_BASE}/api/personal/upload`, {
       method: 'POST',
       credentials: 'same-origin',
-      body: fd
+      body: fd,
     });
 
     if (!res.ok) throw new Error(await res.text());
@@ -171,7 +173,7 @@ function _setupUploadZone() {
 const ragModule = {
   init,
   loadPersonalDocs,
-  uploadRagFiles
+  uploadRagFiles,
 };
 
 export default ragModule;

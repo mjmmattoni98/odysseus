@@ -31,6 +31,7 @@ The workflow implements a three-level execution architecture:
 `Authoritative native suites` is the single required status check. Because the workflow uses no workflow-level `paths:` filter, this job is always created on every PR and push.
 
 The aggregate gate evaluates:
+
 1. `coverage-decision` must have succeeded without error.
 2. If `run_node` is required (`true`), `native-node` must have succeeded. If skipped or failed, the gate fails.
 3. If `run_browser` is required (`true`), `browser` must have succeeded. If skipped or failed, the gate fails.
@@ -42,6 +43,7 @@ Repository administrators must configure branch protection or rulesets to requir
 ## Test Inventory and Execution Ownership
 
 All 124 discovered test files importing `node:test` are partitioned into explicit, disjoint categories in `tests/native-ci-manifest.json`:
+
 - **49 files in `native-ci`:** Directly executed by `node .github/scripts/run_native_tests.mjs`. It runs 38 files with `bun test` and the 11 files in `tests/node-only-tests.json` with `node --test`. New files run on Bun unless that list gives a reason they cannot (including `notesColors.test.mjs`, `notesReminderText.test.mjs`, `notesBrowserRunner.test.mjs`, `notesDraftRecovery.test.mjs`, `notesExports.test.mjs`, `notesMarkdownSanitize.test.mjs`, `notesMarkdownSerializer.test.mjs`, `notesQueries.test.mjs`, `notesWindowSync.test.mjs`, and `markdownPreviewParity.test.mjs`).
 - **1 file in `browser-ci`:** `tests/emailReplyBrowser.test.mjs`, executed against the disposable authenticated application via `tests/e2e/photo-editor/email-reply-native.spec.js`.
 - **1 file in `architecture-ci`:** `tests/frontendArchitecture.test.mjs`, executed during frontend architecture gates.
@@ -54,6 +56,7 @@ The manifest validator (`.github/scripts/coverage_decision.py --validate-manifes
 ## Browser Testing and Performance Safeguards
 
 The Chromium browser job runs 137 test cases (136 Photo Editor scenarios and 1 native email reply contract driver) against a fresh authenticated loopback app.
+
 - Server startup overhead is bounded by disabling background MCP server connections (`ODYSSEUS_DISABLE_MCP=1`), model warmups (`ODYSSEUS_STARTUP_WARMUPS=0`), and tool index prewarming (`ODYSSEUS_TOOL_INDEX_PREWARM=0`).
 - Tracing is disabled in CI by default (`trace: 'off'`) to prevent screencast and DOM capture overhead across all scenarios. Tracing requires explicit opt-in (`PLAYWRIGHT_ENABLE_TRACE=1`).
 - Failure screenshots (`screenshot: 'only-on-failure'`) remain active for diagnostics.

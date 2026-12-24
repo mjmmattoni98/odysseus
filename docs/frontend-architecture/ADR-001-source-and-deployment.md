@@ -31,15 +31,15 @@ F1 creates only the shared proof, without empty application or feature scaffoldi
 Both options were executed against this helper, rather than assumed to work.
 Measurements are local compatibility observations, not general performance claims.
 
-| Property | Controlled native ESM copy, selected | esbuild 0.25.12 controlled ESM build |
-| --- | --- | --- |
-| Proof output | 1,688 bytes, identical SHA-256 to existing runtime | 1,554 bytes with `--bundle --format=esm --target=es2022 --platform=browser` |
-| Repeatability | Clean temporary publication and idempotent rerun tested | Two independent compiler invocations emitted identical bytes |
-| Runtime contract | Existing exports, imports, cache entry and module identity unchanged | Export names, icon and ordering matched in an executed Node import |
-| Tooling | Python standard library; no production dependency | Compiler and platform binary needed for artifact production |
-| Local cost | Copy check: 0.03 s, 15,596 KB maximum RSS | Cached `npx` ESM transform: 0.58 s, 114,196 KB maximum RSS |
-| Incremental migration | Explicit file ownership, preserved module boundaries | Feasible for the stateless leaf; stateful facade/chunk identity still needs a separate graph spike |
-| Release implications | Commit output; install/startup paths consume existing static assets | Would also need committed or release-produced output plus compiler locking and facade/chunk manifest policy |
+| Property              | Controlled native ESM copy, selected                                 | esbuild 0.25.12 controlled ESM build                                                                        |
+| --------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Proof output          | 1,688 bytes, identical SHA-256 to existing runtime                   | 1,554 bytes with `--bundle --format=esm --target=es2022 --platform=browser`                                 |
+| Repeatability         | Clean temporary publication and idempotent rerun tested              | Two independent compiler invocations emitted identical bytes                                                |
+| Runtime contract      | Existing exports, imports, cache entry and module identity unchanged | Export names, icon and ordering matched in an executed Node import                                          |
+| Tooling               | Python standard library; no production dependency                    | Compiler and platform binary needed for artifact production                                                 |
+| Local cost            | Copy check: 0.03 s, 15,596 KB maximum RSS                            | Cached `npx` ESM transform: 0.58 s, 114,196 KB maximum RSS                                                  |
+| Incremental migration | Explicit file ownership, preserved module boundaries                 | Feasible for the stateless leaf; stateful facade/chunk identity still needs a separate graph spike          |
+| Release implications  | Commit output; install/startup paths consume existing static assets  | Would also need committed or release-produced output plus compiler locking and facade/chunk manifest policy |
 
 The timing rows measure different tool paths, including `npx` overhead. The
 compiler's single-leaf success does not establish stateful graph or lazy chunk

@@ -34,7 +34,7 @@ export async function initIntegrations() {
   // Toggle auth header + key row visibility based on auth type and preset.
   function syncAuthRow() {
     const v = authTypeSel.value;
-    authHeaderRow.style.display = (v === 'header' || v === 'query') ? 'flex' : 'none';
+    authHeaderRow.style.display = v === 'header' || v === 'query' ? 'flex' : 'none';
     if (v === 'query') authHeaderIn.placeholder = 'api_key';
     else authHeaderIn.placeholder = 'X-Auth-Token';
     const keyRow = keyIn?.closest('.settings-row');
@@ -72,14 +72,20 @@ export async function initIntegrations() {
   async function renderList() {
     try {
       const res = await fetch('/api/auth/integrations', { credentials: 'same-origin' });
-      if (!res.ok) { listEl.innerHTML = '<div style="padding:12px;opacity:0.5;font-size:12px;">Admin access required</div>'; return; }
+      if (!res.ok) {
+        listEl.innerHTML = '<div style="padding:12px;opacity:0.5;font-size:12px;">Admin access required</div>';
+        return;
+      }
       const data = await res.json();
       const items = data.integrations || [];
       if (!items.length) {
-        listEl.innerHTML = '<div style="padding:12px;opacity:0.5;font-size:12px;text-align:center;">No integrations configured</div>';
+        listEl.innerHTML =
+          '<div style="padding:12px;opacity:0.5;font-size:12px;text-align:center;">No integrations configured</div>';
         return;
       }
-      listEl.innerHTML = items.map(i => `
+      listEl.innerHTML = items
+        .map(
+          (i) => `
         <div class="admin-card" style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
           <div style="flex:1;min-width:0;">
             <div style="font-size:13px;font-weight:600;">${_esc(i.name || i.id)}</div>
@@ -90,13 +96,25 @@ export async function initIntegrations() {
             <button class="admin-btn-sm intg-del-btn" data-id="${i.id}" style="font-size:11px;opacity:0.6;">Del</button>
           </div>
         </div>
-      `).join('');
-      listEl.querySelectorAll('.intg-edit-btn').forEach(b => b.addEventListener('click', () => startEdit(b.dataset.id)));
-      listEl.querySelectorAll('.intg-del-btn').forEach(b => b.addEventListener('click', () => doDelete(b.dataset.id)));
-    } catch (e) { listEl.innerHTML = '<div style="padding:12px;color:var(--red);font-size:12px;">Failed to load</div>'; }
+      `,
+        )
+        .join('');
+      listEl
+        .querySelectorAll('.intg-edit-btn')
+        .forEach((b) => b.addEventListener('click', () => startEdit(b.dataset.id)));
+      listEl
+        .querySelectorAll('.intg-del-btn')
+        .forEach((b) => b.addEventListener('click', () => doDelete(b.dataset.id)));
+    } catch (e) {
+      listEl.innerHTML = '<div style="padding:12px;color:var(--red);font-size:12px;">Failed to load</div>';
+    }
   }
 
-  function _esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function _esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
 
   // Start editing
   async function startEdit(id) {
@@ -106,7 +124,7 @@ export async function initIntegrations() {
     try {
       const res = await fetch('/api/auth/integrations', { credentials: 'same-origin' });
       const data = await res.json();
-      const item = (data.integrations || []).find(i => i.id === id);
+      const item = (data.integrations || []).find((i) => i.id === id);
       if (!item) return;
       presetSel.value = item.preset || '';
       nameIn.value = item.name || '';
@@ -154,13 +172,26 @@ export async function initIntegrations() {
     };
     if (presetSel.value) payload.preset = presetSel.value;
     if (keyIn.value.trim()) payload.api_key = keyIn.value.trim();
-    if (!payload.name) { statusEl.textContent = 'Name required'; statusEl.style.color = 'var(--red)'; return; }
-    if (!payload.base_url) { statusEl.textContent = 'URL required'; statusEl.style.color = 'var(--red)'; return; }
+    if (!payload.name) {
+      statusEl.textContent = 'Name required';
+      statusEl.style.color = 'var(--red)';
+      return;
+    }
+    if (!payload.base_url) {
+      statusEl.textContent = 'URL required';
+      statusEl.style.color = 'var(--red)';
+      return;
+    }
 
     try {
       const url = editingId ? `/api/auth/integrations/${editingId}` : '/api/auth/integrations';
       const method = editingId ? 'PUT' : 'POST';
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), credentials: 'same-origin' });
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        credentials: 'same-origin',
+      });
       if (res.ok) {
         statusEl.textContent = 'Saved';
         statusEl.style.color = 'var(--green, #98c379)';
@@ -180,11 +211,18 @@ export async function initIntegrations() {
 
   // Test
   testBtn.addEventListener('click', async () => {
-    if (!editingId) { statusEl.textContent = 'Save first, then test'; statusEl.style.color = 'var(--fg)'; return; }
+    if (!editingId) {
+      statusEl.textContent = 'Save first, then test';
+      statusEl.style.color = 'var(--fg)';
+      return;
+    }
     statusEl.textContent = 'Testing...';
     statusEl.style.color = 'var(--fg)';
     try {
-      const res = await fetch(`/api/auth/integrations/${editingId}/test`, { method: 'POST', credentials: 'same-origin' });
+      const res = await fetch(`/api/auth/integrations/${editingId}/test`, {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
       const data = await res.json();
       statusEl.textContent = data.message || (data.ok ? 'OK' : 'Failed');
       statusEl.style.color = data.ok ? 'var(--green, #98c379)' : 'var(--red)';
@@ -196,10 +234,13 @@ export async function initIntegrations() {
 
   // Delete
   async function doDelete(id) {
-    if (!await window.styledConfirm('Delete this integration?', { confirmText: 'Delete', danger: true })) return;
+    if (!(await window.styledConfirm('Delete this integration?', { confirmText: 'Delete', danger: true }))) return;
     try {
       await fetch(`/api/auth/integrations/${id}`, { method: 'DELETE', credentials: 'same-origin' });
-      if (editingId === id) { formCard.style.display = 'none'; editingId = null; }
+      if (editingId === id) {
+        formCard.style.display = 'none';
+        editingId = null;
+      }
       await renderList();
       notifyIntegrationsChanged();
     } catch (e) {}

@@ -16,8 +16,9 @@ function _getUi() {
 }
 
 function _getSessionId() {
-  const sessionMod = (_deps.getSessionModule && _deps.getSessionModule())
-    || (typeof window !== 'undefined' ? window.sessionModule : null);
+  const sessionMod =
+    (_deps.getSessionModule && _deps.getSessionModule()) ||
+    (typeof window !== 'undefined' ? window.sessionModule : null);
   const lastSid = (_deps.getLastSessionId && _deps.getLastSessionId()) || '';
   return sessionMod?.getCurrentSessionId?.() || lastSid || '';
 }
@@ -51,7 +52,9 @@ export function _importFromDevice() {
     // Spreadsheets need the library per-sheet split, defer to it.
     if (isSpreadsheet) {
       if (_deps.openLibrary) _deps.openLibrary();
-      requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('doclib-import-file-btn')?.click()));
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => document.getElementById('doclib-import-file-btn')?.click()),
+      );
       return;
     }
     try {

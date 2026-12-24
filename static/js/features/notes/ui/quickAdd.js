@@ -1,9 +1,5 @@
 /** Quick-add bar: the start of a new note, which opens in the note window. */
-export function createQuickAdd({
-  openNewNote,
-  openPanel,
-  state
-}) {
+export function createQuickAdd({ openNewNote, openPanel, state }) {
   function _renderQuickAdd(body) {
     const wrap = document.createElement('div');
     wrap.className = 'notes-quick-add';

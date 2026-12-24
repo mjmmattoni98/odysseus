@@ -7,33 +7,116 @@ import { chipLabel } from '../frontend/src/features/notes/ui/noteWindow.js';
 import { sizeRefusal } from '../frontend/src/features/notes/domain/noteRules.js';
 
 // The note window's edit session, driven with a fake API, clock and timers.
-function harness({ note = { id: 'note1', title: 'Title', content: 'Original', updated_at: 'v1', body_revision: 'v1' }, patch, save, toggle, server = null } = {}) {
-  const data = new Map(), timers = new Map(), calls = [], events = [];
-  let nextTimer = 0, now = 1000;
-  const storage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) };
+function harness({
+  note = { id: 'note1', title: 'Title', content: 'Original', updated_at: 'v1', body_revision: 'v1' },
+  patch,
+  save,
+  toggle,
+  server = null,
+} = {}) {
+  const data = new Map(),
+    timers = new Map(),
+    calls = [],
+    events = [];
+  let nextTimer = 0,
+    now = 1000;
+  const storage = {
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => data.set(k, v),
+    removeItem: (k) => data.delete(k),
+  };
   const persistence = createNotesPersistence({ storage });
   const view = { title: note?.title || '', content: note?.content || '' };
   let version = 1;
   const api = {
-    patchNote: patch || (async (id, body) => { calls.push(['PUT', id, body]); version += 1; return { id, title: body.title ?? view.title, content: body.content ?? view.content, ...body, updated_at: `v${version}`, body_revision: `v${version}` }; }),
-    saveNote: save || (async body => { calls.push(['POST', body]); return { ...body, id: 'created1', updated_at: 'c1', body_revision: 'c1' }; }),
-    getNote: async id => { calls.push(['GET', id]); if (!server) throw new Error('offline'); return server; },
-    toggleTask: toggle || (async (id, index, text, done, revision) => { calls.push(['TOGGLE', id, index, text, done, revision]); version += 1; return { ok: true, note: { id, title: view.title, content: view.content, updated_at: `v${version}`, body_revision: `v${version}` } }; }),
+    patchNote:
+      patch ||
+      (async (id, body) => {
+        calls.push(['PUT', id, body]);
+        version += 1;
+        return {
+          id,
+          title: body.title ?? view.title,
+          content: body.content ?? view.content,
+          ...body,
+          updated_at: `v${version}`,
+          body_revision: `v${version}`,
+        };
+      }),
+    saveNote:
+      save ||
+      (async (body) => {
+        calls.push(['POST', body]);
+        return { ...body, id: 'created1', updated_at: 'c1', body_revision: 'c1' };
+      }),
+    getNote: async (id) => {
+      calls.push(['GET', id]);
+      if (!server) throw new Error('offline');
+      return server;
+    },
+    toggleTask:
+      toggle ||
+      (async (id, index, text, done, revision) => {
+        calls.push(['TOGGLE', id, index, text, done, revision]);
+        version += 1;
+        return {
+          ok: true,
+          note: {
+            id,
+            title: view.title,
+            content: view.content,
+            updated_at: `v${version}`,
+            body_revision: `v${version}`,
+          },
+        };
+      }),
   };
   const session = createNoteSession({
-    api, persistence, note,
+    api,
+    persistence,
+    note,
     clock: { now: () => (now += 1) },
-    scheduler: { setTimeout: f => { timers.set(++nextTimer, f); return nextTimer; }, clearTimeout: t => timers.delete(t) },
+    scheduler: {
+      setTimeout: (f) => {
+        timers.set(++nextTimer, f);
+        return nextTimer;
+      },
+      clearTimeout: (t) => timers.delete(t),
+    },
     collect: () => ({ ...view }),
-    effects: { saved: n => events.push(['saved', n]), created: n => events.push(['created', n]), conflict: c => events.push(['conflict', c]), failed: e => events.push(['failed', e.message]), reloaded: n => events.push(['reloaded', n]), gone: () => events.push(['gone']), viewOnly: () => events.push(['viewOnly']), unsaved: held => events.push(['unsaved', held]) },
+    effects: {
+      saved: (n) => events.push(['saved', n]),
+      created: (n) => events.push(['created', n]),
+      conflict: (c) => events.push(['conflict', c]),
+      failed: (e) => events.push(['failed', e.message]),
+      reloaded: (n) => events.push(['reloaded', n]),
+      gone: () => events.push(['gone']),
+      viewOnly: () => events.push(['viewOnly']),
+      unsaved: (held) => events.push(['unsaved', held]),
+    },
   });
   return {
-    session, view, calls, events, data,
-    type: (content, title) => { view.content = content; if (title !== undefined) view.title = title; session.markDirty(); },
-    drain: async () => { for (const f of [...timers.values()]) f(); timers.clear(); for (let i = 0; i < 5; i++) await new Promise(setImmediate); },
+    session,
+    view,
+    calls,
+    events,
+    data,
+    type: (content, title) => {
+      view.content = content;
+      if (title !== undefined) view.title = title;
+      session.markDirty();
+    },
+    drain: async () => {
+      for (const f of [...timers.values()]) f();
+      timers.clear();
+      for (let i = 0; i < 5; i++) await new Promise(setImmediate);
+    },
     // A new note's draft is keyed by the window that wrote it (`__new__-<writer>`).
-    draft: id => {
-      const key = id === '__new__' ? [...data.keys()].find(k => k.startsWith('odysseus-note-draft-__new__')) : 'odysseus-note-draft-' + (id || 'note1');
+    draft: (id) => {
+      const key =
+        id === '__new__'
+          ? [...data.keys()].find((k) => k.startsWith('odysseus-note-draft-__new__'))
+          : 'odysseus-note-draft-' + (id || 'note1');
       return JSON.parse((key && data.get(key)) || 'null');
     },
   };
@@ -65,9 +148,17 @@ test('typing is backed up synchronously, before the autosave timer', () => {
 
 test('one debounced PUT carries title, content and the base it was loaded at', async () => {
   const h = harness();
-  h.type('a'); h.type('ab'); h.type('abc', 'New title');
+  h.type('a');
+  h.type('ab');
+  h.type('abc', 'New title');
   await h.drain();
-  assert.deepEqual(h.calls, [['PUT', 'note1', { title: 'New title', content: 'abc', replace_content: true, body_revision: 'v1', base_updated_at: 'v1' }]]);
+  assert.deepEqual(h.calls, [
+    [
+      'PUT',
+      'note1',
+      { title: 'New title', content: 'abc', replace_content: true, body_revision: 'v1', base_updated_at: 'v1' },
+    ],
+  ]);
   assert.equal(h.session.base, 'v2');
   assert.equal(h.draft(), null, 'a saved draft is cleared');
   h.type('abcd');
@@ -84,7 +175,11 @@ test('close flushes a pending edit immediately', async () => {
 });
 
 test('failed network save keeps recoverable edits, including empty text', async () => {
-  const h = harness({ patch: async () => { throw new Error('offline'); } });
+  const h = harness({
+    patch: async () => {
+      throw new Error('offline');
+    },
+  });
   h.type('', '');
   await h.drain();
   assert.equal(h.draft().content, '');
@@ -94,15 +189,25 @@ test('failed network save keeps recoverable edits, including empty text', async 
 });
 
 test('older save cannot clear newer draft and writes are serialized', async () => {
-  const releases = [], writes = [];
-  const h = harness({ patch: (id, body) => { writes.push(body.content); return new Promise(r => releases.push(() => r({ id, ...body, body_revision: `r${writes.length}` }))); } });
-  h.type('First'); await h.drain();
-  h.type('Second'); await h.drain();
+  const releases = [],
+    writes = [];
+  const h = harness({
+    patch: (id, body) => {
+      writes.push(body.content);
+      return new Promise((r) => releases.push(() => r({ id, ...body, body_revision: `r${writes.length}` })));
+    },
+  });
+  h.type('First');
+  await h.drain();
+  h.type('Second');
+  await h.drain();
   assert.deepEqual(writes, ['First']);
-  releases.shift()(); await h.drain();
+  releases.shift()();
+  await h.drain();
   assert.equal(h.draft().content, 'Second');
   assert.deepEqual(writes, ['First', 'Second']);
-  releases.shift()(); await h.drain();
+  releases.shift()();
+  await h.drain();
   assert.equal(h.draft(), null);
 });
 
@@ -111,11 +216,18 @@ test('a 409 keeps the local text, reports the server copy and stops autosaving',
   let fail = true;
   const sent = [];
   // The 409 carries no copy of the note: the session reads it.
-  const h = harness({ server, patch: async (id, body) => {
-    sent.push(body);
-    if (fail) { const e = new Error('Failed to update note'); e.status = 409; throw e; }
-    return { ...body, id, body_revision: 'v10' };
-  } });
+  const h = harness({
+    server,
+    patch: async (id, body) => {
+      sent.push(body);
+      if (fail) {
+        const e = new Error('Failed to update note');
+        e.status = 409;
+        throw e;
+      }
+      return { ...body, id, body_revision: 'v10' };
+    },
+  });
   h.type('Typed on the laptop');
   await h.drain();
   assert.equal(h.events[0][0], 'conflict');
@@ -129,13 +241,26 @@ test('a 409 keeps the local text, reports the server copy and stops autosaving',
   fail = false;
   await h.session.resolveConflict('keep');
   assert.equal(sent.length, 2);
-  assert.deepEqual(sent[1], { title: 'Title', content: 'Still typing during the conflict', replace_content: true, body_revision: 'v9', base_updated_at: 'v1' });
+  assert.deepEqual(sent[1], {
+    title: 'Title',
+    content: 'Still typing during the conflict',
+    replace_content: true,
+    body_revision: 'v9',
+    base_updated_at: 'v1',
+  });
   assert.equal(h.draft(), null);
 });
 
 test('reloading after a 409 adopts the server copy without writing', async () => {
   const server = { id: 'note1', title: 'Theirs', content: 'Server text', body_revision: 'v9' };
-  const h = harness({ server, patch: async () => { const e = new Error('x'); e.status = 409; throw e; } });
+  const h = harness({
+    server,
+    patch: async () => {
+      const e = new Error('x');
+      e.status = 409;
+      throw e;
+    },
+  });
   h.type('Mine');
   await h.drain();
   await h.session.resolveConflict('reload');
@@ -167,7 +292,11 @@ test('a new note closed untouched creates nothing; the first real edit POSTs onc
   assert.equal(h.draft('__new__'), null, 'no new-note draft left behind');
   h.type('Buy bread and milk');
   await h.drain();
-  assert.deepEqual(h.calls[1], ['PUT', 'created1', { title: '', content: 'Buy bread and milk', replace_content: true, body_revision: 'c1', base_updated_at: 'c1' }]);
+  assert.deepEqual(h.calls[1], [
+    'PUT',
+    'created1',
+    { title: '', content: 'Buy bread and milk', replace_content: true, body_revision: 'c1', base_updated_at: 'c1' },
+  ]);
 });
 
 // A to-do list is a note whose body the toolbar's Checklist turned into a
@@ -175,16 +304,29 @@ test('a new note closed untouched creates nothing; the first real edit POSTs onc
 // text the server does not (a bug came from that split): a colour,
 // tag or reminder picked next still moves the base, and the first task typed
 // meets no conflict.
-for (const [what, patchBody] of [['colour', { color: 'red' }], ['tag', { label: 'home' }], ['reminder', { due_date: '2026-11-20' }]]) {
+for (const [what, patchBody] of [
+  ['colour', { color: 'red' }],
+  ['tag', { label: 'home' }],
+  ['reminder', { due_date: '2026-11-20' }],
+]) {
   test(`a new note made a checklist takes a ${what} and then its first task without a conflict`, async () => {
     // A server that keeps what it is sent and refuses a text write on a stale base.
     const stored = { id: 'created1', title: '', content: '', updated_at: 'c1' };
     let version = 1;
     const calls = [];
-    const write = body => { Object.assign(stored, body); delete stored.base_updated_at; stored.updated_at = `s${++version}`; return { ...stored }; };
+    const write = (body) => {
+      Object.assign(stored, body);
+      delete stored.base_updated_at;
+      stored.updated_at = `s${++version}`;
+      return { ...stored };
+    };
     const h = harness({
       note: null,
-      save: async body => { calls.push(['POST', body]); Object.assign(stored, body, { updated_at: 'c1' }); return { ...stored }; },
+      save: async (body) => {
+        calls.push(['POST', body]);
+        Object.assign(stored, body, { updated_at: 'c1' });
+        return { ...stored };
+      },
       patch: async (id, body) => {
         calls.push(['PUT', id, body]);
         if (body.base_updated_at && body.base_updated_at !== stored.updated_at) {
@@ -200,7 +342,11 @@ for (const [what, patchBody] of [['colour', { color: 'red' }], ['tag', { label: 
     assert.equal(h.session.base, stored.updated_at, 'the base follows the meta write');
     h.type('- [ ] milk');
     await h.drain();
-    assert.deepEqual(h.events.filter(([kind]) => kind === 'conflict'), [], 'no "changed elsewhere" banner');
+    assert.deepEqual(
+      h.events.filter(([kind]) => kind === 'conflict'),
+      [],
+      'no "changed elsewhere" banner',
+    );
     assert.equal(stored.content, '- [ ] milk', 'the first task is saved');
     assert.equal(stored.title, 'Groceries');
     await h.session.close();
@@ -220,7 +366,15 @@ test('meta writes move the base only while the content is still ours', async () 
   const h = harness();
   await h.session.patchMeta({ color: 'red' });
   assert.equal(h.session.base, 'v2');
-  const other = harness({ patch: async (id, body) => ({ id, title: 'Title', content: 'Someone else wrote this', body_revision: 'v5', ...body }) });
+  const other = harness({
+    patch: async (id, body) => ({
+      id,
+      title: 'Title',
+      content: 'Someone else wrote this',
+      body_revision: 'v5',
+      ...body,
+    }),
+  });
   await other.session.patchMeta({ color: 'red' });
   assert.equal(other.session.base, 'v1', 'a changed body keeps the old base so the next content save conflicts');
 });
@@ -229,11 +383,23 @@ test('colour, tag, reminder and archive patches carry no base; content saves do'
   const h = harness();
   h.type('Edited');
   await h.drain();
-  for (const patch of [{ color: 'blue' }, { label: 'home' }, { due_date: '2026-10-28T09:00', repeat: 'none' }, { archived: true }]) await h.session.patchMeta(patch);
-  assert.deepEqual(h.calls.map(call => call[2]), [
-    { title: 'Title', content: 'Edited', replace_content: true, body_revision: 'v1', base_updated_at: 'v1' },
-    { color: 'blue' }, { label: 'home' }, { due_date: '2026-10-28T09:00', repeat: 'none' }, { archived: true },
-  ]);
+  for (const patch of [
+    { color: 'blue' },
+    { label: 'home' },
+    { due_date: '2026-10-28T09:00', repeat: 'none' },
+    { archived: true },
+  ])
+    await h.session.patchMeta(patch);
+  assert.deepEqual(
+    h.calls.map((call) => call[2]),
+    [
+      { title: 'Title', content: 'Edited', replace_content: true, body_revision: 'v1', base_updated_at: 'v1' },
+      { color: 'blue' },
+      { label: 'home' },
+      { due_date: '2026-10-28T09:00', repeat: 'none' },
+      { archived: true },
+    ],
+  );
   for (const [, , body] of h.calls.slice(1)) assert.equal('body_revision' in body || 'base_updated_at' in body, false);
 });
 
@@ -241,7 +407,10 @@ test('a checkbox flip saves pending text first, then uses the toggle endpoint', 
   const h = harness({ note: { id: 'note1', title: 'T', content: '- [ ] a', body_revision: 'v1' } });
   h.type('- [ ] a\n- [ ] b');
   const result = await h.session.toggleTask(() => 1);
-  assert.deepEqual(h.calls.map(c => c[0]), ['PUT', 'TOGGLE']);
+  assert.deepEqual(
+    h.calls.map((c) => c[0]),
+    ['PUT', 'TOGGLE'],
+  );
   assert.equal(h.calls[1][2], 1);
   assert.equal(h.calls[1][3], 'b', 'the tick names the task the box showed');
   assert.equal(h.calls[1][4], true, 'and the state it is going to, not a flip');
@@ -250,49 +419,97 @@ test('a checkbox flip saves pending text first, then uses the toggle endpoint', 
 
   const clean = harness({ note: { id: 'note1', title: 'T', content: '- [ ] a', body_revision: 'v1' } });
   await clean.session.toggleTask(() => 0);
-  assert.deepEqual(clean.calls.map(c => c[0]), ['TOGGLE'], 'no whole-content PUT for a checkbox');
+  assert.deepEqual(
+    clean.calls.map((c) => c[0]),
+    ['TOGGLE'],
+    'no whole-content PUT for a checkbox',
+  );
 });
 
 test('a checkbox in the window asks the server for the state it is going to', async () => {
   const h = harness({ note: { id: 'note1', title: 'T', content: '- [x] a\n- [ ] b', updated_at: 'v1' } });
   await h.session.toggleTask(() => 0);
   await h.session.toggleTask(() => 1);
-  assert.deepEqual(h.calls.map(c => c.slice(2)), [[0, 'a', false, null], [1, 'b', true, 'v2']], 'and the body revision, the first answer\'s for the second tick');
+  assert.deepEqual(
+    h.calls.map((c) => c.slice(2)),
+    [
+      [0, 'a', false, null],
+      [1, 'b', true, 'v2'],
+    ],
+    "and the body revision, the first answer's for the second tick",
+  );
 });
 
 test('an earlier unsaved draft on this device is offered back, an identical one is dropped', () => {
   const h = harness();
-  h.data.set('odysseus-note-draft-note1', JSON.stringify({ _ts: 1, title: 'Title', content: 'Unsaved from yesterday' }));
-  assert.deepEqual(h.session.storedDraft(), { title: 'Title', content: 'Unsaved from yesterday', stale: false, recovered: [] });
+  h.data.set(
+    'odysseus-note-draft-note1',
+    JSON.stringify({ _ts: 1, title: 'Title', content: 'Unsaved from yesterday' }),
+  );
+  assert.deepEqual(h.session.storedDraft(), {
+    title: 'Title',
+    content: 'Unsaved from yesterday',
+    stale: false,
+    recovered: [],
+  });
   h.data.set('odysseus-note-draft-note1', JSON.stringify({ _ts: 1, title: 'Title', content: 'Original' }));
   assert.equal(h.session.storedDraft(), null);
   assert.equal(h.draft(), null);
-  h.data.set('odysseus-note-draft-note1', JSON.stringify({ _ts: 1, note_type: 'todo', title: 'Title', items: [{ text: 'old form row', done: false }] }));
-  assert.deepEqual(h.session.storedDraft(), { title: 'Title', content: '- [ ] old form row', stale: false, recovered: [] }, 'drafts left by the old form still restore');
+  h.data.set(
+    'odysseus-note-draft-note1',
+    JSON.stringify({ _ts: 1, note_type: 'todo', title: 'Title', items: [{ text: 'old form row', done: false }] }),
+  );
+  assert.deepEqual(
+    h.session.storedDraft(),
+    { title: 'Title', content: '- [ ] old form row', stale: false, recovered: [] },
+    'drafts left by the old form still restore',
+  );
 });
 
 test('the first write carries the one-off fields, later ones do not', async () => {
-  const data = new Map(), calls = [];
+  const data = new Map(),
+    calls = [];
   let timer = null;
   const session = (await import('../frontend/src/features/notes/application/noteSession.js')).createNoteSession({
-    api: { patchNote: async (id, body) => { calls.push(body); return { id, ...body, body_revision: `v${calls.length + 1}` }; } },
-    persistence: createNotesPersistence({ storage: { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) } }),
-    clock: { now: () => 1 }, scheduler: { setTimeout: f => (timer = f), clearTimeout: () => {} },
+    api: {
+      patchNote: async (id, body) => {
+        calls.push(body);
+        return { id, ...body, body_revision: `v${calls.length + 1}` };
+      },
+    },
+    persistence: createNotesPersistence({
+      storage: {
+        getItem: (k) => data.get(k) ?? null,
+        setItem: (k, v) => data.set(k, v),
+        removeItem: (k) => data.delete(k),
+      },
+    }),
+    clock: { now: () => 1 },
+    scheduler: { setTimeout: (f) => (timer = f), clearTimeout: () => {} },
     note: { id: 'n', title: 't', content: 'a', body_revision: 'v1' },
     collect: () => ({ title: 't', content: `edit ${calls.length}` }),
     firstWrite: () => ({ sort_order: -7 }),
   });
-  session.markDirty(); await session.flush();
-  session.markDirty(); await session.flush();
+  session.markDirty();
+  await session.flush();
+  session.markDirty();
+  await session.flush();
   assert.equal(calls[0].sort_order, -7);
   assert.equal('sort_order' in calls[1], false);
 });
 
 test('a checkbox flip whose pending text failed to save is left to the content path', async () => {
-  const h = harness({ patch: async () => { throw new Error('offline'); } });
+  const h = harness({
+    patch: async () => {
+      throw new Error('offline');
+    },
+  });
   h.type('- [ ] a typed');
   let asked = false;
-  const result = await h.session.toggleTask(() => { asked = true; return 0; });
+  const result = await h.session.toggleTask(() => {
+    asked = true;
+    return 0;
+  });
   assert.equal(result, null);
   assert.equal(asked, false, 'the index is never resolved against unsaved text');
   assert.deepEqual(h.calls, []);
@@ -300,7 +517,14 @@ test('a checkbox flip whose pending text failed to save is left to the content p
 
 test('a 404 marks the note gone: one attempt, no retries, no draft kept', async () => {
   const sent = [];
-  const h = harness({ patch: async (id, body) => { sent.push(body); const e = new Error('Failed to update note'); e.status = 404; throw e; } });
+  const h = harness({
+    patch: async (id, body) => {
+      sent.push(body);
+      const e = new Error('Failed to update note');
+      e.status = 404;
+      throw e;
+    },
+  });
   h.type('Typed after the owner was deleted');
   await h.drain();
   assert.deepEqual(h.events, [['gone']]);
@@ -316,7 +540,13 @@ test('a 404 marks the note gone: one attempt, no retries, no draft kept', async 
 });
 
 test('a 404 on a checkbox flip marks the note gone too', async () => {
-  const h = harness({ toggle: async () => { const e = new Error('Failed to toggle item'); e.status = 404; throw e; } });
+  const h = harness({
+    toggle: async () => {
+      const e = new Error('Failed to toggle item');
+      e.status = 404;
+      throw e;
+    },
+  });
   await assert.rejects(h.session.toggleTask(() => 0));
   assert.equal(h.session.gone, true);
   assert.deepEqual(h.events, [['gone']]);
@@ -324,7 +554,14 @@ test('a 404 on a checkbox flip marks the note gone too', async () => {
 });
 
 test('a 404 while creating a note is an ordinary failure, not gone', async () => {
-  const h = harness({ note: null, save: async () => { const e = new Error('Failed to save note'); e.status = 404; throw e; } });
+  const h = harness({
+    note: null,
+    save: async () => {
+      const e = new Error('Failed to save note');
+      e.status = 404;
+      throw e;
+    },
+  });
   h.type('New note text', 'New');
   await h.drain();
   assert.equal(h.session.gone, false);
@@ -343,7 +580,13 @@ test('a minimised note window is labelled with its title, 28 characters at most'
 
 test('a draft another tab left against another revision is kept for recovery, not overwritten', () => {
   const h = harness();
-  const foreign = { _ts: 1, _draftWriter: 'another tab', title: 'Title', content: 'Typed in the other tab', body_revision: 'v0' };
+  const foreign = {
+    _ts: 1,
+    _draftWriter: 'another tab',
+    title: 'Title',
+    content: 'Typed in the other tab',
+    body_revision: 'v0',
+  };
   h.data.set('odysseus-note-draft-note1', JSON.stringify(foreign));
   h.type('Typed here');
   assert.equal(h.draft().content, 'Typed here');
@@ -356,12 +599,18 @@ test('a draft another tab left against another revision is kept for recovery, no
 
 test('reopening an edited note marks a draft typed against an older revision stale, and keeps it', () => {
   const h = harness({ note: { id: 'note1', title: 'Title', content: 'Server update', body_revision: 'newer' } });
-  h.data.set('odysseus-note-draft-note1', JSON.stringify({ _ts: 1, title: 'Title', content: 'Local edits', body_revision: 'older' }));
+  h.data.set(
+    'odysseus-note-draft-note1',
+    JSON.stringify({ _ts: 1, title: 'Title', content: 'Local edits', body_revision: 'older' }),
+  );
   const stored = h.session.storedDraft();
   assert.equal(stored.stale, true, 'the window offers it to copy, never to restore over the newer note');
   assert.equal(stored.content, 'Local edits');
   assert.equal(h.draft().content, 'Local edits', 'still there until discarded');
-  h.data.set('odysseus-note-draft-note1', JSON.stringify({ _ts: 1, title: 'Title', content: 'Local edits', body_revision: 'newer' }));
+  h.data.set(
+    'odysseus-note-draft-note1',
+    JSON.stringify({ _ts: 1, title: 'Title', content: 'Local edits', body_revision: 'newer' }),
+  );
   assert.equal(h.session.storedDraft().stale, false, 'a draft typed against this revision restores as before');
 });
 
@@ -388,7 +637,10 @@ test('checkbox flip rejected with 409 enters conflict state and offers reload an
   assert.ok(h.session.conflict, 'session entered conflict state');
   assert.deepEqual(h.session.conflict.server, serverNote);
   assert.equal(h.session.conflict.local.content, '- [ ] a');
-  assert.ok(h.events.some(([event]) => event === 'conflict'), 'conflict effect was triggered');
+  assert.ok(
+    h.events.some(([event]) => event === 'conflict'),
+    'conflict effect was triggered',
+  );
 
   // Reload adopts server state
   await h.session.resolveConflict('reload');
@@ -534,10 +786,20 @@ test('same-tab update safely replaces clean session content and revision', () =>
 // window is not changed under the person until they pick.
 test('a checkbox flip refused because the note changed offers the server copy it carries', async () => {
   const server = { id: 'note1', title: 'T', content: '- [ ] new\n- [ ] a', updated_at: 'v9', body_revision: 'r9' };
-  const toggle = async (...args) => { h.calls.push(['TOGGLE', ...args]); throw Object.assign(new Error('changed'), { status: 409, body: { detail: { message: 'changed', note: server } } }); };
-  const h = harness({ note: { id: 'note1', title: 'T', content: '- [ ] a', updated_at: 'v1', body_revision: 'r1' }, toggle });
+  const toggle = async (...args) => {
+    h.calls.push(['TOGGLE', ...args]);
+    throw Object.assign(new Error('changed'), { status: 409, body: { detail: { message: 'changed', note: server } } });
+  };
+  const h = harness({
+    note: { id: 'note1', title: 'T', content: '- [ ] a', updated_at: 'v1', body_revision: 'r1' },
+    toggle,
+  });
   assert.equal(await h.session.toggleTask(() => 0), null);
-  assert.deepEqual(h.calls.map(call => call[0]), ['TOGGLE'], 'the carried copy is used: no second read');
+  assert.deepEqual(
+    h.calls.map((call) => call[0]),
+    ['TOGGLE'],
+    'the carried copy is used: no second read',
+  );
   assert.deepEqual(h.session.conflict.server, server);
   assert.equal(h.session.base, 'v1', 'nothing moves until the person chooses');
   await h.session.resolveConflict('reload');
@@ -549,9 +811,19 @@ test('a checkbox flip refused because the note changed offers the server copy it
 test('text typed while a refused tick was out is kept, and offered against the newer copy as a conflict', async () => {
   const server = { id: 'note1', title: 'T', content: '- [ ] new\n- [ ] a', updated_at: 'v9', body_revision: 'r9' };
   let typeNow;
-  const toggle = async () => { typeNow(); throw Object.assign(new Error('changed'), { status: 409, body: { detail: { note: server } } }); };
-  const patch = async (id, body) => { h.calls.push(['PUT', id, body]); return { id, ...body, updated_at: 'v10', body_revision: 'r10' }; };
-  const h = harness({ note: { id: 'note1', title: 'T', content: '- [ ] a\n\ntail', updated_at: 'v1', body_revision: 'r1' }, toggle, patch });
+  const toggle = async () => {
+    typeNow();
+    throw Object.assign(new Error('changed'), { status: 409, body: { detail: { note: server } } });
+  };
+  const patch = async (id, body) => {
+    h.calls.push(['PUT', id, body]);
+    return { id, ...body, updated_at: 'v10', body_revision: 'r10' };
+  };
+  const h = harness({
+    note: { id: 'note1', title: 'T', content: '- [ ] a\n\ntail', updated_at: 'v1', body_revision: 'r1' },
+    toggle,
+    patch,
+  });
   typeNow = () => h.type('- [x] a\n\ntail typed');
   assert.equal(await h.session.toggleTask(() => 0), null);
   assert.equal(h.session.dirty, true);
@@ -569,16 +841,23 @@ test('text typed while a refused tick was out is kept, and offered against the n
 
 test('text typed while a tick was out is saved on top of the tick', async () => {
   let typeNow;
-  const h = harness({ note: { id: 'note1', title: 'T', content: '- [ ] a\n\ntail', updated_at: 'v1' }, toggle: async (id) => {
-    typeNow();
-    return { ok: true, note: { id, title: 'T', content: '- [x] a\n\ntail', updated_at: 'v2' } };
-  } });
+  const h = harness({
+    note: { id: 'note1', title: 'T', content: '- [ ] a\n\ntail', updated_at: 'v1' },
+    toggle: async (id) => {
+      typeNow();
+      return { ok: true, note: { id, title: 'T', content: '- [x] a\n\ntail', updated_at: 'v2' } };
+    },
+  });
   typeNow = () => h.type('- [x] a\n\ntail typed');
   await h.session.toggleTask(() => 0);
   assert.equal(h.session.dirty, true);
   assert.equal(h.session.saved.content, '- [x] a\n\ntail');
   await h.drain();
-  assert.deepEqual(h.calls.at(-1), ['PUT', 'note1', { title: 'T', content: '- [x] a\n\ntail typed', replace_content: true, base_updated_at: 'v2' }]);
+  assert.deepEqual(h.calls.at(-1), [
+    'PUT',
+    'note1',
+    { title: 'T', content: '- [x] a\n\ntail typed', replace_content: true, base_updated_at: 'v2' },
+  ]);
 });
 
 test('text typed while a tick was out does not write over a collaborator edit the tick answer carries', async () => {
@@ -586,11 +865,18 @@ test('text typed while a tick was out does not write over a collaborator edit th
   // tick answer carries it. The typing was done on the copy without it.
   const server = { id: 'note1', title: 'T', content: '- [x] a\n\ntail\n\nfrom bob', updated_at: 'v3' };
   let typeNow;
-  const patch = async (id, body) => { h.calls.push(['PUT', id, body]); throw Object.assign(new Error('stale'), { status: 409, body: { detail: { note: server } } }); };
-  const h = harness({ note: { id: 'note1', title: 'T', content: '- [ ] a\n\ntail', updated_at: 'v1' }, patch, toggle: async () => {
-    typeNow();
-    return { ok: true, note: server };
-  } });
+  const patch = async (id, body) => {
+    h.calls.push(['PUT', id, body]);
+    throw Object.assign(new Error('stale'), { status: 409, body: { detail: { note: server } } });
+  };
+  const h = harness({
+    note: { id: 'note1', title: 'T', content: '- [ ] a\n\ntail', updated_at: 'v1' },
+    patch,
+    toggle: async () => {
+      typeNow();
+      return { ok: true, note: server };
+    },
+  });
   typeNow = () => h.type('- [x] a\n\ntail typed');
   await h.session.toggleTask(() => 0);
   assert.equal(h.session.dirty, true);
@@ -624,48 +910,79 @@ test('an edit typed back to what was saved writes nothing and drops its draft', 
 test('a full or blocked localStorage is reported once per backup and the save still goes out', async () => {
   const calls = [];
   let unavailable = 0;
-  const persistence = createNotesPersistence({ storage: { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); }, removeItem() {} } });
+  const persistence = createNotesPersistence({
+    storage: {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem() {},
+    },
+  });
   const view = { title: 'Title', content: 'Original' };
   const timers = [];
   const session = createNoteSession({
-    api: { patchNote: async (id, body) => { calls.push(body); return { id, ...body, updated_at: 'v2' }; } },
-    persistence, note: { id: 'note1', ...view, updated_at: 'v1' },
+    api: {
+      patchNote: async (id, body) => {
+        calls.push(body);
+        return { id, ...body, updated_at: 'v2' };
+      },
+    },
+    persistence,
+    note: { id: 'note1', ...view, updated_at: 'v1' },
     clock: { now: () => 1 },
-    scheduler: { setTimeout: f => timers.push(f), clearTimeout() {} },
+    scheduler: { setTimeout: (f) => timers.push(f), clearTimeout() {} },
     collect: () => ({ ...view }),
-    effects: { backupUnavailable: () => { unavailable += 1; } },
+    effects: {
+      backupUnavailable: () => {
+        unavailable += 1;
+      },
+    },
   });
   view.content = 'Typed with a full disk';
   session.markDirty();
   await session.flush();
   assert.ok(unavailable >= 1);
-  assert.deepEqual(calls.map(c => c.content), ['Typed with a full disk']);
+  assert.deepEqual(
+    calls.map((c) => c.content),
+    ['Typed with a full disk'],
+  );
 });
 
 test('a 409 without the server copy still stops autosave; Keep mine then writes over it', async () => {
   let fail = true;
-  const h = harness({ patch: async (id, body) => {
-    h.calls.push(['PUT', id, body]);
-    if (fail) { fail = false; throw Object.assign(new Error('conflict'), { status: 409, body: {} }); }
-    return { id, ...body, updated_at: 'v3' };
-  } });
+  const h = harness({
+    patch: async (id, body) => {
+      h.calls.push(['PUT', id, body]);
+      if (fail) {
+        fail = false;
+        throw Object.assign(new Error('conflict'), { status: 409, body: {} });
+      }
+      return { id, ...body, updated_at: 'v3' };
+    },
+  });
   h.type('Mine');
   await h.drain();
   assert.deepEqual(h.session.conflict, { local: { title: 'Title', content: 'Mine' }, server: null });
   await h.session.resolveConflict('keep');
   // The 409 carried no copy: the session tried to read the note (offline here) each time.
-  const puts = h.calls.filter(call => call[0] === 'PUT');
+  const puts = h.calls.filter((call) => call[0] === 'PUT');
   assert.equal(puts.length, 2);
   assert.equal(puts[1][2].base_updated_at, 'v1', 'no newer copy known: the old base is sent again');
   assert.equal(await h.session.resolveConflict('keep'), undefined, 'no conflict left: nothing to resolve');
 });
 
 test('an agent edit arriving under unsaved typing is not taken; the save then meets the conflict, text kept', async () => {
-  const h = harness({ patch: async (id, body) => {
-    h.calls.push(['PUT', id, body]);
-    // The server has the agent's version: the base the window sends is older.
-    throw Object.assign(new Error('conflict'), { status: 409, body: { detail: { note: { id, title: 'Title', content: 'Agent text', updated_at: 'v2' } } } });
-  } });
+  const h = harness({
+    patch: async (id, body) => {
+      h.calls.push(['PUT', id, body]);
+      // The server has the agent's version: the base the window sends is older.
+      throw Object.assign(new Error('conflict'), {
+        status: 409,
+        body: { detail: { note: { id, title: 'Title', content: 'Agent text', updated_at: 'v2' } } },
+      });
+    },
+  });
   h.type('Typed before the agent finished');
   h.session.replace({ id: 'note1', title: 'Title', content: 'Agent text', updated_at: 'v2' });
   assert.equal(h.session.base, 'v1', 'the typing is not overwritten, nor its base moved');
@@ -693,7 +1010,10 @@ test('an edit the editor could not write is held on this device and said so, nev
   h.view.unsaved = 'Original TYPED\n\nmore';
   h.type('Original\n\nmore');
   await h.drain();
-  assert.deepEqual(h.calls.map(call => call[2].content), ['Original\n\nmore']);
+  assert.deepEqual(
+    h.calls.map((call) => call[2].content),
+    ['Original\n\nmore'],
+  );
   assert.equal(h.draft().content, 'Original TYPED\n\nmore');
 
   // Fixed (in the source, say): saved, the draft goes, the window is told.
@@ -701,21 +1021,29 @@ test('an edit the editor could not write is held on this device and said so, nev
   h.type('Original TYPED\n\nmore');
   await h.drain();
   assert.equal(h.calls.at(-1)[2].content, 'Original TYPED\n\nmore');
-  assert.deepEqual(h.events.filter(([name]) => name === 'unsaved'), [['unsaved', true], ['unsaved', false]]);
+  assert.deepEqual(
+    h.events.filter(([name]) => name === 'unsaved'),
+    [
+      ['unsaved', true],
+      ['unsaved', false],
+    ],
+  );
   assert.equal(h.draft(), null);
 });
 
 // a tick on the card while the window held typed text was only
 // rebased, never drawn, so the next keystroke saved the old box over it.
 test('a card tick behind a window whose typing is saved is taken, and the next save keeps it', async () => {
-  const h = harness({ note: { id: 'note1', title: 'Title', content: '- [ ] one\n- [ ] two\n\ntail text', updated_at: 'v1' } });
+  const h = harness({
+    note: { id: 'note1', title: 'Title', content: '- [ ] one\n- [ ] two\n\ntail text', updated_at: 'v1' },
+  });
   h.type('- [ ] one\n- [ ] two\n\ntail text A');
   await h.drain();
   assert.equal(h.session.base, 'v2');
   const ticked = { id: 'note1', title: 'Title', content: '- [x] one\n- [ ] two\n\ntail text A', updated_at: 'v3' };
   assert.equal(h.session.follow(ticked, { title: 'Title', content: '- [ ] one\n- [ ] two\n\ntail text A' }), 'take');
   assert.equal(h.session.base, 'v3');
-  assert.equal(h.session.saved.content, ticked.content, 'the window redraws from the card\'s version');
+  assert.equal(h.session.saved.content, ticked.content, "the window redraws from the card's version");
   // The window drew the tick; the next keystroke goes on top of it.
   h.type('- [x] one\n- [ ] two\n\ntail text AB');
   await h.drain();
@@ -735,7 +1063,13 @@ test('a card tick behind unsaved typing keeps the old base, so that save gets th
 test('a card write that left the text as saved only moves the base', () => {
   const h = harness();
   h.type('Original typed');
-  assert.equal(h.session.follow({ id: 'note1', title: 'Title', content: 'Original', updated_at: 'v2' }, { title: 'Title', content: 'Original typed' }), 'base');
+  assert.equal(
+    h.session.follow(
+      { id: 'note1', title: 'Title', content: 'Original', updated_at: 'v2' },
+      { title: 'Title', content: 'Original typed' },
+    ),
+    'base',
+  );
   assert.equal(h.session.base, 'v2');
   assert.equal(h.session.dirty, true);
 });
@@ -746,7 +1080,11 @@ test('a card write that left the text as saved only moves the base', () => {
 for (const [label, stored, shown] of [
   ['ending in a newline', '- [ ] one\n- [ ] two\n\ntail\n', '- [ ] one\n- [ ] two\n\ntail'],
   ['using CRLF', '- [ ] one\r\n- [ ] two\r\n\r\ntail', '- [ ] one\n- [ ] two\n\ntail'],
-  ['using CRLF, with blank lines around and between', '\r\n- [ ] one\r\n- [ ] two\r\n\r\n\r\n  \r\ntail\r\n\r\n', '- [ ] one\n- [ ] two\n\ntail'],
+  [
+    'using CRLF, with blank lines around and between',
+    '\r\n- [ ] one\r\n- [ ] two\r\n\r\n\r\n  \r\ntail\r\n\r\n',
+    '- [ ] one\n- [ ] two\n\ntail',
+  ],
 ]) {
   test(`a card tick behind an idle window over a note ${label} is taken, its bytes as stored`, () => {
     const h = harness({ note: { id: 'note1', title: 'Title', content: stored, updated_at: 'v1' } });
@@ -780,7 +1118,15 @@ test('taskFlips names the boxes that changed, and only when nothing else did', (
 
 test('typing while a new note is being created leaves no new-note draft to restore as a second note', async () => {
   let answer;
-  const h = harness({ note: null, save: body => { h.calls.push(['POST', body]); return new Promise(resolve => { answer = resolve; }); } });
+  const h = harness({
+    note: null,
+    save: (body) => {
+      h.calls.push(['POST', body]);
+      return new Promise((resolve) => {
+        answer = resolve;
+      });
+    },
+  });
   h.type('Buy bread');
   await h.drain();
   assert.equal(h.calls.length, 1, 'the create request is out');
@@ -791,7 +1137,11 @@ test('typing while a new note is being created leaves no new-note draft to resto
   assert.equal(h.draft('created1').content, 'Buy bread and milk', 'the typing is kept under the note it belongs to');
   assert.equal(h.draft('created1').base_updated_at, 'c1', 'and builds on the version just created');
   await h.drain();
-  assert.deepEqual(h.calls[1], ['PUT', 'created1', { title: '', content: 'Buy bread and milk', replace_content: true, base_updated_at: 'c1' }]);
+  assert.deepEqual(h.calls[1], [
+    'PUT',
+    'created1',
+    { title: '', content: 'Buy bread and milk', replace_content: true, base_updated_at: 'c1' },
+  ]);
   assert.equal(h.draft('created1'), null);
   const fresh = harness({ note: null });
   for (const [k, v] of h.data) fresh.data.set(k, v);
@@ -813,11 +1163,18 @@ test('a restored draft is saved against the version it was typed on, so a newer 
     note: { id: 'note1', title: 'Title', content: 'Someone else rewrote this', updated_at: 'v3' },
     patch: async (id, body) => {
       h.calls.push(['PUT', id, body]);
-      if (body.base_updated_at !== 'v3') throw Object.assign(new Error('conflict'), { status: 409, body: { detail: { note: { id, title: 'Title', content: 'Someone else rewrote this', updated_at: 'v3' } } } });
+      if (body.base_updated_at !== 'v3')
+        throw Object.assign(new Error('conflict'), {
+          status: 409,
+          body: { detail: { note: { id, title: 'Title', content: 'Someone else rewrote this', updated_at: 'v3' } } },
+        });
       return { id, ...body, updated_at: 'v4' };
     },
   });
-  h.data.set('odysseus-note-draft-note1', JSON.stringify({ _ts: 1, title: 'Title', content: 'Typed offline on v1', base_updated_at: 'v1' }));
+  h.data.set(
+    'odysseus-note-draft-note1',
+    JSON.stringify({ _ts: 1, title: 'Title', content: 'Typed offline on v1', base_updated_at: 'v1' }),
+  );
   const draft = h.session.storedDraft();
   assert.deepEqual(draft, { title: 'Title', content: 'Typed offline on v1', stale: false, recovered: [] });
   h.session.restoreDraft();
@@ -832,7 +1189,10 @@ test('a restored draft is saved against the version it was typed on, so a newer 
 
 test('restoring a draft with no recorded base keeps the loaded base', async () => {
   const h = harness();
-  h.data.set('odysseus-note-draft-note1', JSON.stringify({ _ts: 1, title: 'Title', items: [{ text: 'old form row', done: false }] }));
+  h.data.set(
+    'odysseus-note-draft-note1',
+    JSON.stringify({ _ts: 1, title: 'Title', items: [{ text: 'old form row', done: false }] }),
+  );
   const draft = h.session.storedDraft();
   h.session.restoreDraft();
   h.type(draft.content, draft.title);
@@ -841,12 +1201,19 @@ test('restoring a draft with no recorded base keeps the loaded base', async () =
 });
 
 test('a save refused as too long hands the window its reason and keeps the text on this device', async () => {
-  const refusal = Object.assign(new Error('Failed to update note'), { status: 413, body: { detail: { message: 'The note\'s title is too long to save: 1,001 characters, the limit is 1,000.' } } });
-  const h = harness({ patch: async () => { throw refusal; } });
+  const refusal = Object.assign(new Error('Failed to update note'), {
+    status: 413,
+    body: { detail: { message: "The note's title is too long to save: 1,001 characters, the limit is 1,000." } },
+  });
+  const h = harness({
+    patch: async () => {
+      throw refusal;
+    },
+  });
   h.type('kept', 'T'.repeat(1001));
   await h.drain();
   assert.deepEqual(h.events, [['failed', 'Failed to update note']]);
-  assert.equal(sizeRefusal(refusal), 'The note\'s title is too long to save: 1,001 characters, the limit is 1,000.');
+  assert.equal(sizeRefusal(refusal), "The note's title is too long to save: 1,001 characters, the limit is 1,000.");
   assert.equal(sizeRefusal({ status: 413, body: null }), 'This note is too long to save.');
   assert.equal(sizeRefusal({ status: 500 }), null);
   assert.equal(h.draft().title, 'T'.repeat(1001));
@@ -856,37 +1223,73 @@ test('a save refused as too long hands the window its reason and keeps the text 
 
 test('a 409 where only the colour or tag moved on saves the text on the newer version, without a conflict', async () => {
   const recoloured = { id: 'note1', title: 'Title', content: 'Original', color: 'blue', updated_at: 'v5' };
-  const h = harness({ patch: async (id, body) => {
-    h.calls.push(['PUT', id, body]);
-    if (body.base_updated_at !== 'v5') throw Object.assign(new Error('Failed to update note'), { status: 409, body: { detail: { note: recoloured } } });
-    return { ...recoloured, ...body, updated_at: 'v6' };
-  } });
+  const h = harness({
+    patch: async (id, body) => {
+      h.calls.push(['PUT', id, body]);
+      if (body.base_updated_at !== 'v5')
+        throw Object.assign(new Error('Failed to update note'), {
+          status: 409,
+          body: { detail: { note: recoloured } },
+        });
+      return { ...recoloured, ...body, updated_at: 'v6' };
+    },
+  });
   h.type('Original typed');
   await h.drain();
-  assert.deepEqual(h.calls.map(call => call[2].base_updated_at), ['v1', 'v5']);
+  assert.deepEqual(
+    h.calls.map((call) => call[2].base_updated_at),
+    ['v1', 'v5'],
+  );
   assert.equal(h.calls[1][2].content, 'Original typed');
   assert.equal(h.session.conflict, null);
-  assert.deepEqual(h.events.map(event => event[0]), ['saved']);
+  assert.deepEqual(
+    h.events.map((event) => event[0]),
+    ['saved'],
+  );
   assert.equal(h.session.base, 'v6');
   assert.equal(h.draft(), null);
 });
 
 test('a 409 whose copy has the same body_revision is retried once on the newer base; a moved revision is the conflict choice', async () => {
-  const recoloured = { id: 'note1', title: 'Title', content: 'Original', color: 'blue', updated_at: 'v5', body_revision: 'v1' };
-  const h = harness({ patch: async (id, body) => {
-    h.calls.push(['PUT', id, body]);
-    if (body.base_updated_at !== 'v5') throw Object.assign(new Error('Failed to update note'), { status: 409, body: { detail: { note: recoloured } } });
-    return { ...recoloured, ...body, updated_at: 'v6', body_revision: 'v2' };
-  } });
+  const recoloured = {
+    id: 'note1',
+    title: 'Title',
+    content: 'Original',
+    color: 'blue',
+    updated_at: 'v5',
+    body_revision: 'v1',
+  };
+  const h = harness({
+    patch: async (id, body) => {
+      h.calls.push(['PUT', id, body]);
+      if (body.base_updated_at !== 'v5')
+        throw Object.assign(new Error('Failed to update note'), {
+          status: 409,
+          body: { detail: { note: recoloured } },
+        });
+      return { ...recoloured, ...body, updated_at: 'v6', body_revision: 'v2' };
+    },
+  });
   h.type('Original typed');
   await h.drain();
-  assert.deepEqual(h.calls.map(call => [call[2].base_updated_at, call[2].body_revision]), [['v1', 'v1'], ['v5', 'v1']]);
+  assert.deepEqual(
+    h.calls.map((call) => [call[2].base_updated_at, call[2].body_revision]),
+    [
+      ['v1', 'v1'],
+      ['v5', 'v1'],
+    ],
+  );
   assert.equal(h.session.conflict, null);
-  assert.equal(h.session.revision, 'v2', 'the answer\'s revision is the next write\'s');
+  assert.equal(h.session.revision, 'v2', "the answer's revision is the next write's");
 
   // Same text on the server, but its body_revision moved on: not retried.
   const rewritten = { id: 'note1', title: 'Title', content: 'Original', updated_at: 'v5', body_revision: 'other' };
-  const g = harness({ patch: async (id, body) => { g.calls.push(['PUT', id, body]); throw Object.assign(new Error('x'), { status: 409, body: { detail: { note: rewritten } } }); } });
+  const g = harness({
+    patch: async (id, body) => {
+      g.calls.push(['PUT', id, body]);
+      throw Object.assign(new Error('x'), { status: 409, body: { detail: { note: rewritten } } });
+    },
+  });
   g.type('Original typed');
   await g.drain();
   assert.equal(g.calls.length, 1);
@@ -895,10 +1298,12 @@ test('a 409 whose copy has the same body_revision is retried once on the newer b
 
 test('a second 409 after moving the base is the conflict choice, not a loop', async () => {
   const same = { id: 'note1', title: 'Title', content: 'Original', updated_at: 'v5' };
-  const h = harness({ patch: async (id, body) => {
-    h.calls.push(['PUT', id, body]);
-    throw Object.assign(new Error('Failed to update note'), { status: 409, body: { detail: { note: same } } });
-  } });
+  const h = harness({
+    patch: async (id, body) => {
+      h.calls.push(['PUT', id, body]);
+      throw Object.assign(new Error('Failed to update note'), { status: 409, body: { detail: { note: same } } });
+    },
+  });
   h.type('Mine');
   await h.drain();
   assert.equal(h.calls.length, 2, 'one move of the base, not a loop');
@@ -907,10 +1312,15 @@ test('a second 409 after moving the base is the conflict choice, not a loop', as
 });
 
 test('a save refused because the note is now view only says so once, keeps the text on this device and stops saving', async () => {
-  const h = harness({ patch: async (id, body) => {
-    h.calls.push(['PUT', id, body]);
-    throw Object.assign(new Error('Failed to update note'), { status: 403, body: { detail: 'This note is shared with you as view only' } });
-  } });
+  const h = harness({
+    patch: async (id, body) => {
+      h.calls.push(['PUT', id, body]);
+      throw Object.assign(new Error('Failed to update note'), {
+        status: 403,
+        body: { detail: 'This note is shared with you as view only' },
+      });
+    },
+  });
   h.type('Original bob');
   await h.drain();
   assert.deepEqual(h.events, [['viewOnly']], 'not the "kept on this device, will retry" failure');

@@ -77,18 +77,22 @@ export function createPrecisionGuides({ canvasArea, composite, saveState, schedu
     ctx.strokeStyle = colors.border;
     ctx.beginPath();
     if (orientation === 'horizontal') {
-      ctx.moveTo(0, rect.height - 0.5); ctx.lineTo(rect.width, rect.height - 0.5);
+      ctx.moveTo(0, rect.height - 0.5);
+      ctx.lineTo(rect.width, rect.height - 0.5);
     } else {
-      ctx.moveTo(rect.width - 0.5, 0); ctx.lineTo(rect.width - 0.5, rect.height);
+      ctx.moveTo(rect.width - 0.5, 0);
+      ctx.lineTo(rect.width - 0.5, rect.height);
     }
     ctx.stroke();
 
-    const scale = orientation === 'horizontal'
-      ? imageRect.width / Math.max(1, state.imgWidth)
-      : imageRect.height / Math.max(1, state.imgHeight);
-    const origin = orientation === 'horizontal'
-      ? imageRect.left - areaRect.left - RULER_SIZE
-      : imageRect.top - areaRect.top - RULER_SIZE;
+    const scale =
+      orientation === 'horizontal'
+        ? imageRect.width / Math.max(1, state.imgWidth)
+        : imageRect.height / Math.max(1, state.imgHeight);
+    const origin =
+      orientation === 'horizontal'
+        ? imageRect.left - areaRect.left - RULER_SIZE
+        : imageRect.top - areaRect.top - RULER_SIZE;
     const limit = orientation === 'horizontal' ? state.imgWidth : state.imgHeight;
     const major = chooseRulerStep(scale);
     const minor = major / 5;
@@ -155,12 +159,16 @@ export function createPrecisionGuides({ canvasArea, composite, saveState, schedu
       const weak = 'rgba(110, 180, 220, 0.22)';
       ctx.lineWidth = 1 / state.zoom;
       for (let x = spacing; x < state.imgWidth; x += spacing) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, state.imgHeight);
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, state.imgHeight);
         ctx.strokeStyle = Math.round(x / spacing) % 4 === 0 ? strong : weak;
         ctx.stroke();
       }
       for (let y = spacing; y < state.imgHeight; y += spacing) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(state.imgWidth, y);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(state.imgWidth, y);
         ctx.strokeStyle = Math.round(y / spacing) % 4 === 0 ? strong : weak;
         ctx.stroke();
       }
@@ -170,17 +178,29 @@ export function createPrecisionGuides({ canvasArea, composite, saveState, schedu
     ctx.lineWidth = 1 / state.zoom;
     ctx.setLineDash([]);
     for (const x of guides.vertical) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, state.imgHeight); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, state.imgHeight);
+      ctx.stroke();
     }
     for (const y of guides.horizontal) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(state.imgWidth, y); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(state.imgWidth, y);
+      ctx.stroke();
     }
     if (drag?.moved && Number.isFinite(drag.position)) {
       ctx.strokeStyle = 'rgba(120, 215, 255, 1)';
       if (drag.orientation === 'vertical') {
-        ctx.beginPath(); ctx.moveTo(drag.position, 0); ctx.lineTo(drag.position, state.imgHeight); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(drag.position, 0);
+        ctx.lineTo(drag.position, state.imgHeight);
+        ctx.stroke();
       } else {
-        ctx.beginPath(); ctx.moveTo(0, drag.position); ctx.lineTo(state.imgWidth, drag.position); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, drag.position);
+        ctx.lineTo(state.imgWidth, drag.position);
+        ctx.stroke();
       }
     }
     ctx.restore();
@@ -189,15 +209,18 @@ export function createPrecisionGuides({ canvasArea, composite, saveState, schedu
   function updateDrag(event) {
     if (!drag || !state.mainCanvas) return;
     const point = pointerToDocument(
-      event.clientX, event.clientY,
+      event.clientX,
+      event.clientY,
       state.mainCanvas.getBoundingClientRect(),
-      state.imgWidth, state.imgHeight,
+      state.imgWidth,
+      state.imgHeight,
     );
     const delta = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
     drag.moved = drag.moved || delta > 3;
-    drag.position = drag.orientation === 'vertical'
-      ? Math.max(0, Math.min(state.imgWidth, Math.round(point.x)))
-      : Math.max(0, Math.min(state.imgHeight, Math.round(point.y)));
+    drag.position =
+      drag.orientation === 'vertical'
+        ? Math.max(0, Math.min(state.imgWidth, Math.round(point.x)))
+        : Math.max(0, Math.min(state.imgHeight, Math.round(point.y)));
     if (drag.moved) composite();
   }
 
@@ -206,13 +229,13 @@ export function createPrecisionGuides({ canvasArea, composite, saveState, schedu
     event.preventDefault();
     event.stopPropagation();
     drag = { orientation, startX: event.clientX, startY: event.clientY, moved: false, position: 0 };
-    const move = next => updateDrag(next);
+    const move = (next) => updateDrag(next);
     const cancel = () => finish(false);
     const finish = (commit, next) => {
       if (next) updateDrag(next);
       if (commit && drag?.moved) {
         const values = normalizedGuides()[drag.orientation];
-        if (!values.some(value => Math.abs(value - drag.position) < 0.5)) {
+        if (!values.some((value) => Math.abs(value - drag.position) < 0.5)) {
           saveState?.('Add guide');
           values.push(drag.position);
           values.sort((a, b) => a - b);
@@ -226,14 +249,14 @@ export function createPrecisionGuides({ canvasArea, composite, saveState, schedu
       composite();
       redrawRulers();
     };
-    const end = next => finish(true, next);
+    const end = (next) => finish(true, next);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', cancel);
   }
 
-  horizontal.addEventListener('pointerdown', event => beginGuide(event, 'horizontal'));
-  vertical.addEventListener('pointerdown', event => beginGuide(event, 'vertical'));
+  horizontal.addEventListener('pointerdown', (event) => beginGuide(event, 'horizontal'));
+  vertical.addEventListener('pointerdown', (event) => beginGuide(event, 'vertical'));
   canvasArea.addEventListener('scroll', redrawRulers, { passive: true });
   const observer = window.ResizeObserver ? new ResizeObserver(redrawRulers) : null;
   observer?.observe(canvasArea);
@@ -248,7 +271,7 @@ export function createPrecisionGuides({ canvasArea, composite, saveState, schedu
       const value = Math.max(0, Math.min(limit, Math.round(Number(position))));
       if (!Number.isFinite(value)) return null;
       const guides = normalizedGuides();
-      if (guides[axis].some(existing => Math.abs(existing - value) < 0.5)) return value;
+      if (guides[axis].some((existing) => Math.abs(existing - value) < 0.5)) return value;
       saveState?.('Add guide');
       guides[axis].push(value);
       guides[axis].sort((a, b) => a - b);
@@ -257,7 +280,10 @@ export function createPrecisionGuides({ canvasArea, composite, saveState, schedu
       redrawRulers();
       return value;
     },
-    syncVisibility() { redrawRulers(); composite(); },
+    syncVisibility() {
+      redrawRulers();
+      composite();
+    },
     clearGuides() {
       const guides = normalizedGuides();
       if (!guides.vertical.length && !guides.horizontal.length) return;

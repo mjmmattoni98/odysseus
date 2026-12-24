@@ -174,7 +174,7 @@ export function describeOpenFence(text) {
   const marker = open[2];
   const contentStart = open[0].length;
 
-  for (let i = contentStart; i < text.length; ) {
+  for (let i = contentStart; i < text.length;) {
     const nl = text.indexOf('\n', i);
     const line = text.slice(i, nl === -1 ? text.length : nl);
     const close = line.match(/^ {0,3}(`{3,}|~{3,})\s*$/);

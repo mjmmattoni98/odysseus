@@ -83,7 +83,7 @@ extra pytest arguments after `--`:
 
 ### Fast lane and duration visibility
 
-`--fast` runs the fast lane: the tests that are *not* marked `slow` (it adds the
+`--fast` runs the fast lane: the tests that are _not_ marked `slow` (it adds the
 marker expression `not slow`). It composes with `--area`/`--sub-area` using
 `and`. Because no tests may be marked `slow` yet, `--fast` can initially match
 the full focused selection; it becomes a real speed-up as `slow` marks are added

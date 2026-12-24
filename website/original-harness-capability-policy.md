@@ -16,22 +16,22 @@ The supported shape is:
 
 ## Capability Decisions
 
-| Capability | Decision | Canonical form |
-| --- | --- | --- |
-| Workspace execution | Keep | Request-scoped `AgentExecutionBridge`, moving toward a Workspace MCP boundary |
-| File mutation | Keep | `write_file`, `edit_file`, and `apply_patch` with evidence recording |
-| Process recovery | Keep | Bounded polling, timeout, exit status, and stale-process recovery behind the execution contract |
-| Repeated-action recovery | Keep | Detect identical calls, unchanged successful results, and failed batches separately |
-| Completion | Keep | Required artifacts and executable verifier evidence; no evaluator-specific shortcuts |
-| Context control | Keep | Deterministic compaction with retained user evidence and bounded tool output |
-| Search | Keep | Existing private SearXNG path |
-| Browser interaction | Keep | Existing private browser for rendered pages, sessions, clicks, and screenshots |
-| Personal tools | Keep, isolated | Separate personal capability surface; never substitute editor documents for workspace files |
-| Tool discovery | Keep | Existing tool RAG and capability-aware selection |
-| Media ingress | Keep | Bounded image, audio, video-frame, and document ingestion with hashes and trace metadata |
-| Visual verification | Candidate | Generic source grounding and rendered-artifact checks, gated by available media capabilities |
-| Document access | Candidate | Structured PDF and Office extraction through `read_file` or a Workspace MCP implementation |
-| Skills | Keep, generic only | Procedures for artifact completion, recovery, verification, development, media evidence, and research |
+| Capability               | Decision           | Canonical form                                                                                        |
+| ------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------- |
+| Workspace execution      | Keep               | Request-scoped `AgentExecutionBridge`, moving toward a Workspace MCP boundary                         |
+| File mutation            | Keep               | `write_file`, `edit_file`, and `apply_patch` with evidence recording                                  |
+| Process recovery         | Keep               | Bounded polling, timeout, exit status, and stale-process recovery behind the execution contract       |
+| Repeated-action recovery | Keep               | Detect identical calls, unchanged successful results, and failed batches separately                   |
+| Completion               | Keep               | Required artifacts and executable verifier evidence; no evaluator-specific shortcuts                  |
+| Context control          | Keep               | Deterministic compaction with retained user evidence and bounded tool output                          |
+| Search                   | Keep               | Existing private SearXNG path                                                                         |
+| Browser interaction      | Keep               | Existing private browser for rendered pages, sessions, clicks, and screenshots                        |
+| Personal tools           | Keep, isolated     | Separate personal capability surface; never substitute editor documents for workspace files           |
+| Tool discovery           | Keep               | Existing tool RAG and capability-aware selection                                                      |
+| Media ingress            | Keep               | Bounded image, audio, video-frame, and document ingestion with hashes and trace metadata              |
+| Visual verification      | Candidate          | Generic source grounding and rendered-artifact checks, gated by available media capabilities          |
+| Document access          | Candidate          | Structured PDF and Office extraction through `read_file` or a Workspace MCP implementation            |
+| Skills                   | Keep, generic only | Procedures for artifact completion, recovery, verification, development, media evidence, and research |
 
 ## Rejected Merges
 

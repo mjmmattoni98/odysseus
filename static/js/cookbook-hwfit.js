@@ -40,12 +40,26 @@ import { _loadTasks, _tmuxGracefulKill, _nextAvailablePort, _taskPort } from './
 import { openCookbookDependencies } from './cookbook-diagnosis.js';
 import { fetchInstalledForHost, pullViaApiForHost } from './cookbookOllama.js';
 import { findInstalled, allocatedContext, installedFootprintGb } from './cookbookOllamaFormat.js';
-import { memoryFitFacet, runtimeFacet, taskFacet, partitionChatFirst, installedOllamaFacets, withInstalledOllamaFacets } from './cookbookFacets.js';
+import {
+  memoryFitFacet,
+  runtimeFacet,
+  taskFacet,
+  partitionChatFirst,
+  installedOllamaFacets,
+  withInstalledOllamaFacets,
+} from './cookbookFacets.js';
 
 // Map a serve-backend code (vllm / sglang / llamacpp / mlx) → the package name
 // the Dependencies API reports. Used to look up "is this backend installed
 // on the target server" before firing a launch.
-const _BACKEND_PKG = { vllm: 'vllm', sglang: 'sglang', llamacpp: 'llama_cpp', mlx: 'mlx_lm', mlx_image: 'mflux', diffusers: 'diffusers' };
+const _BACKEND_PKG = {
+  vllm: 'vllm',
+  sglang: 'sglang',
+  llamacpp: 'llama_cpp',
+  mlx: 'mlx_lm',
+  mlx_image: 'mflux',
+  diffusers: 'diffusers',
+};
 
 function _fetchHwfitWithTimeout(input, init = {}, timeoutMs = 20000) {
   const controller = new AbortController();
@@ -80,7 +94,7 @@ function _wireServerColorPicker(entry) {
     btn.setAttribute('aria-expanded', 'false');
   };
   const open = () => {
-    document.querySelectorAll('.cookbook-srv-color-menu').forEach(m => {
+    document.querySelectorAll('.cookbook-srv-color-menu').forEach((m) => {
       if (m !== menu) m.classList.add('hidden');
     });
     menu.classList.remove('hidden');
@@ -91,7 +105,7 @@ function _wireServerColorPicker(entry) {
     if (menu.classList.contains('hidden')) open();
     else close();
   });
-  menu.querySelectorAll('.cookbook-srv-color-item').forEach(item => {
+  menu.querySelectorAll('.cookbook-srv-color-item').forEach((item) => {
     item.addEventListener('click', (e) => {
       e.stopPropagation();
       const color = item.dataset.color || '';
@@ -105,7 +119,7 @@ function _wireServerColorPicker(entry) {
         entry.style.setProperty('--cookbook-server-color', swatch.trim());
         wrap.style.setProperty('--cookbook-server-color', swatch.trim());
       }
-      menu.querySelectorAll('.cookbook-srv-color-item').forEach(b => b.classList.toggle('active', b === item));
+      menu.querySelectorAll('.cookbook-srv-color-item').forEach((b) => b.classList.toggle('active', b === item));
       close();
       select.dispatchEvent(new Event('change', { bubbles: true }));
     });
@@ -138,7 +152,7 @@ async function _ensureBackendInstalled(runBackend, host, port, envPath, modelDat
     const r = await _fetchHwfitWithTimeout('/api/cookbook/packages' + (params.toString() ? '?' + params : ''));
     if (!r.ok) return true; // An unavailable probe must not falsely block launch.
     const d = await r.json();
-    const pkg = (d.packages || []).find(p => p.name === pkgName);
+    const pkg = (d.packages || []).find((p) => p.name === pkgName);
     if (pkg && pkg.installed) return true;
   } catch (_) {
     // If we can't tell, don't block — the server's own serve route will
@@ -148,7 +162,7 @@ async function _ensureBackendInstalled(runBackend, host, port, envPath, modelDat
   const targetLabel = host || 'this server';
   uiModule.showToast(
     `${pkgName} not installed on ${targetLabel}. Opening Dependencies — pick your model and click Run.`,
-    6000
+    6000,
   );
   openCookbookDependencies(pkgName, { expandRecipe: pkgName, model: modelName });
   return false;
@@ -175,11 +189,12 @@ export let _gpuToggleTotal = 0; // real GPU count from first scan, never overrid
 
 function _firstGgufSource(model) {
   const sources = Array.isArray(model?.gguf_sources) ? model.gguf_sources : [];
-  return sources.find(src => src && src.repo) || null;
+  return sources.find((src) => src && src.repo) || null;
 }
 
 function _looksLikeGgufRepo(model) {
-  const haystack = `${model?.quant_repo || ''} ${model?.repo_id || ''} ${model?.path || ''} ${model?.name || ''}`.toLowerCase();
+  const haystack =
+    `${model?.quant_repo || ''} ${model?.repo_id || ''} ${model?.path || ''} ${model?.name || ''}`.toLowerCase();
   return !!model?.is_gguf || haystack.includes('gguf') || haystack.includes('.gguf');
 }
 
@@ -219,18 +234,20 @@ export function _resetGpuToggleState(clearDismissed = true) {
 
 // Trim vendor noise so a pool label reads "RTX 4090 D" not "NVIDIA GeForce RTX 4090 D".
 function _shortGpuName(name) {
-  return String(name || 'GPU')
-    .replace(/^NVIDIA\s+GeForce\s+/i, '')
-    .replace(/^NVIDIA\s+/i, '')
-    .replace(/^AMD\s+(Radeon\s+)?/i, '')
-    .trim() || 'GPU';
+  return (
+    String(name || 'GPU')
+      .replace(/^NVIDIA\s+GeForce\s+/i, '')
+      .replace(/^NVIDIA\s+/i, '')
+      .replace(/^AMD\s+(Radeon\s+)?/i, '')
+      .trim() || 'GPU'
+  );
 }
 
 // Powers of two up to the pool size, plus the exact pool size — these are the
 // only safe vLLM --tensor-parallel-size values (TP must divide the GPU count and
 // the model's attention heads). Never offer a count we can't actually serve.
 function _validTpCounts(poolSize) {
-  const out = [1, 2, 4, 8, 16].filter(n => n <= poolSize);
+  const out = [1, 2, 4, 8, 16].filter((n) => n <= poolSize);
   if (poolSize > 0 && !out.includes(poolSize)) out.push(poolSize);
   return out;
 }
@@ -242,8 +259,9 @@ export function _renderGpuToggles(system) {
   // Box-wide GPU total, stable across fetches. The route shrinks system.gpu_count
   // to the *active pool* once we pin one, so derive the total from the (immutable)
   // group list or the raw detection, never from the possibly-overridden count.
-  const total = system.detected_gpu_count
-    || (groups.length ? groups.reduce((s, g) => s + (g.count || 0), 0) : (system.gpu_count || 0));
+  const total =
+    system.detected_gpu_count ||
+    (groups.length ? groups.reduce((s, g) => s + (g.count || 0), 0) : system.gpu_count || 0);
   if (total <= 0 && !system.has_gpu) {
     container.innerHTML = '';
     container._groups = null;
@@ -251,25 +269,25 @@ export function _renderGpuToggles(system) {
     return;
   }
   // Update on every scan that returns a positive total — previously this
-   // only set on the first scan, so switching servers (e.g. local 1-GPU
-   // first, then a 4-GPU remote) left the Run-panel GPU buttons stuck on
-   // the original count. Zero/missing totals still don't clobber a known
-   // good value (avoids flicker during an in-flight re-probe).
+  // only set on the first scan, so switching servers (e.g. local 1-GPU
+  // first, then a 4-GPU remote) left the Run-panel GPU buttons stuck on
+  // the original count. Zero/missing totals still don't clobber a known
+  // good value (avoids flicker during an in-flight re-probe).
   if (total > 0) _gpuToggleTotal = total;
 
   container._groups = groups;
-  if (container._activeGroup === undefined) container._activeGroup = 0;  // auto = largest pool
+  if (container._activeGroup === undefined) container._activeGroup = 0; // auto = largest pool
   const heterogeneous = groups.length > 1;
 
   // Rebuild only when the hardware shape changes OR the chosen pool changes (the
   // count buttons are pool-specific). Otherwise a re-scan would flicker them.
-  const sig = `${total}|${groups.map(g => g.count + ':' + g.vram_each).join(',')}`;
+  const sig = `${total}|${groups.map((g) => g.count + ':' + g.vram_each).join(',')}`;
   if (container.dataset.rendered === sig && container._builtGroup === container._activeGroup) return;
   container.dataset.rendered = sig;
   container._builtGroup = container._activeGroup;
 
-  const grp = groups[container._activeGroup] || groups[0]
-    || { count: total, vram_each: 0, name: system.gpu_name || 'GPU' };
+  const grp = groups[container._activeGroup] ||
+    groups[0] || { count: total, vram_each: 0, name: system.gpu_name || 'GPU' };
   const poolSize = grp.count || total;
 
   let html = '';
@@ -323,8 +341,8 @@ export function _renderGpuToggles(system) {
   if (sel) {
     sel.addEventListener('change', () => {
       container._activeGroup = parseInt(sel.value) || 0;
-      container._activeCount = undefined;   // default to the new pool's max
-      delete container.dataset.rendered;    // force a count-button rebuild
+      container._activeCount = undefined; // default to the new pool's max
+      delete container.dataset.rendered; // force a count-button rebuild
       _renderGpuToggles(system);
       _hwfitFetch(false, { keepPrevious: true, forceRevalidate: true });
     });
@@ -337,7 +355,7 @@ export function _renderGpuToggles(system) {
       if (!btn) return;
       const count = parseInt(btn.dataset.count);
       const wasActive = btn.classList.contains('active') && container._activeCount === count;
-      container.querySelectorAll('.hwfit-gpu-btn').forEach(b => b.classList.remove('active'));
+      container.querySelectorAll('.hwfit-gpu-btn').forEach((b) => b.classList.remove('active'));
       if (wasActive) {
         container._activeCount = null;
       } else {
@@ -372,7 +390,7 @@ const _SCAN_CACHE_KEY = 'hwfit_scan_cache_v1';
 const _MANUAL_HW_KEY = 'hwfit_manual_hardware_v1';
 const _CTX_KEY = 'hwfit_target_context_v1';
 const _CTX_PRESETS = [8192, 16384, 32768, 50000, 131072, 0]; // 0 = model max
-const _SCAN_CACHE_MAX = 12;            // keep the newest N signatures
+const _SCAN_CACHE_MAX = 12; // keep the newest N signatures
 const _SCAN_CACHE_TTL = 6 * 3600 * 1000; // 6 h — hardware rarely changes
 
 // Ctx slider helpers (ported from origin/main). The slider picks an INDEX into
@@ -423,7 +441,7 @@ function _manualHwParams() {
     manual_gpu_count: s.mode === 'gpu' ? String(s.gpuCount || 1) : '',
     manual_vram_gb: s.mode === 'gpu' ? String(s.vramGb || 8) : '',
     manual_ram_gb: s.ramGb ? String(s.ramGb) : '',
-    manual_backend: s.mode === 'gpu' ? (s.backend || 'cuda') : '',
+    manual_backend: s.mode === 'gpu' ? s.backend || 'cuda' : '',
   };
 }
 
@@ -499,8 +517,8 @@ function _scanSig() {
     s: document.getElementById('hwfit-search')?.value?.trim() || '',
     q: document.getElementById('hwfit-quant')?.value || '',
     c: _ctxValue(),
-    g: (tc && typeof tc._activeCount === 'number') ? String(tc._activeCount) : '',
-    gg: (tc && tc._activeGroup) ? String(tc._activeGroup) : '',
+    g: tc && typeof tc._activeCount === 'number' ? String(tc._activeCount) : '',
+    gg: tc && tc._activeGroup ? String(tc._activeGroup) : '',
     m: _manualHwParams(),
     d: Array.from(_dismissedHwChips).sort(),
   });
@@ -510,7 +528,7 @@ function _readScanCache(sig) {
   try {
     const all = JSON.parse(localStorage.getItem(_SCAN_CACHE_KEY) || '{}');
     const e = all[sig];
-    if (e && (Date.now() - e.ts) < _SCAN_CACHE_TTL) return e.data;
+    if (e && Date.now() - e.ts < _SCAN_CACHE_TTL) return e.data;
   } catch {}
   return null;
 }
@@ -521,9 +539,13 @@ function _readNearestScanCache(sig) {
     const all = JSON.parse(localStorage.getItem(_SCAN_CACHE_KEY) || '{}');
     let best = null;
     for (const [key, entry] of Object.entries(all)) {
-      if (!entry || !entry.data || (Date.now() - (entry.ts || 0)) >= _SCAN_CACHE_TTL) continue;
+      if (!entry || !entry.data || Date.now() - (entry.ts || 0) >= _SCAN_CACHE_TTL) continue;
       let parsed = null;
-      try { parsed = JSON.parse(key); } catch { continue; }
+      try {
+        parsed = JSON.parse(key);
+      } catch {
+        continue;
+      }
       if (!parsed) continue;
       if ((parsed.h || '') !== (wanted.h || '')) continue;
       if ((parsed.hk || '') !== (wanted.hk || '')) continue;
@@ -560,13 +582,17 @@ function _hwfitShowError(list, host, detail) {
   div.className = 'hwfit-loading';
   div.style.cssText = 'flex-direction:column;gap:8px;text-align:center;';
   div.innerHTML =
-    `<div style="color:var(--red);font-weight:600;">Couldn't scan ${where}</div>`
-    + (detail ? `<div style="opacity:0.6;font-size:11px;max-width:340px;line-height:1.4;">${esc(detail)}</div>` : '')
-    + `<button type="button" class="hwfit-gpu-btn" id="hwfit-retry" style="margin-top:2px;height:26px;">↻ Retry</button>`;
+    `<div style="color:var(--red);font-weight:600;">Couldn't scan ${where}</div>` +
+    (detail ? `<div style="opacity:0.6;font-size:11px;max-width:340px;line-height:1.4;">${esc(detail)}</div>` : '') +
+    `<button type="button" class="hwfit-gpu-btn" id="hwfit-retry" style="margin-top:2px;height:26px;">↻ Retry</button>`;
   list.innerHTML = '';
   list.appendChild(div);
   const rb = div.querySelector('#hwfit-retry');
-  if (rb) rb.addEventListener('click', () => { _resetGpuToggleState(); _hwfitFetch(true); });
+  if (rb)
+    rb.addEventListener('click', () => {
+      _resetGpuToggleState();
+      _hwfitFetch(true);
+    });
 }
 
 // Client-side "Engine" filter (llama.cpp / vLLM / SGLang / Ollama / Diffusers). Empty =
@@ -581,26 +607,31 @@ function _applyEngineFilter(models) {
   const platform = String(srv?.platform || _envState.platform || _hwfitCache?.system?.platform || '').toLowerCase();
   const backend = String(_hwfitCache?.system?.backend || '').toLowerCase();
   const gpuName = String(_hwfitCache?.system?.gpu_name || '').toLowerCase();
-  const isAppleTarget = !!(useCase === 'image_gen' && (
-    platform === 'darwin'
-    || platform === 'macos'
-    || platform.includes('mac')
-    || backend === 'metal'
-    || backend === 'mps'
-    || backend === 'apple'
-    || gpuName.includes('apple')
-    || _hwfitCache?.system?.unified_memory
-  ));
-	  if (isAppleTarget) {
-	    out = out.filter(m => {
-	      const text = `${m?.name || ''} ${m?.id || ''} ${m?.provider || ''}`.toLowerCase();
-	      return text.includes('mlx-community/') || text.includes('mlx-community') || m?.mlx_only || m?.apple_ok;
-	    });
-	  }
+  const isAppleTarget = !!(
+    useCase === 'image_gen' &&
+    (platform === 'darwin' ||
+      platform === 'macos' ||
+      platform.includes('mac') ||
+      backend === 'metal' ||
+      backend === 'mps' ||
+      backend === 'apple' ||
+      gpuName.includes('apple') ||
+      _hwfitCache?.system?.unified_memory)
+  );
+  if (isAppleTarget) {
+    out = out.filter((m) => {
+      const text = `${m?.name || ''} ${m?.id || ''} ${m?.provider || ''}`.toLowerCase();
+      return text.includes('mlx-community/') || text.includes('mlx-community') || m?.mlx_only || m?.apple_ok;
+    });
+  }
   const want = document.getElementById('hwfit-engine')?.value || '';
   if (!want) return out;
-  return out.filter(m => {
-    try { return _detectBackend(m).backend === want; } catch { return true; }
+  return out.filter((m) => {
+    try {
+      return _detectBackend(m).backend === want;
+    } catch {
+      return true;
+    }
   });
 }
 
@@ -619,7 +650,9 @@ async function _ensureOllamaLib() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       _ollamaLibCache = Array.isArray(data?.models) ? data.models : [];
-    } catch { _ollamaLibCache = []; }
+    } catch {
+      _ollamaLibCache = [];
+    }
     return _ollamaLibCache;
   })();
   _ollamaLibInFlight = pending;
@@ -662,7 +695,7 @@ function _ollamaToHwfitRows(libModels, vramAvail, ramAvail, installedInfo = null
   const _ramFitLevel = (need, budget) => {
     if (!need || !budget || need > budget) return 'too_tight';
     const ratio = need / budget;
-    if (ratio <= 0.50) return 'perfect';
+    if (ratio <= 0.5) return 'perfect';
     if (ratio <= 0.78) return 'good';
     return 'marginal';
   };
@@ -678,14 +711,13 @@ function _ollamaToHwfitRows(libModels, vramAvail, ramAvail, installedInfo = null
     }
     return fitLevel;
   };
-  const _paramsLabel = (params) => params
-    ? (params >= 1 ? params.toFixed(params >= 10 ? 0 : 1) + 'B' : (params * 1000).toFixed(0) + 'M')
-    : '?';
+  const _paramsLabel = (params) =>
+    params ? (params >= 1 ? params.toFixed(params >= 10 ? 0 : 1) + 'B' : (params * 1000).toFixed(0) + 'M') : '?';
   // A modest score so Ollama rows still sort sensibly in the default
   // score view — bigger models get a slightly higher base, but they
   // always come in below well-scored HF results. Sort by Fit or VRAM
   // to surface them more aggressively.
-  const _score = (params) => params ? Math.min(30 + params * 0.3, 60) : 25;
+  const _score = (params) => (params ? Math.min(30 + params * 0.3, 60) : 25);
   const _installedRow = (row, inst) => {
     const ctx = allocatedContext(inst, defaultCtx);
     const vramGb = installedFootprintGb(inst, ctx);
@@ -707,7 +739,7 @@ function _ollamaToHwfitRows(libModels, vramAvail, ramAvail, installedInfo = null
   };
   const matched = new Set();
   for (const m of libModels) {
-    const sizes = (Array.isArray(m.sizes) && m.sizes.length) ? m.sizes : ['latest'];
+    const sizes = Array.isArray(m.sizes) && m.sizes.length ? m.sizes : ['latest'];
     for (const sz of sizes) {
       const params = _olParseSize(sz);
       // Ollama default GGUF is ~Q4_K_M. Rough VRAM estimate: 0.6 GB / B.
@@ -750,21 +782,26 @@ function _ollamaToHwfitRows(libModels, vramAvail, ramAvail, installedInfo = null
   for (const inst of installed) {
     if (matched.has(inst.name) || (inst.capabilities || []).includes('embedding')) continue;
     const [olName, olSize = 'latest'] = String(inst.name).split(':');
-    out.push(_installedRow({
-      name: inst.name,
-      repo_id: inst.name,
-      quant: 'Q4_K_M',
-      parameter_count: '?',
-      params_b: 0,
-      speed_tps: 0,
-      is_gguf: true,
-      backend: 'ollama',
-      _isOllama: true,
-      _olName: olName,
-      _olSize: olSize,
-      _description: 'Installed on your Ollama server',
-      ...installedOllamaFacets(inst.capabilities),
-    }, inst));
+    out.push(
+      _installedRow(
+        {
+          name: inst.name,
+          repo_id: inst.name,
+          quant: 'Q4_K_M',
+          parameter_count: '?',
+          params_b: 0,
+          speed_tps: 0,
+          is_gguf: true,
+          backend: 'ollama',
+          _isOllama: true,
+          _olName: olName,
+          _olSize: olSize,
+          _description: 'Installed on your Ollama server',
+          ...installedOllamaFacets(inst.capabilities),
+        },
+        inst,
+      ),
+    );
   }
   return out;
 }
@@ -775,7 +812,7 @@ async function _ollamaInstalledForScan(remoteHost) {
   try {
     return await Promise.race([
       fetchInstalledForHost(remoteHost || ''),
-      new Promise(resolve => setTimeout(() => resolve(null), 4000)),
+      new Promise((resolve) => setTimeout(() => resolve(null), 4000)),
     ]);
   } catch {
     return null;
@@ -820,7 +857,9 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
   } else {
     const canKeepPrevious = keepPrevious && _hwfitCache && Array.isArray(_hwfitCache.models);
     if (canKeepPrevious) {
-      try { wp.destroy(); } catch {}
+      try {
+        wp.destroy();
+      } catch {}
     } else if (!allowNetwork) {
       _hwfitCache = null;
       _hwfitRenderHw(hw, null);
@@ -865,11 +904,13 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
       }, 2000);
       list.innerHTML = '';
       list.appendChild(loadingDiv);
-      _hwfitCache = null;   // no instant paint — clear until the fetch returns
+      _hwfitCache = null; // no instant paint — clear until the fetch returns
     }
   }
   if (!allowNetwork) {
-    try { wp.destroy(); } catch {}
+    try {
+      wp.destroy();
+    } catch {}
     return;
   }
   // Only fetch cached model IDs when server changes, not on every search/sort
@@ -885,28 +926,32 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
       if (_cacheSrv?.platform) _cacheParams.set('platform', _cacheSrv.platform);
     }
     _fetchHwfitWithTimeout(`/api/model/cached?${_cacheParams}`, { credentials: 'same-origin' }, 20000)
-      .then(r => {
+      .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
-      .then(d => {
+      .then((d) => {
         if (_cacheFetchToken !== _hwfitFetchToken) return;
         if (d && d.error) throw new Error(d.error);
         // Exclude stalled (download-shell) entries — a 12 KB README-only
         // folder shouldn't count as "downloaded" in the Scan/Download list.
-        _cachedModelIds = new Set((d.models || []).filter(m => m.status !== 'stalled').map(m => m.repo_id));
+        _cachedModelIds = new Set((d.models || []).filter((m) => m.status !== 'stalled').map((m) => m.repo_id));
         _setLastCacheHost(remoteKey);
         // Re-mark rows if already rendered
-        list.querySelectorAll('.hwfit-row[data-model]').forEach(row => {
+        list.querySelectorAll('.hwfit-row[data-model]').forEach((row) => {
           const name = row.dataset.model;
-          if (_cachedModelIds.has(name) || [..._cachedModelIds].some(id => id.endsWith('/' + name?.split('/').pop()))) {
+          if (
+            _cachedModelIds.has(name) ||
+            [..._cachedModelIds].some((id) => id.endsWith('/' + name?.split('/').pop()))
+          ) {
             const nameEl = row.querySelector('.hwfit-name');
             if (nameEl && !nameEl.querySelector('.hwfit-dl-dot')) {
               nameEl.insertAdjacentHTML('beforeend', '<span class="hwfit-dl-dot" title="Downloaded">\u25CF</span>');
             }
           }
         });
-      }).catch((err) => {
+      })
+      .catch((err) => {
         if (_cacheFetchToken !== _hwfitFetchToken) return;
         console.warn('Cached model marker scan failed:', err);
         _setLastCacheHost('');
@@ -931,7 +976,7 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
     // broad candidate set once, then sort it client-side so VRAM/Params/etc.
     // do not appear to "filter out" rows by returning a different top-80 slice.
     const params = new URLSearchParams({ limit: '2500', sort: 'score' });
-    if (fresh) params.set('fresh', '1');   // bypass the hardware-scan cache
+    if (fresh) params.set('fresh', '1'); // bypass the hardware-scan cache
     if (search) params.set('search', search);
     if (remoteHost) {
       params.set('host', remoteHost);
@@ -961,14 +1006,25 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
       if (quantPref) params.set('quant', quantPref);
       if (targetCtx) params.set('ctx', String(targetCtx));
       // Fit-only filter — set by the dot in the Fit column header.
-      const _fitOnly = (() => { try { return localStorage.getItem('hwfit_fit_only_v1') === '1'; } catch { return false; } })();
+      const _fitOnly = (() => {
+        try {
+          return localStorage.getItem('hwfit_fit_only_v1') === '1';
+        } catch {
+          return false;
+        }
+      })();
       if (_fitOnly) params.set('fit_only', '1');
     }
     const endpoint = isImageMode ? `/api/hwfit/image-models?${params}` : `/api/hwfit/models?${params}`;
     const res = await _fetchHwfitWithTimeout(endpoint, { signal: _requestController.signal }, 30000);
     // A newer scan started while this one was in flight (user switched servers
     // mid-probe) — drop this stale response so it can't clobber the new one.
-    if (_tk !== _hwfitFetchToken) { try { wp.destroy(); } catch {} return; }
+    if (_tk !== _hwfitFetchToken) {
+      try {
+        wp.destroy();
+      } catch {}
+      return;
+    }
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       let msg = '';
@@ -982,12 +1038,26 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
       throw new Error(`HTTP ${res.status} ${res.statusText}${msg ? `: ${msg}` : ''}`);
     }
     let data = await res.json();
-    if (_tk !== _hwfitFetchToken) { try { wp.destroy(); } catch {} return; }
+    if (_tk !== _hwfitFetchToken) {
+      try {
+        wp.destroy();
+      } catch {}
+      return;
+    }
     if (!isImageMode && quantPref && !data.error && Array.isArray(data.models) && data.models.length === 0) {
       const fallbackParams = new URLSearchParams(params);
       fallbackParams.delete('quant');
-      const fallbackRes = await _fetchHwfitWithTimeout(`/api/hwfit/models?${fallbackParams}`, { signal: _requestController.signal }, 30000);
-      if (_tk !== _hwfitFetchToken) { try { wp.destroy(); } catch {} return; }
+      const fallbackRes = await _fetchHwfitWithTimeout(
+        `/api/hwfit/models?${fallbackParams}`,
+        { signal: _requestController.signal },
+        30000,
+      );
+      if (_tk !== _hwfitFetchToken) {
+        try {
+          wp.destroy();
+        } catch {}
+        return;
+      }
       if (fallbackRes.ok) {
         const fallbackData = await fallbackRes.json();
         if (!fallbackData.error && Array.isArray(fallbackData.models) && fallbackData.models.length > 0) {
@@ -999,7 +1069,7 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
     }
     // Normalize image model fields to match LLM renderer expectations.
     if (isImageMode && data.models) {
-      data.models = data.models.map(m => ({
+      data.models = data.models.map((m) => ({
         ...m,
         name: m.id || m.name,
         fit_level: m.fit || 'no_fit',
@@ -1018,7 +1088,10 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
     if (data.error) {
       // Keep the instantly-painted cache if we had one — don't replace good data
       // with an error on a transient probe failure (stale-while-revalidate).
-      if (!_cached) { _hwfitShowError(list, remoteHost, data.error); if (hw) hw.innerHTML = ''; }
+      if (!_cached) {
+        _hwfitShowError(list, remoteHost, data.error);
+        if (hw) hw.innerHTML = '';
+      }
       return;
     }
     // Merge Ollama library rows into the main list so they appear with the
@@ -1034,7 +1107,7 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
       // works consistently across both sources.
       const _s = (search || '').trim().toLowerCase();
       const _olFiltered = _s
-        ? _olRows.filter(r => r.name.toLowerCase().includes(_s) || (r._description || '').toLowerCase().includes(_s))
+        ? _olRows.filter((r) => r.name.toLowerCase().includes(_s) || (r._description || '').toLowerCase().includes(_s))
         : _olRows;
       data.models = (data.models || []).concat(_olFiltered);
     }
@@ -1055,34 +1128,41 @@ export async function _hwfitFetch(fresh = false, opts = {}) {
     if (!isImageMode) {
       const sortSel = document.getElementById('hwfit-sort');
       const sortKey = sortSel?.value || 'newest';
-      const asc = sortSel?.dataset.reverse === '1';   // reversed → ascending (lowest first)
+      const asc = sortSel?.dataset.reverse === '1'; // reversed → ascending (lowest first)
       if (sortKey === 'fit') {
         // fit_level is categorical (perfect→good→marginal→too_tight), not numeric,
         // so rank it explicitly instead of falling through to the score column.
         // Tie-break by score so rows within one fit tier stay meaningfully ordered.
         const fitRank = { perfect: 4, good: 3, marginal: 2, too_tight: 1, no_fit: 0 };
         data.models.sort((a, b) => {
-          const ar = fitRank[a.fit_level] ?? -1, br = fitRank[b.fit_level] ?? -1;
+          const ar = fitRank[a.fit_level] ?? -1,
+            br = fitRank[b.fit_level] ?? -1;
           if (ar !== br) return asc ? ar - br : br - ar;
-          const as = Number(a.score) || 0, bs = Number(b.score) || 0;
+          const as = Number(a.score) || 0,
+            bs = Number(b.score) || 0;
           return asc ? as - bs : bs - as;
         });
       } else if (sortKey === 'newest') {
         // release_date is an ISO-ish "YYYY-MM-DD" string — lexical sort is
         // chronological. Default direction: newest first (reverse=undefined).
         data.models.sort((a, b) => {
-          const ad = String(a.release_date || ''), bd = String(b.release_date || '');
+          const ad = String(a.release_date || ''),
+            bd = String(b.release_date || '');
           if (ad === bd) return 0;
           // Empty dates land last regardless of direction so the column never
           // floats undated rows above real releases.
           if (!ad) return 1;
           if (!bd) return -1;
-          return asc ? (ad < bd ? -1 : 1) : (ad < bd ? 1 : -1);
+          return asc ? (ad < bd ? -1 : 1) : ad < bd ? 1 : -1;
         });
       } else {
-        const field = { score: 'score', vram: 'required_gb', speed: 'speed_tps', params: 'params_b', context: 'context' }[sortKey] || 'score';
+        const field =
+          { score: 'score', vram: 'required_gb', speed: 'speed_tps', params: 'params_b', context: 'context' }[
+            sortKey
+          ] || 'score';
         data.models.sort((a, b) => {
-          const av = Number(a[field]) || 0, bv = Number(b[field]) || 0;
+          const av = Number(a[field]) || 0,
+            bv = Number(b[field]) || 0;
           return asc ? av - bv : bv - av;
         });
       }
@@ -1145,7 +1225,9 @@ function _renderHwVisibilityWarning(sys) {
     const panel = document.getElementById('hwfit-manual-panel');
     if (panel) panel.classList.remove('hidden');
     const manualBtn = document.getElementById('hwfit-hw-manual-btn');
-    if (manualBtn) manualBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>CANCEL</span>';
+    if (manualBtn)
+      manualBtn.innerHTML =
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>CANCEL</span>';
     document.getElementById('hwfit-hw-manual-btn')?.scrollIntoView?.({
       behavior: 'smooth',
       block: 'center',
@@ -1196,7 +1278,9 @@ export function _cancelHwfitRequests() {
 export function _hwfitRenderHw(el, sys) {
   if (!el || !sys) return;
   // Cache system info globally so other modules can read VRAM without refetching
-  try { window._hwfitSystemCache = sys; } catch {}
+  try {
+    window._hwfitSystemCache = sys;
+  } catch {}
   // Show the hardware row when we have data
   const hwRow = document.getElementById('hwfit-hw-row');
   if (hwRow) hwRow.style.display = 'flex';
@@ -1212,10 +1296,10 @@ export function _hwfitRenderHw(el, sys) {
     if (_removedHwChips.has(key)) return '';
     const dim = _dismissedHwChips.has(key) ? ' hwfit-hw-chip-off' : '';
     return (
-      `<span class="hwfit-hw-chip hwfit-hw-chip-row${dim}" data-hw-chip="${esc(key)}">`
-      + `<button type="button" class="hwfit-hw-chip-toggle" data-hw-chip="${esc(key)}" title="${esc(title)}">${label}</button>`
-      + `<button type="button" class="hwfit-hw-chip-x" data-hw-chip="${esc(key)}" title="Remove this chip" aria-label="Remove">×</button>`
-      + `</span>`
+      `<span class="hwfit-hw-chip hwfit-hw-chip-row${dim}" data-hw-chip="${esc(key)}">` +
+      `<button type="button" class="hwfit-hw-chip-toggle" data-hw-chip="${esc(key)}" title="${esc(title)}">${label}</button>` +
+      `<button type="button" class="hwfit-hw-chip-x" data-hw-chip="${esc(key)}" title="Remove this chip" aria-label="Remove">×</button>` +
+      `</span>`
     );
   };
   let gpuChip;
@@ -1230,16 +1314,17 @@ export function _hwfitRenderHw(el, sys) {
     // without overflowing. Single-GPU label still shows the full name
     // (that's what users are used to seeing). Tooltip carries the full
     // unmodified names regardless, so no information is lost.
-    const _shortGpuName = (n) => String(n || '')
-      .replace(/^NVIDIA\s+GeForce\s+/i, '')
-      .replace(/^NVIDIA\s+/i, '')
-      .replace(/^AMD\s+Radeon\s+/i, '')
-      .replace(/^AMD\s+/i, '')
-      .replace(/^Intel\s+/i, '');
+    const _shortGpuName = (n) =>
+      String(n || '')
+        .replace(/^NVIDIA\s+GeForce\s+/i, '')
+        .replace(/^NVIDIA\s+/i, '')
+        .replace(/^AMD\s+Radeon\s+/i, '')
+        .replace(/^AMD\s+/i, '')
+        .replace(/^Intel\s+/i, '');
     let label;
     if (groups.length > 1) {
       // Heterogeneous: "1× RTX 4090 + 1× RTX 3060"
-      label = groups.map(g => `${g.count}× ${esc(_shortGpuName(g.name))}`).join(' + ');
+      label = groups.map((g) => `${g.count}× ${esc(_shortGpuName(g.name))}`).join(' + ');
     } else if (gpuCount > 1) {
       label = `${gpuCount}× ${esc(sys.gpu_name)}`;
     } else {
@@ -1247,7 +1332,7 @@ export function _hwfitRenderHw(el, sys) {
     }
     const gpus = Array.isArray(sys.gpus) ? sys.gpus : [];
     const tip = gpus.length
-      ? gpus.map(g => `GPU ${g.index}: ${g.name} · ${(+g.vram_gb).toFixed(1)} GB`).join('\n')
+      ? gpus.map((g) => `GPU ${g.index}: ${g.name} · ${(+g.vram_gb).toFixed(1)} GB`).join('\n')
       : 'Click to toggle off (X to hide)';
     gpuChip = chip('gpu', label, tip);
   } else if (sys.gpu_error) {
@@ -1256,10 +1341,10 @@ export function _hwfitRenderHw(el, sys) {
       : (() => {
           const dim = _dismissedHwChips.has('gpu') ? ' hwfit-hw-chip-off' : '';
           return (
-            `<span class="hwfit-hw-chip hwfit-hw-chip-row hwfit-hw-chip-error${dim}" data-hw-chip="gpu">`
-            + `<button type="button" class="hwfit-hw-chip-toggle" data-hw-chip="gpu" title="${esc(sys.gpu_error)}">GPU driver error</button>`
-            + `<button type="button" class="hwfit-hw-chip-x" data-hw-chip="gpu" title="Remove this chip" aria-label="Remove">×</button>`
-            + `</span>`
+            `<span class="hwfit-hw-chip hwfit-hw-chip-row hwfit-hw-chip-error${dim}" data-hw-chip="gpu">` +
+            `<button type="button" class="hwfit-hw-chip-toggle" data-hw-chip="gpu" title="${esc(sys.gpu_error)}">GPU driver error</button>` +
+            `<button type="button" class="hwfit-hw-chip-x" data-hw-chip="gpu" title="Remove this chip" aria-label="Remove">×</button>` +
+            `</span>`
           );
         })();
   } else {
@@ -1269,25 +1354,27 @@ export function _hwfitRenderHw(el, sys) {
   const ram = `${sys.available_ram_gb?.toFixed(1) || '?'} / ${sys.total_ram_gb?.toFixed(1) || '?'} GB RAM`;
   const cores = `${sys.cpu_cores || '?'} cores`;
   const manual = _manualHwState();
-  const manualChip = (sys.manual_hardware || manual)
-    ? `<span class="hwfit-hw-chip hwfit-hw-chip-row hwfit-hw-chip-manual" data-hw-chip="manual">`
-      + `<button type="button" class="hwfit-hw-chip-toggle" data-hw-chip="manual" title="Using manual hardware">${esc(_manualHwLabel(manual) || 'Manual hardware')}</button>`
-      + `<button type="button" class="hwfit-hw-chip-x" data-hw-chip="manual" title="Clear manual hardware" aria-label="Clear">×</button>`
-      + `</span>`
-    : '';
-  el.innerHTML = gpuChip
-    + (vram ? chip('vram', vram) : '')
-    + chip('ram', ram)
-    + chip('cores', cores)
-    + chip('backend', esc(sys.backend || ''))
-    + manualChip;
+  const manualChip =
+    sys.manual_hardware || manual
+      ? `<span class="hwfit-hw-chip hwfit-hw-chip-row hwfit-hw-chip-manual" data-hw-chip="manual">` +
+        `<button type="button" class="hwfit-hw-chip-toggle" data-hw-chip="manual" title="Using manual hardware">${esc(_manualHwLabel(manual) || 'Manual hardware')}</button>` +
+        `<button type="button" class="hwfit-hw-chip-x" data-hw-chip="manual" title="Clear manual hardware" aria-label="Clear">×</button>` +
+        `</span>`
+      : '';
+  el.innerHTML =
+    gpuChip +
+    (vram ? chip('vram', vram) : '') +
+    chip('ram', ram) +
+    chip('cores', cores) +
+    chip('backend', esc(sys.backend || '')) +
+    manualChip;
   _renderHwVisibilityWarning(sys);
   // Body click → toggle "off" (dimmed, still visible). Membership of
   // _dismissedHwChips is what the ranker reads, so both add+remove
   // here also flips the model list. The manual chip is excluded —
   // dimming "manual" has no ranking effect (the key isn't checked),
   // so click-to-toggle there would feel broken. Use × to clear it.
-  el.querySelectorAll('.hwfit-hw-chip-toggle').forEach(btn => {
+  el.querySelectorAll('.hwfit-hw-chip-toggle').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const key = btn.dataset.hwChip;
@@ -1307,7 +1394,7 @@ export function _hwfitRenderHw(el, sys) {
   });
   // × button → fully remove the chip from view AND treat it as
   // dismissed for ranking purposes (until next rescan).
-  el.querySelectorAll('.hwfit-hw-chip-x').forEach(btn => {
+  el.querySelectorAll('.hwfit-hw-chip-x').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const key = btn.dataset.hwChip;
@@ -1321,7 +1408,9 @@ export function _hwfitRenderHw(el, sys) {
         btn.closest('.hwfit-hw-chip-row')?.remove();
         document.getElementById('hwfit-manual-panel')?.classList.add('hidden');
         const manualBtn = document.getElementById('hwfit-hw-manual-btn');
-        if (manualBtn) manualBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 0 3 3L7 19l-4 1 1-4Z"/></svg><span>EDIT</span>';
+        if (manualBtn)
+          manualBtn.innerHTML =
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 0 3 3L7 19l-4 1 1-4Z"/></svg><span>EDIT</span>';
         _resetGpuToggleState();
         _hwfitCache = null;
         _hwfitFetch(true);
@@ -1364,8 +1453,14 @@ function _wireManualHardwareControls(el) {
   }
   const syncMode = () => {
     const isRam = panel.querySelector('.hwfit-manual-mode')?.value === 'ram';
-    panel.querySelector('.hwfit-manual-gpus')?.closest('label')?.style.setProperty('display', isRam ? 'none' : '');
-    panel.querySelector('.hwfit-manual-vram')?.closest('label')?.style.setProperty('display', isRam ? 'none' : '');
+    panel
+      .querySelector('.hwfit-manual-gpus')
+      ?.closest('label')
+      ?.style.setProperty('display', isRam ? 'none' : '');
+    panel
+      .querySelector('.hwfit-manual-vram')
+      ?.closest('label')
+      ?.style.setProperty('display', isRam ? 'none' : '');
     const backend = panel.querySelector('.hwfit-manual-backend');
     if (backend) backend.style.display = isRam ? 'none' : '';
   };
@@ -1406,7 +1501,12 @@ function _wireManualHardwareControls(el) {
   syncManualButton();
 }
 
-export const _fitColors = { perfect: 'var(--green, #50fa7b)', good: 'var(--yellow, #f1fa8c)', marginal: 'var(--orange, #ffb86c)', too_tight: 'var(--red, #ff5555)' };
+export const _fitColors = {
+  perfect: 'var(--green, #50fa7b)',
+  good: 'var(--yellow, #f1fa8c)',
+  marginal: 'var(--orange, #ffb86c)',
+  too_tight: 'var(--red, #ff5555)',
+};
 
 function _requiresAcceleratorBackend(model) {
   const q = String(model?.quant || model?.quantization || '').toUpperCase();
@@ -1425,29 +1525,54 @@ function _modeLabel(model) {
 // Memory / Task / Engine are three separate facets: memory fit says nothing
 // about what the model is for or whether the shown engine can load it.
 export const _hwfitColumns = [
-  { key: 'fit', label: 'Memory', cls: 'hwfit-fit', title: 'Memory fit: whether weights + KV cache fit the selected GPU/RAM budget. Not a quality or compatibility rating.' },
-  { key: 'newest', label: 'Model (latest)',  cls: 'hwfit-name' },
-  { key: null,    label: 'Task',   cls: 'hwfit-c-task', title: 'What the model is for (chat, embedding, speech, time series...). Non-chat models are listed after chat models.' },
-  { key: 'vram',  label: 'VRAM',   cls: 'hwfit-c-vram' },
-  { key: 'params',label: 'Param', cls: 'hwfit-c-params' },
-  { key: null,    label: 'Quant',  cls: 'hwfit-c-quant' },
-  { key: 'context',label: 'Ctx',   cls: 'hwfit-c-ctx' },
-  { key: 'speed', label: 'Speed',  cls: 'hwfit-c-speed' },
-  { key: 'score', label: 'Score',  cls: 'hwfit-c-score' },
-  { key: null,    label: 'Engine', cls: 'hwfit-c-mode', title: 'Engine the row would use, with runtime support: check = compatible (documented), ? = unverified (format matches, not tested), slashed circle = not supported.' },
+  {
+    key: 'fit',
+    label: 'Memory',
+    cls: 'hwfit-fit',
+    title:
+      'Memory fit: whether weights + KV cache fit the selected GPU/RAM budget. Not a quality or compatibility rating.',
+  },
+  { key: 'newest', label: 'Model (latest)', cls: 'hwfit-name' },
+  {
+    key: null,
+    label: 'Task',
+    cls: 'hwfit-c-task',
+    title:
+      'What the model is for (chat, embedding, speech, time series...). Non-chat models are listed after chat models.',
+  },
+  { key: 'vram', label: 'VRAM', cls: 'hwfit-c-vram' },
+  { key: 'params', label: 'Param', cls: 'hwfit-c-params' },
+  { key: null, label: 'Quant', cls: 'hwfit-c-quant' },
+  { key: 'context', label: 'Ctx', cls: 'hwfit-c-ctx' },
+  { key: 'speed', label: 'Speed', cls: 'hwfit-c-speed' },
+  { key: 'score', label: 'Score', cls: 'hwfit-c-score' },
+  {
+    key: null,
+    label: 'Engine',
+    cls: 'hwfit-c-mode',
+    title:
+      'Engine the row would use, with runtime support: check = compatible (documented), ? = unverified (format matches, not tested), slashed circle = not supported.',
+  },
 ];
 
 // Monochrome status glyphs for the Engine cell's runtime facet.
 const _RUNTIME_GLYPHS = {
-  compatible: '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
-  unverified: '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
-  not_supported: '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line></svg>',
+  compatible:
+    '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+  unverified:
+    '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+  not_supported:
+    '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line></svg>',
 };
 
 // Engine key used for the runtime facet lookup — the same detection the
 // serve commands use, so the facet describes the engine actually displayed.
 function _rowEngineKey(model) {
-  try { return _detectBackend(model)?.backend || ''; } catch { return ''; }
+  try {
+    return _detectBackend(model)?.backend || '';
+  } catch {
+    return '';
+  }
 }
 
 // Chat-oriented views list non-chat rows after the chat-capable ones (see
@@ -1485,11 +1610,13 @@ function _sortHwfitRowsByColumn(models) {
       if (ad === bd) return 0;
       if (!ad) return 1;
       if (!bd) return -1;
-      return asc ? (ad < bd ? -1 : 1) : (ad < bd ? 1 : -1);
+      return asc ? (ad < bd ? -1 : 1) : ad < bd ? 1 : -1;
     });
     return rows;
   }
-  const field = { score: 'score', vram: 'required_gb', speed: 'speed_tps', params: 'params_b', context: 'context' }[sortKey] || 'score';
+  const field =
+    { score: 'score', vram: 'required_gb', speed: 'speed_tps', params: 'params_b', context: 'context' }[sortKey] ||
+    'score';
   rows.sort((a, b) => {
     const av = Number(a[field]) || 0;
     const bv = Number(b[field]) || 0;
@@ -1510,10 +1637,12 @@ export function _hwfitRenderList(el, models) {
     // active filters vs. a likely under-reported probe vs. genuinely low hardware.
     const sys = _hwfitCache?.system;
     const hasHw = sys && ((sys.gpu_vram_gb || 0) > 0 || (sys.total_ram_gb || 0) > 8);
-    const hasFilters = !!(document.getElementById('hwfit-search')?.value?.trim()
-      || document.getElementById('hwfit-usecase')?.value
-      || document.getElementById('hwfit-quant')?.value
-      || document.getElementById('hwfit-engine')?.value);
+    const hasFilters = !!(
+      document.getElementById('hwfit-search')?.value?.trim() ||
+      document.getElementById('hwfit-usecase')?.value ||
+      document.getElementById('hwfit-quant')?.value ||
+      document.getElementById('hwfit-engine')?.value
+    );
     let msg;
     if (hasFilters) msg = 'No models match these filters — try clearing the search, use-case, quant, or engine.';
     else if (hasHw) msg = 'No models fit — the hardware probe may have under-reported. Try Rescan.';
@@ -1528,9 +1657,14 @@ export function _hwfitRenderList(el, models) {
   // ranking is against GPU or RAM so "tightest" can't be ambiguous on a
   // mixed-resource box.
   const tc = document.getElementById('hwfit-gpu-toggles');
-  const _budget = (tc && typeof tc._activeCount === 'number')
-    ? (tc._activeCount === 0 ? 'RAM' : (tc._activeCount === 1 ? 'GPU' : tc._activeCount + ' GPU'))
-    : null;
+  const _budget =
+    tc && typeof tc._activeCount === 'number'
+      ? tc._activeCount === 0
+        ? 'RAM'
+        : tc._activeCount === 1
+          ? 'GPU'
+          : tc._activeCount + ' GPU'
+      : null;
   let html = '<div class="hwfit-row hwfit-header">';
   for (const col of _hwfitColumns) {
     const sortable = col.key ? ' hwfit-sortable' : '';
@@ -1546,7 +1680,13 @@ export function _hwfitRenderList(el, models) {
     // that fit" — replaces the old Fits On/Off button next to the toolbar.
     let label = col.label;
     if (col.cls === 'hwfit-fit') {
-      const _fitOnly = (() => { try { return localStorage.getItem('hwfit_fit_only_v1') === '1'; } catch { return false; } })();
+      const _fitOnly = (() => {
+        try {
+          return localStorage.getItem('hwfit_fit_only_v1') === '1';
+        } catch {
+          return false;
+        }
+      })();
       label = `<span class="hwfit-fit-dot${_fitOnly ? ' active' : ''}" title="${_fitOnly ? 'Showing only models that fit. Click to also show too-tight rows.' : 'Click to show only models that fit your hardware.'}" data-fit-dot>●</span>${col.label}`;
       // (Budget tag removed — the GPU/RAM/N-GPU suffix next to "Fit" was noise;
       // the toggle row already shows which budget is active.)
@@ -1583,8 +1723,14 @@ export function _hwfitRenderList(el, models) {
     const runtime = runtimeFacet(m, _rowEngineKey(m));
     const vramLabel = m.required_gb ? m.required_gb.toFixed(1) + 'G' : '?';
     const moeBadge = m.is_moe ? '<span class="hwfit-badge hwfit-moe">MoE</span>' : '';
-    const imgBadge = m.is_image_gen ? '<span class="hwfit-badge" style="background:color-mix(in srgb, var(--red) 20%, transparent);color:var(--red);font-size:8px;padding:1px 4px;border-radius:3px;margin-left:4px;">IMG</span>' : '';
-    const dlDot = (_cachedModelIds && (_cachedModelIds.has(m.name) || [..._cachedModelIds].some(id => id === m.name?.split('/').pop()))) ? '<span class="hwfit-dl-dot" title="Downloaded">\u25CF</span>' : '';
+    const imgBadge = m.is_image_gen
+      ? '<span class="hwfit-badge" style="background:color-mix(in srgb, var(--red) 20%, transparent);color:var(--red);font-size:8px;padding:1px 4px;border-radius:3px;margin-left:4px;">IMG</span>'
+      : '';
+    const dlDot =
+      _cachedModelIds &&
+      (_cachedModelIds.has(m.name) || [..._cachedModelIds].some((id) => id === m.name?.split('/').pop()))
+        ? '<span class="hwfit-dl-dot" title="Downloaded">\u25CF</span>'
+        : '';
     html += `<div class="hwfit-row" data-model="${esc(m.name)}">`;
     const memoryTitle = m.required_gb ? `${memory.title} Needs ~${Number(m.required_gb).toFixed(1)} GB.` : memory.title;
     html += `<span class="hwfit-col hwfit-fit" style="color:${fitColor}" title="${esc(memoryTitle)}">${esc(memory.text)}</span>`;
@@ -1599,8 +1745,9 @@ export function _hwfitRenderList(el, models) {
     let _quantSuffix = '';
     if (_quantTag) {
       const _parts = _quantTag.split(/[-_]/).filter(Boolean);
-      const _remaining = _parts.filter(p => !_lowerShort.includes(p.toLowerCase()));
-      if (_remaining.length && _remaining.length < _parts.length + 1) {  // at least one part is new
+      const _remaining = _parts.filter((p) => !_lowerShort.includes(p.toLowerCase()));
+      if (_remaining.length && _remaining.length < _parts.length + 1) {
+        // at least one part is new
         let _display = _remaining.join('-');
         if (_display.length > 9) _display = _display.slice(0, 9) + '…';
         _quantSuffix = ` <span class="hwfit-name-quant" title="${esc(_quantTag)} — full storage format">(${esc(_display)})</span>`;
@@ -1618,8 +1765,11 @@ export function _hwfitRenderList(el, models) {
     html += `<span class="hwfit-col hwfit-c-ctx">${m.is_image_gen ? '\u2014' : ctx}</span>`;
     html += `<span class="hwfit-col hwfit-c-speed">${m.is_image_gen ? '\u2014' : tps + ' t/s'}</span>`;
     html += `<span class="hwfit-col hwfit-c-score">${score}</span>`;
-    const runtimeTitle = `Runtime on ${modeLabel}: ${runtime.label}${runtime.reason ? ' \u2014 ' + runtime.reason : ''}`
-      + (_requiresAcceleratorBackend(m) ? ' Requires vLLM or SGLang with a visible CUDA/ROCm accelerator. llama.cpp and Ollama need GGUF files.' : '');
+    const runtimeTitle =
+      `Runtime on ${modeLabel}: ${runtime.label}${runtime.reason ? ' \u2014 ' + runtime.reason : ''}` +
+      (_requiresAcceleratorBackend(m)
+        ? ' Requires vLLM or SGLang with a visible CUDA/ROCm accelerator. llama.cpp and Ollama need GGUF files.'
+        : '');
     html += `<span class="hwfit-col hwfit-c-mode hwfit-runtime hwfit-runtime-${runtime.status}" title="${esc(runtimeTitle)}" aria-label="${esc(runtimeTitle)}">${_RUNTIME_GLYPHS[runtime.status] || ''}${esc(modeLabel)}</span>`;
     html += `</div>`;
   });
@@ -1641,11 +1791,11 @@ export function _hwfitRenderList(el, models) {
   // Click row → expand inline action panel. Exception: Ollama rows skip the
   // expand panel (no HF metadata to power it) and just fill the Download
   // input with the `<name>:<size>` tag — one click → ready to pull.
-  el.querySelectorAll('.hwfit-row:not(.hwfit-header)').forEach(row => {
+  el.querySelectorAll('.hwfit-row:not(.hwfit-header)').forEach((row) => {
     row.addEventListener('click', () => {
       const name = row.dataset.model;
       if (!name) return;
-      const modelData = (_hwfitCache?.models || []).find(m => m.name === name);
+      const modelData = (_hwfitCache?.models || []).find((m) => m.name === name);
       if (!modelData) return;
       if (modelData._isOllama) {
         // Force-open the Download card if it's been collapsed — otherwise
@@ -1672,20 +1822,22 @@ export function _hwfitRenderList(el, models) {
     });
   });
   // Clickable header columns → sort (click again to toggle direction)
-  el.querySelectorAll('.hwfit-header .hwfit-sortable').forEach(col => {
+  el.querySelectorAll('.hwfit-header .hwfit-sortable').forEach((col) => {
     col.addEventListener('click', (e) => {
       // The little dot inside the Fit header is its own toggle (fit-only
       // filter), don't let it fall through to a sort click.
       if (e.target.closest('[data-fit-dot]')) {
         const on = !e.target.classList.contains('active');
-        try { localStorage.setItem('hwfit_fit_only_v1', on ? '1' : '0'); } catch {}
+        try {
+          localStorage.setItem('hwfit_fit_only_v1', on ? '1' : '0');
+        } catch {}
         // Un-toggling the fit filter should still keep the list usable: show
         // nearest/smallest VRAM first, not a wall of impossible 7000G rows.
         if (!on) {
           const sortSel = document.getElementById('hwfit-sort');
           if (sortSel) {
             sortSel.value = 'vram';
-            sortSel.dataset.reverse = '1';   // ascending (smallest VRAM first)
+            sortSel.dataset.reverse = '1'; // ascending (smallest VRAM first)
           }
         }
         _hwfitCache = null;
@@ -1737,7 +1889,9 @@ function _syncHostFromScanDropdown() {
       _envState.platform = s.platform || '';
     }
   }
-  try { _persistEnvState(); } catch {}
+  try {
+    _persistEnvState();
+  } catch {}
   return host;
 }
 
@@ -1770,10 +1924,16 @@ function _minBackendVersion(modelName, backend) {
 // Tiny semver compare: returns <0 / 0 / >0 like strcmp. Tolerates "0.10",
 // "0.10.0", "0.10.0+cu124" — pre-release / build suffixes are stripped.
 function _cmpSemver(a, b) {
-  const _parse = (s) => String(s || '').split(/[.+-]/).filter(p => /^\d+$/.test(p)).map(Number);
-  const A = _parse(a), B = _parse(b);
+  const _parse = (s) =>
+    String(s || '')
+      .split(/[.+-]/)
+      .filter((p) => /^\d+$/.test(p))
+      .map(Number);
+  const A = _parse(a),
+    B = _parse(b);
   for (let i = 0; i < Math.max(A.length, B.length); i++) {
-    const av = A[i] || 0, bv = B[i] || 0;
+    const av = A[i] || 0,
+      bv = B[i] || 0;
     if (av !== bv) return av - bv;
   }
   return 0;
@@ -1816,7 +1976,7 @@ export function _expandModelRow(row, modelData) {
 
   // Remove existing panel and active state
   if (existingPanel) existingPanel.remove();
-  list.querySelectorAll('.hwfit-row-active').forEach(r => r.classList.remove('hwfit-row-active'));
+  list.querySelectorAll('.hwfit-row-active').forEach((r) => r.classList.remove('hwfit-row-active'));
 
   // Toggle: if clicking same row, just close
   if (wasActive) return;
@@ -1831,7 +1991,7 @@ export function _expandModelRow(row, modelData) {
   const hfUrl = `https://huggingface.co/${dlSource.repo}`;
   let html = `<div class="hwfit-action-panel" data-model-name="${esc(modelData.name)}">`;
   html += `<div class="hwfit-panel-header">`;
-  html += `<span class="hwfit-panel-model">${esc(modelData.name)}${dlSource.kind ? ` <span style="opacity:0.5;font-size:10px;">(${esc(dlSource.kind)} ${esc(modelData.quant || '')})</span>` : (modelData.quant_repo ? ` <span style="opacity:0.5;font-size:10px;">(${esc(modelData.quant)})</span>` : '')}</span>`;
+  html += `<span class="hwfit-panel-model">${esc(modelData.name)}${dlSource.kind ? ` <span style="opacity:0.5;font-size:10px;">(${esc(dlSource.kind)} ${esc(modelData.quant || '')})</span>` : modelData.quant_repo ? ` <span style="opacity:0.5;font-size:10px;">(${esc(modelData.quant)})</span>` : ''}</span>`;
   html += `<span class="hwfit-panel-badge">${esc(label)}</span>`;
   html += `<a href="${esc(hfUrl)}" target="_blank" rel="noopener" class="hwfit-panel-hf-link" title="View download source on HuggingFace">HF \u2197</a>`;
   html += `</div>`;
@@ -1876,13 +2036,18 @@ export function _expandModelRow(row, modelData) {
   const dlBtn = panel.querySelector('.hwfit-dl-btn');
   if (dlBtn) {
     dlBtn.addEventListener('click', () => {
-      const host = _syncHostFromScanDropdown();   // host the user picked, passed explicitly
+      const host = _syncHostFromScanDropdown(); // host the user picked, passed explicitly
       if (backend === 'ollama') {
         // Prefer the Ollama HTTP API (live progress, cancel) when reachable.
-        const tag = String(modelData.ollama || modelData.ollama_name || modelData.name || '').split('/').pop().toLowerCase();
+        const tag = String(modelData.ollama || modelData.ollama_name || modelData.name || '')
+          .split('/')
+          .pop()
+          .toLowerCase();
         pullViaApiForHost(host, tag)
           .catch(() => false)
-          .then(ok => { if (!ok) _runPanelCmd(panel, _buildDownloadCmd(modelData, backend), { timeout: 0 }); });
+          .then((ok) => {
+            if (!ok) _runPanelCmd(panel, _buildDownloadCmd(modelData, backend), { timeout: 0 });
+          });
       } else {
         _runModelDownload(panel, modelData, backend, host);
       }
@@ -1903,10 +2068,10 @@ export function _expandModelRow(row, modelData) {
       // present, honor the button's "Download" half by kicking off the download
       // instead, then the user can Run again to serve once it finishes.
       const _short = modelData.name.split('/').pop();
-      const _downloaded = _cachedModelIds && (
-        _cachedModelIds.has(modelData.name)
-        || [..._cachedModelIds].some(id => id === modelData.name || id.endsWith('/' + _short))
-      );
+      const _downloaded =
+        _cachedModelIds &&
+        (_cachedModelIds.has(modelData.name) ||
+          [..._cachedModelIds].some((id) => id === modelData.name || id.endsWith('/' + _short)));
       if (_cachedModelIds && !_downloaded) {
         uiModule.showToast('Model not downloaded yet — starting download. Run again to serve once it finishes.');
         if (backend === 'ollama') {
@@ -1927,17 +2092,24 @@ export function _expandModelRow(row, modelData) {
       // with a running serve. (Issue #4507)
       try {
         const _qrHostStr = _envState.remoteHost || '';
-        const _allServes = _loadTasks().filter(t =>
-          t && t.type === 'serve'
-          && (t.remoteHost || '') === _qrHostStr
-          && (t.status === 'running' || t.status === 'ready' || t._serveReady)
+        const _allServes = _loadTasks().filter(
+          (t) =>
+            t &&
+            t.type === 'serve' &&
+            (t.remoteHost || '') === _qrHostStr &&
+            (t.status === 'running' || t.status === 'ready' || t._serveReady),
         );
-        const _clashing = _allServes.filter(t => _taskPort(t) === _qrPort);
+        const _clashing = _allServes.filter((t) => _taskPort(t) === _qrPort);
         if (_clashing.length) {
-          const _names = _clashing.map(t => t.payload?.repo_id || t.repo || t.name || '?').filter(Boolean);
+          const _names = _clashing.map((t) => t.payload?.repo_id || t.repo || t.name || '?').filter(Boolean);
           const _choice = await window.styledConfirm?.(
             `${_clashing.length} model${_clashing.length === 1 ? '' : 's'} on port ${_qrPort} (${_names.join(', ')}). Stop it first, or launch anyway?`,
-            { title: `Port ${_qrPort} in use`, confirmText: 'Stop & launch', alternateText: 'Launch anyway', cancelText: 'Cancel' }
+            {
+              title: `Port ${_qrPort} in use`,
+              confirmText: 'Stop & launch',
+              alternateText: 'Launch anyway',
+              cancelText: 'Cancel',
+            },
           );
           if (!_choice) return;
           if (_choice === 'alternate') {
@@ -1959,12 +2131,16 @@ export function _expandModelRow(row, modelData) {
                     body: JSON.stringify({ command: _tmuxGracefulKill(t) }),
                   });
                 }
-              } catch (_killErr) { /* best-effort */ }
+              } catch (_killErr) {
+                /* best-effort */
               }
-            await new Promise(r => setTimeout(r, 2500));
+            }
+            await new Promise((r) => setTimeout(r, 2500));
           }
         }
-      } catch (_e) { /* best-effort */ }
+      } catch (_e) {
+        /* best-effort */
+      }
 
       // -- Launch ───────────────────────────────────────────────────
 
@@ -1979,11 +2155,15 @@ export function _expandModelRow(row, modelData) {
       if (_qrRunBackend === 'vllm' || _qrRunBackend === 'sglang') {
         const _sys = _hwfitCache?.system || {};
         if (_sys.gpu_error) {
-          uiModule.showError(`Can't launch: GPU driver error — ${_sys.gpu_error}. Reinstall or repair the NVIDIA driver, then re-scan.`);
+          uiModule.showError(
+            `Can't launch: GPU driver error — ${_sys.gpu_error}. Reinstall or repair the NVIDIA driver, then re-scan.`,
+          );
           return;
         }
         if (!_sys.has_gpu || !(_sys.gpu_count > 0)) {
-          uiModule.showError(`Can't launch: no GPU detected by nvidia-smi. ${_qrRunBackend === 'vllm' ? 'vLLM' : 'SGLang'} needs a working CUDA or ROCm device.`);
+          uiModule.showError(
+            `Can't launch: no GPU detected by nvidia-smi. ${_qrRunBackend === 'vllm' ? 'vLLM' : 'SGLang'} needs a working CUDA or ROCm device.`,
+          );
           return;
         }
       }
@@ -2000,9 +2180,10 @@ export function _expandModelRow(row, modelData) {
       if (_qrRunBackend === 'vllm' || _qrRunBackend === 'sglang') {
         try {
           const _qrHostStr = _envState.remoteHost || '';
-          const _coreCheck = _qrRunBackend === 'vllm'
-            ? "command -v vllm >/dev/null 2>&1 && vllm --version 2>&1 | grep -oE '[0-9]+\\.[0-9]+(\\.[0-9]+)?' | head -1 || echo MISSING"
-            : "python3 -c 'import sglang, sys; sys.stdout.write(sglang.__version__)' 2>/dev/null || echo MISSING";
+          const _coreCheck =
+            _qrRunBackend === 'vllm'
+              ? "command -v vllm >/dev/null 2>&1 && vllm --version 2>&1 | grep -oE '[0-9]+\\.[0-9]+(\\.[0-9]+)?' | head -1 || echo MISSING"
+              : "python3 -c 'import sglang, sys; sys.stdout.write(sglang.__version__)' 2>/dev/null || echo MISSING";
           const _wrappedCheck = _qrHostStr
             ? `ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new ${_qrHostStr} "bash -lc ${JSON.stringify(_coreCheck)}"`
             : `bash -lc ${JSON.stringify(_coreCheck)}`;
@@ -2019,10 +2200,13 @@ export function _expandModelRow(row, modelData) {
             const _out = `${_stdout}\n${_stderr}`;
             if (_out.includes('MISSING')) {
               const _pkg = _qrRunBackend === 'vllm' ? 'vLLM' : 'SGLang';
-              const _hint = _qrRunBackend === 'vllm'
-                ? 'uv pip install -U vllm --torch-backend auto'
-                : "pip install -U 'sglang[all]'";
-              uiModule.showError(`Can't launch: ${_pkg} isn't installed${_qrHostStr ? ' on ' + _qrHostStr : ''}. Install it first:\n${_hint}`);
+              const _hint =
+                _qrRunBackend === 'vllm'
+                  ? 'uv pip install -U vllm --torch-backend auto'
+                  : "pip install -U 'sglang[all]'";
+              uiModule.showError(
+                `Can't launch: ${_pkg} isn't installed${_qrHostStr ? ' on ' + _qrHostStr : ''}. Install it first:\n${_hint}`,
+              );
               return;
             }
             // Version-floor check. _minBackendVersion returns null when this
@@ -2033,10 +2217,13 @@ export function _expandModelRow(row, modelData) {
             const _curVer = _verMatch ? _verMatch[1] : '';
             if (_minVer && _curVer && _cmpSemver(_curVer, _minVer) < 0) {
               const _pkg = _qrRunBackend === 'vllm' ? 'vLLM' : 'SGLang';
-              const _hint = _qrRunBackend === 'vllm'
-                ? 'uv pip install -U vllm --torch-backend auto'
-                : "pip install -U 'sglang[all]'";
-              uiModule.showError(`Can't launch: ${modelData.name} needs ${_pkg} ≥ ${_minVer}, but ${_curVer} is installed${_qrHostStr ? ' on ' + _qrHostStr : ''}. Upgrade:\n${_hint}`);
+              const _hint =
+                _qrRunBackend === 'vllm'
+                  ? 'uv pip install -U vllm --torch-backend auto'
+                  : "pip install -U 'sglang[all]'";
+              uiModule.showError(
+                `Can't launch: ${modelData.name} needs ${_pkg} ≥ ${_minVer}, but ${_curVer} is installed${_qrHostStr ? ' on ' + _qrHostStr : ''}. Upgrade:\n${_hint}`,
+              );
               return;
             }
           }
@@ -2055,22 +2242,27 @@ export function _expandModelRow(row, modelData) {
       // vLLM can only tensor-parallel across identical GPUs, so we pin to one pool.
       const grp = system.active_group || null;
       const poolCount = (grp && grp.use_count) || system.gpu_count || 1;
-      const gpuMem = (grp && grp.vram_each) || (system.gpu_vram_gb / (system.gpu_count || 1)) || 20;
+      const gpuMem = (grp && grp.vram_each) || system.gpu_vram_gb / (system.gpu_count || 1) || 20;
       const modelVram = modelData.required_gb || 10;
 
       // TP must be a power of two within the pool (plus the exact pool size) —
       // pick the smallest that fits the model in VRAM, else the whole pool.
-      const _tpOpts = [1, 2, 4, 8, 16].filter(n => n <= poolCount);
+      const _tpOpts = [1, 2, 4, 8, 16].filter((n) => n <= poolCount);
       if (poolCount > 0 && !_tpOpts.includes(poolCount)) _tpOpts.push(poolCount);
       let tp = _tpOpts[_tpOpts.length - 1] || 1;
-      for (const n of _tpOpts) { if (n * gpuMem >= modelVram) { tp = n; break; } }
+      for (const n of _tpOpts) {
+        if (n * gpuMem >= modelVram) {
+          tp = n;
+          break;
+        }
+      }
 
       // Pin to exactly this pool's first `tp` GPUs so vLLM can't reach across into
       // a mismatched pool. Respect a manual GPU pin (_envState.gpus) if the user set one.
       let cudaDevices = '';
       if (grp && Array.isArray(grp.indices)) cudaDevices = grp.indices.slice(0, tp).join(',');
       // Context: scale based on available VRAM headroom
-      const headroom = (tp * gpuMem) - modelVram;
+      const headroom = tp * gpuMem - modelVram;
       let maxCtx = modelData.context_length || 8192;
       if (headroom < 4) maxCtx = Math.min(maxCtx, 4096);
       else if (headroom < 8) maxCtx = Math.min(maxCtx, 8192);
@@ -2159,14 +2351,21 @@ export function _expandModelRow(row, modelData) {
 
       try {
         const res = await _fetchHwfitWithTimeout('/api/model/serve', {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
         const data = await res.json();
         if (data.ok) {
           const shortName = modelData.name.split('/').pop();
-          _addTask(data.session_id, shortName, 'serve', { _cmd: cmd, model: modelData.name, backend: runBackend, runtime_adapter: modelData.runtime_adapter || '', remote_host: host });
+          _addTask(data.session_id, shortName, 'serve', {
+            _cmd: cmd,
+            model: modelData.name,
+            backend: runBackend,
+            runtime_adapter: modelData.runtime_adapter || '',
+            remote_host: host,
+          });
           _renderRunningTab();
           uiModule.showToast(`Launching ${shortName}...`);
           // Switch to Running tab
@@ -2193,10 +2392,9 @@ export function _expandModelRow(row, modelData) {
       // DOM lookup for .hwfit-cached-item — those only exist on the Serve tab, so
       // from the What-Fits tab the old check always failed and falsely said
       // "download first" even for models that ARE downloaded.
-      const downloaded = _cachedModelIds && (
-        _cachedModelIds.has(repo)
-        || [..._cachedModelIds].some(id => id === repo || id.endsWith('/' + short))
-      );
+      const downloaded =
+        _cachedModelIds &&
+        (_cachedModelIds.has(repo) || [..._cachedModelIds].some((id) => id === repo || id.endsWith('/' + short)));
       if (_cachedModelIds && !downloaded) {
         uiModule.showToast('Download the model first, then configure from Serve tab');
         return;
@@ -2211,7 +2409,6 @@ export function _expandModelRow(row, modelData) {
       }
     });
   }
-
 }
 
 const _HWFIT_ENGINE_GLYPHS = {
@@ -2219,9 +2416,11 @@ const _HWFIT_ENGINE_GLYPHS = {
   vllm: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4l7 16 7-16"></path><path d="M14 4l4 9 3-9"></path></svg>',
   sglang: '',
   mlx: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l4 7 4-7v12"></path><path d="M16 6v12"></path><path d="M20 6v12"></path></svg>',
-  llamacpp: '<svg width="14" height="14" viewBox="0 0 600 600" fill="none" aria-hidden="true"><path d="M600 392L504.249 558L504.137 557.929C487.252 584.069 458.193 600 426.864 600H120L240 392H600Z" fill="currentColor"></path><path d="M240 392H0L199.602 46.0254C216.032 17.5463 246.411 0 279.29 0H466.154L240 392Z" fill="currentColor"></path></svg>',
+  llamacpp:
+    '<svg width="14" height="14" viewBox="0 0 600 600" fill="none" aria-hidden="true"><path d="M600 392L504.249 558L504.137 557.929C487.252 584.069 458.193 600 426.864 600H120L240 392H600Z" fill="currentColor"></path><path d="M240 392H0L199.602 46.0254C216.032 17.5463 246.411 0 279.29 0H466.154L240 392Z" fill="currentColor"></path></svg>',
   ollama: '',
-  diffusers: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path></svg>',
+  diffusers:
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path></svg>',
 };
 
 function _hwfitEngineGlyph(value) {
@@ -2229,10 +2428,14 @@ function _hwfitEngineGlyph(value) {
 }
 
 const _HWFIT_USECASE_GLYPHS = {
-  general: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
-  multimodal: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
-  image_gen: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="M21 15l-5-5L5 21"></path></svg>',
-  trending: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>',
+  general:
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
+  multimodal:
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
+  image_gen:
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="M21 15l-5-5L5 21"></path></svg>',
+  trending:
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>',
 };
 
 function _hwfitUsecaseGlyph(value) {
@@ -2275,12 +2478,16 @@ function _bindHwfitUsecasePicker(usecase) {
     });
   };
   const renderMenu = () => {
-    menu.innerHTML = Array.from(usecase.options).filter((opt) => opt.value !== 'video_gen').map((opt) => (
-      `<button type="button" role="option" class="hwfit-usecase-item" data-hwfit-usecase-value="${opt.value}">`
-      + `<span class="hwfit-usecase-item-icon" aria-hidden="true">${_hwfitUsecaseGlyph(opt.value)}</span>`
-      + `<span class="hwfit-usecase-item-label">${opt.textContent}</span>`
-      + '</button>'
-    )).join('');
+    menu.innerHTML = Array.from(usecase.options)
+      .filter((opt) => opt.value !== 'video_gen')
+      .map(
+        (opt) =>
+          `<button type="button" role="option" class="hwfit-usecase-item" data-hwfit-usecase-value="${opt.value}">` +
+          `<span class="hwfit-usecase-item-icon" aria-hidden="true">${_hwfitUsecaseGlyph(opt.value)}</span>` +
+          `<span class="hwfit-usecase-item-label">${opt.textContent}</span>` +
+          '</button>',
+      )
+      .join('');
     menu.querySelectorAll('[data-hwfit-usecase-value]').forEach((item) => {
       item.addEventListener('click', (ev) => {
         ev.preventDefault();
@@ -2345,12 +2552,15 @@ function _bindHwfitEnginePicker(engine) {
     });
   };
   const renderMenu = () => {
-    menu.innerHTML = Array.from(engine.options).map((opt) => (
-      `<button type="button" role="option" class="hwfit-engine-item" data-hwfit-engine-value="${opt.value}">`
-      + `<span class="hwfit-engine-item-icon" aria-hidden="true">${_hwfitEngineGlyph(opt.value)}</span>`
-      + `<span class="hwfit-engine-item-label">${opt.textContent}</span>`
-      + '</button>'
-    )).join('');
+    menu.innerHTML = Array.from(engine.options)
+      .map(
+        (opt) =>
+          `<button type="button" role="option" class="hwfit-engine-item" data-hwfit-engine-value="${opt.value}">` +
+          `<span class="hwfit-engine-item-icon" aria-hidden="true">${_hwfitEngineGlyph(opt.value)}</span>` +
+          `<span class="hwfit-engine-item-label">${opt.textContent}</span>` +
+          '</button>',
+      )
+      .join('');
     menu.querySelectorAll('[data-hwfit-engine-value]').forEach((item) => {
       item.addEventListener('click', (ev) => {
         ev.preventDefault();
@@ -2432,7 +2642,9 @@ export function _hwfitInit() {
     });
     ctx.addEventListener('change', () => {
       const targetCtx = _ctxValue();
-      try { localStorage.setItem(_CTX_KEY, String(targetCtx)); } catch {}
+      try {
+        localStorage.setItem(_CTX_KEY, String(targetCtx));
+      } catch {}
       // Ctx drag affects sort mode: a specific ctx target (anything < Max)
       // implies "what runs at this context length" — sort by VRAM ascending
       // so the cheapest-fitting models surface first. Dragging back to Max
@@ -2441,7 +2653,7 @@ export function _hwfitInit() {
       if (sortSel) {
         if (targetCtx) {
           sortSel.value = 'vram';
-          sortSel.dataset.reverse = '1';   // ascending = smallest VRAM first
+          sortSel.dataset.reverse = '1'; // ascending = smallest VRAM first
         } else {
           sortSel.value = 'score';
           sortSel.dataset.reverse = '';
@@ -2456,7 +2668,7 @@ export function _hwfitInit() {
   if (rescan && !rescan.dataset.bound) {
     rescan.dataset.bound = '1';
     rescan.addEventListener('click', async () => {
-      if (rescan.dataset.scanning) return;   // ignore re-clicks mid-scan
+      if (rescan.dataset.scanning) return; // ignore re-clicks mid-scan
       rescan.dataset.scanning = '1';
       const orig = rescan.innerHTML;
       rescan.disabled = true;
@@ -2466,7 +2678,7 @@ export function _hwfitInit() {
       const wp = spinnerModule.createWhirlpool(12);
       wp.element.style.marginRight = '4px';
       wp.element.style.position = 'relative';
-      wp.element.style.top = '-2px';   // sit a touch higher, aligned with the label
+      wp.element.style.top = '-2px'; // sit a touch higher, aligned with the label
       rescan.innerHTML = '';
       rescan.appendChild(wp.element);
       rescan.appendChild(document.createTextNode('RESCAN'));
@@ -2475,7 +2687,9 @@ export function _hwfitInit() {
       try {
         await _hwfitFetch(true);
       } finally {
-        try { wp.destroy(); } catch {}
+        try {
+          wp.destroy();
+        } catch {}
         rescan.innerHTML = orig;
         rescan.disabled = false;
         rescan.style.opacity = '';
@@ -2497,15 +2711,14 @@ export function _hwfitInit() {
 
   // Rebuild all server select dropdowns with current servers
   function _rebuildServerSelect() {
-    const selectors = [
-      document.getElementById('hwfit-server-select'),
-      document.getElementById('hwfit-dl-server'),
-    ];
+    const selectors = [document.getElementById('hwfit-server-select'), document.getElementById('hwfit-dl-server')];
     for (const sel of selectors) {
       if (!sel) continue;
       const currentVal = sel.value || _currentServerValue();
-      const localSrv = _envState.servers.find(s => !s.host || String(s.host).toLowerCase() === 'local') || {};
-      const localColor = /^#[0-9a-fA-F]{6}$/.test(String(localSrv.color || '').trim()) ? String(localSrv.color).trim() : '';
+      const localSrv = _envState.servers.find((s) => !s.host || String(s.host).toLowerCase() === 'local') || {};
+      const localColor = /^#[0-9a-fA-F]{6}$/.test(String(localSrv.color || '').trim())
+        ? String(localSrv.color).trim()
+        : '';
       const localLabel = localSrv.name || 'Local';
       let html = `<option value="local"${localColor ? ` style="color:${uiModule.esc(localColor)};"` : ''}>${uiModule.esc(localColor ? `● ${localLabel}` : localLabel)}</option>`;
       _envState.servers.forEach((s, i) => {
@@ -2526,13 +2739,13 @@ export function _hwfitInit() {
   function _syncServers() {
     const entries = document.querySelectorAll('.cookbook-server-entry');
     _envState.servers = [];
-    entries.forEach(entry => {
+    entries.forEach((entry) => {
       const row = entry.querySelector('.cookbook-server-row');
       if (!row) return;
       const nameEl = row.querySelector('.cookbook-srv-name');
       const hostEl = row.querySelector('.cookbook-srv-host');
       const name = nameEl?.value.trim() || '';
-      const host = (hostEl?.disabled || hostEl?.readOnly) ? '' : (hostEl?.value.trim() || '');
+      const host = hostEl?.disabled || hostEl?.readOnly ? '' : hostEl?.value.trim() || '';
       const port = row.querySelector('.cookbook-srv-port')?.value.trim() || '';
       const env = row.querySelector('.cookbook-srv-env')?.value || 'none';
       const envPath = row.querySelector('.cookbook-srv-path')?.value.trim() || '';
@@ -2543,16 +2756,27 @@ export function _hwfitInit() {
       // icon, and textContent would fold the icon/\u2716 glyph into the path.
       const dirTags = entry.querySelectorAll('.cookbook-modeldir-tag');
       const modelDirs = [];
-      dirTags.forEach(tag => {
+      dirTags.forEach((tag) => {
         const d = normalizeCookbookModelDir(tag.dataset.dir || '');
         if (d) modelDirs.push(d);
       });
       if (!modelDirs.length) modelDirs.push('~/.cache/huggingface/hub');
       // Which dir (if any) is flagged as the download target. '' = HF cache.
       const dlEl = entry.querySelector('.cookbook-modeldir-dl.active');
-      const downloadDir = dlEl ? (dlEl.dataset.dlDir || '') : '';
+      const downloadDir = dlEl ? dlEl.dataset.dlDir || '' : '';
       const platform = entry.dataset.platform || '';
-      _envState.servers.push({ name, host: host || '', port, env, envPath, color, modelDirs, modelDir: modelDirs.filter(d => d !== '~/.cache/huggingface/hub')[0] || modelDirs[0], downloadDir, platform });
+      _envState.servers.push({
+        name,
+        host: host || '',
+        port,
+        env,
+        envPath,
+        color,
+        modelDirs,
+        modelDir: modelDirs.filter((d) => d !== '~/.cache/huggingface/hub')[0] || modelDirs[0],
+        downloadDir,
+        platform,
+      });
     });
     // Do NOT auto-change the selected host here. _syncServers can run while the
     // servers DOM is mid-render — host fields that are disabled/readonly read as
@@ -2563,7 +2787,10 @@ export function _hwfitInit() {
     // an explicit dropdown pick. Here we just refresh env/path if we can match
     // the current host; otherwise leave remoteHost untouched.
     const sel = _serverByVal(_envState.remoteServerKey || _envState.remoteHost);
-    if (sel) { _envState.env = sel.env; _envState.envPath = sel.envPath; }
+    if (sel) {
+      _envState.env = sel.env;
+      _envState.envPath = sel.envPath;
+    }
     _persistEnvState();
   }
 
@@ -2592,7 +2819,8 @@ export function _hwfitInit() {
     const t0 = Date.now();
     try {
       const res = await _fetchHwfitWithTimeout('/api/cookbook/test-ssh', {
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ host, ssh_port: port || undefined }),
       });
@@ -2608,7 +2836,10 @@ export function _hwfitInit() {
         setMsg(`Connected · ${ms} ms`, 'var(--green,#50fa7b)');
       } else {
         dot.className = 'cookbook-srv-status fail';
-        const err = (data.stderr || data.stdout || (data.exit_code == null ? 'no exit code' : `exit ${data.exit_code}`)).toString().trim().slice(0, 240);
+        const err = (data.stderr || data.stdout || (data.exit_code == null ? 'no exit code' : `exit ${data.exit_code}`))
+          .toString()
+          .trim()
+          .slice(0, 240);
         dot.title = `SSH failed: ${err}`;
         setMsg(`Failed · ${err}`, 'var(--red,#e06c75)');
       }
@@ -2698,7 +2929,10 @@ export function _hwfitInit() {
       const dot = document.createElement('span');
       dot.className = 'cookbook-srv-status';
       dot.title = 'Click to test SSH';
-      dot.addEventListener('click', (e) => { e.stopPropagation(); _testServerConnection(entry); });
+      dot.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _testServerConnection(entry);
+      });
       if (titleEl) titleEl.insertBefore(dot, titleEl.firstChild);
       else if (row) row.insertBefore(dot, row.firstChild);
       // The local server (readonly host) is always reachable — show it green
@@ -2730,7 +2964,7 @@ export function _hwfitInit() {
         // the default and leaving Cookbook without a landing server.
         _envState.defaultServer = key;
         _persistEnvState();
-        document.querySelectorAll('.cookbook-srv-default').forEach(b => {
+        document.querySelectorAll('.cookbook-srv-default').forEach((b) => {
           const on = !!_envState.defaultServer && b.dataset.srvKey === _envState.defaultServer;
           b.classList.toggle('active', on);
           b.innerHTML = _serverDefaultHtml(on);
@@ -2740,17 +2974,38 @@ export function _hwfitInit() {
         // (inline — _applyServerSelection lives in cookbook.js and isn't imported here).
         const _dk = _envState.defaultServer;
         if (_dk) {
-          if (_dk === 'local') { _envState.remoteHost = ''; _envState.remoteServerKey = ''; _envState.env = 'none'; _envState.envPath = ''; _envState.platform = ''; }
-          else { const _s = _serverByVal(_dk); if (_s) { _envState.remoteHost = _s.host; _envState.remoteServerKey = _serverKey(_s); _envState.env = _s.env || 'none'; _envState.envPath = _s.envPath || ''; _envState.platform = _s.platform || ''; } }
+          if (_dk === 'local') {
+            _envState.remoteHost = '';
+            _envState.remoteServerKey = '';
+            _envState.env = 'none';
+            _envState.envPath = '';
+            _envState.platform = '';
+          } else {
+            const _s = _serverByVal(_dk);
+            if (_s) {
+              _envState.remoteHost = _s.host;
+              _envState.remoteServerKey = _serverKey(_s);
+              _envState.env = _s.env || 'none';
+              _envState.envPath = _s.envPath || '';
+              _envState.platform = _s.platform || '';
+            }
+          }
           _persistEnvState();
-          document.querySelectorAll('#hwfit-server-select, #hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server').forEach(sel => {
-            if (sel && sel.tagName === 'SELECT') sel.value = _currentServerValue();
-          });
+          document
+            .querySelectorAll('#hwfit-server-select, #hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server')
+            .forEach((sel) => {
+              if (sel && sel.tagName === 'SELECT') sel.value = _currentServerValue();
+            });
         }
         const defaultSrv = _serverByVal(_envState.defaultServer);
-        uiModule.showToast(_envState.defaultServer
-          ? 'Default server: ' + (_envState.defaultServer === 'local' ? 'Local' : (defaultSrv?.name || defaultSrv?.host || 'selected server'))
-          : 'Default server cleared');
+        uiModule.showToast(
+          _envState.defaultServer
+            ? 'Default server: ' +
+                (_envState.defaultServer === 'local'
+                  ? 'Local'
+                  : defaultSrv?.name || defaultSrv?.host || 'selected server')
+            : 'Default server cleared',
+        );
       });
     }
     const keyBtn = entry.querySelector('.cookbook-server-key-btn');
@@ -2781,7 +3036,7 @@ export function _hwfitInit() {
       });
     }
     _wireServerColorPicker(entry);
-    entry.querySelectorAll('input, select').forEach(el => {
+    entry.querySelectorAll('input, select').forEach((el) => {
       el.addEventListener('change', () => {
         const selectedBefore = _envState.remoteHost || '';
         const entryHost = entry.querySelector('.cookbook-srv-host')?.value?.trim() || '';
@@ -2792,7 +3047,11 @@ export function _hwfitInit() {
           entry.style.setProperty('--cookbook-server-color', color);
           colorWrap?.style.setProperty('--cookbook-server-color', color);
         } else {
-          const autoColor = (colorWrap?.style.getPropertyValue('--cookbook-server-color') || entry.style.getPropertyValue('--cookbook-server-color') || '').trim();
+          const autoColor = (
+            colorWrap?.style.getPropertyValue('--cookbook-server-color') ||
+            entry.style.getPropertyValue('--cookbook-server-color') ||
+            ''
+          ).trim();
           if (/^#[0-9a-fA-F]{6}$/.test(autoColor)) {
             entry.style.setProperty('--cookbook-server-color', autoColor);
             colorWrap?.style.setProperty('--cookbook-server-color', autoColor);
@@ -2814,14 +3073,15 @@ export function _hwfitInit() {
         const saveBtn = entry.querySelector('.cookbook-server-save-btn.saved');
         if (saveBtn) {
           saveBtn.classList.remove('saved');
-          saveBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;flex-shrink:0;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Save';
+          saveBtn.innerHTML =
+            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;flex-shrink:0;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Save';
         }
       });
     });
     // Manual connectivity test after editing host or port. Existing saved
     // servers are not auto-tested on panel open; unreachable hosts can stall the
     // Cookbook UI and make opening the panel feel blocked.
-    entry.querySelectorAll('.cookbook-srv-host, .cookbook-srv-port').forEach(el => {
+    entry.querySelectorAll('.cookbook-srv-host, .cookbook-srv-port').forEach((el) => {
       el.addEventListener('blur', () => _testServerConnection(entry));
     });
     // Cancel button on a brand-new server entry: discard it (no confirm — it's
@@ -2849,38 +3109,45 @@ export function _hwfitInit() {
         // Without this the user had to hard-refresh to see the new entry
         // in those other places.
         try {
-          document.dispatchEvent(new CustomEvent('cookbook:servers-changed', {
-            detail: { servers: _envState.servers.slice() },
-          }));
+          document.dispatchEvent(
+            new CustomEvent('cookbook:servers-changed', {
+              detail: { servers: _envState.servers.slice() },
+            }),
+          );
         } catch (_) {}
         saveBtn.classList.add('saved');
-        saveBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#50fa7b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>Saved';
+        saveBtn.innerHTML =
+          '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#50fa7b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>Saved';
         uiModule.showToast('Server saved');
       });
     }
     const rmBtn = entry.querySelector('.cookbook-server-rm');
-    if (rmBtn) rmBtn.addEventListener('click', async () => {
-      const name = entry.querySelector('.cookbook-srv-name')?.value?.trim()
-                || entry.querySelector('.cookbook-srv-host')?.value?.trim()
-                || 'this server';
-      let ok = true;
-      if (uiModule && uiModule.styledConfirm) {
-        ok = await uiModule.styledConfirm(`Remove "${name}"?`, { confirmText: 'Remove', danger: true });
-      } else {
-        ok = confirm(`Remove "${name}"?`);
-      }
-      if (!ok) return;
-      entry.remove();
-      _syncServers();
-      _rebuildServerSelect();
-      try {
-        document.dispatchEvent(new CustomEvent('cookbook:servers-changed', {
-          detail: { servers: _envState.servers.slice() },
-        }));
-      } catch (_) {}
-      _hwfitCache = null;
-      _hwfitFetch();
-    });
+    if (rmBtn)
+      rmBtn.addEventListener('click', async () => {
+        const name =
+          entry.querySelector('.cookbook-srv-name')?.value?.trim() ||
+          entry.querySelector('.cookbook-srv-host')?.value?.trim() ||
+          'this server';
+        let ok = true;
+        if (uiModule && uiModule.styledConfirm) {
+          ok = await uiModule.styledConfirm(`Remove "${name}"?`, { confirmText: 'Remove', danger: true });
+        } else {
+          ok = confirm(`Remove "${name}"?`);
+        }
+        if (!ok) return;
+        entry.remove();
+        _syncServers();
+        _rebuildServerSelect();
+        try {
+          document.dispatchEvent(
+            new CustomEvent('cookbook:servers-changed', {
+              detail: { servers: _envState.servers.slice() },
+            }),
+          );
+        } catch (_) {}
+        _hwfitCache = null;
+        _hwfitFetch();
+      });
     // Setup is owned by cookbook.js's delegated handler (Settings behavior:
     // select server + open the Dependencies tab). Don't bind the inline-install
     // handler here too, or one click would do two conflicting things.
@@ -2895,7 +3162,8 @@ export function _hwfitInit() {
         setupBtn.textContent = 'Installing...';
         try {
           const res = await _fetchHwfitWithTimeout('/api/cookbook/setup', {
-            method: 'POST', credentials: 'same-origin',
+            method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ host, ssh_port: port || undefined }),
           });
@@ -2913,7 +3181,12 @@ export function _hwfitInit() {
               if (existingBadge) existingBadge.remove();
               const badge = document.createElement('span');
               badge.className = 'cookbook-platform-badge';
-              badge.style.cssText = 'font-size:8px;padding:1px 5px;border-radius:3px;border:1px solid ' + (data.platform === 'windows' ? 'var(--cyan,#56b6c2)' : 'var(--green,#98c379)') + ';color:' + (data.platform === 'windows' ? 'var(--cyan,#56b6c2)' : 'var(--green,#98c379)') + ';opacity:0.7;white-space:nowrap;flex-shrink:0;';
+              badge.style.cssText =
+                'font-size:8px;padding:1px 5px;border-radius:3px;border:1px solid ' +
+                (data.platform === 'windows' ? 'var(--cyan,#56b6c2)' : 'var(--green,#98c379)') +
+                ';color:' +
+                (data.platform === 'windows' ? 'var(--cyan,#56b6c2)' : 'var(--green,#98c379)') +
+                ';opacity:0.7;white-space:nowrap;flex-shrink:0;';
               badge.textContent = data.platform;
               setupBtn.parentNode.insertBefore(badge, setupBtn);
             }
@@ -2921,14 +3194,19 @@ export function _hwfitInit() {
             if (data.platform === 'termux') {
               const container = entry.querySelector('.cookbook-modeldirs');
               if (container) {
-                const existing = [...container.querySelectorAll('.cookbook-modeldir-tag')].map(t => t.textContent.replace('\u2716', '').replace('\u2715', '').trim());
+                const existing = [...container.querySelectorAll('.cookbook-modeldir-tag')].map((t) =>
+                  t.textContent.replace('\u2716', '').replace('\u2715', '').trim(),
+                );
                 const termuxDir = '/data/data/com.termux/files/home/models';
                 if (!existing.includes(termuxDir)) {
                   const tag = document.createElement('span');
                   tag.className = 'cookbook-modeldir-tag';
                   tag.dataset.dirIdx = existing.length;
                   tag.innerHTML = `${uiModule.esc(termuxDir)} <span class="cookbook-modeldir-rm" title="Remove">\u2715</span>`;
-                  tag.querySelector('.cookbook-modeldir-rm').addEventListener('click', () => { tag.remove(); _syncServers(); });
+                  tag.querySelector('.cookbook-modeldir-rm').addEventListener('click', () => {
+                    tag.remove();
+                    _syncServers();
+                  });
                   const addBtn = container.querySelector('.cookbook-modeldir-add');
                   if (addBtn) container.insertBefore(tag, addBtn);
                   else container.appendChild(tag);
@@ -2946,36 +3224,49 @@ export function _hwfitInit() {
           setupBtn.style.color = 'var(--red)';
           uiModule.showError(e.message);
         }
-        setTimeout(() => { setupBtn.disabled = false; setupBtn.textContent = origText; setupBtn.style.color = ''; }, 3000);
+        setTimeout(() => {
+          setupBtn.disabled = false;
+          setupBtn.textContent = origText;
+          setupBtn.style.color = '';
+        }, 3000);
       });
     }
     // Model dir add/remove
     const addDirBtn = entry.querySelector('.cookbook-modeldir-add');
-    if (addDirBtn) addDirBtn.addEventListener('click', () => {
-      const raw = prompt('Model directory path:', '/data/models');
-      if (!raw) return;
-      const dir = raw.replaceAll('\u2715', '').replaceAll('\u2716', '').trim();
-      if (!dir) return;
-      // Don't add duplicates
-      const existing = [...entry.querySelectorAll('.cookbook-modeldir-tag')].some(t => (t.dataset.dir || t.textContent.trim()) === dir);
-      if (existing) return;
-      const container = entry.querySelector('.cookbook-modeldirs');
-      const tag = document.createElement('span');
-      tag.className = 'cookbook-modeldir-tag';
-      tag.dataset.dirIdx = container.querySelectorAll('.cookbook-modeldir-tag').length;
-      tag.dataset.dir = dir;
-      tag.innerHTML = `<span class="cookbook-modeldir-dl" title="Send downloads here" data-dl-dir="${uiModule.esc(dir)}">${_MODELDIR_CHECK_OFF}</span> ${uiModule.esc(dir)} <span class="cookbook-modeldir-rm" title="Remove">\u2716</span>`;
-      tag.querySelector('.cookbook-modeldir-rm').addEventListener('click', () => { tag.remove(); _syncServers(); });
-      _wireModelDirTarget(entry, tag.querySelector('.cookbook-modeldir-dl'));
-      container.insertBefore(tag, addDirBtn);
-      _syncServers();
-    });
-    entry.querySelectorAll('.cookbook-modeldir-rm').forEach(rm => {
-      rm.addEventListener('click', () => { rm.closest('.cookbook-modeldir-tag').remove(); _syncServers(); });
+    if (addDirBtn)
+      addDirBtn.addEventListener('click', () => {
+        const raw = prompt('Model directory path:', '/data/models');
+        if (!raw) return;
+        const dir = raw.replaceAll('\u2715', '').replaceAll('\u2716', '').trim();
+        if (!dir) return;
+        // Don't add duplicates
+        const existing = [...entry.querySelectorAll('.cookbook-modeldir-tag')].some(
+          (t) => (t.dataset.dir || t.textContent.trim()) === dir,
+        );
+        if (existing) return;
+        const container = entry.querySelector('.cookbook-modeldirs');
+        const tag = document.createElement('span');
+        tag.className = 'cookbook-modeldir-tag';
+        tag.dataset.dirIdx = container.querySelectorAll('.cookbook-modeldir-tag').length;
+        tag.dataset.dir = dir;
+        tag.innerHTML = `<span class="cookbook-modeldir-dl" title="Send downloads here" data-dl-dir="${uiModule.esc(dir)}">${_MODELDIR_CHECK_OFF}</span> ${uiModule.esc(dir)} <span class="cookbook-modeldir-rm" title="Remove">\u2716</span>`;
+        tag.querySelector('.cookbook-modeldir-rm').addEventListener('click', () => {
+          tag.remove();
+          _syncServers();
+        });
+        _wireModelDirTarget(entry, tag.querySelector('.cookbook-modeldir-dl'));
+        container.insertBefore(tag, addDirBtn);
+        _syncServers();
+      });
+    entry.querySelectorAll('.cookbook-modeldir-rm').forEach((rm) => {
+      rm.addEventListener('click', () => {
+        rm.closest('.cookbook-modeldir-tag').remove();
+        _syncServers();
+      });
     });
     // Download-target toggles: clicking one makes that dir the sole target for
     // this server (or the default HF cache if it's the default dir).
-    entry.querySelectorAll('.cookbook-modeldir-dl').forEach(dl => _wireModelDirTarget(entry, dl));
+    entry.querySelectorAll('.cookbook-modeldir-dl').forEach((dl) => _wireModelDirTarget(entry, dl));
   }
 
   // Mark a model-dir tag as this server's download target (exclusive), then
@@ -2988,20 +3279,22 @@ export function _hwfitInit() {
     tag.dataset.dlBound = '1';
     tag.style.cursor = 'pointer';
     tag.addEventListener('click', (e) => {
-      if (e.target.closest('.cookbook-modeldir-rm')) return;   // remove handled elsewhere
+      if (e.target.closest('.cookbook-modeldir-rm')) return; // remove handled elsewhere
       e.stopPropagation();
-      entry.querySelectorAll('.cookbook-modeldir-dl').forEach(d => {
+      entry.querySelectorAll('.cookbook-modeldir-dl').forEach((d) => {
         d.classList.remove('active');
-        d.innerHTML = _MODELDIR_CHECK_OFF;          // uncheck the others
+        d.innerHTML = _MODELDIR_CHECK_OFF; // uncheck the others
         d.closest('.cookbook-modeldir-tag')?.classList.remove('cookbook-modeldir-target');
         d.title = 'Send downloads here';
       });
       dlEl.classList.add('active');
-      dlEl.innerHTML = _MODELDIR_CHECK_ON;           // check the chosen one
+      dlEl.innerHTML = _MODELDIR_CHECK_ON; // check the chosen one
       tag.classList.add('cookbook-modeldir-target');
       dlEl.title = 'Downloads go here';
       _syncServers();
-      uiModule.showToast((dlEl.dataset.dlDir ? 'Downloads \u2192 ' + dlEl.dataset.dlDir : 'Downloads \u2192 default HF cache'));
+      uiModule.showToast(
+        dlEl.dataset.dlDir ? 'Downloads \u2192 ' + dlEl.dataset.dlDir : 'Downloads \u2192 default HF cache',
+      );
     });
   }
 
@@ -3017,7 +3310,16 @@ export function _hwfitInit() {
       // Build the new entry with the SAME template as existing servers (Model
       // Directory header, default checkmark, platform icon) \u2014 isNew swaps the
       // delete button for a Save button. forceRemote keeps it editable.
-      const blank = { host: '', name: '', port: '', env: 'none', envPath: '', color: '', platform: '', modelDirs: ['~/.cache/huggingface/hub'] };
+      const blank = {
+        host: '',
+        name: '',
+        port: '',
+        env: 'none',
+        envPath: '',
+        color: '',
+        platform: '',
+        modelDirs: ['~/.cache/huggingface/hub'],
+      };
       const wrap = document.createElement('div');
       wrap.innerHTML = _serverEntryHtml(blank, idx, _envState.defaultServer || '', true, true);
       const entry = wrap.firstElementChild;
@@ -3056,7 +3358,7 @@ export function _hwfitInit() {
       // download-input button reads #hwfit-dl-server *directly*, so without this
       // it kept its old value and downloads went to the wrong host even
       // though the scan here correctly switched to the selected server.
-      document.querySelectorAll('#hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server').forEach(sel => {
+      document.querySelectorAll('#hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server').forEach((sel) => {
         if (!sel || sel.tagName !== 'SELECT') return;
         sel.value = _currentServerValue();
         _applyServerSelectColor(sel);
@@ -3068,5 +3370,4 @@ export function _hwfitInit() {
     });
   }
   _syncServerSelectColors();
-
 }

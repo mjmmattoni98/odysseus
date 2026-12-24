@@ -10,7 +10,10 @@ test('StreamingRenderer: rAF coalescing and lifecycle cancellation', async () =>
     await page.route('http://streaming.test/**', async (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path === '/') {
-        return route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><html><body><div id="root"></div></body></html>' });
+        return route.fulfill({
+          contentType: 'text/html',
+          body: '<!DOCTYPE html><html><body><div id="root"></div></body></html>',
+        });
       }
       try {
         const source = await readFile(new URL('..' + path, import.meta.url), 'utf8');
@@ -132,7 +135,7 @@ test('StreamingRenderer: rAF coalescing and lifecycle cancellation', async () =>
             throw new Error('Simulated partial tail rAF render crash');
           }
           return `<p>${text}</p>`;
-        }
+        },
       };
       const renderer6 = createStreamRenderer(host6, unstableOptions);
       renderer6.update('Stable start\n\n');
@@ -181,12 +184,12 @@ test('StreamingRenderer: rAF coalescing and lifecycle cancellation', async () =>
     assert.equal(
       result.host5FinalText.includes('First chunk') && result.host5FinalText.includes('Second chunk following replace'),
       true,
-      'finalize() after self-healing preserves full text without erasing content'
+      'finalize() after self-healing preserves full text without erasing content',
     );
     assert.equal(
       result.host6FinalText,
       'Stable start\n\npending burst',
-      'rAF callback error triggers degraded full render without destroying content'
+      'rAF callback error triggers degraded full render without destroying content',
     );
   } finally {
     await browser.close();
@@ -197,44 +200,99 @@ test('combined rAF/full-render failures preserve authoritative text and recover 
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
-    await page.route('http://recovery.test/**', async route => {
+    await page.route('http://recovery.test/**', async (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<div id="root"></div>' });
       if (path.startsWith('/api/')) return route.fulfill({ contentType: 'application/json', body: '{}' });
-      return route.fulfill({ contentType: 'text/javascript', body: await readFile(new URL('..' + path, import.meta.url), 'utf8') });
+      return route.fulfill({
+        contentType: 'text/javascript',
+        body: await readFile(new URL('..' + path, import.meta.url), 'utf8'),
+      });
     });
     await page.goto('http://recovery.test/');
     const cases = await page.evaluate(async () => {
       const { createStreamRenderer } = await import('/static/js/streamingRenderer.js');
       const { mdToHtml } = await import('/static/js/markdown.js');
-      const canonical = text => { const d = document.createElement('div'); d.innerHTML = mdToHtml(text); return d.innerHTML.replace(/>\s*\n\s*</g, '><').trim(); };
-      let next = 0; const pending = new Map(); const cancelled = [];
-      window.requestAnimationFrame = cb => { pending.set(++next, cb); return next; };
-      window.cancelAnimationFrame = id => { if (pending.has(id)) cancelled.push(pending.get(id)); pending.delete(id); };
-      const frame = () => { const callbacks = [...pending.values()]; pending.clear(); callbacks.forEach(cb => cb()); };
+      const canonical = (text) => {
+        const d = document.createElement('div');
+        d.innerHTML = mdToHtml(text);
+        return d.innerHTML.replace(/>\s*\n\s*</g, '><').trim();
+      };
+      let next = 0;
+      const pending = new Map();
+      const cancelled = [];
+      window.requestAnimationFrame = (cb) => {
+        pending.set(++next, cb);
+        return next;
+      };
+      window.cancelAnimationFrame = (id) => {
+        if (pending.has(id)) cancelled.push(pending.get(id));
+        pending.delete(id);
+      };
+      const frame = () => {
+        const callbacks = [...pending.values()];
+        pending.clear();
+        callbacks.forEach((cb) => cb());
+      };
       const results = [];
       for (const recover of [false, true]) {
-        const el = document.createElement('div'); let broken = false; let throws = 0;
-        const renderer = createStreamRenderer(el, { render: text => { if (broken) { throws++; throw Error('both render paths fail'); } return mdToHtml(text); } });
-        renderer.update('prefix\n\ntail'); renderer.update('prefix\n\ntail plus'); broken = true;
+        const el = document.createElement('div');
+        let broken = false;
+        let throws = 0;
+        const renderer = createStreamRenderer(el, {
+          render: (text) => {
+            if (broken) {
+              throws++;
+              throw Error('both render paths fail');
+            }
+            return mdToHtml(text);
+          },
+        });
+        renderer.update('prefix\n\ntail');
+        renderer.update('prefix\n\ntail plus');
+        broken = true;
         frame(); // auditor reproduction: both tail and full fallback must actually throw
         const afterFailure = el.textContent;
         if (recover) broken = false;
         renderer.finalize();
         const expected = 'prefix\n\ntail plus';
-        results.push({ recover, throws, afterFailure, text: el.textContent, html: el.innerHTML, canonical: canonical(expected) });
+        results.push({
+          recover,
+          throws,
+          afterFailure,
+          text: el.textContent,
+          html: el.innerHTML,
+          canonical: canonical(expected),
+        });
         broken = false;
-        renderer.update(expected + '\n\n```js\nconst a = 1;\n```\n\nEnd'); renderer.finalize();
-        results.at(-1).subsequentCanonical = el.innerHTML.replace(/>\s*\n\s*</g, '><').trim() === canonical(expected + '\n\n```js\nconst a = 1;\n```\n\nEnd');
+        renderer.update(expected + '\n\n```js\nconst a = 1;\n```\n\nEnd');
+        renderer.finalize();
+        results.at(-1).subsequentCanonical =
+          el.innerHTML.replace(/>\s*\n\s*</g, '><').trim() ===
+          canonical(expected + '\n\n```js\nconst a = 1;\n```\n\nEnd');
       }
       // Broken first-token/synchronous path must also preserve text safely.
-      const el = document.createElement('div'); const bad = createStreamRenderer(el, { render: () => { throw Error('always broken'); } });
-      bad.update('<img src=x onerror=alert(1)>\n```js\nx\n'); bad.finalize();
+      const el = document.createElement('div');
+      const bad = createStreamRenderer(el, {
+        render: () => {
+          throw Error('always broken');
+        },
+      });
+      bad.update('<img src=x onerror=alert(1)>\n```js\nx\n');
+      bad.finalize();
       results.push({ safeText: el.textContent, children: el.childElementCount });
       // Pending callback, DOM rewrite, self-healing, then immediate finalize.
-      const host = document.createElement('div'); const healed = createStreamRenderer(host, { render: mdToHtml });
-      healed.update('A'); healed.update('AB'); host.innerHTML = 'thinking'; healed.update('ABC'); healed.update('ABCD'); healed.finalize();
-      const before = host.innerHTML; frame(); cancelled.forEach(cb => cb());
+      const host = document.createElement('div');
+      const healed = createStreamRenderer(host, { render: mdToHtml });
+      healed.update('A');
+      healed.update('AB');
+      host.innerHTML = 'thinking';
+      healed.update('ABC');
+      healed.update('ABCD');
+      healed.finalize();
+      const before = host.innerHTML;
+      frame();
+      cancelled.forEach((cb) => cb());
       results.push({ healed: host.textContent, stable: before === host.innerHTML, pending: pending.size });
       return results;
     });
@@ -248,5 +306,7 @@ test('combined rAF/full-render failures preserve authoritative text and recover 
     assert.equal(cases[2].safeText, '<img src=x onerror=alert(1)>\n```js\nx\n');
     assert.equal(cases[2].children, 0, 'fallback never interprets HTML');
     assert.deepEqual(cases[3], { healed: 'ABCD', stable: true, pending: 0 });
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
 });

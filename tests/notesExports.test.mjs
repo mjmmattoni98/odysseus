@@ -8,23 +8,35 @@ import { parse } from 'acorn';
 // export nothing imports is dead surface the layer checker still has to
 // reason about; drop the `export` (or the code).
 const root = new URL('../', import.meta.url).pathname;
-const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-  const full = path.join(dir, entry.name);
-  return entry.isDirectory() ? walk(full) : /\.m?js$/.test(entry.name) ? [full] : [];
-});
+const walk = (dir) =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    return entry.isDirectory() ? walk(full) : /\.m?js$/.test(entry.name) ? [full] : [];
+  });
 const notes = walk(path.join(root, 'frontend/src/features/notes'));
 // The static mirror of the Notes modules is a byte copy; everything else can use an export.
-const users = [...walk(path.join(root, 'frontend/src')), ...walk(path.join(root, 'tests')), ...walk(path.join(root, 'static/js')).filter(f => !f.includes('/static/js/features/notes/') && !f.includes('/static/js/lib/'))];
-const sources = new Map(users.map(file => [file, fs.readFileSync(file, 'utf8')]));
+const users = [
+  ...walk(path.join(root, 'frontend/src')),
+  ...walk(path.join(root, 'tests')),
+  ...walk(path.join(root, 'static/js')).filter(
+    (f) => !f.includes('/static/js/features/notes/') && !f.includes('/static/js/lib/'),
+  ),
+];
+const sources = new Map(users.map((file) => [file, fs.readFileSync(file, 'utf8')]));
 // Unused on `dev` before the markdown/note-window rework; not this test's to remove.
-const PREDATES = new Set(['REMINDER_GLOWED_KEY', 'REMINDER_PENDING_HIGHLIGHT_KEY', 'REMINDER_ACTIVE_HIGHLIGHT_KEY', '_DRAFT_PREFIX'].map(name => `frontend/src/features/notes/infrastructure/storage.js: ${name}`));
+const PREDATES = new Set(
+  ['REMINDER_GLOWED_KEY', 'REMINDER_PENDING_HIGHLIGHT_KEY', 'REMINDER_ACTIVE_HIGHLIGHT_KEY', '_DRAFT_PREFIX'].map(
+    (name) => `frontend/src/features/notes/infrastructure/storage.js: ${name}`,
+  ),
+);
 
 function exportedNames(source) {
   const names = [];
   for (const node of parse(source, { ecmaVersion: 'latest', sourceType: 'module' }).body) {
     if (node.type !== 'ExportNamedDeclaration') continue;
     if (node.declaration?.id) names.push(node.declaration.id.name);
-    for (const decl of node.declaration?.declarations || []) if (decl.id.type === 'Identifier') names.push(decl.id.name);
+    for (const decl of node.declaration?.declarations || [])
+      if (decl.id.type === 'Identifier') names.push(decl.id.name);
     for (const spec of node.specifiers || []) names.push(spec.exported.name);
   }
   return names;

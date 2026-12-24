@@ -21,9 +21,9 @@ import { orderActionMenuItems, actionMenuRank, SELECT_MENU_ICON } from './action
 
 const API_BASE = window.location.origin;
 let _open = false;
-let _tasksCascadeNext = false;   // play the domino-in entrance on the next render
+let _tasksCascadeNext = false; // play the domino-in entrance on the next render
 let _tasks = [];
-let _tasksFetched = false;   // first-fetch sentinel — `false` → show loading row instead of "No tasks yet"
+let _tasksFetched = false; // first-fetch sentinel — `false` → show loading row instead of "No tasks yet"
 let _escHandler = null;
 let _viewingRuns = null; // task id when viewing run history
 let _clockInterval = null;
@@ -102,7 +102,8 @@ async function _updateTask(id, data) {
 
 async function _deleteTask(id) {
   const res = await fetch(`${API_BASE}/api/tasks/${id}`, {
-    method: 'DELETE', credentials: 'same-origin',
+    method: 'DELETE',
+    credentials: 'same-origin',
   });
   if (!res.ok) throw new Error('Failed to delete task');
 }
@@ -119,7 +120,7 @@ function _animateTaskRemoval(ids) {
     card.style.maxHeight = `${Math.max(card.getBoundingClientRect().height, card.scrollHeight)}px`;
     card.classList.add('memory-tidy-removing');
   }
-  return new Promise(resolve => setTimeout(resolve, 520));
+  return new Promise((resolve) => setTimeout(resolve, 520));
 }
 
 function _setTaskCardsDeleting(ids, active) {
@@ -135,7 +136,8 @@ function _setTaskCardsDeleting(ids, active) {
     if (!existing) {
       const badge = document.createElement('span');
       badge.className = 'task-card-delete-busy';
-      badge.innerHTML = '<span class="task-card-delete-busy-label">Deleting</span><span class="task-card-delete-busy-spin" aria-hidden="true"></span>';
+      badge.innerHTML =
+        '<span class="task-card-delete-busy-label">Deleting</span><span class="task-card-delete-busy-spin" aria-hidden="true"></span>';
       card.appendChild(badge);
     }
   }
@@ -143,21 +145,24 @@ function _setTaskCardsDeleting(ids, active) {
 
 async function _pauseTask(id) {
   const res = await fetch(`${API_BASE}/api/tasks/${id}/pause`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
   });
   if (!res.ok) throw new Error('Failed to pause task');
 }
 
 async function _resumeTask(id) {
   const res = await fetch(`${API_BASE}/api/tasks/${id}/resume`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
   });
   if (!res.ok) throw new Error('Failed to resume task');
 }
 
 async function _runNow(id, force = false) {
   const res = await fetch(`${API_BASE}/api/tasks/${id}/run${force ? '?force=true' : ''}`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
   });
   if (!res.ok) {
     // Surface the backend's actual reason — 409 means "already running",
@@ -315,27 +320,30 @@ function _buildTaskEmailOutputTarget(to, accountId) {
   const cleanTo = String(to || '').trim();
   const cleanAccount = String(accountId || '').trim();
   const base = `email:${cleanTo || 'self'}`;
-  return cleanAccount ? `${base}|account=${cleanAccount}` : (cleanTo ? base : 'email');
+  return cleanAccount ? `${base}|account=${cleanAccount}` : cleanTo ? base : 'email';
 }
 
 async function _renderEmailActionOptions(action, existing, extra) {
   if (!_EMAIL_ACCOUNT_ACTIONS.has(action)) return;
-  const accounts = (await _fetchEmailAccountsForTasks()).filter(a => a && a.enabled !== false);
+  const accounts = (await _fetchEmailAccountsForTasks()).filter((a) => a && a.enabled !== false);
   const cfg = _taskPromptConfig(existing?.prompt || '');
   const current = String(cfg.account_id || cfg.email_account_id || '');
   const options = [
     `<option value="" ${current ? '' : 'selected'}>All accounts</option>`,
-    ...accounts.map(a => {
+    ...accounts.map((a) => {
       const id = String(a.id || '');
       const label = a.name || a.from_address || a.imap_user || id.slice(0, 8);
       const suffix = a.is_default ? ' (default)' : '';
       return `<option value="${_escHtml(id)}" ${id === current ? 'selected' : ''}>${_escHtml(label + suffix)}</option>`;
     }),
   ].join('');
-  extra.insertAdjacentHTML('afterbegin', `
+  extra.insertAdjacentHTML(
+    'afterbegin',
+    `
     <label class="task-form-label">Email account</label>
     <select id="task-form-email-account" class="task-form-input">${options}</select>
-  `);
+  `,
+  );
 }
 
 let _triggerEvents = null;
@@ -446,32 +454,41 @@ function _statusDot(status) {
 
 const _TASK_ICONS = {
   // Chats
-  tidy_sessions:       '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  tidy_sessions: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   // Documents
-  tidy_documents:      '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+  tidy_documents:
+    '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
   // Memory (brain)
-  consolidate_memory:  '<path d="M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4z"/>',
+  consolidate_memory:
+    '<path d="M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4z"/>',
   // Research (magnifying glass)
-  tidy_research:       '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  tidy_research: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
   // Calendar
-  tidy_calendar:       '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+  tidy_calendar:
+    '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
   // Email
-  summarize_emails:    '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  summarize_emails:
+    '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
   draft_email_replies: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
-  email_auto_translate:'<path d="M5 8h9"/><path d="M9 4v4"/><path d="M4 13c2.2-.2 4.2-1.1 5.5-2.8"/><path d="M10.5 13c-1.1-.6-2-1.5-2.7-2.8"/><path d="M14 20l4-9 4 9"/><path d="M15.4 17h5.2"/>',
-  extract_email_events:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M7 14h5"/><path d="M7 18h8"/>',
-  classify_events:    '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 15h.01M12 15h.01M16 15h.01"/>',
-  learn_sender_signatures:'<path d="M20 6 9 17l-5-5"/><path d="M14 6h6v6"/>',
+  email_auto_translate:
+    '<path d="M5 8h9"/><path d="M9 4v4"/><path d="M4 13c2.2-.2 4.2-1.1 5.5-2.8"/><path d="M10.5 13c-1.1-.6-2-1.5-2.7-2.8"/><path d="M14 20l4-9 4 9"/><path d="M15.4 17h5.2"/>',
+  extract_email_events:
+    '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M7 14h5"/><path d="M7 18h8"/>',
+  classify_events:
+    '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 15h.01M12 15h.01M16 15h.01"/>',
+  learn_sender_signatures: '<path d="M20 6 9 17l-5-5"/><path d="M14 6h6v6"/>',
   check_email_urgency: '<path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>',
   // Skills
-  test_skills:         '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
-  audit_skills:        '<path d="M9 11l3 3L22 4"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v15H6.5A2.5 2.5 0 0 0 4 19.5z"/>',
+  test_skills: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  audit_skills:
+    '<path d="M9 11l3 3L22 4"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v15H6.5A2.5 2.5 0 0 0 4 19.5z"/>',
   // Assistant
-  daily_brief:         '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  daily_brief: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   // Generic action fallback (gear)
-  _action_default:     '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  _action_default:
+    '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   // LLM task fallback (chat bubble)
-  _llm_default:        '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  _llm_default: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
 };
 
 function _taskIcon(task) {
@@ -621,45 +638,63 @@ function _getDatePickerValue(containerId) {
 
 const _CATEGORY_MAP = {
   // action -> category
-  tidy_sessions:        'Chats',
-  tidy_documents:       'Documents',
-  consolidate_memory:   'Memory',
-  tidy_research:        'Research',
-  tidy_calendar:        'Calendar',
-  classify_events:      'Calendar',
-  ping_events:          'Calendar',
+  tidy_sessions: 'Chats',
+  tidy_documents: 'Documents',
+  consolidate_memory: 'Memory',
+  tidy_research: 'Research',
+  tidy_calendar: 'Calendar',
+  classify_events: 'Calendar',
+  ping_events: 'Calendar',
   extract_email_events: 'Calendar',
-  summarize_emails:           'Email',
-  draft_email_replies:        'Email',
-  email_auto_translate:       'Email',
-  learn_sender_signatures:    'Email',
-  check_email_urgency:        'Email',
-  daily_brief:                'Assistant',
-  test_skills:                'Skills',
-  audit_skills:               'Skills',
-  ssh_command:          'System',
-  run_script:           'System',
-  run_local:            'System',
-  cookbook_serve:       'Cookbook',
+  summarize_emails: 'Email',
+  draft_email_replies: 'Email',
+  email_auto_translate: 'Email',
+  learn_sender_signatures: 'Email',
+  check_email_urgency: 'Email',
+  daily_brief: 'Assistant',
+  test_skills: 'Skills',
+  audit_skills: 'Skills',
+  ssh_command: 'System',
+  run_script: 'System',
+  run_local: 'System',
+  cookbook_serve: 'Cookbook',
 };
 // Cookbook serves listed FIRST so a just-saved schedule shows at the
 // top instead of scrolling off the bottom of the list. The remaining
 // order is preserved for backwards-compatibility with users who've
 // learned where things are.
-const _CATEGORY_ORDER = ['Cookbook', 'Other', 'Calendar', 'Email', 'Chats', 'Documents', 'Memory', 'Research', 'Skills', 'Assistant', 'System'];
+const _CATEGORY_ORDER = [
+  'Cookbook',
+  'Other',
+  'Calendar',
+  'Email',
+  'Chats',
+  'Documents',
+  'Memory',
+  'Research',
+  'Skills',
+  'Assistant',
+  'System',
+];
 const _CATEGORY_ICONS = {
-  Calendar:  '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
-  Email:     '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
-  Chats:     '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-  Documents: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
-  Memory:    '<path d="M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4z"/>',
-  Research:  '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
-  Skills:    '<path d="M9 11l3 3L22 4"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v15H6.5A2.5 2.5 0 0 0 4 19.5z"/>',
+  Calendar:
+    '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+  Email: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  Chats: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  Documents:
+    '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+  Memory:
+    '<path d="M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4z"/>',
+  Research: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  Skills:
+    '<path d="M9 11l3 3L22 4"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v15H6.5A2.5 2.5 0 0 0 4 19.5z"/>',
   Assistant: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/>',
-  System:    '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+  System:
+    '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
   // Cookbook icon — matches the recipe-book glyph used on the sidebar.
-  Cookbook:  '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
-  Other:     '<circle cx="12" cy="12" r="3"/>',
+  Cookbook:
+    '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+  Other: '<circle cx="12" cy="12" r="3"/>',
 };
 
 function _categoryFor(task) {
@@ -675,10 +710,14 @@ function _categoryFor(task) {
 
 // ---- Multi-select mode (mirrors the library's Select / bulk-bar) ----
 function _taskEnterSelect() {
-  _taskSelectMode = true; _taskSelected.clear();
+  _taskSelectMode = true;
+  _taskSelected.clear();
   document.getElementById('tasks-bulk-bar')?.classList.remove('hidden');
   const _sb = document.getElementById('tasks-select-btn');
-  if (_sb) { _sb.classList.add('active'); _sb.textContent = 'Cancel'; }
+  if (_sb) {
+    _sb.classList.add('active');
+    _sb.textContent = 'Cancel';
+  }
   _taskUpdateBulkCount();
   _renderList();
 }
@@ -688,22 +727,31 @@ function _taskEnterSelectWith(taskId) {
   _taskSelected.add(taskId);
   document.getElementById('tasks-bulk-bar')?.classList.remove('hidden');
   const selectButton = document.getElementById('tasks-select-btn');
-  if (selectButton) { selectButton.classList.add('active'); selectButton.textContent = 'Cancel'; }
+  if (selectButton) {
+    selectButton.classList.add('active');
+    selectButton.textContent = 'Cancel';
+  }
   _taskUpdateBulkCount();
   _renderList();
 }
 function _taskExitSelect() {
-  _taskSelectMode = false; _taskSelected.clear();
+  _taskSelectMode = false;
+  _taskSelected.clear();
   document.getElementById('tasks-bulk-bar')?.classList.add('hidden');
   const _sb = document.getElementById('tasks-select-btn');
-  if (_sb) { _sb.classList.remove('active'); _sb.textContent = 'Select'; }
-  const sa = document.getElementById('tasks-select-all'); if (sa) sa.checked = false;
+  if (_sb) {
+    _sb.classList.remove('active');
+    _sb.textContent = 'Select';
+  }
+  const sa = document.getElementById('tasks-select-all');
+  if (sa) sa.checked = false;
   _renderList();
 }
 function _taskToggleSelectAll() {
   const sa = document.getElementById('tasks-select-all');
   if (!sa) return;
-  if (sa.checked) _tasks.forEach(t => _taskSelected.add(t.id)); else _taskSelected.clear();
+  if (sa.checked) _tasks.forEach((t) => _taskSelected.add(t.id));
+  else _taskSelected.clear();
   _taskUpdateBulkCount();
   _renderList();
 }
@@ -717,7 +765,10 @@ async function _taskBulkDelete() {
   const ids = [..._taskSelected];
   if (!ids.length || _taskBulkDeleting) return;
   const ok = uiModule?.styledConfirm
-    ? await uiModule.styledConfirm(`Delete ${ids.length} task${ids.length > 1 ? 's' : ''}? This cannot be undone.`, { confirmText: 'Delete', danger: true })
+    ? await uiModule.styledConfirm(`Delete ${ids.length} task${ids.length > 1 ? 's' : ''}? This cannot be undone.`, {
+        confirmText: 'Delete',
+        danger: true,
+      })
     : confirm(`Delete ${ids.length} task(s)?`);
   if (!ok) return;
   _taskBulkDeleting = true;
@@ -744,16 +795,18 @@ async function _taskBulkDelete() {
   const deletedIds = [];
   let finished = 0;
   try {
-    const results = await Promise.allSettled(ids.map(async (id) => {
-      try {
-        await _deleteTask(id);
-        deletedIds.push(id);
-      } finally {
-        finished += 1;
-        if (countEl) countEl.textContent = `Deleting ${finished}/${ids.length}…`;
-      }
-    }));
-    const failed = results.filter(r => r.status === 'rejected').length;
+    const results = await Promise.allSettled(
+      ids.map(async (id) => {
+        try {
+          await _deleteTask(id);
+          deletedIds.push(id);
+        } finally {
+          finished += 1;
+          if (countEl) countEl.textContent = `Deleting ${finished}/${ids.length}…`;
+        }
+      }),
+    );
+    const failed = results.filter((r) => r.status === 'rejected').length;
     await _animateTaskRemoval(deletedIds);
     if (uiModule) {
       const msg = failed
@@ -772,7 +825,7 @@ async function _taskBulkDelete() {
     if (cancelBtn) cancelBtn.disabled = false;
     if (selectAll) selectAll.disabled = false;
     _taskBulkDeleting = false;
-    _taskExitSelect();  // clears selection + re-renders the fresh list
+    _taskExitSelect(); // clears selection + re-renders the fresh list
   }
 }
 
@@ -782,23 +835,30 @@ function _renderTaskChips() {
   const bar = document.getElementById('tasks-filter-chips');
   if (!bar) return;
   const counts = {};
-  for (const t of _tasks) { const c = _categoryFor(t); counts[c] = (counts[c] || 0) + 1; }
+  for (const t of _tasks) {
+    const c = _categoryFor(t);
+    counts[c] = (counts[c] || 0) + 1;
+  }
   const _taskStatus = (t) => String(t?.status || '').toLowerCase();
-  const activeCount = _tasks.filter(t => _taskStatus(t) === 'active').length;
-  const pausedCount = _tasks.filter(t => _taskStatus(t) === 'paused').length;
+  const activeCount = _tasks.filter((t) => _taskStatus(t) === 'active').length;
+  const pausedCount = _tasks.filter((t) => _taskStatus(t) === 'paused').length;
   const cats = Object.keys(counts).sort((a, b) => {
-    const ia = _CATEGORY_ORDER.indexOf(a), ib = _CATEGORY_ORDER.indexOf(b);
+    const ia = _CATEGORY_ORDER.indexOf(a),
+      ib = _CATEGORY_ORDER.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   });
   if (_taskFilter && !counts[_taskFilter]) _taskFilter = null;
-  if (_taskStatusFilter && !({ active: activeCount, paused: pausedCount })[_taskStatusFilter]) _taskStatusFilter = null;
+  if (_taskStatusFilter && !{ active: activeCount, paused: pausedCount }[_taskStatusFilter]) _taskStatusFilter = null;
   bar.innerHTML = '';
   bar.style.display = _tasks.length ? 'flex' : 'none';
   // Exact library style: .memory-cat-chip, an "all (N)" chip, then one per
   // category with its count. Clicking "all" clears the filter.
   const mkChip = (label, value, active, kind = 'category') => {
     const b = document.createElement('button');
-    b.className = 'memory-cat-chip task-filter-chip' + (kind === 'status' ? ' task-status-filter-chip' : '') + (active ? ' active' : '');
+    b.className =
+      'memory-cat-chip task-filter-chip' +
+      (kind === 'status' ? ' task-status-filter-chip' : '') +
+      (active ? ' active' : '');
     b.textContent = label;
     b.addEventListener('click', () => {
       if (kind === 'status') {
@@ -822,8 +882,8 @@ function _renderCompletedTaskStatusShortcuts() {
   const bar = document.getElementById('tasks-completed-status-chips');
   if (!bar) return;
   const statusOf = (t) => String(t?.status || '').toLowerCase();
-  const activeCount = _tasks.filter(t => statusOf(t) === 'active').length;
-  const pausedCount = _tasks.filter(t => statusOf(t) === 'paused').length;
+  const activeCount = _tasks.filter((t) => statusOf(t) === 'active').length;
+  const pausedCount = _tasks.filter((t) => statusOf(t) === 'paused').length;
   if (!_tasks.length) {
     bar.innerHTML = '';
     bar.style.display = 'none';
@@ -866,7 +926,8 @@ function _renderList() {
   const _tabCount = document.getElementById('tasks-tab-count');
   if (_tabCount) _tabCount.textContent = _tasks.length;
   const _headCount = document.getElementById('tasks-head-count');
-  if (_headCount) _headCount.textContent = _tasks.length ? `${_tasks.length} task${_tasks.length !== 1 ? 's' : ''}` : '';
+  if (_headCount)
+    _headCount.textContent = _tasks.length ? `${_tasks.length} task${_tasks.length !== 1 ? 's' : ''}` : '';
 
   if (_tasks.length === 0) {
     // Differentiate "still loading" from "really empty" so the first paint
@@ -875,7 +936,8 @@ function _renderList() {
     if (!_tasksFetched) {
       list.appendChild(spinnerModule.createLoadingRow('Loading…'));
     } else {
-      list.innerHTML = '<div style="opacity:0.4;font-size:12px;text-align:center;padding:24px 0;">No tasks yet. Create one to get started.</div>';
+      list.innerHTML =
+        '<div style="opacity:0.4;font-size:12px;text-align:center;padding:24px 0;">No tasks yet. Create one to get started.</div>';
     }
     return;
   }
@@ -885,27 +947,30 @@ function _renderList() {
   // Filter by the active category tag + search query, then flatten into one
   // list (the tag chips replace the old per-category collapsible headers).
   const q = _taskSearch.trim().toLowerCase();
-  const visible = _tasks.filter(t => {
+  const visible = _tasks.filter((t) => {
     if (_taskStatusFilter && String(t.status || '').toLowerCase() !== _taskStatusFilter) return false;
     if (_taskFilter && _categoryFor(t) !== _taskFilter) return false;
-    if (q && !(`${t.name} ${t.prompt || ''} ${t.action || ''}`.toLowerCase().includes(q))) return false;
+    if (q && !`${t.name} ${t.prompt || ''} ${t.action || ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
   const _statusRank = { active: 0, paused: 1, completed: 2 };
   visible.sort((a, b) => {
     if (_taskSort === 'name') return (a.name || '').localeCompare(b.name || '');
     if (_taskSort === 'status') {
-      const sa = _statusRank[a.status] ?? 9, sb = _statusRank[b.status] ?? 9;
+      const sa = _statusRank[a.status] ?? 9,
+        sb = _statusRank[b.status] ?? 9;
       if (sa !== sb) return sa - sb;
       return (a.name || '').localeCompare(b.name || '');
     }
     // 'recent' (default): category order, then name.
-    const ia = _CATEGORY_ORDER.indexOf(_categoryFor(a)), ib = _CATEGORY_ORDER.indexOf(_categoryFor(b));
+    const ia = _CATEGORY_ORDER.indexOf(_categoryFor(a)),
+      ib = _CATEGORY_ORDER.indexOf(_categoryFor(b));
     if (ia !== ib) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     return (a.name || '').localeCompare(b.name || '');
   });
   if (visible.length === 0) {
-    list.innerHTML = '<div style="opacity:0.4;font-size:12px;text-align:center;padding:24px 0;">No matching tasks.</div>';
+    list.innerHTML =
+      '<div style="opacity:0.4;font-size:12px;text-align:center;padding:24px 0;">No matching tasks.</div>';
     return;
   }
 
@@ -918,11 +983,12 @@ function _renderList() {
     // The status pill replaces the old dot and doubles as pause/resume.
     const titleRow = document.createElement('div');
     titleRow.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;';
-    const statusBadge = task.status === 'paused'
-      ? `<button type="button" class="task-status-badge task-state-badge task-paused-badge" data-task-status-action="resume" title="Paused - click to resume" aria-label="Paused - click to resume"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span class="task-state-label">paused</span></button>`
-      : task.status === 'active'
-        ? `<button type="button" class="task-status-badge task-state-badge task-active-badge" data-task-status-action="pause" title="Active - click to pause" aria-label="Active - click to pause"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 19 12 7 20 7 4"/></svg><span class="task-state-label">active</span></button>`
-        : '';
+    const statusBadge =
+      task.status === 'paused'
+        ? `<button type="button" class="task-status-badge task-state-badge task-paused-badge" data-task-status-action="resume" title="Paused - click to resume" aria-label="Paused - click to resume"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span class="task-state-label">paused</span></button>`
+        : task.status === 'active'
+          ? `<button type="button" class="task-status-badge task-state-badge task-active-badge" data-task-status-action="pause" title="Active - click to pause" aria-label="Active - click to pause"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 19 12 7 20 7 4"/></svg><span class="task-state-label">active</span></button>`
+          : '';
     const builtinBadge = task.is_builtin
       ? `<span class="task-builtin-badge${task.is_modified ? ' modified' : ''}" title="${task.is_modified ? 'Built-in task — edited from its default' : 'Built-in task'}">built-in${task.is_modified ? ' · edited' : ''}</span>`
       : '';
@@ -934,29 +1000,66 @@ function _renderList() {
     const menuBtn = document.createElement('button');
     menuBtn.className = 'memory-item-btn';
     menuBtn.title = 'Actions';
-    menuBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+    menuBtn.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
     menuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const items = [];
       // Run now stays in the kebab too for users coming from muscle-memory /
       // mobile long-press. The expanded card also shows it next to Edit.
-      if (task.status !== 'completed') items.push({ label: 'Run now', icon: '<polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>', action: () => _doRunNow(task.id) });
-      items.push({ label: 'Edit', icon: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>', action: () => _showForm(task) });
-      if (task.status === 'active') items.push({ label: 'Pause', icon: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>', action: () => _doPause(task.id) });
-      else if (task.status === 'paused') items.push({ label: 'Resume', icon: '<polygon points="5 3 19 12 5 21 5 3"/>', action: () => _doResume(task.id) });
-      items.push({ label: 'History', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', action: () => _showRunHistory(task.id, task.name) });
+      if (task.status !== 'completed')
+        items.push({
+          label: 'Run now',
+          icon: '<polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+          action: () => _doRunNow(task.id),
+        });
+      items.push({
+        label: 'Edit',
+        icon: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+        action: () => _showForm(task),
+      });
+      if (task.status === 'active')
+        items.push({
+          label: 'Pause',
+          icon: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+          action: () => _doPause(task.id),
+        });
+      else if (task.status === 'paused')
+        items.push({
+          label: 'Resume',
+          icon: '<polygon points="5 3 19 12 5 21 5 3"/>',
+          action: () => _doResume(task.id),
+        });
+      items.push({
+        label: 'History',
+        icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        action: () => _showRunHistory(task.id, task.name),
+      });
       if (task.is_builtin && task.is_modified) {
-        items.push({ label: 'Revert to default', icon: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>', action: () => _doRevert(task.id) });
+        items.push({
+          label: 'Revert to default',
+          icon: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
+          action: () => _doRevert(task.id),
+        });
       }
       if (_taskClearCacheLabel(task)) {
-        items.push({ label: 'Clear cache', icon: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5"/><path d="M14 11v5"/>', action: () => _doClearTaskCache(task.id, _taskClearCacheLabel(task)) });
+        items.push({
+          label: 'Clear cache',
+          icon: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5"/><path d="M14 11v5"/>',
+          action: () => _doClearTaskCache(task.id, _taskClearCacheLabel(task)),
+        });
       }
       items.push({
         label: 'Select',
         icon: SELECT_MENU_ICON.replace(/^<svg[^>]*>|<\/svg>$/g, ''),
         action: () => _taskEnterSelectWith(task.id),
       });
-      items.push({ label: 'Delete', icon: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>', action: () => _doDelete(task.id), danger: true });
+      items.push({
+        label: 'Delete',
+        icon: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+        action: () => _doDelete(task.id),
+        danger: true,
+      });
       _showTaskDropdown(menuBtn, items);
     });
     actionsWrap.appendChild(menuBtn);
@@ -991,14 +1094,16 @@ function _renderList() {
     // extra meta + last-run result + description.
     const detail = document.createElement('div');
     detail.className = 'task-card-detail';
-    detail.style.cssText = 'display:none;margin-top:7px;padding:8px 0 2px;border-top:1px solid var(--border);position:relative;';
+    detail.style.cssText =
+      'display:none;margin-top:7px;padding:8px 0 2px;border-top:1px solid var(--border);position:relative;';
     const detailActions = document.createElement('div');
     detailActions.style.cssText = 'display:flex;justify-content:flex-end;gap:6px;margin-top:7px;';
     if (task.status !== 'completed') {
       const runBtn = document.createElement('button');
       runBtn.className = 'memory-toolbar-btn task-detail-run-btn';
       runBtn.title = 'Run now';
-      runBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Run';
+      runBtn.innerHTML =
+        '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Run';
       runBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         _doRunNow(task.id);
@@ -1009,14 +1114,13 @@ function _renderList() {
       // model stream. Offer the existing force-run backend path directly in
       // the expanded task card so the user does not have to find the run in
       // Activity first.
-      const waitingForIdle = /waiting\s+for\s+.*?to\s+be\s+idle|queued/i.test(
-        String(task.last_run_result || '')
-      );
+      const waitingForIdle = /waiting\s+for\s+.*?to\s+be\s+idle|queued/i.test(String(task.last_run_result || ''));
       if (waitingForIdle) {
         const forceRunBtn = document.createElement('button');
         forceRunBtn.className = 'memory-toolbar-btn task-detail-force-run-btn';
         forceRunBtn.title = 'Run anyway, even while Odysseus is busy';
-        forceRunBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px;margin-right:4px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>Run anyway';
+        forceRunBtn.innerHTML =
+          '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px;margin-right:4px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>Run anyway';
         forceRunBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           _doRunNow(task.id, true);
@@ -1027,7 +1131,8 @@ function _renderList() {
     const editBtn = document.createElement('button');
     editBtn.className = 'memory-toolbar-btn task-detail-edit-btn';
     editBtn.title = 'Edit task';
-    editBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit';
+    editBtn.innerHTML =
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit';
     editBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       _showForm(task);
@@ -1035,7 +1140,8 @@ function _renderList() {
     detailActions.appendChild(editBtn);
     const extra = [];
     if (task.last_run) extra.push('Last: ' + _relativeTime(task.last_run));
-    if (task.output_target && task.output_target !== 'session') extra.push('→ ' + task.output_target.replace(/^mcp__/, '').replace(/__/g, ' › '));
+    if (task.output_target && task.output_target !== 'session')
+      extra.push('→ ' + task.output_target.replace(/^mcp__/, '').replace(/__/g, ' › '));
     if (task.model) extra.push('model: ' + (task.model.split('/').pop() || task.model));
     if (extra.length) {
       const ex = document.createElement('div');
@@ -1052,16 +1158,20 @@ function _renderList() {
       lr.style.cssText = `font-size:11px;margin-bottom:6px;padding:4px 8px;border-left:2px solid ${color};background:color-mix(in srgb, ${color} 8%, transparent);border-radius:2px;line-height:1.4;cursor:pointer;`;
       lr.innerHTML = `<span style="font-weight:600;color:${color};">${isErr ? '✗' : '✓'}</span> <span style="opacity:0.9;">${_esc(prev) || (isErr ? 'Failed (no detail)' : 'Success (no output)')}</span>`;
       lr.title = 'Open full history';
-      lr.addEventListener('click', (e) => { e.stopPropagation(); _showRunHistory(task.id, task.name); });
+      lr.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _showRunHistory(task.id, task.name);
+      });
       detail.appendChild(lr);
     }
     const taskType = task.task_type || 'llm';
     const p = task.prompt || '';
     if (p || taskType === 'action') {
       const desc = document.createElement('div');
-      desc.style.cssText = 'font-size:11px;opacity:0.6;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;';
+      desc.style.cssText =
+        'font-size:11px;opacity:0.6;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;';
       if (taskType === 'action') {
-        const am = (_builtinActions || []).find(a => a.name === task.action);
+        const am = (_builtinActions || []).find((a) => a.name === task.action);
         desc.textContent = am?.description || task.action || '—';
       } else {
         desc.textContent = p;
@@ -1080,34 +1190,42 @@ function _renderList() {
       cb.checked = _taskSelected.has(task.id);
       cb.addEventListener('click', (e) => e.stopPropagation());
       cb.addEventListener('change', () => {
-        if (cb.checked) _taskSelected.add(task.id); else _taskSelected.delete(task.id);
+        if (cb.checked) _taskSelected.add(task.id);
+        else _taskSelected.delete(task.id);
         card.classList.toggle('selected', cb.checked);
         _taskUpdateBulkCount();
         const sa = document.getElementById('tasks-select-all');
-        if (sa) sa.checked = _tasks.length > 0 && _tasks.every(t => _taskSelected.has(t.id));
+        if (sa) sa.checked = _tasks.length > 0 && _tasks.every((t) => _taskSelected.has(t.id));
       });
       titleRow.insertBefore(cb, titleRow.firstChild);
     }
 
     // Title-row click: in select mode toggle the checkbox; otherwise expand.
     titleRow.addEventListener('click', (e) => {
-      if (card._suppressNextClick) return;  // long-press just opened the menu
+      if (card._suppressNextClick) return; // long-press just opened the menu
       if (e.target.closest('.memory-item-actions')) return;
       if (_taskSelectMode) {
         if (e.target.classList.contains('memory-select-cb')) return;
         const cb = titleRow.querySelector('.memory-select-cb');
-        if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }
+        if (cb) {
+          cb.checked = !cb.checked;
+          cb.dispatchEvent(new Event('change'));
+        }
         return;
       }
       const open = detail.style.display === 'none';
       detail.style.display = open ? '' : 'none';
       card.classList.toggle('expanded', open);
       if (open) {
-        bindExpandedCardDismiss(card, () => {
-          unbindExpandedCardDismiss(card);
-          detail.style.display = 'none';
-          card.classList.remove('expanded');
-        }, 'expanded');
+        bindExpandedCardDismiss(
+          card,
+          () => {
+            unbindExpandedCardDismiss(card);
+            detail.style.display = 'none';
+            card.classList.remove('expanded');
+          },
+          'expanded',
+        );
       } else {
         unbindExpandedCardDismiss(card);
       }
@@ -1128,7 +1246,7 @@ function _renderList() {
   // very first render of the panel.
   if (_tasksCascadeNext && list.children.length) {
     list.classList.remove('tasks-just-opened');
-    void list.offsetWidth;  // force reflow so the class re-fires on re-add
+    void list.offsetWidth; // force reflow so the class re-fires on re-add
     list.classList.add('tasks-just-opened');
     setTimeout(() => list.classList.remove('tasks-just-opened'), 900);
   }
@@ -1139,7 +1257,10 @@ function _btn(label, onClick) {
   const b = document.createElement('button');
   b.className = 'task-btn';
   b.textContent = label;
-  b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    onClick();
+  });
   return b;
 }
 
@@ -1152,16 +1273,29 @@ function _esc(s) {
 // Long-press a task card (mobile) to open its ⋮ actions menu. Hold 500ms;
 // moving the finger >10px or releasing early cancels. Mirrors the library.
 function _attachTaskLongPress(card, menuBtn) {
-  let hold = null, start = null;
-  const cancel = () => { if (hold) { clearTimeout(hold); hold = null; } start = null; };
+  let hold = null,
+    start = null;
+  const cancel = () => {
+    if (hold) {
+      clearTimeout(hold);
+      hold = null;
+    }
+    start = null;
+  };
   card.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.memory-item-actions, .memory-select-cb, button, a, input')) return;
     start = { x: e.clientX, y: e.clientY };
     hold = setTimeout(() => {
       hold = null;
       card._suppressNextClick = true;
-      setTimeout(() => { card._suppressNextClick = false; }, 400);
-      if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
+      setTimeout(() => {
+        card._suppressNextClick = false;
+      }, 400);
+      if (navigator.vibrate) {
+        try {
+          navigator.vibrate(15);
+        } catch (_) {}
+      }
       menuBtn.click();
     }, 500);
   });
@@ -1179,7 +1313,7 @@ function _showTaskDropdown(anchor, items) {
     else existing.remove();
     return;
   }
-  document.querySelectorAll('.task-dropdown').forEach(d => {
+  document.querySelectorAll('.task-dropdown').forEach((d) => {
     if (typeof d._dismiss === 'function') d._dismiss();
     else dismissOrRemove(d);
   });
@@ -1203,7 +1337,11 @@ function _showTaskDropdown(anchor, items) {
     } else {
       btn.textContent = item.label;
     }
-    btn.addEventListener('click', (e) => { e.stopPropagation(); close(); item.action(); });
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      close();
+      item.action();
+    });
     dd.appendChild(btn);
   });
   document.body.appendChild(dd);
@@ -1219,13 +1357,19 @@ function _showTaskDropdown(anchor, items) {
   dd.style.top = top + 'px';
   dd.style.left = left + 'px';
   const openedAt = performance.now();
-  const close = bindMenuDismiss(dd, () => { dd.remove(); }, (ev) => {
-    // Ignore any clicks that occur within 250ms of the open (covers touch
-    // "ghost click" duplicates that were firing right after pointerup and
-    // removing the dropdown before the user could see it) — treat as inside.
-    if (performance.now() - openedAt < 250) return false;
-    return !dd.contains(ev.target);
-  });
+  const close = bindMenuDismiss(
+    dd,
+    () => {
+      dd.remove();
+    },
+    (ev) => {
+      // Ignore any clicks that occur within 250ms of the open (covers touch
+      // "ghost click" duplicates that were firing right after pointerup and
+      // removing the dropdown before the user could see it) — treat as inside.
+      if (performance.now() - openedAt < 250) return false;
+      return !dd.contains(ev.target);
+    },
+  );
   dd._dismiss = () => {
     close();
   };
@@ -1234,21 +1378,40 @@ function _showTaskDropdown(anchor, items) {
 // ---- Presets ----
 
 const _TASK_PRESETS = [
-  { label: 'Prompt on schedule',    desc: 'Run a prompt daily, weekly, etc.',             taskType: 'llm',      triggerType: 'schedule' },
-  { label: 'Prompt on event',       desc: 'Trigger every N sessions or messages',         taskType: 'llm',      triggerType: 'event' },
-  { label: 'Research on schedule',  desc: 'Run deep research on a topic',                 taskType: 'research', triggerType: 'schedule' },
-  { label: 'Research on event',     desc: 'Run deep research after app events',           taskType: 'research', triggerType: 'event' },
-  { label: 'Action on schedule',    desc: 'Run tidy/cleanup on a timer',                  taskType: 'action',   triggerType: 'schedule' },
-  { label: 'Action on event',       desc: 'Run tidy/cleanup every N sessions or messages', taskType: 'action', triggerType: 'event' },
-  { label: 'Webhook triggered',     desc: 'Trigger via external HTTP call',               taskType: 'llm',      triggerType: 'webhook' },
+  { label: 'Prompt on schedule', desc: 'Run a prompt daily, weekly, etc.', taskType: 'llm', triggerType: 'schedule' },
+  { label: 'Prompt on event', desc: 'Trigger every N sessions or messages', taskType: 'llm', triggerType: 'event' },
+  {
+    label: 'Research on schedule',
+    desc: 'Run deep research on a topic',
+    taskType: 'research',
+    triggerType: 'schedule',
+  },
+  {
+    label: 'Research on event',
+    desc: 'Run deep research after app events',
+    taskType: 'research',
+    triggerType: 'event',
+  },
+  { label: 'Action on schedule', desc: 'Run tidy/cleanup on a timer', taskType: 'action', triggerType: 'schedule' },
+  {
+    label: 'Action on event',
+    desc: 'Run tidy/cleanup every N sessions or messages',
+    taskType: 'action',
+    triggerType: 'event',
+  },
+  { label: 'Webhook triggered', desc: 'Trigger via external HTTP call', taskType: 'llm', triggerType: 'webhook' },
 ];
 
 // Icon for each preset, keyed off task/trigger type (24x24 stroke SVG).
 function _presetIcon(p) {
-  const wrap = (inner) => `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.4;flex-shrink:0;">${inner}</svg>`;
+  const wrap = (inner) =>
+    `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.4;flex-shrink:0;">${inner}</svg>`;
   if (p.taskType === 'research') return wrap('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>');
   if (p.taskType === 'action') return wrap('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10z"/>'); // sparkle
-  if (p.triggerType === 'webhook') return wrap('<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/>'); // link
+  if (p.triggerType === 'webhook')
+    return wrap(
+      '<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/>',
+    ); // link
   if (p.triggerType === 'event') return wrap('<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'); // activity pulse
   return wrap('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'); // clock (scheduled prompt)
 }
@@ -1260,16 +1423,19 @@ function _showPresetPicker() {
   if (!body) return;
 
   let html = '<div class="admin-card" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">';
-  html += '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px;"><h2 style="margin:0;padding:0;line-height:1;">Add Task</h2></div>';
-  html += '<p class="memory-desc" style="position:relative;top:4px;">Describe a task for the AI to draft, or pick a type below to set one up manually.</p>';
+  html +=
+    '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px;"><h2 style="margin:0;padding:0;line-height:1;">Add Task</h2></div>';
+  html +=
+    '<p class="memory-desc" style="position:relative;top:4px;">Describe a task for the AI to draft, or pick a type below to set one up manually.</p>';
   // flex-wrap + min-width:0 on the input lets the row collapse cleanly
   // on narrow modal widths instead of pushing the AI button past the
   // right edge. margin-left:-4px nudges the compose row 4px into the
   // description bar above so the input lines up with it visually.
-  html += '<div class="task-ai-compose" style="display:flex;gap:6px;margin:6px 0 10px -4px;flex-wrap:wrap;align-items:center;">'
-    + '<input type="text" id="task-ai-input" class="memory-search-input" style="flex:1 1 220px;min-width:0;" placeholder="Describe a task — e.g. &quot;every weekday 7am summarize my unread email&quot;" />'
-    + '<button class="memory-toolbar-btn active" id="task-ai-btn" title="Draft a task with AI" style="white-space:nowrap;height:28px;flex:0 0 auto;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px;margin-right:3px;"><path d="M12 0L14.59 8.41L23 12L14.59 15.59L12 24L9.41 15.59L1 12L9.41 8.41Z"/></svg>Draft with AI</button>'
-    + '</div>';
+  html +=
+    '<div class="task-ai-compose" style="display:flex;gap:6px;margin:6px 0 10px -4px;flex-wrap:wrap;align-items:center;">' +
+    '<input type="text" id="task-ai-input" class="memory-search-input" style="flex:1 1 220px;min-width:0;" placeholder="Describe a task — e.g. &quot;every weekday 7am summarize my unread email&quot;" />' +
+    '<button class="memory-toolbar-btn active" id="task-ai-btn" title="Draft a task with AI" style="white-space:nowrap;height:28px;flex:0 0 auto;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px;margin-right:3px;"><path d="M12 0L14.59 8.41L23 12L14.59 15.59L12 24L9.41 15.59L1 12L9.41 8.41Z"/></svg>Draft with AI</button>' +
+    '</div>';
   html += '<div class="memory-list" style="max-height:none;flex:1;gap:0px;margin-top:2px;padding-right:8px;">';
   _TASK_PRESETS.forEach((p, i) => {
     html += `<button class="memory-item task-card" data-idx="${i}" style="cursor:pointer;text-align:left;width:100%;font-family:inherit;">
@@ -1283,7 +1449,7 @@ function _showPresetPicker() {
   html += '</div>';
   body.innerHTML = html;
 
-  body.querySelectorAll('.memory-item[data-idx]').forEach(card => {
+  body.querySelectorAll('.memory-item[data-idx]').forEach((card) => {
     card.addEventListener('click', () => {
       const p = _TASK_PRESETS[parseInt(card.dataset.idx, 10)];
       _showForm(null, p.taskType, p.triggerType);
@@ -1295,7 +1461,12 @@ function _showPresetPicker() {
   const aiInput = document.getElementById('task-ai-input');
   const aiBtn = document.getElementById('task-ai-btn');
   if (aiBtn && aiInput) {
-    aiInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aiBtn.click(); } });
+    aiInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        aiBtn.click();
+      }
+    });
     aiBtn.addEventListener('click', () => _aiDraftTask(aiInput, aiBtn));
   }
 }
@@ -1390,8 +1561,9 @@ function _showForm(existing, initTaskType, initTriggerType) {
         ['odysseus', 'Odysseus'],
       ];
       const _curPersona = (existing?.character_id || '').toLowerCase();
-      const _personaOptsHtml = _personaOpts.map(([v, label]) =>
-        `<option value="${v}" ${v === _curPersona ? 'selected' : ''}>${label}</option>`).join('');
+      const _personaOptsHtml = _personaOpts
+        .map(([v, label]) => `<option value="${v}" ${v === _curPersona ? 'selected' : ''}>${label}</option>`)
+        .join('');
       typeOpts.innerHTML = `
         <label class="task-form-label">${taskType === 'research' ? 'Research question' : 'Prompt'}</label>
         <textarea id="task-form-prompt" class="task-form-input task-form-textarea" rows="4" placeholder="${placeholder}">${existing?.prompt || ''}</textarea>
@@ -1419,11 +1591,14 @@ function _showForm(existing, initTaskType, initTriggerType) {
         extra.innerHTML = '';
         await _renderEmailActionOptions(action, existing, extra);
         if (action === 'check_email_urgency') {
-          extra.insertAdjacentHTML('beforeend', `
+          extra.insertAdjacentHTML(
+            'beforeend',
+            `
             <label class="task-form-label">Email triage rules</label>
             <textarea id="task-form-urgent-email-prompt" class="task-form-input task-form-textarea" rows="4" placeholder="What should count as urgent? e.g. deadlines, blockers, people waiting outside."></textarea>
             <div class="memory-desc" style="font-size:11px;margin-top:4px;">Pause/resume and schedule are controlled by this task. It tags work, personal, urgent, action-needed, finance, legal, travel, newsletter, marketing, spam, and related mail categories. Urgent/reply-soon emails use your reminder settings.</div>
-          `);
+          `,
+          );
           const settings = await _fetchUrgentEmailSettings();
           const promptEl = document.getElementById('task-form-urgent-email-prompt');
           if (promptEl && !promptEl.dataset.loaded) {
@@ -1434,7 +1609,7 @@ function _showForm(existing, initTaskType, initTriggerType) {
           if (notifEl && !existing?.id) notifEl.checked = false;
         }
       };
-      _fetchActions().then(actions => {
+      _fetchActions().then((actions) => {
         const sel = document.getElementById('task-form-action');
         if (!sel) return;
         sel.innerHTML = '';
@@ -1455,7 +1630,9 @@ function _showForm(existing, initTaskType, initTriggerType) {
     const btn = e.target.closest('.task-toggle-btn');
     if (!btn) return;
     taskType = btn.dataset.val;
-    typeToggle.querySelectorAll('.task-toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.val === taskType));
+    typeToggle
+      .querySelectorAll('.task-toggle-btn')
+      .forEach((b) => b.classList.toggle('active', b.dataset.val === taskType));
     renderTypeOpts();
   });
   renderTypeOpts();
@@ -1471,7 +1648,7 @@ function _showForm(existing, initTaskType, initTriggerType) {
       triggerOpts.innerHTML = `
         <label class="task-form-label">Frequency</label>
         <select id="task-form-schedule" class="task-form-input">
-          <option value="daily" ${(!existing || existing.schedule === 'daily') ? 'selected' : ''}>Daily</option>
+          <option value="daily" ${!existing || existing.schedule === 'daily' ? 'selected' : ''}>Daily</option>
           <option value="weekly" ${existing?.schedule === 'weekly' ? 'selected' : ''}>Weekly</option>
           <option value="monthly" ${existing?.schedule === 'monthly' ? 'selected' : ''}>Monthly</option>
           <option value="once" ${existing?.schedule === 'once' ? 'selected' : ''}>Once</option>
@@ -1485,7 +1662,8 @@ function _showForm(existing, initTaskType, initTriggerType) {
       `;
 
       // Build time picker
-      let initH = 9, initM = 0;
+      let initH = 9,
+        initM = 0;
       if (existing && existing.scheduled_time) {
         const [uh, um] = existing.scheduled_time.split(':').map(Number);
         const d = new Date();
@@ -1528,7 +1706,8 @@ function _showForm(existing, initTaskType, initTriggerType) {
           inp.type = 'number';
           inp.id = 'task-form-day';
           inp.className = 'task-form-input';
-          inp.min = 1; inp.max = 31;
+          inp.min = 1;
+          inp.max = 31;
           inp.value = existing?.scheduled_day ?? 1;
           schedOpts.appendChild(inp);
         } else if (sched === 'once') {
@@ -1561,7 +1740,6 @@ function _showForm(existing, initTaskType, initTriggerType) {
       }
       schedSelect.addEventListener('change', updateScheduleOpts);
       updateScheduleOpts();
-
     } else if (triggerType === 'event') {
       triggerOpts.innerHTML = `
         <label class="task-form-label">Event</label>
@@ -1571,7 +1749,7 @@ function _showForm(existing, initTaskType, initTriggerType) {
         <label class="task-form-label">Every N occurrences</label>
         <input type="number" id="task-form-trigger-count" class="task-form-input" min="1" max="1000" value="${existing?.trigger_count || 5}" />
       `;
-      _fetchEvents().then(events => {
+      _fetchEvents().then((events) => {
         const sel = document.getElementById('task-form-event');
         if (!sel) return;
         sel.innerHTML = '';
@@ -1599,7 +1777,8 @@ function _showForm(existing, initTaskType, initTriggerType) {
           if (uiModule) uiModule.showToast('Copied');
         });
       } else {
-        triggerOpts.innerHTML = '<div style="font-size:11px;opacity:0.5;margin-top:4px;">Webhook URL will be generated when the task is saved.</div>';
+        triggerOpts.innerHTML =
+          '<div style="font-size:11px;opacity:0.5;margin-top:4px;">Webhook URL will be generated when the task is saved.</div>';
       }
     }
   }
@@ -1608,7 +1787,9 @@ function _showForm(existing, initTaskType, initTriggerType) {
     const btn = e.target.closest('.task-toggle-btn');
     if (!btn) return;
     triggerType = btn.dataset.val;
-    triggerToggle.querySelectorAll('.task-toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.val === triggerType));
+    triggerToggle
+      .querySelectorAll('.task-toggle-btn')
+      .forEach((b) => b.classList.toggle('active', b.dataset.val === triggerType));
     renderTriggerOpts();
   });
   renderTriggerOpts();
@@ -1625,10 +1806,10 @@ function _showForm(existing, initTaskType, initTriggerType) {
     const parsed = _parseTaskEmailOutputTarget(existing?.output_target || '');
     if (currentTo != null) parsed.to = currentTo;
     if (currentAccountId != null) parsed.accountId = currentAccountId;
-    const accounts = (await _fetchEmailAccountsForTasks()).filter(a => a && a.enabled !== false);
+    const accounts = (await _fetchEmailAccountsForTasks()).filter((a) => a && a.enabled !== false);
     const options = [
       `<option value="" ${parsed.accountId ? '' : 'selected'}>Default sending account</option>`,
-      ...accounts.map(a => {
+      ...accounts.map((a) => {
         const id = String(a.id || '');
         const label = a.name || a.from_address || a.imap_user || id.slice(0, 8);
         const suffix = a.is_default ? ' (default)' : '';
@@ -1650,7 +1831,7 @@ function _showForm(existing, initTaskType, initTriggerType) {
     `;
   };
 
-  _fetchOutputTargets().then(targets => {
+  _fetchOutputTargets().then((targets) => {
     const outputSel = document.getElementById('task-form-output');
     if (!outputSel || targets.length <= 1) return;
     outputSel.innerHTML = '';
@@ -1672,7 +1853,9 @@ function _showForm(existing, initTaskType, initTriggerType) {
     if (existing?.output_target && !matchedOutput && !existingEmailOutput.enabled) {
       const opt = document.createElement('option');
       opt.value = existing.output_target;
-      opt.textContent = existing.output_target.includes('@') ? `Email: ${existing.output_target}` : existing.output_target;
+      opt.textContent = existing.output_target.includes('@')
+        ? `Email: ${existing.output_target}`
+        : existing.output_target;
       opt.selected = true;
       outputSel.appendChild(opt);
     }
@@ -1684,14 +1867,12 @@ function _showForm(existing, initTaskType, initTriggerType) {
   // so a single field encodes both the model name and which endpoint to call.
   // Blank value (option 0) = inherit the background-task Utility/Default chain.
   fetch(`${API_BASE}/api/models`, { credentials: 'same-origin' })
-    .then(r => r.json())
-    .then(data => {
+    .then((r) => r.json())
+    .then((data) => {
       const modelSel = document.getElementById('task-form-model');
       if (!modelSel) return;
-      const items = (data.items || []).filter(it => (it.model_type || 'llm') === 'llm');
-      const curKey = existing?.endpoint_url && existing?.model
-        ? `${existing.endpoint_url}::${existing.model}`
-        : '';
+      const items = (data.items || []).filter((it) => (it.model_type || 'llm') === 'llm');
+      const curKey = existing?.endpoint_url && existing?.model ? `${existing.endpoint_url}::${existing.model}` : '';
       for (const it of items) {
         if (it.offline || !it.models || it.models.length === 0) continue;
         const group = document.createElement('optgroup');
@@ -1721,7 +1902,7 @@ function _showForm(existing, initTaskType, initTriggerType) {
   // Populate chain dropdown
   const chainSel = document.getElementById('task-form-chain');
   if (chainSel) {
-    const otherTasks = _tasks.filter(t => !existing || t.id !== existing.id);
+    const otherTasks = _tasks.filter((t) => !existing || t.id !== existing.id);
     for (const t of otherTasks) {
       const opt = document.createElement('option');
       opt.value = t.id;
@@ -1914,7 +2095,12 @@ async function _showRunHistory(taskId, taskName) {
   } else {
     html += '<div class="task-runs-list">';
     for (const run of runs) {
-      const statusClass = run.status === 'success' ? 'task-run-success' : (run.status === 'error' || run.status === 'failed') ? 'task-run-error' : 'task-run-running';
+      const statusClass =
+        run.status === 'success'
+          ? 'task-run-success'
+          : run.status === 'error' || run.status === 'failed'
+            ? 'task-run-error'
+            : 'task-run-running';
       html += `<div class="task-run-item ${statusClass}">
         <div class="task-run-item-header">
           ${_statusDot(run.status === 'success' ? 'active' : run.status)}
@@ -1957,7 +2143,9 @@ async function _doPause(id) {
     if (uiModule) uiModule.showToast('Task paused');
     await _fetchTasks();
     _renderMainView();
-  } catch (e) { if (uiModule) uiModule.showError(e.message); }
+  } catch (e) {
+    if (uiModule) uiModule.showError(e.message);
+  }
 }
 
 async function _doResume(id) {
@@ -1966,7 +2154,9 @@ async function _doResume(id) {
     if (uiModule) uiModule.showToast('Task resumed');
     await _fetchTasks();
     _renderMainView();
-  } catch (e) { if (uiModule) uiModule.showError(e.message); }
+  } catch (e) {
+    if (uiModule) uiModule.showError(e.message);
+  }
 }
 
 async function _doRunNow(id, force = false) {
@@ -2000,12 +2190,16 @@ async function _doDelete(id) {
     if (uiModule) uiModule.showToast('Task deleted');
     await _fetchTasks();
     _renderMainView();
-  } catch (e) { if (uiModule) uiModule.showError(e.message); }
+  } catch (e) {
+    if (uiModule) uiModule.showError(e.message);
+  }
 }
 
 async function _doRevert(id) {
   const ok = uiModule?.styledConfirm
-    ? await uiModule.styledConfirm('Revert this built-in task to its default schedule and settings?', { confirmText: 'Revert' })
+    ? await uiModule.styledConfirm('Revert this built-in task to its default schedule and settings?', {
+        confirmText: 'Revert',
+      })
     : confirm('Revert this built-in task to its default?');
   if (!ok) return;
   try {
@@ -2014,7 +2208,9 @@ async function _doRevert(id) {
     if (uiModule) uiModule.showToast('Reverted to default');
     await _fetchTasks();
     _renderMainView();
-  } catch (e) { if (uiModule) uiModule.showError(e.message); }
+  } catch (e) {
+    if (uiModule) uiModule.showError(e.message);
+  }
 }
 
 async function _doClearTaskCache(id, label = 'cache') {
@@ -2038,8 +2234,8 @@ async function _doClearTaskCache(id, label = 'cache') {
 
 async function _doToggleAll() {
   // If any task is active → pause all. Else resume all paused tasks.
-  const hasActive = _tasks.some(t => t.status === 'active');
-  const targets = _tasks.filter(t => t.status === (hasActive ? 'active' : 'paused'));
+  const hasActive = _tasks.some((t) => t.status === 'active');
+  const targets = _tasks.filter((t) => t.status === (hasActive ? 'active' : 'paused'));
   if (targets.length === 0) {
     if (uiModule) uiModule.showToast('No tasks to ' + (hasActive ? 'pause' : 'resume'));
     return;
@@ -2049,13 +2245,14 @@ async function _doToggleAll() {
   if (uiModule?.styledConfirm) {
     confirmed = await uiModule.styledConfirm(
       `${verb} all ${targets.length} ${hasActive ? 'active' : 'paused'} task(s)?`,
-      { confirmText: verb + ' all' }
+      { confirmText: verb + ' all' },
     );
   } else if (typeof confirm === 'function') {
     confirmed = confirm(`${verb} ${targets.length} task(s)?`);
   }
   if (!confirmed) return;
-  let ok = 0, fails = [];
+  let ok = 0,
+    fails = [];
   for (const t of targets) {
     try {
       if (hasActive) await _pauseTask(t.id);
@@ -2077,8 +2274,8 @@ function _syncPauseAllButton() {
   const toggle = document.getElementById('tasks-pause-all-btn');
   const input = toggle?.querySelector('input');
   if (!toggle || !input) return;
-  const hasActive = _tasks.some(t => t.status === 'active');
-  const hasPaused = _tasks.some(t => t.status === 'paused');
+  const hasActive = _tasks.some((t) => t.status === 'active');
+  const hasPaused = _tasks.some((t) => t.status === 'paused');
   if (hasActive) {
     input.checked = false;
     input.disabled = false;
@@ -2105,7 +2302,7 @@ function _switchTab(tab) {
   _activeTab = tab;
   const modal = document.getElementById('tasks-modal');
   if (!modal) return;
-  modal.querySelectorAll('.tasks-tab').forEach(b => {
+  modal.querySelectorAll('.tasks-tab').forEach((b) => {
     const on = b.dataset.tab === tab;
     b.setAttribute('aria-selected', on ? 'true' : 'false');
     b.classList.toggle('active', on);
@@ -2119,12 +2316,12 @@ function _switchTab(tab) {
 function _runToActivityEntry(r) {
   let resultText = r.result || r.error || '';
   if (!resultText) {
-    if (r.status === 'queued')  resultText = '_Queued — waiting for a free slot…_';
+    if (r.status === 'queued') resultText = '_Queued — waiting for a free slot…_';
     if (r.status === 'running') resultText = '_Running…_';
   }
   return {
     kind: r.task_type || 'llm',
-    taskName: r.task_name || (r.task_type === 'action' ? (r.action || 'Action') : 'Task'),
+    taskName: r.task_name || (r.task_type === 'action' ? r.action || 'Action' : 'Task'),
     taskId: r.task_id,
     action: r.action || '',
     result: resultText,
@@ -2144,9 +2341,7 @@ function _isFinishedRun(entry) {
 }
 
 function _isChatResultRun(entry) {
-  return _isFinishedRun(entry)
-    && (entry.kind === 'llm' || entry.kind === 'research')
-    && !!(entry.result || '').trim();
+  return _isFinishedRun(entry) && (entry.kind === 'llm' || entry.kind === 'research') && !!(entry.result || '').trim();
 }
 
 async function _renderCompletedView() {
@@ -2170,7 +2365,9 @@ async function _renderCompletedView() {
   const list = document.getElementById('tasks-completed-list');
   list?.appendChild(spinnerModule.createLoadingRow('Loading…'));
   try {
-    const res = await fetch(`${API_BASE}/api/tasks/runs/recent?limit=${_completedLimit}&max_result_chars=10000`, { credentials: 'same-origin' });
+    const res = await fetch(`${API_BASE}/api/tasks/runs/recent?limit=${_completedLimit}&max_result_chars=10000`, {
+      credentials: 'same-origin',
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     const finished = (data.runs || []).map(_runToActivityEntry).filter(_isChatResultRun);
@@ -2190,11 +2387,14 @@ async function _renderCompletedView() {
     _completedFallbackToTasksOnce = false;
     list.innerHTML = finished.map(_renderCompletedPreviewEntry).join('');
     if (_completedHasMore) {
-      list.insertAdjacentHTML('beforeend', `
+      list.insertAdjacentHTML(
+        'beforeend',
+        `
         <button type="button" class="memory-toolbar-btn tasks-activity-load-more" id="tasks-completed-load-more" style="width:100%;justify-content:center;margin-top:6px;">
           Load more
         </button>
-      `);
+      `,
+      );
       list.querySelector('#tasks-completed-load-more')?.addEventListener('click', () => {
         _completedLimit = Math.min(200, _completedLimit + 40);
         _renderCompletedView();
@@ -2202,7 +2402,8 @@ async function _renderCompletedView() {
     }
     _wireCompletedPreviewRows(list);
   } catch (e) {
-    if (list) list.innerHTML = `<div style="opacity:0.5;padding:12px;">Failed to load completed tasks: ${_escHtml(e.message || String(e))}</div>`;
+    if (list)
+      list.innerHTML = `<div style="opacity:0.5;padding:12px;">Failed to load completed tasks: ${_escHtml(e.message || String(e))}</div>`;
   }
 }
 
@@ -2233,12 +2434,15 @@ async function _renderActivityView() {
   // Errors). Clicking the active chip again clears the filter (show all).
   // At most one chip is active at a time. _solo holds the active key, or null.
   let _afQuery = '';
-  let _solo = null;  // 'cat:<Category>' | 'status:error' | null
+  let _solo = null; // 'cat:<Category>' | 'status:error' | null
 
   const _entryCat = (e) => _categoryLabel(e.taskName);
   const _entryStatus = (e) =>
-    (e.status === 'success' || _classifyResult(e.result) === 'ok') ? 'ok'
-    : (e.status === 'error' || e.status === 'failed' || _classifyResult(e.result) === 'error') ? 'error' : 'info';
+    e.status === 'success' || _classifyResult(e.result) === 'ok'
+      ? 'ok'
+      : e.status === 'error' || e.status === 'failed' || _classifyResult(e.result) === 'error'
+        ? 'error'
+        : 'info';
   const _isNotification = (e) => e.output_target === 'notification';
 
   const _matchesSolo = (e) => {
@@ -2256,9 +2460,9 @@ async function _renderActivityView() {
     const list = document.getElementById('tasks-activity-list');
     if (!list) return;
     const q = _afQuery.trim().toLowerCase();
-    const filtered = _activityEntries.filter(e => {
+    const filtered = _activityEntries.filter((e) => {
       if (!_matchesSolo(e)) return false;
-      if (q && !(`${e.taskName} ${e.result}`.toLowerCase().includes(q))) return false;
+      if (q && !`${e.taskName} ${e.result}`.toLowerCase().includes(q)) return false;
       return true;
     });
     if (filtered.length === 0) {
@@ -2267,11 +2471,14 @@ async function _renderActivityView() {
     }
     list.innerHTML = _stackActivityEntries(filtered).map(_renderActivityEntry).join('');
     if (_activityHasMore && !q) {
-      list.insertAdjacentHTML('beforeend', `
+      list.insertAdjacentHTML(
+        'beforeend',
+        `
         <button type="button" class="memory-toolbar-btn tasks-activity-load-more" id="tasks-activity-load-more" style="width:100%;justify-content:center;margin-top:6px;">
           Load more
         </button>
-      `);
+      `,
+      );
       list.querySelector('#tasks-activity-load-more')?.addEventListener('click', () => {
         _activityLimit = Math.min(200, _activityLimit + 40);
         _renderActivityView();
@@ -2291,22 +2498,22 @@ async function _renderActivityView() {
       const c = _entryCat(e);
       if (!cats.includes(c)) cats.push(c);
     }
-    const hasErrors = _activityEntries.some(e => !_isNotification(e) && _entryStatus(e) === 'error');
+    const hasErrors = _activityEntries.some((e) => !_isNotification(e) && _entryStatus(e) === 'error');
     // Count notifications that would actually display under the chip — applies
     // the active search query so the badge matches what you'd see, not a
     // misleading total.
     const _q = _afQuery.trim().toLowerCase();
-    const notifCount = _activityEntries.filter(e =>
-      _isNotification(e) && (!_q || `${e.taskName} ${e.result}`.toLowerCase().includes(_q))
+    const notifCount = _activityEntries.filter(
+      (e) => _isNotification(e) && (!_q || `${e.taskName} ${e.result}`.toLowerCase().includes(_q)),
     ).length;
     // Active chip is highlighted; when one is soloed the rest dim ('off').
     // Library-style .memory-cat-chip, with an "all" chip; the active one
     // highlights. Solo-select: clicking shows only that group.
     const cls = (active) => 'memory-cat-chip' + (active ? ' active' : '');
     let html = `<button class="${cls(!_solo)}" data-key="">all</button>`;
-    html += cats.map(c =>
-      `<button class="${cls(_solo === 'cat:' + c)}" data-key="cat:${c}">${_escHtml(c)}</button>`
-    ).join('');
+    html += cats
+      .map((c) => `<button class="${cls(_solo === 'cat:' + c)}" data-key="cat:${c}">${_escHtml(c)}</button>`)
+      .join('');
     if (hasErrors) {
       html += `<button class="${cls(_solo === 'status:error')}" data-key="status:error">errors</button>`;
     }
@@ -2314,10 +2521,10 @@ async function _renderActivityView() {
       html += `<button class="${cls(_solo === 'notifications')}" data-key="notifications">notifications <span style="opacity:0.6;font-weight:normal;">${notifCount}</span></button>`;
     }
     chipBar.innerHTML = html;
-    chipBar.querySelectorAll('.memory-cat-chip').forEach(chip => {
+    chipBar.querySelectorAll('.memory-cat-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
         const key = chip.dataset.key;
-        _solo = key ? (_solo === key ? null : key) : null;  // "all" or re-click clears
+        _solo = key ? (_solo === key ? null : key) : null; // "all" or re-click clears
         _buildChips();
         _applyFilter();
       });
@@ -2325,7 +2532,12 @@ async function _renderActivityView() {
   };
 
   const searchEl = document.getElementById('tasks-activity-search');
-  if (searchEl) searchEl.addEventListener('input', () => { _afQuery = searchEl.value; _buildChips(); _applyFilter(); });
+  if (searchEl)
+    searchEl.addEventListener('input', () => {
+      _afQuery = searchEl.value;
+      _buildChips();
+      _applyFilter();
+    });
 
   const _actList = document.getElementById('tasks-activity-list');
   if (_activityEntries.length) {
@@ -2336,7 +2548,9 @@ async function _renderActivityView() {
   }
 
   try {
-    const res = await fetch(`${API_BASE}/api/tasks/runs/recent?limit=${_activityLimit}&max_result_chars=6000`, { credentials: 'same-origin' });
+    const res = await fetch(`${API_BASE}/api/tasks/runs/recent?limit=${_activityLimit}&max_result_chars=6000`, {
+      credentials: 'same-origin',
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     const runs = data.runs || [];
@@ -2344,7 +2558,8 @@ async function _renderActivityView() {
     const list = document.getElementById('tasks-activity-list');
     if (!list) return;
     if (runs.length === 0) {
-      list.innerHTML = '<div style="opacity:0.5;padding:12px;">No activity yet. Scheduled tasks will log here once they run.</div>';
+      list.innerHTML =
+        '<div style="opacity:0.5;padding:12px;">No activity yet. Scheduled tasks will log here once they run.</div>';
       return;
     }
     _activityEntries = runs.map(_runToActivityEntry);
@@ -2353,7 +2568,8 @@ async function _renderActivityView() {
     _applyFilter();
   } catch (e) {
     const list = document.getElementById('tasks-activity-list');
-    if (list) list.innerHTML = `<div style="opacity:0.5;padding:12px;">Failed to load activity: ${_escHtml(e.message || String(e))}</div>`;
+    if (list)
+      list.innerHTML = `<div style="opacity:0.5;padding:12px;">Failed to load activity: ${_escHtml(e.message || String(e))}</div>`;
   }
 }
 
@@ -2400,12 +2616,7 @@ function _stackActivityEntries(entries) {
       /^Email\b/i.test(entry.taskName || '') ? hourBucket(entry.ts) : '',
     ].join('\u0001');
     const existing = byKey.get(key);
-    if (
-      existing
-      && entry.status !== 'running'
-      && entry.status !== 'queued'
-      && (existing.repeatCount || 1) < maxStack
-    ) {
+    if (existing && entry.status !== 'running' && entry.status !== 'queued' && (existing.repeatCount || 1) < maxStack) {
       existing.repeatCount = (existing.repeatCount || 1) + 1;
       continue;
     }
@@ -2446,7 +2657,7 @@ function _tickActivityTimers(root) {
   const els = (root || document).querySelectorAll('.task-log-running-elapsed[data-since]');
   if (!els.length) return false;
   const now = Date.now();
-  els.forEach(el => {
+  els.forEach((el) => {
     const since = parseInt(el.dataset.since, 10);
     if (since) el.textContent = _fmtElapsed(now - since);
   });
@@ -2458,7 +2669,7 @@ function _wireActivityRows(list) {
   // Replace the [data-spin-here] placeholders in running/queued rows with the
   // app's whirlpool spinner element (createElement, with a stop hook so the
   // poll's next render clears them cleanly).
-  list.querySelectorAll('[data-spin-here]').forEach(slot => {
+  list.querySelectorAll('[data-spin-here]').forEach((slot) => {
     try {
       const wp = spinnerModule.createWhirlpool(12);
       // Right-side placement (next to the "Running" label) — small left
@@ -2473,15 +2684,19 @@ function _wireActivityRows(list) {
   // Kick the live elapsed-timer interval (running rows only — queued has no
   // counter). No-op when there's nothing to tick.
   _startActivityTimers(list);
-  list.querySelectorAll('.task-log-row').forEach(row => {
+  list.querySelectorAll('.task-log-row').forEach((row) => {
     const toggleRow = () => {
       const open = !row.classList.contains('expanded');
       row.classList.toggle('expanded', open);
       if (open) {
-        bindExpandedCardDismiss(row, () => {
-          unbindExpandedCardDismiss(row);
-          row.classList.remove('expanded');
-        }, 'expanded');
+        bindExpandedCardDismiss(
+          row,
+          () => {
+            unbindExpandedCardDismiss(row);
+            row.classList.remove('expanded');
+          },
+          'expanded',
+        );
       } else {
         unbindExpandedCardDismiss(row);
       }
@@ -2505,7 +2720,8 @@ function _wireActivityRows(list) {
       e.stopPropagation();
       const idx = parseInt(row.dataset.entryIdx, 10);
       const entry = _activityEntries[idx];
-      if (entry?.researchId) window.open(`${API_BASE}/api/research/report/${encodeURIComponent(entry.researchId)}`, '_blank');
+      if (entry?.researchId)
+        window.open(`${API_BASE}/api/research/report/${encodeURIComponent(entry.researchId)}`, '_blank');
     });
     row.querySelector('.task-log-force-run')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2541,7 +2757,9 @@ function _wireActivityRows(list) {
       try {
         uiModule.copyToClipboard(txt);
         uiModule.showToast('Log copied');
-      } catch (_) { uiModule.showError('Copy failed'); }
+      } catch (_) {
+        uiModule.showError('Copy failed');
+      }
     });
     row.querySelector('.task-log-clear-cache')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2613,7 +2831,7 @@ function _renderCompletedPreviewEntry(entry) {
 }
 
 function _wireCompletedPreviewRows(list) {
-  list.querySelectorAll('.task-completed-report-btn').forEach(btn => {
+  list.querySelectorAll('.task-completed-report-btn').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const row = btn.closest('.task-completed-preview-row');
@@ -2624,7 +2842,7 @@ function _wireCompletedPreviewRows(list) {
       }
     });
   });
-  list.querySelectorAll('.task-completed-open-chat').forEach(btn => {
+  list.querySelectorAll('.task-completed-open-chat').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const row = btn.closest('.task-completed-preview-row');
@@ -2633,7 +2851,7 @@ function _wireCompletedPreviewRows(list) {
       if (entry) _openResultInChat(entry);
     });
   });
-  list.querySelectorAll('.task-completed-copy-btn').forEach(btn => {
+  list.querySelectorAll('.task-completed-copy-btn').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const row = btn.closest('.task-completed-preview-row');
@@ -2657,19 +2875,28 @@ async function _openResultInChat(entry) {
     // Pick an endpoint/model. Prefer the model the task actually ran on
     // (if it's currently reachable), else fall back to the first online
     // endpoint. The user can switch models in the chat anyway.
-    let url = '', model = '', epId = '';
+    let url = '',
+      model = '',
+      epId = '';
     const items = (() => {
-      try { return (window.modelsModule && window.modelsModule.getCachedItems) ? window.modelsModule.getCachedItems() : []; }
-      catch { return []; }
+      try {
+        return window.modelsModule && window.modelsModule.getCachedItems ? window.modelsModule.getCachedItems() : [];
+      } catch {
+        return [];
+      }
     })();
     if (entry.model) {
       // Find an online endpoint that serves the task's model.
-      const match = items.find(it => !it.offline && (it.models || []).includes(entry.model));
-      if (match) { url = match.url; model = entry.model; epId = match.endpoint_id || ''; }
-      else if (entry.endpointUrl) {
+      const match = items.find((it) => !it.offline && (it.models || []).includes(entry.model));
+      if (match) {
+        url = match.url;
+        model = entry.model;
+        epId = match.endpoint_id || '';
+      } else if (entry.endpointUrl) {
         // Endpoint known but not in the live list (e.g. cookbook model
         // not currently served) — try it anyway with skip_validation.
-        url = entry.endpointUrl; model = entry.model;
+        url = entry.endpointUrl;
+        model = entry.model;
       }
     }
     if (!url) {
@@ -2686,10 +2913,23 @@ async function _openResultInChat(entry) {
       // and an endpoint may list one first (e.g. text-embedding-ada-002).
       const _isChatModel = (m) => {
         const l = (m || '').toLowerCase();
-        return !!l && !['text-embedding', 'embedding', 'tts-', 'whisper', 'text-moderation', 'moderation-', 'dall-e', 'rerank'].some(p => l.includes(p));
+        return (
+          !!l &&
+          ![
+            'text-embedding',
+            'embedding',
+            'tts-',
+            'whisper',
+            'text-moderation',
+            'moderation-',
+            'dall-e',
+            'rerank',
+          ].some((p) => l.includes(p))
+        );
       };
-      const online = items.find(it => !it.offline && (it.models || []).some(_isChatModel))
-        || items.find(it => !it.offline && (it.models || []).length);
+      const online =
+        items.find((it) => !it.offline && (it.models || []).some(_isChatModel)) ||
+        items.find((it) => !it.offline && (it.models || []).length);
       if (online) {
         url = online.url;
         model = (online.models || []).find(_isChatModel) || (online.models || [])[0];
@@ -2704,19 +2944,31 @@ async function _openResultInChat(entry) {
     if (model) fd.append('model', model);
     if (epId) fd.append('endpoint_id', epId);
     const res = await fetch(`${API_BASE}/api/session`, { method: 'POST', credentials: 'same-origin', body: fd });
-    if (!res.ok) { uiModule.showToast(`Couldn't create chat (HTTP ${res.status})`); return; }
+    if (!res.ok) {
+      uiModule.showToast(`Couldn't create chat (HTTP ${res.status})`);
+      return;
+    }
     const sess = await res.json();
     const sid = sess.id || sess.session_id;
-    if (!sid) { uiModule.showToast('Chat created but no session id returned'); return; }
+    if (!sid) {
+      uiModule.showToast('Chat created but no session id returned');
+      return;
+    }
 
     // Seed the conversation: a framing user line + the result as assistant.
     await fetch(`${API_BASE}/api/session/${sid}/inject_messages`, {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [
-        { role: 'user', content: `Here is the latest run of my scheduled task "${entry.taskName}". Let's review it.` },
-        { role: 'assistant', content: entry.result || '(no output)' },
-      ] }),
+      body: JSON.stringify({
+        messages: [
+          {
+            role: 'user',
+            content: `Here is the latest run of my scheduled task "${entry.taskName}". Let's review it.`,
+          },
+          { role: 'assistant', content: entry.result || '(no output)' },
+        ],
+      }),
     });
 
     closeTasks();
@@ -2740,13 +2992,13 @@ function _classifyResult(text) {
 // hue derived from the task name's hash, so a recurring custom task keeps
 // the same color from one run to the next.
 const _CATEGORY_HUES = [
-  { hue: 210, kw: /\b(email|inbox|mail|smtp|imap|reply|summary|spam|urgency)\b/i },     // blue   — email
-  { hue: 280, kw: /\b(research|web ?search|deep[-_ ]research|sources?|investigate)\b/i },// purple — research
-  { hue:  35, kw: /\b(cookbook|model[-_ ]?(serve|download)|hf|huggingface|vllm|llama|ollama)\b/i }, // amber — cookbook
-  { hue: 150, kw: /\b(calendar|event|meeting|appointment|schedule)\b/i },                // green  — calendar
-  { hue: 330, kw: /\b(reminder|note|notify|alert)\b/i },                                 // pink   — reminders
-  { hue:  10, kw: /\b(check[-_ ]?in|morning|evening|daily|standup)\b/i },                // red    — check-ins
-  { hue: 190, kw: /\b(memory|memories|remember|recall)\b/i },                            // teal   — memory
+  { hue: 210, kw: /\b(email|inbox|mail|smtp|imap|reply|summary|spam|urgency)\b/i }, // blue   — email
+  { hue: 280, kw: /\b(research|web ?search|deep[-_ ]research|sources?|investigate)\b/i }, // purple — research
+  { hue: 35, kw: /\b(cookbook|model[-_ ]?(serve|download)|hf|huggingface|vllm|llama|ollama)\b/i }, // amber — cookbook
+  { hue: 150, kw: /\b(calendar|event|meeting|appointment|schedule)\b/i }, // green  — calendar
+  { hue: 330, kw: /\b(reminder|note|notify|alert)\b/i }, // pink   — reminders
+  { hue: 10, kw: /\b(check[-_ ]?in|morning|evening|daily|standup)\b/i }, // red    — check-ins
+  { hue: 190, kw: /\b(memory|memories|remember|recall)\b/i }, // teal   — memory
 ];
 
 function _hashHue(s) {
@@ -2756,7 +3008,7 @@ function _hashHue(s) {
 }
 
 function _categoryHue(taskName, kind) {
-  if (kind === 'you') return 220;          // user message — neutral blue-grey
+  if (kind === 'you') return 220; // user message — neutral blue-grey
   const t = (taskName || '').toLowerCase();
   for (const c of _CATEGORY_HUES) {
     if (c.kw.test(t)) return c.hue;
@@ -2767,13 +3019,13 @@ function _categoryHue(taskName, kind) {
 // Coarse category label for the activity filter chips. Mirrors the
 // hue keyword groups so the chip color matches the row stripe.
 const _CATEGORY_LABELS = [
-  { label: 'email',     kw: /\b(email|inbox|mail|smtp|imap|reply|spam|urgency)\b/i },
-  { label: 'research',  kw: /\b(research|web ?search|deep[-_ ]research|sources?|investigate)\b/i },
-  { label: 'cookbook',  kw: /\b(cookbook|model[-_ ]?(serve|download)|hf|huggingface|vllm|llama|ollama)\b/i },
-  { label: 'calendar',  kw: /\b(calendar|event|meeting|appointment|schedule)\b/i },
+  { label: 'email', kw: /\b(email|inbox|mail|smtp|imap|reply|spam|urgency)\b/i },
+  { label: 'research', kw: /\b(research|web ?search|deep[-_ ]research|sources?|investigate)\b/i },
+  { label: 'cookbook', kw: /\b(cookbook|model[-_ ]?(serve|download)|hf|huggingface|vllm|llama|ollama)\b/i },
+  { label: 'calendar', kw: /\b(calendar|event|meeting|appointment|schedule)\b/i },
   { label: 'reminders', kw: /\b(reminder|note|notify|alert)\b/i },
-  { label: 'check-in',  kw: /\b(check[-_ ]?in|morning|evening|daily|standup)\b/i },
-  { label: 'memory',    kw: /\b(memory|memories|remember|recall)\b/i },
+  { label: 'check-in', kw: /\b(check[-_ ]?in|morning|evening|daily|standup)\b/i },
+  { label: 'memory', kw: /\b(memory|memories|remember|recall)\b/i },
 ];
 function _categoryLabel(taskName) {
   const t = (taskName || '').toLowerCase();
@@ -2785,16 +3037,22 @@ function _renderActivityEntry(entry, opts = {}) {
   // Canonical index into _activityEntries (map() passes the FILTERED
   // index, which would be wrong) — used by the Open-in-chat handler.
   const entryIdx = Number.isInteger(entry.sourceIdx) ? entry.sourceIdx : _activityEntries.indexOf(entry);
-  const repeatBadge = entry.repeatCount > 1
-    ? `<span class="task-log-repeat" title="${entry.repeatCount} similar activity rows">+${entry.repeatCount - 1} repeats</span>`
-    : '';
+  const repeatBadge =
+    entry.repeatCount > 1
+      ? `<span class="task-log-repeat" title="${entry.repeatCount} similar activity rows">+${entry.repeatCount - 1} repeats</span>`
+      : '';
   const tsLabel = _relativeTime(entry.ts);
   const tsAbs = entry.ts ? new Date(entry.ts).toLocaleString() : '';
   // Prefer the run's own status (queued / running / success / error / skipped)
   // over heuristic text classification. Fall back to text-scan for older
   // rows where entry.status is missing.
   let status;
-  if (entry.status === 'queued' || entry.status === 'running' || entry.status === 'skipped' || entry.status === 'aborted') {
+  if (
+    entry.status === 'queued' ||
+    entry.status === 'running' ||
+    entry.status === 'skipped' ||
+    entry.status === 'aborted'
+  ) {
     status = entry.status;
   } else if (entry.status === 'error' || entry.status === 'failed') {
     status = 'error';
@@ -2804,9 +3062,7 @@ function _renderActivityEntry(entry, opts = {}) {
     status = _classifyResult(entry.result);
   }
   const statusDot = `<span class="task-log-status task-log-status-${status}" title="${status}"></span>`;
-  const failedTag = status === 'error'
-    ? '<span class="task-log-failed-tag">(failed)</span>'
-    : '';
+  const failedTag = status === 'error' ? '<span class="task-log-failed-tag">(failed)</span>' : '';
   // Render the result through markdown so code blocks, lists, links look right.
   let resultHtml;
   const _isRunning = entry.status === 'running' || entry.status === 'queued';
@@ -2834,11 +3090,13 @@ function _renderActivityEntry(entry, opts = {}) {
     // transform the outside-of-pre segments. Then do the same for any stray
     // inline <code>...</code> spans inside the surviving outside text.
     const parts = resultHtml.split(/(<pre[\s\S]*?<\/pre>)/i);
-    resultHtml = parts.map((seg, i) => {
-      if (i % 2 === 1) return seg;  // odd indices = the <pre>…</pre> chunks, leave intact
-      const codeParts = seg.split(/(<code[\s\S]*?<\/code>)/i);
-      return codeParts.map((cs, j) => j % 2 === 1 ? cs : replaceTags(cs)).join('');
-    }).join('');
+    resultHtml = parts
+      .map((seg, i) => {
+        if (i % 2 === 1) return seg; // odd indices = the <pre>…</pre> chunks, leave intact
+        const codeParts = seg.split(/(<code[\s\S]*?<\/code>)/i);
+        return codeParts.map((cs, j) => (j % 2 === 1 ? cs : replaceTags(cs))).join('');
+      })
+      .join('');
   }
   const lineCount = (entry.result || '').split('\n').length;
   const long = (entry.result || '').length > 600 || lineCount > 8;
@@ -2849,9 +3107,16 @@ function _renderActivityEntry(entry, opts = {}) {
   const rowStatusClass = ` task-log-row-${status}`;
   // CSS vars feed the colored title + accent stripe.
   const styleVars = `--cat-hue:${hue};`;
-  const _runningPlaceholder = /^(Starting…|Starting\.\.\.|_Running…_|_Running\.\.\._|_Queued\b)/i.test((entry.result || '').trim());
+  const _runningPlaceholder = /^(Starting…|Starting\.\.\.|_Running…_|_Running\.\.\._|_Queued\b)/i.test(
+    (entry.result || '').trim(),
+  );
   const hasResult = !!(entry.result && entry.result.trim() && entry.status !== 'running' && entry.status !== 'queued');
-  const hasRunningProgress = !!(entry.result && entry.result.trim() && !_runningPlaceholder && (entry.status === 'running' || entry.status === 'queued'));
+  const hasRunningProgress = !!(
+    entry.result &&
+    entry.result.trim() &&
+    !_runningPlaceholder &&
+    (entry.status === 'running' || entry.status === 'queued')
+  );
   // "Open in chat" only makes sense for runs whose result is a real assistant
   // message (Prompt / Research tasks). Action/event runs are just log lines
   // (e.g. "No recent emails", "Tidied N memories") — for those, replace the
@@ -2893,8 +3158,8 @@ function _renderActivityEntry(entry, opts = {}) {
   // task controls. It is specifically for queued runs waiting on the model
   // idle gate; completed rows retain the normal "Run again" action.
   const waitingForIdle = /waiting\s+for\s+.*?to\s+be\s+idle/i.test(String(entry.result || ''));
-  if (entry.taskId && (_isRunning && entry.status === 'queued' || waitingForIdle)) {
-      actionBtn += `<button class="task-log-run-again task-log-force-run task-log-force-run-action" type="button" title="Run anyway, even while Odysseus is busy">
+  if (entry.taskId && ((_isRunning && entry.status === 'queued') || waitingForIdle)) {
+    actionBtn += `<button class="task-log-run-again task-log-force-run task-log-force-run-action" type="button" title="Run anyway, even while Odysseus is busy">
          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
          Run anyway
        </button>`;
@@ -2908,10 +3173,14 @@ function _renderActivityEntry(entry, opts = {}) {
     const isQueued = entry.status === 'queued';
     // Initial elapsed for the first paint; the 1s interval below keeps it live.
     const startMs = entry.ts ? new Date(entry.ts).getTime() : Date.now();
-    const stale = !isQueued && (Date.now() - startMs) > 30 * 60 * 1000;
+    const stale = !isQueued && Date.now() - startMs > 30 * 60 * 1000;
     const label = isQueued ? 'Queued' : stale ? 'Still running' : 'Running';
-    const elapsedInit = isQueued ? '' : `<span class="task-log-running-elapsed" data-since="${startMs}">${_fmtElapsed(Date.now() - startMs)}</span>`;
-    const stopBtn = entry.taskId ? `<button class="task-log-stop" type="button" title="Stop this task"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>` : '';
+    const elapsedInit = isQueued
+      ? ''
+      : `<span class="task-log-running-elapsed" data-since="${startMs}">${_fmtElapsed(Date.now() - startMs)}</span>`;
+    const stopBtn = entry.taskId
+      ? `<button class="task-log-stop" type="button" title="Stop this task"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>`
+      : '';
     rightHtml = `<span class="task-log-running-inline"><span class="task-log-running-label">${label}</span>${elapsedInit}<span data-spin-here="1"></span>${stopBtn}</span>`;
   } else {
     rightHtml = `<span class="task-log-time" title="${_escHtml(tsAbs)}">${_escHtml(tsLabel)}</span>`;
@@ -2945,7 +3214,7 @@ function _renderActivityEntry(entry, opts = {}) {
         <span style="flex:1"></span>
         ${rightHtml}
       </div>
-      ${(_isRunning && !hasRunningProgress) ? '' : `<div class="task-log-row-body">${resultHtml}</div>`}
+      ${_isRunning && !hasRunningProgress ? '' : `<div class="task-log-row-body">${resultHtml}</div>`}
       ${promptHtml}
       <div class="task-log-row-actions">
         ${long ? '<button class="task-log-row-toggle" type="button">Show more</button>' : '<span></span>'}
@@ -2967,7 +3236,10 @@ const _taskSelected = new Set();
 
 async function _aiDraftTask(inputEl, btnEl) {
   const desc = (inputEl.value || '').trim();
-  if (!desc) { inputEl.focus(); return; }
+  if (!desc) {
+    inputEl.focus();
+    return;
+  }
   const origHtml = btnEl.innerHTML;
   btnEl.disabled = true;
   btnEl.classList.add('spinning');
@@ -2981,7 +3253,8 @@ async function _aiDraftTask(inputEl, btnEl) {
   _sp.start();
   try {
     const res = await fetch(`${API_BASE}/api/tasks/parse`, {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ description: desc }),
     });
@@ -2995,7 +3268,9 @@ async function _aiDraftTask(inputEl, btnEl) {
     // picker). The AI returns LOCAL time, so convert local→UTC here for the
     // round-trip to land on the intended local time.
     if (draft.scheduled_time) {
-      try { draft.scheduled_time = _localTimeToUtc(draft.scheduled_time); } catch (_) {}
+      try {
+        draft.scheduled_time = _localTimeToUtc(draft.scheduled_time);
+      } catch (_) {}
     }
     // Pass the draft as a synthetic "existing" (no id) → form pre-fills every
     // field but still creates via POST on save.
@@ -3003,7 +3278,9 @@ async function _aiDraftTask(inputEl, btnEl) {
   } catch (e) {
     if (uiModule) uiModule.showError('AI draft failed: ' + (e.message || e));
   } finally {
-    try { _sp.stop(); } catch (_) {}
+    try {
+      _sp.stop();
+    } catch (_) {}
     btnEl.classList.remove('spinning');
     btnEl.disabled = false;
     btnEl.innerHTML = origHtml;
@@ -3011,9 +3288,11 @@ async function _aiDraftTask(inputEl, btnEl) {
 }
 
 const _TASK_SORT_ICONS = {
-  recent: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>',
+  recent:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>',
   name: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"></path></svg>',
-  status: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h4"></path></svg>',
+  status:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h4"></path></svg>',
 };
 
 function _enhanceTaskSortSelect(select) {
@@ -3030,28 +3309,30 @@ function _enhanceTaskSortSelect(select) {
   menu.className = 'email-filter-menu library-sort-menu';
   menu.setAttribute('role', 'listbox');
   menu.hidden = true;
-  const icon = value => _TASK_SORT_ICONS[value] || _TASK_SORT_ICONS.recent;
+  const icon = (value) => _TASK_SORT_ICONS[value] || _TASK_SORT_ICONS.recent;
   const render = () => {
     const selected = select.options[select.selectedIndex] || select.options[0];
     button.innerHTML = `<span class="email-filter-current"><span class="email-filter-icon">${icon(selected?.value)}</span><span class="email-filter-label"></span></span><svg class="email-filter-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
     button.querySelector('.email-filter-label').textContent = selected?.textContent || 'Recent';
-    menu.replaceChildren(...Array.from(select.options, option => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'email-filter-item library-sort-item';
-      item.setAttribute('role', 'option');
-      item.setAttribute('aria-selected', String(option.value === select.value));
-      item.innerHTML = `<span class="email-filter-item-icon">${icon(option.value)}</span><span class="email-filter-item-label"></span>`;
-      item.querySelector('.email-filter-item-label').textContent = option.textContent;
-      item.addEventListener('click', () => {
-        select.value = option.value;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-        menu.hidden = true;
-        button.setAttribute('aria-expanded', 'false');
-        render();
-      });
-      return item;
-    }));
+    menu.replaceChildren(
+      ...Array.from(select.options, (option) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'email-filter-item library-sort-item';
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', String(option.value === select.value));
+        item.innerHTML = `<span class="email-filter-item-icon">${icon(option.value)}</span><span class="email-filter-item-label"></span>`;
+        item.querySelector('.email-filter-item-label').textContent = option.textContent;
+        item.addEventListener('click', () => {
+          select.value = option.value;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          menu.hidden = true;
+          button.setAttribute('aria-expanded', 'false');
+          render();
+        });
+        return item;
+      }),
+    );
   };
   button.addEventListener('click', () => {
     const open = menu.hidden;
@@ -3104,16 +3385,26 @@ function _renderMainView() {
   `;
 
   const searchEl = document.getElementById('tasks-search');
-  if (searchEl) searchEl.addEventListener('input', () => { _taskSearch = searchEl.value; _renderList(); });
+  if (searchEl)
+    searchEl.addEventListener('input', () => {
+      _taskSearch = searchEl.value;
+      _renderList();
+    });
 
   const sortEl = document.getElementById('tasks-sort');
-  if (sortEl) { sortEl.value = _taskSort; sortEl.addEventListener('change', () => { _taskSort = sortEl.value; _renderList(); }); }
+  if (sortEl) {
+    sortEl.value = _taskSort;
+    sortEl.addEventListener('change', () => {
+      _taskSort = sortEl.value;
+      _renderList();
+    });
+  }
   _enhanceTaskSortSelect(sortEl);
 
   const selectBtn = document.getElementById('tasks-select-btn');
   if (selectBtn) {
     selectBtn.classList.toggle('active', _taskSelectMode);
-    selectBtn.addEventListener('click', () => _taskSelectMode ? _taskExitSelect() : _taskEnterSelect());
+    selectBtn.addEventListener('click', () => (_taskSelectMode ? _taskExitSelect() : _taskEnterSelect()));
   }
   document.getElementById('tasks-pause-all-toggle')?.addEventListener('change', async () => {
     const input = document.getElementById('tasks-pause-all-toggle');
@@ -3153,10 +3444,13 @@ export function openTasks(focusId, opts) {
     // Already open — just focus the requested task / apply filter.
     if (openActivityForFailure) _switchTab('activity');
     else if (openCompletedForNotification) _switchTab('completed');
-    if (o.filter !== undefined) { _taskFilter = o.filter; _renderList(); }
+    if (o.filter !== undefined) {
+      _taskFilter = o.filter;
+      _renderList();
+    }
     if (focusId) _focusTask(focusId);
     if (o.focusAction !== undefined) {
-      const target = _tasks.find(t => t && t.action === o.focusAction);
+      const target = _tasks.find((t) => t && t.action === o.focusAction);
       if (target) _focusTask(target.id, { expand: true });
       else _pendingFocusAction = o.focusAction;
     }
@@ -3207,7 +3501,7 @@ export function openTasks(focusId, opts) {
   document.body.appendChild(modal);
 
   // Tab routing
-  modal.querySelectorAll('.tasks-tab').forEach(btn => {
+  modal.querySelectorAll('.tasks-tab').forEach((btn) => {
     btn.addEventListener('click', () => _switchTab(btn.dataset.tab));
   });
 
@@ -3281,7 +3575,7 @@ export function openTasks(focusId, opts) {
       _pendingFocusTaskId = null;
     }
     if (_pendingFocusAction) {
-      const target = _tasks.find(t => t && t.action === _pendingFocusAction);
+      const target = _tasks.find((t) => t && t.action === _pendingFocusAction);
       if (target) _focusTask(target.id, { expand: true });
       _pendingFocusAction = null;
     }
@@ -3306,11 +3600,15 @@ function _focusTask(taskId, { expand = false } = {}) {
       if (detail) {
         detail.style.display = '';
         card.classList.add('expanded');
-        bindExpandedCardDismiss(card, () => {
-          unbindExpandedCardDismiss(card);
-          detail.style.display = 'none';
-          card.classList.remove('expanded');
-        }, 'expanded');
+        bindExpandedCardDismiss(
+          card,
+          () => {
+            unbindExpandedCardDismiss(card);
+            detail.style.display = 'none';
+            card.classList.remove('expanded');
+          },
+          'expanded',
+        );
       }
     }
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3329,7 +3627,9 @@ export function closeTasks() {
     if (content) {
       content.classList.add('modal-closing');
       content.addEventListener('animationend', () => modal.remove(), { once: true });
-      setTimeout(() => { if (modal.parentElement) modal.remove(); }, 250);
+      setTimeout(() => {
+        if (modal.parentElement) modal.remove();
+      }, 250);
     } else {
       modal.remove();
     }
@@ -3350,7 +3650,9 @@ export function closeTasks() {
   }
 }
 
-export function isTasksOpen() { return _open; }
+export function isTasksOpen() {
+  return _open;
+}
 
 // ---- Task run notifications polling ----
 

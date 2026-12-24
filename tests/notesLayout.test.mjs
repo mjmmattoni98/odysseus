@@ -7,18 +7,42 @@ import { createLayout } from '../frontend/src/features/notes/ui/layout.js';
 // few hundred cards, one forced layout per card froze the tab for minutes.
 function fakeGrid(count, { grid = false } = {}) {
   const log = { forced: 0, reads: 0, writes: 0, dirty: false };
-  const read = () => { log.reads += 1; if (log.dirty) { log.forced += 1; log.dirty = false; } };
-  const write = () => { log.writes += 1; log.dirty = true; };
+  const read = () => {
+    log.reads += 1;
+    if (log.dirty) {
+      log.forced += 1;
+      log.dirty = false;
+    }
+  };
+  const write = () => {
+    log.writes += 1;
+    log.dirty = true;
+  };
   const frames = [];
-  const pane = { classList: { contains: name => grid && name === 'notes-view-grid' } };
+  const pane = { classList: { contains: (name) => grid && name === 'notes-view-grid' } };
   const cards = Array.from({ length: count }, (_, i) => {
-    const style = new Proxy({}, { set(target, key, value) { write(); target[key] = value; return true; } });
+    const style = new Proxy(
+      {},
+      {
+        set(target, key, value) {
+          write();
+          target[key] = value;
+          return true;
+        },
+      },
+    );
     return {
       dataset: { noteId: `n${i}` },
       style,
-      classList: { contains: name => name === 'note-card' },
-      get scrollHeight() { read(); return 100 + i; },
-      getBoundingClientRect() { read(); return { left: 0, top: i * 10 }; },
+      classList: { contains: (name) => name === 'note-card' },
+      get scrollHeight() {
+        read();
+        return 100 + i;
+      },
+      getBoundingClientRect() {
+        read();
+        return { left: 0, top: i * 10 };
+      },
       closest: () => pane,
       addEventListener() {},
     };
@@ -27,11 +51,11 @@ function fakeGrid(count, { grid = false } = {}) {
     isConnected: true,
     closest: () => pane,
     querySelector: () => null,
-    querySelectorAll: selector => (selector === '.note-card' ? cards : []),
+    querySelectorAll: (selector) => (selector === '.note-card' ? cards : []),
   };
   globalThis.document = { querySelector: () => body };
   globalThis.window = { matchMedia: () => ({ matches: false }) };
-  globalThis.requestAnimationFrame = f => frames.push(f);
+  globalThis.requestAnimationFrame = (f) => frames.push(f);
   globalThis.getComputedStyle = () => ({ display: 'none' });
   return { log, cards, body, frames };
 }
@@ -52,7 +76,11 @@ test('reflow reads every card before moving any, so a render costs one layout', 
 
 test('masonry reads every card height before it writes any span', () => {
   const { log, cards } = fakeGrid(300, { grid: true });
-  globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
   const layout = createLayout();
   log.dirty = true;
   layout._applyMasonry(globalThis.document.querySelector());

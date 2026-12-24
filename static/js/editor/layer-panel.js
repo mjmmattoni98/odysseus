@@ -48,13 +48,7 @@ import {
   rasterizePlacedLayer as rasterizePlacedPixels,
   renderPlacedLayer,
 } from './placed-layer.js';
-import {
-  layerHasAdjustments,
-  isLayerEmpty,
-  isMaskCanvasEmpty,
-  adjLayerLabel,
-  ADJ_ICONS,
-} from './layer-helpers.js';
+import { layerHasAdjustments, isLayerEmpty, isMaskCanvasEmpty, adjLayerLabel, ADJ_ICONS } from './layer-helpers.js';
 import { applyAdjustment } from './fx/pixel-pass.js';
 import { normalizeEffect, effectLabel } from './effects.js';
 import { mergeLayerDownAtIndex } from './wire-merge-buttons.js';
@@ -80,30 +74,45 @@ import {
   reorderGroupAmongSiblings,
   ungroupLayers,
 } from './layer-groups.js';
-import {
-  canToggleLayerClipping,
-  normalizeLayerClipping,
-} from './layer-clipping.js';
-import {
-  alignSelectedLayers,
-  distributeSelectedLayers,
-} from './layer-geometry.js';
+import { canToggleLayerClipping, normalizeLayerClipping } from './layer-clipping.js';
+import { alignSelectedLayers, distributeSelectedLayers } from './layer-geometry.js';
 import { invertMaskInPlace, normalizeMaskDensity, normalizeMaskFeather } from './mask-utils.js';
 
-const EYE_OPEN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-const EYE_OFF  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>';
-const EYE_OPEN_SM = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-const EYE_OFF_SM  = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>';
+const EYE_OPEN =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>';
+const EYE_OPEN_SM =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SM =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>';
 
 export function createLayerPanelRenderer(deps) {
   const {
-    composite, saveState, showLayerThumb, hideLayerThumb,
-    loadLayerAlphaAsSelection, loadMaskAsSelection, getDocumentSelection,
-    openFxPopup, openLayerStyles, editAdjLayer, editRetainedEffect, addEffectMask, rasterizeEffects,
-    createLayer, renderLayer, replacePlacedLayer, rasterizePlacedLayer,
-    lassoToMask, wandToMask, getActiveMaskLayer,
-    syncFxPanelToActiveLayerIfPresent, onSelectLayer,
-    dragSortModule, uiModule,
+    composite,
+    saveState,
+    showLayerThumb,
+    hideLayerThumb,
+    loadLayerAlphaAsSelection,
+    loadMaskAsSelection,
+    getDocumentSelection,
+    openFxPopup,
+    openLayerStyles,
+    editAdjLayer,
+    editRetainedEffect,
+    addEffectMask,
+    rasterizeEffects,
+    createLayer,
+    renderLayer,
+    replacePlacedLayer,
+    rasterizePlacedLayer,
+    lassoToMask,
+    wandToMask,
+    getActiveMaskLayer,
+    syncFxPanelToActiveLayerIfPresent,
+    onSelectLayer,
+    dragSortModule,
+    uiModule,
   } = deps;
 
   function shouldIgnoreLayerTap() {
@@ -117,9 +126,7 @@ export function createLayerPanelRenderer(deps) {
     const copy = normalizeEffect({
       ...effect,
       id: `effect-${Math.random().toString(36).slice(2, 9)}`,
-      mask: effect.mask
-        ? { ...effect.mask, id: `effect-mask-${Math.random().toString(36).slice(2, 9)}` }
-        : null,
+      mask: effect.mask ? { ...effect.mask, id: `effect-mask-${Math.random().toString(36).slice(2, 9)}` } : null,
     });
     if (copy.mask && effect.mask?.canvas) {
       const canvas = document.createElement('canvas');
@@ -176,8 +183,8 @@ export function createLayerPanelRenderer(deps) {
         sub.classList.remove('is-effect-dragging');
         if (!ghost || !row) return;
         const layer = row.dataset.layerId
-          ? state.layers.find(item => item.id === row.dataset.layerId)
-          : (state.layerGroups || []).find(item => item.id === row.dataset.groupId);
+          ? state.layers.find((item) => item.id === row.dataset.layerId)
+          : (state.layerGroups || []).find((item) => item.id === row.dataset.groupId);
         if (!layer || layer === owner) return;
         saveState(`Copy ${effectLabel(effect.type)}`);
         if (!Array.isArray(layer.effects)) layer.effects = [];
@@ -194,9 +201,7 @@ export function createLayerPanelRenderer(deps) {
 
   function rowTargets(layer) {
     const selected = selectedLayers(state);
-    return selected.length > 1 && selected.some(item => item.id === layer.id)
-      ? selected
-      : [layer];
+    return selected.length > 1 && selected.some((item) => item.id === layer.id) ? selected : [layer];
   }
 
   let previewSession;
@@ -217,11 +222,20 @@ export function createLayerPanelRenderer(deps) {
       if (!id || !thumb) continue;
       currentIds.add(id);
       thumb._refreshPreview?.();
-      const layer = state.layers.find(item => item.id === id);
-      const signature = thumb.toDataURL() + JSON.stringify(layer ? {
-        offset: state.layerOffsets.get(id), opacity: layer.opacity,
-        visible: layer.visible, locked: layer.locked, name: layer.name,
-      } : {});
+      const layer = state.layers.find((item) => item.id === id);
+      const signature =
+        thumb.toDataURL() +
+        JSON.stringify(
+          layer
+            ? {
+                offset: state.layerOffsets.get(id),
+                opacity: layer.opacity,
+                visible: layer.visible,
+                locked: layer.locked,
+                name: layer.name,
+              }
+            : {},
+        );
       const previous = previewSignatures.get(id);
       previewSignatures.set(id, signature);
       if (initialized && previous !== signature) {
@@ -251,7 +265,7 @@ export function createLayerPanelRenderer(deps) {
       const tile = 8;
       for (let y = 0; y < thumb.height; y += tile) {
         for (let x = 0; x < thumb.width; x += tile) {
-          ctx.fillStyle = ((x / tile + y / tile) & 1) ? '#464646' : '#303030';
+          ctx.fillStyle = (x / tile + y / tile) & 1 ? '#464646' : '#303030';
           ctx.fillRect(x, y, tile, tile);
         }
       }
@@ -293,7 +307,7 @@ export function createLayerPanelRenderer(deps) {
     ctx.globalCompositeOperation = 'source-over';
     layer.ctx.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
     layer.ctx.drawImage(baked, 0, 0);
-    layer.masks = (layer.masks || []).filter(item => item.id !== mask.id);
+    layer.masks = (layer.masks || []).filter((item) => item.id !== mask.id);
     if (layer.activeMaskId === mask.id) layer.activeMaskId = null;
     state.maskCanvas = null;
     state.maskCtx = null;
@@ -305,11 +319,12 @@ export function createLayerPanelRenderer(deps) {
   function createMaskPropertiesControl(mask, label, onApply = null) {
     const details = document.createElement('details');
     details.className = 'ge-mask-properties';
-    details.addEventListener('click', event => event.stopPropagation());
+    details.addEventListener('click', (event) => event.stopPropagation());
     const summary = document.createElement('summary');
     summary.title = `${label} properties`;
     summary.setAttribute('aria-label', summary.title);
-    summary.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4m4 0h10M3 16h10m4 0h4M7 5v6m10 2v6"/></svg>';
+    summary.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4m4 0h10M3 16h10m4 0h4M7 5v6m10 2v6"/></svg>';
     const panel = document.createElement('div');
     panel.className = 'ge-mask-properties-panel';
     panel.setAttribute('popover', 'manual');
@@ -328,8 +343,7 @@ export function createLayerPanelRenderer(deps) {
       panel.style.maxHeight = `${Math.max(0, height - 12)}px`;
       const rect = summary.getBoundingClientRect();
       const bounds = panel.getBoundingClientRect();
-      const y = rect.bottom + 4 + bounds.height <= top + height - 6
-        ? rect.bottom + 4 : rect.top - bounds.height - 4;
+      const y = rect.bottom + 4 + bounds.height <= top + height - 6 ? rect.bottom + 4 : rect.top - bounds.height - 4;
       panel.style.left = `${Math.max(left + 6, Math.min(left + width - bounds.width - 6, rect.right - bounds.width))}px`;
       panel.style.top = `${Math.max(top + 6, Math.min(top + height - bounds.height - 6, y))}px`;
       positionFrame = requestAnimationFrame(positionPanel);
@@ -361,7 +375,7 @@ export function createLayerPanelRenderer(deps) {
       output.textContent = className === 'ge-mask-density' ? `${value}%` : `${value}px`;
       let initial = input.value;
       let saved = false;
-      input.addEventListener('input', event => {
+      input.addEventListener('input', (event) => {
         event.stopPropagation();
         if (!saved && input.value !== initial) {
           saveState(historyLabel);
@@ -372,7 +386,7 @@ export function createLayerPanelRenderer(deps) {
         update(numeric);
         composite();
       });
-      input.addEventListener('change', event => {
+      input.addEventListener('change', (event) => {
         event.stopPropagation();
         initial = input.value;
         saved = false;
@@ -380,25 +394,41 @@ export function createLayerPanelRenderer(deps) {
       row.append(text, input, output);
       return row;
     };
-    panel.appendChild(makeRange(
-      'ge-mask-density', 'Density', 0, 100, 1,
-      Math.round(normalizeMaskDensity(mask.density) * 100),
-      value => { mask.density = value / 100; },
-      `Adjust ${label} density`,
-    ));
-    panel.appendChild(makeRange(
-      'ge-mask-feather', 'Feather', 0, 200, 1,
-      Math.round(normalizeMaskFeather(mask.feather)),
-      value => { mask.feather = value; },
-      `Adjust ${label} feather`,
-    ));
+    panel.appendChild(
+      makeRange(
+        'ge-mask-density',
+        'Density',
+        0,
+        100,
+        1,
+        Math.round(normalizeMaskDensity(mask.density) * 100),
+        (value) => {
+          mask.density = value / 100;
+        },
+        `Adjust ${label} density`,
+      ),
+    );
+    panel.appendChild(
+      makeRange(
+        'ge-mask-feather',
+        'Feather',
+        0,
+        200,
+        1,
+        Math.round(normalizeMaskFeather(mask.feather)),
+        (value) => {
+          mask.feather = value;
+        },
+        `Adjust ${label} feather`,
+      ),
+    );
     if (onApply) {
       const apply = document.createElement('button');
       apply.type = 'button';
       apply.className = 'ge-mask-apply-btn';
       apply.textContent = 'Apply mask';
       apply.title = 'Bake this mask into the layer and remove the mask';
-      apply.addEventListener('click', event => {
+      apply.addEventListener('click', (event) => {
         event.stopPropagation();
         onApply();
       });
@@ -414,13 +444,12 @@ export function createLayerPanelRenderer(deps) {
     button.className = 'ge-layer-btn ge-mask-inspect-btn';
     button.title = 'Inspect mask';
     button.setAttribute('aria-label', button.title);
-    const active = state.maskInspectMode && (isGroup
-      ? owner.activeMaskId === mask.id
-      : owner.activeMaskId === mask.id);
+    const active = state.maskInspectMode && (isGroup ? owner.activeMaskId === mask.id : owner.activeMaskId === mask.id);
     button.setAttribute('aria-pressed', active ? 'true' : 'false');
     if (active) button.classList.add('active');
-    button.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M4 12h16M12 4v16"></path></svg>';
-    button.addEventListener('click', event => {
+    button.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M4 12h16M12 4v16"></path></svg>';
+    button.addEventListener('click', (event) => {
       event.stopPropagation();
       if (isGroup) {
         state.activeGroupId = owner.id;
@@ -462,9 +491,8 @@ export function createLayerPanelRenderer(deps) {
       { key: 'transparency', label: 'Transparent pixels' },
       { key: 'position', label: 'Position' },
     ];
-    const checked = key => targets.every(item => key === 'all'
-      ? !!item.locked
-      : normalizeLayerLocks(item.locks)[key]);
+    const checked = (key) =>
+      targets.every((item) => (key === 'all' ? !!item.locked : normalizeLayerLocks(item.locks)[key]));
     for (const option of options) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -473,7 +501,7 @@ export function createLayerPanelRenderer(deps) {
       button.setAttribute('role', 'menuitemcheckbox');
       button.setAttribute('aria-checked', String(checked(option.key)));
       button.innerHTML = `<span class="ge-layer-lock-check" aria-hidden="true">${checked(option.key) ? '&#10003;' : ''}</span><span>${option.label}</span>`;
-      button.addEventListener('click', event => {
+      button.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
         const next = !checked(option.key);
@@ -504,10 +532,10 @@ export function createLayerPanelRenderer(deps) {
       menu.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width))}px`;
       menu.style.top = `${Math.max(8, Math.min(window.innerHeight - height - 8, rect.bottom + 4))}px`;
     }
-    menu._awayHandler = event => {
+    menu._awayHandler = (event) => {
       if (!menu.contains(event.target) && event.target !== anchor) closeLayerLockMenu();
     };
-    menu._escHandler = event => {
+    menu._escHandler = (event) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
@@ -520,30 +548,30 @@ export function createLayerPanelRenderer(deps) {
   }
 
   function wireGroupDrag(handle, row, group) {
-    handle.addEventListener('pointerdown', event => {
+    handle.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || group.locked) return;
       const units = groupSiblingUnits(state, group.parentId || null);
       if (units.length < 2) return;
       const list = row.parentElement;
-      const rowForUnit = unit => Array.from(list.children).find(element =>
-        unit.type === 'group'
-          ? element.dataset.groupId === unit.id
-          : element.dataset.layerId === unit.id
-      );
-      const visibleOthers = [...units].reverse()
-        .filter(unit => !(unit.type === 'group' && unit.id === group.id))
-        .map(unit => ({ unit, row: rowForUnit(unit) }))
-        .filter(item => item.row);
+      const rowForUnit = (unit) =>
+        Array.from(list.children).find((element) =>
+          unit.type === 'group' ? element.dataset.groupId === unit.id : element.dataset.layerId === unit.id,
+        );
+      const visibleOthers = [...units]
+        .reverse()
+        .filter((unit) => !(unit.type === 'group' && unit.id === group.id))
+        .map((unit) => ({ unit, row: rowForUnit(unit) }))
+        .filter((item) => item.row);
       if (!visibleOthers.length) return;
       event.preventDefault();
       event.stopPropagation();
       const startY = event.clientY;
       let dragging = false;
-      let targetIndex = units.findIndex(unit => unit.type === 'group' && unit.id === group.id);
+      let targetIndex = units.findIndex((unit) => unit.type === 'group' && unit.id === group.id);
       const line = document.createElement('div');
       line.className = 'ge-group-drop-line';
 
-      const move = moveEvent => {
+      const move = (moveEvent) => {
         if (!dragging && Math.abs(moveEvent.clientY - startY) < 4) return;
         if (!dragging) {
           dragging = true;
@@ -552,7 +580,7 @@ export function createLayerPanelRenderer(deps) {
           list.appendChild(line);
         }
         moveEvent.preventDefault();
-        const visualIndex = visibleOthers.filter(item => {
+        const visualIndex = visibleOthers.filter((item) => {
           const rect = item.row.getBoundingClientRect();
           return moveEvent.clientY > rect.top + rect.height / 2;
         }).length;
@@ -571,7 +599,7 @@ export function createLayerPanelRenderer(deps) {
         line.remove();
         window.__geSuppressLayerTapUntil = Date.now() + 250;
         if (!dragging) return;
-        const currentIndex = units.findIndex(unit => unit.type === 'group' && unit.id === group.id);
+        const currentIndex = units.findIndex((unit) => unit.type === 'group' && unit.id === group.id);
         if (targetIndex === currentIndex) return;
         saveState(`Reorder group "${group.name}"`);
         const result = reorderGroupAmongSiblings(state, group.id, targetIndex);
@@ -587,26 +615,28 @@ export function createLayerPanelRenderer(deps) {
   }
 
   async function deleteLayers(layers) {
-    const targets = layers.filter(layer => state.layers.includes(layer));
+    const targets = layers.filter((layer) => state.layers.includes(layer));
     if (!targets.length) return false;
-    if (targets.some(layer => layer.isBase) && uiModule?.styledConfirm) {
+    if (targets.some((layer) => layer.isBase) && uiModule?.styledConfirm) {
       const ok = await uiModule.styledConfirm(
         `Delete ${targets.length === 1 ? 'the original photo layer' : `${targets.length} selected layers, including the original`}? Ctrl+Z brings ${targets.length === 1 ? 'it' : 'them'} back.`,
         { confirmText: 'Delete', cancelText: 'Cancel', danger: true },
       );
       if (!ok) return false;
     }
-    saveState(targets.length === 1
-      ? `Delete layer "${targets[0].name}"`
-      : `Delete ${targets.length} layers`);
-    const ids = new Set(targets.map(layer => layer.id));
-    state.layers = state.layers.filter(layer => !ids.has(layer.id));
+    saveState(targets.length === 1 ? `Delete layer "${targets[0].name}"` : `Delete ${targets.length} layers`);
+    const ids = new Set(targets.map((layer) => layer.id));
+    state.layers = state.layers.filter((layer) => !ids.has(layer.id));
     for (const id of ids) state.layerOffsets.delete(id);
     normalizeLayerClipping(state);
     // Deleting every layer is allowed — the document becomes an empty canvas.
     const fallback = state.layers[state.layers.length - 1];
     if (fallback) selectOnlyLayer(state, fallback.id);
-    else { state.activeLayerId = null; state.selectedLayerIds = []; state.activeGroupId = null; }
+    else {
+      state.activeLayerId = null;
+      state.selectedLayerIds = [];
+      state.activeGroupId = null;
+    }
     state.maskCanvas = null;
     state.maskCtx = null;
     composite();
@@ -617,11 +647,15 @@ export function createLayerPanelRenderer(deps) {
   function syncSelectionUi() {
     const selectedIds = new Set(normalizeLayerSelection(state));
     const selected = selectedLayers(state);
-    document.querySelectorAll('.ge-layers-list .ge-layer-item[data-layer-id]').forEach(row => {
+    document.querySelectorAll('.ge-layers-list .ge-layer-item[data-layer-id]').forEach((row) => {
       const id = row.dataset.layerId;
-      const layer = state.layers.find(item => item.id === id);
+      const layer = state.layers.find((item) => item.id === id);
       const active = id === state.activeLayerId;
-      const maskActive = !!(active && layer?.activeMaskId && layer.masks?.some(mask => mask.id === layer.activeMaskId));
+      const maskActive = !!(
+        active &&
+        layer?.activeMaskId &&
+        layer.masks?.some((mask) => mask.id === layer.activeMaskId)
+      );
       row.classList.toggle('active', active && !maskActive);
       row.classList.toggle('active-parent', active && maskActive);
       row.classList.toggle('selected', selectedIds.has(id));
@@ -650,23 +684,29 @@ export function createLayerPanelRenderer(deps) {
     menu.id = 'ge-layer-align-menu';
     menu.className = 'ge-layer-lock-menu ge-layer-align-menu ge-frosted';
     const options = [
-      ['left', 'Align left'], ['center', 'Align center'], ['right', 'Align right'],
-      ['top', 'Align top'], ['middle', 'Align middle'], ['bottom', 'Align bottom'],
-      ['horizontal', 'Distribute horizontally'], ['vertical', 'Distribute vertically'],
+      ['left', 'Align left'],
+      ['center', 'Align center'],
+      ['right', 'Align right'],
+      ['top', 'Align top'],
+      ['middle', 'Align middle'],
+      ['bottom', 'Align bottom'],
+      ['horizontal', 'Distribute horizontally'],
+      ['vertical', 'Distribute vertically'],
     ];
     for (const [action, label] of options) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'ge-layer-lock-option';
       button.textContent = label;
-      button.addEventListener('click', event => {
+      button.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
         const selected = selectedLayers(state);
         saveState(`${label} (${selected.length} layers)`);
-        const changed = action === 'horizontal' || action === 'vertical'
-          ? distributeSelectedLayers(state, selected, action)
-          : alignSelectedLayers(state, selected, action);
+        const changed =
+          action === 'horizontal' || action === 'vertical'
+            ? distributeSelectedLayers(state, selected, action)
+            : alignSelectedLayers(state, selected, action);
         if (changed) {
           composite();
           render();
@@ -688,10 +728,10 @@ export function createLayerPanelRenderer(deps) {
       menu.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width))}px`;
       menu.style.top = `${Math.max(8, Math.min(window.innerHeight - height - 8, rect.bottom + 4))}px`;
     }
-    menu._awayHandler = event => {
+    menu._awayHandler = (event) => {
       if (!menu.contains(event.target) && event.target !== anchor) closeAlignMenu();
     };
-    menu._escHandler = event => {
+    menu._escHandler = (event) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       closeAlignMenu();
@@ -732,7 +772,7 @@ export function createLayerPanelRenderer(deps) {
       visibility.addEventListener('click', () => {
         const selected = selectedLayers(state);
         if (selected.length < 2) return;
-        const visible = !selected.every(layer => layer.visible !== false);
+        const visible = !selected.every((layer) => layer.visible !== false);
         saveState(`${visible ? 'Show' : 'Hide'} ${selected.length} layers`);
         for (const layer of selected) layer.visible = visible;
         composite();
@@ -745,7 +785,7 @@ export function createLayerPanelRenderer(deps) {
       lock.addEventListener('click', () => {
         const selected = selectedLayers(state);
         if (selected.length < 2) return;
-        const locked = !selected.every(layer => layer.locked);
+        const locked = !selected.every((layer) => layer.locked);
         saveState(`${locked ? 'Lock' : 'Unlock'} ${selected.length} layers`);
         for (const layer of selected) layer.locked = locked;
         render();
@@ -754,7 +794,7 @@ export function createLayerPanelRenderer(deps) {
     const align = document.getElementById('ge-selected-align');
     if (align && !align.dataset.wired) {
       align.dataset.wired = 'true';
-      align.addEventListener('click', event => {
+      align.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
         openAlignMenu(align);
@@ -780,15 +820,17 @@ export function createLayerPanelRenderer(deps) {
     handle.className = 'ge-layer-drag ge-layer-group-drag';
     handle.title = group.locked ? 'Unlock group to reorder' : 'Drag group to reorder';
     handle.setAttribute('aria-label', handle.title);
-    handle.innerHTML = '<svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="2" r="1"/><circle cx="6" cy="2" r="1"/><circle cx="2" cy="7" r="1"/><circle cx="6" cy="7" r="1"/><circle cx="2" cy="12" r="1"/><circle cx="6" cy="12" r="1"/></svg>';
+    handle.innerHTML =
+      '<svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="2" r="1"/><circle cx="6" cy="2" r="1"/><circle cx="2" cy="7" r="1"/><circle cx="6" cy="7" r="1"/><circle cx="2" cy="12" r="1"/><circle cx="6" cy="12" r="1"/></svg>';
     wireGroupDrag(handle, row, group);
 
     const collapse = document.createElement('button');
     collapse.className = 'ge-layer-group-toggle' + (group.collapsed ? '' : ' expanded');
     collapse.title = group.collapsed ? 'Expand group' : 'Collapse group';
     collapse.setAttribute('aria-label', collapse.title);
-    collapse.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
-    collapse.addEventListener('click', event => {
+    collapse.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+    collapse.addEventListener('click', (event) => {
       event.stopPropagation();
       saveState(`${group.collapsed ? 'Expand' : 'Collapse'} "${group.name}"`);
       group.collapsed = !group.collapsed;
@@ -799,7 +841,7 @@ export function createLayerPanelRenderer(deps) {
     visibility.className = 'ge-layer-vis' + (group.visible ? ' visible' : '');
     visibility.innerHTML = group.visible ? EYE_OPEN : EYE_OFF;
     visibility.title = group.visible ? 'Hide group' : 'Show group';
-    visibility.addEventListener('click', event => {
+    visibility.addEventListener('click', (event) => {
       event.stopPropagation();
       saveState(`${group.visible ? 'Hide' : 'Show'} group "${group.name}"`);
       group.visible = !group.visible;
@@ -808,22 +850,26 @@ export function createLayerPanelRenderer(deps) {
     });
 
     const groupLayers = allLayerIdsInGroup(state, group)
-      .map(id => state.layers.find(layer => layer.id === id))
-      .filter(layer => layer && layer.visible !== false);
-    const groupPreview = state.groupCompositeCanvases?.get?.(group.id)
-      || groupLayers.slice().reverse()
-        .map(layer => renderLayer?.(layer) || layer.canvas)
-        .find(canvas => canvas?.width && canvas?.height);
+      .map((id) => state.layers.find((layer) => layer.id === id))
+      .filter((layer) => layer && layer.visible !== false);
+    const groupPreview =
+      state.groupCompositeCanvases?.get?.(group.id) ||
+      groupLayers
+        .slice()
+        .reverse()
+        .map((layer) => renderLayer?.(layer) || layer.canvas)
+        .find((canvas) => canvas?.width && canvas?.height);
     const groupThumb = createInlineThumbnail(groupPreview, `${group.name} preview`, 'ge-group-inline-thumb');
 
     const name = document.createElement('span');
     name.className = 'ge-layer-group-name';
-    name.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7l2 2h9v10H3z"/></svg><span></span>';
+    name.innerHTML =
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7l2 2h9v10H3z"/></svg><span></span>';
     name.lastElementChild.textContent = group.name;
     // Keep the row-selection click from re-rendering the name span between
     // the two clicks that make up a double-click rename gesture.
-    name.addEventListener('click', event => event.stopPropagation());
-    name.addEventListener('dblclick', event => {
+    name.addEventListener('click', (event) => event.stopPropagation());
+    name.addEventListener('dblclick', (event) => {
       event.stopPropagation();
       const input = document.createElement('input');
       input.className = 'ge-layer-name-input';
@@ -839,7 +885,9 @@ export function createLayerPanelRenderer(deps) {
         render();
       };
       input.addEventListener('blur', finish, { once: true });
-      input.addEventListener('keydown', event => { if (event.key === 'Enter') input.blur(); });
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') input.blur();
+      });
     });
 
     const opacity = document.createElement('input');
@@ -849,7 +897,7 @@ export function createLayerPanelRenderer(deps) {
     opacity.value = String(Math.round(group.opacity * 100));
     opacity.className = 'ge-layer-opacity';
     opacity.title = 'Group opacity';
-    opacity.addEventListener('pointerdown', event => {
+    opacity.addEventListener('pointerdown', (event) => {
       event.stopPropagation();
       state.selectedLayerIds = allLayerIdsInGroup(state, group);
       state.activeLayerId = state.selectedLayerIds[state.selectedLayerIds.length - 1] || null;
@@ -857,7 +905,7 @@ export function createLayerPanelRenderer(deps) {
       state.activeGroupId = group.id;
     });
     let opacitySaved = false;
-    opacity.addEventListener('input', event => {
+    opacity.addEventListener('input', (event) => {
       event.stopPropagation();
       const nextOpacity = Number(opacity.value) / 100;
       if (Math.abs(group.opacity - nextOpacity) < 0.0001) return;
@@ -868,7 +916,9 @@ export function createLayerPanelRenderer(deps) {
       group.opacity = nextOpacity;
       composite();
     });
-    opacity.addEventListener('change', () => { opacitySaved = false; });
+    opacity.addEventListener('change', () => {
+      opacitySaved = false;
+    });
 
     const controls = document.createElement('div');
     controls.className = 'ge-layer-controls';
@@ -876,8 +926,10 @@ export function createLayerPanelRenderer(deps) {
     effectsButton.className = 'ge-layer-btn';
     effectsButton.type = 'button';
     effectsButton.textContent = 'FX';
-    effectsButton.title = group.effects?.length ? `Edit group effects (${group.effects.length}) in Filter menu` : 'Add group effect in Filter menu';
-    effectsButton.addEventListener('click', event => {
+    effectsButton.title = group.effects?.length
+      ? `Edit group effects (${group.effects.length}) in Filter menu`
+      : 'Add group effect in Filter menu';
+    effectsButton.addEventListener('click', (event) => {
       event.stopPropagation();
       state.activeGroupId = group.id;
       state.selectedLayerIds = allLayerIdsInGroup(state, group);
@@ -887,8 +939,9 @@ export function createLayerPanelRenderer(deps) {
     const maskButton = document.createElement('button');
     maskButton.className = 'ge-layer-btn ge-layer-mask-btn ge-group-mask-btn';
     maskButton.title = 'Add group mask (white reveals; erase hides)';
-    maskButton.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>';
-    maskButton.addEventListener('click', event => {
+    maskButton.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>';
+    maskButton.addEventListener('click', (event) => {
       event.stopPropagation();
       saveState(`Add group mask to "${group.name}"`);
       const canvas = document.createElement('canvas');
@@ -921,8 +974,9 @@ export function createLayerPanelRenderer(deps) {
     const lock = document.createElement('button');
     lock.className = 'ge-layer-btn ge-layer-lock-btn' + (group.locked ? ' active' : '');
     lock.title = group.locked ? 'Unlock group' : 'Lock group';
-    lock.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
-    lock.addEventListener('click', event => {
+    lock.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+    lock.addEventListener('click', (event) => {
       event.stopPropagation();
       saveState(`${group.locked ? 'Unlock' : 'Lock'} group "${group.name}"`);
       group.locked = !group.locked;
@@ -932,8 +986,9 @@ export function createLayerPanelRenderer(deps) {
     ungroup.className = 'ge-layer-btn';
     ungroup.title = group.masks?.length ? 'Delete group masks before ungrouping' : 'Ungroup layers';
     ungroup.disabled = !!group.masks?.length;
-    ungroup.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h7l2 2h9v10H3z"/><path d="M8 12h8"/></svg>';
-    ungroup.addEventListener('click', event => {
+    ungroup.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h7l2 2h9v10H3z"/><path d="M8 12h8"/></svg>';
+    ungroup.addEventListener('click', (event) => {
       event.stopPropagation();
       saveState(`Ungroup "${group.name}"`);
       ungroupLayers(state, group.id);
@@ -946,7 +1001,7 @@ export function createLayerPanelRenderer(deps) {
     opacityRow.append(opacity);
     controls.append(effectsButton, maskButton, ungroup);
     row.append(handle, collapse, visibility, groupThumb, name, lock, opacityRow, controls);
-    row.addEventListener('click', event => {
+    row.addEventListener('click', (event) => {
       if (event.target.closest('button,input')) return;
       state.selectedLayerIds = allLayerIdsInGroup(state, group);
       state.activeLayerId = state.selectedLayerIds[state.selectedLayerIds.length - 1];
@@ -955,14 +1010,14 @@ export function createLayerPanelRenderer(deps) {
       group.activeMaskId = null;
       state.maskCanvas = null;
       state.maskCtx = null;
-      document.querySelectorAll('.ge-layer-group-row').forEach(item => {
+      document.querySelectorAll('.ge-layer-group-row').forEach((item) => {
         item.classList.toggle('active', item.dataset.groupId === group.id);
       });
       syncSelectionUi();
       render();
-      onSelectLayer?.(state.layers.find(layer => layer.id === state.activeLayerId));
+      onSelectLayer?.(state.layers.find((layer) => layer.id === state.activeLayerId));
     });
-    row.addEventListener('keydown', event => {
+    row.addEventListener('keydown', (event) => {
       if (event.target !== row || (event.key !== 'Enter' && event.key !== ' ')) return;
       event.preventDefault();
       row.click();
@@ -984,7 +1039,7 @@ export function createLayerPanelRenderer(deps) {
       visibility.className = 'ge-layer-vis' + (effect.visible ? ' visible' : '');
       visibility.innerHTML = effect.visible ? EYE_OPEN_SM : EYE_OFF_SM;
       visibility.title = effect.visible ? 'Hide group effect' : 'Show group effect';
-      visibility.addEventListener('click', event => {
+      visibility.addEventListener('click', (event) => {
         event.stopPropagation();
         saveState(`${effect.visible ? 'Hide' : 'Show'} group ${effectLabel(effect.type)}`);
         effect.visible = !effect.visible;
@@ -997,7 +1052,7 @@ export function createLayerPanelRenderer(deps) {
       effectName.innerHTML = '<span class="ge-adj-sub-icon">◌</span><span></span>';
       effectName.lastElementChild.textContent = effectLabel(effect.type);
       effectName.title = 'Edit group effect (drag onto another layer to copy)';
-      effectName.addEventListener('click', event => {
+      effectName.addEventListener('click', (event) => {
         event.stopPropagation();
         editRetainedEffect?.(group, effect, effectName);
       });
@@ -1010,7 +1065,7 @@ export function createLayerPanelRenderer(deps) {
       effectOpacity.className = 'ge-layer-opacity';
       effectOpacity.title = 'Group effect opacity';
       let effectOpacitySaved = false;
-      effectOpacity.addEventListener('input', event => {
+      effectOpacity.addEventListener('input', (event) => {
         event.stopPropagation();
         const next = Number(effectOpacity.value) / 100;
         if (Math.abs(effect.opacity - next) < 0.0001) return;
@@ -1021,23 +1076,31 @@ export function createLayerPanelRenderer(deps) {
         effect.opacity = next;
         composite();
       });
-      effectOpacity.addEventListener('change', () => { effectOpacitySaved = false; });
+      effectOpacity.addEventListener('change', () => {
+        effectOpacitySaved = false;
+      });
 
       const effectControls = document.createElement('div');
       effectControls.className = 'ge-layer-controls';
-      for (const [direction, symbol, title] of [[-1, '↑', 'Move group effect up'], [1, '↓', 'Move group effect down']]) {
+      for (const [direction, symbol, title] of [
+        [-1, '↑', 'Move group effect up'],
+        [1, '↓', 'Move group effect down'],
+      ]) {
         const move = document.createElement('button');
         move.className = 'ge-layer-btn';
         move.type = 'button';
         move.textContent = symbol;
         move.title = title;
         move.disabled = effectIndex + direction < 0 || effectIndex + direction >= group.effects.length;
-        move.addEventListener('click', event => {
+        move.addEventListener('click', (event) => {
           event.stopPropagation();
           const nextIndex = effectIndex + direction;
           if (nextIndex < 0 || nextIndex >= group.effects.length) return;
           saveState(`${title} ${effectLabel(effect.type)}`);
-          [group.effects[effectIndex], group.effects[nextIndex]] = [group.effects[nextIndex], group.effects[effectIndex]];
+          [group.effects[effectIndex], group.effects[nextIndex]] = [
+            group.effects[nextIndex],
+            group.effects[effectIndex],
+          ];
           composite();
           render();
         });
@@ -1048,7 +1111,7 @@ export function createLayerPanelRenderer(deps) {
       remove.type = 'button';
       remove.textContent = '×';
       remove.title = 'Delete group effect';
-      remove.addEventListener('click', event => {
+      remove.addEventListener('click', (event) => {
         event.stopPropagation();
         saveState(`Delete group ${effectLabel(effect.type)}`);
         group.effects.splice(effectIndex, 1);
@@ -1063,7 +1126,8 @@ export function createLayerPanelRenderer(deps) {
 
     for (const mask of group.masks || []) {
       const sub = document.createElement('div');
-      sub.className = 'ge-layer-item ge-adj-sub-item ge-mask-sub-item ge-group-mask-sub-item' +
+      sub.className =
+        'ge-layer-item ge-adj-sub-item ge-mask-sub-item ge-group-mask-sub-item' +
         (state.activeGroupId === group.id && group.activeMaskId === mask.id ? ' active' : '');
       sub.dataset.groupMaskId = mask.id;
       sub.style.setProperty('--group-mask-depth', String(depth + 1));
@@ -1071,7 +1135,7 @@ export function createLayerPanelRenderer(deps) {
       visibility.className = 'ge-layer-vis' + (mask.visible !== false ? ' visible' : '');
       visibility.innerHTML = mask.visible !== false ? EYE_OPEN_SM : EYE_OFF_SM;
       visibility.title = mask.visible !== false ? 'Disable group mask' : 'Enable group mask';
-      visibility.addEventListener('click', event => {
+      visibility.addEventListener('click', (event) => {
         event.stopPropagation();
         saveState(`${mask.visible !== false ? 'Disable' : 'Enable'} group mask "${mask.name}"`);
         mask.visible = mask.visible === false;
@@ -1080,37 +1144,39 @@ export function createLayerPanelRenderer(deps) {
       });
       const name = document.createElement('span');
       name.className = 'ge-layer-name ge-adj-sub-name';
-      name.innerHTML = '<span class="ge-adj-sub-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></span><span></span>';
+      name.innerHTML =
+        '<span class="ge-adj-sub-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></span><span></span>';
       name.lastElementChild.textContent = mask.name || 'Group Mask';
-          const maskControls = document.createElement('div');
-          maskControls.className = 'ge-layer-controls';
-          const invertGroupMask = document.createElement('button');
-          invertGroupMask.className = 'ge-layer-btn';
-          invertGroupMask.title = 'Invert group mask';
-          invertGroupMask.setAttribute('aria-label', invertGroupMask.title);
-          invertGroupMask.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><path d="m8 4-4 3 4 3M16 14l4 3-4 3"/></svg>';
-          invertGroupMask.addEventListener('click', event => {
-            event.stopPropagation();
-            saveState(`Invert group mask "${mask.name}"`);
-            invertMaskInPlace(mask.canvas);
-            if (state.activeGroupId === group.id && group.activeMaskId === mask.id) {
-              state.maskCanvas = mask.canvas;
-              state.maskCtx = mask.ctx;
-            }
-            composite();
-            render();
-          });
-          maskControls.appendChild(createMaskInspectionControl(mask, group, true));
-          maskControls.appendChild(createMaskPropertiesControl(mask, 'Group mask'));
-          maskControls.appendChild(invertGroupMask);
-          const remove = document.createElement('button');
+      const maskControls = document.createElement('div');
+      maskControls.className = 'ge-layer-controls';
+      const invertGroupMask = document.createElement('button');
+      invertGroupMask.className = 'ge-layer-btn';
+      invertGroupMask.title = 'Invert group mask';
+      invertGroupMask.setAttribute('aria-label', invertGroupMask.title);
+      invertGroupMask.innerHTML =
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><path d="m8 4-4 3 4 3M16 14l4 3-4 3"/></svg>';
+      invertGroupMask.addEventListener('click', (event) => {
+        event.stopPropagation();
+        saveState(`Invert group mask "${mask.name}"`);
+        invertMaskInPlace(mask.canvas);
+        if (state.activeGroupId === group.id && group.activeMaskId === mask.id) {
+          state.maskCanvas = mask.canvas;
+          state.maskCtx = mask.ctx;
+        }
+        composite();
+        render();
+      });
+      maskControls.appendChild(createMaskInspectionControl(mask, group, true));
+      maskControls.appendChild(createMaskPropertiesControl(mask, 'Group mask'));
+      maskControls.appendChild(invertGroupMask);
+      const remove = document.createElement('button');
       remove.className = 'ge-layer-btn danger';
       remove.title = 'Delete group mask';
       remove.textContent = '×';
-      remove.addEventListener('click', event => {
+      remove.addEventListener('click', (event) => {
         event.stopPropagation();
         saveState(`Delete group mask "${mask.name}"`);
-        group.masks = group.masks.filter(item => item.id !== mask.id);
+        group.masks = group.masks.filter((item) => item.id !== mask.id);
         if (group.activeMaskId === mask.id) group.activeMaskId = null;
         state.maskCanvas = null;
         state.maskCtx = null;
@@ -1119,7 +1185,7 @@ export function createLayerPanelRenderer(deps) {
       });
       maskControls.append(remove);
       sub.append(visibility, createMaskThumbnail(mask), name, maskControls);
-      sub.addEventListener('click', event => {
+      sub.addEventListener('click', (event) => {
         if (event.target.closest('button')) return;
         event.stopPropagation();
         group.activeMaskId = mask.id;
@@ -1139,7 +1205,9 @@ export function createLayerPanelRenderer(deps) {
   function render() {
     // FX panel mirrors the active layer's adjustments — re-sync on
     // every layer event (activation, add, delete, etc).
-    try { syncFxPanelToActiveLayerIfPresent(); } catch {}
+    try {
+      syncFxPanelToActiveLayerIfPresent();
+    } catch {}
     const list = document.getElementById('ge-layers-list');
     if (!list) return;
     const sharedTools = document.getElementById('ge-layer-tools');
@@ -1147,8 +1215,8 @@ export function createLayerPanelRenderer(deps) {
     const blendSelect = document.getElementById('ge-layer-blend');
     normalizeLayerSelection(state);
     wireSelectionActions();
-    const selectedLayer = state.layers.find(layer => layer.id === state.activeLayerId) || null;
-    const selectedGroup = normalizeLayerGroups(state).find(group => group.id === state.activeGroupId) || null;
+    const selectedLayer = state.layers.find((layer) => layer.id === state.activeLayerId) || null;
+    const selectedGroup = normalizeLayerGroups(state).find((group) => group.id === state.activeGroupId) || null;
     normalizeLayerClipping(state);
     if (blendSelect) {
       blendSelect.disabled = !selectedLayer && !selectedGroup;
@@ -1156,7 +1224,7 @@ export function createLayerPanelRenderer(deps) {
       if (!blendSelect.dataset.wired) {
         blendSelect.dataset.wired = 'true';
         blendSelect.addEventListener('change', () => {
-          const activeGroup = normalizeLayerGroups(state).find(group => group.id === state.activeGroupId);
+          const activeGroup = normalizeLayerGroups(state).find((group) => group.id === state.activeGroupId);
           if (activeGroup) {
             if (activeGroup.blendMode === blendSelect.value) return;
             saveState(`Change blend mode of group "${activeGroup.name}"`);
@@ -1164,11 +1232,15 @@ export function createLayerPanelRenderer(deps) {
             composite();
             return;
           }
-          const active = state.layers.find(layer => layer.id === state.activeLayerId);
+          const active = state.layers.find((layer) => layer.id === state.activeLayerId);
           if (!active) return;
           const targets = rowTargets(active);
-          if (targets.every(layer => layer.blendMode === blendSelect.value)) return;
-          saveState(targets.length > 1 ? `Change blend mode of ${targets.length} layers` : `Change blend mode of "${active.name}"`);
+          if (targets.every((layer) => layer.blendMode === blendSelect.value)) return;
+          saveState(
+            targets.length > 1
+              ? `Change blend mode of ${targets.length} layers`
+              : `Change blend mode of "${active.name}"`,
+          );
           for (const layer of targets) layer.blendMode = blendSelect.value;
           composite();
         });
@@ -1184,26 +1256,33 @@ export function createLayerPanelRenderer(deps) {
         let headerOpacitySaved = false;
         headerOpacity.addEventListener('input', () => {
           const next = Math.max(0, Math.min(1, (parseInt(headerOpacity.value, 10) || 0) / 100));
-          const activeGroup = normalizeLayerGroups(state).find(group => group.id === state.activeGroupId);
+          const activeGroup = normalizeLayerGroups(state).find((group) => group.id === state.activeGroupId);
           if (activeGroup) {
             if (Math.abs(activeGroup.opacity - next) < 0.0001) return;
-            if (!headerOpacitySaved) { saveState(`Change opacity of group "${activeGroup.name}"`); headerOpacitySaved = true; }
+            if (!headerOpacitySaved) {
+              saveState(`Change opacity of group "${activeGroup.name}"`);
+              headerOpacitySaved = true;
+            }
             activeGroup.opacity = next;
             composite();
             return;
           }
-          const active = state.layers.find(layer => layer.id === state.activeLayerId);
+          const active = state.layers.find((layer) => layer.id === state.activeLayerId);
           if (!active) return;
           const targets = rowTargets(active);
-          if (targets.every(layer => Math.abs(layer.opacity - next) < 0.0001)) return;
+          if (targets.every((layer) => Math.abs(layer.opacity - next) < 0.0001)) return;
           if (!headerOpacitySaved) {
-            saveState(targets.length > 1 ? `Change opacity of ${targets.length} layers` : `Change opacity of "${active.name}"`);
+            saveState(
+              targets.length > 1 ? `Change opacity of ${targets.length} layers` : `Change opacity of "${active.name}"`,
+            );
             headerOpacitySaved = true;
           }
           for (const layer of targets) layer.opacity = next;
           composite();
         });
-        headerOpacity.addEventListener('change', () => { headerOpacitySaved = false; });
+        headerOpacity.addEventListener('change', () => {
+          headerOpacitySaved = false;
+        });
       }
     }
     // Mobile bottom-sheet peek height — header + N rows, capped so a
@@ -1238,7 +1317,7 @@ export function createLayerPanelRenderer(deps) {
     for (const group of groups) {
       for (const id of group.layerIds) groupByLayer.set(id, group);
       for (const id of allLayerIdsInGroup(state, group)) {
-        const index = state.layers.findIndex(layer => layer.id === id);
+        const index = state.layers.findIndex((layer) => layer.id === id);
         if (index >= 0) topIndexByGroup.set(group.id, Math.max(topIndexByGroup.get(group.id) ?? -1, index));
       }
     }
@@ -1254,18 +1333,20 @@ export function createLayerPanelRenderer(deps) {
     for (let i = state.layers.length - 1; i >= 0; i--) {
       const layer = state.layers[i];
       for (const group of (groupsAtTopIndex.get(i) || []).sort((a, b) => groupDepth(state, a) - groupDepth(state, b))) {
-        if (groupAncestors(state, group).some(parent => parent.collapsed)) continue;
+        if (groupAncestors(state, group).some((parent) => parent.collapsed)) continue;
         appendGroupRow(list, group, groupDepth(state, group));
       }
       const lineage = groupsForLayer(state, layer.id);
       const group = lineage[0] || null;
-      if (lineage.some(item => item.collapsed)) continue;
+      if (lineage.some((item) => item.collapsed)) continue;
       const item = document.createElement('div');
       // Parent row is highlighted ONLY when it's actually the paint
       // target — activated AND no mask sub-layer is currently active.
-      const parentIsPaintTarget = layer.id === state.activeLayerId &&
-        !(layer.masks && layer.activeMaskId && layer.masks.some(m => m.id === layer.activeMaskId));
-      item.className = 'ge-layer-item' +
+      const parentIsPaintTarget =
+        layer.id === state.activeLayerId &&
+        !(layer.masks && layer.activeMaskId && layer.masks.some((m) => m.id === layer.activeMaskId));
+      item.className =
+        'ge-layer-item' +
         (parentIsPaintTarget ? ' active' : '') +
         (layer.id === state.activeLayerId && !parentIsPaintTarget ? ' active-parent' : '') +
         (state.selectedLayerIds.includes(layer.id) ? ' selected' : '') +
@@ -1294,20 +1375,27 @@ export function createLayerPanelRenderer(deps) {
           loadLayerAlphaAsSelection(layer);
           return;
         }
-        if (!e.shiftKey && !e.ctrlKey && !e.metaKey &&
-            state.activeLayerId === layer.id && !state.activeGroupId &&
-            !layer.activeMaskId && state.selectedLayerIds.length === 1 &&
-            state.selectedLayerIds[0] === layer.id) return;
+        if (
+          !e.shiftKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          state.activeLayerId === layer.id &&
+          !state.activeGroupId &&
+          !layer.activeMaskId &&
+          state.selectedLayerIds.length === 1 &&
+          state.selectedLayerIds[0] === layer.id
+        )
+          return;
         if (e.shiftKey) selectLayerRange(state, layer.id);
         else if (e.ctrlKey || e.metaKey) toggleLayerSelection(state, layer.id);
         else selectOnlyLayer(state, layer.id);
-        const active = state.layers.find(item => item.id === state.activeLayerId) || layer;
+        const active = state.layers.find((item) => item.id === state.activeLayerId) || layer;
         active.activeMaskId = null;
         state.maskInspectMode = false;
         state.maskCanvas = null;
         state.maskCtx = null;
         syncSelectionUi();
-        document.querySelectorAll('.ge-layer-group-row.active').forEach(row => row.classList.remove('active'));
+        document.querySelectorAll('.ge-layer-group-row.active').forEach((row) => row.classList.remove('active'));
         onSelectLayer?.(active);
         composite();
         // Preserve the name element across the first click of a double-click
@@ -1325,7 +1413,8 @@ export function createLayerPanelRenderer(deps) {
       const handle = document.createElement('span');
       handle.className = 'ge-layer-drag';
       handle.title = 'Drag to reorder';
-      handle.innerHTML = '<svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="2" r="1"/><circle cx="6" cy="2" r="1"/><circle cx="2" cy="7" r="1"/><circle cx="6" cy="7" r="1"/><circle cx="2" cy="12" r="1"/><circle cx="6" cy="12" r="1"/></svg>';
+      handle.innerHTML =
+        '<svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="2" r="1"/><circle cx="6" cy="2" r="1"/><circle cx="2" cy="7" r="1"/><circle cx="6" cy="7" r="1"/><circle cx="2" cy="12" r="1"/><circle cx="6" cy="12" r="1"/></svg>';
       item.appendChild(handle);
 
       const visBtn = document.createElement('button');
@@ -1335,8 +1424,12 @@ export function createLayerPanelRenderer(deps) {
       visBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const targets = rowTargets(layer);
-        const visible = !targets.every(item => item.visible !== false);
-        saveState(targets.length > 1 ? `${visible ? 'Show' : 'Hide'} ${targets.length} layers` : `${layer.visible ? 'Hide' : 'Show'} layer "${layer.name}"`);
+        const visible = !targets.every((item) => item.visible !== false);
+        saveState(
+          targets.length > 1
+            ? `${visible ? 'Show' : 'Hide'} ${targets.length} layers`
+            : `${layer.visible ? 'Hide' : 'Show'} layer "${layer.name}"`,
+        );
         for (const item of targets) item.visible = visible;
         composite();
         render();
@@ -1369,7 +1462,8 @@ export function createLayerPanelRenderer(deps) {
         const marker = document.createElement('span');
         marker.className = 'ge-layer-placed-marker';
         marker.title = 'Placed image';
-        marker.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:relative;top:2px"><rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>';
+        marker.innerHTML =
+          '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:relative;top:2px"><rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>';
         nameEl.appendChild(marker);
       }
       if (layer.kind === 'text' || layer.kind === 'shape') {
@@ -1390,13 +1484,16 @@ export function createLayerPanelRenderer(deps) {
         const marker = document.createElement('span');
         marker.className = 'ge-layer-clipped-marker';
         marker.title = 'Clipped to layer below';
-        marker.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v7a4 4 0 0 0 4 4h10"/><path d="m15 11 4 4-4 4"/></svg>';
+        marker.innerHTML =
+          '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v7a4 4 0 0 0 4 4h10"/><path d="m15 11 4 4-4 4"/></svg>';
         nameEl.appendChild(marker);
       }
-      nameEl.appendChild(document.createTextNode(layer.name + (layer.kind !== 'adjustment' && isLayerEmpty(layer) ? ' (empty)' : '')));
+      nameEl.appendChild(
+        document.createTextNode(layer.name + (layer.kind !== 'adjustment' && isLayerEmpty(layer) ? ' (empty)' : '')),
+      );
       // Keep the name node stable across the first click of a double-click
       // so inline renaming can receive the browser's dblclick event.
-      nameEl.addEventListener('dblclick', event => {
+      nameEl.addEventListener('dblclick', (event) => {
         event.preventDefault();
         event.stopPropagation();
         const input = document.createElement('input');
@@ -1422,18 +1519,25 @@ export function createLayerPanelRenderer(deps) {
           render();
         };
         input.addEventListener('blur', () => finish(!cancelRename && input.dataset.cancelRename !== 'true'));
-        input.addEventListener('keydown', (ev) => {
-          if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
-          if (ev.key === 'Escape') {
-            ev.preventDefault();
-            ev.stopPropagation();
-            cancelRename = true;
-            finish(false);
-          }
-        }, true);
+        input.addEventListener(
+          'keydown',
+          (ev) => {
+            if (ev.key === 'Enter') {
+              ev.preventDefault();
+              finish(true);
+            }
+            if (ev.key === 'Escape') {
+              ev.preventDefault();
+              ev.stopPropagation();
+              cancelRename = true;
+              finish(false);
+            }
+          },
+          true,
+        );
       });
 
-    const opSlider = document.createElement('input');
+      const opSlider = document.createElement('input');
       opSlider.type = 'range';
       opSlider.min = '0';
       opSlider.max = '100';
@@ -1445,15 +1549,19 @@ export function createLayerPanelRenderer(deps) {
         e.stopPropagation();
         const targets = rowTargets(layer);
         const nextOpacity = parseInt(e.target.value, 10) / 100;
-        if (targets.every(item => Math.abs(item.opacity - nextOpacity) < 0.0001)) return;
+        if (targets.every((item) => Math.abs(item.opacity - nextOpacity) < 0.0001)) return;
         if (!opacityHistorySaved) {
-          saveState(targets.length > 1 ? `Change opacity of ${targets.length} layers` : `Change opacity of "${layer.name}"`);
+          saveState(
+            targets.length > 1 ? `Change opacity of ${targets.length} layers` : `Change opacity of "${layer.name}"`,
+          );
           opacityHistorySaved = true;
         }
         for (const item of targets) item.opacity = nextOpacity;
         composite();
       });
-      opSlider.addEventListener('change', () => { opacityHistorySaved = false; });
+      opSlider.addEventListener('change', () => {
+        opacityHistorySaved = false;
+      });
       // Browser :active drops the moment the cursor leaves the slider
       // hit-area in some browsers; a JS-managed `dragging` class
       // survives the OS pointer-capture so the slider stays expanded
@@ -1488,11 +1596,14 @@ export function createLayerPanelRenderer(deps) {
       clipBtn.className = 'ge-layer-btn ge-layer-clip-btn' + (layer.clipped ? ' active' : '');
       clipBtn.title = layer.clipped
         ? 'Release clipping mask'
-        : (clipAllowed ? 'Create clipping mask from layer below' : 'Clipping requires a layer below in the same group');
+        : clipAllowed
+          ? 'Create clipping mask from layer below'
+          : 'Clipping requires a layer below in the same group';
       clipBtn.setAttribute('aria-label', clipBtn.title);
       clipBtn.disabled = !clipAllowed;
-      clipBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v7a4 4 0 0 0 4 4h10"/><path d="m15 11 4 4-4 4"/></svg>';
-      clipBtn.addEventListener('click', event => {
+      clipBtn.innerHTML =
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v7a4 4 0 0 0 4 4h10"/><path d="m15 11 4 4-4 4"/></svg>';
+      clipBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         if (!canToggleLayerClipping(state, layer.id)) return;
         saveState(`${layer.clipped ? 'Release' : 'Create'} clipping mask for "${layer.name}"`);
@@ -1506,7 +1617,8 @@ export function createLayerPanelRenderer(deps) {
       // FX (adjustments) — opens a floating popup bound to this layer.
       const fxBtn = document.createElement('button');
       fxBtn.className = 'ge-layer-btn ge-layer-fx-btn' + (layerHasAdjustments(layer) ? ' active' : '');
-      fxBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>';
+      fxBtn.innerHTML =
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>';
       fxBtn.title = 'Adjust layer (Brightness, Contrast, Saturation, Hue, Levels, Color Balance)';
       fxBtn.style.touchAction = 'manipulation';
       let lastFxPointerOpenAt = 0;
@@ -1546,8 +1658,9 @@ export function createLayerPanelRenderer(deps) {
       stylesButton.setAttribute('aria-label', 'Layer styles');
       stylesButton.setAttribute('aria-haspopup', 'menu');
       stylesButton.setAttribute('aria-expanded', 'false');
-      stylesButton.addEventListener('click', event => {
-        event.stopPropagation(); openLayerStyles?.(layer, stylesButton);
+      stylesButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        openLayerStyles?.(layer, stylesButton);
       });
       if (layer.kind !== 'adjustment') controls.appendChild(stylesButton);
 
@@ -1558,7 +1671,8 @@ export function createLayerPanelRenderer(deps) {
       dupBtn.className = 'ge-layer-btn';
       dupBtn.title = 'Duplicate layer';
       dupBtn.dataset.layerId = layer.id;
-      dupBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      dupBtn.innerHTML =
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
       dupBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         saveState(`Duplicate "${layer.name}"`);
@@ -1579,7 +1693,7 @@ export function createLayerPanelRenderer(deps) {
         // original and its copy instead of relying on reference sharing.
         copy.placed = layer.kind === 'placed' ? clonePlacedData(layer.placed, { copySource: true }) : null;
         copy.adjustments = JSON.parse(JSON.stringify(layer.adjustments || {}));
-        copy.effects = (layer.effects || []).map(effect => ({
+        copy.effects = (layer.effects || []).map((effect) => ({
           ...normalizeEffect(effect),
           id: 'effect-' + Math.random().toString(36).slice(2, 9),
           params: JSON.parse(JSON.stringify(effect.params || {})),
@@ -1587,12 +1701,13 @@ export function createLayerPanelRenderer(deps) {
         const srcOff = state.layerOffsets.get(layer.id) || { x: 0, y: 0 };
         state.layerOffsets.set(copy.id, { x: srcOff.x, y: srcOff.y });
         if (Array.isArray(layer.masks) && layer.masks.length) {
-          copy.masks = layer.masks.map(m => {
+          copy.masks = layer.masks.map((m) => {
             const c = document.createElement('canvas');
-            c.width = m.canvas.width; c.height = m.canvas.height;
+            c.width = m.canvas.width;
+            c.height = m.canvas.height;
             c.getContext('2d').drawImage(m.canvas, 0, 0);
             return {
-              id: 'mask-' + (state.nextLayerId++),
+              id: 'mask-' + state.nextLayerId++,
               name: m.name,
               canvas: c,
               ctx: c.getContext('2d'),
@@ -1603,11 +1718,11 @@ export function createLayerPanelRenderer(deps) {
               offset: { x: Number(m.offset?.x) || 0, y: Number(m.offset?.y) || 0 },
             };
           });
-          const activeMaskIndex = layer.masks.findIndex(m => m.id === layer.activeMaskId);
+          const activeMaskIndex = layer.masks.findIndex((m) => m.id === layer.activeMaskId);
           copy.activeMaskId = activeMaskIndex >= 0 ? copy.masks[activeMaskIndex]?.id || null : null;
         }
         if (Array.isArray(layer.adjLayers) && layer.adjLayers.length) {
-          copy.adjLayers = layer.adjLayers.map(a => ({
+          copy.adjLayers = layer.adjLayers.map((a) => ({
             id: 'adj-' + Math.random().toString(36).slice(2, 9),
             type: a.type,
             name: a.name,
@@ -1616,7 +1731,7 @@ export function createLayerPanelRenderer(deps) {
             params: JSON.parse(JSON.stringify(a.params || {})),
           }));
         }
-        const idx = state.layers.findIndex(l => l.id === layer.id);
+        const idx = state.layers.findIndex((l) => l.id === layer.id);
         if (idx >= 0) state.layers.splice(idx + 1, 0, copy);
         else state.layers.push(copy);
         state.activeLayerId = copy.id;
@@ -1631,7 +1746,8 @@ export function createLayerPanelRenderer(deps) {
         convertBtn.className = 'ge-layer-btn';
         convertBtn.title = 'Convert to editable source';
         convertBtn.setAttribute('aria-label', 'Convert to editable source');
-        convertBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 12h10M12 7v10"/></svg>';
+        convertBtn.innerHTML =
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 12h10M12 7v10"/></svg>';
         convertBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (!layer.canvas?.width || !layer.canvas?.height) return;
@@ -1651,7 +1767,8 @@ export function createLayerPanelRenderer(deps) {
         replaceBtn.className = 'ge-layer-btn';
         replaceBtn.title = 'Replace placed image';
         replaceBtn.setAttribute('aria-label', 'Replace placed image');
-        replaceBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><polyline points="20 4 20 11 13 11"/></svg>';
+        replaceBtn.innerHTML =
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><polyline points="20 4 20 11 13 11"/></svg>';
         replaceBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           replacePlacedLayer?.(layer);
@@ -1662,7 +1779,8 @@ export function createLayerPanelRenderer(deps) {
         rasterizeBtn.className = 'ge-layer-btn';
         rasterizeBtn.title = 'Rasterize placed layer';
         rasterizeBtn.setAttribute('aria-label', 'Rasterize placed layer');
-        rasterizeBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>';
+        rasterizeBtn.innerHTML =
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>';
         rasterizeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           rasterizePlacedLayer?.(layer);
@@ -1676,12 +1794,14 @@ export function createLayerPanelRenderer(deps) {
       const hasLassoSelInitial = state.lassoPoints.length >= 3 && !state.lassoActive;
       const hasWandSelInitial = !!state.wandMask;
       const maskBtn = document.createElement('button');
-      maskBtn.className = 'ge-layer-btn ge-layer-mask-btn' +
-        ((hasLassoSelInitial || hasWandSelInitial) ? ' from-selection' : '');
-      maskBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12c4 0 4-4 8-4s4 4 8 4-4 4-8 4-4-4-8-4z" fill="currentColor"/></svg>';
-      maskBtn.title = (hasLassoSelInitial || hasWandSelInitial)
-        ? 'Make mask from current selection'
-        : 'Add empty mask (paint with Brush)';
+      maskBtn.className =
+        'ge-layer-btn ge-layer-mask-btn' + (hasLassoSelInitial || hasWandSelInitial ? ' from-selection' : '');
+      maskBtn.innerHTML =
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12c4 0 4-4 8-4s4 4 8 4-4 4-8 4-4-4-8-4z" fill="currentColor"/></svg>';
+      maskBtn.title =
+        hasLassoSelInitial || hasWandSelInitial
+          ? 'Make mask from current selection'
+          : 'Add empty mask (paint with Brush)';
       maskBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         // Activate this layer first so the new mask attaches here.
@@ -1708,7 +1828,7 @@ export function createLayerPanelRenderer(deps) {
           c.height = state.imgHeight;
           if (!layer.masks) layer.masks = [];
           const mask = {
-            id: 'mask-' + (state.nextLayerId++),
+            id: 'mask-' + state.nextLayerId++,
             name: 'Mask ' + (layer.masks.length + 1),
             canvas: c,
             ctx: c.getContext('2d'),
@@ -1729,7 +1849,8 @@ export function createLayerPanelRenderer(deps) {
       const layerMaskBtn = document.createElement('button');
       layerMaskBtn.className = 'ge-layer-btn ge-layer-mask-btn ge-true-mask-btn';
       layerMaskBtn.title = 'Add layer mask (white reveals; erase hides)';
-      layerMaskBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>';
+      layerMaskBtn.innerHTML =
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>';
       layerMaskBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         saveState(`Add layer mask to "${layer.name}"`);
@@ -1747,7 +1868,7 @@ export function createLayerPanelRenderer(deps) {
         }
         if (!layer.masks) layer.masks = [];
         const mask = {
-          id: 'mask-' + (state.nextLayerId++),
+          id: 'mask-' + state.nextLayerId++,
           name: 'Layer Mask',
           canvas: c,
           ctx,
@@ -1764,7 +1885,9 @@ export function createLayerPanelRenderer(deps) {
         state.maskCtx = ctx;
         composite();
         render();
-        uiModule.showToast(selection ? 'Layer mask created from selection' : 'Layer mask added — use Eraser to hide, Brush to reveal');
+        uiModule.showToast(
+          selection ? 'Layer mask created from selection' : 'Layer mask added — use Eraser to hide, Brush to reveal',
+        );
       });
       controls.appendChild(layerMaskBtn);
 
@@ -1772,11 +1895,18 @@ export function createLayerPanelRenderer(deps) {
       // Hidden on the bottom layer in the visual stack (idx 0 forward).
       const lowerLayer = state.layers[i - 1] || null;
       const sameMergeScope = lowerLayer && (groupByLayer.get(lowerLayer.id)?.id || null) === (group?.id || null);
-      if (i > 0 && layer.kind !== 'adjustment' && lowerLayer.kind !== 'adjustment' && !lowerLayer.clipped && sameMergeScope) {
+      if (
+        i > 0 &&
+        layer.kind !== 'adjustment' &&
+        lowerLayer.kind !== 'adjustment' &&
+        !lowerLayer.clipped &&
+        sameMergeScope
+      ) {
         const mergeDownBtn = document.createElement('button');
         mergeDownBtn.className = 'ge-layer-btn';
         mergeDownBtn.title = 'Merge down into layer below';
-        mergeDownBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="6 13 12 19 18 13"/></svg>';
+        mergeDownBtn.innerHTML =
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="6 13 12 19 18 13"/></svg>';
         mergeDownBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           saveState(`Merge "${layer.name}" down`);
@@ -1795,7 +1925,8 @@ export function createLayerPanelRenderer(deps) {
       if (state.layers.length > 1) {
         const delBtn = document.createElement('button');
         delBtn.className = 'ge-layer-btn danger';
-        delBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+        delBtn.innerHTML =
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
         delBtn.title = layer.isBase ? 'Delete original layer (Ctrl+Z to undo)' : 'Delete layer';
         delBtn.setAttribute('aria-label', delBtn.title);
         delBtn.addEventListener('click', async (e) => {
@@ -1838,10 +1969,11 @@ export function createLayerPanelRenderer(deps) {
           });
           const sName = document.createElement('span');
           sName.className = 'ge-layer-name ge-adj-sub-name';
-          sName.innerHTML = `<span class="ge-adj-sub-icon">${ADJ_ICONS[adj.type] || ''}</span><span>${(adj.name || adjLayerLabel(adj.type)).replace(/[<>&]/g,'')}</span>`;
+          sName.innerHTML = `<span class="ge-adj-sub-icon">${ADJ_ICONS[adj.type] || ''}</span><span>${(adj.name || adjLayerLabel(adj.type)).replace(/[<>&]/g, '')}</span>`;
           const sOp = document.createElement('input');
           sOp.type = 'range';
-          sOp.min = '0'; sOp.max = '100';
+          sOp.min = '0';
+          sOp.max = '100';
           sOp.value = Math.round(adj.opacity * 100);
           sOp.className = 'ge-layer-opacity';
           sOp.title = 'Adjustment opacity';
@@ -1857,7 +1989,9 @@ export function createLayerPanelRenderer(deps) {
             layer._adjFinalKey = null;
             composite();
           });
-          sOp.addEventListener('change', () => { adjOpacityHistorySaved = false; });
+          sOp.addEventListener('change', () => {
+            adjOpacityHistorySaved = false;
+          });
           const sControls = document.createElement('div');
           sControls.className = 'ge-layer-controls';
           const mergeBtn = document.createElement('button');
@@ -1866,7 +2000,8 @@ export function createLayerPanelRenderer(deps) {
             ? 'Unlock image pixels before baking this adjustment'
             : 'Merge into layer (bake)';
           mergeBtn.disabled = isLayerPixelLocked(state, layer);
-          mergeBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+          mergeBtn.innerHTML =
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
           mergeBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (isLayerPixelLocked(state, layer)) return;
@@ -1878,7 +2013,7 @@ export function createLayerPanelRenderer(deps) {
             layer.ctx.drawImage(baked, 0, 0);
             rasterizeTextLayer(layer);
             rasterizeShapeLayer(layer);
-            layer.adjLayers = layer.adjLayers.filter(x => x.id !== adj.id);
+            layer.adjLayers = layer.adjLayers.filter((x) => x.id !== adj.id);
             layer._adjFinalKey = null;
             composite();
             render();
@@ -1891,7 +2026,7 @@ export function createLayerPanelRenderer(deps) {
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             saveState(`Delete ${adjLayerLabel(adj.type)}`);
-            layer.adjLayers = layer.adjLayers.filter(x => x.id !== adj.id);
+            layer.adjLayers = layer.adjLayers.filter((x) => x.id !== adj.id);
             layer._adjFinalKey = null;
             composite();
             render();
@@ -1915,7 +2050,7 @@ export function createLayerPanelRenderer(deps) {
             e.stopPropagation();
             editAdjLayer(layer, adj, sub);
           });
-          sub.addEventListener('keydown', event => {
+          sub.addEventListener('keydown', (event) => {
             if (event.target !== sub || (event.key !== 'Enter' && event.key !== ' ')) return;
             event.preventDefault();
             editAdjLayer(layer, adj, sub);
@@ -1939,7 +2074,7 @@ export function createLayerPanelRenderer(deps) {
           sVis.className = 'ge-layer-vis' + (effect.visible ? ' visible' : '');
           sVis.innerHTML = effect.visible ? EYE_OPEN_SM : EYE_OFF_SM;
           sVis.title = effect.visible ? 'Hide effect' : 'Show effect';
-          sVis.addEventListener('click', event => {
+          sVis.addEventListener('click', (event) => {
             event.stopPropagation();
             saveState(`${effect.visible ? 'Hide' : 'Show'} ${effectLabel(effect.type)}`);
             effect.visible = !effect.visible;
@@ -1951,22 +2086,24 @@ export function createLayerPanelRenderer(deps) {
           sName.innerHTML = '<span class="ge-adj-sub-icon">◌</span><span></span>';
           sName.lastElementChild.textContent = effectLabel(effect.type);
           sName.title = 'Edit effect (drag onto another layer to copy)';
-          sName.addEventListener('click', event => {
+          sName.addEventListener('click', (event) => {
             event.stopPropagation();
             editRetainedEffect?.(layer, effect, sName);
           });
-          sub.addEventListener('keydown', event => {
+          sub.addEventListener('keydown', (event) => {
             if (event.target !== sub || (event.key !== 'Enter' && event.key !== ' ')) return;
             event.preventDefault();
             editRetainedEffect?.(layer, effect, sub);
           });
           const sOp = document.createElement('input');
-          sOp.type = 'range'; sOp.min = '0'; sOp.max = '100';
+          sOp.type = 'range';
+          sOp.min = '0';
+          sOp.max = '100';
           sOp.value = String(Math.round(effect.opacity * 100));
           sOp.className = 'ge-layer-opacity';
           sOp.title = 'Effect opacity';
           let effectOpacitySaved = false;
-          sOp.addEventListener('input', event => {
+          sOp.addEventListener('input', (event) => {
             event.stopPropagation();
             const next = Number(sOp.value) / 100;
             if (Math.abs(effect.opacity - next) < 0.0001) return;
@@ -1977,7 +2114,9 @@ export function createLayerPanelRenderer(deps) {
             effect.opacity = next;
             composite();
           });
-          sOp.addEventListener('change', () => { effectOpacitySaved = false; });
+          sOp.addEventListener('change', () => {
+            effectOpacitySaved = false;
+          });
           const sControls = document.createElement('div');
           sControls.className = 'ge-layer-controls';
           const maskBtn = document.createElement('button');
@@ -1985,9 +2124,11 @@ export function createLayerPanelRenderer(deps) {
           maskBtn.type = 'button';
           maskBtn.textContent = effect.mask ? '◉' : '○';
           maskBtn.title = effect.mask
-            ? (effect.mask.visible === false ? 'Show effect mask' : 'Hide effect mask')
+            ? effect.mask.visible === false
+              ? 'Show effect mask'
+              : 'Hide effect mask'
             : 'Add effect mask from selection';
-          maskBtn.addEventListener('click', event => {
+          maskBtn.addEventListener('click', (event) => {
             event.stopPropagation();
             if (!effect.mask) {
               addEffectMask?.(layer, effect);
@@ -2005,7 +2146,7 @@ export function createLayerPanelRenderer(deps) {
             removeMask.type = 'button';
             removeMask.textContent = '×';
             removeMask.title = 'Remove effect mask';
-            removeMask.addEventListener('click', event => {
+            removeMask.addEventListener('click', (event) => {
               event.stopPropagation();
               saveState(`Remove ${effectLabel(effect.type)} mask`);
               effect.mask = null;
@@ -2019,24 +2160,30 @@ export function createLayerPanelRenderer(deps) {
           bake.type = 'button';
           bake.textContent = '◆';
           bake.title = 'Rasterize effects';
-          bake.addEventListener('click', event => {
+          bake.addEventListener('click', (event) => {
             event.stopPropagation();
             rasterizeEffects?.(layer);
           });
           sControls.appendChild(bake);
-          for (const [direction, symbol, title] of [[-1, '↑', 'Move effect up'], [1, '↓', 'Move effect down']]) {
+          for (const [direction, symbol, title] of [
+            [-1, '↑', 'Move effect up'],
+            [1, '↓', 'Move effect down'],
+          ]) {
             const move = document.createElement('button');
             move.className = 'ge-layer-btn';
             move.type = 'button';
             move.textContent = symbol;
             move.title = title;
             move.disabled = effectIndex + direction < 0 || effectIndex + direction >= layer.effects.length;
-            move.addEventListener('click', event => {
+            move.addEventListener('click', (event) => {
               event.stopPropagation();
               const nextIndex = effectIndex + direction;
               if (nextIndex < 0 || nextIndex >= layer.effects.length) return;
               saveState(`${title} ${effectLabel(effect.type)}`);
-              [layer.effects[effectIndex], layer.effects[nextIndex]] = [layer.effects[nextIndex], layer.effects[effectIndex]];
+              [layer.effects[effectIndex], layer.effects[nextIndex]] = [
+                layer.effects[nextIndex],
+                layer.effects[effectIndex],
+              ];
               composite();
               render();
             });
@@ -2047,7 +2194,7 @@ export function createLayerPanelRenderer(deps) {
           remove.type = 'button';
           remove.textContent = '×';
           remove.title = 'Delete effect';
-          remove.addEventListener('click', event => {
+          remove.addEventListener('click', (event) => {
             event.stopPropagation();
             saveState(`Delete ${effectLabel(effect.type)}`);
             layer.effects.splice(effectIndex, 1);
@@ -2066,8 +2213,8 @@ export function createLayerPanelRenderer(deps) {
         for (let mi = 0; mi < layer.masks.length; mi++) {
           const mk = layer.masks[mi];
           const sub = document.createElement('div');
-          sub.className = 'ge-layer-item ge-adj-sub-item ge-mask-sub-item' +
-            (layer.activeMaskId === mk.id ? ' active' : '');
+          sub.className =
+            'ge-layer-item ge-adj-sub-item ge-mask-sub-item' + (layer.activeMaskId === mk.id ? ' active' : '');
           sub.dataset.maskId = mk.id;
           sub.tabIndex = 0;
           sub.setAttribute('aria-label', `${mk.name || (mk.mode === 'layer' ? 'Layer Mask' : 'AI Mask')} mask`);
@@ -2084,7 +2231,8 @@ export function createLayerPanelRenderer(deps) {
           });
           const sName = document.createElement('span');
           sName.className = 'ge-layer-name ge-adj-sub-name';
-          const maskIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12c4 0 4-4 8-4s4 4 8 4-4 4-8 4-4-4-8-4z" fill="currentColor"/></svg>';
+          const maskIcon =
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12c4 0 4-4 8-4s4 4 8 4-4 4-8 4-4-4-8-4z" fill="currentColor"/></svg>';
           const mkName = String(mk.name || (mk.mode === 'layer' ? 'Layer Mask' : 'AI Mask')).replace(/[<>&]/g, '');
           const mkEmpty = isMaskCanvasEmpty(mk.canvas) ? ' <span style="opacity:0.55;">(empty)</span>' : '';
           sName.innerHTML = `<span class="ge-adj-sub-icon">${maskIcon}</span><span>${mkName}${mkEmpty}</span>`;
@@ -2094,8 +2242,9 @@ export function createLayerPanelRenderer(deps) {
           invertMask.className = 'ge-layer-btn';
           invertMask.title = 'Invert mask';
           invertMask.setAttribute('aria-label', invertMask.title);
-          invertMask.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><path d="m8 4-4 3 4 3M16 14l4 3-4 3"/></svg>';
-          invertMask.addEventListener('click', event => {
+          invertMask.innerHTML =
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><path d="m8 4-4 3 4 3M16 14l4 3-4 3"/></svg>';
+          invertMask.addEventListener('click', (event) => {
             event.stopPropagation();
             saveState(`Invert mask "${mk.name || 'Mask'}"`);
             invertMaskInPlace(mk.canvas);
@@ -2107,25 +2256,25 @@ export function createLayerPanelRenderer(deps) {
             render();
           });
           sControls.appendChild(createMaskInspectionControl(mk, layer));
-          sControls.appendChild(createMaskPropertiesControl(
-            mk,
-            mk.mode === 'layer' ? 'Layer mask' : 'Mask',
-            mk.mode === 'layer' ? () => applyLayerMask(layer, mk) : null,
-          ));
+          sControls.appendChild(
+            createMaskPropertiesControl(
+              mk,
+              mk.mode === 'layer' ? 'Layer mask' : 'Mask',
+              mk.mode === 'layer' ? () => applyLayerMask(layer, mk) : null,
+            ),
+          );
           sControls.appendChild(invertMask);
           if (mk.mode === 'layer') {
             const linked = mk.linked !== false;
             const linkBtn = document.createElement('button');
             linkBtn.className = 'ge-layer-btn ge-mask-link-btn' + (linked ? ' active' : '');
-            linkBtn.title = linked
-              ? 'Unlink mask from layer position'
-              : 'Link mask to layer position';
+            linkBtn.title = linked ? 'Unlink mask from layer position' : 'Link mask to layer position';
             linkBtn.setAttribute('aria-label', linkBtn.title);
             linkBtn.setAttribute('aria-pressed', linked ? 'true' : 'false');
             linkBtn.innerHTML = linked
               ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>'
               : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M10 13a5 5 0 0 0 7.54.54l1.2-1.2"/><path d="m14.5 5.5 1-1a5 5 0 0 1 7.07 7.07l-1 1"/><path d="M9.5 18.5l-1 1a5 5 0 0 1-7.07-7.07l1-1"/><path d="M14 11a5 5 0 0 0-7.54-.54l-1.2 1.2"/></svg>';
-            linkBtn.addEventListener('click', event => {
+            linkBtn.addEventListener('click', (event) => {
               event.stopPropagation();
               saveState(`${linked ? 'Unlink' : 'Link'} mask "${mk.name || 'Layer Mask'}"`);
               mk.linked = !linked;
@@ -2139,8 +2288,9 @@ export function createLayerPanelRenderer(deps) {
           selectBtn.className = 'ge-layer-btn';
           selectBtn.title = 'Load mask as selection';
           selectBtn.setAttribute('aria-label', 'Load mask as selection');
-          selectBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>';
-          selectBtn.addEventListener('click', event => {
+          selectBtn.innerHTML =
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>';
+          selectBtn.addEventListener('click', (event) => {
             event.stopPropagation();
             loadMaskAsSelection?.(layer, mk);
           });
@@ -2150,7 +2300,8 @@ export function createLayerPanelRenderer(deps) {
             const mergeBtn = document.createElement('button');
             mergeBtn.className = 'ge-layer-btn';
             mergeBtn.title = 'Merge into mask above';
-            mergeBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg>';
+            mergeBtn.innerHTML =
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg>';
             mergeBtn.addEventListener('click', (e) => {
               e.stopPropagation();
               const above = layer.masks[mi - 1];
@@ -2168,11 +2319,16 @@ export function createLayerPanelRenderer(deps) {
                 (Number(maskOffset.y) || 0) - (Number(aboveOffset.y) || 0),
               );
               above.ctx.restore();
-              layer.masks = layer.masks.filter(x => x.id !== mk.id);
+              layer.masks = layer.masks.filter((x) => x.id !== mk.id);
               if (layer.activeMaskId === mk.id) layer.activeMaskId = above.id;
               const a = getActiveMaskLayer();
-              if (a) { state.maskCanvas = a.canvas; state.maskCtx = a.ctx; }
-              else   { state.maskCanvas = null;     state.maskCtx = null; }
+              if (a) {
+                state.maskCanvas = a.canvas;
+                state.maskCtx = a.ctx;
+              } else {
+                state.maskCanvas = null;
+                state.maskCtx = null;
+              }
               composite();
               render();
             });
@@ -2185,14 +2341,19 @@ export function createLayerPanelRenderer(deps) {
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             saveState(`Delete mask "${mk.name}"`);
-            layer.masks = layer.masks.filter(x => x.id !== mk.id);
+            layer.masks = layer.masks.filter((x) => x.id !== mk.id);
             if (layer.activeMaskId === mk.id) {
               layer.activeMaskId = layer.masks[layer.masks.length - 1]?.id || null;
             }
             // Sync global mask plumbing.
             const a = getActiveMaskLayer();
-            if (a) { state.maskCanvas = a.canvas; state.maskCtx = a.ctx; }
-            else   { state.maskCanvas = null;     state.maskCtx = null; }
+            if (a) {
+              state.maskCanvas = a.canvas;
+              state.maskCtx = a.ctx;
+            } else {
+              state.maskCanvas = null;
+              state.maskCtx = null;
+            }
             composite();
             render();
           });
@@ -2215,7 +2376,7 @@ export function createLayerPanelRenderer(deps) {
             // Activate this mask: paint/inpaint/generate target.
             activateMask();
           });
-          sub.addEventListener('keydown', event => {
+          sub.addEventListener('keydown', (event) => {
             if (event.target !== sub || (event.key !== 'Enter' && event.key !== ' ')) return;
             event.preventDefault();
             activateMask();
@@ -2239,15 +2400,18 @@ export function createLayerPanelRenderer(deps) {
         onReorder: (orderedItems) => {
           // DOM is top→bottom = reverse of array order, so the new
           // array is the reverse of the DOM order.
-          const byId = new Map(state.layers.map(l => [l.id, l]));
+          const byId = new Map(state.layers.map((l) => [l.id, l]));
           const newLayers = orderedItems
-            .map(el => byId.get(el.dataset.layerId))
+            .map((el) => byId.get(el.dataset.layerId))
             .filter(Boolean)
             .reverse();
           if (newLayers.length === state.layers.length) {
             const positions = new Map(newLayers.map((layer, index) => [layer.id, index]));
-            const groupsStayContiguous = normalizeLayerGroups(state).every(group => {
-              const indexes = allLayerIdsInGroup(state, group).map(id => positions.get(id)).filter(Number.isInteger).sort((a, b) => a - b);
+            const groupsStayContiguous = normalizeLayerGroups(state).every((group) => {
+              const indexes = allLayerIdsInGroup(state, group)
+                .map((id) => positions.get(id))
+                .filter(Number.isInteger)
+                .sort((a, b) => a - b);
               return indexes.length < 2 || indexes[indexes.length - 1] - indexes[0] + 1 === indexes.length;
             });
             if (!groupsStayContiguous) {
@@ -2276,8 +2440,9 @@ export function createLayerPanelRenderer(deps) {
     refreshPreviews,
     deleteSelectedLayers: () => deleteLayers(selectedLayers(state)),
     duplicateActiveLayer: () => {
-      const button = [...document.querySelectorAll('button[title="Duplicate layer"]')]
-        .find(item => item.dataset.layerId === state.activeLayerId);
+      const button = [...document.querySelectorAll('button[title="Duplicate layer"]')].find(
+        (item) => item.dataset.layerId === state.activeLayerId,
+      );
       if (!button || button.disabled) return false;
       button.click();
       return true;

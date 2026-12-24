@@ -18,8 +18,8 @@ function safeRasterDataUrl(raw) {
 export function initAccount() {
   // Populate user info
   fetch('/api/auth/status', { credentials: 'same-origin' })
-    .then(r => r.json())
-    .then(d => {
+    .then((r) => r.json())
+    .then((d) => {
       const nameEl = el('settings-account-username');
       const roleEl = el('settings-account-role');
       const avatarEl = el('settings-account-avatar');
@@ -34,17 +34,19 @@ export function initAccount() {
         tokenCard.style.display = '';
         initSelfApiTokens(!!d.is_admin);
       }
-    }).catch(() => {});
+    })
+    .catch(() => {});
 
   // Update password placeholder and policy from server
   fetch('/api/auth/policy', { credentials: 'same-origin' })
-    .then(r => r.ok ? r.json() : null)
-    .then(policy => {
+    .then((r) => (r.ok ? r.json() : null))
+    .then((policy) => {
       if (!policy) return;
       _authPolicy = policy;
       const pwNew = el('settings-pw-new');
       if (pwNew) pwNew.placeholder = `New password (min ${policy.password_min_length})`;
-    }).catch(() => {});
+    })
+    .catch(() => {});
 
   // Change password
   const saveBtn = el('settings-pw-save');
@@ -55,17 +57,33 @@ export function initAccount() {
       const nw = el('settings-pw-new').value;
       const conf = el('settings-pw-confirm').value;
       msgEl.style.color = '';
-      if (!cur || !nw) { msgEl.textContent = 'Fill in all fields'; msgEl.style.color = 'var(--red)'; return; }
-      if (nw.length < _authPolicy.password_min_length) { msgEl.textContent = `Min ${_authPolicy.password_min_length} characters`; msgEl.style.color = 'var(--red)'; return; }
-      if (nw !== conf) { msgEl.textContent = 'Passwords don\'t match'; msgEl.style.color = 'var(--red)'; return; }
+      if (!cur || !nw) {
+        msgEl.textContent = 'Fill in all fields';
+        msgEl.style.color = 'var(--red)';
+        return;
+      }
+      if (nw.length < _authPolicy.password_min_length) {
+        msgEl.textContent = `Min ${_authPolicy.password_min_length} characters`;
+        msgEl.style.color = 'var(--red)';
+        return;
+      }
+      if (nw !== conf) {
+        msgEl.textContent = "Passwords don't match";
+        msgEl.style.color = 'var(--red)';
+        return;
+      }
       saveBtn.disabled = true;
       try {
         const res = await fetch('/api/auth/change-password', {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ current_password: cur, new_password: nw })
+          body: JSON.stringify({ current_password: cur, new_password: nw }),
         });
-        if (!res.ok) { const d = await res.json(); throw new Error(d.detail || 'Failed'); }
+        if (!res.ok) {
+          const d = await res.json();
+          throw new Error(d.detail || 'Failed');
+        }
         msgEl.style.color = 'var(--green)';
         msgEl.textContent = 'Password updated';
         el('settings-pw-current').value = '';
@@ -102,16 +120,27 @@ export function initAccount() {
           el('tfa-disable-btn').addEventListener('click', async () => {
             const pw = el('tfa-disable-pw').value;
             const msg = el('tfa-msg');
-            if (!pw) { msg.textContent = 'Enter your password'; msg.style.color = 'var(--red)'; return; }
+            if (!pw) {
+              msg.textContent = 'Enter your password';
+              msg.style.color = 'var(--red)';
+              return;
+            }
             try {
               const r = await fetch('/api/auth/2fa/disable', {
-                method: 'POST', credentials: 'same-origin',
+                method: 'POST',
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: pw })
+                body: JSON.stringify({ password: pw }),
               });
-              if (!r.ok) { const d = await r.json(); throw new Error(d.detail || 'Failed'); }
+              if (!r.ok) {
+                const d = await r.json();
+                throw new Error(d.detail || 'Failed');
+              }
               render2FA();
-            } catch (e) { msg.textContent = e.message; msg.style.color = 'var(--red)'; }
+            } catch (e) {
+              msg.textContent = e.message;
+              msg.style.color = 'var(--red)';
+            }
           });
         } else {
           // 2FA is OFF — show setup button
@@ -125,7 +154,10 @@ export function initAccount() {
             const msg = el('tfa-msg');
             try {
               const r = await fetch('/api/auth/2fa/setup', { method: 'POST', credentials: 'same-origin' });
-              if (!r.ok) { const d = await r.json(); throw new Error(d.detail || 'Failed'); }
+              if (!r.ok) {
+                const d = await r.json();
+                throw new Error(d.detail || 'Failed');
+              }
               const setup = await r.json();
               const qrCode = safeRasterDataUrl(setup.qr_code);
               // Show QR code + manual secret + verify input
@@ -148,26 +180,40 @@ export function initAccount() {
               el('tfa-verify-btn').addEventListener('click', async () => {
                 const code = el('tfa-verify-code').value.trim();
                 const vmsg = el('tfa-msg');
-                if (!code) { vmsg.textContent = 'Enter the code'; vmsg.style.color = 'var(--red)'; return; }
+                if (!code) {
+                  vmsg.textContent = 'Enter the code';
+                  vmsg.style.color = 'var(--red)';
+                  return;
+                }
                 try {
                   const vr = await fetch('/api/auth/2fa/confirm', {
-                    method: 'POST', credentials: 'same-origin',
+                    method: 'POST',
+                    credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ code })
+                    body: JSON.stringify({ code }),
                   });
-                  if (!vr.ok) { const d = await vr.json(); throw new Error(d.detail || 'Invalid code'); }
+                  if (!vr.ok) {
+                    const d = await vr.json();
+                    throw new Error(d.detail || 'Invalid code');
+                  }
                   const result = await vr.json();
                   // Show backup codes
                   const codes = result.backup_codes || [];
                   tfaContent.innerHTML = `
                     <div style="color:var(--color-save-green, #4caf50);font-size:13px;font-weight:600;margin-bottom:8px;">&#x2713; 2FA Enabled!</div>
                     <div style="font-size:12px;opacity:0.7;margin-bottom:8px;">Save these backup codes somewhere safe. Each can be used once if you lose your authenticator:</div>
-                    <div style="font-family:monospace;font-size:12px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:4px;columns:2;column-gap:16px;margin-bottom:8px;">${codes.map(c => '<div style="margin-bottom:2px;">' + c + '</div>').join('')}</div>
+                    <div style="font-family:monospace;font-size:12px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:4px;columns:2;column-gap:16px;margin-bottom:8px;">${codes.map((c) => '<div style="margin-bottom:2px;">' + c + '</div>').join('')}</div>
                     <button class="admin-btn-add" id="tfa-done-btn">Done</button>`;
                   el('tfa-done-btn').addEventListener('click', () => render2FA());
-                } catch (e) { vmsg.textContent = e.message; vmsg.style.color = 'var(--red)'; }
+                } catch (e) {
+                  vmsg.textContent = e.message;
+                  vmsg.style.color = 'var(--red)';
+                }
               });
-            } catch (e) { msg.textContent = e.message; msg.style.color = 'var(--red)'; }
+            } catch (e) {
+              msg.textContent = e.message;
+              msg.style.color = 'var(--red)';
+            }
           });
         }
       } catch (_) {
@@ -180,8 +226,16 @@ export function initAccount() {
   // Logout
   const logoutBtn = el('settings-logout-btn');
   if (logoutBtn) {
-    logoutBtn.addEventListener('mouseenter', () => { logoutBtn.style.opacity = '1'; logoutBtn.style.borderColor = 'var(--red)'; logoutBtn.style.color = 'var(--red)'; });
-    logoutBtn.addEventListener('mouseleave', () => { logoutBtn.style.opacity = ''; logoutBtn.style.borderColor = ''; logoutBtn.style.color = ''; });
+    logoutBtn.addEventListener('mouseenter', () => {
+      logoutBtn.style.opacity = '1';
+      logoutBtn.style.borderColor = 'var(--red)';
+      logoutBtn.style.color = 'var(--red)';
+    });
+    logoutBtn.addEventListener('mouseleave', () => {
+      logoutBtn.style.opacity = '';
+      logoutBtn.style.borderColor = '';
+      logoutBtn.style.color = '';
+    });
     logoutBtn.addEventListener('click', async () => {
       if (logoutBtn.disabled) return;
       logoutBtn.disabled = true;
@@ -213,12 +267,16 @@ export function initAccount() {
           const k = localStorage.key(i);
           if (k && !_keepKeys.has(k)) _toRemove.push(k);
         }
-        _toRemove.forEach(k => localStorage.removeItem(k));
+        _toRemove.forEach((k) => localStorage.removeItem(k));
       } catch (_) {}
-      try { sessionStorage.clear(); } catch (_) {}
+      try {
+        sessionStorage.clear();
+      } catch (_) {}
       // Other tabs share the account cookie but have their own sessionStorage.
       // Leave a marker for live tabs and tabs that load the app later.
-      try { localStorage.setItem(SESSION_ENDED_EVENT, String(Date.now())); } catch (_) {}
+      try {
+        localStorage.setItem(SESSION_ENDED_EVENT, String(Date.now()));
+      } catch (_) {}
       window.location.replace('/login');
     });
   }

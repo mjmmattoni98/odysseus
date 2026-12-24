@@ -46,18 +46,22 @@ export function openSelectAndMask({
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', 'Select and Mask');
 
-  const refineRows = REFINE_KEYS.map((k) => `
+  const refineRows = REFINE_KEYS.map(
+    (k) => `
     <div class="ge-sam-row" data-sam-key="${k.key}">
       <label>${k.label} <span class="ge-sam-value" data-sam-value="${k.key}">${k.value}${k.suffix}</span></label>
       <input type="range" data-sam-range="${k.key}" min="${k.min}" max="${k.max}" value="${k.value}" step="1" />
-    </div>`).join('');
+    </div>`,
+  ).join('');
 
   const outputOptions = [
     ['selection', 'Selection'],
     ['mask', 'Layer Mask'],
     ['newLayer', 'New Layer'],
     ['newLayerWithMask', 'New Layer with Mask'],
-  ].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  ]
+    .map(([v, l]) => `<option value="${v}">${l}</option>`)
+    .join('');
 
   overlay.innerHTML = `
     <div class="ge-sam-panel">
@@ -137,8 +141,8 @@ export function openSelectAndMask({
 
   const paintAt = (event) => {
     const rect = preview.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width * docW;
-    const y = (event.clientY - rect.top) / rect.height * docH;
+    const x = ((event.clientX - rect.left) / rect.width) * docW;
+    const y = ((event.clientY - rect.top) / rect.height) * docH;
     const radius = brushSize / 2;
     workCtx.save();
     workCtx.globalCompositeOperation = brushMode === 'subtract' ? 'destination-out' : 'source-over';
@@ -158,7 +162,9 @@ export function openSelectAndMask({
   preview.addEventListener('pointermove', (e) => {
     if (painting) paintAt(e);
   });
-  const endPaint = () => { painting = false; };
+  const endPaint = () => {
+    painting = false;
+  };
   preview.addEventListener('pointerup', endPaint);
   preview.addEventListener('pointercancel', endPaint);
   preview.addEventListener('pointerleave', endPaint);

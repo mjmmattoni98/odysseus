@@ -37,8 +37,7 @@ export const _RICH_BLOCK_INPUT_RULES = new Map([
 ]);
 
 export function _isRichInlineCodeMarker(element) {
-  return element?.tagName === 'SPAN'
-    && String(element.style?.fontFamily || '').includes('OdysseusInlineCode');
+  return element?.tagName === 'SPAN' && String(element.style?.fontFamily || '').includes('OdysseusInlineCode');
 }
 
 export function _normalizeRichLinkUrl(rawUrl) {
@@ -60,8 +59,11 @@ export function _normalizeRichLinkUrl(rawUrl) {
   } else if (/^mailto:/i.test(url)) {
     const recipient = url.slice('mailto:'.length).split('?')[0].trim();
     if (!recipient) return '';
-    const addrs = recipient.split(',').map(s => s.trim()).filter(Boolean);
-    if (addrs.length === 0 || !addrs.every(addr => /^[^\s@,]+@[^\s@,]+$/.test(addr))) return '';
+    const addrs = recipient
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (addrs.length === 0 || !addrs.every((addr) => /^[^\s@,]+@[^\s@,]+$/.test(addr))) return '';
   } else if (/^tel:/i.test(url)) {
     const phone = url.slice('tel:'.length).trim();
     if (!phone) return '';

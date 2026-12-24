@@ -39,15 +39,21 @@ export function createFilterPrompt({
   function _filterSliderPrompt(title, params, onPreview, onCancel) {
     _activeFilterPrompt?.cancel();
     return new Promise((resolve) => {
-      if (!state.container) { resolve(null); return; }
+      if (!state.container) {
+        resolve(null);
+        return;
+      }
       const session = state.editorSessionToken;
       const parent = _activeParentLayer();
       const mask = _getActiveMaskLayer();
       const groupId = state.activeGroupId;
       const previousFocus = document.activeElement;
-      const isCurrent = () => state.editorOpen && state.editorSessionToken === session
-        && _activeParentLayer() === parent && _getActiveMaskLayer() === mask
-        && state.activeGroupId === groupId;
+      const isCurrent = () =>
+        state.editorOpen &&
+        state.editorSessionToken === session &&
+        _activeParentLayer() === parent &&
+        _getActiveMaskLayer() === mask &&
+        state.activeGroupId === groupId;
       const overlay = document.createElement('div');
       overlay.className = 'ge-filter-overlay';
       let rows = '';
@@ -60,11 +66,13 @@ export function createFilterPrompt({
         rows += `
         <div class="ge-filter-row ge-eraser-row">
           <label>${p.label}${isColor || isSelect ? '' : ` <span class="ge-filter-row-value" data-val-for="${p.key}">${p.value}${p.suffix || ''}</span>`}</label>
-          ${isSelect
-            ? `<select data-key="${p.key}" class="ge-ctl-select" aria-label="${p.label}">${p.options.map(option => `<option value="${option.value}"${String(option.value) === String(p.value) ? ' selected' : ''}>${option.label}</option>`).join('')}</select>`
-            : isColor
-            ? `<input type="color" data-key="${p.key}" value="${p.value}" aria-label="${p.label}" />`
-            : `<input type="range" data-key="${p.key}" min="${p.min}" max="${p.max}" step="${p.step || 1}" value="${p.value}" />`}
+          ${
+            isSelect
+              ? `<select data-key="${p.key}" class="ge-ctl-select" aria-label="${p.label}">${p.options.map((option) => `<option value="${option.value}"${String(option.value) === String(p.value) ? ' selected' : ''}>${option.label}</option>`).join('')}</select>`
+              : isColor
+                ? `<input type="color" data-key="${p.key}" value="${p.value}" aria-label="${p.label}" />`
+                : `<input type="range" data-key="${p.key}" min="${p.min}" max="${p.max}" step="${p.step || 1}" value="${p.value}" />`
+          }
         </div>
       `;
       }
@@ -82,17 +90,24 @@ export function createFilterPrompt({
       const values = {};
       for (const p of params) values[p.key] = p.value;
       // Initial preview render.
-      try { onPreview(values); } catch {}
-      overlay.querySelectorAll('input[data-key], select[data-key]').forEach(inp => {
+      try {
+        onPreview(values);
+      } catch {}
+      overlay.querySelectorAll('input[data-key], select[data-key]').forEach((inp) => {
         inp.addEventListener('input', (e) => {
-          if (!isCurrent()) { cleanup(null); return; }
+          if (!isCurrent()) {
+            cleanup(null);
+            return;
+          }
           const k = e.target.dataset.key;
-          const param = params.find(p => p.key === k);
+          const param = params.find((p) => p.key === k);
           const v = param?.type === 'color' ? e.target.value : parseFloat(e.target.value);
           values[k] = v;
           const lbl = overlay.querySelector(`[data-val-for="${k}"]`);
           if (lbl) lbl.textContent = v + (param && param.suffix ? param.suffix : '');
-          try { onPreview(values); } catch {}
+          try {
+            onPreview(values);
+          } catch {}
         });
       });
       let settled = false;
@@ -102,15 +117,19 @@ export function createFilterPrompt({
         const current = isCurrent();
         if (result === null || !current) onCancel?.();
         observer.disconnect();
-        try { overlay.remove(); } catch {}
+        try {
+          overlay.remove();
+        } catch {}
         if (_activeFilterPrompt === prompt) _activeFilterPrompt = null;
         if (current && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
         resolve(current ? result : null);
       };
       const onKey = (e) => {
         e.stopImmediatePropagation();
-        if (e.key === 'Escape') { e.preventDefault(); cleanup(null); }
-        else if (e.key === 'Enter') {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          cleanup(null);
+        } else if (e.key === 'Enter') {
           e.preventDefault();
           cleanup(e.target?.dataset.action === 'cancel' ? null : values);
         } else if (e.key === 'Tab') {
@@ -130,7 +149,9 @@ export function createFilterPrompt({
       overlay.querySelector('[data-action="apply"]').addEventListener('click', () => cleanup(values));
       overlay.querySelector('[data-action="cancel"]').addEventListener('click', () => cleanup(null));
       // Click outside the modal (on the dim backdrop) = cancel.
-      overlay.addEventListener('click', (e) => { if (e.target === overlay) cleanup(null); });
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) cleanup(null);
+      });
     });
   }
 
@@ -152,12 +173,13 @@ export function createFilterPrompt({
     if (!veil) {
       veil = document.createElement('div');
       veil.className = 'ge-busy-veil';
-      veil.innerHTML = '<div class="ge-busy-card"><span class="ge-busy-spin"></span><span class="ge-busy-label"></span></div>';
+      veil.innerHTML =
+        '<div class="ge-busy-card"><span class="ge-busy-spin"></span><span class="ge-busy-label"></span></div>';
       host.appendChild(veil);
     }
     const l = veil.querySelector('.ge-busy-label');
     if (l) l.textContent = (label || 'Working') + '\u2026';
-    _filterBusyShownAt = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    _filterBusyShownAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
     veil.classList.add('is-on');
   }
 
@@ -165,7 +187,7 @@ export function createFilterPrompt({
     const host = state.container || document.body;
     const veil = host && host.querySelector('.ge-busy-veil');
     if (!veil) return;
-    const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const remaining = Math.max(FILTER_BUSY_MIN_MS - (now - _filterBusyShownAt), FILTER_BUSY_TAIL_MS);
     await new Promise((resolve) => setTimeout(resolve, remaining));
     veil.classList.remove('is-on');
@@ -174,17 +196,23 @@ export function createFilterPrompt({
   async function _applyLiveBlur({ title, params, label, renderer }) {
     const layer = await _preparePixelTarget('applying a pixel filter');
     if (!layer) return;
-    const w = layer.canvas.width, h = layer.canvas.height;
+    const w = layer.canvas.width,
+      h = layer.canvas.height;
     const snap = document.createElement('canvas');
-    snap.width = w; snap.height = h;
+    snap.width = w;
+    snap.height = h;
     snap.getContext('2d').drawImage(layer.canvas, 0, 0);
     const session = state.editorSessionToken;
-    const isCurrent = () => state.editorOpen && state.editorSessionToken === session
-      && _readPixelTarget()?.canvas === layer.canvas;
+    const isCurrent = () =>
+      state.editorOpen && state.editorSessionToken === session && _readPixelTarget()?.canvas === layer.canvas;
     const draw = (values) => {
       if (!isCurrent()) return;
       layer.ctx.clearRect(0, 0, w, h);
-      try { renderer(snap, values, layer.ctx); } catch (_) { layer.ctx.drawImage(snap, 0, 0); }
+      try {
+        renderer(snap, values, layer.ctx);
+      } catch (_) {
+        layer.ctx.drawImage(snap, 0, 0);
+      }
       composite();
     };
     const restore = () => {
@@ -199,7 +227,7 @@ export function createFilterPrompt({
     }
     _saveState(label);
     // Final render from snapshot for a clean commit.
-    const _heavyFilter = (w * h) > 1500000;
+    const _heavyFilter = w * h > 1500000;
     if (_heavyFilter) {
       _showFilterBusy(label);
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));

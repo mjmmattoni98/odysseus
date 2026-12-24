@@ -68,7 +68,11 @@
   margin-bottom: 0;
   border-color: transparent;
   overflow: hidden;
-  transition: opacity 0.3s, max-height 0.4s 0.1s, padding 0.4s 0.1s, border-color 0.3s;
+  transition:
+    opacity 0.3s,
+    max-height 0.4s 0.1s,
+    padding 0.4s 0.1s,
+    border-color 0.3s;
 }
 
 /* ===== DOCUMENT EDITOR (ARTIFACTS) PANEL ===== */
@@ -88,7 +92,8 @@
 .doc-divider::before {
   content: '';
   position: absolute;
-  top: 0; bottom: 0;
+  top: 0;
+  bottom: 0;
   left: -10px;
   width: 21px;
   cursor: col-resize;
@@ -117,7 +122,10 @@
   line-height: 1;
   opacity: 0.6;
   cursor: pointer;
-  transition: opacity 0.1s, border-color 0.1s, left 0.08s ease;
+  transition:
+    opacity 0.1s,
+    border-color 0.1s,
+    left 0.08s ease;
   z-index: 12;
 }
 .doc-divider.doc-divider-handle-idle:hover .doc-divider-collapse,
@@ -129,17 +137,22 @@
    to the OUTSIDE edge of the divider — visually belonging to the chat side
    the cursor is on, not the doc. The left/right shift pairs with the glyph
    rotation for a single coordinated transition. */
-.doc-divider-collapse[data-mode="fullscreen"] {
+.doc-divider-collapse[data-mode='fullscreen'] {
   left: -22px;
 }
-.doc-divider-collapse:hover { opacity: 1 !important; border-color: var(--accent, var(--red)); }
+.doc-divider-collapse:hover {
+  opacity: 1 !important;
+  border-color: var(--accent, var(--red));
+}
 /* The same `›` glyph is in the markup; CSS rotates 180° for the left-pointing
    (fullscreen) state. Smooth transition pairs with the chevron's slide. */
 .doc-divider-collapse > span {
   display: inline-block;
-  transition: transform 0.08s ease, opacity 0.08s ease;
+  transition:
+    transform 0.08s ease,
+    opacity 0.08s ease;
 }
-.doc-divider-collapse[data-mode="fullscreen"] > span {
+.doc-divider-collapse[data-mode='fullscreen'] > span {
   transform: rotate(180deg);
 }
 /* Secondary "hide panel" X button in the divider — invisible until the pane
@@ -164,7 +177,9 @@
   padding: 0;
   z-index: 12;
   opacity: 0.85;
-  transition: opacity 0.15s, border-color 0.15s;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s;
 }
 .doc-divider-hide:hover {
   opacity: 1;
@@ -193,10 +208,14 @@
   opacity: 1 !important;
   color: color-mix(in srgb, var(--fg) 55%, transparent) !important;
   background: none !important;
-  transition: color 0.12s, background 0.12s;
+  transition:
+    color 0.12s,
+    background 0.12s;
 }
 .doc-split-btn:hover .doc-split-main,
-.doc-split-btn:hover .doc-split-caret { color: var(--fg) !important; }
+.doc-split-btn:hover .doc-split-caret {
+  color: var(--fg) !important;
+}
 .doc-split-btn .doc-split-caret {
   border-left: 1px solid var(--border) !important;
   padding: 0 5px 0 7px !important;
@@ -232,7 +251,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .doc-editor-pane,
-  .doc-editor-pane.doc-pane-leaving { animation: none; }
+  .doc-editor-pane.doc-pane-leaving {
+    animation: none;
+  }
 }
 .doc-loading-overlay {
   position: absolute;
@@ -267,7 +288,7 @@
      fade is conditional — when we're at an edge there's nothing to fade to,
      so the mask gradient becomes flat on that side (no shadow). */
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
-          mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
 }
 .doc-tab-arrow {
   background: none;
@@ -289,7 +310,9 @@
   opacity: 1;
 }
 /* Mobile swipe-down grab handle at the top of the doc sheet. */
-.doc-mobile-grabber { display: none; }
+.doc-mobile-grabber {
+  display: none;
+}
 @media (max-width: 768px) {
   body.doc-view .doc-mobile-grabber {
     display: block;
@@ -327,7 +350,9 @@
   opacity: 0.4;
   cursor: pointer;
   white-space: nowrap;
-  transition: opacity 0.1s, background 0.1s;
+  transition:
+    opacity 0.1s,
+    background 0.1s;
   flex-shrink: 0;
   border-right: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
   position: relative;
@@ -355,7 +380,9 @@
   color: inherit;
   cursor: pointer;
 }
-.doc-tab-select[hidden] { display: none; }
+.doc-tab-select[hidden] {
+  display: none;
+}
 .doc-tab-select:focus-visible,
 .doc-tab-version:focus-visible,
 .doc-tab-close:focus-visible,
@@ -363,7 +390,9 @@
   outline: 2px solid var(--fg);
   outline-offset: 2px;
 }
-.doc-editor-surface { display: contents; }
+.doc-editor-surface {
+  display: contents;
+}
 .doc-version-preview {
   background: transparent;
   border: 0;
@@ -413,7 +442,11 @@
   margin-left: 3px;
   flex-shrink: 0;
   align-self: center;
-  transition: opacity 0.12s, color 0.12s, background 0.12s, border-color 0.12s;
+  transition:
+    opacity 0.12s,
+    color 0.12s,
+    background 0.12s,
+    border-color 0.12s;
 }
 .doc-tab-close:hover {
   opacity: 1;
@@ -422,7 +455,9 @@
   border-color: color-mix(in srgb, var(--fg) 12%, transparent);
 }
 /* Mobile-only footer (Close + Copy); hidden on desktop and in email mode. */
-.doc-mobile-footer { display: none; }
+.doc-mobile-footer {
+  display: none;
+}
 .doc-tab-new {
   background: none;
   border: none;
@@ -450,7 +485,9 @@
   padding: 0 2px;
   font-size: 10px;
   line-height: 1;
-  transition: opacity 0.1s, color 0.1s;
+  transition:
+    opacity 0.1s,
+    color 0.1s;
   flex-shrink: 0;
 }
 .doc-tab-play:hover {
@@ -492,16 +529,23 @@
   background: var(--bg);
 }
 /* Version now lives in the document tab, not the footer. */
-#doc-version-badge { display: none !important; }
+#doc-version-badge {
+  display: none !important;
+}
 /* Language icon chip on doc tabs — sits between the version pill and title.
    Hidden when empty so docs without a language don't get awkward spacing. */
 .doc-tab-lang {
-  display: inline-flex; align-items: center;
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
   align-self: center;
 }
-.doc-tab-lang:empty { display: none; }
-.doc-tab-lang svg { display: block; }
+.doc-tab-lang:empty {
+  display: none;
+}
+.doc-tab-lang svg {
+  display: block;
+}
 
 .doc-tab-version {
   font-size: 9px;
@@ -554,7 +598,9 @@
   line-height: 1.4;
   cursor: pointer;
   user-select: none;
-  transition: background 0.1s, border-color 0.1s;
+  transition:
+    background 0.1s,
+    border-color 0.1s;
   opacity: 0.9;
 }
 .doc-version-badge:hover {
@@ -595,40 +641,60 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px; height: 18px;
+  width: 18px;
+  height: 18px;
   color: var(--accent-primary, var(--red));
   flex-shrink: 0;
 }
-#doc-language-icon:empty { display: none; }
-#doc-language-icon svg { display: block; }
+#doc-language-icon:empty {
+  display: none;
+}
+#doc-language-icon svg {
+  display: block;
+}
 
 /* Visually hidden but available to assistive tech (screen readers, axe).
    Use for content that should be announced/structural but not painted —
    e.g. the persistent page <h1>. */
 .a11y-visually-hidden {
   position: absolute !important;
-  width: 1px !important; height: 1px !important;
-  padding: 0 !important; margin: -1px !important;
-  overflow: hidden !important; clip: rect(0, 0, 0, 0) !important;
-  white-space: nowrap !important; border: 0 !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 
 /* ── Custom language type picker (replaces visible chrome of native <select>
    — <option>s can't render SVG). Hidden select stays as the source of truth. */
 .doc-langpicker-native-hidden {
   position: absolute !important;
-  width: 1px !important; height: 1px !important;
-  padding: 0 !important; margin: -1px !important;
-  overflow: hidden !important; clip: rect(0,0,0,0) !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
   border: 0 !important;
 }
 .doc-langpicker-trigger {
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 28px; padding: 0 8px 0 10px;
-  background: var(--bg); color: var(--fg);
-  border: 1px solid var(--border); border-radius: 6px;
-  font-size: 11px; cursor: pointer;
-  transition: border-color 0.12s, background 0.12s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11px;
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
 }
 .doc-langpicker-trigger:hover {
   border-color: color-mix(in srgb, var(--accent-primary, var(--red)) 60%, var(--border));
@@ -637,30 +703,45 @@
 .doc-langpicker-trigger.doc-langpicker-email-compact > svg:last-child {
   display: none;
 }
-.doc-langpicker-trigger svg { display: block; flex-shrink: 0; }
+.doc-langpicker-trigger svg {
+  display: block;
+  flex-shrink: 0;
+}
 .doc-langpicker-label {
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   max-width: 90px;
 }
 .doc-langpicker-ico-blank {
-  display: inline-block; width: 14px; height: 14px; flex-shrink: 0;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 .doc-langpicker-menu {
   background: var(--bg);
-  border: 1px solid var(--border); border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
   padding: 4px;
-  box-shadow: 0 10px 28px rgba(0,0,0,0.32);
-  max-height: 60vh; overflow-y: auto;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  max-height: 60vh;
+  overflow-y: auto;
   z-index: 10000;
   min-width: 160px;
 }
 .doc-langpicker-item {
-  display: flex; align-items: center; gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   padding: 6px 10px;
-  background: none; color: var(--fg);
-  border: none; border-radius: 5px;
-  font-size: 12px; text-align: left;
+  background: none;
+  color: var(--fg);
+  border: none;
+  border-radius: 5px;
+  font-size: 12px;
+  text-align: left;
   cursor: pointer;
 }
 .doc-langpicker-item:hover {
@@ -685,8 +766,13 @@
   background: color-mix(in srgb, var(--accent-primary, var(--red)) 14%, transparent);
   color: var(--accent-primary, var(--red));
 }
-.doc-langpicker-item svg { display: block; flex-shrink: 0; }
-.doc-langpicker-item .doc-langpicker-label { max-width: 220px; }
+.doc-langpicker-item svg {
+  display: block;
+  flex-shrink: 0;
+}
+.doc-langpicker-item .doc-langpicker-label {
+  max-width: 220px;
+}
 
 .doc-language-select {
   background-color: var(--bg);
@@ -717,8 +803,12 @@
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232b2b2b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 15 12 9 18 15'/></svg>");
 }
 /* New-tab "+" spins on hover, like the library sidebar "+". */
-.doc-tab-new svg { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.doc-tab-new:hover svg { transform: rotate(180deg) scale(1.15); }
+.doc-tab-new svg {
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.doc-tab-new:hover svg {
+  transform: rotate(180deg) scale(1.15);
+}
 
 .doc-action-btn {
   background: none;
@@ -776,10 +866,16 @@
   color: var(--accent-primary, var(--red));
   opacity: 1;
 }
-.doc-fontsize-levels i.active { opacity: 1; }
+.doc-fontsize-levels i.active {
+  opacity: 1;
+}
 /* Collapsed buttons hidden in header, shown in overflow menu */
-.doc-collapsible-btn.doc-collapsed { display: none !important; }
-.doc-overflow-toggle:hover { opacity: 1; }
+.doc-collapsible-btn.doc-collapsed {
+  display: none !important;
+}
+.doc-overflow-toggle:hover {
+  opacity: 1;
+}
 .doc-overflow-menu {
   display: none;
   position: fixed;
@@ -789,9 +885,11 @@
   border-radius: 4px;
   padding: 4px 0;
   min-width: 140px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
-.doc-overflow-menu.open { display: block; }
+.doc-overflow-menu.open {
+  display: block;
+}
 .doc-overflow-item {
   display: flex;
   align-items: center;
@@ -832,9 +930,16 @@
   margin-left: auto;
   opacity: 0;
 }
-.doc-overflow-item.is-current .md-dd-current { opacity: 1; }
-.doc-overflow-item.rich-table-danger { color: var(--color-danger, #c0392b); }
-.doc-overflow-item svg { flex-shrink: 0; opacity: 0.5; }
+.doc-overflow-item.is-current .md-dd-current {
+  opacity: 1;
+}
+.doc-overflow-item.rich-table-danger {
+  color: var(--color-danger, #c0392b);
+}
+.doc-overflow-item svg {
+  flex-shrink: 0;
+  opacity: 0.5;
+}
 .doc-ai-writing-btn {
   display: inline-flex;
   align-items: center;
@@ -842,9 +947,17 @@
   gap: 2px;
   color: var(--accent-primary, var(--red));
 }
-.doc-ai-writing-btn svg:first-child { color: var(--accent-primary, var(--red)); opacity: 1; }
-.doc-ai-writing-whirlpool { position: relative; top: -4px; }
-.doc-ai-writing-menu { min-width: 206px; }
+.doc-ai-writing-btn svg:first-child {
+  color: var(--accent-primary, var(--red));
+  opacity: 1;
+}
+.doc-ai-writing-whirlpool {
+  position: relative;
+  top: -4px;
+}
+.doc-ai-writing-menu {
+  min-width: 206px;
+}
 .doc-ai-writing-menu-title {
   display: flex;
   align-items: center;
@@ -855,7 +968,9 @@
   font-weight: 600;
   border-bottom: 1px solid var(--border);
 }
-.doc-ai-writing-menu-title svg { opacity: 1; }
+.doc-ai-writing-menu-title svg {
+  opacity: 1;
+}
 .doc-ai-writing-item-icon {
   width: 16px;
   flex: 0 0 16px;
@@ -891,14 +1006,19 @@
   color: var(--fg);
   opacity: 0.45;
   cursor: pointer;
-  transition: opacity 0.12s, color 0.12s, background 0.12s;
+  transition:
+    opacity 0.12s,
+    color 0.12s,
+    background 0.12s;
 }
 .md-view-label {
   font-size: 10px;
   font-weight: 600;
   line-height: 1;
 }
-.md-view-toggle .md-view-opt:hover { opacity: 0.8; }
+.md-view-toggle .md-view-opt:hover {
+  opacity: 0.8;
+}
 .md-view-toggle .md-view-opt.active {
   opacity: 1;
   color: var(--fg);
@@ -908,12 +1028,20 @@
   animation: md-view-punch 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @keyframes md-view-punch {
-  0%   { transform: scale(0.8); }
-  55%  { transform: scale(1.18); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.8);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .md-view-toggle .md-view-opt.active { animation: none; }
+  .md-view-toggle .md-view-opt.active {
+    animation: none;
+  }
 }
 
 .doc-md-toolbar.md-preview-active {
@@ -943,7 +1071,10 @@
   height: 28px;
   margin-bottom: -6px;
   border-radius: 7px 7px 0 0;
-  box-shadow: 0 -1px 0 var(--border), -1px 0 0 var(--border), 1px 0 0 var(--border);
+  box-shadow:
+    0 -1px 0 var(--border),
+    -1px 0 0 var(--border),
+    1px 0 0 var(--border);
 }
 .doc-md-toolbar.md-preview-active #doc-md-view-toggle {
   background: var(--bg);
@@ -978,7 +1109,9 @@
 }
 /* The toolbar owns the boundary beneath the editor. A second full-width
    baseline here would remain visible directly under the active tab. */
-.md-view-toggle::after { content: none; }
+.md-view-toggle::after {
+  content: none;
+}
 .md-view-toggle .md-view-opt {
   height: 28px;
   border: 1px solid var(--border) !important;
@@ -1029,17 +1162,39 @@
    to match the Send button height (and give the export/overflow menu bigger,
    touch-friendly rows). */
 @media (max-width: 768px) {
-  .md-view-toggle { height: 28px; }
-  .md-view-toggle .md-view-opt { min-width: 38px; padding: 0 8px !important; }
-  .doc-action-icon-btn { padding: 6px; }
-  .email-send-btn { height: 28px; }
+  .md-view-toggle {
+    height: 28px;
+  }
+  .md-view-toggle .md-view-opt {
+    min-width: 38px;
+    padding: 0 8px !important;
+  }
+  .doc-action-icon-btn {
+    padding: 6px;
+  }
+  .email-send-btn {
+    height: 28px;
+  }
   /* The type/language picker was the slim one stuck at 22px — match it to the
      rest of the row. */
-  .doc-language-select { height: 28px; font-size: 13px; padding: 2px 22px 2px 10px; }
-  .doc-overflow-item { font-size: 13px; padding: 9px 14px; }
+  .doc-language-select {
+    height: 28px;
+    font-size: 13px;
+    padding: 2px 22px 2px 10px;
+  }
+  .doc-overflow-item {
+    font-size: 13px;
+    padding: 9px 14px;
+  }
   .doc-overflow-item .overflow-icon svg,
-  .doc-overflow-item svg { width: 16px; height: 16px; }
-  .email-more-menu .dropdown-item-compact { padding: 9px 12px; font-size: 13px; }
+  .doc-overflow-item svg {
+    width: 16px;
+    height: 16px;
+  }
+  .email-more-menu .dropdown-item-compact {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
 
   /* The doc footer is tight once the run/preview toggle joins it, so on mobile
      go icon-only for Close, Undo & Copy (their icons are clear).
@@ -1047,20 +1202,44 @@
      it's unaffected). Slightly narrower type picker buys a little more room. */
   #doc-actions-footer #doc-undo-btn span,
   #doc-actions-footer #doc-footer-close-btn span,
-  #doc-email-actions #doc-email-discard-btn span { display: none; }
+  #doc-email-actions #doc-email-discard-btn span {
+    display: none;
+  }
   #doc-actions-footer #doc-undo-btn,
   #doc-actions-footer #doc-redo-btn,
   #doc-actions-footer #doc-footer-close-btn,
-  #doc-email-actions #doc-email-discard-btn { gap: 0; padding: 0 9px; }
-  #doc-actions-footer #doc-footer-copy-btn { gap: 0; padding: 0 13px; font-size: 0 !important; }
+  #doc-email-actions #doc-email-discard-btn {
+    gap: 0;
+    padding: 0 9px;
+  }
+  #doc-actions-footer #doc-footer-copy-btn {
+    gap: 0;
+    padding: 0 13px;
+    font-size: 0 !important;
+  }
   /* In reply mode the button carries a "Reply" label that should stay visible
      (the icon-only treatment above is only for the plain Copy action). */
-  #doc-actions-footer #doc-footer-copy-btn[data-mode="reply"] { gap: 5px; padding: 0 13px; font-size: 12px; }
-  #doc-actions-footer #doc-language-select { width: 80px; }
-  #doc-actions-footer .doc-stats-btn { width: 28px; padding: 0 4px; }
-  #doc-actions-footer .doc-stats-unit { display: none; }
-  #doc-actions-footer .doc-stats-popover { right: -34px; }
-  #doc-actions-footer .doc-save-button-label { display: none; }
+  #doc-actions-footer #doc-footer-copy-btn[data-mode='reply'] {
+    gap: 5px;
+    padding: 0 13px;
+    font-size: 12px;
+  }
+  #doc-actions-footer #doc-language-select {
+    width: 80px;
+  }
+  #doc-actions-footer .doc-stats-btn {
+    width: 28px;
+    padding: 0 4px;
+  }
+  #doc-actions-footer .doc-stats-unit {
+    display: none;
+  }
+  #doc-actions-footer .doc-stats-popover {
+    right: -34px;
+  }
+  #doc-actions-footer .doc-save-button-label {
+    display: none;
+  }
 }
 
 /* Very narrow document panes: keep the primary Save action visible while
@@ -1136,17 +1315,19 @@
 }
 
 /* Markdown formatting toolbar */
-.doc-md-toolbar [data-md="unlink"] { display: none !important; }
+.doc-md-toolbar [data-md='unlink'] {
+  display: none !important;
+}
 /* In code-mode the toolbar only hosts the view toggles + utility buttons
    (font-size, diff). Hide markdown-only formatting controls — bold,
    italic, headings, list, link, attach, code-dropdown, emoji, hr, and
    the PDF-only buttons. The view toggles + fontsize + diff stay. */
-.doc-md-toolbar[data-mode="code"] [data-md],
-.doc-md-toolbar[data-mode="code"] .md-dd-toggle,
-.doc-md-toolbar[data-mode="code"] #md-toolbar-attach-btn,
-.doc-md-toolbar[data-mode="code"] #md-toolbar-emoji-slot,
-.doc-md-toolbar[data-mode="code"] .md-toolbar-pdf-only,
-.doc-md-toolbar[data-mode="code"] .md-toolbar-sep {
+.doc-md-toolbar[data-mode='code'] [data-md],
+.doc-md-toolbar[data-mode='code'] .md-dd-toggle,
+.doc-md-toolbar[data-mode='code'] #md-toolbar-attach-btn,
+.doc-md-toolbar[data-mode='code'] #md-toolbar-emoji-slot,
+.doc-md-toolbar[data-mode='code'] .md-toolbar-pdf-only,
+.doc-md-toolbar[data-mode='code'] .md-toolbar-sep {
   display: none !important;
 }
 .doc-md-toolbar {
@@ -1164,7 +1345,7 @@
   /* Same edge fade as the tab strip — toolbar buttons dissolve into the bar's
      background at the edges instead of being hard-cut when they overflow. */
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
-          mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
 }
 .doc-md-toolbar button {
   background: none;
@@ -1222,10 +1403,19 @@
   outline-offset: -1px;
 }
 /* Grouped formatting dropdown toggles (heading / code / list) */
-.md-dd-toggle { gap: 1px !important; }
+.md-dd-toggle {
+  gap: 1px !important;
+}
 /* Tint only dropdown chevrons accent; the main tool icon keeps toolbar color. */
-.md-dd-toggle svg { opacity: 1; margin-left: 1px; flex-shrink: 0; transform: translateY(0); }
-.md-dd-toggle > svg:last-child { color: var(--accent-primary, var(--red, #4a9eff)); }
+.md-dd-toggle svg {
+  opacity: 1;
+  margin-left: 1px;
+  flex-shrink: 0;
+  transform: translateY(0);
+}
+.md-dd-toggle > svg:last-child {
+  color: var(--accent-primary, var(--red, #4a9eff));
+}
 .md-dd-ico {
   display: inline-flex;
   align-items: center;
@@ -1260,13 +1450,21 @@
   align-items: center;
   flex: 0 0 auto;
 }
-.md-toolbar-items::-webkit-scrollbar { display: none; }
+.md-toolbar-items::-webkit-scrollbar {
+  display: none;
+}
 /* On a PDF, the annotation tools (text / checkmark / signature) are the primary
    actions — pull them to the far left of the toolbar. `order` is visual only
    (they're display:none on non-PDF docs), so it has no effect elsewhere. */
-.md-toolbar-items #doc-pdf-add-text-btn { order: -3; }
-.md-toolbar-items #doc-pdf-add-check-btn { order: -2; }
-.md-toolbar-items #doc-pdf-add-sign-btn { order: -1; }
+.md-toolbar-items #doc-pdf-add-text-btn {
+  order: -3;
+}
+.md-toolbar-items #doc-pdf-add-check-btn {
+  order: -2;
+}
+.md-toolbar-items #doc-pdf-add-sign-btn {
+  order: -1;
+}
 @media (min-width: 769px) {
   .md-toolbar-items #doc-pdf-add-text-btn {
     margin-left: 14px;
@@ -1304,11 +1502,20 @@
   opacity: 1 !important;
   z-index: 6;
 }
-.md-scroll-arrow svg { position: relative; top: 2px; opacity: 0.75; transition: opacity 0.1s; }
-.md-scroll-arrow:hover svg { opacity: 1; }
+.md-scroll-arrow svg {
+  position: relative;
+  top: 2px;
+  opacity: 0.75;
+  transition: opacity 0.1s;
+}
+.md-scroll-arrow:hover svg {
+  opacity: 1;
+}
 @media (min-width: 769px) {
   /* On desktop the arrow rides 2px lower than the toolbar baseline. */
-  .md-scroll-arrow svg { top: 0; }
+  .md-scroll-arrow svg {
+    top: 0;
+  }
 }
 .md-scroll-left {
   justify-content: flex-start;
@@ -1350,7 +1557,7 @@
   padding: 4px;
   min-width: 0;
   width: max-content;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(12px);
 }
 .md-toolbar-overflow-menu.open {
@@ -1371,7 +1578,9 @@
   cursor: pointer;
   white-space: nowrap;
   line-height: 1.3;
-  transition: opacity 0.1s, background 0.1s;
+  transition:
+    opacity 0.1s,
+    background 0.1s;
 }
 .md-toolbar-overflow-item:hover {
   opacity: 1;
@@ -1397,7 +1606,9 @@
   gap: 4px;
   width: 100%;
 }
-.doc-replace-row[hidden] { display: none; }
+.doc-replace-row[hidden] {
+  display: none;
+}
 .doc-find-input {
   flex: 1;
   min-width: 0;
@@ -1409,7 +1620,9 @@
   color: var(--fg);
   outline: none;
 }
-.doc-find-input:focus { border-color: var(--accent); }
+.doc-find-input:focus {
+  border-color: var(--accent);
+}
 .doc-find-count {
   font-size: 11px;
   opacity: 0.6;
@@ -1417,7 +1630,8 @@
   min-width: 50px;
   text-align: center;
 }
-.doc-find-nav, .doc-find-close {
+.doc-find-nav,
+.doc-find-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1430,8 +1644,12 @@
   border-radius: 3px;
   opacity: 0.7;
 }
-.doc-find-nav:hover, .doc-find-close:hover,
-.doc-find-nav.is-active { opacity: 1; background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.doc-find-nav:hover,
+.doc-find-close:hover,
+.doc-find-nav.is-active {
+  opacity: 1;
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
 .doc-find-action {
   min-height: 25px;
   padding: 3px 8px;
@@ -1521,8 +1739,13 @@
 }
 
 @media (max-width: 768px) {
-  .doc-outline-menu { max-height: min(52vh, 420px); }
-  .doc-outline-item { min-height: 38px; font-size: 12px; }
+  .doc-outline-menu {
+    max-height: min(52vh, 420px);
+  }
+  .doc-outline-item {
+    min-height: 38px;
+    font-size: 12px;
+  }
 }
 
 /* Selection formatting stays close to the selected text. The controls are
@@ -1581,7 +1804,9 @@
   border-radius: 50%;
   background: var(--panel, var(--bg));
   color: var(--fg);
-  font: 700 15px/1 system-ui, sans-serif;
+  font:
+    700 15px/1 system-ui,
+    sans-serif;
   box-shadow: 0 2px 7px rgba(0, 0, 0, 0.35);
 }
 .doc-rich-selection-toolbar .doc-rich-selection-close:hover,
@@ -1592,9 +1817,20 @@
 }
 
 @media (max-width: 768px) {
-  .doc-rich-selection-toolbar { padding: 4px; }
-  .doc-rich-selection-toolbar button { width: 38px; height: 34px; font-size: 13px; }
-  .doc-rich-selection-toolbar .doc-rich-selection-close { width: 20px; height: 20px; top: -10px; right: -10px; }
+  .doc-rich-selection-toolbar {
+    padding: 4px;
+  }
+  .doc-rich-selection-toolbar button {
+    width: 38px;
+    height: 34px;
+    font-size: 13px;
+  }
+  .doc-rich-selection-toolbar .doc-rich-selection-close {
+    width: 20px;
+    height: 20px;
+    top: -10px;
+    right: -10px;
+  }
 }
 
 .doc-rich-slash-menu {
@@ -1667,8 +1903,13 @@
 }
 
 @media (max-width: 768px) {
-  .doc-rich-slash-menu { max-height: min(54vh, 420px); }
-  .doc-rich-slash-item { min-height: 42px; font-size: 12px; }
+  .doc-rich-slash-menu {
+    max-height: min(54vh, 420px);
+  }
+  .doc-rich-slash-item {
+    min-height: 42px;
+    font-size: 12px;
+  }
 }
 
 /* Editor — highlighted overlay + transparent textarea.
@@ -1703,7 +1944,9 @@
    Hide the gutter (and reclaim the 48px of left padding it reserved)
    below a threshold where the mismatch reads as a glitch. */
 @container doceditor (max-width: 360px) {
-  .doc-line-numbers { display: none !important; }
+  .doc-line-numbers {
+    display: none !important;
+  }
   .doc-editor-textarea,
   .doc-editor-highlight {
     padding-left: 12px !important;
@@ -1711,7 +1954,9 @@
 }
 .doc-line-numbers {
   position: absolute;
-  top: 0; left: 0; bottom: 0;
+  top: 0;
+  left: 0;
+  bottom: 0;
   width: 36px;
   padding: 10px 8px 10px 0;
   margin: 0;
@@ -1726,7 +1971,11 @@
   white-space: pre;
   tab-size: 4;
   font-variant-ligatures: none !important;
-  font-feature-settings: "kern" 0, "liga" 0, "calt" 0, "dlig" 0 !important;
+  font-feature-settings:
+    'kern' 0,
+    'liga' 0,
+    'calt' 0,
+    'dlig' 0 !important;
   font-kerning: none !important;
   text-rendering: geometricPrecision !important;
   z-index: 2;
@@ -1787,7 +2036,10 @@ mark.doc-find-mark.current {
 
 .doc-editor-highlight {
   position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   margin: 0;
   padding: 10px 12px 10px 48px;
   font-family: inherit;
@@ -1818,7 +2070,11 @@ mark.doc-find-mark.current {
      Result: visible row drift whenever code contains those pairs. Pin
      ligatures off in both layers (textarea below) so widths stay equal. */
   font-variant-ligatures: none !important;
-  font-feature-settings: "kern" 0, "liga" 0, "calt" 0, "dlig" 0 !important;
+  font-feature-settings:
+    'kern' 0,
+    'liga' 0,
+    'calt' 0,
+    'dlig' 0 !important;
   font-kerning: none !important;
   text-rendering: geometricPrecision !important;
   box-sizing: border-box;
@@ -1827,12 +2083,20 @@ mark.doc-find-mark.current {
 /* Document font size options */
 .doc-font-m .doc-editor-textarea,
 .doc-font-m .doc-editor-highlight,
-.doc-font-m .doc-line-numbers { font-size: 13px !important; }
+.doc-font-m .doc-line-numbers {
+  font-size: 13px !important;
+}
 .doc-font-l .doc-editor-textarea,
 .doc-font-l .doc-editor-highlight,
-.doc-font-l .doc-line-numbers { font-size: 15px !important; }
-.doc-email-richbody.doc-font-m { font-size: 15px !important; }
-.doc-email-richbody.doc-font-l { font-size: 17px !important; }
+.doc-font-l .doc-line-numbers {
+  font-size: 15px !important;
+}
+.doc-email-richbody.doc-font-m {
+  font-size: 15px !important;
+}
+.doc-email-richbody.doc-font-l {
+  font-size: 17px !important;
+}
 /* Markdown base text should match chat text color, not code color */
 .doc-editor-highlight .language-markdown {
   color: var(--fg) !important;
@@ -1853,7 +2117,10 @@ mark.doc-find-mark.current {
 }
 .doc-editor-textarea {
   position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
   height: 100% !important;
   max-height: none !important;
@@ -1900,12 +2167,20 @@ mark.doc-find-mark.current {
      separate spans), so glyph widths diverge and the visible text drifts
      down relative to the caret as code accumulates. */
   font-variant-ligatures: none !important;
-  font-feature-settings: "kern" 0, "liga" 0, "calt" 0, "dlig" 0 !important;
+  font-feature-settings:
+    'kern' 0,
+    'liga' 0,
+    'calt' 0,
+    'dlig' 0 !important;
   font-kerning: none !important;
   text-rendering: geometricPrecision !important;
 }
-.doc-editor-textarea::-webkit-scrollbar { width: 8px; }
-.doc-editor-textarea::-webkit-scrollbar-track { background: transparent; }
+.doc-editor-textarea::-webkit-scrollbar {
+  width: 8px;
+}
+.doc-editor-textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
 .doc-editor-textarea::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--fg) 24%, transparent);
   border-radius: 999px;
@@ -1972,7 +2247,11 @@ mark.doc-find-mark.current {
   height: 20px;
   padding: 0;
   box-sizing: border-box;
-  transition: opacity 0.12s, color 0.12s, background 0.12s, border-color 0.12s;
+  transition:
+    opacity 0.12s,
+    color 0.12s,
+    background 0.12s,
+    border-color 0.12s;
 }
 .doc-selection-clear:hover {
   opacity: 1;
@@ -1992,7 +2271,9 @@ mark.doc-find-mark.current {
   border-radius: 50%;
   background: var(--panel, var(--bg));
   color: var(--fg);
-  font: 700 15px/1 system-ui, sans-serif;
+  font:
+    700 15px/1 system-ui,
+    sans-serif;
   box-shadow: 0 2px 7px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
@@ -2008,7 +2289,9 @@ mark.doc-find-mark.current {
   margin-left: 3px;
   padding: 0 7px;
   border-radius: 999px;
-  font: 700 11px/1 system-ui, sans-serif;
+  font:
+    700 11px/1 system-ui,
+    sans-serif;
   opacity: 1;
 }
 .doc-edit-tag {
@@ -2026,7 +2309,10 @@ mark.doc-find-mark.current {
   padding: 1px 5px;
   margin-right: 2px;
   white-space: nowrap;
-  transition: opacity 0.12s, background 0.12s, border-color 0.12s;
+  transition:
+    opacity 0.12s,
+    background 0.12s,
+    border-color 0.12s;
 }
 .doc-edit-tag:hover,
 .doc-edit-tag:focus-visible {
@@ -2057,7 +2343,7 @@ mark.doc-find-mark.current {
   font-size: 12px;
   transition: background 0.15s;
 }
-.attach-card[style*="cursor: pointer"]:hover,
+.attach-card[style*='cursor: pointer']:hover,
 .attach-card[data-file-id]:hover {
   background: color-mix(in srgb, var(--fg) 12%, transparent);
 }
@@ -2097,11 +2383,13 @@ mark.doc-find-mark.current {
   border-radius: 6px;
   font-size: 12px;
   color: var(--fg);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(12px);
   animation: modal-enter 0.15s ease-out;
 }
-.import-prompt-banner span { flex: 1; }
+.import-prompt-banner span {
+  flex: 1;
+}
 .import-prompt-banner button {
   padding: 3px 12px;
   border: 1px solid var(--border);
@@ -2122,7 +2410,10 @@ mark.doc-find-mark.current {
   font-size: 16px !important;
   padding: 0 4px !important;
 }
-.import-prompt-dismiss:hover { opacity: 1; background: none !important; }
+.import-prompt-dismiss:hover {
+  opacity: 1;
+  background: none !important;
+}
 .doc-selection-overlay {
   position: absolute;
   background: color-mix(in srgb, var(--red) 10%, transparent);
@@ -2169,7 +2460,9 @@ mark.doc-find-mark.current {
   border-radius: 50%;
   background: var(--panel, var(--bg));
   color: var(--fg);
-  font: 700 15px/1 system-ui, sans-serif;
+  font:
+    700 15px/1 system-ui,
+    sans-serif;
   opacity: 1;
   cursor: pointer;
   box-shadow: 0 2px 7px rgba(0, 0, 0, 0.35);
@@ -2190,7 +2483,9 @@ mark.doc-find-mark.current {
   border-radius: 2px;
   pointer-events: none;
   z-index: 3;
-  transition: top 0.1s, opacity 0.15s;
+  transition:
+    top 0.1s,
+    opacity 0.15s;
 }
 /* Suggestion card — fixed next to editor, anchored to the change */
 .doc-suggestion-card {
@@ -2201,7 +2496,7 @@ mark.doc-find-mark.current {
   border-radius: 10px;
   padding: 12px 12px 10px;
   font-size: 12px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
   animation: suggestion-enter 0.25s ease-out;
   z-index: 250;
   overflow: visible;
@@ -2228,7 +2523,9 @@ mark.doc-find-mark.current {
   opacity: 0.35;
   transition: opacity 0.1s;
 }
-.doc-suggestion-nav-btn:hover { opacity: 1; }
+.doc-suggestion-nav-btn:hover {
+  opacity: 1;
+}
 .doc-suggestion-close {
   width: 24px;
   height: 24px;
@@ -2302,16 +2599,30 @@ mark.doc-find-mark.current {
   border-radius: 4px;
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .diff-toolbar-btn:hover {
   border-color: var(--accent, var(--red));
   background: color-mix(in srgb, var(--accent, var(--red)) 8%, transparent);
 }
-.diff-toolbar-btn-accept { color: #58a6ff; border-color: color-mix(in srgb, #58a6ff 36%, transparent); }
-.diff-toolbar-btn-accept:hover { border-color: #58a6ff; background: color-mix(in srgb, #58a6ff 12%, transparent); }
-.diff-toolbar-btn-reject { color: #f2cc60; border-color: color-mix(in srgb, #f2cc60 36%, transparent); }
-.diff-toolbar-btn-reject:hover { border-color: #f2cc60; background: color-mix(in srgb, #f2cc60 12%, transparent); }
+.diff-toolbar-btn-accept {
+  color: #58a6ff;
+  border-color: color-mix(in srgb, #58a6ff 36%, transparent);
+}
+.diff-toolbar-btn-accept:hover {
+  border-color: #58a6ff;
+  background: color-mix(in srgb, #58a6ff 12%, transparent);
+}
+.diff-toolbar-btn-reject {
+  color: #f2cc60;
+  border-color: color-mix(in srgb, #f2cc60 36%, transparent);
+}
+.diff-toolbar-btn-reject:hover {
+  border-color: #f2cc60;
+  background: color-mix(in srgb, #f2cc60 12%, transparent);
+}
 .diff-line-del {
   display: block;
   background: color-mix(in srgb, #f2cc60 24%, transparent);
@@ -2396,14 +2707,28 @@ mark.doc-find-mark.current {
   justify-content: center;
   font-size: 12px;
   line-height: 1;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
   opacity: 0.6;
 }
-.diff-chunk-btn:hover { opacity: 1; }
-.diff-chunk-btn-accept { color: #58a6ff; }
-.diff-chunk-btn-accept:hover { border-color: #58a6ff; background: color-mix(in srgb, #58a6ff 15%, transparent); }
-.diff-chunk-btn-reject { color: #f2cc60; }
-.diff-chunk-btn-reject:hover { border-color: #f2cc60; background: color-mix(in srgb, #f2cc60 15%, transparent); }
+.diff-chunk-btn:hover {
+  opacity: 1;
+}
+.diff-chunk-btn-accept {
+  color: #58a6ff;
+}
+.diff-chunk-btn-accept:hover {
+  border-color: #58a6ff;
+  background: color-mix(in srgb, #58a6ff 15%, transparent);
+}
+.diff-chunk-btn-reject {
+  color: #f2cc60;
+}
+.diff-chunk-btn-reject:hover {
+  border-color: #f2cc60;
+  background: color-mix(in srgb, #f2cc60 15%, transparent);
+}
 
 .doc-suggestion-accept-all {
   flex: 1.3;
@@ -2481,8 +2806,14 @@ mark.doc-find-mark.current {
   background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
 @keyframes suggestion-enter {
-  from { opacity: 0; transform: translateX(10px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 /* Mobile: suggestion card overlays top of editor (no room on side) */
 @media (max-width: 768px) {
@@ -2493,7 +2824,9 @@ mark.doc-find-mark.current {
     width: auto;
     overflow-y: auto;
   }
-  .doc-suggestion-card::before { display: none; }
+  .doc-suggestion-card::before {
+    display: none;
+  }
 }
 
 /* ---- Streaming animation ---- */
@@ -2516,8 +2849,13 @@ mark.doc-find-mark.current {
   transition: opacity 0.3s ease;
   border-radius: 6px;
 }
-.doc-diff-overlay.visible { opacity: 1; }
-.doc-diff-overlay.fading { opacity: 0; transition: opacity 0.4s ease; }
+.doc-diff-overlay.visible {
+  opacity: 1;
+}
+.doc-diff-overlay.fading {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
 .doc-diff-stats {
   display: flex;
   gap: 10px;
@@ -2525,8 +2863,12 @@ mark.doc-find-mark.current {
   font-size: 0.8rem;
   font-weight: 600;
 }
-.diff-stat-del { color: var(--warn); }
-.diff-stat-add { color: var(--green); }
+.diff-stat-del {
+  color: var(--warn);
+}
+.diff-stat-add {
+  color: var(--green);
+}
 .doc-diff-line {
   padding: 1px 8px;
   border-radius: 4px;
@@ -2566,16 +2908,28 @@ mark.doc-find-mark.current {
   display: flex;
   flex-direction: column;
   z-index: 200;
-  box-shadow: 4px 0 16px rgba(0,0,0,0.35);
+  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.35);
   animation: version-slide-in 0.2s ease-out;
   /* Match the app modal aesthetic so nothing inherits the large body font. */
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   font-size: 12px;
   letter-spacing: -0.01em;
 }
 @keyframes version-slide-in {
-  from { opacity: 0; transform: translateX(-30px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 .doc-version-panel.hidden {
   display: none;
@@ -2592,15 +2946,21 @@ mark.doc-find-mark.current {
     border-left: none;
     border-top: 1px solid var(--border);
     border-radius: 14px 14px 0 0;
-    box-shadow: 0 -4px 16px rgba(0,0,0,0.3);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.3);
     /* It's a bottom sheet on mobile — slide UP from the bottom, not in from
        the left (the desktop animation looked like a black box janking in). */
     animation: version-slide-up 0.2s ease-out;
   }
 }
 @keyframes version-slide-up {
-  from { opacity: 0; transform: translateY(30px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .doc-version-header {
@@ -2718,7 +3078,10 @@ mark.doc-find-mark.current {
        render it as a narrow side pane ("sidebar") on a phone. */
     position: fixed !important;
     inset: 0 !important;
-    top: var(--sheet-top) !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
+    top: var(--sheet-top) !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
     height: auto !important;
     max-width: 100% !important;
     width: 100% !important;
@@ -2754,26 +3117,38 @@ mark.doc-find-mark.current {
      the email windows jump ABOVE the doc. Covers the email library AND any open
      reader window (email-reader-<uid>); both are .modal at z-250 by default. */
   body.doc-view #email-lib-modal,
-  body.doc-view .modal[id^="email-reader-"] { z-index: 150 !important; }
+  body.doc-view .modal[id^='email-reader-'] {
+    z-index: 150 !important;
+  }
   body.doc-view.email-front #email-lib-modal,
-  body.doc-view.email-front .modal[id^="email-reader-"] { z-index: 300 !important; }
-  body.doc-view:not(.email-front) .doc-editor-pane { z-index: 10010 !important; }
+  body.doc-view.email-front .modal[id^='email-reader-'] {
+    z-index: 300 !important;
+  }
+  body.doc-view:not(.email-front) .doc-editor-pane {
+    z-index: 10010 !important;
+  }
   body.doc-view:not(.email-front) #email-lib-modal,
-  body.doc-view:not(.email-front) .modal[id^="email-reader-"] { z-index: 10000 !important; }
+  body.doc-view:not(.email-front) .modal[id^='email-reader-'] {
+    z-index: 10000 !important;
+  }
   /* Hide new-session button and hamburger when doc editor is open on mobile */
   body.doc-view .mobile-new-chat-btn,
   /* Hide the global hamburger while Compare Mode is active — the compare
    header has its own close button in the top-right, and overlapping the
    two looks like a bug. The .compare-active class lives on the chat
    container, not body, so use :has(). */
-body:has(.compare-active) .hamburger-btn { display: none !important; }
-/* Mobile: hide the sidebar hamburger when a document panel (or notes pane)
+body:has(.compare-active) .hamburger-btn {
+    display: none !important;
+  }
+  /* Mobile: hide the sidebar hamburger when a document panel (or notes pane)
    is open — those sheets cover the whole screen on mobile, so a floating
    hamburger sticking out over them is just clutter / mis-tap bait. */
-@media (max-width: 768px) {
-  body.doc-view .hamburger-btn,
-  body:has(#notes-pane) .hamburger-btn { display: none !important; }
-}
+  @media (max-width: 768px) {
+    body.doc-view .hamburger-btn,
+    body:has(#notes-pane) .hamburger-btn {
+      display: none !important;
+    }
+  }
   /* Make room for hamburger button alongside the tab/header bars (fallback if shown) */
   body.doc-view.sidebar-collapsed.hamburger-left .doc-tab-bar,
   body.doc-view.sidebar-collapsed.hamburger-left .doc-editor-header,
@@ -2812,7 +3187,9 @@ body:has(.compare-active) .hamburger-btn { display: none !important; }
   }
   /* Footer is identical to desktop now, so the separate mobile Close/Copy
      footer is dropped and the per-tab × stays (matching desktop). */
-  .doc-mobile-footer { display: none !important; }
+  .doc-mobile-footer {
+    display: none !important;
+  }
   .doc-tab-new {
     font-size: 13px !important;
     padding: 0 14px !important;
@@ -2850,7 +3227,9 @@ body:has(.compare-active) .hamburger-btn { display: none !important; }
   /* The toolbar's padding-left is forced to 0 by the hamburger rules, so give
      the Edit/Preview toggle its own left margin to clear the screen edge +
      the 18px mask fade. Margin isn't overridden by those !important paddings. */
-  .doc-md-toolbar .md-view-toggle { margin-left: 8px; }
+  .doc-md-toolbar .md-view-toggle {
+    margin-left: 8px;
+  }
   .doc-md-toolbar button {
     font-size: 13px !important;
     padding: 6px 10px !important;
@@ -2879,7 +3258,11 @@ body:has(.compare-active) .hamburger-btn { display: none !important; }
   border: 1px solid var(--border);
   border-radius: 999px;
   opacity: 0.65;
-  transition: opacity 0.15s, border-color 0.15s, background 0.15s, color 0.15s;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
   height: 22px;
   align-self: center;
   /* Now a <button> toggle, not a slider wrapper. */
@@ -2888,15 +3271,21 @@ body:has(.compare-active) .hamburger-btn { display: none !important; }
   font: inherit;
   background: transparent;
 }
-.theme-opacity-wrap.hidden { display: none; }
-.theme-opacity-wrap:hover { opacity: 1; }
+.theme-opacity-wrap.hidden {
+  display: none;
+}
+.theme-opacity-wrap:hover {
+  opacity: 1;
+}
 /* The title h4 already carries margin-right:auto to group header controls
    on the right. BOTH the Peek button AND the injected minimize button also
    have margin-left:auto — and multiple competing auto-margins split the
    free space, stranding Peek in the middle. Zero their left-autos here so
    the h4 alone pushes Peek + minimize + close together, flush right. */
 .modal-header .theme-opacity-wrap,
-.modal-header .modal-minimize-btn { margin-left: 0 !important; }
+.modal-header .modal-minimize-btn {
+  margin-left: 0 !important;
+}
 /* On = peeking through; highlight with the accent so the state is obvious. */
 .theme-opacity-wrap.active {
   opacity: 1;
@@ -2904,9 +3293,16 @@ body:has(.compare-active) .hamburger-btn { display: none !important; }
   background: color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);
   color: var(--accent, var(--red));
 }
-.theme-opacity-label { font-size: 10px; font-weight: 600; letter-spacing: 0.02em; }
-.theme-opacity-wrap > svg { flex-shrink: 0; opacity: 0.7; }
-.theme-opacity-wrap input[type="range"] {
+.theme-opacity-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.theme-opacity-wrap > svg {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+.theme-opacity-wrap input[type='range'] {
   width: 92px;
   height: 4px;
   -webkit-appearance: none;
@@ -2916,7 +3312,7 @@ body:has(.compare-active) .hamburger-btn { display: none !important; }
   outline: none;
   margin: 0;
 }
-.theme-opacity-wrap input[type="range"]::-webkit-slider-thumb {
+.theme-opacity-wrap input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 10px;
@@ -2926,7 +3322,7 @@ body:has(.compare-active) .hamburger-btn { display: none !important; }
   border: none;
   cursor: pointer;
 }
-.theme-opacity-wrap input[type="range"]::-moz-range-thumb {
+.theme-opacity-wrap input[type='range']::-moz-range-thumb {
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -2943,18 +3339,26 @@ body:has(.compare-active) .hamburger-btn { display: none !important; }
   border: 2px dashed var(--accent, var(--red));
   border-radius: 6px;
   background: color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, var(--red)) 40%, transparent),
-              0 0 18px color-mix(in srgb, var(--accent, var(--red)) 35%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent, var(--red)) 40%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent, var(--red)) 35%, transparent);
   animation: theme-zone-pulse 1.4s ease-in-out infinite;
 }
 @keyframes theme-zone-pulse {
-  0%, 100% { opacity: 0.95; }
-  50%      { opacity: 0.55; }
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }
 /* Highlight the color row itself too so the user has a strong visual link
    between the input they're hovering and the zone overlay on the page. */
 #theme-tab-customize .color-row {
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
   border-radius: 6px;
 }
 #theme-tab-customize .color-row:hover {
@@ -2979,7 +3383,9 @@ body:has(.compare-active) .hamburger-btn { display: none !important; }
   font-weight: 500;
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s ease-out;
   pointer-events: none;
   z-index: 5;
 }
@@ -3013,7 +3419,12 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
   line-height: 1.5;
   position: relative;
 }
-.doc-run-output .code-runner-pre { background: none !important; border: none !important; margin: 0; padding: 0; }
+.doc-run-output .code-runner-pre {
+  background: none !important;
+  border: none !important;
+  margin: 0;
+  padding: 0;
+}
 .doc-run-output .code-runner-copy-inline {
   right: 16px;
   width: 28px;
@@ -3022,13 +3433,44 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
   align-items: center;
   justify-content: center;
 }
-.doc-run-output .code-runner-error { color: var(--red); }
-.doc-run-output .code-runner-loading { font-style: italic; color: var(--red); }
-.doc-run-output .code-runner-empty { color: var(--fg-muted, var(--fg)); padding: 2px 0; }
-.doc-run-output .code-runner-close { position: absolute; top: 4px; right: 4px; background: none; border: none; color: var(--fg); cursor: pointer; opacity: 0.5; font-size: 14px; padding: 2px 6px; }
-.doc-run-output .code-runner-close:hover { opacity: 1; }
-.doc-run-pre { color: var(--fg); white-space: pre-wrap; word-break: break-word; margin: 0; }
-.doc-run-error { color: var(--red); white-space: pre-wrap; word-break: break-word; margin: 0; }
+.doc-run-output .code-runner-error {
+  color: var(--red);
+}
+.doc-run-output .code-runner-loading {
+  font-style: italic;
+  color: var(--red);
+}
+.doc-run-output .code-runner-empty {
+  color: var(--fg-muted, var(--fg));
+  padding: 2px 0;
+}
+.doc-run-output .code-runner-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: none;
+  border: none;
+  color: var(--fg);
+  cursor: pointer;
+  opacity: 0.5;
+  font-size: 14px;
+  padding: 2px 6px;
+}
+.doc-run-output .code-runner-close:hover {
+  opacity: 1;
+}
+.doc-run-pre {
+  color: var(--fg);
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+.doc-run-error {
+  color: var(--red);
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
 
 /* ---- Markdown preview ---- */
 .doc-md-preview {
@@ -3044,7 +3486,7 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
 .doc-md-preview.doc-rich-preview {
   background: #fff;
   color: #111;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   font-size: 14px;
   line-height: 1.6;
   padding: 32px max(24px, calc((100% - 780px) / 2));
@@ -3081,7 +3523,11 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
   opacity: 0;
   pointer-events: none;
   transform: translateY(-2px);
-  transition: opacity 0.12s, transform 0.12s, background 0.12s, border-color 0.12s;
+  transition:
+    opacity 0.12s,
+    transform 0.12s,
+    background 0.12s,
+    border-color 0.12s;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 .doc-md-preview:hover .doc-preview-hover-edit,
@@ -3116,31 +3562,62 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 15px;
   line-height: 1.55;
-  box-shadow: 0 4px 18px rgba(0,0,0,.22);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
 }
-.doc-docx-paper h1, .doc-docx-paper h2, .doc-docx-paper h3,
-.doc-docx-paper h4, .doc-docx-paper h5, .doc-docx-paper h6 {
+.doc-docx-paper h1,
+.doc-docx-paper h2,
+.doc-docx-paper h3,
+.doc-docx-paper h4,
+.doc-docx-paper h5,
+.doc-docx-paper h6 {
   color: #111;
   line-height: 1.2;
-  margin: 1.2em 0 .55em;
+  margin: 1.2em 0 0.55em;
 }
-.doc-docx-paper p { margin: 0 0 .8em; }
-.doc-docx-paper img { max-width: 100%; height: auto; }
-.doc-docx-paper table { width: 100%; border-collapse: collapse; margin: 1em 0; }
-.doc-docx-paper td, .doc-docx-paper th { border: 1px solid #c7cbd1; padding: 6px 8px; vertical-align: top; }
-.doc-docx-paper th { background: #f2f3f5; }
-.doc-docx-paper a { color: #1757a6; }
-.doc-docx-preview-loading, .doc-docx-preview-error {
+.doc-docx-paper p {
+  margin: 0 0 0.8em;
+}
+.doc-docx-paper img {
+  max-width: 100%;
+  height: auto;
+}
+.doc-docx-paper table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+}
+.doc-docx-paper td,
+.doc-docx-paper th {
+  border: 1px solid #c7cbd1;
+  padding: 6px 8px;
+  vertical-align: top;
+}
+.doc-docx-paper th {
+  background: #f2f3f5;
+}
+.doc-docx-paper a {
+  color: #1757a6;
+}
+.doc-docx-preview-loading,
+.doc-docx-preview-error {
   max-width: 816px;
   margin: 40px auto;
   padding: 20px;
   color: var(--fg);
   text-align: center;
 }
-.doc-docx-preview-error { color: var(--color-error, #c2413d); }
+.doc-docx-preview-error {
+  color: var(--color-error, #c2413d);
+}
 @media (max-width: 700px) {
-  .doc-docx-preview { padding: 12px 8px 28px; }
-  .doc-docx-paper { min-height: 0; padding: 34px 24px; font-size: 14px; }
+  .doc-docx-preview {
+    padding: 12px 8px 28px;
+  }
+  .doc-docx-paper {
+    min-height: 0;
+    padding: 34px 24px;
+    font-size: 14px;
+  }
 }
 .doc-md-preview pre {
   background: var(--panel);
@@ -3152,12 +3629,17 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
 .doc-md-preview code {
   font-size: 0.95em;
 }
-.doc-md-preview p { margin: 0.6em 0; }
-.doc-md-preview h1, .doc-md-preview h2, .doc-md-preview h3 {
+.doc-md-preview p {
+  margin: 0.6em 0;
+}
+.doc-md-preview h1,
+.doc-md-preview h2,
+.doc-md-preview h3 {
   margin: 0.8em 0 0.4em;
   color: var(--hl-string);
 }
-.doc-md-preview ul, .doc-md-preview ol {
+.doc-md-preview ul,
+.doc-md-preview ol {
   margin-left: 20px;
   margin-bottom: 0.6em;
 }
@@ -3399,7 +3881,7 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
   min-height: 1.6em;
 }
 .doc-email-richbody.markdown-visual-mode ul.rich-checklist > li::before {
-  content: "";
+  content: '';
   position: absolute;
   left: -1.55em;
   top: 0.34em;
@@ -3411,12 +3893,12 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
   background: var(--sidebar-bg, var(--panel));
   cursor: pointer;
 }
-.doc-email-richbody.markdown-visual-mode ul.rich-checklist > li[data-checked="true"]::before {
+.doc-email-richbody.markdown-visual-mode ul.rich-checklist > li[data-checked='true']::before {
   border-color: var(--accent, var(--red));
   background: var(--accent, var(--red));
 }
-.doc-email-richbody.markdown-visual-mode ul.rich-checklist > li[data-checked="true"]::after {
-  content: "";
+.doc-email-richbody.markdown-visual-mode ul.rich-checklist > li[data-checked='true']::after {
+  content: '';
   position: absolute;
   left: -1.27em;
   top: 0.48em;
@@ -3427,7 +3909,7 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
   transform: rotate(45deg);
   pointer-events: none;
 }
-.doc-email-richbody.markdown-visual-mode ul.rich-checklist > li[data-checked="true"] {
+.doc-email-richbody.markdown-visual-mode ul.rich-checklist > li[data-checked='true'] {
   color: color-mix(in srgb, var(--fg) 62%, transparent);
   text-decoration: line-through;
 }
@@ -3442,7 +3924,7 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
   margin: 1.25em 0;
 }
 .doc-email-richbody.markdown-visual-mode code,
-.doc-email-richbody.markdown-visual-mode span[style*="OdysseusInlineCode"] {
+.doc-email-richbody.markdown-visual-mode span[style*='OdysseusInlineCode'] {
   padding: 0.12em 0.35em;
   border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
   border-radius: 3px;

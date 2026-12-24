@@ -13,24 +13,24 @@ Odysseus is designed for **trusted users on a private network**, not public expo
 
 ## Roles and Capabilities
 
-| Capability | Admin | Non-admin (default) |
-|---|---|---|
-| Chat with agent | ✓ | ✓ |
-| Browser tool | ✓ | ✓ |
-| Documents | ✓ | ✓ |
-| Research mode | ✓ | ✓ |
-| Image generation | ✓ | ✓ |
-| Memory management | ✓ | ✓ |
-| Share notes | ✓ | ✓ |
-| Shell / Python execution | ✓ | ✗ |
-| File read / write | ✓ | ✗ |
-| Email send / read | ✓ | ✗ |
-| MCP tools | ✓ | ✗ |
-| Calendar management | ✓ | ✗ |
-| Token / webhook management | ✓ | ✗ |
-| Model serving | ✓ | ✗ |
-| Vault | ✓ | ✗ |
-| Settings | ✓ | ✗ |
+| Capability                 | Admin | Non-admin (default) |
+| -------------------------- | ----- | ------------------- |
+| Chat with agent            | ✓     | ✓                   |
+| Browser tool               | ✓     | ✓                   |
+| Documents                  | ✓     | ✓                   |
+| Research mode              | ✓     | ✓                   |
+| Image generation           | ✓     | ✓                   |
+| Memory management          | ✓     | ✓                   |
+| Share notes                | ✓     | ✓                   |
+| Shell / Python execution   | ✓     | ✗                   |
+| File read / write          | ✓     | ✗                   |
+| Email send / read          | ✓     | ✗                   |
+| MCP tools                  | ✓     | ✗                   |
+| Calendar management        | ✓     | ✗                   |
+| Token / webhook management | ✓     | ✗                   |
+| Model serving              | ✓     | ✗                   |
+| Vault                      | ✓     | ✗                   |
+| Settings                   | ✓     | ✗                   |
 
 Non-admin defaults are in `core/auth.py:DEFAULT_PRIVILEGES`, and every privilege a route checks must be listed there (a test scans the source for `require_privilege` keys). Route enforcement is `src/auth_helpers.py:require_privilege`, which fails closed with accounts on: a missing auth manager or an error reading privileges is 503, and a malformed record or a key it does not carry is 403. Tool enforcement is in `src/tool_security.py:NON_ADMIN_BLOCKED_TOOLS`. Any tool whose name starts with `mcp__` is also blocked for non-admins. Admins always get full access regardless of stored privilege values.
 

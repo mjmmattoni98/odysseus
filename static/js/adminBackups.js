@@ -15,18 +15,21 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 const KIND_LABELS = { manual: 'Manual', scheduled: 'Scheduled', safety: 'Safety' };
 // .settings-row sets display:flex, which beats the [hidden] attribute.
 const HIDE = ' style="display:none"';
-const CHECK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+const CHECK_SVG =
+  '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
 
 let root = null;
-let data = null;           // last GET /api/backups
-let restore = null;        // { name, preview, previewError, loadingPreview, confirm }
-let scheduleDraft = null;  // unsaved schedule edits
+let data = null; // last GET /api/backups
+let restore = null; // { name, preview, previewError, loadingPreview, confirm }
+let scheduleDraft = null; // unsaved schedule edits
 let pollTimer = null;
-let watchedOpId = null;    // operation started from this page; its result is shown once
-let resultNote = null;     // { ok, text }
+let watchedOpId = null; // operation started from this page; its result is shown once
+let resultNote = null; // { ok, text }
 
 // ui.esc expects a string; counts and sizes are numbers.
-function esc(s) { return uiModule.esc(s === null || s === undefined ? '' : String(s)); }
+function esc(s) {
+  return uiModule.esc(s === null || s === undefined ? '' : String(s));
+}
 
 function fmtTime(value) {
   if (!value) return '';
@@ -35,7 +38,11 @@ function fmtTime(value) {
 }
 
 function browserTimezone() {
-  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; }
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch (_) {
+    return '';
+  }
 }
 
 async function api(path, options = {}) {
@@ -50,7 +57,7 @@ async function api(path, options = {}) {
 }
 
 function backupByName(name) {
-  return (data?.backups || []).find(b => b.name === name) || null;
+  return (data?.backups || []).find((b) => b.name === name) || null;
 }
 
 function runningOp() {
@@ -70,7 +77,13 @@ export async function loadBackups() {
   if (restore && !backupByName(restore.name) && data.pending_restore?.backup !== restore.name) restore = null;
   render();
   syncPolling();
-  if (restore && backupByName(restore.name)?.verification?.ok && !restore.preview && !restore.loadingPreview && !restore.previewError) {
+  if (
+    restore &&
+    backupByName(restore.name)?.verification?.ok &&
+    !restore.preview &&
+    !restore.loadingPreview &&
+    !restore.previewError
+  ) {
     loadPreview();
   }
 }
@@ -78,12 +91,19 @@ export async function loadBackups() {
 function syncPolling() {
   const running = !!runningOp();
   if (running && !pollTimer) pollTimer = setInterval(pollOperation, POLL_MS);
-  if (!running && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (!running && pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
 }
 
 async function pollOperation() {
   let status;
-  try { status = await api('/operation'); } catch (_) { return; }
+  try {
+    status = await api('/operation');
+  } catch (_) {
+    return;
+  }
   if (!data) return;
   data.operation = status;
   if (status.current) {
@@ -142,7 +162,9 @@ function renderStatus() {
   const slot = root?.querySelector('[data-bk-status]');
   if (slot) slot.innerHTML = statusHtml();
   const busy = !!runningOp();
-  root?.querySelectorAll('[data-busy-disable]').forEach(btn => { btn.disabled = busy; });
+  root?.querySelectorAll('[data-busy-disable]').forEach((btn) => {
+    btn.disabled = busy;
+  });
 }
 
 function statusHtml() {
@@ -158,13 +180,19 @@ function statusHtml() {
   }
   const last = data.last_restore;
   if (last && !pending) {
-    parts.push(`<div class="${last.ok ? 'admin-success' : 'admin-error'}" style="margin-bottom:6px;">Last restore (${esc(fmtTime(last.applied_at))}): ${esc(last.message || '')}</div>`);
+    parts.push(
+      `<div class="${last.ok ? 'admin-success' : 'admin-error'}" style="margin-bottom:6px;">Last restore (${esc(fmtTime(last.applied_at))}): ${esc(last.message || '')}</div>`,
+    );
   }
   const op = runningOp();
   if (op) {
-    parts.push(`<div class="admin-toggle-sub" style="margin-bottom:6px;" role="status"><span class="admin-spinner"></span>${esc(op.label)}: ${esc(op.message || 'Working')}</div>`);
+    parts.push(
+      `<div class="admin-toggle-sub" style="margin-bottom:6px;" role="status"><span class="admin-spinner"></span>${esc(op.label)}: ${esc(op.message || 'Working')}</div>`,
+    );
   } else if (resultNote) {
-    parts.push(`<div class="${resultNote.ok ? 'admin-success' : 'admin-error'}" style="margin-bottom:6px;" role="status">${esc(resultNote.text)}</div>`);
+    parts.push(
+      `<div class="${resultNote.ok ? 'admin-success' : 'admin-error'}" style="margin-bottom:6px;" role="status">${esc(resultNote.text)}</div>`,
+    );
   }
   return parts.join('');
 }
@@ -173,12 +201,16 @@ function scheduleHtml() {
   const s = scheduleDraft || data.schedule;
   const sched = data.scheduler || {};
   const off = s.frequency === 'off';
-  const option = (value, label, current) => `<option value="${esc(value)}"${String(current) === String(value) ? ' selected' : ''}>${esc(label)}</option>`;
+  const option = (value, label, current) =>
+    `<option value="${esc(value)}"${String(current) === String(value) ? ' selected' : ''}>${esc(label)}</option>`;
   let line = '';
   if (!off) {
-    line = sched.next_run ? `Next run ${esc(fmtTime(sched.next_run))}` : 'Next run is computed when the schedule is saved';
+    line = sched.next_run
+      ? `Next run ${esc(fmtTime(sched.next_run))}`
+      : 'Next run is computed when the schedule is saved';
     if (!sched.active) {
-      line += '. The in-process scheduler is not running on this server (ODYSSEUS_INPROCESS_TASKS is off), so scheduled backups will not fire.';
+      line +=
+        '. The in-process scheduler is not running on this server (ODYSSEUS_INPROCESS_TASKS is off), so scheduled backups will not fire.';
     }
   }
   if (sched.last_run) {
@@ -233,7 +265,9 @@ function verificationBadge(v) {
 
 function listHtml() {
   const busy = !!runningOp();
-  const rows = (data.backups || []).map(b => `
+  const rows = (data.backups || [])
+    .map(
+      (b) => `
     <div class="admin-ep-item" style="flex-wrap:wrap;">
       <div class="admin-ep-info" style="min-width:180px;">
         <div class="admin-ep-name">${esc(fmtTime(b.created_at))}</div>
@@ -245,7 +279,9 @@ function listHtml() {
         <button type="button" class="admin-btn-sm" data-action="restore" data-name="${esc(b.name)}">Restore</button>
         <button type="button" class="admin-btn-delete" data-action="delete" data-name="${esc(b.name)}" data-busy-disable${busy ? ' disabled' : ''}>Delete</button>
       </div>
-    </div>`).join('');
+    </div>`,
+    )
+    .join('');
   return `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 6px;">
       <div class="admin-toggle-label">Backups on this server</div>
@@ -255,7 +291,8 @@ function listHtml() {
 }
 
 function stepHtml(n, title, status, body) {
-  const color = status === 'done' ? 'var(--color-success)' : status === 'current' ? 'var(--accent, var(--red))' : 'var(--border)';
+  const color =
+    status === 'done' ? 'var(--color-success)' : status === 'current' ? 'var(--accent, var(--red))' : 'var(--border)';
   const label = `Step ${n}, ${status === 'done' ? 'done' : status === 'current' ? 'current' : 'not started'}`;
   return `
     <li style="display:flex;gap:8px;"${status === 'current' ? ' aria-current="step"' : ''}>
@@ -268,7 +305,8 @@ function stepHtml(n, title, status, body) {
 }
 
 function countCell(value, other) {
-  if (value === null || value === undefined) return '<td style="padding:2px 6px;text-align:right;opacity:0.5;">none</td>';
+  if (value === null || value === undefined)
+    return '<td style="padding:2px 6px;text-align:right;opacity:0.5;">none</td>';
   const differs = other !== value;
   return `<td style="padding:2px 6px;text-align:right;${differs ? 'color:var(--accent, var(--red));' : ''}">${esc(value)}</td>`;
 }
@@ -280,18 +318,27 @@ function files(n) {
 
 function previewHtml(p) {
   const s = p.summary || {};
-  const tableRows = (p.tables || []).map(t => `
-    <tr><td style="padding:2px 6px;">${esc(t.name)}</td>${countCell(t.backup, t.current)}${countCell(t.current, t.backup)}</tr>`).join('');
-  const areaRows = (p.areas || []).map(a => `
+  const tableRows = (p.tables || [])
+    .map(
+      (t) => `
+    <tr><td style="padding:2px 6px;">${esc(t.name)}</td>${countCell(t.backup, t.current)}${countCell(t.current, t.backup)}</tr>`,
+    )
+    .join('');
+  const areaRows = (p.areas || [])
+    .map(
+      (a) => `
     <tr><td style="padding:2px 6px;">${esc(a.area)}</td>
       <td style="padding:2px 6px;text-align:right;">${esc(a.backup_files)} (${esc(formatBytes(a.backup_bytes))})</td>
-      <td style="padding:2px 6px;text-align:right;">${esc(a.current_files)} (${esc(formatBytes(a.current_bytes))})</td></tr>`).join('');
-  const head = (first) => `<tr style="border-bottom:1px solid var(--border);"><th style="padding:2px 6px;text-align:left;font-weight:600;">${first}</th><th style="padding:2px 6px;text-align:right;font-weight:600;">In backup</th><th style="padding:2px 6px;text-align:right;font-weight:600;">Now</th></tr>`;
+      <td style="padding:2px 6px;text-align:right;">${esc(a.current_files)} (${esc(formatBytes(a.current_bytes))})</td></tr>`,
+    )
+    .join('');
+  const head = (first) =>
+    `<tr style="border-bottom:1px solid var(--border);"><th style="padding:2px 6px;text-align:left;font-weight:600;">${first}</th><th style="padding:2px 6px;text-align:right;font-weight:600;">In backup</th><th style="padding:2px 6px;text-align:right;font-weight:600;">Now</th></tr>`;
   const tableStyle = 'width:100%;border-collapse:collapse;font-size:11px;margin-top:4px;';
   return `
     <div class="admin-toggle-sub">Backup from ${esc(fmtTime(p.created_at))}, made by Odysseus ${esc(p.app_version || 'unknown')} (this server runs ${esc(p.current_app_version)}).</div>
     <div style="margin-top:4px;">${esc(files(s.replace))} replaced, ${esc(s.add ?? 0)} added from the backup, ${esc(files(s.set_aside))} of the current state set aside (moved to .restore-previous, not deleted). ${p.replaces_database === false ? 'The current database is kept.' : 'The database is replaced as a whole.'}</div>
-    ${(p.warnings || []).map(w => `<div class="admin-error">${esc(w)}</div>`).join('')}
+    ${(p.warnings || []).map((w) => `<div class="admin-error">${esc(w)}</div>`).join('')}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
       ${sectionToggle('tables', `Database tables (${(p.tables || []).length})`)}
       ${sectionToggle('areas', `Files by area (${(p.areas || []).length})`)}
@@ -299,7 +346,7 @@ function previewHtml(p) {
     </div>
     ${restore.open?.tables ? `<table style="${tableStyle}">${head('Table')}${tableRows}</table>` : ''}
     ${restore.open?.areas ? `<table style="${tableStyle}">${head('Area')}${areaRows}</table>` : ''}
-    ${restore.open?.untouched ? `<ul style="margin:4px 0 0 16px;padding:0;font-size:11px;">${(p.untouched || []).map(u => `<li><code>${esc(u.path)}</code>: ${esc(u.reason)}</li>`).join('')}</ul>` : ''}`;
+    ${restore.open?.untouched ? `<ul style="margin:4px 0 0 16px;padding:0;font-size:11px;">${(p.untouched || []).map((u) => `<li><code>${esc(u.path)}</code>: ${esc(u.reason)}</li>`).join('')}</ul>` : ''}`;
 }
 
 // A plain disclosure button: <details> carries the chat's research-callout
@@ -327,17 +374,19 @@ function stepperHtml() {
   else if (verified) {
     verifyBody = `<span class="admin-toggle-sub">Checked ${esc(fmtTime(verification.checked_at))}: ${esc(verification.files_checked)} files match the manifest; every database passed integrity_check and its row counts.</span>`;
     if (verification.complete === false) {
-      verifyBody += `<div class="admin-error">This backup is incomplete: these paths could not be read when it was made, so the files there are not in it and restoring sets the current ones aside:</div><ul style="margin:4px 0 0 16px;padding:0;font-size:11px;">${(verification.unreadable || []).map(u => `<li>${esc(u)}</li>`).join('')}</ul>`;
+      verifyBody += `<div class="admin-error">This backup is incomplete: these paths could not be read when it was made, so the files there are not in it and restoring sets the current ones aside:</div><ul style="margin:4px 0 0 16px;padding:0;font-size:11px;">${(verification.unreadable || []).map((u) => `<li>${esc(u)}</li>`).join('')}</ul>`;
     }
-  }
-  else if (verification) verifyBody = `<div class="admin-error">Verification failed, so this backup cannot be restored:</div><ul style="margin:4px 0 0 16px;padding:0;font-size:11px;">${(verification.problems || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>`;
-  else verifyBody = `<div class="admin-toggle-sub">Every file is re-hashed against the manifest and each database copy gets an integrity check.</div><button type="button" class="admin-btn-sm" style="margin-top:4px;" data-action="verify" data-name="${esc(name)}" data-busy-disable${op ? ' disabled' : ''}>Verify now</button>`;
+  } else if (verification)
+    verifyBody = `<div class="admin-error">Verification failed, so this backup cannot be restored:</div><ul style="margin:4px 0 0 16px;padding:0;font-size:11px;">${(verification.problems || []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`;
+  else
+    verifyBody = `<div class="admin-toggle-sub">Every file is re-hashed against the manifest and each database copy gets an integrity check.</div><button type="button" class="admin-btn-sm" style="margin-top:4px;" data-action="verify" data-name="${esc(name)}" data-busy-disable${op ? ' disabled' : ''}>Verify now</button>`;
 
   // Step 3: preview.
   let previewBody = '';
   if (verified && !pending) {
     if (restore.loadingPreview) previewBody = '<span class="admin-spinner"></span>Comparing with the current state';
-    else if (restore.previewError) previewBody = `<div class="admin-error">${esc(restore.previewError)}</div><button type="button" class="admin-btn-sm" data-action="preview">Try again</button>`;
+    else if (restore.previewError)
+      previewBody = `<div class="admin-error">${esc(restore.previewError)}</div><button type="button" class="admin-btn-sm" data-action="preview">Try again</button>`;
     else if (previewReady) previewBody = previewHtml(restore.preview);
   }
 
@@ -399,12 +448,24 @@ async function saveSchedule() {
     const saved = await api('/schedule', { method: 'PUT', body: JSON.stringify(body) });
     scheduleDraft = null;
     data.schedule = saved.schedule;
-    data.scheduler = { ...(data.scheduler || {}), next_run: saved.next_run, last_run: saved.last_run, last_result: saved.last_result, active: saved.active };
+    data.scheduler = {
+      ...(data.scheduler || {}),
+      next_run: saved.next_run,
+      last_run: saved.last_run,
+      last_result: saved.last_result,
+      active: saved.active,
+    };
     render();
     const fresh = root.querySelector('#adm-bk-scheduleMsg');
-    if (fresh) { fresh.textContent = 'Saved'; fresh.className = 'admin-success'; }
+    if (fresh) {
+      fresh.textContent = 'Saved';
+      fresh.className = 'admin-success';
+    }
   } catch (e) {
-    if (msg) { msg.textContent = e.message; msg.className = 'admin-error'; }
+    if (msg) {
+      msg.textContent = e.message;
+      msg.className = 'admin-error';
+    }
   }
 }
 
@@ -428,12 +489,26 @@ async function onClick(event) {
       a.click();
       a.remove();
     } else if (action === 'delete') {
-      if (!await uiModule.styledConfirm(`Delete backup ${name}? The archive is removed from the server.`, { confirmText: 'Delete', danger: true })) return;
+      if (
+        !(await uiModule.styledConfirm(`Delete backup ${name}? The archive is removed from the server.`, {
+          confirmText: 'Delete',
+          danger: true,
+        }))
+      )
+        return;
       await api(`/${encodeURIComponent(name)}`, { method: 'DELETE' });
       if (restore?.name === name) restore = null;
       await loadBackups();
     } else if (action === 'restore') {
-      restore = { name, preview: null, previewError: null, loadingPreview: false, confirm: '', stageError: null, open: {} };
+      restore = {
+        name,
+        preview: null,
+        previewError: null,
+        loadingPreview: false,
+        confirm: '',
+        stageError: null,
+        open: {},
+      };
       render();
       if (backupByName(name)?.verification?.ok) loadPreview();
       root.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest' });
@@ -450,17 +525,29 @@ async function onClick(event) {
     } else if (action === 'stage') {
       if (!restore || (restore.confirm || '').trim() !== name) return;
       restore.stageError = null;
-      const res = await api(`/${encodeURIComponent(name)}/restore`, { method: 'POST', body: JSON.stringify({ confirm: restore.confirm.trim() }) });
+      const res = await api(`/${encodeURIComponent(name)}/restore`, {
+        method: 'POST',
+        body: JSON.stringify({ confirm: restore.confirm.trim() }),
+      });
       startWatching(res.operation);
     } else if (action === 'cancel-pending') {
-      if (!await uiModule.styledConfirm('Cancel the staged restore? Nothing will be restored at the next restart.', { confirmText: 'Cancel restore' })) return;
+      if (
+        !(await uiModule.styledConfirm('Cancel the staged restore? Nothing will be restored at the next restart.', {
+          confirmText: 'Cancel restore',
+        }))
+      )
+        return;
       await api('/restore/pending', { method: 'DELETE' });
       await loadBackups();
     } else if (action === 'save-schedule') {
       await saveSchedule();
     }
   } catch (e) {
-    if (action === 'stage' && restore) { restore.stageError = e.message; render(); return; }
+    if (action === 'stage' && restore) {
+      restore.stageError = e.message;
+      render();
+      return;
+    }
     resultNote = { ok: false, text: e.message };
     renderStatus();
   }
@@ -476,7 +563,10 @@ function onInput(event) {
     const caret = event.target.selectionStart;
     render();
     const input = root.querySelector('#adm-bk-confirm');
-    if (input) { input.focus(); input.setSelectionRange(caret, caret); }
+    if (input) {
+      input.focus();
+      input.setSelectionRange(caret, caret);
+    }
   }
 }
 
@@ -497,5 +587,8 @@ export function initBackups() {
 }
 
 export function stopBackupsPolling() {
-  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
 }

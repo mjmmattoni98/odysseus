@@ -11,13 +11,7 @@
 import { state } from './state.js';
 import { translateSelectionMask as _translateSelectionMask } from './selection-mask.js';
 
-export function createQuickMask({
-  _clickToolButton,
-  _selectionMaskAsDocument,
-  composite,
-  _saveState,
-  uiModule,
-}) {
+export function createQuickMask({ _clickToolButton, _selectionMaskAsDocument, composite, _saveState, uiModule }) {
   let _selectionNudgeTimer = null;
   let _selectionNudgeHistorySaved = false;
 
@@ -33,9 +27,9 @@ export function createQuickMask({
       <button type="button" class="ge-quick-mask-tool" data-tool="eraser">Erase</button>
     </div>
     <button type="button" class="ge-quick-mask-done">Done</button>`;
-    bar.querySelectorAll('.ge-quick-mask-tool').forEach(button => {
+    bar.querySelectorAll('.ge-quick-mask-tool').forEach((button) => {
       button.addEventListener('click', () => {
-        bar.querySelectorAll('.ge-quick-mask-tool').forEach(item => item.classList.toggle('active', item === button));
+        bar.querySelectorAll('.ge-quick-mask-tool').forEach((item) => item.classList.toggle('active', item === button));
         _clickToolButton(button.dataset.tool);
       });
     });
@@ -53,12 +47,14 @@ export function createQuickMask({
     state.wandMaskVisible = true;
     const bar = document.getElementById('ge-quick-mask-bar');
     if (bar) bar.hidden = !next;
-    document.querySelectorAll('.ge-quick-mask-toggle').forEach(button => {
+    document.querySelectorAll('.ge-quick-mask-toggle').forEach((button) => {
       button.classList.toggle('active', next);
       button.setAttribute('aria-pressed', next ? 'true' : 'false');
     });
     if (next) {
-      bar?.querySelectorAll('.ge-quick-mask-tool').forEach(item => item.classList.toggle('active', item.dataset.tool === 'brush'));
+      bar
+        ?.querySelectorAll('.ge-quick-mask-tool')
+        .forEach((item) => item.classList.toggle('active', item.dataset.tool === 'brush'));
       _clickToolButton('brush');
     }
     composite();
@@ -83,7 +79,9 @@ export function createQuickMask({
     state.lastSelection = null;
     state.nextSavedSelectionId = 1;
     clearTimeout(_selectionNudgeTimer);
-    _selectionNudgeTimer = setTimeout(() => { _selectionNudgeHistorySaved = false; }, 300);
+    _selectionNudgeTimer = setTimeout(() => {
+      _selectionNudgeHistorySaved = false;
+    }, 300);
     composite();
     return true;
   }

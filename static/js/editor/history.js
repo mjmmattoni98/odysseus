@@ -19,7 +19,10 @@ import {
 import { normalizeTextData as _normalizeTextData } from './text-layer.js';
 import { normalizeShapeData as _normalizeShapeData } from './shape-layer.js';
 import { createPlacedData as _createPlacedData, renderPlacedLayer as _renderPlacedLayer } from './placed-layer.js';
-import { normalizeLayerLocks as _normalizeLayerLocks, normalizeLayerGroups as _normalizeLayerGroups } from './layer-groups.js';
+import {
+  normalizeLayerLocks as _normalizeLayerLocks,
+  normalizeLayerGroups as _normalizeLayerGroups,
+} from './layer-groups.js';
 import { normalizeLayerClipping as _normalizeLayerClipping } from './layer-clipping.js';
 import { getActiveMaskLayer as _getActiveMaskLayer } from './layer-model.js';
 import { createHistoryPanel } from './history-panel.js';
@@ -44,7 +47,7 @@ export function createHistory({
     // reuse the previous snapshot's ImageData instead of re-reading every layer
     // — getImageData is the dominant cost of a pen close on a large canvas.
     const reuse = options.selectionOnly ? state.undoStack.at(-1) : null;
-    const prevLayers = new Map((reuse?.layers || []).map(layer => [layer.id, layer]));
+    const prevLayers = new Map((reuse?.layers || []).map((layer) => [layer.id, layer]));
     let wand = null;
     if (state.wandMask) {
       try {
@@ -66,7 +69,7 @@ export function createHistory({
       activeLayerId: state.activeLayerId,
       selectedLayerIds: [...(state.selectedLayerIds || [])],
       selectionAnchorId: state.selectionAnchorId || null,
-      layerGroups: (state.layerGroups || []).map(group => ({
+      layerGroups: (state.layerGroups || []).map((group) => ({
         id: group.id,
         name: group.name,
         layerIds: [...(group.layerIds || [])],
@@ -77,10 +80,12 @@ export function createHistory({
         locked: !!group.locked,
         collapsed: !!group.collapsed,
         activeMaskId: group.activeMaskId || null,
-        effects: (group.effects || []).map(effect => _cloneDocumentValue(_normalizeEffect(effect), null)),
-        masks: (group.masks || []).map(mask => {
+        effects: (group.effects || []).map((effect) => _cloneDocumentValue(_normalizeEffect(effect), null)),
+        masks: (group.masks || []).map((mask) => {
           let imageData = null;
-          try { imageData = mask.ctx.getImageData(0, 0, mask.canvas.width, mask.canvas.height); } catch {}
+          try {
+            imageData = mask.ctx.getImageData(0, 0, mask.canvas.width, mask.canvas.height);
+          } catch {}
           return {
             id: mask.id,
             name: mask.name,
@@ -96,52 +101,75 @@ export function createHistory({
       activeGroupId: state.activeGroupId || null,
       nextLayerId: state.nextLayerId,
       wand,
-      savedSelections: (state.savedSelections || []).map(selection => {
+      savedSelections: (state.savedSelections || []).map((selection) => {
         let imageData = null;
-        try { imageData = selection.canvas.getContext('2d').getImageData(0, 0, selection.canvas.width, selection.canvas.height); } catch {}
-        return { id: selection.id, name: selection.name, w: selection.canvas.width, h: selection.canvas.height, imageData };
+        try {
+          imageData = selection.canvas
+            .getContext('2d')
+            .getImageData(0, 0, selection.canvas.width, selection.canvas.height);
+        } catch {}
+        return {
+          id: selection.id,
+          name: selection.name,
+          w: selection.canvas.width,
+          h: selection.canvas.height,
+          imageData,
+        };
       }),
       lastSelection: (() => {
         const canvas = state.lastSelection?.canvas;
         if (!canvas) return null;
         let imageData = null;
-        try { imageData = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height); } catch {}
+        try {
+          imageData = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+        } catch {}
         return { w: canvas.width, h: canvas.height, imageData };
       })(),
       nextSavedSelectionId: state.nextSavedSelectionId,
-      lassoPoints: (state.lassoPoints || []).map(point => ({ ...point })),
+      lassoPoints: (state.lassoPoints || []).map((point) => ({ ...point })),
       lassoActive: !!state.lassoActive,
       guides: {
         vertical: [...(state.guides?.vertical || [])],
         horizontal: [...(state.guides?.horizontal || [])],
       },
-      layers: state.layers.map(l => {
+      layers: state.layers.map((l) => {
         // getImageData throws on a 0-sized canvas — guard so a single
         // broken layer/mask can't take down the whole snapshot (which
         // would silently break undo/redo for brush strokes etc.).
         const prevLayer = prevLayers.get(l.id);
         let imageData = null;
-        if (prevLayer && prevLayer.canvasW === l.canvas.width && prevLayer.canvasH === l.canvas.height && prevLayer.imageData) {
+        if (
+          prevLayer &&
+          prevLayer.canvasW === l.canvas.width &&
+          prevLayer.canvasH === l.canvas.height &&
+          prevLayer.imageData
+        ) {
           imageData = prevLayer.imageData;
         } else {
           try {
             if (l.canvas.width > 0 && l.canvas.height > 0) {
               imageData = l.ctx.getImageData(0, 0, l.canvas.width, l.canvas.height);
             }
-          } catch (_) { /* keep imageData=null, restore will skip */ }
+          } catch (_) {
+            /* keep imageData=null, restore will skip */
+          }
         }
         let placed = null;
         if (l.kind === 'placed' && l.placed?.sourceCanvas) {
           let sourceImageData = null;
           const prevPlaced = prevLayer?.placed;
-          if (prevPlaced && prevPlaced.sourceW === l.placed.sourceCanvas.width
-              && prevPlaced.sourceH === l.placed.sourceCanvas.height && prevPlaced.sourceImageData) {
+          if (
+            prevPlaced &&
+            prevPlaced.sourceW === l.placed.sourceCanvas.width &&
+            prevPlaced.sourceH === l.placed.sourceCanvas.height &&
+            prevPlaced.sourceImageData
+          ) {
             sourceImageData = prevPlaced.sourceImageData;
           } else {
             try {
-              sourceImageData = l.placed.sourceCanvas.getContext('2d').getImageData(
-                0, 0, l.placed.sourceCanvas.width, l.placed.sourceCanvas.height,
-              );
+              sourceImageData = l.placed.sourceCanvas
+                .getContext('2d')
+                .getImageData(0, 0, l.placed.sourceCanvas.width, l.placed.sourceCanvas.height);
             } catch {}
           }
           placed = {
@@ -153,7 +181,11 @@ export function createHistory({
           };
         }
         return {
-          id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, locked: l.locked,
+          id: l.id,
+          name: l.name,
+          visible: l.visible,
+          opacity: l.opacity,
+          locked: l.locked,
           locks: _normalizeLayerLocks(l.locks),
           clipped: !!l.clipped,
           blendMode: l.blendMode || 'source-over',
@@ -161,12 +193,14 @@ export function createHistory({
           text: _cloneDocumentValue(l.text, null),
           shape: _cloneDocumentValue(l.shape, null),
           adjustment: _cloneDocumentValue(l.adjustment, null),
-          effects: (l.effects || []).map(effect => {
+          effects: (l.effects || []).map((effect) => {
             const normalized = _normalizeEffect(effect);
             const mask = effect?.mask;
             if (!mask?.canvas) return normalized;
             let imageData = null;
-            try { imageData = mask.ctx.getImageData(0, 0, mask.canvas.width, mask.canvas.height); } catch {}
+            try {
+              imageData = mask.ctx.getImageData(0, 0, mask.canvas.width, mask.canvas.height);
+            } catch {}
             return {
               ...normalized,
               mask: {
@@ -185,20 +219,33 @@ export function createHistory({
           imageData,
           offset: { ...(state.layerOffsets.get(l.id) || { x: 0, y: 0 }) },
           adjustments: (() => {
-            try { return JSON.parse(JSON.stringify(l.adjustments || {})); }
-            catch (e) { console.error('[gallery] adjustments not serializable, dropping from snapshot:', e); return {}; }
+            try {
+              return JSON.parse(JSON.stringify(l.adjustments || {}));
+            } catch (e) {
+              console.error('[gallery] adjustments not serializable, dropping from snapshot:', e);
+              return {};
+            }
           })(),
           // Deep-clone defensively — a non-serializable / circular value here
           // would throw out of the whole snapshot (and historically aborted
           // every mutating op). Fall back to [] rather than blow up.
           adjLayers: (() => {
-            try { return l.adjLayers ? JSON.parse(JSON.stringify(l.adjLayers)) : []; }
-            catch (e) { console.error('[gallery] adjLayers not serializable, dropping from snapshot:', e); return []; }
+            try {
+              return l.adjLayers ? JSON.parse(JSON.stringify(l.adjLayers)) : [];
+            } catch (e) {
+              console.error('[gallery] adjLayers not serializable, dropping from snapshot:', e);
+              return [];
+            }
           })(),
-          masks: (l.masks || []).map(m => {
+          masks: (l.masks || []).map((m) => {
             let mImageData = null;
-            const prevMask = prevLayer?.masks?.find(mask => mask.id === m.id);
-            if (prevMask && prevMask.canvasW === m.canvas.width && prevMask.canvasH === m.canvas.height && prevMask.imageData) {
+            const prevMask = prevLayer?.masks?.find((mask) => mask.id === m.id);
+            if (
+              prevMask &&
+              prevMask.canvasW === m.canvas.width &&
+              prevMask.canvasH === m.canvas.height &&
+              prevMask.imageData
+            ) {
               mImageData = prevMask.imageData;
             } else {
               try {
@@ -246,7 +293,11 @@ export function createHistory({
     } catch (e) {
       console.error('[gallery] saveState snapshot failed (continuing without this undo step):', e);
     }
-    try { _invalidateWandCache(); } catch (e) { console.error('[gallery] invalidateWandCache:', e); }
+    try {
+      _invalidateWandCache();
+    } catch (e) {
+      console.error('[gallery] invalidateWandCache:', e);
+    }
     try {
       state.documentRevision = (state.documentRevision || 0) + 1;
       state.persistDirty = true;
@@ -254,16 +305,22 @@ export function createHistory({
       if (!_draftSavingDisabled()) {
         _schedulePersist();
       }
-    } catch (e) { console.error('[gallery] schedulePersist:', e); }
-    try { _refreshHistoryPanelIfOpen(); } catch (e) { console.error('[gallery] refreshHistoryPanel:', e); }
+    } catch (e) {
+      console.error('[gallery] schedulePersist:', e);
+    }
+    try {
+      _refreshHistoryPanelIfOpen();
+    } catch (e) {
+      console.error('[gallery] refreshHistoryPanel:', e);
+    }
   }
 
   function _restoreState(snap) {
     // Restore canvas dimensions first so layer imageData fits cleanly. This
     // is what makes Ctrl+Z work for crops (which change the main canvas
     // size) in addition to paint strokes.
-    const dimsChanged = snap.imgWidth && snap.imgHeight &&
-      (snap.imgWidth !== state.imgWidth || snap.imgHeight !== state.imgHeight);
+    const dimsChanged =
+      snap.imgWidth && snap.imgHeight && (snap.imgWidth !== state.imgWidth || snap.imgHeight !== state.imgHeight);
     if (snap.imgWidth && snap.imgHeight) {
       state.imgWidth = snap.imgWidth;
       state.imgHeight = snap.imgHeight;
@@ -282,7 +339,7 @@ export function createHistory({
     // ones and silently dropped any layer the snapshot still knew about).
     // Layers absent from the snapshot are dropped — that's the desired
     // behavior for undoing an "+Add" or a paste.
-    const _existingById = new Map(state.layers.map(l => [l.id, l]));
+    const _existingById = new Map(state.layers.map((l) => [l.id, l]));
     const _rebuilt = [];
     for (const s of layerStates) {
       let layer = _existingById.get(s.id);
@@ -292,9 +349,16 @@ export function createHistory({
         const c = document.createElement('canvas');
         c.width = s.canvasW || state.imgWidth;
         c.height = s.canvasH || state.imgHeight;
-        layer = { id: s.id, name: s.name, canvas: c, ctx: c.getContext('2d'),
-                  visible: true, opacity: 1, locked: false,
-                  locks: { pixels: false, transparency: false, position: false } };
+        layer = {
+          id: s.id,
+          name: s.name,
+          canvas: c,
+          ctx: c.getContext('2d'),
+          visible: true,
+          opacity: 1,
+          locked: false,
+          locks: { pixels: false, transparency: false, position: false },
+        };
       } else {
         _existingById.delete(s.id);
       }
@@ -310,21 +374,19 @@ export function createHistory({
       layer.shape = layer.kind === 'shape' ? _normalizeShapeData(s.shape) : null;
       layer.adjustment = layer.kind === 'adjustment' ? _normalizeAdjustmentData(s.adjustment) : null;
       layer.placed = null;
-      layer.adjustments = s.adjustments
-        ? JSON.parse(JSON.stringify(s.adjustments))
-        : layer.adjustments;
+      layer.adjustments = s.adjustments ? JSON.parse(JSON.stringify(s.adjustments)) : layer.adjustments;
       // Restore the retained FX list (and drop any live preview) so undoing an
       // "add effect" step actually removes it. The rebuild path used to leave
       // layer.effects untouched, so a freshly added gradient survived Ctrl+Z.
-      layer.effects = Array.isArray(s.effects)
-        ? s.effects.map(effect => _normalizeEffect(effect))
-        : [];
+      layer.effects = Array.isArray(s.effects) ? s.effects.map((effect) => _normalizeEffect(effect)) : [];
       layer._effectPreview = null;
       if (s.canvasW && s.canvasH) {
         layer.canvas.width = s.canvasW;
         layer.canvas.height = s.canvasH;
       }
-      try { if (s.imageData) layer.ctx.putImageData(s.imageData, 0, 0); } catch (_) {}
+      try {
+        if (s.imageData) layer.ctx.putImageData(s.imageData, 0, 0);
+      } catch (_) {}
       state.layerOffsets.set(layer.id, { ...s.offset });
       if (layer.kind === 'placed' && s.placed?.sourceImageData) {
         const sourceCanvas = document.createElement('canvas');
@@ -346,14 +408,19 @@ export function createHistory({
       // Restore mask sub-layers — rebuild each mask's canvas from the
       // snapshot's imageData. We don't reuse old mask canvases (snapshot
       // dims might differ after a transform) so a fresh canvas is safer.
-      layer.masks = (s.masks || []).map(ms => {
+      layer.masks = (s.masks || []).map((ms) => {
         const mc = document.createElement('canvas');
         mc.width = ms.canvasW || state.imgWidth;
         mc.height = ms.canvasH || state.imgHeight;
         const mctx = mc.getContext('2d');
-        try { if (ms.imageData) mctx.putImageData(ms.imageData, 0, 0); } catch {}
+        try {
+          if (ms.imageData) mctx.putImageData(ms.imageData, 0, 0);
+        } catch {}
         return {
-          id: ms.id, name: ms.name, canvas: mc, ctx: mctx,
+          id: ms.id,
+          name: ms.name,
+          canvas: mc,
+          ctx: mctx,
           visible: ms.visible !== false,
           mode: ms.mode || 'selection',
           space: ms.space || (ms.mode === 'layer' ? 'layer' : 'document'),
@@ -373,40 +440,47 @@ export function createHistory({
     state.layers = _rebuilt;
     state.nextLayerId = Number.isFinite(snap.nextLayerId) ? snap.nextLayerId : state.nextLayerId;
     state.activeLayerId = snap.activeLayerId || state.activeLayerId;
-    state.selectedLayerIds = (snap.selectedLayerIds || [state.activeLayerId]).filter(id =>
-      state.layers.some(layer => layer.id === id)
+    state.selectedLayerIds = (snap.selectedLayerIds || [state.activeLayerId]).filter((id) =>
+      state.layers.some((layer) => layer.id === id),
     );
     state.selectionAnchorId = snap.selectionAnchorId || state.activeLayerId;
-    state.layerGroups = (snap.layerGroups || []).map(group => ({
+    state.layerGroups = (snap.layerGroups || []).map((group) => ({
       ...group,
-      effects: Array.isArray(group.effects) ? group.effects.map(effect => _normalizeEffect(effect)) : [],
-      masks: (group.masks || []).map(mask => {
+      effects: Array.isArray(group.effects) ? group.effects.map((effect) => _normalizeEffect(effect)) : [],
+      masks: (group.masks || []).map((mask) => {
         const canvas = document.createElement('canvas');
         canvas.width = mask.canvasW || state.imgWidth;
         canvas.height = mask.canvasH || state.imgHeight;
         const ctx = canvas.getContext('2d');
-        try { if (mask.imageData) ctx.putImageData(mask.imageData, 0, 0); } catch {}
+        try {
+          if (mask.imageData) ctx.putImageData(mask.imageData, 0, 0);
+        } catch {}
         return { ...mask, mode: 'group', space: 'document', canvas, ctx };
       }),
     }));
     state.activeGroupId = snap.activeGroupId || null;
     _normalizeLayerGroups(state);
     _normalizeLayerClipping(state);
-    state.lassoPoints = (snap.lassoPoints || []).map(point => ({ ...point }));
+    state.lassoPoints = (snap.lassoPoints || []).map((point) => ({ ...point }));
     state.lassoActive = !!snap.lassoActive;
     state.guides = {
       vertical: [...(snap.guides?.vertical || [])],
       horizontal: [...(snap.guides?.horizontal || [])],
     };
-    if (!state.layers.find(l => l.id === state.activeLayerId) && state.layers.length) {
+    if (!state.layers.find((l) => l.id === state.activeLayerId) && state.layers.length) {
       state.activeLayerId = state.layers[state.layers.length - 1].id;
     }
     // Repoint the global mask plumbing at the active parent's active
     // mask sub-layer (if any) — undo can swap the actual canvas object.
     {
       const m = _getActiveMaskLayer();
-      if (m) { state.maskCanvas = m.canvas; state.maskCtx = m.ctx; }
-      else { state.maskCanvas = null; state.maskCtx = null; }
+      if (m) {
+        state.maskCanvas = m.canvas;
+        state.maskCtx = m.ctx;
+      } else {
+        state.maskCanvas = null;
+        state.maskCtx = null;
+      }
     }
     // Restore wand selection (or clear it if the snapshot had none).
     if (snap.wand && snap.wand.imageData) {
@@ -426,11 +500,13 @@ export function createHistory({
       state.selectionSource = null;
       state.wandLastSeed = null;
     }
-    state.savedSelections = (snap.savedSelections || []).map(saved => {
+    state.savedSelections = (snap.savedSelections || []).map((saved) => {
       const canvas = document.createElement('canvas');
       canvas.width = saved.w || state.imgWidth;
       canvas.height = saved.h || state.imgHeight;
-      try { if (saved.imageData) canvas.getContext('2d').putImageData(saved.imageData, 0, 0); } catch {}
+      try {
+        if (saved.imageData) canvas.getContext('2d').putImageData(saved.imageData, 0, 0);
+      } catch {}
       return { id: saved.id, name: saved.name, canvas };
     });
     if (snap.lastSelection?.imageData) {
@@ -502,9 +578,9 @@ export function createHistory({
   // mirroring Photoshop's History-panel snapshots.
   function _takeHistorySnapshot(label) {
     const snap = _shareSnapshotPixels(_snapshotState(), state.undoStack.at(-1) || null);
-    snap._label = label || ('Snapshot ' + (state.historySnapshots.length + 1));
+    snap._label = label || 'Snapshot ' + (state.historySnapshots.length + 1);
     snap._ts = Date.now();
-    snap._snapshotId = 'snap-' + (++_historySnapshotSeq);
+    snap._snapshotId = 'snap-' + ++_historySnapshotSeq;
     if (!Array.isArray(state.historySnapshots)) state.historySnapshots = [];
     state.historySnapshots.push(snap);
     while (state.historySnapshots.length > 20) state.historySnapshots.shift();
@@ -515,7 +591,7 @@ export function createHistory({
   // Restore a named snapshot. The pre-restore state is pushed onto the undo
   // stack first, so a restore is itself undoable.
   function _restoreHistorySnapshot(id) {
-    const snap = (state.historySnapshots || []).find(s => s._snapshotId === id);
+    const snap = (state.historySnapshots || []).find((s) => s._snapshotId === id);
     if (!snap) throw new Error('snapshot not found');
     try {
       const cur = _shareSnapshotPixels(_snapshotState(), state.undoStack.at(-1) || null);
@@ -524,7 +600,9 @@ export function createHistory({
       state.undoStack.push(cur);
       _trimHistoryStack(state.undoStack);
       state.redoStack = [];
-    } catch (e) { console.error('[gallery] snapshot restore push:', e); }
+    } catch (e) {
+      console.error('[gallery] snapshot restore push:', e);
+    }
     _restoreState(snap);
     _schedulePersist();
     _refreshHistoryPanelIfOpen();
@@ -532,13 +610,13 @@ export function createHistory({
   }
 
   function _deleteHistorySnapshot(id) {
-    state.historySnapshots = (state.historySnapshots || []).filter(s => s._snapshotId !== id);
+    state.historySnapshots = (state.historySnapshots || []).filter((s) => s._snapshotId !== id);
     _refreshHistoryPanelIfOpen();
     return true;
   }
 
   function _listHistorySnapshots() {
-    return (state.historySnapshots || []).map(s => ({ id: s._snapshotId, label: s._label, ts: s._ts }));
+    return (state.historySnapshots || []).map((s) => ({ id: s._snapshotId, label: s._label, ts: s._ts }));
   }
 
   const _historyPanel = createHistoryPanel({
@@ -549,8 +627,8 @@ export function createHistory({
     deleteSnapshot: (id) => _deleteHistorySnapshot(id),
     listSnapshots: () => _listHistorySnapshots(),
   });
-  const _jumpToHistory             = _historyPanel.jumpToHistory;
-  const _toggleHistoryPanel        = _historyPanel.toggleHistoryPanel;
+  const _jumpToHistory = _historyPanel.jumpToHistory;
+  const _toggleHistoryPanel = _historyPanel.toggleHistoryPanel;
   const _refreshHistoryPanelIfOpen = _historyPanel.refreshHistoryPanelIfOpen;
 
   return {

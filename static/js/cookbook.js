@@ -8,29 +8,71 @@ import spinnerModule from './spinner.js';
 import { providerLogo } from './providers.js';
 import { makeWindowDraggable } from './windowDrag.js';
 import { _diagnose, _showDiagnosis, _clearDiagnosis, _runQuickCmd, ERROR_PATTERNS } from './cookbook-diagnosis.js';
-import { RECIPE_BACKENDS, recipesForBackend, pickRecipe, recipeCommands, RECIPE_DEFAULT_VARIANT } from './cookbook-deps-recipes.js';
-import { _hwfitCache, _hwfitDebounce, _hwfitFetch, _hwfitInit, _hwfitRenderList, _hwfitRenderHw, _renderGpuToggles, _expandModelRow, _fitColors, _hwfitColumns, _cachedModelIds, _gpuToggleTotal, _resetGpuToggleState, _cancelHwfitRequests } from './cookbook-hwfit.js';
+import {
+  RECIPE_BACKENDS,
+  recipesForBackend,
+  pickRecipe,
+  recipeCommands,
+  RECIPE_DEFAULT_VARIANT,
+} from './cookbook-deps-recipes.js';
+import {
+  _hwfitCache,
+  _hwfitDebounce,
+  _hwfitFetch,
+  _hwfitInit,
+  _hwfitRenderList,
+  _hwfitRenderHw,
+  _renderGpuToggles,
+  _expandModelRow,
+  _fitColors,
+  _hwfitColumns,
+  _cachedModelIds,
+  _gpuToggleTotal,
+  _resetGpuToggleState,
+  _cancelHwfitRequests,
+} from './cookbook-hwfit.js';
 
 // Sub-modules
 import {
   initRunning,
-  _loadTasks, _saveTasks, _addTask, _removeTask,
-  _tmuxCmd, _renderRunningTab, _clearCookbookNotif,
-  _launchServeTask, _serveAutoFix, _serveAutoRetry, _serveAutoRetryReplace, _serveAutoRetryRemove,
-  _startBackgroundMonitor, _syncFromServer,
-  _retryDownload, _nextAvailablePort, _processQueue,
+  _loadTasks,
+  _saveTasks,
+  _addTask,
+  _removeTask,
+  _tmuxCmd,
+  _renderRunningTab,
+  _clearCookbookNotif,
+  _launchServeTask,
+  _serveAutoFix,
+  _serveAutoRetry,
+  _serveAutoRetryReplace,
+  _serveAutoRetryRemove,
+  _startBackgroundMonitor,
+  _syncFromServer,
+  _retryDownload,
+  _nextAvailablePort,
+  _processQueue,
   _selfHealStaleTasks,
 } from './cookbookRunning.js';
 
 import {
   initDownload,
-  _setPanelField, _setPanelCheckbox,
-  _wirePanelEvents, _runPanelCmd, _runModelDownload, _buildDownloadCmd,
+  _setPanelField,
+  _setPanelCheckbox,
+  _wirePanelEvents,
+  _runPanelCmd,
+  _runModelDownload,
+  _buildDownloadCmd,
 } from './cookbookDownload.js';
 
 import {
   initServe,
-  _fetchCachedModels, _cachedAllModels, _filterCachedList, _rerenderCachedModels, _deleteCachedModel, _cancelCachedModelScan,
+  _fetchCachedModels,
+  _cachedAllModels,
+  _filterCachedList,
+  _rerenderCachedModels,
+  _deleteCachedModel,
+  _cancelCachedModelScan,
 } from './cookbookServe.js';
 
 import { bindMenuDismiss, dismissOrRemove } from './escMenuStack.js';
@@ -55,8 +97,10 @@ function _fetchCookbookUiWithTimeout(input, init = {}, timeoutMs = 20000) {
 
 // Radio-style check marking which model directory is a server's download target.
 // OFF = hollow circle (pickable); ON = checked circle (accent-tinted via CSS).
-export const _MODELDIR_CHECK_OFF = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>';
-export const _MODELDIR_CHECK_ON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg>';
+export const _MODELDIR_CHECK_OFF =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>';
+export const _MODELDIR_CHECK_ON =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg>';
 
 // Monochrome platform glyphs (currentColor) for a server's OS tag: a penguin for
 // Linux, the four-pane logo for Windows, an Android robot for Termux/Android.
@@ -74,11 +118,28 @@ function _platformIcon(platform) {
   return '';
 }
 
-export let _envState = { env: 'none', envPath: '', hfToken: '', hfTokenConfigured: false, hfTokenMasked: '', gpus: '', remoteHost: '', servers: [], modelPaths: [], platform: '', hostPlatform: '', defaultServer: '' };
+export let _envState = {
+  env: 'none',
+  envPath: '',
+  hfToken: '',
+  hfTokenConfigured: false,
+  hfTokenMasked: '',
+  gpus: '',
+  remoteHost: '',
+  servers: [],
+  modelPaths: [],
+  platform: '',
+  hostPlatform: '',
+  defaultServer: '',
+};
 let _lastCacheHostVal = null;
 let _cookbookOpeningSpinners = [];
-export function _lastCacheHost() { return _lastCacheHostVal; }
-export function _setLastCacheHost(v) { _lastCacheHostVal = v; }
+export function _lastCacheHost() {
+  return _lastCacheHostVal;
+}
+export function _setLastCacheHost(v) {
+  _lastCacheHostVal = v;
+}
 
 function _setCookbookOpening(on) {
   // Sidebar (tool-cookbook-btn) deliberately excluded — the inline
@@ -86,20 +147,22 @@ function _setCookbookOpening(on) {
   // rather than "loading", which made users (rightly) think clicks
   // were being eaten. Keep only the icon-rail spinner since the
   // rail is narrow enough that an obvious loading state still helps.
-  const targets = [
-    document.getElementById('rail-cookbook'),
-  ].filter(Boolean);
+  const targets = [document.getElementById('rail-cookbook')].filter(Boolean);
   if (!on) {
     _cookbookOpeningSpinners.forEach(({ spinner, wrap, target }) => {
-      try { spinner?.stop?.(); } catch {}
-      try { wrap?.remove?.(); } catch {}
+      try {
+        spinner?.stop?.();
+      } catch {}
+      try {
+        wrap?.remove?.();
+      } catch {}
       target?.classList?.remove('cookbook-opening');
     });
     _cookbookOpeningSpinners = [];
     return;
   }
   if (_cookbookOpeningSpinners.length) return;
-  targets.forEach(target => {
+  targets.forEach((target) => {
     const spinner = spinnerModule.create('', 'clean', 'whirlpool');
     spinner._wpSize = target.id === 'rail-cookbook' ? 12 : 13;
     const wrap = document.createElement('span');
@@ -114,28 +177,29 @@ function _setCookbookOpening(on) {
 
 /** Build server <option> HTML from _envState.servers. excludeLocal skips local-only entries. */
 // True for the local server entry (empty / "local" / "localhost" host).
-function _isLocalEntry(s) { return !s || !s.host || s.host === 'local' || s.host.toLowerCase() === 'localhost'; }
+function _isLocalEntry(s) {
+  return !s || !s.host || s.host === 'local' || s.host.toLowerCase() === 'localhost';
+}
 
 // Resolve a dropdown option value to a server entry. New option values are
 // stable per-profile keys, so same-host SSH profiles stay distinguishable.
 // Host strings and numeric indices remain accepted for stale saved state.
 export function _serverKey(s) {
   if (_isLocalEntry(s)) return 'local';
-  return 'srv:' + [
-    s?.name || '',
-    s?.host || '',
-    s?.port || '',
-    s?.envPath || '',
-    s?.platform || '',
-  ].map(v => encodeURIComponent(String(v).trim())).join('|');
+  return (
+    'srv:' +
+    [s?.name || '', s?.host || '', s?.port || '', s?.envPath || '', s?.platform || '']
+      .map((v) => encodeURIComponent(String(v).trim()))
+      .join('|')
+  );
 }
 
 export function _serverByVal(val) {
   if (val == null || val === 'local' || val === '') return null;
   const raw = String(val);
-  let s = _envState.servers.find(x => _serverKey(x) === raw);
-  if (!s) s = _envState.servers.find(x => x.host === raw);
-  if (!s) s = _envState.servers.find(x => x.name === raw);
+  let s = _envState.servers.find((x) => _serverKey(x) === raw);
+  if (!s) s = _envState.servers.find((x) => x.host === raw);
+  if (!s) s = _envState.servers.find((x) => x.name === raw);
   if (!s && /^\d+$/.test(String(val))) s = _envState.servers[parseInt(val)];
   return s || null;
 }
@@ -145,7 +209,7 @@ export function _selectedServer() {
     const keyed = _serverByVal(_envState.remoteServerKey);
     if (keyed) return keyed;
   }
-  if (_envState.remoteHost) return _envState.servers.find(s => s.host === _envState.remoteHost) || null;
+  if (_envState.remoteHost) return _envState.servers.find((s) => s.host === _envState.remoteHost) || null;
   return null;
 }
 
@@ -163,9 +227,7 @@ function _isGemma4ThinkingModel(modelName) {
 }
 
 function _gemma4ThinkingChatTemplateArg(modelName) {
-  return _isGemma4ThinkingModel(modelName)
-    ? _shellQuote(GEMMA4_THINKING_CHAT_TEMPLATE)
-    : '';
+  return _isGemma4ThinkingModel(modelName) ? _shellQuote(GEMMA4_THINKING_CHAT_TEMPLATE) : '';
 }
 
 const _SERVER_COLOR_CHOICES = [
@@ -200,13 +262,16 @@ function _serverColorLabel(color) {
 
 function _autoServerColor(index) {
   const servers = Array.isArray(_envState.servers) ? _envState.servers : [];
-  const explicit = new Set(servers.map(s => _serverColor(s)).filter(Boolean));
+  const explicit = new Set(servers.map((s) => _serverColor(s)).filter(Boolean));
   const used = new Set(explicit);
   for (let j = 0; j <= index; j++) {
     const s = servers[j] || {};
     const explicitColor = _serverColor(s);
     if (explicitColor) continue;
-    const picked = _SERVER_AUTO_COLOR_VALUES.find(c => !used.has(c)) || _SERVER_AUTO_COLOR_VALUES[j % _SERVER_AUTO_COLOR_VALUES.length] || '';
+    const picked =
+      _SERVER_AUTO_COLOR_VALUES.find((c) => !used.has(c)) ||
+      _SERVER_AUTO_COLOR_VALUES[j % _SERVER_AUTO_COLOR_VALUES.length] ||
+      '';
     if (j === index) return picked;
     if (picked) used.add(picked);
   }
@@ -228,7 +293,18 @@ function _serverOptionStyle(color) {
 function _serverColorOptionStyle(color) {
   if (!color) return ' style="background:var(--bg);color:var(--fg);"';
   const c = String(color).toLowerCase();
-  const fg = (c === '#111827') ? '#f8fafc' : (c === '#f8fafc' || c === '#fca5a5' || c === '#93c5fd' || c === '#86efac' || c === '#d9f99d' || c === '#ccfbf1' || c === '#c0c4cc') ? '#111827' : color;
+  const fg =
+    c === '#111827'
+      ? '#f8fafc'
+      : c === '#f8fafc' ||
+          c === '#fca5a5' ||
+          c === '#93c5fd' ||
+          c === '#86efac' ||
+          c === '#d9f99d' ||
+          c === '#ccfbf1' ||
+          c === '#c0c4cc'
+        ? '#111827'
+        : color;
   return ` style="color:${esc(fg)};background-color:color-mix(in srgb, ${esc(color)} 28%, var(--bg));"`;
 }
 
@@ -251,7 +327,9 @@ export function _applyServerSelectColor(sel) {
 }
 
 export function _syncServerSelectColors(root = document) {
-  root.querySelectorAll('#hwfit-server-select, #hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server').forEach(_applyServerSelectColor);
+  root
+    .querySelectorAll('#hwfit-server-select, #hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server')
+    .forEach(_applyServerSelectColor);
 }
 
 function _buildServerOpts(excludeLocal = false) {
@@ -260,14 +338,14 @@ function _buildServerOpts(excludeLocal = false) {
   // skip that same entry in the loop below — otherwise it appeared twice.
   const _localIdx = _envState.servers.findIndex(_isLocalEntry);
   const _localSrv = _localIdx >= 0 ? _envState.servers[_localIdx] : null;
-  const _localLabel = (_localSrv && _localSrv.name) ? _localSrv.name : 'Local';
+  const _localLabel = _localSrv && _localSrv.name ? _localSrv.name : 'Local';
   const _localColor = _localSrv ? _resolvedServerColor(_localSrv, _localIdx) : '';
   let html = `<option value="local"${_serverOptionStyle(_localColor)}${!_envState.remoteHost ? ' selected' : ''}>${esc(_serverOptionLabel(_localLabel, _localColor))}</option>`;
   const selectedKey = _envState.remoteServerKey || '';
   let legacyHostSelected = false;
   for (let i = 0; i < _envState.servers.length; i++) {
     const s = _envState.servers[i];
-    if (i === _localIdx) continue;                 // already the synthetic "local" option
+    if (i === _localIdx) continue; // already the synthetic "local" option
     if (excludeLocal && _isLocalEntry(s)) continue;
     const label = s.name || s.host || `Server ${i + 1}`;
     const value = _serverKey(s);
@@ -291,7 +369,11 @@ export function _sshCmd(host, cmd, port) {
 /** Get SSH port for a given host (or task object) */
 function _getPort(hostOrTask) {
   if (!hostOrTask) return '';
-  if (typeof hostOrTask === 'object') return hostOrTask.sshPort || _getPort(hostOrTask.remoteServerKey || hostOrTask.remoteHost || hostOrTask.payload?.remote_host);
+  if (typeof hostOrTask === 'object')
+    return (
+      hostOrTask.sshPort ||
+      _getPort(hostOrTask.remoteServerKey || hostOrTask.remoteHost || hostOrTask.payload?.remote_host)
+    );
   const selected = hostOrTask === _envState.remoteHost ? _selectedServer() : null;
   const srv = selected || _serverByVal(hostOrTask);
   return srv?.port || '';
@@ -300,7 +382,7 @@ function _getPort(hostOrTask) {
 /** Get platform for a given host (or task object). Returns 'windows', 'termux', 'linux', or '' */
 export function _getPlatform(hostOrTask) {
   if (hostOrTask === 'local') return _envState.hostPlatform || '';
-  if (!hostOrTask) return _envState.remoteHost ? (_envState.platform || '') : (_envState.hostPlatform || '');
+  if (!hostOrTask) return _envState.remoteHost ? _envState.platform || '' : _envState.hostPlatform || '';
   if (typeof hostOrTask === 'object') {
     const taskHost = hostOrTask.remoteServerKey || hostOrTask.remoteHost || '';
     if (!taskHost || taskHost === 'local') return _envState.hostPlatform || '';
@@ -326,10 +408,7 @@ export function _isMetal() {
 /** Detect model-specific vLLM optimizations */
 function _isStepFunStepModel(modelName) {
   const n = (modelName || '').toLowerCase();
-  return n.includes('stepfun')
-    || n.includes('step-3')
-    || n.includes('step3')
-    || n.includes('step_3');
+  return n.includes('stepfun') || n.includes('step-3') || n.includes('step3') || n.includes('step_3');
 }
 
 function _detectModelOptimizations(modelName) {
@@ -347,8 +426,16 @@ function _detectModelOptimizations(modelName) {
   // Qwen3.5 MoE models — MoE-specific env vars + expert-parallel.
   // The --reasoning-parser flag is added uniformly below via
   // _detectReasoningParser, no longer hardcoded here.
-  else if (n.includes('qwen3.5') || n.includes('qwen3-') && (n.includes('a10b') || n.includes('a22b') || n.includes('a3b'))) {
-    opts.envVars.push('VLLM_USE_DEEP_GEMM=0', 'VLLM_USE_FLASHINFER_MOE_FP16=1', 'VLLM_USE_FLASHINFER_SAMPLER=0', 'OMP_NUM_THREADS=4');
+  else if (
+    n.includes('qwen3.5') ||
+    (n.includes('qwen3-') && (n.includes('a10b') || n.includes('a22b') || n.includes('a3b')))
+  ) {
+    opts.envVars.push(
+      'VLLM_USE_DEEP_GEMM=0',
+      'VLLM_USE_FLASHINFER_MOE_FP16=1',
+      'VLLM_USE_FLASHINFER_SAMPLER=0',
+      'OMP_NUM_THREADS=4',
+    );
     opts.flags.push('--enable-expert-parallel');
     opts.tips.push('MoE optimizations: expert parallel + flashinfer MoE kernels');
   }
@@ -399,16 +486,23 @@ function _detectModelOptimizations(modelName) {
     specDefault = { method: 'qwen3_next_mtp', tokens: 2 };
   } else if (
     (n.includes('deepseek') && /\b(v[3-9]|v\d{2,}|r[1-9])\b/.test(n)) ||
-    n.includes('kimi-k2') || n.includes('kimi_k2') ||
-    n.includes('glm-4.5') || n.includes('glm4.5') ||
-    n.includes('minimax-m1') || n.includes('minimax_m1')
+    n.includes('kimi-k2') ||
+    n.includes('kimi_k2') ||
+    n.includes('glm-4.5') ||
+    n.includes('glm4.5') ||
+    n.includes('minimax-m1') ||
+    n.includes('minimax_m1')
   ) {
     specDefault = { method: 'mtp', tokens: 3 };
   }
   if (specDefault) {
     opts.spec = specDefault;
-    opts.flags.push(`--speculative-config '{"method":"${specDefault.method}","num_speculative_tokens":${specDefault.tokens}}'`);
-    opts.tips.push(`Speculative decoding (${specDefault.method}, ${specDefault.tokens} tokens): ~1.5-2x faster generation`);
+    opts.flags.push(
+      `--speculative-config '{"method":"${specDefault.method}","num_speculative_tokens":${specDefault.tokens}}'`,
+    );
+    opts.tips.push(
+      `Speculative decoding (${specDefault.method}, ${specDefault.tokens} tokens): ~1.5-2x faster generation`,
+    );
   }
 
   return opts;
@@ -468,7 +562,7 @@ export function _detectToolParser(modelName) {
   if (_isStepFunStepModel(modelName)) return 'step3p5';
   if (n.includes('qwen3') && n.includes('coder')) return 'qwen3_coder';
   if (n.includes('qwen3')) return 'qwen3_xml';
-  if (n.includes('qwen')) return 'hermes';   // Qwen2.5 / Qwen2 / Qwen1.5
+  if (n.includes('qwen')) return 'hermes'; // Qwen2.5 / Qwen2 / Qwen1.5
   if (n.includes('llama-4') || n.includes('llama4')) return 'llama4_json';
   if (n.includes('llama') || n.includes('nemotron')) return 'llama3_json';
   if (n.includes('mistral') || n.includes('mixtral')) return 'mistral';
@@ -491,7 +585,8 @@ export function _detectToolParser(modelName) {
 
 export function _detectBackend(model) {
   const _ollamaName = String(model?.repo_id || model?.name || model?.id || '').trim();
-  const _ollamaMeta = `${model?.backend || ''} ${model?.endpoint_kind || ''} ${model?.provider || ''} ${model?.source || ''}`.toLowerCase();
+  const _ollamaMeta =
+    `${model?.backend || ''} ${model?.endpoint_kind || ''} ${model?.provider || ''} ${model?.source || ''}`.toLowerCase();
   const _looksLikeOllamaTag = /^[A-Za-z0-9][A-Za-z0-9._-]*(?::[A-Za-z0-9][A-Za-z0-9._-]*)$/.test(_ollamaName);
   if (model?.backend === 'ollama' || model?.is_ollama || _ollamaMeta.includes('ollama') || _looksLikeOllamaTag) {
     return { backend: 'ollama', label: 'Ollama' };
@@ -512,10 +607,15 @@ export function _detectBackend(model) {
   if (/\bmlx\b|mlx-|_mlx/i.test(_nm) || q.startsWith('MLX')) {
     return { backend: 'mlx', label: 'MLX' };
   }
-  const isAwqLike = /^AWQ|^GPTQ|^NVFP4/.test(q) || ['FP8', 'FP4', 'MXFP4', 'NF4', 'INT4', 'INT8', 'W4A16', 'W8A8', 'W8A16'].includes(q) || /\b(awq|gptq|fp8|fp4|nvfp4|mxfp4|nf4|int4|int8|w4a16|w8a8|w8a16)\b/i.test(_nm);
-  const hasGgufFile = Array.isArray(model.gguf_files)
-    && model.gguf_files.some(f => f && typeof f.rel_path === 'string' && /\.gguf$/i.test(f.rel_path));
-  const isGgufLike = model.is_gguf || hasGgufFile || /^Q[2-8]/.test(q) || /^IQ/.test(q) || q === 'GGUF' || _nm.includes('gguf');
+  const isAwqLike =
+    /^AWQ|^GPTQ|^NVFP4/.test(q) ||
+    ['FP8', 'FP4', 'MXFP4', 'NF4', 'INT4', 'INT8', 'W4A16', 'W8A8', 'W8A16'].includes(q) ||
+    /\b(awq|gptq|fp8|fp4|nvfp4|mxfp4|nf4|int4|int8|w4a16|w8a8|w8a16)\b/i.test(_nm);
+  const hasGgufFile =
+    Array.isArray(model.gguf_files) &&
+    model.gguf_files.some((f) => f && typeof f.rel_path === 'string' && /\.gguf$/i.test(f.rel_path));
+  const isGgufLike =
+    model.is_gguf || hasGgufFile || /^Q[2-8]/.test(q) || /^IQ/.test(q) || q === 'GGUF' || _nm.includes('gguf');
 
   // AWQ / GPTQ / FP8 are safetensors GPU-serving formats. Never route them
   // through llama.cpp/Ollama just because the host is Mac/Windows; those engines
@@ -561,7 +661,7 @@ export function _shellQuote(value) {
 function _listField(value) {
   return String(value || '')
     .split(/[\n,]+/)
-    .map(s => s.trim())
+    .map((s) => s.trim())
     .filter(Boolean);
 }
 
@@ -664,7 +764,9 @@ function _isDeepSeekV4Model(modelName) {
 }
 
 function _envHasKey(envText, key) {
-  return String(envText || '').split(/\s+/).some(part => part.startsWith(`${key}=`));
+  return String(envText || '')
+    .split(/\s+/)
+    .some((part) => part.startsWith(`${key}=`));
 }
 
 export function _buildServeCmd(f, modelName, backend) {
@@ -675,8 +777,8 @@ export function _buildServeCmd(f, modelName, backend) {
   // venv activated. Absolute path sidesteps the whole PATH question.
   let _formVenv = (f.venv ?? '').toString().trim();
   if (_venvLooksWrongForPlatform(_formVenv, f.platform)) _formVenv = '';
-  const _activeVenvPath = _venvRootFromPath(_formVenv || (_envState.env === 'venv' ? (_envState.envPath || '') : ''));
-  const _venvBin = _activeVenvPath ? (_activeVenvPath + '/bin/') : '';
+  const _activeVenvPath = _venvRootFromPath(_formVenv || (_envState.env === 'venv' ? _envState.envPath || '' : ''));
+  const _venvBin = _activeVenvPath ? _activeVenvPath + '/bin/' : '';
   const _vllmBin = _venvBin ? `${_venvBin}vllm` : 'vllm';
   const _py3Bin = _venvBin ? `${_venvBin}python3` : 'python3';
   let cmd = '';
@@ -734,14 +836,16 @@ export function _buildServeCmd(f, modelName, backend) {
     if (f.language_model_only) cmd += ' --language-model-only';
     if (f.disable_custom_all_reduce) cmd += ' --disable-custom-all-reduce';
     if (f.reasoning_parser) {
-      const rp = typeof f.reasoning_parser === 'string' && f.reasoning_parser !== 'true'
-        ? f.reasoning_parser : (f._reasoning_parser_value || _detectReasoningParser(modelName) || '');
+      const rp =
+        typeof f.reasoning_parser === 'string' && f.reasoning_parser !== 'true'
+          ? f.reasoning_parser
+          : f._reasoning_parser_value || _detectReasoningParser(modelName) || '';
       if (rp) cmd += ` --reasoning-parser ${rp}`;
     }
     if (f.speculative) {
       const _specMethod = (f.spec_method || 'mtp').trim() || 'mtp';
       const _specToksRaw = parseInt(f.spec_tokens, 10);
-      const _specToks = (Number.isFinite(_specToksRaw) && _specToksRaw > 0) ? _specToksRaw : 3;
+      const _specToks = Number.isFinite(_specToksRaw) && _specToksRaw > 0 ? _specToksRaw : 3;
       cmd += ` --speculative-config '{"method":"${_specMethod}","num_speculative_tokens":${_specToks}}'`;
     }
   } else if (backend === 'sglang') {
@@ -753,7 +857,7 @@ export function _buildServeCmd(f, modelName, backend) {
     const _isDsv4 = _isDeepSeekV4Model(modelName);
     let _extraEnv = (f.extra_env ?? '').toString().replace(/\s+/g, ' ').trim();
     if (_isDsv4 && !_envHasKey(_extraEnv, 'SGLANG_DSV4_COMPRESS_STATE_DTYPE')) {
-      _extraEnv = (`SGLANG_DSV4_COMPRESS_STATE_DTYPE=bf16 ${_extraEnv}`).trim();
+      _extraEnv = `SGLANG_DSV4_COMPRESS_STATE_DTYPE=bf16 ${_extraEnv}`.trim();
     }
     if (_extraEnv) cmd += _extraEnv + ' ';
     cmd += `${_py3Bin} -m sglang.launch_server --model-path ${modelName} --host 0.0.0.0 --port ${f.port || '30000'}`;
@@ -769,8 +873,10 @@ export function _buildServeCmd(f, modelName, backend) {
     if (f.auto_tool) cmd += ` --enable-auto-tool-choice --tool-call-parser ${_detectToolParser(modelName)}`;
     if (f.expert_parallel) cmd += ' --enable-expert-parallel';
     if (f.reasoning_parser) {
-      const rp = typeof f.reasoning_parser === 'string' && f.reasoning_parser !== 'true'
-        ? f.reasoning_parser : (f._reasoning_parser_value || _detectReasoningParser(modelName) || '');
+      const rp =
+        typeof f.reasoning_parser === 'string' && f.reasoning_parser !== 'true'
+          ? f.reasoning_parser
+          : f._reasoning_parser_value || _detectReasoningParser(modelName) || '';
       if (rp) cmd += ` --reasoning-parser ${rp}`;
     }
     if (!f.prefix_cache) cmd += ' --disable-radix-cache';
@@ -780,7 +886,12 @@ export function _buildServeCmd(f, modelName, backend) {
       cmd += ' --cuda-graph-backend-decode disabled';
     } else if (!f.enforce_eager && _decodeGraph === 'bs16') {
       cmd += ' --cuda-graph-max-bs-decode 16';
-    } else if (!f.enforce_eager && _isDsv4 && !/\s--cuda-graph-max-bs-decode\b/.test(cmd) && !/\s--cuda-graph-backend-decode\b/.test(cmd)) {
+    } else if (
+      !f.enforce_eager &&
+      _isDsv4 &&
+      !/\s--cuda-graph-max-bs-decode\b/.test(cmd) &&
+      !/\s--cuda-graph-backend-decode\b/.test(cmd)
+    ) {
       cmd += ' --cuda-graph-backend-decode disabled';
     }
   } else if (backend === 'llamacpp') {
@@ -816,7 +927,7 @@ export function _buildServeCmd(f, modelName, backend) {
     const _sb = String(_hwfitCache?.system?.backend || '').toLowerCase();
     const _hwfitHost = String(_hwfitCache?._scannedHost || '');
     const _curHost = _targetHost;
-    const _isCudaTarget = (_sb === 'cuda') && (_hwfitHost === _curHost);
+    const _isCudaTarget = _sb === 'cuda' && _hwfitHost === _curHost;
     const lcPrefix = (() => {
       let p = '';
       if (f.unified_mem && !_cpuOnly && _isCudaTarget) p += `GGML_CUDA_ENABLE_UNIFIED_MEMORY=1 `;
@@ -850,7 +961,7 @@ export function _buildServeCmd(f, modelName, backend) {
     let _lcpExtra = '';
     if (_ncm !== '' && Number(_ncm) > 0) {
       _lcExtra += ` --n-cpu-moe ${_ncm}`;
-      _lcpExtra += ` --n_cpu_moe ${_ncm}`;   // llama-cpp-python uses underscores
+      _lcpExtra += ` --n_cpu_moe ${_ncm}`; // llama-cpp-python uses underscores
     }
     // Flash-attn default = auto: native llama-server picks whether to
     // enable based on the build/model; explicit ON (the Flash-attn
@@ -948,14 +1059,19 @@ export function _buildServeCmd(f, modelName, backend) {
     const diffHost = f.host ? '0.0.0.0' : '127.0.0.1';
     cmd += `${diffusersPy} scripts/diffusion_server.py --model ${modelName} --host ${diffHost} --port ${f.port || '8100'}`;
     if (f.host) {
-      const allowedHost = String(f.host || '').split('@').pop().split(':')[0].trim();
+      const allowedHost = String(f.host || '')
+        .split('@')
+        .pop()
+        .split(':')[0]
+        .trim();
       if (allowedHost) cmd += ` --allowed-host ${allowedHost}`;
     }
     if (f.diff_dtype && f.diff_dtype !== 'bfloat16') cmd += ` --dtype ${f.diff_dtype}`;
     if (f.diff_device_map && f.diff_device_map !== 'balanced') cmd += ` --device-map ${f.diff_device_map}`;
     if (f.diff_steps) cmd += ` --steps ${f.diff_steps}`;
     if (f.diff_guidance_scale) cmd += ` --guidance-scale ${_numField(f.diff_guidance_scale) || f.diff_guidance_scale}`;
-    if (String(f.diff_negative_prompt || '').trim()) cmd += ` --negative-prompt ${_shellQuote(String(f.diff_negative_prompt || '').trim())}`;
+    if (String(f.diff_negative_prompt || '').trim())
+      cmd += ` --negative-prompt ${_shellQuote(String(f.diff_negative_prompt || '').trim())}`;
     if (f.diff_width) cmd += ` --width ${f.diff_width}`;
     if (f.diff_height) cmd += ` --height ${f.diff_height}`;
     const _diffLoras = _listField(f.diff_lora);
@@ -979,7 +1095,7 @@ export function _buildServeCmd(f, modelName, backend) {
     if (_mlxLoraStyle) cmd += ` --lora-style ${_shellQuote(_mlxLoraStyle)}`;
     const _mlxLoraPaths = _listField(f.mlx_lora_paths);
     if (_mlxLoraPaths.length) cmd += ` --lora-paths ${_mlxLoraPaths.map(_shellQuote).join(' ')}`;
-    const _mlxLoraScales = _listField(f.mlx_lora_scales).filter(s => /^-?\d+(?:\.\d+)?$/.test(s));
+    const _mlxLoraScales = _listField(f.mlx_lora_scales).filter((s) => /^-?\d+(?:\.\d+)?$/.test(s));
     if (_mlxLoraScales.length) cmd += ` --lora-scales ${_mlxLoraScales.map(_shellQuote).join(' ')}`;
   } else if (backend === 'mlx') {
     const mlxPy = _isWindows() ? 'python' : _py3Bin;
@@ -1018,9 +1134,11 @@ export function _copyText(text) {
 }
 
 function _fallbackCopy(text) {
-  withClipboardTextarea(text, 'position:fixed;left:-9999px;top:-9999px', field => {
+  withClipboardTextarea(text, 'position:fixed;left:-9999px;top:-9999px', (field) => {
     field.select();
-    try { document.execCommand('copy'); } catch (_) {}
+    try {
+      document.execCommand('copy');
+    } catch (_) {}
   });
   return Promise.resolve();
 }
@@ -1030,8 +1148,11 @@ function _fallbackCopy(text) {
 // _loadPresets reads the cache (which gets refreshed at app boot and on modal open).
 
 export function _loadPresets() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
-  catch { return []; }
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch {
+    return [];
+  }
 }
 
 export function _savePresets(presets) {
@@ -1052,8 +1173,9 @@ function _readStoredEnvState() {
 }
 
 export function _persistEnvState() {
-  try { localStorage.setItem(LAST_STATE_KEY, JSON.stringify(_envStateForStorage())); }
-  catch (_) {}
+  try {
+    localStorage.setItem(LAST_STATE_KEY, JSON.stringify(_envStateForStorage()));
+  } catch (_) {}
   _saveTasks(_loadTasks());
 }
 
@@ -1072,13 +1194,22 @@ async function _fetchDependencies() {
   try {
     // Resolve the target server from the deps dropdown so remote-target
     // packages are checked on THAT server's venv (not just the local host).
-    let _depHost = '', _depPort = '', _depVenv = '', _depPlatform = '';
+    let _depHost = '',
+      _depPort = '',
+      _depVenv = '',
+      _depPlatform = '';
     const _dsel = document.getElementById('hwfit-deps-server');
     const _depSrv = _dsel && _dsel.value !== 'local' ? _serverByVal(_dsel.value) : null;
     if (_depSrv) {
-      _depHost = _depSrv.host || ''; _depPort = _depSrv.port || ''; _depVenv = _depSrv.envPath || ''; _depPlatform = _depSrv.platform || '';
+      _depHost = _depSrv.host || '';
+      _depPort = _depSrv.port || '';
+      _depVenv = _depSrv.envPath || '';
+      _depPlatform = _depSrv.platform || '';
     } else if (_envState.remoteHost) {
-      _depHost = _envState.remoteHost; _depPort = _getPort(_envState.remoteHost) || ''; _depVenv = _envState.envPath || ''; _depPlatform = _envState.platform || '';
+      _depHost = _envState.remoteHost;
+      _depPort = _getPort(_envState.remoteHost) || '';
+      _depVenv = _envState.envPath || '';
+      _depPlatform = _envState.platform || '';
     }
     const _pkgParams = new URLSearchParams();
     if (_depHost) {
@@ -1096,17 +1227,15 @@ async function _fetchDependencies() {
       _pkgParams.set('backend', _depBackend);
     }
     if (_dependenciesModelHint || (_cachedModelIds && _cachedModelIds.size)) {
-      const _hintIds = [
-        _dependenciesModelHint,
-        ...(_cachedModelIds ? Array.from(_cachedModelIds) : []),
-      ].filter((id, index, ids) => id && ids.indexOf(id) === index).slice(0, 20);
+      const _hintIds = [_dependenciesModelHint, ...(_cachedModelIds ? Array.from(_cachedModelIds) : [])]
+        .filter((id, index, ids) => id && ids.indexOf(id) === index)
+        .slice(0, 20);
       const _hint = _hintIds.join(',');
       if (_hint) _pkgParams.set('model_hint', _hint);
     }
     const scanSig = _pkgParams.toString() || 'local';
-    const preserveRows = !!list.querySelector('.cookbook-dep-row')
-      && list.dataset.cookbookDepsScanSig === scanSig;
-    list.querySelectorAll('.cookbook-deps-loading').forEach(el => el.remove());
+    const preserveRows = !!list.querySelector('.cookbook-dep-row') && list.dataset.cookbookDepsScanSig === scanSig;
+    list.querySelectorAll('.cookbook-deps-loading').forEach((el) => el.remove());
     const loading = document.createElement('div');
     loading.className = 'cookbook-deps-loading';
     loading.style.cssText = preserveRows
@@ -1136,18 +1265,23 @@ async function _fetchDependencies() {
     if (fetchId !== _dependenciesFetchId) return;
     list.dataset.cookbookDepsScanSig = scanSig;
     const pkgs = data.packages || [];
-    if (!pkgs.length) { list.innerHTML = '<div class="hwfit-loading">No packages found</div>'; return; }
+    if (!pkgs.length) {
+      list.innerHTML = '<div class="hwfit-loading">No packages found</div>';
+      return;
+    }
     const _winUnsupported = new Set(['hf_transfer', 'vllm', 'rembg', 'gfpgan']);
     const _systemInstallable = new Set(['tmux', 'libreoffice']);
 
     const _statusTag = (pkg, isLocal, isSystemDep, winBlocked) => {
       if (winBlocked) return `<span class="cookbook-dep-tag cookbook-dep-na">N/A</span>`;
-      if (pkg.installed && isSystemDep) return `<span class="cookbook-dep-tag cookbook-dep-installed" title="Found on selected server">Installed</span>`;
+      if (pkg.installed && isSystemDep)
+        return `<span class="cookbook-dep-tag cookbook-dep-installed" title="Found on selected server">Installed</span>`;
       if (pkg.installed && pkg.pip_update_available === false && !['llama_cpp', 'vllm', 'sglang'].includes(pkg.name)) {
         const tip = esc(pkg.update_note || pkg.status_note || 'Found externally; update outside Odysseus.');
         return `<span class="cookbook-dep-tag cookbook-dep-installed" title="${tip}">Installed</span>`;
       }
-      if (pkg.installed) return `<button class="cookbook-dep-tag cookbook-dep-installed cookbook-dep-installed-btn" title="Installed — click for actions"><span class="cookbook-dep-installed-label">Installed</span><span class="cookbook-dep-caret">&#9662;</span></button>`;
+      if (pkg.installed)
+        return `<button class="cookbook-dep-tag cookbook-dep-installed cookbook-dep-installed-btn" title="Installed — click for actions"><span class="cookbook-dep-installed-label">Installed</span><span class="cookbook-dep-caret">&#9662;</span></button>`;
       if (isSystemDep) {
         const depTip = esc(pkg.install_hint || 'Install this OS package on the selected server.');
         if (pkg.applicable !== false && _systemInstallable.has(pkg.name)) {
@@ -1167,26 +1301,40 @@ async function _fetchDependencies() {
     const _DEP_GLYPHS = {
       vllm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4l7 16 7-16"/><path d="M14 4l4 9 3-9"/></svg>',
       sglang: '',
-      mlx_lm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l4 7 4-7v12"/><path d="M16 6v12"/><path d="M20 6v12"/></svg>',
-      mflux: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
-      boogu_image_mlx: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 17c2.5-4 4.5-4 7 0"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/></svg>',
-      llama_cpp: '<svg width="13" height="13" viewBox="0 0 600 600" fill="none" aria-hidden="true"><path d="M600 392L504.249 558L504.137 557.929C487.252 584.069 458.193 600 426.864 600H120L240 392H600Z" fill="currentColor"/><path d="M240 392H0L199.602 46.0254C216.032 17.5463 246.411 0 279.29 0H466.154L240 392Z" fill="currentColor"/></svg>',
+      mlx_lm:
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6l4 7 4-7v12"/><path d="M16 6v12"/><path d="M20 6v12"/></svg>',
+      mflux:
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+      boogu_image_mlx:
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 17c2.5-4 4.5-4 7 0"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/></svg>',
+      llama_cpp:
+        '<svg width="13" height="13" viewBox="0 0 600 600" fill="none" aria-hidden="true"><path d="M600 392L504.249 558L504.137 557.929C487.252 584.069 458.193 600 426.864 600H120L240 392H600Z" fill="currentColor"/><path d="M240 392H0L199.602 46.0254C216.032 17.5463 246.411 0 279.29 0H466.154L240 392Z" fill="currentColor"/></svg>',
       ollama: '',
-      diffusers: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>',
-      krea_diffusers: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 12h4"/><path d="M12 5l-7 7 7 7"/><path d="M14 19l3-14 3 14"/><path d="M15.3 13h3.4"/></svg>',
-      sam_mask: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c3-3 13-3 16 0"/><path d="M4 17c3 3 13 3 16 0"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3"/></svg>',
+      diffusers:
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>',
+      krea_diffusers:
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 12h4"/><path d="M12 5l-7 7 7 7"/><path d="M14 19l3-14 3 14"/><path d="M15.3 13h3.4"/></svg>',
+      sam_mask:
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c3-3 13-3 16 0"/><path d="M4 17c3 3 13 3 16 0"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3"/></svg>',
     };
     const _depGlyphHtml = (name) => {
       const g = _DEP_GLYPHS[name];
-      return g ? `<span class="cookbook-dep-glyph" aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:var(--accent, var(--red));margin-right:5px;vertical-align:-2px;">${g}</span>` : '';
+      return g
+        ? `<span class="cookbook-dep-glyph" aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:var(--accent, var(--red));margin-right:5px;vertical-align:-2px;">${g}</span>`
+        : '';
     };
 
     const _depRow = (pkg) => {
       const isLocal = pkg.target === 'local';
       const isSystemDep = pkg.kind === 'system';
       const winBlocked = !isLocal && _isWindows() && _winUnsupported.has(pkg.name);
-      const note = pkg.status_note ? `<div class="memory-item-meta" style="font-size:10px;opacity:0.65;margin-top:3px;">${esc(pkg.status_note)}</div>` : '';
-      const updateNote = pkg.installed && pkg.pip_update_available === false && pkg.update_note ? `<div class="memory-item-meta" style="font-size:10px;opacity:0.55;margin-top:3px;">${esc(pkg.update_note)}</div>` : '';
+      const note = pkg.status_note
+        ? `<div class="memory-item-meta" style="font-size:10px;opacity:0.65;margin-top:3px;">${esc(pkg.status_note)}</div>`
+        : '';
+      const updateNote =
+        pkg.installed && pkg.pip_update_available === false && pkg.update_note
+          ? `<div class="memory-item-meta" style="font-size:10px;opacity:0.55;margin-top:3px;">${esc(pkg.update_note)}</div>`
+          : '';
       // Reinstall actions live in the Installed dropdown, alongside Update.
       // Keeping them in one menu avoids a second action pill changing the row
       // layout on narrow screens.
@@ -1215,28 +1363,32 @@ async function _fetchDependencies() {
       // Install (runs the reinstall in cookbook) or Copy command (paste
       // into a terminal). Same content surfaces whether the user solves
       // it from inside Cookbook or from a shell.
-      const _gpuWheelCmd = 'CMAKE_ARGS="-DGGML_CUDA=on" python3 -m pip install --user --break-system-packages --force-reinstall --no-cache-dir "llama-cpp-python[server]" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124';
-      const _gpuUpgradeBox = (pkg.partial && pkg.partial_action === 'reinstall_llama_cpp_cuda')
-        ? `<div class="cookbook-dep-gpu-upgrade" style="margin-top:6px;font-size:11px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:color-mix(in srgb, var(--yellow, #f1fa8c) 14%, transparent);border:1px solid color-mix(in srgb, var(--yellow, #f1fa8c) 40%, var(--border));padding:6px 8px;border-radius:6px;">`
-          + `<span style="flex:1;min-width:160px;">Installed CPU-only — GPU detected on this target. Upgrade for ~10× faster inference.</span>`
-          + `<button type="button" class="cookbook-dep-tag cookbook-dep-install cookbook-dep-install-gpu-wheel" data-dep-target="${isLocal ? 'local' : 'remote'}" data-dep-gpu-cmd="${esc(_gpuWheelCmd)}" style="font-weight:600;">Install GPU wheel</button>`
-          + `<button type="button" class="cookbook-dep-tag cookbook-dep-cmd-copy" data-dep-cmd-copy="${esc(_gpuWheelCmd)}" title="Copy command to clipboard">Copy command</button>`
-          + `</div>`
-        : '';
-      return `<div class="cookbook-dep-row${winBlocked ? ' cookbook-dep-blocked' : ''}" data-pkg-name="${esc(pkg.name)}" data-dep-pip="${esc(pkg.pip || '')}" data-dep-target="${isLocal ? 'local' : 'remote'}" data-dep-kind="${esc(pkg.kind || 'python')}">`
-        + `<div class="cookbook-dep-info">`
-        + `<div class="memory-item-title">${_depGlyphHtml(pkg.name)}${esc(pkg.name)}</div>`
-        + `<div class="memory-item-meta" style="font-size:10px;opacity:0.5;margin-top:2px;">${esc(pkg.desc)}</div>`
-        + note
-        + updateNote
-        + `</div>`
-        + _rebuildBtn
-        + _buildDepsBtn
-        + `<span class="cookbook-dep-tag cookbook-dep-cat">${esc(pkg.category)}</span>`
-        + _statusTag(pkg, isLocal, isSystemDep, winBlocked)
-        + recipeCaret
-        + `</div>`
-        + recipePanel;
+      const _gpuWheelCmd =
+        'CMAKE_ARGS="-DGGML_CUDA=on" python3 -m pip install --user --break-system-packages --force-reinstall --no-cache-dir "llama-cpp-python[server]" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124';
+      const _gpuUpgradeBox =
+        pkg.partial && pkg.partial_action === 'reinstall_llama_cpp_cuda'
+          ? `<div class="cookbook-dep-gpu-upgrade" style="margin-top:6px;font-size:11px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:color-mix(in srgb, var(--yellow, #f1fa8c) 14%, transparent);border:1px solid color-mix(in srgb, var(--yellow, #f1fa8c) 40%, var(--border));padding:6px 8px;border-radius:6px;">` +
+            `<span style="flex:1;min-width:160px;">Installed CPU-only — GPU detected on this target. Upgrade for ~10× faster inference.</span>` +
+            `<button type="button" class="cookbook-dep-tag cookbook-dep-install cookbook-dep-install-gpu-wheel" data-dep-target="${isLocal ? 'local' : 'remote'}" data-dep-gpu-cmd="${esc(_gpuWheelCmd)}" style="font-weight:600;">Install GPU wheel</button>` +
+            `<button type="button" class="cookbook-dep-tag cookbook-dep-cmd-copy" data-dep-cmd-copy="${esc(_gpuWheelCmd)}" title="Copy command to clipboard">Copy command</button>` +
+            `</div>`
+          : '';
+      return (
+        `<div class="cookbook-dep-row${winBlocked ? ' cookbook-dep-blocked' : ''}" data-pkg-name="${esc(pkg.name)}" data-dep-pip="${esc(pkg.pip || '')}" data-dep-target="${isLocal ? 'local' : 'remote'}" data-dep-kind="${esc(pkg.kind || 'python')}">` +
+        `<div class="cookbook-dep-info">` +
+        `<div class="memory-item-title">${_depGlyphHtml(pkg.name)}${esc(pkg.name)}</div>` +
+        `<div class="memory-item-meta" style="font-size:10px;opacity:0.5;margin-top:2px;">${esc(pkg.desc)}</div>` +
+        note +
+        updateNote +
+        `</div>` +
+        _rebuildBtn +
+        _buildDepsBtn +
+        `<span class="cookbook-dep-tag cookbook-dep-cat">${esc(pkg.category)}</span>` +
+        _statusTag(pkg, isLocal, isSystemDep, winBlocked) +
+        recipeCaret +
+        `</div>` +
+        recipePanel
+      );
     };
 
     // Prepend the configured venv's activate line (pip variant only) so
@@ -1248,7 +1400,7 @@ async function _fetchDependencies() {
       const envPath = (_envState.envPath || '').replace(/\/+$/, '');
       if (_envState.env !== 'venv' || !envPath) return commands;
       const py = _shellQuote(`${envPath}/bin/python3`);
-      return commands.map(cmd => String(cmd || '').replace(/^python(\s+-m\s+pip\b)/, `${py}$1`));
+      return commands.map((cmd) => String(cmd || '').replace(/^python(\s+-m\s+pip\b)/, `${py}$1`));
     }
     function _recipeDisplayText(commands, variant) {
       const runtimeCommands = _recipeRuntimeCommands(commands, variant);
@@ -1271,7 +1423,7 @@ async function _fetchDependencies() {
       if (!candidates.length) return '';
       const downloadedIds = _cachedModelIds ? Array.from(_cachedModelIds).sort() : [];
       const modelOptions = downloadedIds.length
-        ? downloadedIds.map(id => `<option value="${esc(id)}">${esc(id)}</option>`).join('')
+        ? downloadedIds.map((id) => `<option value="${esc(id)}">${esc(id)}</option>`).join('')
         : '';
       // "Other" entry: user types/pastes an id, OR uses the generic fallback
       // when no models have been downloaded yet.
@@ -1305,8 +1457,7 @@ async function _fetchDependencies() {
     const _rowsHtml = (items) => items.map(_depRow).join('');
     const _sectionHeader = (title, note) =>
       `<div class="cookbook-dep-section"><span class="cookbook-dep-section-title">${title}</span><span class="cookbook-dep-section-note">${note}</span></div>`;
-    const _section = (title, note, items) =>
-      items.length ? _sectionHeader(title, note) + _rowsHtml(items) : '';
+    const _section = (title, note, items) => (items.length ? _sectionHeader(title, note) + _rowsHtml(items) : '');
     // Keep the dependency panel predictable as new runtime packages are added.
     // This is presentation order only; the API remains free to return packages
     // in probe order and unknown categories still render at the end.
@@ -1315,7 +1466,20 @@ async function _fetchDependencies() {
       System: ['tmux', 'docker'],
       Tools: ['hf_transfer', 'playwright', 'office_docs', 'pymupdf', 'libreoffice'],
       LLM: ['llama_cpp', 'sglang', 'vllm', 'mlx_lm', 'APFEL'],
-      Image: ['diffusers', 'krea_diffusers', 'mflux', 'boogu_image_mlx', 'mlx_lama_swift', 'mlx_ddcolor_swift', 'mlx_vlm', 'transformers', 'sam_mask', 'rembg', 'realesrgan', 'psd_tools'],
+      Image: [
+        'diffusers',
+        'krea_diffusers',
+        'mflux',
+        'boogu_image_mlx',
+        'mlx_lama_swift',
+        'mlx_ddcolor_swift',
+        'mlx_vlm',
+        'transformers',
+        'sam_mask',
+        'rembg',
+        'realesrgan',
+        'psd_tools',
+      ],
     };
     const _sortDeps = (items, category) => {
       const order = _pkgOrder[category] || [];
@@ -1329,7 +1493,9 @@ async function _fetchDependencies() {
     };
     const _orderedDepCategories = (byCat) => [
       ..._depCategoryOrder,
-      ...Array.from(byCat.keys()).filter(cat => !_depCategoryOrder.includes(cat)).sort((a, b) => String(a).localeCompare(String(b))),
+      ...Array.from(byCat.keys())
+        .filter((cat) => !_depCategoryOrder.includes(cat))
+        .sort((a, b) => String(a).localeCompare(String(b))),
     ];
     const _serverDepsHtml = (items) => {
       const byCat = new Map();
@@ -1344,28 +1510,30 @@ async function _fetchDependencies() {
         const catItems = _sortDeps(byCat.get(cat) || [], cat);
         if (!catItems.length) continue;
         if (cat === 'Image') {
-          const isMlxImageRuntime = (p) => p.name === 'mflux' || p.name === 'boogu_image_mlx' || String(p.name || '').startsWith('mlx_');
-          const general = catItems.filter(p => !isMlxImageRuntime(p));
+          const isMlxImageRuntime = (p) =>
+            p.name === 'mflux' || p.name === 'boogu_image_mlx' || String(p.name || '').startsWith('mlx_');
+          const general = catItems.filter((p) => !isMlxImageRuntime(p));
           const mlx = catItems.filter(isMlxImageRuntime);
           parts.push(_sectionHeader('Image', 'Diffusers and shared image tooling.'));
           if (general.length) parts.push(_rowsHtml(general));
           if (mlx.length) {
             parts.push(
-              `<div class="cookbook-dep-subgroup">`
-              + `<div class="cookbook-dep-subgroup-title"><span>MLX image runtimes</span><em>Apple Silicon only</em></div>`
-              + _rowsHtml(mlx)
-              + `</div>`
+              `<div class="cookbook-dep-subgroup">` +
+                `<div class="cookbook-dep-subgroup-title"><span>MLX image runtimes</span><em>Apple Silicon only</em></div>` +
+                _rowsHtml(mlx) +
+                `</div>`,
             );
           }
           continue;
         }
-        const note = cat === 'System'
-          ? 'OS tools needed for background tasks.'
-          : cat === 'LLM'
-            ? 'Text model serving engines and download helpers.'
-            : cat === 'Tools'
-              ? 'Browser and assistant utilities.'
-              : '';
+        const note =
+          cat === 'System'
+            ? 'OS tools needed for background tasks.'
+            : cat === 'LLM'
+              ? 'Text model serving engines and download helpers.'
+              : cat === 'Tools'
+                ? 'Browser and assistant utilities.'
+                : '';
         parts.push(_section(cat, note, catItems));
       }
       return parts.join('');
@@ -1383,13 +1551,14 @@ async function _fetchDependencies() {
       for (const cat of order) {
         const catItems = _sortDeps(byCat.get(cat) || [], cat);
         if (!catItems.length) continue;
-        const note = cat === 'LLM'
-          ? 'Local app model helpers.'
-          : cat === 'Image'
-            ? 'Editor image tools.'
-            : cat === 'Tools'
-              ? 'Browser and assistant utilities.'
-              : '';
+        const note =
+          cat === 'LLM'
+            ? 'Local app model helpers.'
+            : cat === 'Image'
+              ? 'Editor image tools.'
+              : cat === 'Tools'
+                ? 'Browser and assistant utilities.'
+                : '';
         parts.push(_section(cat, note, catItems));
       }
       return parts.join('');
@@ -1397,13 +1566,10 @@ async function _fetchDependencies() {
 
     const _viewingRemote = !!(_dsel && _dsel.value && _dsel.value !== 'local');
     const _visibleDep = (p) => p.applicable !== false || p.installed || (p.kind === 'system' && p.name !== 'APFEL');
-    const _appDeps = pkgs.filter(p => p.target === 'local' && _visibleDep(p));
-    const _serverDeps = pkgs.filter(p => p.target !== 'local' && _visibleDep(p));
+    const _appDeps = pkgs.filter((p) => p.target === 'local' && _visibleDep(p));
+    const _serverDeps = pkgs.filter((p) => p.target !== 'local' && _visibleDep(p));
 
-    list.innerHTML = [
-      _viewingRemote ? '' : _appDepsHtml(_appDeps),
-      _serverDepsHtml(_serverDeps),
-    ].join('');
+    list.innerHTML = [_viewingRemote ? '' : _appDepsHtml(_appDeps), _serverDepsHtml(_serverDeps)].join('');
 
     // Shared install/update routine — used by the Install button and the
     // "Update" item in an installed package's ⋮ menu. `upgrade` adds pip -U;
@@ -1421,14 +1587,16 @@ async function _fetchDependencies() {
           _applyServerSelection(depsServerSel.value);
         }
       }
-      const targetHost = isLocalOnly ? 'this server' : ((targetServer?.host || _envState.remoteHost) || 'local');
-      let targetEnv = isLocalOnly ? 'none' : (targetServer?.env || _envState.env || 'none');
-      const targetEnvPath = isLocalOnly ? '' : (targetServer?.envPath || _envState.envPath || '');
+      const targetHost = isLocalOnly ? 'this server' : targetServer?.host || _envState.remoteHost || 'local';
+      let targetEnv = isLocalOnly ? 'none' : targetServer?.env || _envState.env || 'none';
+      const targetEnvPath = isLocalOnly ? '' : targetServer?.envPath || _envState.envPath || '';
       if (!isLocalOnly && targetEnvPath && (!targetEnv || targetEnv === 'none')) {
         targetEnv = /(?:^|\/)(?:\.?venv|env)(?:\/|$)|\/bin\/activate$/i.test(targetEnvPath) ? 'venv' : targetEnv;
       }
-      const targetPlatform = isLocalOnly ? (_envState.hostPlatform || _envState.platform || '') : (targetServer?.platform || _envState.platform || '');
-      const targetRemoteHost = isLocalOnly ? '' : (targetServer?.host || _envState.remoteHost || '');
+      const targetPlatform = isLocalOnly
+        ? _envState.hostPlatform || _envState.platform || ''
+        : targetServer?.platform || _envState.platform || '';
+      const targetRemoteHost = isLocalOnly ? '' : targetServer?.host || _envState.remoteHost || '';
       // Always go through `python -m pip` so the leading token is `python`
       // — matches the /api/model/serve allow-list (bare `pip` is blocked).
       // Inside a venv/conda env, `--user` is invalid (pip refuses), so we
@@ -1437,7 +1605,8 @@ async function _fetchDependencies() {
       const _inEnv = targetEnv === 'venv' || targetEnv === 'conda';
       const _platform = String(targetPlatform || '').toLowerCase();
       const _isAppleTarget = _platform === 'darwin' || _platform === 'macos' || _platform.includes('mac os');
-      const _pipFlags = (!_isWindows() && !_inEnv) ? (_isAppleTarget ? ' --user' : ' --user --break-system-packages') : '';
+      const _pipFlags =
+        !_isWindows() && !_inEnv ? (_isAppleTarget ? ' --user' : ' --user --break-system-packages') : '';
       // Use the venv's python3 by absolute path when configured. Even with the
       // env_prefix sourcing activate, SSH non-interactive sessions sometimes
       // pick a `python3` ahead of the venv's bin on PATH, so the install
@@ -1456,12 +1625,20 @@ async function _fetchDependencies() {
         .filter(Boolean)
         .map(_shellQuote)
         .join(' ');
-      const depTaskId = String(pkgName || pipName || 'dependency').trim().replace(/\s+/g, '_');
+      const depTaskId = String(pkgName || pipName || 'dependency')
+        .trim()
+        .replace(/\s+/g, '_');
       const cmd = `${_py} -m pip install${upgrade ? ' -U' : ''}${_pipFlags} ${pipArgs}`;
       let envPrefix = '';
       if (_isWindows()) {
         if (targetEnv === 'venv' && targetEnvPath) {
-          envPrefix = '& ' + _psQuote(targetEnvPath.endsWith('\\Scripts\\Activate.ps1') ? targetEnvPath : targetEnvPath + '\\Scripts\\Activate.ps1');
+          envPrefix =
+            '& ' +
+            _psQuote(
+              targetEnvPath.endsWith('\\Scripts\\Activate.ps1')
+                ? targetEnvPath
+                : targetEnvPath + '\\Scripts\\Activate.ps1',
+            );
         } else if (targetEnv === 'conda' && targetEnvPath) {
           envPrefix = 'conda activate ' + _psQuote(targetEnvPath);
         }
@@ -1483,7 +1660,8 @@ async function _fetchDependencies() {
           platform: targetPlatform || undefined,
         };
         const res = await _fetchCookbookUiWithTimeout('/api/model/serve', {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(reqBody),
         });
@@ -1504,9 +1682,19 @@ async function _fetchDependencies() {
         }
         // _dep flags this as a pip dependency/driver install (not a servable
         // model) so the running-task card doesn't offer a "Serve →" button.
-        const payload = { repo_id: depTaskId, _cmd: cmd, remote_host: targetRemoteHost || '', _dep: true, env_path: targetEnvPath || '', platform: targetPlatform || '' };
+        const payload = {
+          repo_id: depTaskId,
+          _cmd: cmd,
+          remote_host: targetRemoteHost || '',
+          _dep: true,
+          env_path: targetEnvPath || '',
+          platform: targetPlatform || '',
+        };
         _addTask(data.session_id, 'pip ' + pkgName, 'download', payload);
-        if (statusEl) { statusEl.textContent = upgrade ? 'Updating...' : 'Installing...'; statusEl.disabled = true; }
+        if (statusEl) {
+          statusEl.textContent = upgrade ? 'Updating...' : 'Installing...';
+          statusEl.disabled = true;
+        }
         uiModule.showToast(`${upgrade ? 'Updating' : 'Installing'} ${pkgName} on ${targetHost}...`);
       } catch (err) {
         uiModule.showToast('Install failed: ' + err.message, {
@@ -1518,14 +1706,16 @@ async function _fetchDependencies() {
     }
 
     // Wire install buttons (not-installed packages)
-    list.querySelectorAll('.cookbook-dep-install:not(.cookbook-dep-recipe-run):not(.cookbook-dep-install-sysdeps)').forEach(btn => {
-      btn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const pipName = btn.dataset.depPip;
-        const pkgName = btn.closest('.cookbook-dep-row')?.querySelector('.memory-item-title')?.textContent || pipName;
-        await _installDep(pipName, pkgName, btn.dataset.depTarget === 'local', !!btn.dataset.upgrade, btn);
+    list
+      .querySelectorAll('.cookbook-dep-install:not(.cookbook-dep-recipe-run):not(.cookbook-dep-install-sysdeps)')
+      .forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const pipName = btn.dataset.depPip;
+          const pkgName = btn.closest('.cookbook-dep-row')?.querySelector('.memory-item-title')?.textContent || pipName;
+          await _installDep(pipName, pkgName, btn.dataset.depTarget === 'local', !!btn.dataset.upgrade, btn);
+        });
       });
-    });
 
     // Wire "Install build deps" buttons — surfaced on rows whose
     // system_prereqs are missing (e.g. llama_cpp with no cmake on the
@@ -1538,7 +1728,7 @@ async function _fetchDependencies() {
     // forces pip install with the abetlen CUDA wheel index to add GPU
     // offload). Same install flow used at launch-time auto-fix, but
     // user-initiated here so they don't have to launch + wait + retry.
-    list.querySelectorAll('.cookbook-dep-partial').forEach(btn => {
+    list.querySelectorAll('.cookbook-dep-partial').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const action = btn.dataset.depPartialAction || '';
@@ -1548,8 +1738,9 @@ async function _fetchDependencies() {
           const depsServerSel = document.getElementById('hwfit-deps-server');
           if (depsServerSel) _applyServerSelection(depsServerSel.value);
         }
-        const targetLabel = isLocal ? 'this server' : (_envState.remoteHost || 'remote');
-        const cmd = 'CMAKE_ARGS="-DGGML_CUDA=on" python3 -m pip install --user --break-system-packages --force-reinstall --no-cache-dir "llama-cpp-python[server]" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124';
+        const targetLabel = isLocal ? 'this server' : _envState.remoteHost || 'remote';
+        const cmd =
+          'CMAKE_ARGS="-DGGML_CUDA=on" python3 -m pip install --user --break-system-packages --force-reinstall --no-cache-dir "llama-cpp-python[server]" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124';
         try {
           const reqBody = {
             repo_id: 'llama-cpp-python-cuda',
@@ -1559,44 +1750,67 @@ async function _fetchDependencies() {
             platform: _envState.platform || undefined,
           };
           const res = await _fetchCookbookUiWithTimeout('/api/model/serve', {
-            method: 'POST', credentials: 'same-origin',
+            method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(reqBody),
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.ok) {
-            const payload = { repo_id: 'pip llama-cpp-python[CUDA]', _cmd: cmd, remote_host: _envState.remoteHost || '', _dep: true };
+            const payload = {
+              repo_id: 'pip llama-cpp-python[CUDA]',
+              _cmd: cmd,
+              remote_host: _envState.remoteHost || '',
+              _dep: true,
+            };
             _addTask(data.session_id, 'pip llama-cpp-python[CUDA]', 'download', payload);
             uiModule.showToast(`Reinstalling llama-cpp-python with CUDA wheels on ${targetLabel} (~1-3 min)…`, 4000);
           } else {
-            uiModule.showToast('Upgrade failed: ' + String(data.detail || data.error || `HTTP ${res.status}`).slice(0, 300), {
-              duration: 20000, action: 'OK', onAction: () => {},
-            });
+            uiModule.showToast(
+              'Upgrade failed: ' + String(data.detail || data.error || `HTTP ${res.status}`).slice(0, 300),
+              {
+                duration: 20000,
+                action: 'OK',
+                onAction: () => {},
+              },
+            );
           }
         } catch (err) {
-          uiModule.showToast('Upgrade request failed: ' + err.message, { duration: 20000, action: 'OK', onAction: () => {} });
+          uiModule.showToast('Upgrade request failed: ' + err.message, {
+            duration: 20000,
+            action: 'OK',
+            onAction: () => {},
+          });
         }
       });
     });
 
     // Inline command "Copy" buttons, currently used by targeted recipe
     // repair panels such as the llama.cpp CUDA wheel reinstall.
-    list.querySelectorAll('.cookbook-dep-cmd-copy').forEach(btn => {
+    list.querySelectorAll('.cookbook-dep-cmd-copy').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const cmd = btn.dataset.depCmdCopy || '';
         if (!cmd) return;
-        try { await navigator.clipboard.writeText(cmd); }
-        catch { /* fall through */ }
+        try {
+          await navigator.clipboard.writeText(cmd);
+        } catch {
+          /* fall through */
+        }
         const orig = btn.textContent;
         btn.textContent = 'Copied';
-        setTimeout(() => { if (btn.isConnected) btn.textContent = orig; }, 1200);
+        setTimeout(() => {
+          if (btn.isConnected) btn.textContent = orig;
+        }, 1200);
       });
     });
-    list.querySelectorAll('.cookbook-dep-install-sysdeps').forEach(btn => {
+    list.querySelectorAll('.cookbook-dep-install-sysdeps').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        const names = (btn.dataset.depSysdeps || '').split(',').map(s => s.trim()).filter(Boolean);
+        const names = (btn.dataset.depSysdeps || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
         if (!names.length) return;
         const isLocal = btn.dataset.depTarget === 'local';
         // Mirror _installDep: the Dependencies tab has its own server
@@ -1608,7 +1822,7 @@ async function _fetchDependencies() {
           const depsServerSel = document.getElementById('hwfit-deps-server');
           if (depsServerSel) _applyServerSelection(depsServerSel.value);
         }
-        const targetLabel = isLocal ? 'this server' : (_envState.remoteHost || 'remote');
+        const targetLabel = isLocal ? 'this server' : _envState.remoteHost || 'remote';
         const origText = btn.textContent;
         btn.textContent = 'Installing…';
         btn.disabled = true;
@@ -1620,7 +1834,8 @@ async function _fetchDependencies() {
             if (_p) body.ssh_port = _p;
           }
           const res = await _fetchCookbookUiWithTimeout('/api/cookbook/install-system-deps', {
-            method: 'POST', credentials: 'same-origin',
+            method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
           });
@@ -1628,7 +1843,9 @@ async function _fetchDependencies() {
           if (res.ok && data.ok) {
             uiModule.showToast(`Installed ${names.join(', ')} on ${targetLabel}. Refreshing…`, 4000);
             // Refresh the deps panel so the row updates (prereqs now present).
-            try { await _fetchDependencies(); } catch {}
+            try {
+              await _fetchDependencies();
+            } catch {}
           } else {
             const reason = data.error || data.detail || `HTTP ${res.status}`;
             uiModule.showToast('System dependency install failed: ' + String(reason).slice(0, 300), {
@@ -1641,7 +1858,9 @@ async function _fetchDependencies() {
           }
         } catch (err) {
           uiModule.showToast('Install request failed: ' + err.message, {
-            duration: 20000, action: 'OK', onAction: () => {},
+            duration: 20000,
+            action: 'OK',
+            onAction: () => {},
           });
           btn.textContent = origText;
           btn.disabled = false;
@@ -1651,7 +1870,7 @@ async function _fetchDependencies() {
 
     // ── Recipe panel wiring (per-backend dropdown with model + commands) ──
     // Caret toggle: shows/hides the panel directly below the backend row.
-    list.querySelectorAll('[data-dep-recipe-toggle]').forEach(btn => {
+    list.querySelectorAll('[data-dep-recipe-toggle]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const backend = btn.dataset.depRecipeToggle;
@@ -1682,13 +1901,13 @@ async function _fetchDependencies() {
       }
     }
     // Model select: pickRecipe matches the model id against the catalog.
-    list.querySelectorAll('[data-dep-recipe-pick]').forEach(sel => {
+    list.querySelectorAll('[data-dep-recipe-pick]').forEach((sel) => {
       sel.addEventListener('change', () => _refreshRecipePre(sel.dataset.depRecipePick));
     });
     // Variant toggle (Pip vs Docker): mirrors the agent/chat mode-toggle
     // pattern — buttons get .active, container gets .mode-right when the
     // right slot is selected so the sliding pill animates over.
-    list.querySelectorAll('[data-dep-recipe-variant]').forEach(btn => {
+    list.querySelectorAll('[data-dep-recipe-variant]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const backend = btn.dataset.depRecipeVariant;
@@ -1698,7 +1917,7 @@ async function _fetchDependencies() {
         panel.dataset.depRecipeActiveVariant = variant;
         const container = panel.querySelector('.mode-toggle[data-dep-recipe-variants]');
         if (container) container.classList.toggle('mode-right', variant === 'docker');
-        panel.querySelectorAll('[data-dep-recipe-variant]').forEach(b => {
+        panel.querySelectorAll('[data-dep-recipe-variant]').forEach((b) => {
           const on = b.dataset.variant === variant;
           b.classList.toggle('active', on);
           b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -1707,7 +1926,7 @@ async function _fetchDependencies() {
       });
     });
     // Copy: drop the visible command block on the clipboard.
-    list.querySelectorAll('[data-dep-recipe-copy]').forEach(btn => {
+    list.querySelectorAll('[data-dep-recipe-copy]').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const backend = btn.dataset.depRecipeCopy;
@@ -1719,8 +1938,11 @@ async function _fetchDependencies() {
         } catch {
           // Fallback for non-secure contexts: select the pre's text so
           // the user can Ctrl+C themselves.
-          const sel = window.getSelection(); const range = document.createRange();
-          range.selectNodeContents(pre); sel.removeAllRanges(); sel.addRange(range);
+          const sel = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(pre);
+          sel.removeAllRanges();
+          sel.addRange(range);
         }
       });
     });
@@ -1728,7 +1950,7 @@ async function _fetchDependencies() {
     // selected deps server. Activation comes from env_prefix (same plumbing
     // the Install button uses) so the install lands in the configured venv
     // instead of a fresh .venv in some random CWD.
-    list.querySelectorAll('[data-dep-recipe-run]').forEach(btn => {
+    list.querySelectorAll('[data-dep-recipe-run]').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const backend = btn.dataset.depRecipeRun;
@@ -1741,17 +1963,24 @@ async function _fetchDependencies() {
         const depsSel = document.getElementById('hwfit-deps-server');
         if (depsSel) _applyServerSelection(depsSel.value);
         const targetHost = _envState.remoteHost || 'local';
-        const inferredVenv = _envState.envPath && (!_envState.env || _envState.env === 'none')
-          && /(?:^|\/)(?:\.?venv|env)(?:\/|$)|\/bin\/activate$/i.test(_envState.envPath);
+        const inferredVenv =
+          _envState.envPath &&
+          (!_envState.env || _envState.env === 'none') &&
+          /(?:^|\/)(?:\.?venv|env)(?:\/|$)|\/bin\/activate$/i.test(_envState.envPath);
         const recipeEnv = inferredVenv ? 'venv' : _envState.env;
-        const recipePy = (recipeEnv === 'venv' && _envState.envPath)
-          ? `${_envState.envPath.replace(/\/+$/, '').replace(/\/bin\/activate$/i, '')}/bin/python3`
-          : '';
-        const cmd = installRaw.split('\n').map(s => {
-          let line = s.trim();
-          if (recipePy) line = line.replace(/^python(?:3)?\s+-m\s+pip\b/, `${recipePy} -m pip`);
-          return line;
-        }).filter(Boolean).join(' && ');
+        const recipePy =
+          recipeEnv === 'venv' && _envState.envPath
+            ? `${_envState.envPath.replace(/\/+$/, '').replace(/\/bin\/activate$/i, '')}/bin/python3`
+            : '';
+        const cmd = installRaw
+          .split('\n')
+          .map((s) => {
+            let line = s.trim();
+            if (recipePy) line = line.replace(/^python(?:3)?\s+-m\s+pip\b/, `${recipePy} -m pip`);
+            return line;
+          })
+          .filter(Boolean)
+          .join(' && ');
         // Build env_prefix from the configured envPath (matches _installDep).
         let envPrefix = '';
         if (recipeEnv === 'venv' && _envState.envPath) {
@@ -1772,13 +2001,16 @@ async function _fetchDependencies() {
         };
         try {
           const res = await _fetchCookbookUiWithTimeout('/api/model/serve', {
-            method: 'POST', credentials: 'same-origin',
+            method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(reqBody),
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.ok) {
-            uiModule.showToast('Run failed: ' + String(data.detail || data.error || `HTTP ${res.status}`).slice(0, 200));
+            uiModule.showToast(
+              'Run failed: ' + String(data.detail || data.error || `HTTP ${res.status}`).slice(0, 200),
+            );
             return;
           }
           const payload = { repo_id: reqBody.repo_id, _cmd: cmd, remote_host: _envState.remoteHost || '', _dep: true };
@@ -1789,7 +2021,6 @@ async function _fetchDependencies() {
         }
       });
     });
-
 
     async function _rebuildLlamaCpp(updateSource = false, statusEl = null) {
       const sel = document.getElementById('hwfit-deps-server');
@@ -1808,7 +2039,8 @@ async function _fetchDependencies() {
       }
       try {
         const res = await _fetchCookbookUiWithTimeout('/api/cookbook/rebuild-engine', {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             engine: 'llamacpp',
@@ -1821,10 +2053,14 @@ async function _fetchDependencies() {
         if (!res.ok || !data.ok) {
           const reason = data.detail || data.error || `HTTP ${res.status}`;
           uiModule.showToast(`${updateSource ? 'Update' : 'Rebuild'} failed: ` + String(reason).slice(0, 300), {
-            duration: 20000, action: 'OK', onAction: () => {},
+            duration: 20000,
+            action: 'OK',
+            onAction: () => {},
           });
         } else {
-          uiModule.showToast(`${updateSource ? 'Updated source and cleared' : 'Cleared'} llama.cpp build on ${where}. Re-launch the serve task to rebuild.`);
+          uiModule.showToast(
+            `${updateSource ? 'Updated source and cleared' : 'Cleared'} llama.cpp build on ${where}. Re-launch the serve task to rebuild.`,
+          );
         }
       } catch (err) {
         uiModule.showToast(`${updateSource ? 'Update' : 'Rebuild'} failed: ` + err.message);
@@ -1853,7 +2089,8 @@ async function _fetchDependencies() {
       let left = Math.min(rect.right - minW, window.innerWidth - minW - 8);
       left = Math.max(8, left);
       dropdown.style.cssText = `position:fixed;display:block;z-index:${topPortalZ()};top:${rect.bottom + 6}px;left:${left}px;right:auto;min-width:${minW}px;max-width:calc(100vw - 16px);background:var(--panel,var(--bg));border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.3);padding:6px;font-size:11px;`;
-      const upIco = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>';
+      const upIco =
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>';
       const it = document.createElement('div');
       it.className = 'dropdown-item-compact';
       it.innerHTML = `<span class="dropdown-icon">${upIco}</span><span>Update</span>`;
@@ -1865,7 +2102,8 @@ async function _fetchDependencies() {
       });
       dropdown.appendChild(it);
       if (rowPkgName === 'llama_cpp') {
-        const rebuildIco = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+        const rebuildIco =
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
         const rebuild = document.createElement('div');
         rebuild.className = 'dropdown-item-compact';
         rebuild.innerHTML = `<span class="dropdown-icon">${rebuildIco}</span><span>Rebuild</span>`;
@@ -1896,10 +2134,15 @@ async function _fetchDependencies() {
         dropdown.appendChild(reinstall);
       }
       document.body.appendChild(dropdown);
-      const close = bindMenuDismiss(dropdown, () => { dropdown.remove(); }, (ev) =>
-        !dropdown.contains(ev.target) && ev.target !== anchor && !anchor.contains(ev.target));
+      const close = bindMenuDismiss(
+        dropdown,
+        () => {
+          dropdown.remove();
+        },
+        (ev) => !dropdown.contains(ev.target) && ev.target !== anchor && !anchor.contains(ev.target),
+      );
     }
-    list.querySelectorAll('.cookbook-dep-installed-btn').forEach(btn => {
+    list.querySelectorAll('.cookbook-dep-installed-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (document.querySelector('.cookbook-dep-menu')) {
@@ -1943,21 +2186,23 @@ function _applyServerSelection(val) {
   // it silently reverted and downloads/scans hit the wrong server).
   _persistEnvState();
   const _want = _currentServerValue();
-  document.querySelectorAll('#hwfit-server-select, #hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server').forEach(sel => {
-    if (!sel || sel.tagName !== 'SELECT') return;
-    // Option values are host strings now ('local' for the local box).
-    sel.value = _want;
-    // If the host isn't among this select's current options (stale options after
-    // the server list changed), the browser leaves the box BLANK/grey even though
-    // the value is "set". Rebuild the options so the chosen host has an entry, then
-    // re-apply; fall back to 'local' only if it's genuinely gone.
-    if (sel.selectedIndex < 0) {
-      sel.innerHTML = _buildServerOpts(sel.id === 'hwfit-dl-server');
+  document
+    .querySelectorAll('#hwfit-server-select, #hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server')
+    .forEach((sel) => {
+      if (!sel || sel.tagName !== 'SELECT') return;
+      // Option values are host strings now ('local' for the local box).
       sel.value = _want;
-      if (sel.selectedIndex < 0) sel.value = 'local';
-    }
-    _applyServerSelectColor(sel);
-  });
+      // If the host isn't among this select's current options (stale options after
+      // the server list changed), the browser leaves the box BLANK/grey even though
+      // the value is "set". Rebuild the options so the chosen host has an entry, then
+      // re-apply; fall back to 'local' only if it's genuinely gone.
+      if (sel.selectedIndex < 0) {
+        sel.innerHTML = _buildServerOpts(sel.id === 'hwfit-dl-server');
+        sel.value = _want;
+        if (sel.selectedIndex < 0) sel.value = 'local';
+      }
+      _applyServerSelectColor(sel);
+    });
 }
 
 async function _refreshScanDownloadTarget() {
@@ -1981,17 +2226,17 @@ async function _refreshScanDownloadTarget() {
       return false;
     });
     if (ok) {
-      try { Object.assign(_envState, _readStoredEnvState()); } catch {}
+      try {
+        Object.assign(_envState, _readStoredEnvState());
+      } catch {}
       if (selectedVal) _applyServerSelection(selectedVal);
     }
     _resetGpuToggleState();
-    await Promise.allSettled([
-      _hwfitFetch(true),
-      _fetchCachedModels(true),
-    ]);
+    await Promise.allSettled([_hwfitFetch(true), _fetchCachedModels(true)]);
     completed = true;
     if (btn) {
-      btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+      btn.innerHTML =
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
       btn.style.color = 'var(--green, #50fa7b)';
       setTimeout(() => {
         if (btn.isConnected) {
@@ -2016,12 +2261,12 @@ async function _refreshScanDownloadTarget() {
 
 function _wireTabEvents(body) {
   // Tab switching
-  body.querySelectorAll('.cookbook-tab').forEach(tab => {
+  body.querySelectorAll('.cookbook-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
-      body.querySelectorAll('.cookbook-tab').forEach(t => t.classList.remove('active'));
+      body.querySelectorAll('.cookbook-tab').forEach((t) => t.classList.remove('active'));
       tab.classList.add('active');
       const backend = tab.dataset.backend;
-      body.querySelectorAll('.cookbook-group').forEach(g => {
+      body.querySelectorAll('.cookbook-group').forEach((g) => {
         g.classList.toggle('hidden', g.dataset.backendGroup !== backend);
       });
       if (backend === 'Search') {
@@ -2044,34 +2289,50 @@ function _wireTabEvents(body) {
   // tab. Guarded so it ignores vertical scrolls, tiny moves, and form fields.
   if (!body._swipeWired) {
     body._swipeWired = true;
-    let _sx = null, _sy = null;
-    body.addEventListener('touchstart', (e) => {
-      // Ignore swipes that start in a horizontally-scrollable tag row — those
-      // should scroll the chips, not flip the tab.
-      if (window.innerWidth > 768 || e.touches.length !== 1
-          || e.target.closest('input, textarea, select, .doclib-lang-chips')) { _sx = null; return; }
-      _sx = e.touches[0].clientX; _sy = e.touches[0].clientY;
-    }, { passive: true });
-    body.addEventListener('touchend', (e) => {
-      if (_sx === null) return;
-      const dx = e.changedTouches[0].clientX - _sx;
-      const dy = e.changedTouches[0].clientY - _sy;
-      _sx = null;
-      // Require a clear horizontal swipe (>60px and mostly horizontal).
-      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      const tabs = [...body.querySelectorAll('.cookbook-tab')];
-      const idx = tabs.findIndex(t => t.classList.contains('active'));
-      if (idx < 0) return;
-      const next = dx < 0 ? idx + 1 : idx - 1;   // swipe left → next tab
-      if (next >= 0 && next < tabs.length) tabs[next].click();
-    }, { passive: true });
+    let _sx = null,
+      _sy = null;
+    body.addEventListener(
+      'touchstart',
+      (e) => {
+        // Ignore swipes that start in a horizontally-scrollable tag row — those
+        // should scroll the chips, not flip the tab.
+        if (
+          window.innerWidth > 768 ||
+          e.touches.length !== 1 ||
+          e.target.closest('input, textarea, select, .doclib-lang-chips')
+        ) {
+          _sx = null;
+          return;
+        }
+        _sx = e.touches[0].clientX;
+        _sy = e.touches[0].clientY;
+      },
+      { passive: true },
+    );
+    body.addEventListener(
+      'touchend',
+      (e) => {
+        if (_sx === null) return;
+        const dx = e.changedTouches[0].clientX - _sx;
+        const dy = e.changedTouches[0].clientY - _sy;
+        _sx = null;
+        // Require a clear horizontal swipe (>60px and mostly horizontal).
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        const tabs = [...body.querySelectorAll('.cookbook-tab')];
+        const idx = tabs.findIndex((t) => t.classList.contains('active'));
+        if (idx < 0) return;
+        const next = dx < 0 ? idx + 1 : idx - 1; // swipe left → next tab
+        if (next >= 0 && next < tabs.length) tabs[next].click();
+      },
+      { passive: true },
+    );
   }
 
   // Sync server form DOM → _envState.servers
   function _syncServers() {
     const entries = document.querySelectorAll('.cookbook-server-entry');
     const servers = [];
-    entries.forEach(entry => {
+    entries.forEach((entry) => {
       const name = entry.querySelector('.cookbook-srv-name')?.value?.trim() || '';
       const host = entry.querySelector('.cookbook-srv-host')?.value?.trim() || '';
       const port = entry.querySelector('.cookbook-srv-port')?.value?.trim() || '';
@@ -2080,14 +2341,14 @@ function _wireTabEvents(body) {
       const color = _serverColorValue(entry.querySelector('.cookbook-srv-color')?.value || '');
       const platform = entry.dataset.platform || '';
       const dirs = [];
-      entry.querySelectorAll('.cookbook-modeldir-tag').forEach(tag => {
+      entry.querySelectorAll('.cookbook-modeldir-tag').forEach((tag) => {
         // Read from data attribute (authoritative) — never parse displayed text
         const d = normalizeCookbookModelDir(tag.dataset.dir || '');
         if (d) dirs.push(d);
       });
       // Directory flagged as the download target ('' = default HF cache).
       const dlEl = entry.querySelector('.cookbook-modeldir-dl.active');
-      const downloadDir = dlEl ? (dlEl.dataset.dlDir || '') : '';
+      const downloadDir = dlEl ? dlEl.dataset.dlDir || '' : '';
       servers.push({ name, host, port, env, envPath, color, modelDirs: dirs, downloadDir, platform });
     });
     _envState.servers = servers;
@@ -2097,14 +2358,14 @@ function _wireTabEvents(body) {
     // remote host and the backend rejects the call with 403 (Forbidden),
     // which read to the user as a permission bug.
     if (!_envState.remoteHost) {
-      const remotes = servers.filter(s => !_isLocalEntry(s));
+      const remotes = servers.filter((s) => !_isLocalEntry(s));
       if (remotes.length === 1) {
         _envState.remoteHost = remotes[0].host;
         _envState.env = remotes[0].env || 'none';
         _envState.envPath = remotes[0].envPath || '';
       }
     }
-    const activeSrv = servers.find(s => s.host === _envState.remoteHost);
+    const activeSrv = servers.find((s) => s.host === _envState.remoteHost);
     _envState.platform = activeSrv?.platform || '';
     localStorage.setItem('cookbook-last-state', JSON.stringify(_envStateForStorage()));
     _saveTasks(_loadTasks());
@@ -2113,20 +2374,26 @@ function _wireTabEvents(body) {
     // exist by the time we set their .value.
     Promise.resolve().then(() => {
       const _want = _currentServerValue();
-      document.querySelectorAll('#hwfit-server-select, #hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server').forEach(sel => {
-        if (sel && sel.tagName === 'SELECT') {
-          sel.value = _want;
-          _applyServerSelectColor(sel);
-        }
-      });
+      document
+        .querySelectorAll('#hwfit-server-select, #hwfit-dl-server, #hwfit-cache-server, #hwfit-deps-server')
+        .forEach((sel) => {
+          if (sel && sel.tagName === 'SELECT') {
+            sel.value = _want;
+            _applyServerSelectColor(sel);
+          }
+        });
     });
   }
 
   // Wire server form inputs
-  document.querySelectorAll('.cookbook-srv-name, .cookbook-srv-color, .cookbook-srv-host, .cookbook-srv-port, .cookbook-srv-path').forEach(el => {
-    el.addEventListener('change', _syncServers);
-  });
-  document.querySelectorAll('.cookbook-srv-env').forEach(el => {
+  document
+    .querySelectorAll(
+      '.cookbook-srv-name, .cookbook-srv-color, .cookbook-srv-host, .cookbook-srv-port, .cookbook-srv-path',
+    )
+    .forEach((el) => {
+      el.addEventListener('change', _syncServers);
+    });
+  document.querySelectorAll('.cookbook-srv-env').forEach((el) => {
     el.addEventListener('change', _syncServers);
   });
 
@@ -2168,8 +2435,11 @@ function _wireTabEvents(body) {
       if (cacheDirEl) cacheDirEl.value = srv.modelDir || '~/.cache/huggingface/hub';
       const dirsEl = document.querySelector('.cookbook-serve-dirs');
       if (dirsEl) {
-        const dirs = (Array.isArray(srv.modelDirs) ? srv.modelDirs : [srv.modelDir || '~/.cache/huggingface/hub']).map(d => normalizeCookbookModelDir(d)).filter(Boolean);
-        dirsEl.innerHTML = dirs.map(d => `<span class="cookbook-serve-dir-pill">${esc(d)}</span>`).join('') +
+        const dirs = (Array.isArray(srv.modelDirs) ? srv.modelDirs : [srv.modelDir || '~/.cache/huggingface/hub'])
+          .map((d) => normalizeCookbookModelDir(d))
+          .filter(Boolean);
+        dirsEl.innerHTML =
+          dirs.map((d) => `<span class="cookbook-serve-dir-pill">${esc(d)}</span>`).join('') +
           '<span class="cookbook-serve-dir-edit" title="Edit in Settings">edit</span>';
         dirsEl.querySelector('.cookbook-serve-dir-edit')?.addEventListener('click', () => {
           const settingsTab = body.querySelector('.cookbook-tab[data-backend="Settings"]');
@@ -2192,7 +2462,8 @@ function _wireTabEvents(body) {
       scanBtn.appendChild(wp.element);
       try {
         await _fetchCachedModels(true);
-        scanBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        scanBtn.innerHTML =
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
         scanBtn.style.color = 'var(--green, #50fa7b)';
         setTimeout(() => {
           if (scanBtn.isConnected) {
@@ -2299,23 +2570,37 @@ function _wireTabEvents(body) {
   // right .cookbook-dep-reinstall button no matter when it was painted.
   if (!document._cookbookReinstallWired) {
     document._cookbookReinstallWired = true;
-    document.addEventListener('click', async (ev) => {
-      const btn = ev.target.closest?.('.cookbook-dep-reinstall');
-      if (!btn) return;
-      const pkg = btn.dataset.reinstallPkg || '';
-      if (!pkg) return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      const sel = document.getElementById('hwfit-deps-server');
-      if (sel) _applyServerSelection(sel.value);
-      const host = _envState.remoteHost || '';
-      const where = host || 'this server';
-      if (!confirm(`Reinstall ${pkg} on ${where}?\n\nRuns "pip install --force-reinstall --no-deps ${pkg}" as a tmux task. Watch progress in the Running tab.`)) return;
-      const _venvPy = (_envState.env === 'venv' && _envState.envPath)
-        ? `${_envState.envPath.replace(/\/+$/, '')}/bin/python3`
-        : 'python3';
-      _launchServeTask(`reinstall-${pkg}`, 'pip-reinstall', `${_venvPy} -m pip install --force-reinstall --no-deps ${pkg}`);
-    }, true);
+    document.addEventListener(
+      'click',
+      async (ev) => {
+        const btn = ev.target.closest?.('.cookbook-dep-reinstall');
+        if (!btn) return;
+        const pkg = btn.dataset.reinstallPkg || '';
+        if (!pkg) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const sel = document.getElementById('hwfit-deps-server');
+        if (sel) _applyServerSelection(sel.value);
+        const host = _envState.remoteHost || '';
+        const where = host || 'this server';
+        if (
+          !confirm(
+            `Reinstall ${pkg} on ${where}?\n\nRuns "pip install --force-reinstall --no-deps ${pkg}" as a tmux task. Watch progress in the Running tab.`,
+          )
+        )
+          return;
+        const _venvPy =
+          _envState.env === 'venv' && _envState.envPath
+            ? `${_envState.envPath.replace(/\/+$/, '')}/bin/python3`
+            : 'python3';
+        _launchServeTask(
+          `reinstall-${pkg}`,
+          'pip-reinstall',
+          `${_venvPy} -m pip install --force-reinstall --no-deps ${pkg}`,
+        );
+      },
+      true,
+    );
   }
 
   // Serve sort
@@ -2344,7 +2629,7 @@ function _wireTabEvents(body) {
       const active = selectBtn.classList.toggle('active');
       selectBtn.textContent = active ? 'Cancel' : 'Select';
       bulkBar.classList.toggle('hidden', !active);
-      document.querySelectorAll('.serve-select-cb').forEach(dot => {
+      document.querySelectorAll('.serve-select-cb').forEach((dot) => {
         dot.style.display = active ? '' : 'none';
         dot.classList.remove('selected');
       });
@@ -2354,7 +2639,8 @@ function _wireTabEvents(body) {
         const modal = document.getElementById('cookbook-modal');
         const activeRow = modal?.querySelector('.hwfit-row-active');
         const activePanel = activeRow?.nextElementSibling?.classList.contains('hwfit-action-panel')
-          ? activeRow.nextElementSibling : activeRow?.parentElement?.querySelector('.hwfit-action-panel');
+          ? activeRow.nextElementSibling
+          : activeRow?.parentElement?.querySelector('.hwfit-action-panel');
         activePanel?._cleanupServePanel?.();
         activePanel?.remove();
         activeRow?.classList.remove('hwfit-row-active');
@@ -2382,28 +2668,40 @@ function _wireTabEvents(body) {
 
     document.getElementById('serve-bulk-cancel')?.addEventListener('click', () => {
       selectBtn.classList.remove('active');
-      selectBtn.textContent = 'Select';  // reset label so the button doesn't stay reading "Cancel" after exit
+      selectBtn.textContent = 'Select'; // reset label so the button doesn't stay reading "Cancel" after exit
       bulkBar.classList.add('hidden');
-      document.querySelectorAll('.serve-select-cb').forEach(dot => { dot.style.display = 'none'; dot.classList.remove('selected'); });
+      document.querySelectorAll('.serve-select-cb').forEach((dot) => {
+        dot.style.display = 'none';
+        dot.classList.remove('selected');
+      });
     });
 
     document.getElementById('serve-bulk-delete')?.addEventListener('click', async () => {
       const checked = document.querySelectorAll('.serve-select-cb.selected');
       if (!checked.length) return;
       const repos = [];
-      checked.forEach(dot => {
+      checked.forEach((dot) => {
         const item = dot.closest('.memory-item[data-repo]');
         if (item?.dataset.repo) repos.push(item.dataset.repo);
       });
-      if (!(await uiModule.styledConfirm(`Delete ${repos.length} model(s)? This removes cached files.`, { confirmText: 'Delete', danger: true }))) return;
+      if (
+        !(await uiModule.styledConfirm(`Delete ${repos.length} model(s)? This removes cached files.`, {
+          confirmText: 'Delete',
+          danger: true,
+        }))
+      )
+        return;
       for (const repo of repos) {
         const item = document.querySelector(`.memory-item[data-repo="${repo}"]`);
         if (item) await _deleteCachedModel(repo, item, true);
       }
       selectBtn.classList.remove('active');
-      selectBtn.textContent = 'Select';  // same reset as bulk-cancel
+      selectBtn.textContent = 'Select'; // same reset as bulk-cancel
       bulkBar.classList.add('hidden');
-      document.querySelectorAll('.serve-select-cb').forEach(dot => { dot.style.display = 'none'; dot.classList.remove('selected'); });
+      document.querySelectorAll('.serve-select-cb').forEach((dot) => {
+        dot.style.display = 'none';
+        dot.classList.remove('selected');
+      });
     });
   }
 
@@ -2453,13 +2751,17 @@ function _wireTabEvents(body) {
       const file = parts[parts.length - 1] || clean;
       const dirQuant = dir.match(/^(?:I?Q\d(?:_[A-Z0-9]+){0,3}|UD-[A-Z0-9_]+)$/i);
       if (dirQuant) return dirQuant[0].toUpperCase();
-      const fileQuant = file.match(/(?:^|[-_.\/])((?:I?Q\d(?:_[A-Z0-9]+){0,3})|(?:UD-[A-Z0-9_]+))(?=(?:[-_.]|\.gguf|$))/i);
+      const fileQuant = file.match(
+        /(?:^|[-_.\/])((?:I?Q\d(?:_[A-Z0-9]+){0,3})|(?:UD-[A-Z0-9_]+))(?=(?:[-_.]|\.gguf|$))/i,
+      );
       return fileQuant ? fileQuant[1].toUpperCase() : '';
     }
     function _ggufIncludeForQuant(files, quant) {
-      const matches = files.filter(f => _ggufQuantFromPath(f) === quant);
+      const matches = files.filter((f) => _ggufQuantFromPath(f) === quant);
       if (!matches.length) return '';
-      const dirs = Array.from(new Set(matches.map(f => f.includes('/') ? f.split('/').slice(0, -1).join('/') : '')));
+      const dirs = Array.from(
+        new Set(matches.map((f) => (f.includes('/') ? f.split('/').slice(0, -1).join('/') : ''))),
+      );
       if (dirs.length === 1) {
         const prefix = dirs[0] ? `${dirs[0]}/` : '';
         return `${prefix}*${quant}*.gguf`;
@@ -2479,7 +2781,7 @@ function _wireTabEvents(body) {
       const rawRepo = _stripHfUrl(rawValue || '');
       const ollamaName = _ollamaName(rawRepo);
       const fileSplit = !ollamaName ? _splitRepoFile(rawRepo) : null;
-      const split = ollamaName ? { repo: ollamaName, include: null } : (fileSplit || _splitRepoTag(rawRepo));
+      const split = ollamaName ? { repo: ollamaName, include: null } : fileSplit || _splitRepoTag(rawRepo);
       const repo = split.repo || '';
       if (ollamaName || split.include || !/^[^\s/]+\/[^\s/]+$/.test(repo)) {
         _hideGgufPicker();
@@ -2490,16 +2792,18 @@ function _wireTabEvents(body) {
       dlGgufQuant.dataset.repo = repo;
       dlGgufNote.textContent = '';
       try {
-        const res = await _fetchCookbookUiWithTimeout(`/api/cookbook/hf-gguf-files?repo_id=${encodeURIComponent(repo)}`, { credentials: 'same-origin' }, 30000);
+        const res = await _fetchCookbookUiWithTimeout(
+          `/api/cookbook/hf-gguf-files?repo_id=${encodeURIComponent(repo)}`,
+          { credentials: 'same-origin' },
+          30000,
+        );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'scan failed');
         if (dlGgufQuant.dataset.repo !== repo) return false;
-        const files = (data.files || [])
-          .map(s => String(s || ''))
-          .filter(name => /\.gguf$/i.test(name));
+        const files = (data.files || []).map((s) => String(s || '')).filter((name) => /\.gguf$/i.test(name));
         const byQuant = new Map();
-        files.forEach(name => {
+        files.forEach((name) => {
           const quant = _ggufQuantFromPath(name);
           if (!quant) return;
           if (!byQuant.has(quant)) byQuant.set(quant, []);
@@ -2509,16 +2813,18 @@ function _wireTabEvents(body) {
           _hideGgufPicker('No GGUF quants found');
           return false;
         }
-        const quantRank = q => {
+        const quantRank = (q) => {
           const m = q.match(/^I?Q(\d)/i);
           return m ? Number(m[1]) : 99;
         };
         const quants = Array.from(byQuant.keys()).sort((a, b) => quantRank(a) - quantRank(b) || a.localeCompare(b));
-        dlGgufQuant.innerHTML = quants.map(q => {
-          const include = _ggufIncludeForQuant(files, q);
-          const count = byQuant.get(q).length;
-          return `<option value="${esc(include)}">${esc(q)} (${count})</option>`;
-        }).join('');
+        dlGgufQuant.innerHTML = quants
+          .map((q) => {
+            const include = _ggufIncludeForQuant(files, q);
+            const count = byQuant.get(q).length;
+            return `<option value="${esc(include)}">${esc(q)} (${count})</option>`;
+          })
+          .join('');
         const first = dlGgufQuant.options[0];
         dlGgufNote.textContent = first ? first.value : '';
         return !!(first && first.value);
@@ -2572,16 +2878,17 @@ function _wireTabEvents(body) {
       const _fileSplit = !ollamaName ? _splitRepoFile(rawRepo) : null;
       const { repo, include: autoInclude } = ollamaName
         ? { repo: ollamaName, include: null }
-        : (_fileSplit || _splitRepoTag(rawRepo));
-      let pickerInclude = (!ollamaName && !_fileSplit && !autoInclude && dlGgufQuant?.dataset.repo === repo)
-        ? (dlGgufQuant.value || '')
-        : '';
+        : _fileSplit || _splitRepoTag(rawRepo);
+      let pickerInclude =
+        !ollamaName && !_fileSplit && !autoInclude && dlGgufQuant?.dataset.repo === repo ? dlGgufQuant.value || '' : '';
       // HuggingFace repo IDs must be `org/model`. A bare model name would 404
       // at snapshot_download time with a raw traceback, so reject it up front.
       // Ollama names (single-segment with a tag) skip this check — they go
       // through `ollama pull` server-side, not snapshot_download.
       if (!ollamaName && !/^[^\s/]+\/[^\s/]+$/.test(repo)) {
-        uiModule.showToast('Enter a full HuggingFace repo ID like "org/model-name", or an Ollama name like "qwen2.5:14b".');
+        uiModule.showToast(
+          'Enter a full HuggingFace repo ID like "org/model-name", or an Ollama name like "qwen2.5:14b".',
+        );
         dlInput.focus();
         return;
       }
@@ -2592,13 +2899,15 @@ function _wireTabEvents(body) {
         dlBtn.textContent = 'Scanning...';
         try {
           const found = await _scanGgufRepo(rawRepo);
-          pickerInclude = (found && dlGgufQuant?.dataset.repo === repo) ? (dlGgufQuant.value || '') : '';
+          pickerInclude = found && dlGgufQuant?.dataset.repo === repo ? dlGgufQuant.value || '' : '';
         } finally {
           dlBtn.disabled = false;
           dlBtn.textContent = oldText;
         }
         if (!pickerInclude) {
-          uiModule.showToast('Pick a GGUF quant first. Odysseus will not download the whole GGUF repo without an include pattern.');
+          uiModule.showToast(
+            'Pick a GGUF quant first. Odysseus will not download the whole GGUF repo without an include pattern.',
+          );
           return;
         }
         uiModule.showToast('Pick the GGUF quant, then press Download again.');
@@ -2615,19 +2924,25 @@ function _wireTabEvents(body) {
       if (srvVal !== 'local') {
         host = _serverByVal(srvVal)?.host || '';
       }
-      const _hsrv = _envState.servers.find(sv => sv.host === host) || {};
-      let env = host ? (_hsrv.env || 'none') : _envState.env;
-      let envPath = host ? (_hsrv.envPath || '') : _envState.envPath;
+      const _hsrv = _envState.servers.find((sv) => sv.host === host) || {};
+      let env = host ? _hsrv.env || 'none' : _envState.env;
+      let envPath = host ? _hsrv.envPath || '' : _envState.envPath;
       const payload = { repo_id: repo };
       if (ollamaName) payload.backend = 'ollama';
       if (autoInclude || pickerInclude) payload.include = autoInclude || pickerInclude;
       if (_envState.hfToken && !ollamaName) payload.hf_token = _envState.hfToken;
-      if (host) { payload.remote_host = host; const _sp3 = _getPort(host); if (_sp3) payload.ssh_port = _sp3; }
+      if (host) {
+        payload.remote_host = host;
+        const _sp3 = _getPort(host);
+        if (_sp3) payload.ssh_port = _sp3;
+      }
       const srvPlatform = _getPlatform(host);
       if (srvPlatform) payload.platform = srvPlatform;
       if (srvPlatform === 'windows') {
         if (env === 'venv' && envPath) {
-          payload.env_prefix = '& ' + _psQuote(envPath.endsWith('\\Scripts\\Activate.ps1') ? envPath : envPath + '\\Scripts\\Activate.ps1');
+          payload.env_prefix =
+            '& ' +
+            _psQuote(envPath.endsWith('\\Scripts\\Activate.ps1') ? envPath : envPath + '\\Scripts\\Activate.ps1');
         } else if (env === 'conda' && envPath) {
           payload.env_prefix = 'conda activate ' + _psQuote(envPath);
         }
@@ -2641,7 +2956,12 @@ function _wireTabEvents(body) {
       }
       const shortName = repo.split('/').pop();
       const displayName = payload.include
-        ? `${shortName} · ${_ggufQuantFromPath(String(payload.include).replace(/\*/g, '')) || String(payload.include).replace(/\*/g, '').replace(/\.gguf$/i, '')}`
+        ? `${shortName} · ${
+            _ggufQuantFromPath(String(payload.include).replace(/\*/g, '')) ||
+            String(payload.include)
+              .replace(/\*/g, '')
+              .replace(/\.gguf$/i, '')
+          }`
         : shortName;
       _retryDownload(displayName, payload);
       dlInput.value = '';
@@ -2677,7 +2997,9 @@ function _wireTabEvents(body) {
       dlFoldChevron.style.transform = folded ? 'rotate(-90deg)' : 'rotate(0deg)';
       dlFold.classList.toggle('is-folded', folded);
       if (persist) {
-        try { localStorage.setItem('cookbook_dl_tab_folded_v1', folded ? '1' : '0'); } catch {}
+        try {
+          localStorage.setItem('cookbook_dl_tab_folded_v1', folded ? '1' : '0');
+        } catch {}
       }
     };
     dlFold.addEventListener('click', () => {
@@ -2702,49 +3024,66 @@ function _wireTabEvents(body) {
     const _content = _modal.querySelector?.('.modal-content');
     const _lastY = new WeakMap();
     const _isPrimaryScroller = (tgt) => tgt === _body || tgt === _content || tgt === _modal;
-    _modal.addEventListener('scroll', (e) => {
-      const tgt = e.target;
-      if (!tgt || typeof tgt.scrollTop !== 'number') return;
-      // Ignore scrolls that originate INSIDE the Direct Download body
-      // (e.g. the Trending models list) — those are local to the
-      // section and shouldn't auto-fold the section that owns them.
-      if (dlFoldBody.contains && (tgt === dlFoldBody || dlFoldBody.contains(tgt))) return;
-      const y = tgt.scrollTop;
-      const prev = _lastY.get(tgt) || 0;
-      const isPrimaryScroller = _isPrimaryScroller(tgt);
-      // Ignore small layout/bounce movements. Folding is a navigation aid, so
-      // it should only react after the user has actually started scrolling.
-      if (y > prev + 12 && isPrimaryScroller) _maybeFold();
-      _lastY.set(tgt, y);
-    }, true);
+    _modal.addEventListener(
+      'scroll',
+      (e) => {
+        const tgt = e.target;
+        if (!tgt || typeof tgt.scrollTop !== 'number') return;
+        // Ignore scrolls that originate INSIDE the Direct Download body
+        // (e.g. the Trending models list) — those are local to the
+        // section and shouldn't auto-fold the section that owns them.
+        if (dlFoldBody.contains && (tgt === dlFoldBody || dlFoldBody.contains(tgt))) return;
+        const y = tgt.scrollTop;
+        const prev = _lastY.get(tgt) || 0;
+        const isPrimaryScroller = _isPrimaryScroller(tgt);
+        // Ignore small layout/bounce movements. Folding is a navigation aid, so
+        // it should only react after the user has actually started scrolling.
+        if (y > prev + 12 && isPrimaryScroller) _maybeFold();
+        _lastY.set(tgt, y);
+      },
+      true,
+    );
     // Collapsing the body can clamp the primary scroll host to 0 without
     // dispatching a second scroll event. Catch the user's upward gesture at
     // that boundary so a folded section still reopens as intended.
-    const _mainScrollAtTop = () => [_body, _content].some((host) => (
-      host && host.scrollHeight > host.clientHeight + 1 && host.scrollTop <= 1
-    ));
-    _modal.addEventListener('wheel', (e) => {
-      // Reopen only on a deliberate extra upward gesture while already at the
-      // top; reaching scrollTop=0 alone is too sensitive on mobile/trackpads.
-      if (e.deltaY < -8 && _mainScrollAtTop()) _maybeUnfoldAtTop();
-    }, { capture: true, passive: true });
+    const _mainScrollAtTop = () =>
+      [_body, _content].some((host) => host && host.scrollHeight > host.clientHeight + 1 && host.scrollTop <= 1);
+    _modal.addEventListener(
+      'wheel',
+      (e) => {
+        // Reopen only on a deliberate extra upward gesture while already at the
+        // top; reaching scrollTop=0 alone is too sensitive on mobile/trackpads.
+        if (e.deltaY < -8 && _mainScrollAtTop()) _maybeUnfoldAtTop();
+      },
+      { capture: true, passive: true },
+    );
     let _touchStartY = null;
-    _modal.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1) _touchStartY = e.touches[0].clientY;
-    }, { capture: true, passive: true });
-    _modal.addEventListener('touchend', (e) => {
-      const endY = e.changedTouches[0]?.clientY;
-      const pulledDown = Number.isFinite(_touchStartY) && Number.isFinite(endY) && endY - _touchStartY > 24;
-      _touchStartY = null;
-      if (pulledDown && _mainScrollAtTop()) _maybeUnfoldAtTop();
-    }, { capture: true, passive: true });
+    _modal.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length === 1) _touchStartY = e.touches[0].clientY;
+      },
+      { capture: true, passive: true },
+    );
+    _modal.addEventListener(
+      'touchend',
+      (e) => {
+        const endY = e.changedTouches[0]?.clientY;
+        const pulledDown = Number.isFinite(_touchStartY) && Number.isFinite(endY) && endY - _touchStartY > 24;
+        _touchStartY = null;
+        if (pulledDown && _mainScrollAtTop()) _maybeUnfoldAtTop();
+      },
+      { capture: true, passive: true },
+    );
   }
   const hfList = document.getElementById('cookbook-hf-latest-list');
   if (hfList) {
     let _loaded = false;
     const officialOnly = document.getElementById('cookbook-hf-official-only');
     if (officialOnly) {
-      try { officialOnly.checked = localStorage.getItem('cookbook_hf_official_only_v1') === '1'; } catch {}
+      try {
+        officialOnly.checked = localStorage.getItem('cookbook_hf_official_only_v1') === '1';
+      } catch {}
     }
     // Per-server VRAM cache so we don't re-probe on every expand
     const _hwCache = {};
@@ -2816,29 +3155,31 @@ function _wireTabEvents(body) {
         const _fetchLatest = async (v) => {
           // Trending is intentionally broad; the other picker modes retain
           // their pipeline-specific HF filtering.
-          const pipeline = useCase === 'image_gen'
-            ? 'text-to-image'
-            : useCase === 'multimodal' ? 'image-text-to-text'
-              : useCase === 'general' ? 'text-generation' : '';
+          const pipeline =
+            useCase === 'image_gen'
+              ? 'text-to-image'
+              : useCase === 'multimodal'
+                ? 'image-text-to-text'
+                : useCase === 'general'
+                  ? 'text-generation'
+                  : '';
           const params = new URLSearchParams({ vram_gb: String(v), limit: '20' });
           if (pipeline) params.set('pipeline', pipeline);
           if (officialOnly?.checked) params.set('official_only', 'true');
           const res = await _fetchCookbookUiWithTimeout(`/api/cookbook/hf-latest?${params}`, {}, 30000);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
-          if (data.error) lastErr = data.error;   // HF API timeout/rate-limit etc.
+          if (data.error) lastErr = data.error; // HF API timeout/rate-limit etc.
           return data.models || [];
         };
         let models = await _fetchLatest(vram);
         if (['rocm', 'metal', 'mps', 'apple', 'generic', 'cpu'].includes(hwInfo.backend)) {
-          models = models.filter(m => !_hfModelLooksAwqLike(m));
+          models = models.filter((m) => !_hfModelLooksAwqLike(m));
         }
         if (!models.length) {
           // Distinguish "the HF API failed" from "nothing matched" so an outage
           // doesn't masquerade as no-fitting-models.
-          const msg = lastErr
-            ? `Couldn't load trending models (${esc(lastErr)})`
-            : 'No trending models found';
+          const msg = lastErr ? `Couldn't load trending models (${esc(lastErr)})` : 'No trending models found';
           hfList.innerHTML = `<div class="hwfit-loading">${msg}</div>`;
           return;
         }
@@ -2866,7 +3207,7 @@ function _wireTabEvents(body) {
         void hfList.offsetWidth;
         hfList.classList.add('cookbook-model-list-fade');
         // Wire card clicks → fill download input
-        hfList.querySelectorAll('.cookbook-hf-latest-card').forEach(card => {
+        hfList.querySelectorAll('.cookbook-hf-latest-card').forEach((card) => {
           card.addEventListener('click', (e) => {
             if (e.target.closest('a')) return;
             if (dlInput) {
@@ -2881,7 +3222,9 @@ function _wireTabEvents(body) {
     }
     officialOnly?.addEventListener('change', (e) => {
       e.stopPropagation();
-      try { localStorage.setItem('cookbook_hf_official_only_v1', e.target.checked ? '1' : '0'); } catch {}
+      try {
+        localStorage.setItem('cookbook_hf_official_only_v1', e.target.checked ? '1' : '0');
+      } catch {}
       if (document.getElementById('hwfit-usecase')?.value === 'trending') {
         _loaded = true;
         _loadLatest();
@@ -2895,7 +3238,10 @@ function _wireTabEvents(body) {
     // models); reload immediately when it's open.
     const _onServerChange = () => {
       _loaded = false;
-      if (hfList.style.display !== 'none') { _loaded = true; _loadLatest(); }
+      if (hfList.style.display !== 'none') {
+        _loaded = true;
+        _loadLatest();
+      }
     };
     document.getElementById('hwfit-dl-server')?.addEventListener('change', _onServerChange);
     document.getElementById('hwfit-server-select')?.addEventListener('change', _onServerChange);
@@ -2906,7 +3252,10 @@ function _wireTabEvents(body) {
       if (regularList) regularList.style.display = isTrending ? 'none' : '';
       hfList.style.display = isTrending ? 'flex' : 'none';
       _loaded = false;
-      if (isTrending) { _loaded = true; _loadLatest(); }
+      if (isTrending) {
+        _loaded = true;
+        _loadLatest();
+      }
     });
   }
 
@@ -2920,9 +3269,14 @@ function _wireTabEvents(body) {
   if (olToggle && olList) {
     let _olLoaded = false;
     async function _loadOllama(refresh = false) {
-      olList.innerHTML = '<div class="hwfit-loading" style="opacity:0.5;font-size:11px;text-align:center;padding:12px;">Loading…</div>';
+      olList.innerHTML =
+        '<div class="hwfit-loading" style="opacity:0.5;font-size:11px;text-align:center;padding:12px;">Loading…</div>';
       try {
-        const res = await _fetchCookbookUiWithTimeout(`/api/cookbook/ollama/library${refresh ? '?refresh=1' : ''}`, {}, 30000);
+        const res = await _fetchCookbookUiWithTimeout(
+          `/api/cookbook/ollama/library${refresh ? '?refresh=1' : ''}`,
+          {},
+          30000,
+        );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const models = data.models || [];
@@ -2933,16 +3287,22 @@ function _wireTabEvents(body) {
         let html = '';
         for (const m of models) {
           const sizes = Array.isArray(m.sizes) && m.sizes.length ? m.sizes : ['latest'];
-          const sizeChips = sizes.map(s => `<button type="button" class="memory-toolbar-btn cookbook-ol-size" data-name="${esc(m.name)}" data-size="${esc(s)}" style="height:20px;padding:0 6px;font-size:10px;border-radius:3px;">${esc(s)}</button>`).join('');
+          const sizeChips = sizes
+            .map(
+              (s) =>
+                `<button type="button" class="memory-toolbar-btn cookbook-ol-size" data-name="${esc(m.name)}" data-size="${esc(s)}" style="height:20px;padding:0 6px;font-size:10px;border-radius:3px;">${esc(s)}</button>`,
+            )
+            .join('');
           html += `<div class="doclib-card memory-item cookbook-ollama-card" data-name="${esc(m.name)}">`;
           html += `<div style="flex:1;min-width:0;">`;
           html += `<div class="memory-item-title">${esc(m.name)} <a href="https://ollama.com/library/${esc(m.name)}" target="_blank" rel="noopener" class="cookbook-hf-link">ollama ↗</a></div>`;
-          if (m.description) html += `<div class="memory-item-meta" style="font-size:10px;opacity:0.55;margin-top:2px;">${esc(m.description)}</div>`;
+          if (m.description)
+            html += `<div class="memory-item-meta" style="font-size:10px;opacity:0.55;margin-top:2px;">${esc(m.description)}</div>`;
           html += `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;">${sizeChips}</div>`;
           html += `</div></div>`;
         }
         olList.innerHTML = html;
-        olList.querySelectorAll('.cookbook-ol-size').forEach(btn => {
+        olList.querySelectorAll('.cookbook-ol-size').forEach((btn) => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             const name = btn.dataset.name;
@@ -2954,7 +3314,7 @@ function _wireTabEvents(body) {
           });
         });
         // Clicking the card body (not a size chip / link) → default to first size
-        olList.querySelectorAll('.cookbook-ollama-card').forEach(card => {
+        olList.querySelectorAll('.cookbook-ollama-card').forEach((card) => {
           card.addEventListener('click', (e) => {
             if (e.target.closest('a') || e.target.closest('.cookbook-ol-size')) return;
             const name = card.dataset.name;
@@ -2978,15 +3338,16 @@ function _wireTabEvents(body) {
         _loadOllama(false);
       }
     });
-    if (olRefresh) olRefresh.addEventListener('click', (e) => {
-      e.stopPropagation();
-      _olLoaded = true;
-      _loadOllama(true);
-      if (olList.style.display === 'none') {
-        olList.style.display = 'flex';
-        if (olArrow) olArrow.style.transform = 'rotate(90deg)';
-      }
-    });
+    if (olRefresh)
+      olRefresh.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _olLoaded = true;
+        _loadOllama(true);
+        if (olList.style.display === 'none') {
+          olList.style.display = 'flex';
+          if (olArrow) olArrow.style.transform = 'rotate(90deg)';
+        }
+      });
   }
 
   // Server add button, row removal, model-dir add/remove, and per-row wiring
@@ -2994,14 +3355,15 @@ function _wireTabEvents(body) {
   // A duplicate add handler used to live here and fired alongside the hwfit
   // one, appending two rows per click — removed.
 
-
   // HF token — save on change
   const hfInput = document.getElementById('hwfit-hftoken');
   if (hfInput) {
     hfInput.addEventListener('change', async () => {
       const val = hfInput.value.trim();
       _envState.hfToken = val;
-      try { await _persistEnvState(); } catch {}
+      try {
+        await _persistEnvState();
+      } catch {}
       if (val) {
         _envState.hfTokenConfigured = true;
         const masked = val.length > 6 ? val.slice(0, 3) + '…' + val.slice(-3) : '••••';
@@ -3014,15 +3376,22 @@ function _wireTabEvents(body) {
           check.className = 'hwfit-hf-check';
           check.title = 'Token stored';
           check.textContent = '✓';
-          check.style.cssText = 'font-weight:800;color:var(--green,#50fa7b);font-size:15px;line-height:1;flex-shrink:0;position:relative;top:2px;';
+          check.style.cssText =
+            'font-weight:800;color:var(--green,#50fa7b);font-size:15px;line-height:1;flex-shrink:0;position:relative;top:2px;';
           hfInput.parentNode.insertBefore(check, hfInput);
         }
         const flash = document.createElement('span');
         flash.textContent = 'Saved';
-        flash.style.cssText = 'margin-left:8px;font-size:11px;color:var(--green,#50fa7b);opacity:0;transition:opacity 0.18s;flex-shrink:0;position:relative;top:1px;';
+        flash.style.cssText =
+          'margin-left:8px;font-size:11px;color:var(--green,#50fa7b);opacity:0;transition:opacity 0.18s;flex-shrink:0;position:relative;top:1px;';
         hfInput.parentNode.appendChild(flash);
-        requestAnimationFrame(() => { flash.style.opacity = '1'; });
-        setTimeout(() => { flash.style.opacity = '0'; setTimeout(() => flash.remove(), 220); }, 1400);
+        requestAnimationFrame(() => {
+          flash.style.opacity = '1';
+        });
+        setTimeout(() => {
+          flash.style.opacity = '0';
+          setTimeout(() => flash.remove(), 220);
+        }, 1400);
       }
     });
   }
@@ -3041,33 +3410,45 @@ export function _serverDefaultHtml(active) {
 }
 
 export function _serverEntryHtml(s, i, defaultServer, forceRemote, isNew) {
-  const isLocal = (forceRemote || isNew) ? false : (!s.host || s.host === 'local');
-  const envOpts = [['none', 'None'], ['venv', 'venv'], ['conda', 'conda']].map(([value, label]) => `<option value="${value}"${s.env === value ? ' selected' : ''}>${label}</option>`).join('');
+  const isLocal = forceRemote || isNew ? false : !s.host || s.host === 'local';
+  const envOpts = [
+    ['none', 'None'],
+    ['venv', 'venv'],
+    ['conda', 'conda'],
+  ]
+    .map(([value, label]) => `<option value="${value}"${s.env === value ? ' selected' : ''}>${label}</option>`)
+    .join('');
   const srvColor = _serverColor(s);
   const resolvedSrvColor = _resolvedServerColor(s, i);
-  const colorOpts = _SERVER_COLOR_CHOICES.map(([value, label]) => {
-    const displayLabel = label;
-    return `<option value="${esc(value)}"${_serverColorOptionStyle(value)}${srvColor === value ? ' selected' : ''}>${esc(displayLabel)}</option>`;
-  }).join('');
+  const colorOpts = _SERVER_COLOR_CHOICES
+    .map(([value, label]) => {
+      const displayLabel = label;
+      return `<option value="${esc(value)}"${_serverColorOptionStyle(value)}${srvColor === value ? ' selected' : ''}>${esc(displayLabel)}</option>`;
+    })
+    .join('');
   const selectedColorLabel = srvColor ? _serverColorLabel(srvColor) : `Auto · ${_serverColorLabel(resolvedSrvColor)}`;
-  const colorMenu = _SERVER_COLOR_CHOICES.map(([value, label]) => {
-    const active = value === srvColor;
-    const swatchColor = value || resolvedSrvColor;
-    const rowLabel = value ? label : `Auto · ${_serverColorLabel(resolvedSrvColor)}`;
-    const swatch = swatchColor ? ` style="--swatch-color:${esc(swatchColor)};"` : '';
-    return `<button type="button" class="cookbook-srv-color-item${active ? ' active' : ''}" data-color="${esc(value)}"${swatch}><span class="cookbook-srv-color-item-dot"></span><span>${esc(rowLabel)}</span></button>`;
-  }).join('');
+  const colorMenu = _SERVER_COLOR_CHOICES
+    .map(([value, label]) => {
+      const active = value === srvColor;
+      const swatchColor = value || resolvedSrvColor;
+      const rowLabel = value ? label : `Auto · ${_serverColorLabel(resolvedSrvColor)}`;
+      const swatch = swatchColor ? ` style="--swatch-color:${esc(swatchColor)};"` : '';
+      return `<button type="button" class="cookbook-srv-color-item${active ? ' active' : ''}" data-color="${esc(value)}"${swatch}><span class="cookbook-srv-color-item-dot"></span><span>${esc(rowLabel)}</span></button>`;
+    })
+    .join('');
   let html = '';
   html += `<div class="cookbook-server-entry" data-idx="${i}" data-platform="${esc(s.platform || '')}"${resolvedSrvColor ? ` style="--cookbook-server-color:${esc(resolvedSrvColor)};"` : ''}>`;
-  const _srvTitle = s.name || (isLocal ? 'Local' : (s.host || `Server ${i + 1}`));
-  const _srvKey = isLocal ? 'local' : (s.host || '');
+  const _srvTitle = s.name || (isLocal ? 'Local' : s.host || `Server ${i + 1}`);
+  const _srvKey = isLocal ? 'local' : s.host || '';
   const _isDefaultSrv = (defaultServer || '') === _srvKey;
   const _pIco = _platformIcon(s.platform);
   const _keyBtn = `<button class="cookbook-server-key-btn" title="Set up SSH key for this server" style="height:22px;box-sizing:border-box;display:inline-flex;align-items:center;position:relative;top:-2px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;flex-shrink:0;"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M12 11l8-8"/><path d="M17 6l3 3"/></svg>Key</button>`;
   const _checkBtn = `<button class="cookbook-server-check-btn" title="Check SSH connection" style="height:22px;box-sizing:border-box;display:inline-flex;align-items:center;position:relative;top:-2px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>Check</button>`;
   html += `<span class="cookbook-server-title" style="display:flex;align-items:center;gap:6px;width:100%;font-size:13px;font-weight:600;margin-bottom:4px;">`;
   html += `${esc(_srvTitle)}`;
-  html += _pIco ? `<span class="cookbook-srv-platform" title="${esc(s.platform || '')}" style="display:inline-flex;align-items:center;opacity:0.55;">${_pIco}</span>` : '';
+  html += _pIco
+    ? `<span class="cookbook-srv-platform" title="${esc(s.platform || '')}" style="display:inline-flex;align-items:center;opacity:0.55;">${_pIco}</span>`
+    : '';
   html += `<span class="cookbook-srv-test-msg" style="font-size:10px;font-weight:400;opacity:0.55;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;top:1px;"></span>`;
   if (isNew) {
     // New server: Cancel (discard) sits top-right; the default toggle only makes
@@ -3101,7 +3482,8 @@ export function _serverEntryHtml(s, i, defaultServer, forceRemote, isNew) {
   }
   html += `<button class="cookbook-modeldir-add" title="Add model directory">+ Add</button>`;
   html += `</div>`;
-  const _btnBaseStyle = 'position:relative;top:-2px;height:22px;box-sizing:border-box;display:inline-flex;align-items:center;';
+  const _btnBaseStyle =
+    'position:relative;top:-2px;height:22px;box-sizing:border-box;display:inline-flex;align-items:center;';
   html += `<div class="cookbook-server-bottom-actions">`;
   if (isNew) {
     // A brand-new server: Save (confirm) sits where Delete would be; Cancel is
@@ -3137,11 +3519,15 @@ function _renderRecipes() {
 
   // Tabs
   html += '<div class="cookbook-tabs">';
-  html += '<button class="cookbook-tab" data-backend="Serve"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-1px;margin-right:3px;"><path d="M12 22c4.4 0 8-3.1 8-7.2 0-3.8-2.5-6.8-5.3-9.8.1 2.2-.5 3.8-1.8 5.2.1-3.5-1.2-6.1-3-8.2.1 4-5.9 7.4-5.9 12.8C4 18.9 7.6 22 12 22Z"></path></svg>Launch</button>';
-  html += '<button class="cookbook-tab active" data-backend="Search"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="7 14 12 19 17 14"/><line x1="12" y1="19" x2="12" y2="5"/><line x1="5" y1="21" x2="19" y2="21"/></svg>Download</button>';
+  html +=
+    '<button class="cookbook-tab" data-backend="Serve"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-1px;margin-right:3px;"><path d="M12 22c4.4 0 8-3.1 8-7.2 0-3.8-2.5-6.8-5.3-9.8.1 2.2-.5 3.8-1.8 5.2.1-3.5-1.2-6.1-3-8.2.1 4-5.9 7.4-5.9 12.8C4 18.9 7.6 22 12 22Z"></path></svg>Launch</button>';
+  html +=
+    '<button class="cookbook-tab active" data-backend="Search"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="7 14 12 19 17 14"/><line x1="12" y1="19" x2="12" y2="5"/><line x1="5" y1="21" x2="19" y2="21"/></svg>Download</button>';
   html += '<button class="cookbook-tab" data-backend="Ollama">Ollama</button>';
-  html += '<button class="cookbook-tab" data-backend="Dependencies"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-1px;margin-right:3px;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>Dependencies</button>';
-  html += '<button class="cookbook-tab" data-backend="Settings"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-1px;margin-right:3px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>';
+  html +=
+    '<button class="cookbook-tab" data-backend="Dependencies"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-1px;margin-right:3px;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>Dependencies</button>';
+  html +=
+    '<button class="cookbook-tab" data-backend="Settings"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-1px;margin-right:3px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>';
   html += '</div>';
 
   // Search group
@@ -3150,19 +3536,26 @@ function _renderRecipes() {
   // Foldable Download admin-card: clicking the h2 header collapses the
   // entire card body (description + download input + HF latest section).
   // State persisted to localStorage so the fold survives reloads.
-  const _dlTabFolded = (() => { try { return localStorage.getItem('cookbook_dl_tab_folded_v1') === '1'; } catch { return false; } })();
+  const _dlTabFolded = (() => {
+    try {
+      return localStorage.getItem('cookbook_dl_tab_folded_v1') === '1';
+    } catch {
+      return false;
+    }
+  })();
   html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:2px;">';
   html += `<h2 id="cookbook-dl-tab-fold" class="${_dlTabFolded ? 'is-folded' : ''}" style="margin:0;padding:0;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;flex:1;">Direct Download<svg id="cookbook-dl-tab-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;transition:transform 0.15s;margin-left:8px;opacity:0.85;transform:rotate(${_dlTabFolded ? '-90deg' : '0deg'});"><polyline points="6 9 12 15 18 9"></polyline></svg></h2>`;
   html += '</div>';
   html += `<div id="cookbook-dl-tab-fold-body" class="${_dlTabFolded ? 'is-folded' : ''}">`;
-  html += '<p class="memory-desc doclib-desc" style="margin-top:6px;">Download from <a href="https://huggingface.co/models" target="_blank" rel="noopener" style="color:var(--accent,var(--red));text-decoration:none;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:1px;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>HuggingFace</a> by pasting model link, or download directly in the Scan section below.</p>';
+  html +=
+    '<p class="memory-desc doclib-desc" style="margin-top:6px;">Download from <a href="https://huggingface.co/models" target="_blank" rel="noopener" style="color:var(--accent,var(--red));text-decoration:none;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:1px;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>HuggingFace</a> by pasting model link, or download directly in the Scan section below.</p>';
   html += '<div class="hwfit-container" id="hwfit-container">';
 
   // Section 1: Settings
   const _es = _envState;
   if (!_es.servers) _es.servers = [];
   let _localSeen = false;
-  _es.servers = _es.servers.filter(s => {
+  _es.servers = _es.servers.filter((s) => {
     const isLocal = !s.host || s.host.toLowerCase() === 'local';
     if (isLocal) {
       s.host = '';
@@ -3173,10 +3566,21 @@ function _renderRecipes() {
     return true;
   });
   if (!_localSeen) {
-    _es.servers.unshift({ host: '', env: _es.env || 'none', envPath: _es.envPath || '', modelDir: '~/.cache/huggingface/hub', platform: _envState.hostPlatform || '' });
+    _es.servers.unshift({
+      host: '',
+      env: _es.env || 'none',
+      envPath: _es.envPath || '',
+      modelDir: '~/.cache/huggingface/hub',
+      platform: _envState.hostPlatform || '',
+    });
   }
-  if (_es.remoteHost && !_es.servers.some(s => s.host === _es.remoteHost)) {
-    _es.servers.push({ host: _es.remoteHost, env: _es.env || 'none', envPath: _es.envPath || '', modelDir: '~/.cache/huggingface/hub' });
+  if (_es.remoteHost && !_es.servers.some((s) => s.host === _es.remoteHost)) {
+    _es.servers.push({
+      host: _es.remoteHost,
+      env: _es.env || 'none',
+      envPath: _es.envPath || '',
+      modelDir: '~/.cache/huggingface/hub',
+    });
     _persistEnvState();
   }
   // NOTE: deliberately do NOT auto-pick the first remote server when no host is
@@ -3207,7 +3611,7 @@ function _renderRecipes() {
   // but that duplicated the Engine filter (which already has Ollama). The
   // standalone UI is gone — to find Ollama models, set Engine = Ollama in
   // the Scan / Download section below.
-  html += `</div>`;  // /#cookbook-dl-tab-fold-body (whole Download card body)
+  html += `</div>`; // /#cookbook-dl-tab-fold-body (whole Download card body)
 
   // Search section
   html += '</div></div></div></div>';
@@ -3216,14 +3620,17 @@ function _renderRecipes() {
   html += '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px;">';
   html += '<h2 style="margin:0;padding:0;line-height:1;">Scan / Download</h2>';
   html += '</div>';
-  html += '<p class="memory-desc doclib-desc" style="margin-top:6px;">Scans your hardware for what models you can run. Hardware is cached; hit the scan button to re-probe after changing GPUs.</p>';
+  html +=
+    '<p class="memory-desc doclib-desc" style="margin-top:6px;">Scans your hardware for what models you can run. Hardware is cached; hit the scan button to re-probe after changing GPUs.</p>';
   html += '<div class="hwfit-toolbar" style="margin-top:9px;">';
-  html += '<select class="cookbook-field-input hwfit-server-select" id="hwfit-server-select" style="height:28px;min-width:88px;position:relative;top:0px;">';
+  html +=
+    '<select class="cookbook-field-input hwfit-server-select" id="hwfit-server-select" style="height:28px;min-width:88px;position:relative;top:0px;">';
   html += _buildServerOpts(false);
   html += '</select>';
   // Keep the main scan toolbar light: server + free-text search. Advanced
   // levers (Engine / Quant / Context) live behind the cog beside Refresh.
-  html += '<input type="text" class="cookbook-field-input hwfit-search" id="hwfit-search" placeholder="Search models..." style="flex:1;" />';
+  html +=
+    '<input type="text" class="cookbook-field-input hwfit-search" id="hwfit-search" placeholder="Search models..." style="flex:1;" />';
   html += '</div>';
   html += '<div class="hwfit-toolbar" style="margin-top:7px;">';
   html += '<span class="hwfit-usecase-wrap">';
@@ -3232,18 +3639,24 @@ function _renderRecipes() {
   html += '<option value="multimodal">Vision</option>';
   html += '<option value="image_gen">Image</option>';
   html += '<option value="trending">Trending</option></select>';
-  html += '<button type="button" class="cookbook-field-input hwfit-usecase-btn" data-hwfit-usecase-btn aria-haspopup="listbox" aria-expanded="false" title="Model type">';
+  html +=
+    '<button type="button" class="cookbook-field-input hwfit-usecase-btn" data-hwfit-usecase-btn aria-haspopup="listbox" aria-expanded="false" title="Model type">';
   html += '<span class="hwfit-usecase-btn-icon" data-hwfit-usecase-icon aria-hidden="true"></span>';
   html += '<span class="hwfit-usecase-btn-label" data-hwfit-usecase-label>Standard</span>';
-  html += '<svg class="hwfit-usecase-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+  html +=
+    '<svg class="hwfit-usecase-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
   html += '</button>';
   html += '<div class="hwfit-usecase-menu" data-hwfit-usecase-menu role="listbox" hidden></div>';
   html += '</span>';
   html += '<div class="hwfit-gpu-toggles" id="hwfit-gpu-toggles"></div>';
-  html += '<button type="button" class="hwfit-gpu-btn hwfit-hw-manual-btn" id="hwfit-hw-manual-btn" title="Set hardware manually" style="flex-shrink:0;position:relative;top:-3px;left:-1px;display:inline-flex;align-items:center;gap:3px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>EDIT</span></button>';
-  html += '<button type="button" class="hwfit-gpu-btn hwfit-advanced-btn" id="hwfit-advanced-btn" title="Scan settings" aria-label="Scan settings" aria-expanded="false" style="flex-shrink:0;position:relative;top:-3px;left:-3px;width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.3l.06.06A1.65 1.65 0 0 0 8.92 4a1.65 1.65 0 0 0 1-1.51V2a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button>';
-  html += '<button type="button" class="hwfit-gpu-btn hwfit-hw-refresh-btn" id="hwfit-hw-refresh-btn" title="Refresh selected server hardware and cached models" aria-label="Refresh selected server hardware and cached models" style="flex-shrink:0;position:relative;top:-3px;left:-5px;width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10"/><path d="M3.51 15a9 9 0 0 0 14.85 3.36L23 14"/></svg></button>';
-  html += '<label class="cookbook-official-filter" title="Show only models from recognized first-party provider namespaces" style="margin-left:auto;"><span>Official only</span><span class="toggle"><input type="checkbox" id="cookbook-hf-official-only" aria-label="Show official models only" /><span class="slider"></span></span></label>';
+  html +=
+    '<button type="button" class="hwfit-gpu-btn hwfit-hw-manual-btn" id="hwfit-hw-manual-btn" title="Set hardware manually" style="flex-shrink:0;position:relative;top:-3px;left:-1px;display:inline-flex;align-items:center;gap:3px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>EDIT</span></button>';
+  html +=
+    '<button type="button" class="hwfit-gpu-btn hwfit-advanced-btn" id="hwfit-advanced-btn" title="Scan settings" aria-label="Scan settings" aria-expanded="false" style="flex-shrink:0;position:relative;top:-3px;left:-3px;width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.3l.06.06A1.65 1.65 0 0 0 8.92 4a1.65 1.65 0 0 0 1-1.51V2a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button>';
+  html +=
+    '<button type="button" class="hwfit-gpu-btn hwfit-hw-refresh-btn" id="hwfit-hw-refresh-btn" title="Refresh selected server hardware and cached models" aria-label="Refresh selected server hardware and cached models" style="flex-shrink:0;position:relative;top:-3px;left:-5px;width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10"/><path d="M3.51 15a9 9 0 0 0 14.85 3.36L23 14"/></svg></button>';
+  html +=
+    '<label class="cookbook-official-filter" title="Show only models from recognized first-party provider namespaces" style="margin-left:auto;"><span>Official only</span><span class="toggle"><input type="checkbox" id="cookbook-hf-official-only" aria-label="Show official models only" /><span class="slider"></span></span></label>';
   // Sort state — the clickable column headers read/write this (pewds' original
   // sort paradigm). Newest is reachable by clicking the Model column header.
   html += '<select class="cookbook-field-input hwfit-sort" id="hwfit-sort" style="display:none">';
@@ -3254,7 +3667,8 @@ function _renderRecipes() {
   html += '</div>';
   html += '<div class="hwfit-advanced-panel hidden" id="hwfit-advanced-panel" aria-label="Scan settings">';
   html += '<span class="hwfit-engine-wrap">';
-  html += '<select class="cookbook-field-input hwfit-engine" id="hwfit-engine" style="display:none;" title="Filter by serving engine">';
+  html +=
+    '<select class="cookbook-field-input hwfit-engine" id="hwfit-engine" style="display:none;" title="Filter by serving engine">';
   html += '<option value="">Engine</option>';
   html += '<option value="llamacpp">llama.cpp</option>';
   html += '<option value="ollama">Ollama</option>';
@@ -3263,13 +3677,16 @@ function _renderRecipes() {
   html += '<option value="sglang">SGLang</option>';
   html += '<option value="diffusers">Diffusers</option>';
   html += '</select>';
-  html += '<button type="button" class="cookbook-field-input hwfit-engine-btn" data-hwfit-engine-btn aria-haspopup="listbox" aria-expanded="false" title="Filter by serving engine">';
+  html +=
+    '<button type="button" class="cookbook-field-input hwfit-engine-btn" data-hwfit-engine-btn aria-haspopup="listbox" aria-expanded="false" title="Filter by serving engine">';
   html += '<span class="hwfit-engine-btn-icon" data-hwfit-engine-icon aria-hidden="true"></span>';
   html += '<span class="hwfit-engine-btn-label" data-hwfit-engine-label>Engine</span>';
-  html += '<svg class="hwfit-engine-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+  html +=
+    '<svg class="hwfit-engine-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
   html += '</button>';
   html += '<div class="hwfit-engine-menu" data-hwfit-engine-menu role="listbox" hidden></div>';
-  html += '<span class="hwfit-help-chip hwfit-help-chip-inline hwfit-engine-help" title="Rule of thumb: GGUF on single GPU / CPU+RAM → llama.cpp (or Ollama). Safetensors on multi-GPU NVIDIA → vLLM. SGLang is a vLLM-class alternative, sometimes faster on big-MoE / long-context.">?</span>';
+  html +=
+    '<span class="hwfit-help-chip hwfit-help-chip-inline hwfit-engine-help" title="Rule of thumb: GGUF on single GPU / CPU+RAM → llama.cpp (or Ollama). Safetensors on multi-GPU NVIDIA → vLLM. SGLang is a vLLM-class alternative, sometimes faster on big-MoE / long-context.">?</span>';
   html += '</span>';
   // Quant (Q4/Q8/…). Default is "All" so the list shows the best-scoring
   // quant for every model instead of silently filtering to Q4.
@@ -3279,40 +3696,52 @@ function _renderRecipes() {
   html += '<option value="Q4_K_M">Q4 / AWQ</option><option value="Q8_0">Q8</option>';
   html += '<option value="Q6_K">Q6</option><option value="Q5_K_M">Q5</option>';
   html += '<option value="Q3_K_M">Q3</option><option value="Q2_K">Q2</option>';
-  html += '<option value="AWQ-4bit">AWQ</option><option value="FP8">FP8</option><option value="FP4">FP4</option><option value="NVFP4">NVFP4</option></select>';
-  html += '<span class="hwfit-help-chip hwfit-help-chip-inline hwfit-quant-help" title="Lower quant tiers (Q2/Q3/Q4 / AWQ-4bit) are smaller, faster, and cheaper to run, at some quality loss. Higher tiers (Q8 / FP8 / FP16 / BF16) preserve more quality but need more VRAM. “All” shows the best-scoring quant per model — pick a specific one to filter.">?</span>';
+  html +=
+    '<option value="AWQ-4bit">AWQ</option><option value="FP8">FP8</option><option value="FP4">FP4</option><option value="NVFP4">NVFP4</option></select>';
+  html +=
+    '<span class="hwfit-help-chip hwfit-help-chip-inline hwfit-quant-help" title="Lower quant tiers (Q2/Q3/Q4 / AWQ-4bit) are smaller, faster, and cheaper to run, at some quality loss. Higher tiers (Q8 / FP8 / FP16 / BF16) preserve more quality but need more VRAM. “All” shows the best-scoring quant per model — pick a specific one to filter.">?</span>';
   html += '</span>';
   // Ctx slider — lets you target a context length for fit estimates; the
   // hwfit ranking uses _ctxValue() to factor that into VRAM math, so
   // dragging this re-sorts the list toward models that fit your chosen ctx.
-  html += '<label class="hwfit-ctx-control" title="Context length for fit estimates. Lower it to find more models that could fit your hardware.">';
-  html += '<span>Context</span><span class="hwfit-help-chip hwfit-help-chip-inline" title="Context length. Lower it to find more models that could fit your hardware; raise it when you need longer chats or documents.">?</span><input type="range" id="hwfit-context" min="0" max="5" step="1" value="3" />';
+  html +=
+    '<label class="hwfit-ctx-control" title="Context length for fit estimates. Lower it to find more models that could fit your hardware.">';
+  html +=
+    '<span>Context</span><span class="hwfit-help-chip hwfit-help-chip-inline" title="Context length. Lower it to find more models that could fit your hardware; raise it when you need longer chats or documents.">?</span><input type="range" id="hwfit-context" min="0" max="5" step="1" value="3" />';
   html += '<output id="hwfit-context-label">50k</output></label>';
   html += '</div>';
   html += '<div class="hwfit-manual-panel hidden" id="hwfit-manual-panel">';
-  html += '<span class="hwfit-manual-note" style="font-size:10px;opacity:0.6;width:100%;margin-bottom:2px;">Simulator — these values REPLACE detected hardware.</span>';
+  html +=
+    '<span class="hwfit-manual-note" style="font-size:10px;opacity:0.6;width:100%;margin-bottom:2px;">Simulator — these values REPLACE detected hardware.</span>';
   html += '<select class="hwfit-manual-mode"><option value="gpu">GPU</option><option value="ram">RAM</option></select>';
   html += '<label>GPUs<input class="hwfit-manual-gpus" type="text" inputmode="numeric" placeholder="1"></label>';
-  html += '<label>VRAM per GPU<input class="hwfit-manual-vram" type="text" inputmode="decimal" placeholder="8 GB"></label>';
-  html += '<label>Total RAM<input class="hwfit-manual-ram" type="text" inputmode="decimal" placeholder="32 GB"></label>';
-  html += '<select class="hwfit-manual-backend"><option value="cuda">CUDA</option><option value="rocm">ROCm</option></select>';
-  html += '<button type="button" class="hwfit-hw-manual-save"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Apply</span></button>';
-  html += '<button type="button" class="hwfit-hw-manual-clear"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Clear</span></button>';
+  html +=
+    '<label>VRAM per GPU<input class="hwfit-manual-vram" type="text" inputmode="decimal" placeholder="8 GB"></label>';
+  html +=
+    '<label>Total RAM<input class="hwfit-manual-ram" type="text" inputmode="decimal" placeholder="32 GB"></label>';
+  html +=
+    '<select class="hwfit-manual-backend"><option value="cuda">CUDA</option><option value="rocm">ROCm</option></select>';
+  html +=
+    '<button type="button" class="hwfit-hw-manual-save"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Apply</span></button>';
+  html +=
+    '<button type="button" class="hwfit-hw-manual-clear"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Clear</span></button>';
   html += '</div>';
-  html += '<div id="hwfit-hw-row" style="display:none;align-items:center;gap:4px;margin-top:3px;padding-top:2px;"><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:color-mix(in srgb, var(--fg) 8%, transparent);color:var(--fg);opacity:0.7;white-space:nowrap;flex-shrink:0;position:relative;top:-1px;">Detected hardware</span><div class="hwfit-hw" id="hwfit-hw" style="flex:1;"></div></div>';
+  html +=
+    '<div id="hwfit-hw-row" style="display:none;align-items:center;gap:4px;margin-top:3px;padding-top:2px;"><span style="font-size:10px;padding:2px 8px;border-radius:10px;background:color-mix(in srgb, var(--fg) 8%, transparent);color:var(--fg);opacity:0.7;white-space:nowrap;flex-shrink:0;position:relative;top:-1px;">Detected hardware</span><div class="hwfit-hw" id="hwfit-hw" style="flex:1;"></div></div>';
   html += '<div class="hwfit-list" id="hwfit-list"></div>';
   // Trending reuses this result area when selected in the model-type picker.
   html += '<div id="cookbook-hf-latest-list" style="display:none;margin-top:4px;flex-direction:column;gap:4px;"></div>';
   // Footer: link to the public discussion where users can request additions
   // to the curated model list. Sits below the list so it reads as a callout
   // after browsing, not a header.
-  html += '<div class="hwfit-list-footer" style="display:none;">'
-       + 'Don\'t see a model? '
-       + '<a href="https://github.com/odysseus-dev/odysseus/discussions/1962" target="_blank" rel="noopener" style="color:var(--accent,var(--red));text-decoration:none;display:inline-flex;align-items:center;gap:4px;vertical-align:middle;position:relative;top:-1px;">'
-       + 'Request it →'
-       + '<svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="flex-shrink:0;"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>'
-       + '</a>'
-       + '</div>';
+  html +=
+    '<div class="hwfit-list-footer" style="display:none;">' +
+    "Don't see a model? " +
+    '<a href="https://github.com/odysseus-dev/odysseus/discussions/1962" target="_blank" rel="noopener" style="color:var(--accent,var(--red));text-decoration:none;display:inline-flex;align-items:center;gap:4px;vertical-align:middle;position:relative;top:-1px;">' +
+    'Request it →' +
+    '<svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="flex-shrink:0;"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>' +
+    '</a>' +
+    '</div>';
 
   html += '</div></div>';
 
@@ -3320,25 +3749,37 @@ function _renderRecipes() {
   html += '<div class="cookbook-group hidden" data-backend-group="Serve">';
   html += '<div class="admin-card" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">';
   html += '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px;">';
-  html += '<h2 style="margin:0;padding:0;line-height:1;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;color:var(--accent, var(--red));"><path d="M12 22c4.4 0 8-3.1 8-7.2 0-3.8-2.5-6.8-5.3-9.8.1 2.2-.5 3.8-1.8 5.2.1-3.5-1.2-6.1-3-8.2.1 4-5.9 7.4-5.9 12.8C4 18.9 7.6 22 12 22Z"></path></svg>Launch <span id="serve-stats" class="memory-count" style="font-size:0.6em;opacity:0.6;font-weight:normal"></span></h2>';
+  html +=
+    '<h2 style="margin:0;padding:0;line-height:1;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;color:var(--accent, var(--red));"><path d="M12 22c4.4 0 8-3.1 8-7.2 0-3.8-2.5-6.8-5.3-9.8.1 2.2-.5 3.8-1.8 5.2.1-3.5-1.2-6.1-3-8.2.1 4-5.9 7.4-5.9 12.8C4 18.9 7.6 22 12 22Z"></path></svg>Launch <span id="serve-stats" class="memory-count" style="font-size:0.6em;opacity:0.6;font-weight:normal"></span></h2>';
   html += '</div>';
-  const _selSrv = _es.servers.find(s => s.host === _es.remoteHost) || _es.servers[0] || {};
-  const _srvDirs = (Array.isArray(_selSrv.modelDirs) ? _selSrv.modelDirs : [_selSrv.modelDir || '~/.cache/huggingface/hub']).map(d => normalizeCookbookModelDir(d)).filter(Boolean);
+  const _selSrv = _es.servers.find((s) => s.host === _es.remoteHost) || _es.servers[0] || {};
+  const _srvDirs = (
+    Array.isArray(_selSrv.modelDirs) ? _selSrv.modelDirs : [_selSrv.modelDir || '~/.cache/huggingface/hub']
+  )
+    .map((d) => normalizeCookbookModelDir(d))
+    .filter(Boolean);
   html += '<div class="cookbook-serve-dirs" style="margin-top:6px;">';
-  html += _srvDirs.map(d => `<span class="cookbook-serve-dir-pill">${esc(d)}</span>`).join('');
+  html += _srvDirs.map((d) => `<span class="cookbook-serve-dir-pill">${esc(d)}</span>`).join('');
   html += '<span class="cookbook-serve-dir-edit" title="Edit in Settings">edit</span>';
   html += '</div>';
   html += '<div style="display:flex;gap:4px;align-items:center;margin-top:4px;">';
-  html += '<select class="memory-sort-select" id="hwfit-cache-server" style="height:24px;">' + _buildServerOpts(true) + '</select>';
-  html += '<span class="cookbook-sort-select-wrap" title="Sort cached models"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="14" y2="12"></line><line x1="4" y1="18" x2="9" y2="18"></line></svg>';
+  html +=
+    '<select class="memory-sort-select" id="hwfit-cache-server" style="height:24px;">' +
+    _buildServerOpts(true) +
+    '</select>';
+  html +=
+    '<span class="cookbook-sort-select-wrap" title="Sort cached models"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="14" y2="12"></line><line x1="4" y1="18" x2="9" y2="18"></line></svg>';
   html += '<select class="memory-sort-select" id="serve-sort" style="height:24px;padding-left:24px;">';
-  html += '<option value="name">Name</option><option value="size-desc">Size \u2193</option><option value="size-asc">Size \u2191</option><option value="recent">Recent</option>';
+  html +=
+    '<option value="name">Name</option><option value="size-desc">Size \u2193</option><option value="size-asc">Size \u2191</option><option value="recent">Recent</option>';
   html += '</select></span>';
-  html += '<button type="button" class="hwfit-gpu-btn" id="hwfit-cache-scan" title="Refresh cached models on selected server" aria-label="Refresh cached models on selected server"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10"/><path d="M3.51 15a9 9 0 0 0 14.85 3.36L23 14"/></svg></button>';
+  html +=
+    '<button type="button" class="hwfit-gpu-btn" id="hwfit-cache-scan" title="Refresh cached models on selected server" aria-label="Refresh cached models on selected server"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10"/><path d="M3.51 15a9 9 0 0 0 14.85 3.36L23 14"/></svg></button>';
   html += '</div>';
   html += '<div class="memory-toolbar" style="margin-top:8px;">';
   html += '<div class="memory-category-filters">';
-  html += '<input type="text" class="memory-search-input" id="serve-search" placeholder="Search cached models\u2026" style="flex:1;min-width:120px;" />';
+  html +=
+    '<input type="text" class="memory-search-input" id="serve-search" placeholder="Search cached models\u2026" style="flex:1;min-width:120px;" />';
   html += '<button class="memory-toolbar-btn" id="hwfit-cache-select">Select</button>';
   html += '</div>';
   html += '<div class="doclib-lang-chips" id="serve-tags"></div>';
@@ -3347,8 +3788,10 @@ function _renderRecipes() {
   html += '<div class="memory-bulk-bar hidden" id="serve-bulk-bar">';
   html += '<label class="memory-bulk-check-all"><input type="checkbox" id="serve-select-all"> All</label>';
   html += '<span id="serve-bulk-count" style="font-size:10px;opacity:0.5;">0 selected</span>';
-  html += '<button class="memory-toolbar-btn danger" id="serve-bulk-delete" style="position:relative;top:-3px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Delete</button>';
-  html += '<button class="memory-toolbar-btn" id="serve-bulk-cancel" title="Cancel (Esc)" style="margin-left:4px;padding:3px 6px;position:relative;top:-7px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>';
+  html +=
+    '<button class="memory-toolbar-btn danger" id="serve-bulk-delete" style="position:relative;top:-3px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Delete</button>';
+  html +=
+    '<button class="memory-toolbar-btn" id="serve-bulk-cancel" title="Cancel (Esc)" style="margin-left:4px;padding:3px 6px;position:relative;top:-7px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>';
   html += '</div>';
 
   html += '<div class="doclib-grid hwfit-cached-list" id="hwfit-cached-list"></div>';
@@ -3357,8 +3800,10 @@ function _renderRecipes() {
   // Ollama tab — installed/loaded models, pulls, presets (cookbookOllama.js)
   html += '<div class="cookbook-group hidden" data-backend-group="Ollama">';
   html += '<div class="admin-card" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">';
-  html += '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px;"><h2 style="margin:0;padding:0;line-height:1;">Ollama</h2></div>';
-  html += '<p class="memory-desc doclib-desc">Models on your Ollama servers: what is loaded in VRAM, pull with live progress, delete, and save parameter presets.</p>';
+  html +=
+    '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px;"><h2 style="margin:0;padding:0;line-height:1;">Ollama</h2></div>';
+  html +=
+    '<p class="memory-desc doclib-desc">Models on your Ollama servers: what is loaded in VRAM, pull with live progress, delete, and save parameter presets.</p>';
   html += '<div id="cookbook-ollama-panel" class="cookbook-ollama-panel"></div>';
   html += '</div></div>';
 
@@ -3410,10 +3855,12 @@ function _renderRecipes() {
   html += '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px;margin-top:-4px;">';
   html += '<h2 style="margin:0;padding:0;line-height:1;">Servers</h2>';
   // Reuse the calendar +New pill: spinning plus, label fades in idea uses
-   // the same `.cal-add-btn-text` rules, so styling stays consistent.
-  html += '<button class="cal-add-btn cal-add-btn-text" id="cookbook-server-add" title="Add server" style="margin-left:auto;"><span class="cal-add-plus">+</span><span class="cal-add-label">Add</span></button>';
+  // the same `.cal-add-btn-text` rules, so styling stays consistent.
+  html +=
+    '<button class="cal-add-btn cal-add-btn-text" id="cookbook-server-add" title="Add server" style="margin-left:auto;"><span class="cal-add-plus">+</span><span class="cal-add-label">Add</span></button>';
   html += '</div>';
-  html += '<p class="memory-desc doclib-desc">Configure SSH servers, install Odysseus keys, choose model directories, and set the default server. Local is this machine.</p>';
+  html +=
+    '<p class="memory-desc doclib-desc">Configure SSH servers, install Odysseus keys, choose model directories, and set the default server. Local is this machine.</p>';
   html += '<div class="memory-toolbar cookbook-servers-toolbar" style="margin-top:4px;">';
   html += `<div id="cookbook-servers-list">`;
   for (let i = 0; i < _es.servers.length; i++) {
@@ -3426,13 +3873,13 @@ function _renderRecipes() {
 
   // Server rows are rebuilt on every render; release picker listeners before
   // replacing them so detached rows do not stay reachable through `document`.
-  body.querySelectorAll('.cookbook-server-entry').forEach(entry => {
+  body.querySelectorAll('.cookbook-server-entry').forEach((entry) => {
     entry._cleanupColorPicker?.();
   });
-  body.querySelectorAll('.hwfit-usecase-wrap').forEach(wrap => {
+  body.querySelectorAll('.hwfit-usecase-wrap').forEach((wrap) => {
     wrap._cleanupUsecasePicker?.();
   });
-  body.querySelectorAll('.hwfit-engine-wrap').forEach(wrap => {
+  body.querySelectorAll('.hwfit-engine-wrap').forEach((wrap) => {
     wrap._cleanupEnginePicker?.();
   });
   body.innerHTML = html;
@@ -3457,51 +3904,58 @@ let _cookbookOpenGeneration = 0;
 // modal manager's global ESC-to-close handler and can stop it.
 if (typeof window !== 'undefined' && !window._cookbookServeEscBound) {
   window._cookbookServeEscBound = true;
-  window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    const modal = document.getElementById('cookbook-modal');
-    if (!modal || modal.classList.contains('hidden')) return;
-    // Serve bulk selection owns Escape while active. Exit selection first;
-    // only a second Escape should close the Cookbook modal.
-    const selectBtn = modal.querySelector('#hwfit-cache-select');
-    if (selectBtn?.classList.contains('active')) {
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape') return;
+      const modal = document.getElementById('cookbook-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      // Serve bulk selection owns Escape while active. Exit selection first;
+      // only a second Escape should close the Cookbook modal.
+      const selectBtn = modal.querySelector('#hwfit-cache-select');
+      if (selectBtn?.classList.contains('active')) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        selectBtn.classList.remove('active');
+        selectBtn.textContent = 'Select';
+        modal.querySelector('#serve-bulk-bar')?.classList.add('hidden');
+        modal.querySelectorAll('.serve-select-cb').forEach((dot) => {
+          dot.style.display = 'none';
+          dot.classList.remove('selected');
+        });
+        return;
+      }
+      // Layer 1: a model row in the scan/download list is highlighted —
+      // deselect it before doing anything else.
+      const activeRow = modal.querySelector('.hwfit-row-active');
+      if (activeRow) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        const activePanel = activeRow.parentElement?.querySelector('.hwfit-action-panel');
+        activePanel?._cleanupServePanel?.();
+        activePanel?.remove();
+        activeRow.classList.remove('hwfit-row-active');
+        return;
+      }
+      const expanded = modal.querySelector('.memory-item.doclib-card-expanded');
+      if (!expanded) return; // nothing expanded — let the modal close normally
       e.stopImmediatePropagation();
       e.preventDefault();
-      selectBtn.classList.remove('active');
-      selectBtn.textContent = 'Select';
-      modal.querySelector('#serve-bulk-bar')?.classList.add('hidden');
-      modal.querySelectorAll('.serve-select-cb').forEach((dot) => {
-        dot.style.display = 'none';
-        dot.classList.remove('selected');
-      });
-      return;
-    }
-    // Layer 1: a model row in the scan/download list is highlighted —
-    // deselect it before doing anything else.
-    const activeRow = modal.querySelector('.hwfit-row-active');
-    if (activeRow) {
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      const activePanel = activeRow.parentElement?.querySelector('.hwfit-action-panel');
-      activePanel?._cleanupServePanel?.();
-      activePanel?.remove();
-      activeRow.classList.remove('hwfit-row-active');
-      return;
-    }
-    const expanded = modal.querySelector('.memory-item.doclib-card-expanded');
-    if (!expanded) return;  // nothing expanded — let the modal close normally
-    e.stopImmediatePropagation();
-    e.preventDefault();
-    // Collapse the card (mirror the toggle-close path in cookbookServe.js).
-    const expandedPanel = expanded.querySelector('.hwfit-serve-panel');
-    expandedPanel?._cleanupServePanel?.();
-    expandedPanel?.remove();
-    expanded.classList.remove('doclib-card-expanded');
-    expanded.style.flexDirection = '';
-    expanded.style.alignItems = '';
-    const list = expanded.closest('.hwfit-cached-list') || document.getElementById('hwfit-cached-list');
-    if (list) { list.style.minHeight = ''; list.style.maxHeight = ''; }
-  }, true);  // capture
+      // Collapse the card (mirror the toggle-close path in cookbookServe.js).
+      const expandedPanel = expanded.querySelector('.hwfit-serve-panel');
+      expandedPanel?._cleanupServePanel?.();
+      expandedPanel?.remove();
+      expanded.classList.remove('doclib-card-expanded');
+      expanded.style.flexDirection = '';
+      expanded.style.alignItems = '';
+      const list = expanded.closest('.hwfit-cached-list') || document.getElementById('hwfit-cached-list');
+      if (list) {
+        list.style.minHeight = '';
+        list.style.maxHeight = '';
+      }
+    },
+    true,
+  ); // capture
 }
 
 export async function open(opts) {
@@ -3518,11 +3972,17 @@ export async function open(opts) {
     }
     if (opts.usecase) {
       const u = document.getElementById('hwfit-usecase');
-      if (u && u.value !== opts.usecase) { u.value = opts.usecase; u.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (u && u.value !== opts.usecase) {
+        u.value = opts.usecase;
+        u.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     }
     if (opts.serveSearch) {
       const s = document.getElementById('serve-search');
-      if (s) { s.value = opts.serveSearch; s.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (s) {
+        s.value = opts.serveSearch;
+        s.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     }
     const focusSelector = opts.focusSession
       ? `[data-session-id="${CSS.escape(String(opts.focusSession))}"]`
@@ -3553,103 +4013,133 @@ export async function open(opts) {
   }
   _setCookbookOpening(true);
   try {
-  const _openGeneration = ++_cookbookOpenGeneration;
-  // Invalidate any pending close() animation handlers so they won't re-hide us
-  _closeGen++;
-  // Clear any leftover inline styles from a previous swipe-dismiss or close animation
-  const _content = modal.querySelector('.modal-content');
-  if (_content) {
-    _content.classList.remove('modal-closing', 'sheet-ready', 'cookbook-modal-entering');
-    _content.style.transform = '';
-    _content.style.transition = '';
-    _content.style.animation = '';
-    _content.style.opacity = '';
-  }
-  modal.style.display = '';
-  Modals.register('cookbook-modal', {
-    railBtnId: 'rail-cookbook',
-    sidebarBtnId: 'tool-cookbook-btn',
-    closeFn: () => _doClose(),
-    restoreFn: () => { _renderRunningTab(); },
-  });
-  _wireCookbookDrag(modal);
-  const _hydrateLocalCookbookState = () => {
-    // _syncFromServer() owns a separate state object and mirrors it to
-    // localStorage. Hydrating from that mirror keeps the first paint usable
-    // even when the network request is still pending.
-    try { Object.assign(_envState, _readStoredEnvState()); } catch {}
-    if (_envState.defaultServer) {
-      const _dk = _envState.defaultServer;
-      if (_dk === 'local') {
-        _envState.remoteHost = ''; _envState.env = 'none'; _envState.envPath = ''; _envState.platform = '';
-      } else {
-        const _ds = (_envState.servers || []).find(s => s.host === _dk);
-        if (_ds) { _envState.remoteHost = _ds.host; _envState.env = _ds.env || 'none'; _envState.envPath = _ds.envPath || ''; _envState.platform = _ds.platform || ''; }
-      }
+    const _openGeneration = ++_cookbookOpenGeneration;
+    // Invalidate any pending close() animation handlers so they won't re-hide us
+    _closeGen++;
+    // Clear any leftover inline styles from a previous swipe-dismiss or close animation
+    const _content = modal.querySelector('.modal-content');
+    if (_content) {
+      _content.classList.remove('modal-closing', 'sheet-ready', 'cookbook-modal-entering');
+      _content.style.transform = '';
+      _content.style.transition = '';
+      _content.style.animation = '';
+      _content.style.opacity = '';
     }
-  };
-  const _renderCookbookShell = () => {
-    try { _renderRecipes(); } catch (e) { console.error('[cookbook] renderRecipes failed', e); }
-    _rendered = true;
-    _clearCookbookNotif();
-    try { _renderRunningTab(); } catch (e) { console.error('[cookbook] renderRunningTab failed', e); }
-  };
-  const _cookbookStateSignature = () => {
-    let presets = '', serveState = '', favorites = '';
-    try {
-      presets = localStorage.getItem(STORAGE_KEY) || '';
-      serveState = localStorage.getItem(SERVE_STATE_KEY) || '';
-      favorites = localStorage.getItem(SERVE_FAVORITES_KEY) || '';
-    } catch {}
-    return JSON.stringify([_envStateForStorage(), presets, serveState, favorites]);
-  };
+    modal.style.display = '';
+    Modals.register('cookbook-modal', {
+      railBtnId: 'rail-cookbook',
+      sidebarBtnId: 'tool-cookbook-btn',
+      closeFn: () => _doClose(),
+      restoreFn: () => {
+        _renderRunningTab();
+      },
+    });
+    _wireCookbookDrag(modal);
+    const _hydrateLocalCookbookState = () => {
+      // _syncFromServer() owns a separate state object and mirrors it to
+      // localStorage. Hydrating from that mirror keeps the first paint usable
+      // even when the network request is still pending.
+      try {
+        Object.assign(_envState, _readStoredEnvState());
+      } catch {}
+      if (_envState.defaultServer) {
+        const _dk = _envState.defaultServer;
+        if (_dk === 'local') {
+          _envState.remoteHost = '';
+          _envState.env = 'none';
+          _envState.envPath = '';
+          _envState.platform = '';
+        } else {
+          const _ds = (_envState.servers || []).find((s) => s.host === _dk);
+          if (_ds) {
+            _envState.remoteHost = _ds.host;
+            _envState.env = _ds.env || 'none';
+            _envState.envPath = _ds.envPath || '';
+            _envState.platform = _ds.platform || '';
+          }
+        }
+      }
+    };
+    const _renderCookbookShell = () => {
+      try {
+        _renderRecipes();
+      } catch (e) {
+        console.error('[cookbook] renderRecipes failed', e);
+      }
+      _rendered = true;
+      _clearCookbookNotif();
+      try {
+        _renderRunningTab();
+      } catch (e) {
+        console.error('[cookbook] renderRunningTab failed', e);
+      }
+    };
+    const _cookbookStateSignature = () => {
+      let presets = '',
+        serveState = '',
+        favorites = '';
+      try {
+        presets = localStorage.getItem(STORAGE_KEY) || '';
+        serveState = localStorage.getItem(SERVE_STATE_KEY) || '';
+        favorites = localStorage.getItem(SERVE_FAVORITES_KEY) || '';
+      } catch {}
+      return JSON.stringify([_envStateForStorage(), presets, serveState, favorites]);
+    };
 
-  // Paint immediately from the last known state. The authoritative state sync
-  // continues below and reconciles the shell after it completes.
-  _hydrateLocalCookbookState();
-  _renderCookbookShell();
-  const _initialStateSignature = _cookbookStateSignature();
-  const _stateSync = _syncFromServer();
-
-  if (_content) {
-    _content.classList.add('cookbook-modal-entering');
-  }
-  modal.classList.remove('hidden');
-  if (_content) {
-    void _content.offsetWidth;
-    _content.addEventListener('animationend', () => {
-      _content.classList.remove('cookbook-modal-entering');
-    }, { once: true });
-  }
-  setTimeout(_applyIntent, 0);
-
-  // Reconcile once the server responds, but never replace a form while the
-  // user is actively typing in it. Running/Serve have their own state-sync
-  // listeners; the full shell refresh handles server/settings changes in the
-  // other tabs when no field is being edited.
-  _stateSync.then((synced) => {
-    if (!synced || modal.classList.contains('hidden') || _openGeneration !== _cookbookOpenGeneration) return;
-    const activeTab = modal.querySelector('.cookbook-tab.active')?.dataset?.backend || '';
-    const active = document.activeElement;
-    if (active?.closest?.('.cookbook-settings-stack, input, textarea, select, [contenteditable="true"]')) return;
+    // Paint immediately from the last known state. The authoritative state sync
+    // continues below and reconciles the shell after it completes.
     _hydrateLocalCookbookState();
-    if (_cookbookStateSignature() === _initialStateSignature) return;
-    // _syncFromServer dispatches cookbook:state-synced before its promise
-    // resolves; that listener already performs the targeted Running/Serve
-    // refresh. Avoid rendering those tabs a second time here.
-    if (activeTab === 'Running' || activeTab === 'Serve') return;
     _renderCookbookShell();
-    const tab = modal.querySelector(`.cookbook-tab[data-backend="${CSS.escape(activeTab)}"]`);
-    if (tab && !tab.classList.contains('active')) tab.click();
-    setTimeout(_applyIntent, 0);
-  }).catch((e) => console.warn('[cookbook] background state sync failed', e));
+    const _initialStateSignature = _cookbookStateSignature();
+    const _stateSync = _syncFromServer();
 
-  _rendered = true;
-  // Self-heal: revive any download tasks whose tmux session is still alive
-  // but were persisted as done/error (covers the "restarted server while a
-  // big multi-shard download was in flight" case — the task survived in
-  // tmux, the cookbook just lost track of it).
-  try { _selfHealStaleTasks({ oneShot: true }); } catch {}
+    if (_content) {
+      _content.classList.add('cookbook-modal-entering');
+    }
+    modal.classList.remove('hidden');
+    if (_content) {
+      void _content.offsetWidth;
+      _content.addEventListener(
+        'animationend',
+        () => {
+          _content.classList.remove('cookbook-modal-entering');
+        },
+        { once: true },
+      );
+    }
+    setTimeout(_applyIntent, 0);
+
+    // Reconcile once the server responds, but never replace a form while the
+    // user is actively typing in it. Running/Serve have their own state-sync
+    // listeners; the full shell refresh handles server/settings changes in the
+    // other tabs when no field is being edited.
+    _stateSync
+      .then((synced) => {
+        if (!synced || modal.classList.contains('hidden') || _openGeneration !== _cookbookOpenGeneration) return;
+        const activeTab = modal.querySelector('.cookbook-tab.active')?.dataset?.backend || '';
+        const active = document.activeElement;
+        if (active?.closest?.('.cookbook-settings-stack, input, textarea, select, [contenteditable="true"]')) return;
+        _hydrateLocalCookbookState();
+        if (_cookbookStateSignature() === _initialStateSignature) return;
+        // _syncFromServer dispatches cookbook:state-synced before its promise
+        // resolves; that listener already performs the targeted Running/Serve
+        // refresh. Avoid rendering those tabs a second time here.
+        if (activeTab === 'Running' || activeTab === 'Serve') return;
+        _renderCookbookShell();
+        const tab = modal.querySelector(`.cookbook-tab[data-backend="${CSS.escape(activeTab)}"]`);
+        if (tab && !tab.classList.contains('active')) tab.click();
+        setTimeout(_applyIntent, 0);
+      })
+      .catch((e) => console.warn('[cookbook] background state sync failed', e));
+
+    _rendered = true;
+    // Self-heal: revive any download tasks whose tmux session is still alive
+    // but were persisted as done/error (covers the "restarted server while a
+    // big multi-shard download was in flight" case — the task survived in
+    // tmux, the cookbook just lost track of it).
+    try {
+      _selfHealStaleTasks({ oneShot: true });
+    } catch {}
   } finally {
     _setCookbookOpening(false);
   }
@@ -3667,7 +4157,8 @@ function _wireCookbookDrag(modal) {
   if (!content || !header) return;
   _cookbookDragWired = true;
   makeWindowDraggable(modal, {
-    content, header,
+    content,
+    header,
     skipSelector: '.close-btn, .modal-close',
     // Keep only the "close to the edge" dock gesture for Cookbook. The
     // tileManager side snap is suppressed for this modal so there isn't a
@@ -3688,14 +4179,21 @@ function _doClose() {
   const myGen = ++_closeGen;
   if (content && !content.classList.contains('modal-closing')) {
     content.classList.add('modal-closing');
-    content.addEventListener('animationend', () => {
-      if (myGen !== _closeGen) return;
-      modal.classList.add('hidden');
-      content.classList.remove('modal-closing');
-    }, { once: true });
+    content.addEventListener(
+      'animationend',
+      () => {
+        if (myGen !== _closeGen) return;
+        modal.classList.add('hidden');
+        content.classList.remove('modal-closing');
+      },
+      { once: true },
+    );
     setTimeout(() => {
       if (myGen !== _closeGen) return;
-      if (!modal.classList.contains('hidden')) { modal.classList.add('hidden'); content.classList.remove('modal-closing'); }
+      if (!modal.classList.contains('hidden')) {
+        modal.classList.add('hidden');
+        content.classList.remove('modal-closing');
+      }
     }, 250);
   } else {
     modal.classList.add('hidden');
@@ -3739,10 +4237,10 @@ function _claimSharedStateLeader() {
     const raw = localStorage.getItem(SHARED_STATE_LEADER_KEY);
     const current = raw ? JSON.parse(raw) : null;
     if (
-      !current
-      || !current.id
-      || current.id === SHARED_STATE_LEADER_ID
-      || now - Number(current.ts || 0) > SHARED_STATE_LEADER_TTL_MS
+      !current ||
+      !current.id ||
+      current.id === SHARED_STATE_LEADER_ID ||
+      now - Number(current.ts || 0) > SHARED_STATE_LEADER_TTL_MS
     ) {
       localStorage.setItem(SHARED_STATE_LEADER_KEY, JSON.stringify({ id: SHARED_STATE_LEADER_ID, ts: now }));
       return true;
@@ -3769,7 +4267,9 @@ async function _refreshSharedCookbookState(reason = '') {
   try {
     const ok = await _syncFromServer();
     if (!ok) return;
-    try { Object.assign(_envState, _readStoredEnvState()); } catch {}
+    try {
+      Object.assign(_envState, _readStoredEnvState());
+    } catch {}
     const modal = document.getElementById('cookbook-modal');
     const activeTab = modal?.querySelector('.cookbook-tab.active')?.dataset?.backend || '';
     if (activeTab === 'Running') {
@@ -3791,7 +4291,9 @@ async function _refreshSharedCookbookState(reason = '') {
 }
 
 document.addEventListener('cookbook:state-synced', () => {
-  try { Object.assign(_envState, _readStoredEnvState()); } catch {}
+  try {
+    Object.assign(_envState, _readStoredEnvState());
+  } catch {}
   if (isVisible()) {
     const activeTab = document.querySelector('#cookbook-modal .cookbook-tab.active')?.dataset?.backend || '';
     if (activeTab === 'Running') _renderRunningTab();
@@ -3799,7 +4301,9 @@ document.addEventListener('cookbook:state-synced', () => {
   }
 });
 
-window.addEventListener('focus', () => { _refreshSharedCookbookState('focus'); });
+window.addEventListener('focus', () => {
+  _refreshSharedCookbookState('focus');
+});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') _refreshSharedCookbookState('visible');
 });
@@ -3885,12 +4389,24 @@ initServe({
 // These modules import from cookbook.js, so we re-export what they need
 
 export {
-  _loadTasks, _saveTasks, _addTask, _removeTask,
-  _tmuxCmd, _renderRunningTab,
-  _launchServeTask, _serveAutoFix, _serveAutoRetry, _serveAutoRetryReplace, _serveAutoRetryRemove,
+  _loadTasks,
+  _saveTasks,
+  _addTask,
+  _removeTask,
+  _tmuxCmd,
+  _renderRunningTab,
+  _launchServeTask,
+  _serveAutoFix,
+  _serveAutoRetry,
+  _serveAutoRetryReplace,
+  _serveAutoRetryRemove,
   _startBackgroundMonitor,
-  _setPanelField, _setPanelCheckbox,
-  _wirePanelEvents, _runPanelCmd, _runModelDownload, _buildDownloadCmd,
+  _setPanelField,
+  _setPanelCheckbox,
+  _wirePanelEvents,
+  _runPanelCmd,
+  _runModelDownload,
+  _buildDownloadCmd,
   _isLocalEntry,
 };
 

@@ -9,8 +9,15 @@
  * @param {{ color: string, brushSize: number, wandTolerance: number, bucketTolerance: number, cropAspectPreset: string, eyedropperSampleSize: number }} ctx
  * @returns {string}
  */
-export function controlsHTML({ color, brushSize, wandTolerance, bucketTolerance = 32, cropAspectPreset = 'free', eyedropperSampleSize = 1 }) {
-  const brushSliderValue = Math.round(Math.log(Math.max(1, brushSize)) / Math.log(800) * 1000);
+export function controlsHTML({
+  color,
+  brushSize,
+  wandTolerance,
+  bucketTolerance = 32,
+  cropAspectPreset = 'free',
+  eyedropperSampleSize = 1,
+}) {
+  const brushSliderValue = Math.round((Math.log(Math.max(1, brushSize)) / Math.log(800)) * 1000);
   return `
     <div id="ge-pen-section" style="display:none;">
       <div class="ge-section-title">Pen Selection</div>
@@ -841,7 +848,6 @@ export function controlsHTML({ color, brushSize, wandTolerance, bucketTolerance 
     </div>
   `;
 }
-
 
 /**
  * Layer-panel header markup. Static; static IDs are wired by the caller.

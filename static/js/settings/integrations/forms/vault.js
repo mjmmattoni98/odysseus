@@ -44,7 +44,7 @@ export async function showVaultForm({ formEl, renderList, closeForm }) {
       const parts = [];
       parts.push(installed ? 'bw CLI: installed' : 'bw CLI: NOT installed (install nodejs-bitwarden-cli)');
       parts.push(d.unlocked ? 'Status: UNLOCKED' : 'Status: locked');
-      if (d.unlocked_at) parts.push(`Last unlock: ${d.unlocked_at.replace('T',' ').slice(0,19)}`);
+      if (d.unlocked_at) parts.push(`Last unlock: ${d.unlocked_at.replace('T', ' ').slice(0, 19)}`);
       const statusEl = el('uf-vault-status');
       statusEl.textContent = parts.join(' — ');
       statusEl.style.color = !installed ? 'var(--red)' : d.unlocked ? 'var(--green,#50fa7b)' : '';
@@ -56,31 +56,44 @@ export async function showVaultForm({ formEl, renderList, closeForm }) {
 
   el('uf-vault-cancel').addEventListener('click', () => {
     if (typeof closeForm === 'function') closeForm();
-    else { formEl.style.display = 'none'; formEl.innerHTML = ''; }
+    else {
+      formEl.style.display = 'none';
+      formEl.innerHTML = '';
+    }
   });
 
   el('uf-vault-save').addEventListener('click', async () => {
     msg('Saving...');
     try {
       const r = await fetch('/api/vault/config', {
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ server_url: el('uf-vault-url').value, email: el('uf-vault-email').value }),
       });
       const d = await r.json();
-      if (d.ok) { msg('Saved', 'var(--green,#50fa7b)'); await refreshStatus(); await renderList(); }
-      else msg(d.error || 'Failed', 'var(--red)');
-    } catch (e) { msg('Error: ' + e.message, 'var(--red)'); }
+      if (d.ok) {
+        msg('Saved', 'var(--green,#50fa7b)');
+        await refreshStatus();
+        await renderList();
+      } else msg(d.error || 'Failed', 'var(--red)');
+    } catch (e) {
+      msg('Error: ' + e.message, 'var(--red)');
+    }
   });
 
   el('uf-vault-login').addEventListener('click', async () => {
     const email = el('uf-vault-email').value.trim();
     const pass = el('uf-vault-pass').value;
-    if (!email || !pass) { msg('Email + master password required', 'var(--red)'); return; }
+    if (!email || !pass) {
+      msg('Email + master password required', 'var(--red)');
+      return;
+    }
     msg('Logging in...');
     try {
       const r = await fetch('/api/vault/login', {
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, master_password: pass }),
       });
@@ -88,18 +101,25 @@ export async function showVaultForm({ formEl, renderList, closeForm }) {
       if (d.ok) {
         msg(d.already ? 'Already logged in — use Unlock' : 'Logged in', 'var(--green,#50fa7b)');
         el('uf-vault-pass').value = '';
-        await refreshStatus(); await renderList();
+        await refreshStatus();
+        await renderList();
       } else msg(d.error || 'Login failed', 'var(--red)');
-    } catch (e) { msg('Error: ' + e.message, 'var(--red)'); }
+    } catch (e) {
+      msg('Error: ' + e.message, 'var(--red)');
+    }
   });
 
   el('uf-vault-unlock').addEventListener('click', async () => {
     const pass = el('uf-vault-pass').value;
-    if (!pass) { msg('Master password required', 'var(--red)'); return; }
+    if (!pass) {
+      msg('Master password required', 'var(--red)');
+      return;
+    }
     msg('Unlocking...');
     try {
       const r = await fetch('/api/vault/unlock', {
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ master_password: pass }),
       });
@@ -107,9 +127,12 @@ export async function showVaultForm({ formEl, renderList, closeForm }) {
       if (d.ok) {
         msg('Vault unlocked', 'var(--green,#50fa7b)');
         el('uf-vault-pass').value = '';
-        await refreshStatus(); await renderList();
+        await refreshStatus();
+        await renderList();
       } else msg(d.error || 'Unlock failed', 'var(--red)');
-    } catch (e) { msg('Error: ' + e.message, 'var(--red)'); }
+    } catch (e) {
+      msg('Error: ' + e.message, 'var(--red)');
+    }
   });
 
   el('uf-vault-lock').addEventListener('click', async () => {
@@ -117,17 +140,29 @@ export async function showVaultForm({ formEl, renderList, closeForm }) {
     try {
       await fetch('/api/vault/lock', { method: 'POST', credentials: 'same-origin' });
       msg('Locked', 'var(--green,#50fa7b)');
-      await refreshStatus(); await renderList();
-    } catch (e) { msg('Error: ' + e.message, 'var(--red)'); }
+      await refreshStatus();
+      await renderList();
+    } catch (e) {
+      msg('Error: ' + e.message, 'var(--red)');
+    }
   });
 
   el('uf-vault-logout').addEventListener('click', async () => {
-    if (!await window.styledConfirm('Log out of Bitwarden CLI? You\'ll need to re-enter your master password to log back in.', { confirmText: 'Log out' })) return;
+    if (
+      !(await window.styledConfirm(
+        "Log out of Bitwarden CLI? You'll need to re-enter your master password to log back in.",
+        { confirmText: 'Log out' },
+      ))
+    )
+      return;
     msg('Logging out...');
     try {
       await fetch('/api/vault/logout', { method: 'POST', credentials: 'same-origin' });
       msg('Logged out', 'var(--green,#50fa7b)');
-      await refreshStatus(); await renderList();
-    } catch (e) { msg('Error: ' + e.message, 'var(--red)'); }
+      await refreshStatus();
+      await renderList();
+    } catch (e) {
+      msg('Error: ' + e.message, 'var(--red)');
+    }
   });
 }

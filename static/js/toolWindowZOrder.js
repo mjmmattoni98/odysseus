@@ -1,15 +1,11 @@
-export const TOOL_WINDOW_SELECTOR = 'body > .modal:not(#styled-confirm-overlay), body > .research-overlay, body > .notes-pane-backdrop';
+export const TOOL_WINDOW_SELECTOR =
+  'body > .modal:not(#styled-confirm-overlay), body > .research-overlay, body > .notes-pane-backdrop';
 
 export function topToolWindowZ(options = {}) {
-  const {
-    exclude = null,
-    root = globalThis.document,
-    getStyle = globalThis.getComputedStyle,
-    floor = 250,
-  } = options;
+  const { exclude = null, root = globalThis.document, getStyle = globalThis.getComputedStyle, floor = 250 } = options;
   let top = floor;
   if (!root || typeof root.querySelectorAll !== 'function' || typeof getStyle !== 'function') return top;
-  root.querySelectorAll(TOOL_WINDOW_SELECTOR).forEach(el => {
+  root.querySelectorAll(TOOL_WINDOW_SELECTOR).forEach((el) => {
     if (!el || el === exclude) return;
     if (el.classList?.contains('hidden') || el.classList?.contains('modal-minimized')) return;
     const cs = getStyle(el);

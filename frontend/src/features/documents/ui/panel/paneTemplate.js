@@ -1,7 +1,7 @@
 // ui/panel/paneTemplate.js
 
 export function mountPaneTemplate({ pane }) {
-pane.innerHTML = `
+  pane.innerHTML = `
       <input type="hidden" id="doc-title-input" value="" />
       <div class="doc-mobile-grabber" id="doc-mobile-grabber" aria-hidden="true"></div>
       <div class="doc-editor-header" id="doc-editor-actions">

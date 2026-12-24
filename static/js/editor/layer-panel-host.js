@@ -51,37 +51,41 @@ export function createLayerPanelHost({
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
-    input.addEventListener('change', () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      const image = new Image();
-      image.onload = () => {
-        try {
-          const source = document.createElement('canvas');
-          source.width = image.naturalWidth || image.width;
-          source.height = image.naturalHeight || image.height;
-          source.getContext('2d').drawImage(image, 0, 0);
-          _saveState(`Replace source for "${layer.name}"`);
-          const rendered = _replacePlacedSource(layer, source, file.name || 'Placed image');
-          if (!rendered) throw new Error('The selected layer is no longer a placed image.');
-          state.layerOffsets.set(layer.id, rendered.offset);
-          composite();
-          _renderLayerPanel();
-          _schedulePersist();
-          uiModule?.showToast('Placed image replaced');
-        } catch (error) {
-          uiModule?.showToast(error?.message || 'Could not replace placed image');
-        } finally {
+    input.addEventListener(
+      'change',
+      () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const image = new Image();
+        image.onload = () => {
+          try {
+            const source = document.createElement('canvas');
+            source.width = image.naturalWidth || image.width;
+            source.height = image.naturalHeight || image.height;
+            source.getContext('2d').drawImage(image, 0, 0);
+            _saveState(`Replace source for "${layer.name}"`);
+            const rendered = _replacePlacedSource(layer, source, file.name || 'Placed image');
+            if (!rendered) throw new Error('The selected layer is no longer a placed image.');
+            state.layerOffsets.set(layer.id, rendered.offset);
+            composite();
+            _renderLayerPanel();
+            _schedulePersist();
+            uiModule?.showToast('Placed image replaced');
+          } catch (error) {
+            uiModule?.showToast(error?.message || 'Could not replace placed image');
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        };
+        image.onerror = () => {
           URL.revokeObjectURL(url);
-        }
-      };
-      image.onerror = () => {
-        URL.revokeObjectURL(url);
-        uiModule?.showToast('Could not read replacement image');
-      };
-      image.src = url;
-    }, { once: true });
+          uiModule?.showToast('Could not read replacement image');
+        };
+        image.src = url;
+      },
+      { once: true },
+    );
     input.click();
   }
 
@@ -107,7 +111,11 @@ export function createLayerPanelHost({
     if (rail && rail.offsetWidth === 0) return;
     _sidePanelsRaf = requestAnimationFrame(() => {
       _sidePanelsRaf = 0;
-      try { _refreshSidePanels?.(); } catch (_) { /* panel not ready */ }
+      try {
+        _refreshSidePanels?.();
+      } catch (_) {
+        /* panel not ready */
+      }
     });
   }
 
@@ -115,11 +123,12 @@ export function createLayerPanelHost({
   // Wrap to the legacy name so the dozens of `_renderLayerPanel()` call
   // sites scattered across the file keep working unchanged.
   const _layerPanelRenderer = createLayerPanelRenderer({
-    openLayerStyles: (layer, anchor) => openLayerStyleMenu(anchor, type => {
-      state.activeGroupId = null;
-      state.activeLayerId = layer.id;
-      void _addRetainedEffect(type);
-    }),
+    openLayerStyles: (layer, anchor) =>
+      openLayerStyleMenu(anchor, (type) => {
+        state.activeGroupId = null;
+        state.activeLayerId = layer.id;
+        void _addRetainedEffect(type);
+      }),
     composite,
     saveState: _saveState,
     showLayerThumb: (row, layer) => _showLayerThumb(row, layer),
@@ -139,7 +148,11 @@ export function createLayerPanelHost({
     lassoToMask: () => _lassoToMask(),
     wandToMask: () => _wandToMask(),
     getActiveMaskLayer: () => _getActiveMaskLayer(),
-    onSelectLayer: () => { _syncTextControls(); _syncShapeControls(); _layerGeometry.sync(); },
+    onSelectLayer: () => {
+      _syncTextControls();
+      _syncShapeControls();
+      _layerGeometry.sync();
+    },
     syncFxPanelToActiveLayerIfPresent: () => _syncFxPanelToActiveLayerIfPresent(),
     dragSortModule,
     uiModule,
@@ -159,8 +172,7 @@ export function createLayerPanelHost({
 
   function _revealLayerPanel() {
     requestAnimationFrame(() => {
-      const panel = state.container?.querySelector?.('.ge-right-panel') ||
-        document.querySelector('.ge-right-panel');
+      const panel = state.container?.querySelector?.('.ge-right-panel') || document.querySelector('.ge-right-panel');
       if (!panel) return;
       panel.classList.remove('minimized');
       panel.classList.add('expanded');

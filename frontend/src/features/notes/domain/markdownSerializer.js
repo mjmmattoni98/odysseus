@@ -3,25 +3,63 @@ import { MAX_INDENT, fenceDelimiter, linesOutsideFences, parseTaskLines } from '
 
 const ELEMENT = 1;
 const TEXT = 3;
-const INLINE = new Set(['A', 'ABBR', 'B', 'BR', 'BUTTON', 'CODE', 'DEL', 'EM', 'FONT', 'I', 'IMG', 'INPUT', 'MARK', 'S', 'SPAN', 'STRIKE', 'STRONG', 'SUB', 'SUP', 'U', 'WBR']);
+const INLINE = new Set([
+  'A',
+  'ABBR',
+  'B',
+  'BR',
+  'BUTTON',
+  'CODE',
+  'DEL',
+  'EM',
+  'FONT',
+  'I',
+  'IMG',
+  'INPUT',
+  'MARK',
+  'S',
+  'SPAN',
+  'STRIKE',
+  'STRONG',
+  'SUB',
+  'SUP',
+  'U',
+  'WBR',
+]);
 // Formatting the notes dialect writes as its HTML tag.
 const HTML_MARKS = new Set(['MARK', 'SUB', 'SUP', 'U']);
 // Elements the notes dialect has no syntax for. The renderer only makes them
 // inside an island (which is written back as its source), so meeting one
 // anywhere else means the block cannot be written faithfully.
-const UNREPRESENTABLE = new Set(['AUDIO', 'CANVAS', 'DETAILS', 'FIGURE', 'IFRAME', 'INS', 'KBD', 'OBJECT', 'SMALL', 'SUMMARY', 'SVG', 'VIDEO']);
+const UNREPRESENTABLE = new Set([
+  'AUDIO',
+  'CANVAS',
+  'DETAILS',
+  'FIGURE',
+  'IFRAME',
+  'INS',
+  'KBD',
+  'OBJECT',
+  'SMALL',
+  'SUMMARY',
+  'SVG',
+  'VIDEO',
+]);
 
-const name = node => String(node.nodeName || '').toUpperCase();
+const name = (node) => String(node.nodeName || '').toUpperCase();
 const attr = (node, key) => (typeof node.getAttribute === 'function' ? node.getAttribute(key) : null);
 const hasClass = (node, cls) => ` ${attr(node, 'class') || ''} `.includes(` ${cls} `);
-const children = node => Array.from(node.childNodes || []);
-const indentOf = node => Math.max(0, Math.min(MAX_INDENT, parseInt(attr(node, 'data-indent'), 10) || 0));
-const pad = indent => '  '.repeat(indent);
+const children = (node) => Array.from(node.childNodes || []);
+const indentOf = (node) => Math.max(0, Math.min(MAX_INDENT, parseInt(attr(node, 'data-indent'), 10) || 0));
+const pad = (indent) => '  '.repeat(indent);
 // Editor chrome injected after render (the per-task agent button). Never markdown.
-const isSkipped = node => node.nodeType === ELEMENT && attr(node, 'data-md-skip') !== null;
+const isSkipped = (node) => node.nodeType === ELEMENT && attr(node, 'data-md-skip') !== null;
 /** An island: rendered from markdown with no rich form, and written back as that markdown (`data-md-src`). */
-const isIsland = node => node.nodeType === ELEMENT && hasClass(node, 'md-island') && attr(node, 'data-md-src') !== null;
-const isInline = node => node.nodeType === TEXT || (node.nodeType === ELEMENT && INLINE.has(name(node)) && !hasClass(node, 'ody-math-pending'));
+const isIsland = (node) =>
+  node.nodeType === ELEMENT && hasClass(node, 'md-island') && attr(node, 'data-md-src') !== null;
+const isInline = (node) =>
+  node.nodeType === TEXT ||
+  (node.nodeType === ELEMENT && INLINE.has(name(node)) && !hasClass(node, 'ody-math-pending'));
 
 function textOf(node) {
   if (node.nodeType === TEXT) return node.nodeValue || '';
@@ -46,10 +84,13 @@ export function escapeMarkdownText(text) {
 
 /** Escape what a line may not start with: heading, bullet, number, quote, rule. */
 function escapeLineStart(text) {
-  return String(text).replace(/^([ \t]*)(#{1,6}(?=[ \t]|$)|>|[-+](?=[ \t]|$)|(\d+)\.(?=[ \t]|$)|([-_])\4\4)/, (_m, ws, mark, digits) => {
-    if (digits) return `${ws}${digits}\\.`;
-    return `${ws}\\${mark}`;
-  });
+  return String(text).replace(
+    /^([ \t]*)(#{1,6}(?=[ \t]|$)|>|[-+](?=[ \t]|$)|(\d+)\.(?=[ \t]|$)|([-_])\4\4)/,
+    (_m, ws, mark, digits) => {
+      if (digits) return `${ws}${digits}\\.`;
+      return `${ws}\\${mark}`;
+    },
+  );
 }
 
 function createContext() {
@@ -63,7 +104,10 @@ function wrapMark(node, ctx, mark) {
   ctx.lineStart = false;
   const inner = inlineChildren(node, ctx);
   ctx.marks.delete(mark);
-  if (!inner.trim()) { ctx.lineStart = startsLine; return inner; }
+  if (!inner.trim()) {
+    ctx.lineStart = startsLine;
+    return inner;
+  }
   const [, lead, body, tail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(inner);
   return `${lead}${mark}${body}${mark}${tail}`;
 }
@@ -71,7 +115,7 @@ function wrapMark(node, ctx, mark) {
 /** A note image's width, in percent of the note. */
 export const IMAGE_WIDTH_MIN = 5;
 export const IMAGE_WIDTH_MAX = 100;
-export const clampImageWidth = value => Math.max(IMAGE_WIDTH_MIN, Math.min(IMAGE_WIDTH_MAX, value));
+export const clampImageWidth = (value) => Math.max(IMAGE_WIDTH_MIN, Math.min(IMAGE_WIDTH_MAX, value));
 
 /** `w=N` from a resized image's `data-w`; full width is written with no title. */
 export function imageWidthTitle(width) {
@@ -83,7 +127,10 @@ export function imageWidthTitle(width) {
 
 /** An image URL as a markdown destination: `)` and whitespace would end it early. */
 export function encodeImageSrc(src) {
-  return String(src || '').trim().replace(/\)/g, '%29').replace(/\s/g, '%20');
+  return String(src || '')
+    .trim()
+    .replace(/\)/g, '%29')
+    .replace(/\s/g, '%20');
 }
 
 /** A shared note renders uploads as `/api/notes/<note>/media/<id>`; the note itself stores `/api/upload/<id>`. */
@@ -95,9 +142,9 @@ export function storedImageSrc(src) {
 /** A backtick-quoted code span that can hold `code`: the fence is longer than any run inside (CommonMark). */
 export function codeSpan(code) {
   const text = String(code).replace(/\r?\n/g, ' ');
-  const longest = Math.max(0, ...(text.match(/`+/g) || []).map(run => run.length));
+  const longest = Math.max(0, ...(text.match(/`+/g) || []).map((run) => run.length));
   const fence = '`'.repeat(longest + 1);
-  const pad = /^`|`$/.test(text) || (/^ [\s\S]*[^ ][\s\S]* $/.test(text)) ? ' ' : '';
+  const pad = /^`|`$/.test(text) || /^ [\s\S]*[^ ][\s\S]* $/.test(text) ? ' ' : '';
   return `${fence}${pad}${text}${pad}${fence}`;
 }
 
@@ -109,7 +156,10 @@ function wrapHtml(node, ctx, tag) {
   ctx.lineStart = false;
   const inner = inlineChildren(node, ctx);
   ctx.marks.delete(mark);
-  if (!inner.trim()) { ctx.lineStart = startsLine; return inner; }
+  if (!inner.trim()) {
+    ctx.lineStart = startsLine;
+    return inner;
+  }
   const [, lead, body, tail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(inner);
   return `${lead}<${tag}>${body}</${tag}>${tail}`;
 }
@@ -129,7 +179,10 @@ function imageMarkdown(node) {
 
 /** A link target as markdown: `)` and whitespace would end it early; a title is quoted. */
 export function linkDestination(href, title = '') {
-  const dest = String(href || '').trim().replace(/\)/g, '%29').replace(/\s/g, '%20');
+  const dest = String(href || '')
+    .trim()
+    .replace(/\)/g, '%29')
+    .replace(/\s/g, '%20');
   return title ? `${dest} "${String(title).replace(/"/g, "'")}"` : dest;
 }
 
@@ -154,9 +207,15 @@ function linkMarkdown(node, ctx) {
   const startsLine = ctx.lineStart;
   ctx.lineStart = false;
   const inner = inlineChildren(node, ctx);
-  if (!inner.trim()) { ctx.lineStart = startsLine; return inner; }
+  if (!inner.trim()) {
+    ctx.lineStart = startsLine;
+    return inner;
+  }
   if (written) return `[${inner}](${written})`;
-  if (!href) { ctx.lineStart = startsLine && !inner.trim(); return inner; }
+  if (!href) {
+    ctx.lineStart = startsLine && !inner.trim();
+    return inner;
+  }
   return `[${inner}](${linkDestination(href, attr(node, 'title'))})`;
 }
 
@@ -172,16 +231,28 @@ function inlineNode(node, ctx) {
   }
   if (node.nodeType !== ELEMENT) return '';
   const tag = name(node);
-  if (tag === 'BR') { ctx.lineStart = true; return '\n'; }
+  if (tag === 'BR') {
+    ctx.lineStart = true;
+    return '\n';
+  }
   if (tag === 'BUTTON' || tag === 'INPUT' || hasClass(node, 'md-task-box') || isSkipped(node)) return '';
-  if (hasClass(node, 'emoji')) { ctx.lineStart = false; return attr(node, 'aria-label') || ''; }
-  if (isIsland(node)) { ctx.lineStart = false; return attr(node, 'data-md-src'); }
+  if (hasClass(node, 'emoji')) {
+    ctx.lineStart = false;
+    return attr(node, 'aria-label') || '';
+  }
+  if (isIsland(node)) {
+    ctx.lineStart = false;
+    return attr(node, 'data-md-src');
+  }
   if (hasClass(node, 'ody-math-pending') || hasClass(node, 'katex') || UNREPRESENTABLE.has(tag)) {
     ctx.lossy = true;
     ctx.lineStart = false;
     return escapeMarkdownText(textOf(node));
   }
-  if (tag === 'IMG') { ctx.lineStart = false; return imageMarkdown(node); }
+  if (tag === 'IMG') {
+    ctx.lineStart = false;
+    return imageMarkdown(node);
+  }
   if (tag === 'STRONG' || tag === 'B') return wrapMark(node, ctx, '**');
   if (tag === 'EM' || tag === 'I') return wrapMark(node, ctx, '*');
   if (tag === 'DEL' || tag === 'S' || tag === 'STRIKE') return wrapMark(node, ctx, '~~');
@@ -211,13 +282,15 @@ function inlineNode(node, ctx) {
 }
 
 function inlineChildren(node, ctx) {
-  return children(node).map(child => inlineNode(child, ctx)).join('');
+  return children(node)
+    .map((child) => inlineNode(child, ctx))
+    .join('');
 }
 
 function inlineLines(node, ctx) {
   ctx.lineStart = true;
   const text = inlineChildren(node, ctx).replace(/\n$/, '');
-  return text.split('\n').map(line => line.replace(/[ \t]+$/, ''));
+  return text.split('\n').map((line) => line.replace(/[ \t]+$/, ''));
 }
 
 const singleLine = (node, ctx) => inlineLines(node, ctx).join(' ').replace(/\s+/g, ' ').trim();
@@ -228,11 +301,19 @@ function listLines(list, ctx, baseIndent = 0) {
   const lines = [];
   for (const item of children(list)) {
     if (item.nodeType !== ELEMENT || isSkipped(item)) continue;
-    if (name(item) === 'UL' || name(item) === 'OL') { lines.push(...listLines(item, ctx, baseIndent + 1)); continue; }
-    if (name(item) !== 'LI') { lines.push(...blockLines(item, ctx)); continue; }
+    if (name(item) === 'UL' || name(item) === 'OL') {
+      lines.push(...listLines(item, ctx, baseIndent + 1));
+      continue;
+    }
+    if (name(item) !== 'LI') {
+      lines.push(...blockLines(item, ctx));
+      continue;
+    }
     const indent = Math.min(MAX_INDENT, baseIndent + indentOf(item));
-    const nested = children(item).filter(child => child.nodeType === ELEMENT && (name(child) === 'UL' || name(child) === 'OL'));
-    nested.forEach(list => ctx.nested.add(list));
+    const nested = children(item).filter(
+      (child) => child.nodeType === ELEMENT && (name(child) === 'UL' || name(child) === 'OL'),
+    );
+    nested.forEach((list) => ctx.nested.add(list));
     const text = singleLine(item, ctx);
     if (hasClass(item, 'md-task')) {
       const done = attr(item, 'data-done') === 'true';
@@ -248,7 +329,7 @@ function listLines(list, ctx, baseIndent = 0) {
 
 function codeLines(pre, ctx) {
   if (hasClass(pre, 'mermaid')) ctx.lossy = true;
-  const code = children(pre).find(child => child.nodeType === ELEMENT && name(child) === 'CODE');
+  const code = children(pre).find((child) => child.nodeType === ELEMENT && name(child) === 'CODE');
   const lang = ((code && attr(code, 'data-lang')) || '').trim();
   // The whole <pre>, not only its <code>: a Backspace or Delete across the
   // fence's edge can leave typed text beside the <code>, and it is kept.
@@ -258,11 +339,21 @@ function codeLines(pre, ctx) {
   const open = attr(pre, 'data-md-open');
   const close = attr(pre, 'data-md-close');
   const opener = open ? fenceDelimiter(open) : null;
-  if (opener && !body.some(line => {
-    const marker = fenceDelimiter(line);
-    return marker && marker[0] === opener[0] && marker.length >= opener.length;
-  })) return [open, ...body, ...(close === null ? [] : [close])];
-  const longest = Math.max(0, ...body.join('\n').match(/`+/g)?.map(run => run.length) || [0]);
+  if (
+    opener &&
+    !body.some((line) => {
+      const marker = fenceDelimiter(line);
+      return marker && marker[0] === opener[0] && marker.length >= opener.length;
+    })
+  )
+    return [open, ...body, ...(close === null ? [] : [close])];
+  const longest = Math.max(
+    0,
+    ...(body
+      .join('\n')
+      .match(/`+/g)
+      ?.map((run) => run.length) || [0]),
+  );
   const fence = '`'.repeat(Math.max(3, longest + 1));
   return [fence + lang, ...body, fence];
 }
@@ -271,18 +362,21 @@ const DELIMITER = { left: ':---', center: ':---:', right: '---:' };
 
 function tableLines(table, ctx) {
   const rows = [];
-  const collect = node => children(node).forEach(child => {
-    if (child.nodeType !== ELEMENT) return;
-    if (name(child) === 'TR') rows.push(child);
-    else collect(child);
-  });
+  const collect = (node) =>
+    children(node).forEach((child) => {
+      if (child.nodeType !== ELEMENT) return;
+      if (name(child) === 'TR') rows.push(child);
+      else collect(child);
+    });
   collect(table);
   const lines = [];
   rows.forEach((row, index) => {
-    const cells = children(row).filter(cell => cell.nodeType === ELEMENT && (name(cell) === 'TH' || name(cell) === 'TD'));
+    const cells = children(row).filter(
+      (cell) => cell.nodeType === ELEMENT && (name(cell) === 'TH' || name(cell) === 'TD'),
+    );
     if (!cells.length) return;
-    lines.push(`| ${cells.map(cell => singleLine(cell, ctx).replace(/(?<!\\)\|/g, '\\|') || ' ').join(' | ')} |`);
-    if (index === 0) lines.push(`| ${cells.map(cell => DELIMITER[attr(cell, 'data-align')] || '---').join(' | ')} |`);
+    lines.push(`| ${cells.map((cell) => singleLine(cell, ctx).replace(/(?<!\\)\|/g, '\\|') || ' ').join(' | ')} |`);
+    if (index === 0) lines.push(`| ${cells.map((cell) => DELIMITER[attr(cell, 'data-align')] || '---').join(' | ')} |`);
   });
   return lines;
 }
@@ -319,7 +413,7 @@ function blockLines(node, ctx) {
   if (tag === 'P' || tag === 'DIV' || tag === 'SECTION' || tag === 'ARTICLE') {
     if (hasClass(node, 'mermaid-container')) ctx.lossy = true;
     const kids = children(node);
-    if (kids.some(child => child.nodeType === ELEMENT && !isInline(child))) return nodeLines(kids, ctx);
+    if (kids.some((child) => child.nodeType === ELEMENT && !isInline(child))) return nodeLines(kids, ctx);
     return inlineLines(node, ctx);
   }
   ctx.lossy = true;
@@ -335,7 +429,11 @@ function runLines(run, ctx) {
       // Between rendered inline elements, a newline is a source line break.
       const parts = (node.nodeValue || '').split('\n');
       parts.forEach((part, i) => {
-        if (i > 0) { lines.push(current); current = ''; ctx.lineStart = true; }
+        if (i > 0) {
+          lines.push(current);
+          current = '';
+          ctx.lineStart = true;
+        }
         current += inlineNode({ nodeType: TEXT, nodeValue: part }, ctx);
       });
     } else {
@@ -343,7 +441,7 @@ function runLines(run, ctx) {
     }
   }
   lines.push(current);
-  const out = lines.flatMap(line => line.split('\n')).map(line => line.replace(/[ \t]+$/, ''));
+  const out = lines.flatMap((line) => line.split('\n')).map((line) => line.replace(/[ \t]+$/, ''));
   while (out.length && !out[0].trim()) out.shift();
   while (out.length && !out[out.length - 1].trim()) out.pop();
   return out;
@@ -357,8 +455,11 @@ function runLines(run, ctx) {
 // The kind of what was written last is carried in the context: the browser
 // wraps what it starts under another block in a <div>.
 const TEXT_BLOCKS = new Set(['P', 'DIV', 'SECTION', 'ARTICLE']);
-const isWrapper = node => node.nodeType === ELEMENT && TEXT_BLOCKS.has(name(node)) && !isIsland(node)
-  && children(node).some(child => child.nodeType === ELEMENT && !isInline(child));
+const isWrapper = (node) =>
+  node.nodeType === ELEMENT &&
+  TEXT_BLOCKS.has(name(node)) &&
+  !isIsland(node) &&
+  children(node).some((child) => child.nodeType === ELEMENT && !isInline(child));
 
 /** What a node writes, as far as the gap around it goes: `text`, `UL`, `OL` or `block`. */
 function blockKind(node) {
@@ -372,7 +473,7 @@ function blockKind(node) {
 /** The kind of the last block a node writes, looking into the <div> the browser wrapped it in. */
 function lastKind(node) {
   while (node && isWrapper(node)) {
-    const blocks = children(node).filter(child => child.nodeType === ELEMENT && !isSkipped(child));
+    const blocks = children(node).filter((child) => child.nodeType === ELEMENT && !isSkipped(child));
     const last = blocks[blocks.length - 1];
     if (!last || isInline(last)) return 'text';
     node = last;
@@ -380,14 +481,19 @@ function lastKind(node) {
   return node && node.nodeType === ELEMENT && !isSkipped(node) ? blockKind(node) : null;
 }
 
-const needsGap = (before, kind) => Boolean(before && kind && !(before === kind && (kind === 'text' || kind === 'UL' || kind === 'OL')));
+const needsGap = (before, kind) =>
+  Boolean(before && kind && !(before === kind && (kind === 'text' || kind === 'UL' || kind === 'OL')));
 
 function nodeLines(nodes, ctx) {
   const lines = [];
   let run = [];
   const add = (own, kind) => {
-    if (!own.some(line => line.trim())) { lines.push(...own); return; }
-    if (needsGap(ctx.last, kind) && lines[lines.length - 1] !== '' && lines[lines.length - 1] !== ctx.gap) lines.push(ctx.gap);
+    if (!own.some((line) => line.trim())) {
+      lines.push(...own);
+      return;
+    }
+    if (needsGap(ctx.last, kind) && lines[lines.length - 1] !== '' && lines[lines.length - 1] !== ctx.gap)
+      lines.push(ctx.gap);
     lines.push(...own);
     ctx.last = kind;
   };
@@ -397,10 +503,16 @@ function nodeLines(nodes, ctx) {
     run = [];
   };
   for (const node of nodes) {
-    if (isInline(node)) { run.push(node); continue; }
+    if (isInline(node)) {
+      run.push(node);
+      continue;
+    }
     flush();
     // A wrapper writes its own gaps, from inside.
-    if (isWrapper(node)) { lines.push(...blockLines(node, ctx)); continue; }
+    if (isWrapper(node)) {
+      lines.push(...blockLines(node, ctx));
+      continue;
+    }
     const kind = blockKind(node);
     const before = ctx.last;
     const own = blockLines(node, ctx);
@@ -434,7 +546,7 @@ export function joinSegments(segments) {
   // Inside fenced code every blank line is code, so runs of them stay.
   let fence = null;
   for (const segment of segments) {
-    const own = segment.source != null ? String(segment.source).split('\n') : (segment.lines || []);
+    const own = segment.source != null ? String(segment.source).split('\n') : segment.lines || [];
     if (!own.length) continue;
     if (lines.length && segment.group !== previous && lines[lines.length - 1] !== '') lines.push('');
     for (const line of own) {
@@ -454,7 +566,9 @@ export function joinSegments(segments) {
 
 /** Split note markdown into blank-line separated blocks, never inside a fence. Each keeps the number of task lines before it. */
 export function splitMarkdownBlocks(content) {
-  const lines = String(content || '').replace(/\r\n/g, '\n').split('\n');
+  const lines = String(content || '')
+    .replace(/\r\n/g, '\n')
+    .split('\n');
   const outside = new Set(linesOutsideFences(content || '').map(([lineno]) => lineno));
   const blocks = [];
   let current = [];

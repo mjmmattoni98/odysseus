@@ -9,21 +9,27 @@ assert.ok(origin, 'ODYSSEUS_TEST_STATIC_ORIGIN must be set');
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];
-page.on('pageerror', err => errors.push(err.message));
-page.on('console', msg => { if (msg.text().startsWith('SEND_')) console.error(msg.text()); });
+page.on('pageerror', (err) => errors.push(err.message));
+page.on('console', (msg) => {
+  if (msg.text().startsWith('SEND_')) console.error(msg.text());
+});
 
 const styles = (await fs.readFile('static/index.html', 'utf8')).match(/<link[^>]+rel="stylesheet"[^>]*>/g).join('');
 
 const pending = () => {
   let release;
-  const promise = new Promise(resolve => { release = resolve; });
+  const promise = new Promise((resolve) => {
+    release = resolve;
+  });
   return { promise, release };
 };
 
 try {
-  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  await page.route('**/api/**', (route) => route.fulfill({ json: {} }));
   await page.goto(`${origin}/static/js/documentStats.js`);
-  await page.setContent(`${styles}<div id="toast"></div><aside id="sidebar" class="sidebar"></aside><main id="chat-container" class="chat-container"></main>`);
+  await page.setContent(
+    `${styles}<div id="toast"></div><aside id="sidebar" class="sidebar"></aside><main id="chat-container" class="chat-container"></main>`,
+  );
 
   if (scenario === 'import-time-effects') {
     // M7: Verify effects before import, at import, after init, and after open
@@ -70,16 +76,26 @@ try {
 
     // After openPanel, pane is mounted
     await page.evaluate(async () => {
-      await window.editor.injectFreshDoc({ id: 'open-test', title: 'Open Test', language: 'markdown', current_content: 'sample' });
+      await window.editor.injectFreshDoc({
+        id: 'open-test',
+        title: 'Open Test',
+        language: 'markdown',
+        current_content: 'sample',
+      });
       await window.editor.openPanel();
     });
     const afterOpenHasPane = await page.evaluate(() => Boolean(document.getElementById('doc-editor-pane')));
     assert.equal(afterOpenHasPane, true, 'doc-editor-pane mounted on first openPanel');
-    await page.evaluate(() => { globalThis._selections = [{ start: 0, end: 3, text: 'sam' }]; });
+    await page.evaluate(() => {
+      globalThis._selections = [{ start: 0, end: 3, text: 'sam' }];
+    });
     await page.keyboard.press('Escape');
-    assert.equal(await page.evaluate(() => globalThis._selections.length), 0, 'Imported Escape layering clears the inner selection');
+    assert.equal(
+      await page.evaluate(() => globalThis._selections.length),
+      0,
+      'Imported Escape layering clears the inner selection',
+    );
     assert.equal(await page.evaluate(() => editor.isPanelOpen()), true, 'Inner Escape preserves the mounted pane');
-
   } else if (scenario === 'multi-instance-check') {
     // Characterize evaluating the facade under multiple query strings in a single page
     const multiEval = await page.evaluate(async () => {
@@ -98,7 +114,6 @@ try {
     assert.equal(multiEval.defaultsAreIdentical, false, 'Default export objects differ between distinct URLs');
     assert.equal(multiEval.windowMatchesLastEvaluated, true, 'window.documentModule points to latest evaluated facade');
     assert.equal(multiEval.stylesCount, 1, 'Shared extracted tab module installs styles once');
-
   } else {
     // All subsequent scenarios initialize editor facade with merged named + default surface
     await page.evaluate(async () => {
@@ -121,7 +136,13 @@ try {
         const s2OpenAfterPrepare = localStorage.getItem('odysseus-doc-open-' + s2);
 
         await window.editor.loadSessionDocs(s1);
-        await window.editor.injectFreshDoc({ id: 'doc-s1', title: 'Doc S1', language: 'markdown', current_content: 'test', session_id: s1 });
+        await window.editor.injectFreshDoc({
+          id: 'doc-s1',
+          title: 'Doc S1',
+          language: 'markdown',
+          current_content: 'test',
+          session_id: s1,
+        });
         await window.editor.loadDocument('doc-s1');
         const s1ActiveDoc = localStorage.getItem('odysseus-doc-active-' + s1);
 
@@ -164,7 +185,7 @@ try {
         const expiredDraft = {
           ...freshDraft,
           sourceUid: 'msg-old',
-          updatedAt: Date.now() - (46 * 24 * 60 * 60 * 1000),
+          updatedAt: Date.now() - 46 * 24 * 60 * 60 * 1000,
         };
         localStorage.setItem(expiredKey, JSON.stringify(expiredDraft));
 
@@ -180,10 +201,14 @@ try {
         const storedSuggestions = JSON.parse(localStorage.getItem(sugKey));
 
         return {
-          s1OpenAfterPrepare, s1MinAfterPrepare, s2OpenAfterPrepare,
+          s1OpenAfterPrepare,
+          s1MinAfterPrepare,
+          s2OpenAfterPrepare,
           s1ActiveDoc,
-          s1MinAfterDown, s1OpenAfterDown,
-          s1MinAfterRight, s1OpenAfterRight,
+          s1MinAfterDown,
+          s1OpenAfterDown,
+          s1MinAfterRight,
+          s1OpenAfterRight,
           recentParsed,
           fontsizeVal,
           draftKeyPrefixMatches: draftKey.startsWith('odysseus.email.replyDraft.v1:'),
@@ -211,7 +236,6 @@ try {
       assert.equal(res.storedAiContext, 'Context prompt text');
       assert.equal(res.storedSuggestionsLength, 1);
       assert.equal(res.expiredKeyExistsBefore, true);
-
     } else if (scenario === 'email-double-send') {
       // M5: Double-send prevention during held send request
       const emailContent = 'To: dev@example.com\nSubject: Deploy Status\n---\nAll checks passed.';
@@ -231,13 +255,19 @@ try {
       const sendGate = pending();
 
       await page.unroute('**/api/**');
-      await page.route('**/api/email/accounts', route => route.fulfill({
-        json: [{ id: 'acc-send-1', smtp_host: 'smtp.example.com', smtp_user: 'dev@example.com', has_smtp_password: true }]
-      }));
-      await page.route('**/api/email/draft', route => route.fulfill({
-        json: { success: true, draft_uid: 'draft-temp-1' }
-      }));
-      await page.route('**/api/email/send', async route => {
+      await page.route('**/api/email/accounts', (route) =>
+        route.fulfill({
+          json: [
+            { id: 'acc-send-1', smtp_host: 'smtp.example.com', smtp_user: 'dev@example.com', has_smtp_password: true },
+          ],
+        }),
+      );
+      await page.route('**/api/email/draft', (route) =>
+        route.fulfill({
+          json: { success: true, draft_uid: 'draft-temp-1' },
+        }),
+      );
+      await page.route('**/api/email/send', async (route) => {
         sendCalls++;
         await sendGate.promise;
         await route.fulfill({ json: { success: true } });
@@ -249,7 +279,9 @@ try {
 
       // Attempt second submission while held
       await page.evaluate(() => {
-        const btn = Array.from(document.querySelectorAll('#doc-email-send-btn')).find(candidate => candidate.getClientRects().length > 0);
+        const btn = Array.from(document.querySelectorAll('#doc-email-send-btn')).find(
+          (candidate) => candidate.getClientRects().length > 0,
+        );
         if (btn) btn.click();
       });
 
@@ -259,7 +291,6 @@ try {
       sendGate.release();
       await page.waitForTimeout(50);
       assert.equal(sendCalls, 1, 'Exactly one request dispatched');
-
     } else if (scenario === 'email-stale-ai-reply') {
       // M5: Stale AI reply generations and manual edit interruption
       const emailContent = 'To: client@example.com\nSubject: Invoice Query\n---\n';
@@ -277,7 +308,7 @@ try {
       // Part A: User edits textarea while AI reply is streaming
       const sseGate = pending();
       await page.unroute('**/api/**');
-      await page.route('**/api/email/ai-reply', async route => {
+      await page.route('**/api/email/ai-reply', async (route) => {
         await sseGate.promise;
         await route.fulfill({
           status: 200,
@@ -311,7 +342,6 @@ try {
         return rich ? rich.innerText.trim() : '';
       });
       assert.equal(richContent, 'Manual user override content', 'Stale AI reply dropped after manual edit');
-
     } else if (scenario === 'email-attachments') {
       // M5: Attachment staging via file input and compose-upload
       const emailContent = 'To: partner@example.com\nSubject: Contract\n---\nPlease review attached agreement.';
@@ -326,9 +356,11 @@ try {
         await window.editor.loadDocument('email-att-test');
       }, emailContent);
 
-      await page.route('**/api/email/compose-upload', route => route.fulfill({
-        json: { success: true, token: 'tok-agreement-99', filename: 'agreement.pdf', size: 1048576 }
-      }));
+      await page.route('**/api/email/compose-upload', (route) =>
+        route.fulfill({
+          json: { success: true, token: 'tok-agreement-99', filename: 'agreement.pdf', size: 1048576 },
+        }),
+      );
 
       // Stage attachment via file input change event
       await page.setInputFiles('#doc-email-file-input', {
@@ -341,10 +373,10 @@ try {
       await page.locator('.email-compose-chip').waitFor({ state: 'visible' });
       const chipText = await page.locator('.email-compose-chip .compose-chip-name').textContent();
       assert.equal(chipText, 'agreement.pdf');
-
     } else if (scenario === 'email-local-draft') {
       // M5: Local draft write under odysseus.email.replyDraft.v1: and restore
-      const emailContent = 'To: initial@example.com\nSubject: Draft Test\nX-Source-UID: uid-local-1\nX-Source-Folder: INBOX\n---\nInitial body';
+      const emailContent =
+        'To: initial@example.com\nSubject: Draft Test\nX-Source-UID: uid-local-1\nX-Source-Folder: INBOX\n---\nInitial body';
       await page.evaluate(async (content) => {
         await window.editor.injectFreshDoc({
           id: 'email-draft-doc',
@@ -394,7 +426,6 @@ try {
       }, draftResult.key);
       const afterClear = await page.evaluate((key) => localStorage.getItem(key), draftResult.key);
       assert.equal(afterClear, null, 'Draft removed from localStorage on clear');
-
     } else if (scenario === 'selection-highlights') {
       // M6: Selection highlight validity across edits
       const text = 'First line intro.\nTarget highlighted phrase to anchor.\nLast line footer.';
@@ -417,18 +448,21 @@ try {
 
       // 1. Programmatic edit before selection: re-anchors forward
       const prefix = 'Header line inserted before.\n';
-      const shiftedResult = await page.evaluate(async ({ phrase, prefix }) => {
-        await window.editor.restoreSelectionReference('L2', {
-          documentId: 'doc-highlight',
-          selections: [{ text: phrase }],
-        });
+      const shiftedResult = await page.evaluate(
+        async ({ phrase, prefix }) => {
+          await window.editor.restoreSelectionReference('L2', {
+            documentId: 'doc-highlight',
+            selections: [{ text: phrase }],
+          });
 
-        const textarea = document.getElementById('doc-editor-textarea');
-        textarea.value = prefix + textarea.value;
+          const textarea = document.getElementById('doc-editor-textarea');
+          textarea.value = prefix + textarea.value;
 
-        // getSelectionContext triggers _validateSelections to re-anchor
-        return window.editor.getSelectionContext();
-      }, { phrase, prefix });
+          // getSelectionContext triggers _validateSelections to re-anchor
+          return window.editor.getSelectionContext();
+        },
+        { phrase, prefix },
+      );
 
       assert.ok(shiftedResult, 'Selection survived insertion before it');
       assert.equal(shiftedResult.text, phrase);
@@ -436,36 +470,41 @@ try {
       assert.equal(shiftedResult.end, initialEnd + prefix.length, 'Selection end re-anchored forward');
 
       // 2. Programmatic edit deleting target phrase: drops selection
-      const droppedResult = await page.evaluate(async ({ phrase }) => {
-        await window.editor.restoreSelectionReference('L2', {
-          documentId: 'doc-highlight',
-          selections: [{ text: phrase }],
-        });
+      const droppedResult = await page.evaluate(
+        async ({ phrase }) => {
+          await window.editor.restoreSelectionReference('L2', {
+            documentId: 'doc-highlight',
+            selections: [{ text: phrase }],
+          });
 
-        const textarea = document.getElementById('doc-editor-textarea');
-        textarea.value = 'Completely replaced text without the target phrase.';
+          const textarea = document.getElementById('doc-editor-textarea');
+          textarea.value = 'Completely replaced text without the target phrase.';
 
-        return window.editor.getSelectionContext();
-      }, { phrase });
+          return window.editor.getSelectionContext();
+        },
+        { phrase },
+      );
 
       assert.equal(droppedResult, null, 'Selection dropped when captured text was deleted');
 
       // 3. User typing in textarea: drops selection on input event
-      const typedResult = await page.evaluate(async ({ phrase }) => {
-        await window.editor.restoreSelectionReference('L2', {
-          documentId: 'doc-highlight',
-          selections: [{ text: phrase }],
-        });
+      const typedResult = await page.evaluate(
+        async ({ phrase }) => {
+          await window.editor.restoreSelectionReference('L2', {
+            documentId: 'doc-highlight',
+            selections: [{ text: phrase }],
+          });
 
-        const textarea = document.getElementById('doc-editor-textarea');
-        textarea.value = 'User typing test';
-        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+          const textarea = document.getElementById('doc-editor-textarea');
+          textarea.value = 'User typing test';
+          textarea.dispatchEvent(new Event('input', { bubbles: true }));
 
-        return window.editor.getSelectionContext();
-      }, { phrase });
+          return window.editor.getSelectionContext();
+        },
+        { phrase },
+      );
 
       assert.equal(typedResult, null, 'Selection cleared on user typing input event');
-
     } else if (scenario === 'chat-moves') {
       // M6: moving active document into current or new chat
       await page.evaluate(async () => {
@@ -480,19 +519,25 @@ try {
         await window.editor.loadDocument('doc-move-1');
       });
 
-      await page.route('**/api/session', route => {
+      await page.route('**/api/session', (route) => {
         return route.fulfill({
-          json: { id: 'session-new-created', session_id: 'session-new-created' }
+          json: { id: 'session-new-created', session_id: 'session-new-created' },
         });
       });
 
       let lastPatchedSessionId = null;
-      await page.route('**/api/document/doc-move-1', async route => {
+      await page.route('**/api/document/doc-move-1', async (route) => {
         if (route.request().method() === 'PATCH') {
           const body = route.request().postDataJSON();
           lastPatchedSessionId = body?.session_id;
           await route.fulfill({
-            json: { id: 'doc-move-1', title: 'Move Test', language: 'markdown', current_content: 'Content to move', session_id: lastPatchedSessionId }
+            json: {
+              id: 'doc-move-1',
+              title: 'Move Test',
+              language: 'markdown',
+              current_content: 'Content to move',
+              session_id: lastPatchedSessionId,
+            },
           });
         } else {
           await route.fulfill({ json: {} });
@@ -500,7 +545,9 @@ try {
       });
 
       // Move to current chat
-      const movePatchPromise = page.waitForRequest(r => r.url().includes('/api/document/doc-move-1') && r.method() === 'PATCH');
+      const movePatchPromise = page.waitForRequest(
+        (r) => r.url().includes('/api/document/doc-move-1') && r.method() === 'PATCH',
+      );
       await page.evaluate(async () => {
         await window.editor.moveActiveDocumentToCurrentChat({ quiet: true });
       });
@@ -509,7 +556,6 @@ try {
       assert.equal(lastPatchedSessionId, 'session-new-created', 'PATCH sent session_id from session creation');
       const activeDocId = await page.evaluate(() => window.editor.getCurrentDocId());
       assert.equal(activeDocId, 'doc-move-1');
-
     } else {
       throw new Error(`Unknown scenario: ${scenario}`);
     }

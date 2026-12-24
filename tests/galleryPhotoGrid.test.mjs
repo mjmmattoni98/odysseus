@@ -15,33 +15,40 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The published module imports its shared helper by canonical /static/ URL.
 // Map that URL to the repository's static tree for this Node process only.
-register(`data:text/javascript,${encodeURIComponent(`
+register(
+  `data:text/javascript,${encodeURIComponent(`
   const base = ${JSON.stringify(pathToFileURL(ROOT + '/static/').href)};
   export async function resolve(specifier, context, next) {
     if (specifier.startsWith('/static/')) return next(base + specifier.slice('/static/'.length), context);
     return next(specifier, context);
   }
-`)}`);
+`)}`,
+);
 
 const { isVideoUrl, derivePhotoFallbackName } = await import('../static/js/gallery/domain/library/photoMetadata.js');
-const { renderGallerySkeletons, renderGalleryGrid, buildPhotoCardHtml } = await import('../static/js/gallery/ui/library/photoGrid.js');
+const { renderGallerySkeletons, renderGalleryGrid, buildPhotoCardHtml } =
+  await import('../static/js/gallery/ui/library/photoGrid.js');
 
 function fakeButton(dataset = {}) {
   const listeners = {};
   return {
     dataset,
     listeners,
-    addEventListener(type, fn) { listeners[type] = fn; },
+    addEventListener(type, fn) {
+      listeners[type] = fn;
+    },
   };
 }
 
 function fakeGrid(cardIds = []) {
-  const cards = cardIds.map(id => ({ ...fakeButton({ id }) }));
-  const downloads = cardIds.map(id => fakeButton({ id }));
-  const favorites = cardIds.map(id => fakeButton({ id }));
+  const cards = cardIds.map((id) => ({ ...fakeButton({ id }) }));
+  const downloads = cardIds.map((id) => fakeButton({ id }));
+  const favorites = cardIds.map((id) => fakeButton({ id }));
   return {
     innerHTML: '',
-    cards, downloads, favorites,
+    cards,
+    downloads,
+    favorites,
     querySelectorAll(selector) {
       if (selector === '.gallery-card[data-id]') return cards;
       if (selector === '.gallery-dl-btn') return downloads;
@@ -67,7 +74,13 @@ test('derivePhotoFallbackName drops date prefix and extension and softens separa
 });
 
 test('skeletons clamp their count and hide Load more', () => {
-  for (const [input, expected] of [[0, 12], [3, 8], [14, 14], [99, 20], [undefined, 12]]) {
+  for (const [input, expected] of [
+    [0, 12],
+    [3, 8],
+    [14, 14],
+    [99, 20],
+    [undefined, 12],
+  ]) {
     const grid = { innerHTML: '' };
     const loadMore = { style: { display: 'block' } };
     renderGallerySkeletons(grid, loadMore, input);
@@ -79,8 +92,15 @@ test('skeletons clamp their count and hide Load more', () => {
 
 test('card markup keeps escaping, labels, badges and media kind', () => {
   const html = buildPhotoCardHtml({
-    id: 'a"><b>', url: '/img/x.png?"q', filename: '2026_my-photo.png', prompt: '<script>alert(1)</script>',
-    model: 'imported', favorite: true, album_id: 'al', ai_tags: 'x', created_at: '2026-08-31T00:00:00Z',
+    id: 'a"><b>',
+    url: '/img/x.png?"q',
+    filename: '2026_my-photo.png',
+    prompt: '<script>alert(1)</script>',
+    model: 'imported',
+    favorite: true,
+    album_id: 'al',
+    ai_tags: 'x',
+    created_at: '2026-08-31T00:00:00Z',
   });
   assert.ok(!html.includes('<script>'));
   assert.ok(!html.includes('"><b>'));
@@ -102,7 +122,8 @@ test('card markup keeps escaping, labels, badges and media kind', () => {
 });
 
 test('card label precedence is caption, prompt, filename, then Photo, and truncates', () => {
-  const label = img => buildPhotoCardHtml({ id: 'a', url: '/a.png', ...img }).match(/gallery-card-prompt">([^<]*)</)[1];
+  const label = (img) =>
+    buildPhotoCardHtml({ id: 'a', url: '/a.png', ...img }).match(/gallery-card-prompt">([^<]*)</)[1];
   assert.equal(label({ caption: 'cap', prompt: 'pr', filename: 'f.png' }), 'cap');
   assert.equal(label({ caption: ' ', prompt: 'pr', filename: 'f.png' }), 'pr');
   assert.equal(label({ filename: '20260101-my_shot.png' }), 'my shot');
@@ -115,7 +136,16 @@ test('empty grid renders upload tile and fresh-library message and hides Load mo
   const grid = fakeGrid();
   const loadMore = { style: { display: 'block' } };
   let wired = 0;
-  renderGalleryGrid({ grid, loadMore, items: [], total: 0, hasActiveFilters: false, onWireUploadTile: () => { wired++; } });
+  renderGalleryGrid({
+    grid,
+    loadMore,
+    items: [],
+    total: 0,
+    hasActiveFilters: false,
+    onWireUploadTile: () => {
+      wired++;
+    },
+  });
   assert.ok(grid.innerHTML.includes('id="gallery-upload-tile"'));
   assert.ok(grid.innerHTML.includes('No photos yet. Click Upload or drag-and-drop to get started!'));
   assert.ok(!grid.innerHTML.includes('gallery-empty-filtered'));
@@ -127,7 +157,16 @@ test('filtered empty grid distinguishes no-match filters from a fresh library', 
   const grid = fakeGrid();
   const loadMore = { style: { display: 'block' } };
   let wired = 0;
-  renderGalleryGrid({ grid, loadMore, items: [], total: 0, hasActiveFilters: true, onWireUploadTile: () => { wired++; } });
+  renderGalleryGrid({
+    grid,
+    loadMore,
+    items: [],
+    total: 0,
+    hasActiveFilters: true,
+    onWireUploadTile: () => {
+      wired++;
+    },
+  });
   assert.ok(grid.innerHTML.includes('id="gallery-upload-tile"'));
   assert.ok(grid.innerHTML.includes('gallery-empty-filtered'));
   assert.ok(grid.innerHTML.includes('No photos match the current filters.'));
@@ -137,13 +176,23 @@ test('filtered empty grid distinguishes no-match filters from a fresh library', 
 });
 
 test('populated grid shows Load more only while more photos remain', () => {
-  for (const [count, total, expected] of [[2, 5, 'block'], [2, 2, 'none'], [2, 1, 'none']]) {
+  for (const [count, total, expected] of [
+    [2, 5, 'block'],
+    [2, 2, 'none'],
+    [2, 1, 'none'],
+  ]) {
     const ids = Array.from({ length: count }, (_, i) => `p${i}`);
     const grid = fakeGrid(ids);
     const loadMore = { style: { display: '' } };
     renderGalleryGrid({
-      grid, loadMore, total, items: ids.map(id => ({ id, url: `/${id}.png` })),
-      onWireUploadTile() {}, onOpenPhoto() {}, onDownload() {}, onToggleFavorite() {},
+      grid,
+      loadMore,
+      total,
+      items: ids.map((id) => ({ id, url: `/${id}.png` })),
+      onWireUploadTile() {},
+      onOpenPhoto() {},
+      onDownload() {},
+      onToggleFavorite() {},
     });
     assert.equal(loadMore.style.display, expected);
     assert.ok(grid.innerHTML.includes('id="gallery-upload-tile"'));
@@ -151,17 +200,25 @@ test('populated grid shows Load more only while more photos remain', () => {
 });
 
 test('card events call coordinator actions and nested controls do not open the photo', () => {
-  const items = [{ id: 'p0', url: '/p0.png' }, { id: 'p1', url: '/p1.png' }];
+  const items = [
+    { id: 'p0', url: '/p0.png' },
+    { id: 'p1', url: '/p1.png' },
+  ];
   const grid = fakeGrid(['p0', 'p1']);
-  const opened = [], downloaded = [], toggled = [];
+  const opened = [],
+    downloaded = [],
+    toggled = [];
   renderGalleryGrid({
-    grid, loadMore: null, items, total: 2,
+    grid,
+    loadMore: null,
+    items,
+    total: 2,
     onWireUploadTile() {},
-    onOpenPhoto: img => opened.push(img.id),
-    onDownload: btn => downloaded.push(btn.dataset.id),
-    onToggleFavorite: btn => toggled.push(btn.dataset.id),
+    onOpenPhoto: (img) => opened.push(img.id),
+    onDownload: (btn) => downloaded.push(btn.dataset.id),
+    onToggleFavorite: (btn) => toggled.push(btn.dataset.id),
   });
-  const target = hit => ({ closest: sel => (hit && sel === hit ? {} : null) });
+  const target = (hit) => ({ closest: (sel) => (hit && sel === hit ? {} : null) });
 
   grid.cards[0].listeners.click({ target: target(null) });
   grid.cards[1].listeners.click({ target: target('.gallery-fav-btn') });
@@ -170,15 +227,35 @@ test('card events call coordinator actions and nested controls do not open the p
 
   let prevented = 0;
   for (const key of ['Enter', ' ', 'Spacebar']) {
-    grid.cards[1].listeners.keydown({ key, target: target(null), preventDefault: () => { prevented++; } });
+    grid.cards[1].listeners.keydown({
+      key,
+      target: target(null),
+      preventDefault: () => {
+        prevented++;
+      },
+    });
   }
-  grid.cards[1].listeners.keydown({ key: 'a', target: target(null), preventDefault: () => { prevented++; } });
+  grid.cards[1].listeners.keydown({
+    key: 'a',
+    target: target(null),
+    preventDefault: () => {
+      prevented++;
+    },
+  });
   assert.deepEqual(opened, ['p0', 'p1', 'p1', 'p1']);
   assert.equal(prevented, 3);
 
   let stopped = 0;
-  grid.downloads[0].listeners.click({ stopPropagation: () => { stopped++; } });
-  grid.favorites[1].listeners.click({ stopPropagation: () => { stopped++; } });
+  grid.downloads[0].listeners.click({
+    stopPropagation: () => {
+      stopped++;
+    },
+  });
+  grid.favorites[1].listeners.click({
+    stopPropagation: () => {
+      stopped++;
+    },
+  });
   assert.deepEqual(downloaded, ['p0']);
   assert.deepEqual(toggled, ['p1']);
   assert.equal(stopped, 2);

@@ -30,7 +30,7 @@ import {
   beginDelete,
   endDelete,
   retainClosingDraft,
-  releaseClosingDraft
+  releaseClosingDraft,
 } from '../frontend/src/features/documents/application/documentState.js';
 
 import {
@@ -47,7 +47,7 @@ import {
   _showLoadingOverlay,
   _hideLoadingOverlay,
   _minimizeNotesForDocumentOpen,
-  _ensureDocChipRegistered
+  _ensureDocChipRegistered,
 } from '../frontend/src/features/documents/application/documentCommands.js';
 
 describe('Document State Contract', () => {
@@ -260,7 +260,7 @@ describe('Document Command Port Contract', () => {
     '_showLoadingOverlay',
     '_hideLoadingOverlay',
     '_minimizeNotesForDocumentOpen',
-    '_ensureDocChipRegistered'
+    '_ensureDocChipRegistered',
   ];
 
   function createValidCommandImplementations(recordedCalls = []) {
@@ -298,7 +298,7 @@ describe('Document Command Port Contract', () => {
     assert.throws(() => bindDocumentCommands({}), /Missing document command implementation: openPanel/);
     assert.throws(
       () => bindDocumentCommands({ openPanel: () => {} }),
-      /Missing document command implementation: closePanel/
+      /Missing document command implementation: closePanel/,
     );
 
     // Test missing every single one individually
@@ -308,7 +308,7 @@ describe('Document Command Port Contract', () => {
       delete partial[missingName];
       assert.throws(
         () => bindDocumentCommands(partial),
-        new RegExp(`Missing document command implementation: ${missingName}`)
+        new RegExp(`Missing document command implementation: ${missingName}`),
       );
     }
   });
@@ -317,10 +317,7 @@ describe('Document Command Port Contract', () => {
     const impls = createValidCommandImplementations();
     bindDocumentCommands(impls);
 
-    assert.throws(
-      () => bindDocumentCommands(impls),
-      /Document commands already bound/
-    );
+    assert.throws(() => bindDocumentCommands(impls), /Document commands already bound/);
   });
 
   it('forwards all 12 command calls with arguments and returns their results', () => {
@@ -366,17 +363,11 @@ describe('Document Command Port Contract', () => {
     });
 
     // Calling duplicate registration without idempotent: true must throw
-    assert.throws(
-      () => bindDocumentCommands(impls),
-      /Document commands already bound/
-    );
+    assert.throws(() => bindDocumentCommands(impls), /Document commands already bound/);
 
     // Calling with different implementation even with idempotent: true must throw
     const otherImpls = createValidCommandImplementations();
-    assert.throws(
-      () => bindDocumentCommands(otherImpls, { idempotent: true }),
-      /Document commands already bound/
-    );
+    assert.throws(() => bindDocumentCommands(otherImpls, { idempotent: true }), /Document commands already bound/);
   });
 
   it('supports nested command forwarding without unintended reentrancy issues', () => {
@@ -400,12 +391,7 @@ describe('Document Command Port Contract', () => {
     bindDocumentCommands(impls);
     const res = openPanel();
     assert.equal(res, 'nested:ok');
-    assert.deepEqual(log, [
-      'start:openPanel',
-      'called:renderTabs',
-      'called:saveCurrentToMap',
-      'end:openPanel'
-    ]);
+    assert.deepEqual(log, ['start:openPanel', 'called:renderTabs', 'called:saveCurrentToMap', 'end:openPanel']);
   });
 
   it('prevents rebinding during reentrant command execution', () => {
@@ -437,7 +423,7 @@ describe('Legacy Host Bridge Contract (ui/host.js)', () => {
     '/static/js/toolWindowZOrder.js',
     '/static/js/documentStats.js?v=20260831richtexttools91',
     '/static/js/documentOutline.js?v=20260831richtexttools91',
-    '/static/js/colorPicker.js?v=20260910eyedropper1'
+    '/static/js/colorPicker.js?v=20260910eyedropper1',
   ];
 
   it('re-exports exact 16 legacy module imports with identical query strings', () => {
@@ -446,17 +432,14 @@ describe('Legacy Host Bridge Contract (ui/host.js)', () => {
 
     // Collect export sources from ui/host.js
     const hostExportSources = hostAst.body
-      .filter(n => ['ExportNamedDeclaration', 'ExportAllDeclaration'].includes(n.type) && n.source)
-      .map(n => n.source.value);
+      .filter((n) => ['ExportNamedDeclaration', 'ExportAllDeclaration'].includes(n.type) && n.source)
+      .map((n) => n.source.value);
 
     assert.equal(EXPECTED_LEGACY_SPECIFIERS.length, 16, 'must expect exactly 16 legacy imports');
 
     // Verify each legacy import has a corresponding export in host.js with exact query string
     for (const spec of EXPECTED_LEGACY_SPECIFIERS) {
-      assert.ok(
-        hostExportSources.includes(spec),
-        `ui/host.js must export legacy module with exact specifier: ${spec}`
-      );
+      assert.ok(hostExportSources.includes(spec), `ui/host.js must export legacy module with exact specifier: ${spec}`);
     }
   });
 
@@ -469,10 +452,7 @@ describe('Legacy Host Bridge Contract (ui/host.js)', () => {
         const spec = n.source.value;
         const pathname = new URL(spec, 'https://odysseus.invalid').pathname;
         const fullDiskPath = path.resolve(pathname.replace(/^\//, ''));
-        assert.ok(
-          fs.existsSync(fullDiskPath),
-          `Target legacy file on disk must exist: ${fullDiskPath}`
-        );
+        assert.ok(fs.existsSync(fullDiskPath), `Target legacy file on disk must exist: ${fullDiskPath}`);
       }
     }
   });
@@ -492,7 +472,7 @@ describe('Legacy Host Bridge Contract (ui/host.js)', () => {
           if (item.type === 'ImportDeclaration' && item.source) {
             assert.ok(
               !item.source.value.includes('host') && !item.source.value.includes('document.js'),
-              `Legacy module ${pathname} must not import host or document.js`
+              `Legacy module ${pathname} must not import host or document.js`,
             );
           }
         }

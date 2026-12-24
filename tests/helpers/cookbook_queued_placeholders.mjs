@@ -10,10 +10,17 @@ const modal = {
   classList: { contains: () => false },
   querySelector: () => ({ dataset: { backend: 'Running' } }),
 };
-const jsonResponse = body => ({ ok: true, json: async () => body });
+const jsonResponse = (body) => ({ ok: true, json: async () => body });
 const context = vm.createContext({
-  console, URL, AbortController, Date, Math, JSON, Set, Map,
-  CSS: { escape: value => value },
+  console,
+  URL,
+  AbortController,
+  Date,
+  Math,
+  JSON,
+  Set,
+  Map,
+  CSS: { escape: (value) => value },
   navigator: {},
   window: { cookbookModule: { isVisible: () => false } },
   document: {
@@ -21,12 +28,12 @@ const context = vm.createContext({
     addEventListener() {},
     querySelector: () => null,
     querySelectorAll: () => [],
-    getElementById: id => reconnect && id === 'cookbook-modal' ? modal : null,
+    getElementById: (id) => (reconnect && id === 'cookbook-modal' ? modal : null),
   },
   localStorage: {
-    getItem: key => store.get(key) || null,
+    getItem: (key) => store.get(key) || null,
     setItem: (key, value) => store.set(key, value),
-    removeItem: key => store.delete(key),
+    removeItem: (key) => store.delete(key),
   },
   // Advance short UI/reconnect delays; request deadlines never fire here.
   setTimeout(callback, milliseconds) {
@@ -50,10 +57,10 @@ const context = vm.createContext({
 });
 
 // Load the whole production module, exposing private monitors only for tests.
-const source = fs.readFileSync('static/js/cookbookRunning.js', 'utf8')
-  + '\nexport { _pollBackgroundStatus, _reconnectTask };\n';
+const source =
+  fs.readFileSync('static/js/cookbookRunning.js', 'utf8') + '\nexport { _pollBackgroundStatus, _reconnectTask };\n';
 const module = new vm.SourceTextModule(source, { context });
-await module.link(async specifier => {
+await module.link(async (specifier) => {
   if (/^\.\/cookbook\/domain\/running\/[\w-]+\.js$/.test(specifier)) {
     const code = fs.readFileSync('static/js/' + specifier, 'utf8');
     return new vm.SourceTextModule(code, { context, identifier: specifier });
@@ -69,9 +76,13 @@ await module.link(async specifier => {
           : specifier.includes('Ports')
             ? { portOf: () => null, nextFreePort: () => 8000 }
             : { topPortalZ: () => 1 };
-  return new vm.SyntheticModule(Object.keys(ports), function () {
-    for (const [name, value] of Object.entries(ports)) this.setExport(name, value);
-  }, { context });
+  return new vm.SyntheticModule(
+    Object.keys(ports),
+    function () {
+      for (const [name, value] of Object.entries(ports)) this.setExport(name, value);
+    },
+    { context },
+  );
 });
 await module.evaluate();
 module.namespace.initRunning({
@@ -86,24 +97,27 @@ module.namespace.initRunning({
   _refreshDependencies() {},
   _serverByVal: () => null,
   _selectedServer: () => null,
-  esc: value => String(value),
+  esc: (value) => String(value),
   modelLogo: () => '',
 });
 // Let the empty-state bootstrap finish before seeding the case's real tasks.
-await new Promise(resolve => setImmediate(resolve));
+await new Promise((resolve) => setImmediate(resolve));
 store.set('cookbook-tasks', JSON.stringify(input.tasks || []));
 if (input.kind === 'reconnect') {
   reconnect = true;
   const wrap = { classList: { contains: () => false } };
   element = {
     isConnected: true,
-    querySelector: selector => selector === '.cookbook-output-wrap'
-      ? wrap : selector === '.cookbook-output-pre' ? { textContent: '' } : null,
+    querySelector: (selector) =>
+      selector === '.cookbook-output-wrap' ? wrap : selector === '.cookbook-output-pre' ? { textContent: '' } : null,
   };
   await module.namespace._reconnectTask(element, input.task);
 } else {
   await module.namespace._pollBackgroundStatus();
 }
-console.log(JSON.stringify({
-  tasks: JSON.parse(store.get('cookbook-tasks') || '[]'), calls,
-}));
+console.log(
+  JSON.stringify({
+    tasks: JSON.parse(store.get('cookbook-tasks') || '[]'),
+    calls,
+  }),
+);

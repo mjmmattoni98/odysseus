@@ -11,7 +11,8 @@ import { makeWindowDraggable } from './windowDrag.js';
 
 const API_BASE = window.location.origin;
 // Same folder glyph as the overflow menu item + pill (not an emoji).
-const _FOLDER_SVG = '<svg class="workspace-row-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const _FOLDER_SVG =
+  '<svg class="workspace-row-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 let _modal = null;
 let _curPath = '';
 let _defaultWorkspaceLoad = null;
@@ -40,9 +41,10 @@ export function syncWorkspaceIndicator(path) {
   const name = document.getElementById('workspace-indicator-name');
   const overflow = document.getElementById('overflow-workspace-btn');
   if (pill) {
-    pill.style.display = (path && !chat) ? '' : 'none';
+    pill.style.display = path && !chat ? '' : 'none';
     pill.classList.toggle('active', !!path);
-    if (path) pill.title = `Workspace: ${path}\nFile tools are confined here; shell commands start here but are not sandboxed and can reach outside it.\nClick to open workspace picker. Click X to clear.`;
+    if (path)
+      pill.title = `Workspace: ${path}\nFile tools are confined here; shell commands start here but are not sandboxed and can reach outside it.\nClick to open workspace picker. Click X to clear.`;
   }
   if (name) name.textContent = path ? _basename(path) : '';
   if (overflow) {
@@ -50,7 +52,9 @@ export function syncWorkspaceIndicator(path) {
     overflow.classList.toggle('active', !!path);
   }
   // Recompute the "+" overflow dot (app.js owns updatePlusDot via this event).
-  try { document.dispatchEvent(new CustomEvent('overflow-state-change')); } catch (_) {}
+  try {
+    document.dispatchEvent(new CustomEvent('overflow-state-change'));
+  } catch (_) {}
 }
 
 // Called by the agent/chat mode toggle so the pill + overflow entry follow mode.
@@ -72,7 +76,9 @@ export function setWorkspace(path) {
  */
 export async function vetAndSetWorkspace(path) {
   try {
-    const res = await fetch(`${API_BASE}/api/workspace/vet?path=${encodeURIComponent(path)}`, { credentials: 'same-origin' });
+    const res = await fetch(`${API_BASE}/api/workspace/vet?path=${encodeURIComponent(path)}`, {
+      credentials: 'same-origin',
+    });
     if (!res.ok) return { ok: false, path: null };
     const data = await res.json();
     if (data.ok && data.path) {
@@ -180,12 +186,16 @@ function _getModal() {
   document.body.appendChild(_modal);
   _modal.querySelector('#workspace-close').addEventListener('click', closeWorkspaceBrowser);
   _modal.querySelector('#workspace-cancel').addEventListener('click', closeWorkspaceBrowser);
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !_modal || _modal.style.display === 'none') return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    closeWorkspaceBrowser();
-  }, true);
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || !_modal || _modal.style.display === 'none') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      closeWorkspaceBrowser();
+    },
+    true,
+  );
   // Editable path bar: Enter navigates to a typed/pasted folder.
   _modal.querySelector('#workspace-cur-path').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -241,4 +251,14 @@ export function initWorkspace() {
   }
 }
 
-export default { initWorkspace, openWorkspaceBrowser, getWorkspace, setWorkspace, vetAndSetWorkspace, loadDefaultWorkspace, clearWorkspace, syncWorkspaceIndicator, applyMode };
+export default {
+  initWorkspace,
+  openWorkspaceBrowser,
+  getWorkspace,
+  setWorkspace,
+  vetAndSetWorkspace,
+  loadDefaultWorkspace,
+  clearWorkspace,
+  syncWorkspaceIndicator,
+  applyMode,
+};

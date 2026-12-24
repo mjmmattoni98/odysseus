@@ -89,15 +89,7 @@ export function createMarqueeMask(width, height, rect, shape = 'rectangle') {
   ctx.fillStyle = '#fff';
   if (shape === 'ellipse') {
     ctx.beginPath();
-    ctx.ellipse(
-      rect.x + rect.w / 2,
-      rect.y + rect.h / 2,
-      rect.w / 2,
-      rect.h / 2,
-      0,
-      0,
-      Math.PI * 2,
-    );
+    ctx.ellipse(rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w / 2, rect.h / 2, 0, 0, Math.PI * 2);
     ctx.fill();
   } else {
     ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
@@ -175,11 +167,9 @@ export function selectionMaskToDocument(mask, space, layerOffset, width, height)
   if (!mask) return null;
   if (space === 'document' && mask.width === width && mask.height === height) return mask;
   const canvas = makeCanvas(width, height);
-  canvas.getContext('2d').drawImage(
-    mask,
-    space === 'document' ? 0 : (layerOffset?.x || 0),
-    space === 'document' ? 0 : (layerOffset?.y || 0),
-  );
+  canvas
+    .getContext('2d')
+    .drawImage(mask, space === 'document' ? 0 : layerOffset?.x || 0, space === 'document' ? 0 : layerOffset?.y || 0);
   return canvas;
 }
 
@@ -187,11 +177,13 @@ export function selectionMaskForLayer(mask, space, layerOffset, width, height) {
   if (!mask) return null;
   if (space !== 'document' && mask.width === width && mask.height === height) return mask;
   const canvas = makeCanvas(width, height);
-  canvas.getContext('2d').drawImage(
-    mask,
-    space === 'document' ? -(layerOffset?.x || 0) : 0,
-    space === 'document' ? -(layerOffset?.y || 0) : 0,
-  );
+  canvas
+    .getContext('2d')
+    .drawImage(
+      mask,
+      space === 'document' ? -(layerOffset?.x || 0) : 0,
+      space === 'document' ? -(layerOffset?.y || 0) : 0,
+    );
   return canvas;
 }
 
@@ -207,8 +199,11 @@ export function selectionMaskContains(mask, x, y, threshold = 1) {
 export function selectionMaskBounds(mask, threshold = 1) {
   if (!mask?.width || !mask?.height) return null;
   let data;
-  try { data = mask.getContext('2d').getImageData(0, 0, mask.width, mask.height).data; }
-  catch { return null; }
+  try {
+    data = mask.getContext('2d').getImageData(0, 0, mask.width, mask.height).data;
+  } catch {
+    return null;
+  }
   let left = mask.width;
   let top = mask.height;
   let right = -1;
@@ -269,10 +264,13 @@ export function transformSelectionMask(mask, sourceBounds, target, width = mask?
 export function selectionBoundaryPixels(mask, threshold = 128) {
   if (!mask?.width || !mask?.height) return [];
   let data;
-  try { data = mask.getContext('2d').getImageData(0, 0, mask.width, mask.height).data; }
-  catch { return []; }
-  const selected = (x, y) => x >= 0 && y >= 0 && x < mask.width && y < mask.height
-    && data[(y * mask.width + x) * 4 + 3] >= threshold;
+  try {
+    data = mask.getContext('2d').getImageData(0, 0, mask.width, mask.height).data;
+  } catch {
+    return [];
+  }
+  const selected = (x, y) =>
+    x >= 0 && y >= 0 && x < mask.width && y < mask.height && data[(y * mask.width + x) * 4 + 3] >= threshold;
   const pixels = [];
   for (let y = 0; y < mask.height; y += 1) {
     for (let x = 0; x < mask.width; x += 1) {
@@ -294,8 +292,11 @@ export function selectionBoundary(mask, threshold = 128) {
   const fallback = { width: mask?.width || 0, height: mask?.height || 0, pixels: [], flags: null };
   if (!mask?.width || !mask?.height) return fallback;
   let data;
-  try { data = mask.getContext('2d').getImageData(0, 0, mask.width, mask.height).data; }
-  catch { return fallback; }
+  try {
+    data = mask.getContext('2d').getImageData(0, 0, mask.width, mask.height).data;
+  } catch {
+    return fallback;
+  }
   const width = mask.width;
   const height = mask.height;
   const flags = new Uint8Array(width * height);
@@ -305,7 +306,8 @@ export function selectionBoundary(mask, threshold = 128) {
   const firsts = new Int32Array(height).fill(-1);
   const lasts = new Int32Array(height).fill(-1);
   for (let y = 0, i = 0, alpha = 3; y < height; y += 1) {
-    let first = -1, last = -1;
+    let first = -1,
+      last = -1;
     for (let x = 0; x < width; x += 1, i += 1, alpha += 4) {
       if (data[alpha] < threshold) continue;
       flags[i] = 1;
@@ -331,10 +333,16 @@ export function selectionBoundary(mask, threshold = 128) {
     for (let x = first; x <= last; x += 1) {
       const index = row + x;
       if (flags[index] !== 1) continue;
-      if ((x === 0 || flags[index - 1] !== 1)
-        || (x === width - 1 || flags[index + 1] !== 1)
-        || (top || flags[above + x] !== 1)
-        || (bottom || flags[below + x] !== 1)) {
+      if (
+        x === 0 ||
+        flags[index - 1] !== 1 ||
+        x === width - 1 ||
+        flags[index + 1] !== 1 ||
+        top ||
+        flags[above + x] !== 1 ||
+        bottom ||
+        flags[below + x] !== 1
+      ) {
         pixels.push(index);
       }
     }
@@ -350,7 +358,7 @@ export function paintSelectionBoundary(ctx, pixels, width, height, phase = 0, zo
     for (const index of pixels) {
       const x = index % width;
       const y = Math.floor(index / width);
-      const light = ((x + y + phase) % 8) < 4;
+      const light = (x + y + phase) % 8 < 4;
       const offset = index * 4;
       image.data[offset] = light ? 255 : 0;
       image.data[offset + 1] = light ? 255 : 0;
@@ -382,11 +390,23 @@ export function paintSelectionBoundary(ctx, pixels, width, height, phase = 0, zo
     const y1 = (y + 1) * scale;
     const sx = Math.floor((x + 0.5) * scale);
     const sy = Math.floor((y + 0.5) * scale);
-    const path = ((sx + sy + phase) % 8) < 4 ? white : black;
-    if (!selected(x, y - 1)) { path.moveTo(x0, y0); path.lineTo(x1, y0); }
-    if (!selected(x, y + 1)) { path.moveTo(x0, y1); path.lineTo(x1, y1); }
-    if (!selected(x - 1, y)) { path.moveTo(x0, y0); path.lineTo(x0, y1); }
-    if (!selected(x + 1, y)) { path.moveTo(x1, y0); path.lineTo(x1, y1); }
+    const path = (sx + sy + phase) % 8 < 4 ? white : black;
+    if (!selected(x, y - 1)) {
+      path.moveTo(x0, y0);
+      path.lineTo(x1, y0);
+    }
+    if (!selected(x, y + 1)) {
+      path.moveTo(x0, y1);
+      path.lineTo(x1, y1);
+    }
+    if (!selected(x - 1, y)) {
+      path.moveTo(x0, y0);
+      path.lineTo(x0, y1);
+    }
+    if (!selected(x + 1, y)) {
+      path.moveTo(x1, y0);
+      path.lineTo(x1, y1);
+    }
   }
   ctx.strokeStyle = '#ffffff';
   ctx.stroke(white);

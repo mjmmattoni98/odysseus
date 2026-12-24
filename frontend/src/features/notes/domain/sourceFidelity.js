@@ -32,11 +32,18 @@ function matches(a, b, limit) {
   for (let d = 0; d <= max && found < 0; d++) {
     trace.push(v.slice(offset - d - 1, offset + d + 2));
     for (let k = -d; k <= d; k += 2) {
-      let x = (k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1])) ? v[offset + k + 1] : v[offset + k - 1] + 1;
+      let x =
+        k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1]) ? v[offset + k + 1] : v[offset + k - 1] + 1;
       let y = x - k;
-      while (x < n && y < m && a[x] === b[y]) { x++; y++; }
+      while (x < n && y < m && a[x] === b[y]) {
+        x++;
+        y++;
+      }
       v[offset + k] = x;
-      if (x >= n && y >= m) { found = d; break; }
+      if (x >= n && y >= m) {
+        found = d;
+        break;
+      }
     }
   }
   if (found < 0) return null;
@@ -45,30 +52,47 @@ function matches(a, b, limit) {
   let y = m;
   for (let d = found; d > 0; d--) {
     const prev = trace[d];
-    const at = k => prev[k + d + 1];
+    const at = (k) => prev[k + d + 1];
     const k = x - y;
     const down = k === -d || (k !== d && at(k - 1) < at(k + 1));
     const prevK = down ? k + 1 : k - 1;
     const prevX = at(prevK);
     const prevY = prevX - prevK;
-    while (x > prevX && y > prevY) { x--; y--; pairs.push([x, y]); }
+    while (x > prevX && y > prevY) {
+      x--;
+      y--;
+      pairs.push([x, y]);
+    }
     x = prevX;
     y = prevY;
   }
-  while (x > 0 && y > 0) { x--; y--; pairs.push([x, y]); }
+  while (x > 0 && y > 0) {
+    x--;
+    y--;
+    pairs.push([x, y]);
+  }
   return pairs.reverse();
 }
 
 /** For each character of `a`, its match in `b` or -1. Lines first, then the characters of the lines that changed. */
 export function alignText(a, b, limit = MAX_EDIT_DISTANCE) {
   const map = new Int32Array(a.length).fill(-1);
-  if (a === b) { for (let i = 0; i < a.length; i++) map[i] = i; return map; }
+  if (a === b) {
+    for (let i = 0; i < a.length; i++) map[i] = i;
+    return map;
+  }
   const linesA = a.split('\n');
   const linesB = b.split('\n');
   const startsA = [];
   const startsB = [];
-  linesA.reduce((at, line) => { startsA.push(at); return at + line.length + 1; }, 0);
-  linesB.reduce((at, line) => { startsB.push(at); return at + line.length + 1; }, 0);
+  linesA.reduce((at, line) => {
+    startsA.push(at);
+    return at + line.length + 1;
+  }, 0);
+  linesB.reduce((at, line) => {
+    startsB.push(at);
+    return at + line.length + 1;
+  }, 0);
   const pairs = matches(linesA, linesB, limit);
   if (!pairs) return null;
   // Matched lines map character for character, their newline included; the
@@ -89,7 +113,8 @@ export function alignText(a, b, limit = MAX_EDIT_DISTANCE) {
   for (const [i, j] of [...pairs, [linesA.length, linesB.length]]) {
     if (!hunk(i, j)) return null;
     if (i < linesA.length) {
-      for (let c = 0; c <= linesA[i].length && startsA[i] + c < a.length && startsB[j] + c < b.length; c++) map[startsA[i] + c] = startsB[j] + c;
+      for (let c = 0; c <= linesA[i].length && startsA[i] + c < a.length && startsB[j] + c < b.length; c++)
+        map[startsA[i] + c] = startsB[j] + c;
     }
     lastA = i;
     lastB = j;
@@ -123,10 +148,16 @@ export function patchSource(source, baseline, edited) {
   // Whether the last shared character was kept: a gap between two deleted
   // characters goes with them.
   let keptBefore = false;
-  const emitTyped = upTo => { out += edited.slice(typed, upTo); typed = upTo; };
+  const emitTyped = (upTo) => {
+    out += edited.slice(typed, upTo);
+    typed = upTo;
+  };
   for (let i = 0; i < baseline.length; i++) {
     const at = toEdited[i];
-    if (at >= 0) { emitTyped(at); typed = at + 1; }
+    if (at >= 0) {
+      emitTyped(at);
+      typed = at + 1;
+    }
     if (toSource[i] < 0) continue;
     const kept = at >= 0;
     if (kept || keptBefore) out += gaps.get(i);
@@ -157,20 +188,36 @@ const BLOCK_EDGE_RE = / ?(<\/?(?:p|li|ul|ol|h[1-6]|blockquote|table|thead|tbody|
 // runs of text. `\u2029` stands for a paragraph edge while comparing.
 const PARA = '\u2029';
 const PARA_TAG_RE = /<\/?p\b[^>]*>/g;
-const PARA_AT_BLOCK_RE = new RegExp(`${PARA}+(?=<\\/?(?:li|ul|ol|h[1-6]|blockquote|table|div|hr)\\b)|(<\\/?(?:li|ul|ol|h[1-6]|blockquote|table|div|hr)\\b[^>]*>)${PARA}+`, 'g');
-const paragraphEdges = part => part
-  .replace(PARA_TAG_RE, PARA)
-  .replace(PARA_AT_BLOCK_RE, '$1')
-  .replace(new RegExp(`^${PARA}+|${PARA}+$`, 'g'), '')
-  .replace(new RegExp(`${PARA}+`, 'g'), PARA);
+const PARA_AT_BLOCK_RE = new RegExp(
+  `${PARA}+(?=<\\/?(?:li|ul|ol|h[1-6]|blockquote|table|div|hr)\\b)|(<\\/?(?:li|ul|ol|h[1-6]|blockquote|table|div|hr)\\b[^>]*>)${PARA}+`,
+  'g',
+);
+const paragraphEdges = (part) =>
+  part
+    .replace(PARA_TAG_RE, PARA)
+    .replace(PARA_AT_BLOCK_RE, '$1')
+    .replace(new RegExp(`^${PARA}+|${PARA}+$`, 'g'), '')
+    .replace(new RegExp(`${PARA}+`, 'g'), PARA);
 export function displayed(markup) {
   // A diagram's id and an external image's per-render mark change on every render.
-  return String(markup).replace(/ id="mermaid-[^"]*"/g, '').replace(/ data-ody-external="[^"]*"/g, '').split(/(<pre\b[\s\S]*?<\/pre>)/).map((part, i) => (i % 2 ? part : paragraphEdges(part
-    .replace(/&nbsp;|\u00a0/g, ' ')
-    .replace(OPEN_MARK_RE, ' $1')
-    .replace(CLOSE_MARK_RE, '$1 ')
-    .replace(/\s+/g, ' ')
-    .replace(BLOCK_EDGE_RE, '$1')))).join('').trim();
+  return String(markup)
+    .replace(/ id="mermaid-[^"]*"/g, '')
+    .replace(/ data-ody-external="[^"]*"/g, '')
+    .split(/(<pre\b[\s\S]*?<\/pre>)/)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : paragraphEdges(
+            part
+              .replace(/&nbsp;|\u00a0/g, ' ')
+              .replace(OPEN_MARK_RE, ' $1')
+              .replace(CLOSE_MARK_RE, '$1 ')
+              .replace(/\s+/g, ' ')
+              .replace(BLOCK_EDGE_RE, '$1'),
+          ),
+    )
+    .join('')
+    .trim();
 }
 
 export function preserveSource({ source, baseline, edited, render }) {

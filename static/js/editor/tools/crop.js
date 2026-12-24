@@ -25,7 +25,7 @@ export function createCropTool({ composite, showCropApply, snapFrame, syncCropFr
   const gesture = createDirectManipulationSession({
     name: 'crop',
     getContext: () => ({ canvas: state.mainCanvas, tool: state.tool }),
-    isContextCurrent: context => context.canvas === state.mainCanvas && state.tool === 'crop',
+    isContextCurrent: (context) => context.canvas === state.mainCanvas && state.tool === 'crop',
     onCancel: (data, reason) => {
       state.cropping = false;
       state.cropMoving = false;
@@ -53,9 +53,13 @@ export function createCropTool({ composite, showCropApply, snapFrame, syncCropFr
       const previousRect = state.cropRect ? { ...state.cropRect } : null;
       // Click inside an existing crop rect → switch to move-mode so
       // the user can reposition without redrawing.
-      if (state.cropRect &&
-          coords.x >= state.cropRect.x && coords.x <= state.cropRect.x + state.cropRect.w &&
-          coords.y >= state.cropRect.y && coords.y <= state.cropRect.y + state.cropRect.h) {
+      if (
+        state.cropRect &&
+        coords.x >= state.cropRect.x &&
+        coords.x <= state.cropRect.x + state.cropRect.w &&
+        coords.y >= state.cropRect.y &&
+        coords.y <= state.cropRect.y + state.cropRect.h
+      ) {
         state.cropMoving = true;
         state.cropMoveStart = { x: coords.x, y: coords.y, rx: state.cropRect.x, ry: state.cropRect.y };
         gesture.begin(e, { mode: 'move', previousRect }, { captureTarget: e.currentTarget });
@@ -85,13 +89,16 @@ export function createCropTool({ composite, showCropApply, snapFrame, syncCropFr
         const modifier = e.ctrlKey || e.metaKey;
         const snapping = state.snapEnabled ? !modifier : modifier;
         if (snapping && snapFrame) {
-          const snapped = snapFrame({
-            centerX: state.cropMoveStart.rx + state.cropRect.w / 2,
-            centerY: state.cropMoveStart.ry + state.cropRect.h / 2,
-            width: state.cropRect.w,
-            height: state.cropRect.h,
-            rotation: 0,
-          }, { x: nx + state.cropRect.w / 2, y: ny + state.cropRect.h / 2 });
+          const snapped = snapFrame(
+            {
+              centerX: state.cropMoveStart.rx + state.cropRect.w / 2,
+              centerY: state.cropMoveStart.ry + state.cropRect.h / 2,
+              width: state.cropRect.w,
+              height: state.cropRect.h,
+              rotation: 0,
+            },
+            { x: nx + state.cropRect.w / 2, y: ny + state.cropRect.h / 2 },
+          );
           nx = snapped.centerX - state.cropRect.w / 2;
           ny = snapped.centerY - state.cropRect.h / 2;
           state.activeSnapGuides = snapped.guides || null;
@@ -126,7 +133,7 @@ export function createCropTool({ composite, showCropApply, snapFrame, syncCropFr
       const preset = state.cropAspectPreset;
       if (preset && preset !== 'free') {
         if (preset === 'original') {
-          presetRatio = (state.imgWidth && state.imgHeight) ? state.imgWidth / state.imgHeight : null;
+          presetRatio = state.imgWidth && state.imgHeight ? state.imgWidth / state.imgHeight : null;
         } else {
           const m = /^(\d+):(\d+)$/.exec(preset);
           presetRatio = m ? Number(m[1]) / Number(m[2]) : null;

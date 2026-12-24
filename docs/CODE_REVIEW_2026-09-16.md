@@ -7,22 +7,22 @@ pushed, deployed, or restarted.
 
 ## Findings fixed
 
-| Area | Finding and correction |
-| --- | --- |
+| Area                 | Finding and correction                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Endpoint credentials | Substring URL matches could attach saved credentials to an unrelated endpoint. Task, scheduler, and skill-audit lookups now require an exact normalized origin/path; task/audit lookups also filter by owner. |
-| Tool authorization | Fixture capability restoration and admitted turn contracts could override explicit denials. Disabled-tool, owner, and guide-only restrictions now remain effective. |
-| Calendar rendering | Non-link text surrounding a location URL was inserted as raw HTML. Both text and links are escaped. |
-| Email deletion | Failed IMAP lookups were indistinguishable from confirmed absence, allowing premature index cleanup. Lookup failures now propagate. |
-| Email invitations | Cancellations and revisions could create duplicates or resurrect stale events. Added scoped revision/tombstone state, detached-occurrence handling, stable event IDs, and serialized imports across workers. |
-| DOCX editor | Late preview/conversion responses could overwrite another tab or newer edits. Responses are checked against document/request identity before applying. |
-| Document ownership | Standalone Office imports were initially committed without an owner. Owner is assigned before the first commit. |
-| Document conversion | Synchronous parsing/conversion blocked async request handling. Work runs off-loop; LibreOffice gets isolated profiles, bounded timeouts, and worker-owned cleanup. |
-| Research extraction | Lexical rejection bypassed browser recovery and rejected cross-language input. The filter is scoped to small-model mode, permits recovery, and defers cross-language relevance to extraction. |
-| Research planning | Generic fallback queries incorrectly included veterinary terms. Replaced with topic-neutral variants. |
-| Agent routing | Explicit document routing swallowed email/compound requests; research job IDs were mistaken for task operations; document opening lost UI navigation. Corrected these paths. |
-| Model queue | A foreground waiter was decremented twice, understating queued interactive work. Corrected release accounting. |
-| Document library | Plain listings loaded every document body before limiting. Limit now applies in SQL. |
-| Calendar UI | Source-email links disappeared when only one calendar existed. Email provenance no longer depends on calendar count/name. |
+| Tool authorization   | Fixture capability restoration and admitted turn contracts could override explicit denials. Disabled-tool, owner, and guide-only restrictions now remain effective.                                           |
+| Calendar rendering   | Non-link text surrounding a location URL was inserted as raw HTML. Both text and links are escaped.                                                                                                           |
+| Email deletion       | Failed IMAP lookups were indistinguishable from confirmed absence, allowing premature index cleanup. Lookup failures now propagate.                                                                           |
+| Email invitations    | Cancellations and revisions could create duplicates or resurrect stale events. Added scoped revision/tombstone state, detached-occurrence handling, stable event IDs, and serialized imports across workers.  |
+| DOCX editor          | Late preview/conversion responses could overwrite another tab or newer edits. Responses are checked against document/request identity before applying.                                                        |
+| Document ownership   | Standalone Office imports were initially committed without an owner. Owner is assigned before the first commit.                                                                                               |
+| Document conversion  | Synchronous parsing/conversion blocked async request handling. Work runs off-loop; LibreOffice gets isolated profiles, bounded timeouts, and worker-owned cleanup.                                            |
+| Research extraction  | Lexical rejection bypassed browser recovery and rejected cross-language input. The filter is scoped to small-model mode, permits recovery, and defers cross-language relevance to extraction.                 |
+| Research planning    | Generic fallback queries incorrectly included veterinary terms. Replaced with topic-neutral variants.                                                                                                         |
+| Agent routing        | Explicit document routing swallowed email/compound requests; research job IDs were mistaken for task operations; document opening lost UI navigation. Corrected these paths.                                  |
+| Model queue          | A foreground waiter was decremented twice, understating queued interactive work. Corrected release accounting.                                                                                                |
+| Document library     | Plain listings loaded every document body before limiting. Limit now applies in SQL.                                                                                                                          |
+| Calendar UI          | Source-email links disappeared when only one calendar existed. Email provenance no longer depends on calendar count/name.                                                                                     |
 
 ## Verification
 

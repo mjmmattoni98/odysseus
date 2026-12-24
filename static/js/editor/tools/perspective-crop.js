@@ -24,7 +24,10 @@ export function createPerspectiveCropTool({ getCanvas, onApply, showToast = () =
   }
 
   function toDisplay(point, rect) {
-    return { x: rect.left + (point.x / state.imgWidth) * rect.width, y: rect.top + (point.y / state.imgHeight) * rect.height };
+    return {
+      x: rect.left + (point.x / state.imgWidth) * rect.width,
+      y: rect.top + (point.y / state.imgHeight) * rect.height,
+    };
   }
 
   function toDoc(clientX, clientY, rect) {
@@ -35,8 +38,16 @@ export function createPerspectiveCropTool({ getCanvas, onApply, showToast = () =
   }
 
   function sizeHint() {
-    const width = Math.round((Math.hypot(corners[1].x - corners[0].x, corners[1].y - corners[0].y) + Math.hypot(corners[2].x - corners[3].x, corners[2].y - corners[3].y)) / 2);
-    const height = Math.round((Math.hypot(corners[3].x - corners[0].x, corners[3].y - corners[0].y) + Math.hypot(corners[2].x - corners[1].x, corners[2].y - corners[1].y)) / 2);
+    const width = Math.round(
+      (Math.hypot(corners[1].x - corners[0].x, corners[1].y - corners[0].y) +
+        Math.hypot(corners[2].x - corners[3].x, corners[2].y - corners[3].y)) /
+        2,
+    );
+    const height = Math.round(
+      (Math.hypot(corners[3].x - corners[0].x, corners[3].y - corners[0].y) +
+        Math.hypot(corners[2].x - corners[1].x, corners[2].y - corners[1].y)) /
+        2,
+    );
     return `${Math.max(1, width)} × ${Math.max(1, height)} px`;
   }
 
@@ -48,12 +59,14 @@ export function createPerspectiveCropTool({ getCanvas, onApply, showToast = () =
     overlay.style.top = rect.top + 'px';
     overlay.style.width = rect.width + 'px';
     overlay.style.height = rect.height + 'px';
-    const pts = corners.map(c => toDisplay(c, rect));
-    overlay.querySelector('polygon')?.setAttribute('points', pts.map(p => `${p.x - rect.left},${p.y - rect.top}`).join(' '));
+    const pts = corners.map((c) => toDisplay(c, rect));
+    overlay
+      .querySelector('polygon')
+      ?.setAttribute('points', pts.map((p) => `${p.x - rect.left},${p.y - rect.top}`).join(' '));
     overlay.querySelectorAll('.ge-pcrop-handle').forEach((h, i) => {
       const p = pts[i];
-      h.style.left = (p.x - rect.left) + 'px';
-      h.style.top = (p.y - rect.top) + 'px';
+      h.style.left = p.x - rect.left + 'px';
+      h.style.top = p.y - rect.top + 'px';
     });
     const hint = overlay.querySelector('.ge-pcrop-size');
     if (hint) hint.textContent = sizeHint();
@@ -83,12 +96,17 @@ export function createPerspectiveCropTool({ getCanvas, onApply, showToast = () =
   }
 
   function onKey(event) {
-    if (event.key === 'Escape') { event.preventDefault(); close(); }
-    else if (event.key === 'Enter') { event.preventDefault(); apply(); }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      close();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      apply();
+    }
   }
 
   function apply() {
-    const next = corners.map(c => ({ ...c }));
+    const next = corners.map((c) => ({ ...c }));
     close();
     onApply?.(next);
   }

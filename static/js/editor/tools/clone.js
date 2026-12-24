@@ -52,10 +52,8 @@ export function createCloneTool({ activeLayer, saveState, beginStroke, showToast
         state.cloneSourceY = coords.y;
         state.cloneSourceLayerId = (layer && layer.id) || state.activeLayerId;
         const sampledCanvas = getSampleCanvas?.({ layer, mode: state.cloneSampleMode });
-        const sourceLayer = layer && (
-          state.cloneSampleMode === 'active-layer' || !sampledCanvas
-        ) ? layer : null;
-        const sourceOffset = sourceLayer ? (state.layerOffsets.get(sourceLayer.id) || { x: 0, y: 0 }) : { x: 0, y: 0 };
+        const sourceLayer = layer && (state.cloneSampleMode === 'active-layer' || !sampledCanvas) ? layer : null;
+        const sourceOffset = sourceLayer ? state.layerOffsets.get(sourceLayer.id) || { x: 0, y: 0 } : { x: 0, y: 0 };
         state.cloneSourceOffsetX = sourceOffset.x;
         state.cloneSourceOffsetY = sourceOffset.y;
         state.cloneSourceSnapshot = null; // captured at first stroke
@@ -82,9 +80,7 @@ export function createCloneTool({ activeLayer, saveState, beginStroke, showToast
         return;
       }
       if (state.cloneSourceX === null || state.cloneSourceY === null) {
-        showToast(isTouchEvt
-          ? 'Double-tap first to set a clone source'
-          : 'Alt-click first to set a clone source');
+        showToast(isTouchEvt ? 'Double-tap first to set a clone source' : 'Alt-click first to set a clone source');
         return;
       }
       if (!layer || isLayerPixelLocked(state, layer)) {
@@ -100,7 +96,7 @@ export function createCloneTool({ activeLayer, saveState, beginStroke, showToast
       // Snapshot the source layer's pixels at stroke-start so the
       // brush samples clean source pixels even after it has painted
       // over them. Otherwise we'd cascade-clone the same ring.
-      const srcLayer = state.layers.find(l => l.id === state.cloneSourceLayerId) || layer;
+      const srcLayer = state.layers.find((l) => l.id === state.cloneSourceLayerId) || layer;
       const sourceCanvas = getSampleCanvas?.({ layer: srcLayer, mode: state.cloneSampleMode }) || srcLayer.canvas;
       const snap = document.createElement('canvas');
       snap.width = sourceCanvas.width;

@@ -18,11 +18,11 @@ function _contentToPlainText(content) {
 function _isSyntheticUserContinue(text) {
   const trimmed = String(text || '').trim();
   return (
-    trimmed === 'Continue where you left off'
-    || trimmed.startsWith('Your message was cut off.')
-    || trimmed.startsWith('Your previous response was interrupted.')
-    || text.includes('[Instruction: Rewrite')
-    || text.includes('[Instruction: Explain')
+    trimmed === 'Continue where you left off' ||
+    trimmed.startsWith('Your message was cut off.') ||
+    trimmed.startsWith('Your previous response was interrupted.') ||
+    text.includes('[Instruction: Rewrite') ||
+    text.includes('[Instruction: Explain')
   );
 }
 
@@ -53,8 +53,12 @@ export function normalizeHistoryMessages(history = []) {
       id: meta._db_id || '',
       text,
       hasCode: role === 'assistant' && text.includes('```'),
-      hasTools: role === 'assistant' && !!(Array.isArray(meta.tool_calls) && meta.tool_calls.length
-        || Array.isArray(meta.agent_rounds) && meta.agent_rounds.length),
+      hasTools:
+        role === 'assistant' &&
+        !!(
+          (Array.isArray(meta.tool_calls) && meta.tool_calls.length) ||
+          (Array.isArray(meta.agent_rounds) && meta.agent_rounds.length)
+        ),
     });
   }
   return out;
@@ -64,7 +68,9 @@ export function normalizeHistoryMessages(history = []) {
  * Pure helper: extract turn entries from message descriptors `{ role, text, id, hasCode, hasTools }`.
  */
 export function buildTurnOutline(messages = [], filterQuery = '') {
-  const q = String(filterQuery || '').trim().toLowerCase();
+  const q = String(filterQuery || '')
+    .trim()
+    .toLowerCase();
   const turns = [];
   let turnNum = 0;
   for (let i = 0; i < messages.length; i++) {
@@ -73,8 +79,10 @@ export function buildTurnOutline(messages = [], filterQuery = '') {
     turnNum++;
     const next = messages[i + 1];
     const reply = next && next.role === 'assistant' ? next : null;
-    const rawText = String(m.text || '').replace(/\s+/g, ' ').trim();
-    const preview = rawText.length > 96 ? rawText.slice(0, 96) + '…' : (rawText || '(empty prompt)');
+    const rawText = String(m.text || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const preview = rawText.length > 96 ? rawText.slice(0, 96) + '…' : rawText || '(empty prompt)';
     if (q) {
       const hay = `${rawText} ${reply ? String(reply.text || '') : ''}`.toLowerCase();
       if (!hay.includes(q)) continue;
@@ -96,7 +104,9 @@ export function buildTurnOutline(messages = [], filterQuery = '') {
  * count total occurrences across messages.
  */
 export function findMessageMatches(messages = [], query = '') {
-  const q = String(query || '').trim().toLowerCase();
+  const q = String(query || '')
+    .trim()
+    .toLowerCase();
   if (!q) return { indices: [], totalOccurrences: 0 };
   const indices = [];
   let totalOccurrences = 0;
@@ -193,7 +203,9 @@ function _maybeLoadFullHistory() {
   if (!sid || !sm?.hasMoreHistoryBefore?.()) return;
   if (_cachedFullHistory && _cachedFullHistory.sessionId === sid) return;
   if (_historyFetchCtrl) {
-    try { _historyFetchCtrl.abort(); } catch (_) {}
+    try {
+      _historyFetchCtrl.abort();
+    } catch (_) {}
   }
   const ctrl = new AbortController();
   _historyFetchCtrl = ctrl;
@@ -247,7 +259,7 @@ async function _focusEntry(entry, { markActive = false, allowLoadOlder = true } 
   if (!entry) return;
   _cancelDeferredFocus();
   const seq = ++_focusSeq;
-  let el = (entry.el && entry.el.isConnected) ? entry.el : _findRenderedElById(entry.id);
+  let el = entry.el && entry.el.isConnected ? entry.el : _findRenderedElById(entry.id);
   if (!el && allowLoadOlder && entry.id && window.sessionModule?.scrollToMessage) {
     const ok = await window.sessionModule.scrollToMessage(entry.id, {
       shouldAbort: () => seq !== _focusSeq || !isOpen(),
@@ -291,7 +303,9 @@ function _updateFindUI() {
     if (outlineEl) outlineEl.hidden = true;
     const { indices, totalOccurrences } = findMessageMatches(messages, query);
     _matches = indices.map((i) => messages[i]);
-    _matches.forEach((m) => { if (m.el) m.el.classList.add('chat-nav-match'); });
+    _matches.forEach((m) => {
+      if (m.el) m.el.classList.add('chat-nav-match');
+    });
 
     if (_loadingFullHistory) {
       if (countEl) countEl.textContent = 'Loading…';
@@ -315,9 +329,10 @@ function _updateFindUI() {
         }, 320);
       }
       if (countEl) {
-        countEl.textContent = totalOccurrences > _matches.length
-          ? `1 / ${_matches.length} (${totalOccurrences})`
-          : `1 / ${_matches.length}`;
+        countEl.textContent =
+          totalOccurrences > _matches.length
+            ? `1 / ${_matches.length} (${totalOccurrences})`
+            : `1 / ${_matches.length}`;
       }
     }
     if (prevBtn) prevBtn.disabled = _matches.length === 0;
@@ -330,9 +345,7 @@ function _updateFindUI() {
   if (nextBtn) nextBtn.disabled = true;
   const turns = buildTurnOutline(messages, query);
   if (countEl) {
-    countEl.textContent = _loadingFullHistory
-      ? 'Loading…'
-      : `${turns.length} turn${turns.length === 1 ? '' : 's'}`;
+    countEl.textContent = _loadingFullHistory ? 'Loading…' : `${turns.length} turn${turns.length === 1 ? '' : 's'}`;
   }
   if (!outlineEl) return;
   outlineEl.hidden = false;
@@ -342,17 +355,21 @@ function _updateFindUI() {
     return;
   }
 
-  outlineEl.innerHTML = turns.map((t) => {
-    const badges = [
-      t.hasCode ? '<span class="chat-nav-tag">code</span>' : '',
-      t.hasTools ? '<span class="chat-nav-tag">tools</span>' : '',
-    ].filter(Boolean).join('');
-    return `<button type="button" class="chat-nav-turn" data-msg-index="${t.msgIndex}">
+  outlineEl.innerHTML = turns
+    .map((t) => {
+      const badges = [
+        t.hasCode ? '<span class="chat-nav-tag">code</span>' : '',
+        t.hasTools ? '<span class="chat-nav-tag">tools</span>' : '',
+      ]
+        .filter(Boolean)
+        .join('');
+      return `<button type="button" class="chat-nav-turn" data-msg-index="${t.msgIndex}">
       <span class="chat-nav-turn-num">#${t.turnNumber}</span>
       <span class="chat-nav-turn-text">${esc(t.preview)}</span>
       ${badges}
     </button>`;
-  }).join('');
+    })
+    .join('');
 
   outlineEl.querySelectorAll('.chat-nav-turn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -373,9 +390,8 @@ function _stepMatch(delta) {
     if (countEl) countEl.textContent = `1 / ${_matches.length}`;
     return;
   }
-  const prevEl = _activeMatchIdx >= 0
-    ? (_matches[_activeMatchIdx]?.el || _findRenderedElById(_matches[_activeMatchIdx]?.id))
-    : null;
+  const prevEl =
+    _activeMatchIdx >= 0 ? _matches[_activeMatchIdx]?.el || _findRenderedElById(_matches[_activeMatchIdx]?.id) : null;
   if (prevEl) prevEl.classList.remove('chat-nav-match-active');
   _activeMatchIdx = (_activeMatchIdx + delta + _matches.length) % _matches.length;
   const target = _matches[_activeMatchIdx];
@@ -495,7 +511,9 @@ export function close() {
   _cancelDeferredFocus();
   _focusSeq++;
   if (_historyFetchCtrl) {
-    try { _historyFetchCtrl.abort(); } catch (_) {}
+    try {
+      _historyFetchCtrl.abort();
+    } catch (_) {}
     _historyFetchCtrl = null;
   }
   _loadingFullHistory = false;
@@ -508,7 +526,9 @@ export function close() {
     _barEl.classList.add('hidden');
   }
   if (_lastFocused && _lastFocused.isConnected && typeof _lastFocused.focus === 'function') {
-    try { _lastFocused.focus({ preventScroll: true }); } catch (_) {}
+    try {
+      _lastFocused.focus({ preventScroll: true });
+    } catch (_) {}
   }
   _lastFocused = null;
 }

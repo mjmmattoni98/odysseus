@@ -17,16 +17,24 @@ export function createAgentEdits({ api, app, state, noteWindow, effects }) {
     if (announced.has(key)) return false;
     announced.add(key);
     effects.showToast('Agent edited this note', {
-      duration: 10000, action: 'Undo', actionIcon: effects.undoIcon, onAction: () => undo(note.id),
+      duration: 10000,
+      action: 'Undo',
+      actionIcon: effects.undoIcon,
+      onAction: () => undo(note.id),
       // The history, on this edit's row.
-      ...(effects.seeChanges ? { secondaryAction: 'See what changed', onSecondaryAction: () => effects.seeChanges(note.id, edit.session_id || null) } : {}),
+      ...(effects.seeChanges
+        ? {
+            secondaryAction: 'See what changed',
+            onSecondaryAction: () => effects.seeChanges(note.id, edit.session_id || null),
+          }
+        : {}),
     });
     return true;
   }
 
   /** The server's copy of a note: into the list, its card, and the open window. */
   function take(note) {
-    const existing = note && state.notes.find(n => n.id === note.id);
+    const existing = note && state.notes.find((n) => n.id === note.id);
     if (!existing) return;
     app.mergeNote(existing, note);
     effects.renderNote(note.id);
@@ -36,7 +44,11 @@ export function createAgentEdits({ api, app, state, noteWindow, effects }) {
   /** A run reported an edit to its note. */
   async function edited(id) {
     let note;
-    try { note = await api.getNote(id); } catch { return; }
+    try {
+      note = await api.getNote(id);
+    } catch {
+      return;
+    }
     take(note);
     announce(note);
   }
@@ -48,12 +60,14 @@ export function createAgentEdits({ api, app, state, noteWindow, effects }) {
     }
   }
 
-  const agentEditsOf = notes => new Map((notes || []).map(n => [n.id, n.agent_edit?.at || null]));
+  const agentEditsOf = (notes) => new Map((notes || []).map((n) => [n.id, n.agent_edit?.at || null]));
 
   async function undo(id) {
     // Anything typed in the open note is saved first; Undo then sees it and
     // leaves the note alone.
-    try { await noteWindow.settle(id); } catch {}
+    try {
+      await noteWindow.settle(id);
+    } catch {}
     try {
       take(await api.agentUndo(id));
       effects.showToast('Agent edit undone');

@@ -14,10 +14,10 @@ const DEPRECATED_IMAGE = ['dall-e-2'];
 
 function classifyModel(id) {
   const lower = id.toLowerCase();
-  if (DEPRECATED_IMAGE.some(p => lower.startsWith(p))) return 'other';
-  if (IMAGE_PREFIXES.some(p => lower.startsWith(p))) return 'image';
-  if (NON_CHAT_PREFIXES.some(p => lower.startsWith(p))) return 'other';
-  if (NON_CHAT_SUFFIXES.some(p => lower.endsWith(p) || lower.includes(p))) return 'other';
+  if (DEPRECATED_IMAGE.some((p) => lower.startsWith(p))) return 'other';
+  if (IMAGE_PREFIXES.some((p) => lower.startsWith(p))) return 'image';
+  if (NON_CHAT_PREFIXES.some((p) => lower.startsWith(p))) return 'other';
+  if (NON_CHAT_SUFFIXES.some((p) => lower.endsWith(p) || lower.includes(p))) return 'other';
   return 'chat';
 }
 
@@ -28,7 +28,7 @@ function _modelDisplayNames(models) {
     const short = m.name || m.model.split('/').pop();
     nameCount[short] = (nameCount[short] || 0) + 1;
   }
-  return models.map(m => {
+  return models.map((m) => {
     const short = m.name || m.model.split('/').pop();
     if (nameCount[short] > 1 && m.endpointName) return short + ' (' + escapeHtml(m.endpointName) + ')';
     return short;
@@ -51,14 +51,14 @@ const MODELS_CACHE_TTL = 30000; // 30 seconds
 /** Fetch available models from API. */
 async function fetchModels() {
   const now = Date.now();
-  if (state._fetchModelsCache && (now - state._fetchModelsCacheTime) < MODELS_CACHE_TTL) {
+  if (state._fetchModelsCache && now - state._fetchModelsCacheTime < MODELS_CACHE_TTL) {
     return state._fetchModelsCache;
   }
   const res = await fetch(`${state.API_BASE}/api/models`);
   const data = await res.json();
   const models = [];
   if (data.items && data.items.length > 0) {
-    data.items.forEach(item => {
+    data.items.forEach((item) => {
       const displayNames = item.models_display || item.models || [];
       const extraDisplay = item.models_extra_display || item.models_extra || [];
       // Curated list (item.models) takes priority; non-curated extras come

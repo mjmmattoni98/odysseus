@@ -11,14 +11,7 @@ export function normalizeAffine(value, fallback = IDENTITY) {
 export function multiplyAffine(left, right) {
   const [a, b, c, d, e, f] = normalizeAffine(left);
   const [g, h, i, j, k, l] = normalizeAffine(right);
-  return [
-    a * g + c * h,
-    b * g + d * h,
-    a * i + c * j,
-    b * i + d * j,
-    a * k + c * l + e,
-    b * k + d * l + f,
-  ];
+  return [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f];
 }
 
 export function transformPoint(matrix, x, y) {
@@ -33,10 +26,10 @@ export function affineBounds(matrix, width, height) {
     transformPoint(matrix, width, height),
     transformPoint(matrix, 0, height),
   ];
-  const minX = Math.floor(Math.min(...points.map(point => point.x)));
-  const minY = Math.floor(Math.min(...points.map(point => point.y)));
-  const maxX = Math.ceil(Math.max(...points.map(point => point.x)));
-  const maxY = Math.ceil(Math.max(...points.map(point => point.y)));
+  const minX = Math.floor(Math.min(...points.map((point) => point.x)));
+  const minY = Math.floor(Math.min(...points.map((point) => point.y)));
+  const maxX = Math.ceil(Math.max(...points.map((point) => point.x)));
+  const maxY = Math.ceil(Math.max(...points.map((point) => point.y)));
   return {
     x: minX,
     y: minY,
@@ -66,7 +59,7 @@ export function frameTransformMatrix(sourceBounds, target) {
   const scaleY = Math.max(1, target.height) / Math.max(1, sourceBounds.height);
   const sx = target.flipH ? -scaleX : scaleX;
   const sy = target.flipV ? -scaleY : scaleY;
-  const radians = (Number(target.rotation) || 0) * Math.PI / 180;
+  const radians = ((Number(target.rotation) || 0) * Math.PI) / 180;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
   return multiplyAffine(
@@ -155,14 +148,18 @@ export function replacePlacedSource(layer, sourceCanvas, sourceName = 'Placed im
   const oldWidth = layer.placed.sourceWidth || layer.placed.sourceCanvas.width;
   const oldHeight = layer.placed.sourceHeight || layer.placed.sourceCanvas.height;
   const [a, b, c, d, e, f] = normalizeAffine(layer.placed.matrix);
-  layer.placed = createPlacedData(sourceCanvas, [
-    a * oldWidth / sourceCanvas.width,
-    b * oldWidth / sourceCanvas.width,
-    c * oldHeight / sourceCanvas.height,
-    d * oldHeight / sourceCanvas.height,
-    e,
-    f,
-  ], sourceName);
+  layer.placed = createPlacedData(
+    sourceCanvas,
+    [
+      (a * oldWidth) / sourceCanvas.width,
+      (b * oldWidth) / sourceCanvas.width,
+      (c * oldHeight) / sourceCanvas.height,
+      (d * oldHeight) / sourceCanvas.height,
+      e,
+      f,
+    ],
+    sourceName,
+  );
   return renderPlacedLayer(layer);
 }
 

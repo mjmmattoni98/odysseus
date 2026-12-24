@@ -12,7 +12,7 @@ export function portOf(cmd) {
 // Lowest free port >= start that isn't in usedPorts (array or Set of
 // numbers/strings). Returns a string to match the serve command format.
 export function nextFreePort(usedPorts, start = 8000) {
-  const used = new Set([...usedPorts].map(p => parseInt(p, 10)));
+  const used = new Set([...usedPorts].map((p) => parseInt(p, 10)));
   let port = start;
   while (used.has(port)) port++;
   return String(port);

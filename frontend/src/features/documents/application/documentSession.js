@@ -50,7 +50,7 @@ export function addDocToTabs(doc, sessionId) {
     sourceEmailUid: doc.source_email_uid || null,
     sourceEmailFolder: doc.source_email_folder || null,
     sourceEmailAccountId: doc.source_email_account_id || null,
-    sourceEmailMessageId: doc.source_email_message_id || null
+    sourceEmailMessageId: doc.source_email_message_id || null,
   });
   recoverMarkdownDraft(adopted);
   registerDocument(adopted);
@@ -60,8 +60,10 @@ export function addDocToTabs(doc, sessionId) {
 // identity. Email composition retains its own, separate local draft contract.
 const markdownDraftPrefix = 'odysseus.document.markdownDraft.v1:';
 const markdownDraftSessionKey = 'odysseus.document.draft-session';
-const markdownDraftKey = doc => doc?.id && doc?.sessionId
-  ? `${markdownDraftPrefix}${encodeURIComponent(doc.sessionId)}:${encodeURIComponent(doc.id)}` : '';
+const markdownDraftKey = (doc) =>
+  doc?.id && doc?.sessionId
+    ? `${markdownDraftPrefix}${encodeURIComponent(doc.sessionId)}:${encodeURIComponent(doc.id)}`
+    : '';
 
 export function initMarkdownDraftSession(logoutMarker) {
   try {
@@ -80,7 +82,9 @@ export function initMarkdownDraftSession(logoutMarker) {
 export function clearMarkdownDraft(doc) {
   const key = markdownDraftKey(doc);
   if (!key) return;
-  try { sessionStorage.removeItem(key); } catch (_) {}
+  try {
+    sessionStorage.removeItem(key);
+  } catch (_) {}
 }
 
 // Acknowledged logout permanently closes draft recovery in this page. Pending
@@ -100,13 +104,18 @@ export function persistMarkdownDraft(doc) {
     if (!doc._visualSyncBlocked && doc.content === doc._persistedContent) {
       sessionStorage.removeItem(key);
     } else {
-      sessionStorage.setItem(key, JSON.stringify({
-        id: doc.id, sessionId: doc.sessionId, content: doc.content,
-        baseContent: doc._persistedContent ?? doc._visualBaselineMarkdown ?? '',
-        visualBase: doc._visualBaselineMarkdown ?? doc.content,
-        visualHtml: doc._visualSyncBlocked ? doc._visualDraftHtml : null,
-        reasons: doc._visualCompatReasons,
-      }));
+      sessionStorage.setItem(
+        key,
+        JSON.stringify({
+          id: doc.id,
+          sessionId: doc.sessionId,
+          content: doc.content,
+          baseContent: doc._persistedContent ?? doc._visualBaselineMarkdown ?? '',
+          visualBase: doc._visualBaselineMarkdown ?? doc.content,
+          visualHtml: doc._visualSyncBlocked ? doc._visualDraftHtml : null,
+          reasons: doc._visualCompatReasons,
+        }),
+      );
     }
     doc._markdownRecoveryStored = true;
     return true;
@@ -122,8 +131,14 @@ function recoverMarkdownDraft(doc) {
   if (!key) return;
   try {
     const draft = JSON.parse(sessionStorage.getItem(key) || 'null');
-    if (!draft || draft.id !== doc.id || draft.sessionId !== doc.sessionId
-        || typeof draft.content !== 'string' || typeof draft.baseContent !== 'string') return;
+    if (
+      !draft ||
+      draft.id !== doc.id ||
+      draft.sessionId !== doc.sessionId ||
+      typeof draft.content !== 'string' ||
+      typeof draft.baseContent !== 'string'
+    )
+      return;
     if (draft.visualHtml == null && draft.content === doc.content) {
       clearMarkdownDraft(doc);
       return;
@@ -141,7 +156,9 @@ function recoverMarkdownDraft(doc) {
       doc._visualRecoveryMarkdown = draft.content;
       doc._visualCompatReasons = conflict
         ? ['the server changed while this local draft was pending; copy your draft before discarding it']
-        : Array.isArray(draft.reasons) ? draft.reasons.filter(reason => typeof reason === 'string') : ['recovered visual formatting cannot be saved'];
+        : Array.isArray(draft.reasons)
+          ? draft.reasons.filter((reason) => typeof reason === 'string')
+          : ['recovered visual formatting cannot be saved'];
     }
   } catch (_) {
     // Unreadable recovery never replaces a server-authorized document.
@@ -153,7 +170,11 @@ export function guardMarkdownDraftUnload(event) {
   if (draftSessionEnded) return;
   let hasUnsavedChanges = false;
   for (const doc of [...docs.values(), ..._closingDocs.values()]) {
-    if (doc.language !== 'markdown' || (!doc._visualSyncBlocked && !['dirty', 'saving', 'error'].includes(doc._saveState))) continue;
+    if (
+      doc.language !== 'markdown' ||
+      (!doc._visualSyncBlocked && !['dirty', 'saving', 'error'].includes(doc._saveState))
+    )
+      continue;
     persistMarkdownDraft(doc);
     // Tab storage survives reload but is removed when the browser tab closes.
     // beforeunload cannot distinguish those operations, so retain the warning

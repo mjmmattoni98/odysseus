@@ -5,22 +5,28 @@ const { defineConfig } = require('@playwright/test');
 const { disposableCIArtifacts, marker } = require('./artifact-policy');
 const isCI = Boolean(process.env.CI) || Boolean(process.env.GITHUB_ACTIONS);
 const disposableOptIn = isCI && process.env.ODYSSEUS_E2E_DISPOSABLE_ARTIFACTS === '1';
-if (disposableOptIn && (process.env.PHOTO_EDITOR_E2E_DATA_DIR || process.env.PHOTO_EDITOR_E2E_DB_PATH || process.env.PHOTO_EDITOR_E2E_AUTH === '0') && !disposableCIArtifacts()) {
+if (
+  disposableOptIn &&
+  (process.env.PHOTO_EDITOR_E2E_DATA_DIR ||
+    process.env.PHOTO_EDITOR_E2E_DB_PATH ||
+    process.env.PHOTO_EDITOR_E2E_AUTH === '0') &&
+  !disposableCIArtifacts()
+) {
   throw new Error('CI artifact opt-in requires fresh authenticated fixture paths');
 }
 
 const port = Number(process.env.PHOTO_EDITOR_E2E_PORT || 7013);
 const baseURL = `http://127.0.0.1:${port}`;
 const repositoryRoot = path.join(__dirname, '..', '..');
-const defaultPython = process.platform === 'win32'
-  ? path.join(repositoryRoot, '.venv', 'Scripts', 'python.exe')
-  : path.join(repositoryRoot, '.venv', 'bin', 'python');
+const defaultPython =
+  process.platform === 'win32'
+    ? path.join(repositoryRoot, '.venv', 'Scripts', 'python.exe')
+    : path.join(repositoryRoot, '.venv', 'bin', 'python');
 const python = process.env.ODYSSEUS_TEST_PYTHON || (fs.existsSync(defaultPython) ? defaultPython : 'python');
 const tmpBase = fs.existsSync('/var/tmp') ? '/var/tmp' : os.tmpdir();
-const dataDirectory = process.env.PHOTO_EDITOR_E2E_DATA_DIR
-  || fs.mkdtempSync(path.join(tmpBase, 'odysseus-photo-editor-e2e-'));
-const databasePath = process.env.PHOTO_EDITOR_E2E_DB_PATH
-  || path.join(dataDirectory, 'app.db');
+const dataDirectory =
+  process.env.PHOTO_EDITOR_E2E_DATA_DIR || fs.mkdtempSync(path.join(tmpBase, 'odysseus-photo-editor-e2e-'));
+const databasePath = process.env.PHOTO_EDITOR_E2E_DB_PATH || path.join(dataDirectory, 'app.db');
 const authenticated = process.env.PHOTO_EDITOR_E2E_AUTH !== '0';
 process.env.PHOTO_EDITOR_E2E_DB_PATH = databasePath;
 process.env.PHOTO_EDITOR_E2E_DATA_DIR = dataDirectory;
@@ -35,7 +41,9 @@ if (disposableOptIn) {
   fs.writeFileSync(path.join(dataDirectory, marker), fixturePayload);
   const resultsDir = path.join(repositoryRoot, 'test-results');
   if (!fs.existsSync(resultsDir)) {
-    try { fs.mkdirSync(resultsDir, { recursive: true }); } catch (_) {}
+    try {
+      fs.mkdirSync(resultsDir, { recursive: true });
+    } catch (_) {}
   }
   try {
     fs.writeFileSync(path.join(resultsDir, marker), fixturePayload);
@@ -44,7 +52,7 @@ if (disposableOptIn) {
     try {
       fs.appendFileSync(
         process.env.GITHUB_ENV,
-        `PHOTO_EDITOR_E2E_DATA_DIR=${dataDirectory}\nPHOTO_EDITOR_E2E_DB_PATH=${databasePath}\n`
+        `PHOTO_EDITOR_E2E_DATA_DIR=${dataDirectory}\nPHOTO_EDITOR_E2E_DB_PATH=${databasePath}\n`,
       );
     } catch (_) {}
   }

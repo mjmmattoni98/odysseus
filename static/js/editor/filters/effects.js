@@ -24,7 +24,9 @@ function convolve(img, kernel, divisor = 1, bias = 0, amount = 1) {
   const half = Math.floor(side / 2);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      let r = 0; let g = 0; let b = 0;
+      let r = 0;
+      let g = 0;
+      let b = 0;
       for (let ky = 0; ky < side; ky += 1) {
         for (let kx = 0; kx < side; kx += 1) {
           const sy = Math.min(h - 1, Math.max(0, y + ky - half));
@@ -52,7 +54,7 @@ function convolve(img, kernel, divisor = 1, bias = 0, amount = 1) {
 export function addNoise(snap, v, dst) {
   const img = readSource(snap);
   const p = img.data;
-  const amount = Math.max(0, (v.amount ?? 20)) * 2.55;
+  const amount = Math.max(0, v.amount ?? 20) * 2.55;
   const mono = v.monochrome !== false;
   for (let i = 0; i < p.length; i += 4) {
     if (p[i + 3] === 0) continue;
@@ -81,18 +83,32 @@ export function pixelate(snap, v, dst) {
   const size = Math.max(2, Math.round(v.size ?? 12));
   for (let by = 0; by < h; by += size) {
     for (let bx = 0; bx < w; bx += size) {
-      let r = 0; let g = 0; let b = 0; let a = 0; let n = 0;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      let n = 0;
       for (let y = by; y < Math.min(h, by + size); y += 1) {
         for (let x = bx; x < Math.min(w, bx + size); x += 1) {
           const i = (y * w + x) * 4;
-          r += p[i]; g += p[i + 1]; b += p[i + 2]; a += p[i + 3]; n += 1;
+          r += p[i];
+          g += p[i + 1];
+          b += p[i + 2];
+          a += p[i + 3];
+          n += 1;
         }
       }
-      r /= n; g /= n; b /= n; a /= n;
+      r /= n;
+      g /= n;
+      b /= n;
+      a /= n;
       for (let y = by; y < Math.min(h, by + size); y += 1) {
         for (let x = bx; x < Math.min(w, bx + size); x += 1) {
           const i = (y * w + x) * 4;
-          p[i] = r; p[i + 1] = g; p[i + 2] = b; p[i + 3] = a;
+          p[i] = r;
+          p[i + 1] = g;
+          p[i + 2] = b;
+          p[i + 3] = a;
         }
       }
     }
@@ -112,14 +128,21 @@ export function crystallize(snap, v, dst) {
   const out = new Uint8ClampedArray(p.length);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      let best = null; let bestD = Infinity;
+      let best = null;
+      let bestD = Infinity;
       for (const s of seeds) {
         const d = (s[0] - x) ** 2 + (s[1] - y) ** 2;
-        if (d < bestD) { bestD = d; best = s; }
+        if (d < bestD) {
+          bestD = d;
+          best = s;
+        }
       }
       const si = (Math.min(h - 1, Math.round(best[1])) * w + Math.min(w - 1, Math.round(best[0]))) * 4;
       const di = (y * w + x) * 4;
-      out[di] = p[si]; out[di + 1] = p[si + 1]; out[di + 2] = p[si + 2]; out[di + 3] = p[si + 3];
+      out[di] = p[si];
+      out[di + 1] = p[si + 1];
+      out[di + 2] = p[si + 2];
+      out[di + 3] = p[si + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -138,13 +161,18 @@ export function findEdges(snap, v, dst) {
   const lum = (i) => 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      const x0 = Math.max(0, x - 1); const x1 = Math.min(w - 1, x + 1);
-      const y0 = Math.max(0, y - 1); const y1 = Math.min(h - 1, y + 1);
+      const x0 = Math.max(0, x - 1);
+      const x1 = Math.min(w - 1, x + 1);
+      const y0 = Math.max(0, y - 1);
+      const y1 = Math.min(h - 1, y + 1);
       const gx = lum((y * w + x1) * 4) - lum((y * w + x0) * 4);
       const gy = lum((y1 * w + x) * 4) - lum((y0 * w + x) * 4);
       const e = clamp255(255 - Math.hypot(gx, gy));
       const i = (y * w + x) * 4;
-      out[i] = e; out[i + 1] = e; out[i + 2] = e; out[i + 3] = p[i + 3];
+      out[i] = e;
+      out[i + 1] = e;
+      out[i + 2] = e;
+      out[i + 3] = p[i + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -166,24 +194,33 @@ export function twirl(snap, v, dst) {
   const img = readSource(snap);
   const p = img.data;
   const { width: w, height: h } = img;
-  const cx = w / 2; const cy = h / 2;
+  const cx = w / 2;
+  const cy = h / 2;
   const radius = Math.min(w, h) / 2;
-  const angle = (v.angle ?? 90) * Math.PI / 180;
+  const angle = ((v.angle ?? 90) * Math.PI) / 180;
   const out = new Uint8ClampedArray(p.length);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      const dx = x - cx; const dy = y - cy;
+      const dx = x - cx;
+      const dy = y - cy;
       const r = Math.hypot(dx, dy);
-      let sx = x; let sy = y;
+      let sx = x;
+      let sy = y;
       if (r < radius) {
         const t = angle * (1 - r / radius);
-        const cos = Math.cos(t); const sin = Math.sin(t);
+        const cos = Math.cos(t);
+        const sin = Math.sin(t);
         sx = Math.round(cx + dx * cos - dy * sin);
         sy = Math.round(cy + dx * sin + dy * cos);
       }
-      sx = Math.min(w - 1, Math.max(0, sx)); sy = Math.min(h - 1, Math.max(0, sy));
-      const si = (sy * w + sx) * 4; const di = (y * w + x) * 4;
-      out[di] = p[si]; out[di + 1] = p[si + 1]; out[di + 2] = p[si + 2]; out[di + 3] = p[si + 3];
+      sx = Math.min(w - 1, Math.max(0, sx));
+      sy = Math.min(h - 1, Math.max(0, sy));
+      const si = (sy * w + sx) * 4;
+      const di = (y * w + x) * 4;
+      out[di] = p[si];
+      out[di + 1] = p[si + 1];
+      out[di + 2] = p[si + 2];
+      out[di + 3] = p[si + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -193,22 +230,30 @@ function radialWarp(snap, dst, fn) {
   const img = readSource(snap);
   const p = img.data;
   const { width: w, height: h } = img;
-  const cx = w / 2; const cy = h / 2;
+  const cx = w / 2;
+  const cy = h / 2;
   const radius = Math.min(w, h) / 2;
   const out = new Uint8ClampedArray(p.length);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      const dx = x - cx; const dy = y - cy;
+      const dx = x - cx;
+      const dy = y - cy;
       const r = Math.hypot(dx, dy);
-      let sx = x; let sy = y;
+      let sx = x;
+      let sy = y;
       if (r < radius && r > 0) {
         const nr = fn(r / radius) * radius;
         sx = Math.round(cx + (dx / r) * nr);
         sy = Math.round(cy + (dy / r) * nr);
       }
-      sx = Math.min(w - 1, Math.max(0, sx)); sy = Math.min(h - 1, Math.max(0, sy));
-      const si = (sy * w + sx) * 4; const di = (y * w + x) * 4;
-      out[di] = p[si]; out[di + 1] = p[si + 1]; out[di + 2] = p[si + 2]; out[di + 3] = p[si + 3];
+      sx = Math.min(w - 1, Math.max(0, sx));
+      sy = Math.min(h - 1, Math.max(0, sy));
+      const si = (sy * w + sx) * 4;
+      const di = (y * w + x) * 4;
+      out[di] = p[si];
+      out[di + 1] = p[si + 1];
+      out[di + 2] = p[si + 2];
+      out[di + 3] = p[si + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -221,7 +266,7 @@ export function pinch(snap, v, dst) {
 
 export function spherize(snap, v, dst) {
   const amt = (v.amount ?? 50) / 100;
-  radialWarp(snap, dst, (t) => Math.asin(Math.min(1, t)) / (Math.PI / 2) * (1 - amt) + t * amt);
+  radialWarp(snap, dst, (t) => (Math.asin(Math.min(1, t)) / (Math.PI / 2)) * (1 - amt) + t * amt);
 }
 
 export function ripple(snap, v, dst) {
@@ -235,8 +280,12 @@ export function ripple(snap, v, dst) {
     for (let x = 0; x < w; x += 1) {
       const sx = Math.min(w - 1, Math.max(0, Math.round(x + amount * Math.sin((2 * Math.PI * y) / wavelength))));
       const sy = Math.min(h - 1, Math.max(0, Math.round(y + amount * Math.cos((2 * Math.PI * x) / wavelength))));
-      const si = (sy * w + sx) * 4; const di = (y * w + x) * 4;
-      out[di] = p[si]; out[di + 1] = p[si + 1]; out[di + 2] = p[si + 2]; out[di + 3] = p[si + 3];
+      const si = (sy * w + sx) * 4;
+      const di = (y * w + x) * 4;
+      out[di] = p[si];
+      out[di + 1] = p[si + 1];
+      out[di + 2] = p[si + 2];
+      out[di + 3] = p[si + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -255,14 +304,18 @@ function valueNoise(w, h, cell, seed, cellY = cell) {
   const out = new Float32Array(w * h);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      const gx = x / cell; const gy = y / cellY;
-      const x0 = Math.floor(gx); const y0 = Math.floor(gy);
-      const fx = gx - x0; const fy = gy - y0;
+      const gx = x / cell;
+      const gy = y / cellY;
+      const x0 = Math.floor(gx);
+      const y0 = Math.floor(gy);
+      const fx = gx - x0;
+      const fy = gy - y0;
       const a = grid[y0 * gw + x0];
       const b = grid[y0 * gw + Math.min(gw - 1, x0 + 1)];
       const c = grid[Math.min(gh - 1, y0 + 1) * gw + x0];
       const d = grid[Math.min(gh - 1, y0 + 1) * gw + Math.min(gw - 1, x0 + 1)];
-      const u = fx * fx * (3 - 2 * fx); const t = fy * fy * (3 - 2 * fy);
+      const u = fx * fx * (3 - 2 * fx);
+      const t = fy * fy * (3 - 2 * fy);
       out[y * w + x] = a * (1 - u) * (1 - t) + b * u * (1 - t) + c * (1 - u) * t + d * u * t;
     }
   }
@@ -274,7 +327,7 @@ export function clouds(snap, v, dst) {
   const p = img.data;
   const { width: w, height: h } = img;
   const scale = Math.max(4, v.scale ?? 64);
-  const seed = (v.seed ?? 1);
+  const seed = v.seed ?? 1;
   const n1 = valueNoise(w, h, scale, seed);
   const n2 = valueNoise(w, h, scale / 2, seed + 7);
   const n3 = valueNoise(w, h, scale / 4, seed + 13);
@@ -308,17 +361,25 @@ export function unsharpMask(snap, v, dst) {
   const { width: w, height: h } = img;
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      let r = 0; let g = 0; let b = 0; let n = 0;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let n = 0;
       for (let dy = -radius; dy <= radius; dy += 1) {
         for (let dx = -radius; dx <= radius; dx += 1) {
           const sy = Math.min(h - 1, Math.max(0, y + dy));
           const sx = Math.min(w - 1, Math.max(0, x + dx));
           const si = (sy * w + sx) * 4;
-          r += p[si]; g += p[si + 1]; b += p[si + 2]; n += 1;
+          r += p[si];
+          g += p[si + 1];
+          b += p[si + 2];
+          n += 1;
         }
       }
       const di = (y * w + x) * 4;
-      blurred[di] = r / n; blurred[di + 1] = g / n; blurred[di + 2] = b / n;
+      blurred[di] = r / n;
+      blurred[di + 1] = g / n;
+      blurred[di + 2] = b / n;
     }
   }
   for (let i = 0; i < p.length; i += 4) {
@@ -334,7 +395,7 @@ export function unsharpMask(snap, v, dst) {
 // module's `convolve` helper; divisor falls back to the kernel sum so an
 // all-zero kernel that would divide by zero behaves as a no-op.
 export function customKernel(snap, v, dst) {
-  const k = [v.k0, v.k1, v.k2, v.k3, v.k4, v.k5, v.k6, v.k7, v.k8].map(n => Number(n) || 0);
+  const k = [v.k0, v.k1, v.k2, v.k3, v.k4, v.k5, v.k6, v.k7, v.k8].map((n) => Number(n) || 0);
   const sum = k.reduce((a, b) => a + b, 0);
   const divisor = Number(v.divisor) || sum || 1;
   const bias = Number(v.offset) || 0;
@@ -362,7 +423,9 @@ function morphology(snap, radius, mode) {
           const sx = horizontal ? clampIndex(x + k, w - 1) : x;
           const sy = horizontal ? y : clampIndex(y + k, h - 1);
           const i = (sy * w + sx) * 4;
-          const rr = input[i]; const gg = input[i + 1]; const bb = input[i + 2];
+          const rr = input[i];
+          const gg = input[i + 1];
+          const bb = input[i + 2];
           if (isMax) {
             if (rr > r0) r0 = rr;
             if (gg > g0) g0 = gg;
@@ -374,7 +437,10 @@ function morphology(snap, radius, mode) {
           }
         }
         const di = (y * w + x) * 4;
-        res[di] = r0; res[di + 1] = g0; res[di + 2] = b0; res[di + 3] = input[di + 3];
+        res[di] = r0;
+        res[di + 1] = g0;
+        res[di + 2] = b0;
+        res[di + 3] = input[di + 3];
       }
     }
     return res;
@@ -402,19 +468,28 @@ export function median(snap, v, dst) {
   const out = new Uint8ClampedArray(p.length);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      const rr = []; const gg = []; const bb = [];
+      const rr = [];
+      const gg = [];
+      const bb = [];
       for (let dy = -r; dy <= r; dy += 1) {
         const sy = clampIndex(y + dy, h - 1);
         for (let dx = -r; dx <= r; dx += 1) {
           const sx = clampIndex(x + dx, w - 1);
           const i = (sy * w + sx) * 4;
-          rr.push(p[i]); gg.push(p[i + 1]); bb.push(p[i + 2]);
+          rr.push(p[i]);
+          gg.push(p[i + 1]);
+          bb.push(p[i + 2]);
         }
       }
-      rr.sort((a, b) => a - b); gg.sort((a, b) => a - b); bb.sort((a, b) => a - b);
+      rr.sort((a, b) => a - b);
+      gg.sort((a, b) => a - b);
+      bb.sort((a, b) => a - b);
       const m = rr.length >> 1;
       const di = (y * w + x) * 4;
-      out[di] = rr[m]; out[di + 1] = gg[m]; out[di + 2] = bb[m]; out[di + 3] = p[di + 3];
+      out[di] = rr[m];
+      out[di + 1] = gg[m];
+      out[di + 2] = bb[m];
+      out[di + 3] = p[di + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -427,15 +502,18 @@ export function polarCoordinates(snap, v, dst) {
   const img = readSource(snap);
   const p = img.data;
   const { width: w, height: h } = img;
-  const cx = w / 2; const cy = h / 2;
+  const cx = w / 2;
+  const cy = h / 2;
   const toPolar = Math.round(Number(v.mode) || 0) === 0;
   const maxR = Math.min(w, h) / 2;
   const out = new Uint8ClampedArray(p.length);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      let sx; let sy;
+      let sx;
+      let sy;
       if (toPolar) {
-        const dx = x - cx; const dy = y - cy;
+        const dx = x - cx;
+        const dy = y - cy;
         const r = Math.hypot(dx, dy);
         const ang = Math.atan2(dy, dx);
         sx = Math.round(((ang + Math.PI) / (2 * Math.PI)) * (w - 1));
@@ -446,9 +524,14 @@ export function polarCoordinates(snap, v, dst) {
         sx = Math.round(cx + r * Math.cos(ang));
         sy = Math.round(cy + r * Math.sin(ang));
       }
-      sx = clampIndex(sx, w - 1); sy = clampIndex(sy, h - 1);
-      const si = (sy * w + sx) * 4; const di = (y * w + x) * 4;
-      out[di] = p[si]; out[di + 1] = p[si + 1]; out[di + 2] = p[si + 2]; out[di + 3] = p[si + 3];
+      sx = clampIndex(sx, w - 1);
+      sy = clampIndex(sy, h - 1);
+      const si = (sy * w + sx) * 4;
+      const di = (y * w + x) * 4;
+      out[di] = p[si];
+      out[di + 1] = p[si + 1];
+      out[di + 2] = p[si + 2];
+      out[di + 3] = p[si + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -462,7 +545,7 @@ export function differenceClouds(snap, v, dst) {
   const p = img.data;
   const { width: w, height: h } = img;
   const scale = Math.max(4, v.scale ?? 64);
-  const seed = (v.seed ?? 1);
+  const seed = v.seed ?? 1;
   const n1 = valueNoise(w, h, scale, seed);
   const n2 = valueNoise(w, h, scale / 2, seed + 7);
   const n3 = valueNoise(w, h, scale / 4, seed + 13);
@@ -478,8 +561,14 @@ export function differenceClouds(snap, v, dst) {
 // Parse #rgb / #rrggbb into an [r, g, b] triple. Tolerates short hex and a
 // missing '#', defaulting malformed input to black so a render never NaN's.
 function hexToRgb(hex) {
-  let s = String(hex ?? '').replace('#', '').trim();
-  if (s.length === 3) s = s.split('').map(c => c + c).join('');
+  let s = String(hex ?? '')
+    .replace('#', '')
+    .trim();
+  if (s.length === 3)
+    s = s
+      .split('')
+      .map((c) => c + c)
+      .join('');
   if (!/^[0-9a-fA-F]{6}$/.test(s)) s = '000000';
   const n = parseInt(s, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -527,7 +616,7 @@ export function lensFlare(snap, v, dst) {
   const axisX = cx - w / 2;
   const axisY = cy - h / 2;
   const glows = [
-    { x: cx, y: cy, r: base * 0.10, gain: 2.2 * brightness, color: [255, 250, 230] },
+    { x: cx, y: cy, r: base * 0.1, gain: 2.2 * brightness, color: [255, 250, 230] },
     { x: cx, y: cy, r: base * 0.55, gain: 0.5 * brightness, color: [120, 170, 255] },
     { x: w / 2 - axisX * 0.6, y: h / 2 - axisY * 0.6, r: base * 0.18, gain: 0.45 * brightness, color: [255, 180, 120] },
     { x: w / 2 - axisX * 1.3, y: h / 2 - axisY * 1.3, r: base * 0.12, gain: 0.4 * brightness, color: [140, 255, 180] },
@@ -535,9 +624,12 @@ export function lensFlare(snap, v, dst) {
   ];
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      let addR = 0; let addG = 0; let addB = 0;
+      let addR = 0;
+      let addG = 0;
+      let addB = 0;
       for (const g of glows) {
-        const dx = x - g.x; const dy = y - g.y;
+        const dx = x - g.x;
+        const dy = y - g.y;
         const d2 = dx * dx + dy * dy;
         if (d2 > g.r * g.r * 9) continue;
         const fall = Math.exp(-d2 / (2 * g.r * g.r));
@@ -590,7 +682,10 @@ export function oilPaint(snap, v, dst) {
   const sumB = new Float32Array(levels);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      hist.fill(0); sumR.fill(0); sumG.fill(0); sumB.fill(0);
+      hist.fill(0);
+      sumR.fill(0);
+      sumG.fill(0);
+      sumB.fill(0);
       for (let dy = -radius; dy <= radius; dy += 1) {
         const sy = clampIndex(y + dy, h - 1);
         for (let dx = -radius; dx <= radius; dx += 1) {
@@ -598,12 +693,19 @@ export function oilPaint(snap, v, dst) {
           const i = (sy * w + sx) * 4;
           const lum = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
           const bin = Math.min(levels - 1, Math.floor((lum / 255) * levels));
-          hist[bin] += 1; sumR[bin] += p[i]; sumG[bin] += p[i + 1]; sumB[bin] += p[i + 2];
+          hist[bin] += 1;
+          sumR[bin] += p[i];
+          sumG[bin] += p[i + 1];
+          sumB[bin] += p[i + 2];
         }
       }
-      let best = 0; let bestCount = -1;
+      let best = 0;
+      let bestCount = -1;
       for (let b = 0; b < levels; b += 1) {
-        if (hist[b] > bestCount) { bestCount = hist[b]; best = b; }
+        if (hist[b] > bestCount) {
+          bestCount = hist[b];
+          best = b;
+        }
       }
       const count = Math.max(1, hist[best]);
       const di = (y * w + x) * 4;
@@ -623,7 +725,8 @@ export function lensCorrection(snap, v, dst) {
   const img = readSource(snap);
   const p = img.data;
   const { width: w, height: h } = img;
-  const cx = w / 2; const cy = h / 2;
+  const cx = w / 2;
+  const cy = h / 2;
   const radius = Math.min(w, h) / 2;
   const k = Math.max(-0.9, Math.min(0.9, Number(v.distortion ?? 0) / 100));
   const vig = Math.max(-1, Math.min(1, Number(v.vignette ?? 0) / 100));
@@ -631,19 +734,26 @@ export function lensCorrection(snap, v, dst) {
   const out = new Uint8ClampedArray(p.length);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      const dx = x - cx; const dy = y - cy;
+      const dx = x - cx;
+      const dy = y - cy;
       const r = Math.hypot(dx, dy);
-      let sx = x; let sy = y;
+      let sx = x;
+      let sy = y;
       if (r > 0 && k !== 0) {
         const t = r / radius;
         const nr = t * (1 + k * t * t) * radius;
         sx = Math.round(cx + (dx / r) * nr);
         sy = Math.round(cy + (dy / r) * nr);
       }
-      sx = clampIndex(sx, w - 1); sy = clampIndex(sy, h - 1);
-      const si = (sy * w + sx) * 4; const di = (y * w + x) * 4;
+      sx = clampIndex(sx, w - 1);
+      sy = clampIndex(sy, h - 1);
+      const si = (sy * w + sx) * 4;
+      const di = (y * w + x) * 4;
       let scale = 1;
-      if (vig) { const t = Math.min(1, r / maxR); scale = 1 + vig * t * t; }
+      if (vig) {
+        const t = Math.min(1, r / maxR);
+        scale = 1 + vig * t * t;
+      }
       out[di] = clamp255(p[si] * scale);
       out[di + 1] = clamp255(p[si + 1] * scale);
       out[di + 2] = clamp255(p[si + 2] * scale);
@@ -674,8 +784,12 @@ export function diffuse(snap, v, dst) {
       const dy = Math.round((rand() - 0.5) * 2 * radius);
       const sx = clampIndex(x + dx, w - 1);
       const sy = clampIndex(y + dy, h - 1);
-      const si = (sy * w + sx) * 4; const di = (y * w + x) * 4;
-      out[di] = p[si]; out[di + 1] = p[si + 1]; out[di + 2] = p[si + 2]; out[di + 3] = p[si + 3];
+      const si = (sy * w + sx) * 4;
+      const di = (y * w + x) * 4;
+      out[di] = p[si];
+      out[di + 1] = p[si + 1];
+      out[di + 2] = p[si + 2];
+      out[di + 3] = p[si + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -697,8 +811,12 @@ export function oceanRipple(snap, v, dst) {
       const waveB = Math.cos((2 * Math.PI * (x - y)) / (size * 1.5));
       const sx = clampIndex(Math.round(x + magnitude * waveA), w - 1);
       const sy = clampIndex(Math.round(y + magnitude * waveB), h - 1);
-      const si = (sy * w + sx) * 4; const di = (y * w + x) * 4;
-      out[di] = p[si]; out[di + 1] = p[si + 1]; out[di + 2] = p[si + 2]; out[di + 3] = p[si + 3];
+      const si = (sy * w + sx) * 4;
+      const di = (y * w + x) * 4;
+      out[di] = p[si];
+      out[di + 1] = p[si + 1];
+      out[di + 2] = p[si + 2];
+      out[di + 3] = p[si + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -723,8 +841,12 @@ export function glass(snap, v, dst) {
       const px = y * w + x;
       const sx = clampIndex(Math.round(x + (nx[px] - 0.5) * 2 * amount), w - 1);
       const sy = clampIndex(Math.round(y + (ny[px] - 0.5) * 2 * amount), h - 1);
-      const si = (sy * w + sx) * 4; const di = px * 4;
-      out[di] = p[si]; out[di + 1] = p[si + 1]; out[di + 2] = p[si + 2]; out[di + 3] = p[si + 3];
+      const si = (sy * w + sx) * 4;
+      const di = px * 4;
+      out[di] = p[si];
+      out[di + 1] = p[si + 1];
+      out[di + 2] = p[si + 2];
+      out[di + 3] = p[si + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -740,20 +862,34 @@ export function mosaicTiles(snap, v, dst) {
   const grout = Math.max(0, Math.min(10, Math.round(Number(v.grout ?? 1))));
   for (let by = 0; by < h; by += size) {
     for (let bx = 0; bx < w; bx += size) {
-      let r = 0; let g = 0; let b = 0; let a = 0; let n = 0;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      let n = 0;
       for (let y = by; y < Math.min(h, by + size); y += 1) {
         for (let x = bx; x < Math.min(w, bx + size); x += 1) {
           const i = (y * w + x) * 4;
-          r += p[i]; g += p[i + 1]; b += p[i + 2]; a += p[i + 3]; n += 1;
+          r += p[i];
+          g += p[i + 1];
+          b += p[i + 2];
+          a += p[i + 3];
+          n += 1;
         }
       }
-      r /= n; g /= n; b /= n; a /= n;
+      r /= n;
+      g /= n;
+      b /= n;
+      a /= n;
       for (let y = by; y < Math.min(h, by + size); y += 1) {
         for (let x = bx; x < Math.min(w, bx + size); x += 1) {
           const i = (y * w + x) * 4;
-          const edge = (x - bx) < grout || (y - by) < grout;
+          const edge = x - bx < grout || y - by < grout;
           const k = edge ? 0.55 : 1;
-          p[i] = r * k; p[i + 1] = g * k; p[i + 2] = b * k; p[i + 3] = a;
+          p[i] = r * k;
+          p[i + 1] = g * k;
+          p[i + 2] = b * k;
+          p[i + 3] = a;
         }
       }
     }
@@ -775,17 +911,27 @@ export function wind(snap, v, dst) {
   const out = new Uint8ClampedArray(p.length);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      let r = 0; let g = 0; let b = 0; let a = 0; let weight = 0;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      let weight = 0;
       for (let k = 0; k < strength; k += 1) {
         const sx = clampIndex(Math.round(x + dx * k), w - 1);
         const sy = clampIndex(Math.round(y + dy * k), h - 1);
         const si = (sy * w + sx) * 4;
         const wgt = (strength - k) / strength;
-        r += p[si] * wgt; g += p[si + 1] * wgt; b += p[si + 2] * wgt; a += p[si + 3] * wgt;
+        r += p[si] * wgt;
+        g += p[si + 1] * wgt;
+        b += p[si + 2] * wgt;
+        a += p[si + 3] * wgt;
         weight += wgt;
       }
       const di = (y * w + x) * 4;
-      out[di] = r / weight; out[di + 1] = g / weight; out[di + 2] = b / weight; out[di + 3] = a / weight;
+      out[di] = r / weight;
+      out[di + 1] = g / weight;
+      out[di + 2] = b / weight;
+      out[di + 3] = a / weight;
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -808,9 +954,12 @@ export function traceContour(snap, v, dst) {
       const luma = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
       const lumaR = 0.299 * p[ri] + 0.587 * p[ri + 1] + 0.114 * p[ri + 2];
       const lumaB = 0.299 * p[bi] + 0.587 * p[bi + 1] + 0.114 * p[bi + 2];
-      const edge = (luma > level) !== (lumaR > level) || (luma > level) !== (lumaB > level);
+      const edge = luma > level !== lumaR > level || luma > level !== lumaB > level;
       const tone = edge ? 0 : 255;
-      out[i] = tone; out[i + 1] = tone; out[i + 2] = tone; out[i + 3] = p[i + 3];
+      out[i] = tone;
+      out[i + 1] = tone;
+      out[i + 2] = tone;
+      out[i + 3] = p[i + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -829,7 +978,8 @@ export function halftonePattern(snap, v, dst) {
     for (let bx = 0; bx < w; bx += size) {
       const ex = Math.min(w, bx + size);
       const ey = Math.min(h, by + size);
-      let sum = 0; let n = 0;
+      let sum = 0;
+      let n = 0;
       for (let y = by; y < ey; y += 1) {
         for (let x = bx; x < ex; x += 1) {
           const i = (y * w + x) * 4;
@@ -837,7 +987,7 @@ export function halftonePattern(snap, v, dst) {
           n += 1;
         }
       }
-      const dark = 1 - (sum / n) / 255;
+      const dark = 1 - sum / n / 255;
       const radius = (size / 2) * Math.sqrt(dark);
       const cx = bx + size / 2;
       const cy = by + size / 2;
@@ -846,7 +996,10 @@ export function halftonePattern(snap, v, dst) {
           const i = (y * w + x) * 4;
           const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
           const tone = d <= radius ? 0 : 255;
-          out[i] = tone; out[i + 1] = tone; out[i + 2] = tone; out[i + 3] = p[i + 3];
+          out[i] = tone;
+          out[i + 1] = tone;
+          out[i + 2] = tone;
+          out[i + 3] = p[i + 3];
         }
       }
     }
@@ -869,7 +1022,9 @@ export function reticulation(snap, v, dst) {
     const gray = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
     const n = (grain[px] - 0.5) * density + (blobs[px] - 0.5) * density * 1.6;
     const q = Math.round(clamp255(gray + n) / 32) * 32;
-    p[i] = q; p[i + 1] = q; p[i + 2] = q;
+    p[i] = q;
+    p[i + 1] = q;
+    p[i + 2] = q;
   }
   dst.putImageData(img, 0, 0);
 }
@@ -888,8 +1043,12 @@ export function shear(snap, v, dst) {
     const shift = Math.round((amount * Math.sin(2 * Math.PI * (t - 0.5))) / 2);
     for (let x = 0; x < w; x += 1) {
       const sx = clampIndex(x - shift, w - 1);
-      const si = (y * w + sx) * 4; const di = (y * w + x) * 4;
-      out[di] = p[si]; out[di + 1] = p[si + 1]; out[di + 2] = p[si + 2]; out[di + 3] = p[si + 3];
+      const si = (y * w + sx) * 4;
+      const di = (y * w + x) * 4;
+      out[di] = p[si];
+      out[di + 1] = p[si + 1];
+      out[di + 2] = p[si + 2];
+      out[di + 3] = p[si + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -911,11 +1070,17 @@ export function notePaper(snap, v, dst) {
       const iUp = (Math.max(0, y - 1) * w + x) * 4;
       const iDn = (Math.min(h - 1, y + 1) * w + x) * 4;
       const luma = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
-      const slope = (0.299 * p[iDn] + 0.587 * p[iDn + 1] + 0.114 * p[iDn + 2])
-        - (0.299 * p[iUp] + 0.587 * p[iUp + 1] + 0.114 * p[iUp + 2]);
+      const slope =
+        0.299 * p[iDn] +
+        0.587 * p[iDn + 1] +
+        0.114 * p[iDn + 2] -
+        (0.299 * p[iUp] + 0.587 * p[iUp + 1] + 0.114 * p[iUp + 2]);
       const n = (grain[y * w + x] - 0.5) * 40;
       const tone = clamp255(190 + (luma - 128) * 0.35 + slope * relief + n);
-      out[i] = tone; out[i + 1] = tone; out[i + 2] = tone; out[i + 3] = p[i + 3];
+      out[i] = tone;
+      out[i + 1] = tone;
+      out[i + 2] = tone;
+      out[i + 3] = p[i + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -940,7 +1105,10 @@ export function charcoal(snap, v, dst) {
     const luma = (0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255;
     const ink = Math.pow(1 - luma, 1 + detail * 0.4);
     const tone = clamp255(232 - ink * 255 * (1 + thickness * 0.14) + lift + (grain[px] - 0.5) * 34);
-    out[i] = tone; out[i + 1] = tone; out[i + 2] = tone; out[i + 3] = p[i + 3];
+    out[i] = tone;
+    out[i + 1] = tone;
+    out[i + 2] = tone;
+    out[i + 3] = p[i + 3];
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
 }
@@ -965,7 +1133,10 @@ export function chalkCharcoal(snap, v, dst) {
     const light = Math.pow(luma, 1 + chalkArea * 0.15);
     const n = (grain[px] - 0.5) * 40 * (0.5 + pressure);
     const tone = clamp255(200 + light * 55 * (1 + pressure * 0.2) - dark * 180 * (1 + pressure * 0.2) + n);
-    out[i] = tone; out[i + 1] = tone; out[i + 2] = tone; out[i + 3] = p[i + 3];
+    out[i] = tone;
+    out[i + 1] = tone;
+    out[i + 2] = tone;
+    out[i + 3] = p[i + 3];
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
 }
@@ -991,9 +1162,12 @@ export function graphicPen(snap, v, dst) {
       const proj = x * -ay + y * ax;
       const slot = ((proj % length) + length) % length;
       const width = dark * length * 0.9;
-      const inked = dark > (1 - balance) && slot < width;
+      const inked = dark > 1 - balance && slot < width;
       const tone = inked ? 18 : 245;
-      out[i] = tone; out[i + 1] = tone; out[i + 2] = tone; out[i + 3] = p[i + 3];
+      out[i] = tone;
+      out[i + 1] = tone;
+      out[i + 2] = tone;
+      out[i + 3] = p[i + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -1017,11 +1191,13 @@ export function photocopy(snap, v, dst) {
       const iR = (y * w + Math.min(w - 1, x + 1)) * 4;
       const luma = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
       const edge = Math.abs(
-        (0.299 * p[iR] + 0.587 * p[iR + 1] + 0.114 * p[iR + 2])
-        - (0.299 * p[iL] + 0.587 * p[iL + 1] + 0.114 * p[iL + 2]),
+        0.299 * p[iR] + 0.587 * p[iR + 1] + 0.114 * p[iR + 2] - (0.299 * p[iL] + 0.587 * p[iL + 1] + 0.114 * p[iL + 2]),
       );
       const tone = luma - edge * (detail / 12) < cutoff ? 12 : 243;
-      out[i] = tone; out[i + 1] = tone; out[i + 2] = tone; out[i + 3] = p[i + 3];
+      out[i] = tone;
+      out[i + 1] = tone;
+      out[i + 2] = tone;
+      out[i + 3] = p[i + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -1051,7 +1227,10 @@ export function waterPaper(snap, v, dst) {
       const si = (sy * w + sx) * 4;
       const luma = 0.299 * p[si] + 0.587 * p[si + 1] + 0.114 * p[si + 2];
       const tone = clamp255(128 + (luma - 128) * gain + bias);
-      out[px * 4] = tone; out[px * 4 + 1] = tone; out[px * 4 + 2] = tone; out[px * 4 + 3] = p[px * 4 + 3];
+      out[px * 4] = tone;
+      out[px * 4 + 1] = tone;
+      out[px * 4 + 2] = tone;
+      out[px * 4 + 3] = p[px * 4 + 3];
     }
   }
   dst.putImageData(new ImageData(out, w, h), 0, 0);
@@ -1080,8 +1259,10 @@ export function posterEdges(snap, v, dst) {
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       const i = (y * w + x) * 4;
-      const xm = Math.max(0, x - 1); const xp = Math.min(w - 1, x + 1);
-      const ym = Math.max(0, y - 1); const yp = Math.min(h - 1, y + 1);
+      const xm = Math.max(0, x - 1);
+      const xp = Math.min(w - 1, x + 1);
+      const ym = Math.max(0, y - 1);
+      const yp = Math.min(h - 1, y + 1);
       const gx = luma((y * w + xp) * 4) - luma((y * w + xm) * 4);
       const gy = luma((yp * w + x) * 4) - luma((ym * w + x) * 4);
       const ink = Math.hypot(gx, gy) * (edge / 2);
@@ -1125,8 +1306,12 @@ export function inkOutlines(snap, v, dst) {
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       const i = (y * w + x) * 4;
-      const lap = 4 * luma(x, y) - luma(Math.max(0, x - 1), y) - luma(Math.min(w - 1, x + 1), y)
-        - luma(x, Math.max(0, y - 1)) - luma(x, Math.min(h - 1, y + 1));
+      const lap =
+        4 * luma(x, y) -
+        luma(Math.max(0, x - 1), y) -
+        luma(Math.min(w - 1, x + 1), y) -
+        luma(x, Math.max(0, y - 1)) -
+        luma(x, Math.min(h - 1, y + 1));
       const ink = clamp255(lap) * (dark / 25);
       out[i] = clamp255(p[i] - ink);
       out[i + 1] = clamp255(p[i + 1] - ink);
@@ -1154,22 +1339,34 @@ export function stainedGlass(snap, v, dst) {
   const jx = new Float32Array(n);
   const jy = new Float32Array(n);
   let s = seed;
-  const rand = () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 8) / 0xffffff; };
-  for (let i = 0; i < n; i += 1) { jx[i] = rand(); jy[i] = rand(); }
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) & 0xffffffff;
+    return (s >>> 8) / 0xffffff;
+  };
+  for (let i = 0; i < n; i += 1) {
+    jx[i] = rand();
+    jy[i] = rand();
+  }
   const owner = new Int32Array(w * h);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      let best = 0; let bd = Infinity;
-      const cx = Math.floor(x / cell); const cy = Math.floor(y / cell);
+      let best = 0;
+      let bd = Infinity;
+      const cx = Math.floor(x / cell);
+      const cy = Math.floor(y / cell);
       for (let oy = -1; oy <= 1; oy += 1) {
         for (let ox = -1; ox <= 1; ox += 1) {
-          const gx = cx + ox; const gy = cy + oy;
+          const gx = cx + ox;
+          const gy = cy + oy;
           if (gx < 0 || gy < 0 || gx >= cellW || gy >= cellH) continue;
           const gi = gy * cellW + gx;
           const px = (gx + 0.2 + jx[gi] * 0.6) * cell;
           const py = (gy + 0.2 + jy[gi] * 0.6) * cell;
           const d = (px - x) * (px - x) + (py - y) * (py - y);
-          if (d < bd) { bd = d; best = gi; }
+          if (d < bd) {
+            bd = d;
+            best = gi;
+          }
         }
       }
       owner[y * w + x] = best;
@@ -1179,22 +1376,33 @@ export function stainedGlass(snap, v, dst) {
   const cnt = new Uint32Array(n);
   for (let i = 0, px = 0; i < p.length; i += 4, px += 1) {
     const o = owner[px] * 3;
-    sum[o] += p[i]; sum[o + 1] += p[i + 1]; sum[o + 2] += p[i + 2];
+    sum[o] += p[i];
+    sum[o + 1] += p[i + 1];
+    sum[o + 2] += p[i + 2];
     cnt[owner[px]] += 1;
   }
   const out = new Uint8ClampedArray(p.length);
   for (let i = 0, px = 0; i < p.length; i += 4, px += 1) {
-    const o = owner[px]; const c = cnt[o] || 1;
-    const x = px % w; const y = (px / w) | 0;
+    const o = owner[px];
+    const c = cnt[o] || 1;
+    const x = px % w;
+    const y = (px / w) | 0;
     let isBorder = false;
     if (border > 0) {
-      isBorder = (x > 0 && owner[px - 1] !== o) || (x < w - 1 && owner[px + 1] !== o)
-        || (y > 0 && owner[px - w] !== o) || (y < h - 1 && owner[px + w] !== o);
+      isBorder =
+        (x > 0 && owner[px - 1] !== o) ||
+        (x < w - 1 && owner[px + 1] !== o) ||
+        (y > 0 && owner[px - w] !== o) ||
+        (y < h - 1 && owner[px + w] !== o);
     }
     if (isBorder) {
-      out[i] = 12; out[i + 1] = 12; out[i + 2] = 12;
+      out[i] = 12;
+      out[i + 1] = 12;
+      out[i + 2] = 12;
     } else {
-      out[i] = sum[o] / c; out[i + 1] = sum[o + 1] / c; out[i + 2] = sum[o + 2] / c;
+      out[i] = sum[o] / c;
+      out[i + 1] = sum[o + 1] / c;
+      out[i + 2] = sum[o + 2] / c;
     }
     out[i + 3] = p[i + 3];
   }
@@ -1210,7 +1418,10 @@ export function grain(snap, v, dst) {
   const intensity = Math.max(0, Math.min(100, Number(v.intensity ?? 20)));
   const seed = Math.round(Number(v.seed ?? 1)) || 1;
   let s = seed >>> 0;
-  const rand = () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 8) / 0xffffff; };
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) & 0xffffffff;
+    return (s >>> 8) / 0xffffff;
+  };
   const amp = intensity * 1.28;
   for (let i = 0; i < p.length; i += 4) {
     const n = (rand() - 0.5) * 2 * amp;
@@ -1236,9 +1447,11 @@ export function texturizer(snap, v, dst) {
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       const px = y * w + x;
-      const xm = clampIndex(x - 1, w - 1); const xp = clampIndex(x + 1, w - 1);
-      const ym = clampIndex(y - 1, h - 1); const yp = clampIndex(y + 1, h - 1);
-      const d = (n[y * w + xp] - n[y * w + xm]) + (n[yp * w + x] - n[ym * w + x]);
+      const xm = clampIndex(x - 1, w - 1);
+      const xp = clampIndex(x + 1, w - 1);
+      const ym = clampIndex(y - 1, h - 1);
+      const yp = clampIndex(y + 1, h - 1);
+      const d = n[y * w + xp] - n[y * w + xm] + (n[yp * w + x] - n[ym * w + x]);
       const shade = d * relief * 32;
       const i = px * 4;
       out[i] = clamp255(p[i] + shade);
@@ -1261,19 +1474,28 @@ export function patchwork(snap, v, dst) {
   const out = new Uint8ClampedArray(p.length);
   for (let ty = 0; ty < h; ty += size) {
     for (let tx = 0; tx < w; tx += size) {
-      const xe = Math.min(w, tx + size); const ye = Math.min(h, ty + size);
-      let r = 0; let g = 0; let b = 0; let n = 0;
+      const xe = Math.min(w, tx + size);
+      const ye = Math.min(h, ty + size);
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let n = 0;
       for (let y = ty; y < ye; y += 1) {
         for (let x = tx; x < xe; x += 1) {
           const i = (y * w + x) * 4;
-          r += p[i]; g += p[i + 1]; b += p[i + 2]; n += 1;
+          r += p[i];
+          g += p[i + 1];
+          b += p[i + 2];
+          n += 1;
         }
       }
-      const ar = n ? r / n : 0; const ag = n ? g / n : 0; const ab = n ? b / n : 0;
+      const ar = n ? r / n : 0;
+      const ag = n ? g / n : 0;
+      const ab = n ? b / n : 0;
       for (let y = ty; y < ye; y += 1) {
         for (let x = tx; x < xe; x += 1) {
           const i = (y * w + x) * 4;
-          const bevel = (x === tx || y === ty) ? 20 : ((x === xe - 1 || y === ye - 1) ? -20 : 0);
+          const bevel = x === tx || y === ty ? 20 : x === xe - 1 || y === ye - 1 ? -20 : 0;
           out[i] = clamp255(ar + bevel);
           out[i + 1] = clamp255(ag + bevel);
           out[i + 2] = clamp255(ab + bevel);
@@ -1303,8 +1525,7 @@ export function craquelure(snap, v, dst) {
       const px = y * w + x;
       const right = y * w + Math.min(w - 1, x + 1);
       const down = Math.min(h - 1, y + 1) * w + x;
-      const edge = (n[px] - level) * (n[right] - level) < 0
-        || (n[px] - level) * (n[down] - level) < 0;
+      const edge = (n[px] - level) * (n[right] - level) < 0 || (n[px] - level) * (n[down] - level) < 0;
       const i = px * 4;
       const d = edge ? -depth * 12 : 0;
       out[i] = clamp255(p[i] + d);
@@ -1333,9 +1554,9 @@ export function crosshatch(snap, v, dst) {
       const i = (y * w + x) * 4;
       const luma = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
       const dark = 1 - luma / 255;
-      const a = ((x + y) % period + period) % period;
-      const b = ((x - y) % period + period) % period;
-      const line = (a < length || b < length) ? 1 : 0;
+      const a = (((x + y) % period) + period) % period;
+      const b = (((x - y) % period) + period) % period;
+      const line = a < length || b < length ? 1 : 0;
       const ink = line * Math.pow(dark, sharpness / 2) * (strength / 100) * 200;
       out[i] = clamp255(p[i] - ink);
       out[i + 1] = clamp255(p[i + 1] - ink);

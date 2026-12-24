@@ -25,15 +25,16 @@ export function describeSectionScope(scope, access) {
   if (scope === 'model-default') {
     return access.canManage
       ? {
-        badge: 'Server default',
-        title: 'Your choice becomes the server default. Users inherit it when "Share defaults with users" is on and they have not picked their own.',
-        locked: false,
-      }
+          badge: 'Server default',
+          title:
+            'Your choice becomes the server default. Users inherit it when "Share defaults with users" is on and they have not picked their own.',
+          locked: false,
+        }
       : {
-        badge: 'Just you',
-        title: 'Saved to your account only. Other users are not affected.',
-        locked: false,
-      };
+          badge: 'Just you',
+          title: 'Saved to your account only. Other users are not affected.',
+          locked: false,
+        };
   }
   if (scope === 'writing-style') {
     return access.canManage
@@ -43,16 +44,16 @@ export function describeSectionScope(scope, access) {
   if (scope === 'server') {
     return access.canManage
       ? {
-        badge: 'All users',
-        title: 'Applies to everyone on this server.',
-        locked: false,
-      }
+          badge: 'All users',
+          title: 'Applies to everyone on this server.',
+          locked: false,
+        }
       : {
-        badge: 'Set by admin',
-        title: 'Applies to everyone on this server. Only an administrator can change it.',
-        locked: true,
-        note: 'Only an administrator can change this. It applies to everyone on this server.',
-      };
+          badge: 'Set by admin',
+          title: 'Applies to everyone on this server. Only an administrator can change it.',
+          locked: true,
+          note: 'Only an administrator can change this. It applies to everyone on this server.',
+        };
   }
   return null;
 }
@@ -78,8 +79,8 @@ function removeScopePresentation(card) {
     card._scopeObserver.disconnect();
     delete card._scopeObserver;
   }
-  card.querySelectorAll(`.${BADGE_CLASS}, .${NOTE_CLASS}`).forEach(node => node.remove());
-  card.querySelectorAll(`[${INERT_MARK}]`).forEach(node => {
+  card.querySelectorAll(`.${BADGE_CLASS}, .${NOTE_CLASS}`).forEach((node) => node.remove());
+  card.querySelectorAll(`[${INERT_MARK}]`).forEach((node) => {
     node.removeAttribute('inert');
     node.removeAttribute(INERT_MARK);
     if ('disabled' in node) {
@@ -105,8 +106,7 @@ function applyToCard(card, scope, presentation) {
   if (heading) {
     // Headings that end in a switch use a flex spacer; keep the badge next to
     // the title rather than after the switch.
-    const spacer = Array.from(heading.children)
-      .find(child => /flex:\s*1\b/.test(child.getAttribute('style') || ''));
+    const spacer = Array.from(heading.children).find((child) => /flex:\s*1\b/.test(child.getAttribute('style') || ''));
     heading.insertBefore(badge, spacer || null);
   } else {
     card.prepend(badge);
@@ -124,26 +124,26 @@ function applyToCard(card, scope, presentation) {
 
   // Keep the heading, note, labels and descriptions readable; make every control
   // unreachable so nobody starts an edit the server would reject.
-  const lockControls = root => {
+  const lockControls = (root) => {
     if (!root || root.nodeType !== 1) return;
     if (root.matches && root.matches(CONTROL_SELECTOR)) {
       if (!root.closest(`.${BADGE_CLASS}`)) markControlInert(root);
     }
     if (root.querySelectorAll) {
-      root.querySelectorAll(CONTROL_SELECTOR).forEach(control => {
+      root.querySelectorAll(CONTROL_SELECTOR).forEach((control) => {
         if (!control.closest(`.${BADGE_CLASS}`)) markControlInert(control);
       });
     }
   };
 
-  Array.from(card.children).forEach(child => {
+  Array.from(card.children).forEach((child) => {
     if (child === note) return;
     if (child.classList?.contains('admin-toggle-sub')) return;
     lockControls(child);
   });
 
   if (typeof MutationObserver !== 'undefined') {
-    const observer = new MutationObserver(mutations => {
+    const observer = new MutationObserver((mutations) => {
       for (const m of mutations) {
         for (const added of m.addedNodes) {
           if (added.nodeType !== 1) continue;

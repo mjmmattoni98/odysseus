@@ -86,7 +86,18 @@ export const SETTINGS_PANELS = Object.freeze([
         id: 'api-models',
         label: 'Add API models',
         description: 'Connect a cloud provider with an API key.',
-        keywords: ['api', 'api key', 'cloud', 'openai', 'anthropic', 'deepseek', 'openrouter', 'gemini', 'provider', 'proxy'],
+        keywords: [
+          'api',
+          'api key',
+          'cloud',
+          'openai',
+          'anthropic',
+          'deepseek',
+          'openrouter',
+          'gemini',
+          'provider',
+          'proxy',
+        ],
       },
     ],
   }),
@@ -108,7 +119,17 @@ export const SETTINGS_PANELS = Object.freeze([
         id: 'per-model-settings',
         label: 'Per-model settings',
         description: 'Generation parameters for one endpoint and model.',
-        keywords: ['temperature', 'top p', 'top k', 'min p', 'presence penalty', 'repeat penalty', 'context window', 'thinking', 'sampling'],
+        keywords: [
+          'temperature',
+          'top p',
+          'top k',
+          'min p',
+          'presence penalty',
+          'repeat penalty',
+          'context window',
+          'thinking',
+          'sampling',
+        ],
       },
     ],
   }),
@@ -123,7 +144,17 @@ export const SETTINGS_PANELS = Object.freeze([
         scope: 'model-default',
         label: 'Default chat model',
         description: 'Model used for new chats, with optional fallback when it is unavailable.',
-        keywords: ['default model', 'default', 'chat', 'model', 'endpoint', 'fallback', 'fallback order', 'unavailable', 'strict'],
+        keywords: [
+          'default model',
+          'default',
+          'chat',
+          'model',
+          'endpoint',
+          'fallback',
+          'fallback order',
+          'unavailable',
+          'strict',
+        ],
       },
       {
         id: 'utility-model',
@@ -191,7 +222,20 @@ export const SETTINGS_PANELS = Object.freeze([
         scope: 'server',
         label: 'Web search',
         description: 'Search provider, API keys and fallback providers.',
-        keywords: ['web', 'provider', 'searxng', 'duckduckgo', 'brave', 'google', 'tavily', 'serper', 'you.com', 'api key', 'results', 'fallback'],
+        keywords: [
+          'web',
+          'provider',
+          'searxng',
+          'duckduckgo',
+          'brave',
+          'google',
+          'tavily',
+          'serper',
+          'you.com',
+          'api key',
+          'results',
+          'fallback',
+        ],
       },
       {
         id: 'deep-research',
@@ -214,7 +258,19 @@ export const SETTINGS_PANELS = Object.freeze([
         id: 'integrations',
         label: 'Integrations',
         description: 'All external service connections in one place.',
-        keywords: ['integrations', 'connections', 'mcp', 'ntfy', 'webhook', 'calendar', 'caldav', 'carddav', 'contacts', 'vault', 'oauth'],
+        keywords: [
+          'integrations',
+          'connections',
+          'mcp',
+          'ntfy',
+          'webhook',
+          'calendar',
+          'caldav',
+          'carddav',
+          'contacts',
+          'vault',
+          'oauth',
+        ],
       },
     ],
   }),
@@ -296,7 +352,18 @@ export const SETTINGS_PANELS = Object.freeze([
         id: 'chat-area',
         label: 'Chat area',
         description: 'Session header, full-width chat, incognito, thinking and sensitive blur.',
-        keywords: ['chat', 'full width', 'header', 'welcome', 'incognito', 'emojis', 'thinking', 'blur', 'sensitive', 'privacy'],
+        keywords: [
+          'chat',
+          'full width',
+          'header',
+          'welcome',
+          'incognito',
+          'emojis',
+          'thinking',
+          'blur',
+          'sensitive',
+          'privacy',
+        ],
       },
       {
         id: 'chat-bar',
@@ -364,7 +431,16 @@ export const SETTINGS_PANELS = Object.freeze([
         id: 'agent-limits',
         label: 'Agent limits and approval',
         description: 'Tool call limit, steps per message and tool approval.',
-        keywords: ['agent', 'tool call limit', 'max steps', 'rounds', 'approval', 'tool approval', 'permissions', 'yolo'],
+        keywords: [
+          'agent',
+          'tool call limit',
+          'max steps',
+          'rounds',
+          'approval',
+          'tool approval',
+          'permissions',
+          'yolo',
+        ],
       },
       {
         id: 'builtin-tools',
@@ -444,20 +520,18 @@ export const DEFAULT_SETTINGS_PANEL_ID = 'services';
 
 /** The first panel, in sidebar order, that this caller is offered. */
 export function getFirstOfferedSettingsPanelId(options = {}) {
-  const panel = SETTINGS_PANELS.find(candidate => isSettingsPanelOffered(candidate, options));
+  const panel = SETTINGS_PANELS.find((candidate) => isSettingsPanelOffered(candidate, options));
   return panel ? panel.id : DEFAULT_SETTINGS_PANEL_ID;
 }
 
-const _panelsById = new Map(
-  SETTINGS_PANELS.map(panel => [panel.id, panel]),
-);
+const _panelsById = new Map(SETTINGS_PANELS.map((panel) => [panel.id, panel]));
 
 export function getSettingsPanel(id) {
   return _panelsById.get(String(id || '')) || null;
 }
 
 export function getSettingsPanelsForGroup(groupId) {
-  return SETTINGS_PANELS.filter(panel => panel.group === groupId);
+  return SETTINGS_PANELS.filter((panel) => panel.group === groupId);
 }
 
 export function isAdminManagedSettingsTab(id) {
@@ -482,16 +556,11 @@ export function isSettingsPanelOffered(panelOrId, options = {}) {
 }
 
 export function getSettingsPanelSearchText(panelOrId) {
-  const panel = typeof panelOrId === 'string'
-    ? getSettingsPanel(panelOrId)
-    : panelOrId;
+  const panel = typeof panelOrId === 'string' ? getSettingsPanel(panelOrId) : panelOrId;
 
   if (!panel) return '';
 
-  return [
-    panel.label,
-    ...(panel.keywords || []),
-  ].join(' ').toLowerCase();
+  return [panel.label, ...(panel.keywords || [])].join(' ').toLowerCase();
 }
 
 function normalizeSettingsSearch(value) {
@@ -508,18 +577,18 @@ export function searchSettingsPanels(query, options = {}) {
   const terms = normalized.split(' ');
   const isAdmin = options.isAdmin === true;
 
-  return SETTINGS_PANELS.filter(panel => {
+  return SETTINGS_PANELS.filter((panel) => {
     if (panel.adminOnly && !isAdmin) return false;
 
     const haystack = getSettingsPanelSearchText(panel);
-    return terms.every(term => haystack.includes(term));
+    return terms.every((term) => haystack.includes(term));
   });
 }
 
 export function getSettingsSection(panelId, sectionId) {
   const panel = getSettingsPanel(panelId);
   if (!panel) return null;
-  return panel.sections.find(section => section.id === sectionId) || null;
+  return panel.sections.find((section) => section.id === sectionId) || null;
 }
 
 // Rank one field against the query. Higher is better; 0 means the field does
@@ -532,17 +601,16 @@ function scoreField(text, normalized, terms, weight) {
   if (value.startsWith(normalized)) return weight * 3;
   if (value.includes(normalized)) return weight * 2;
   const words = value.split(/[^a-z0-9.]+/).filter(Boolean);
-  const wordHits = terms.filter(term => words.some(word => word.startsWith(term))).length;
+  const wordHits = terms.filter((term) => words.some((word) => word.startsWith(term))).length;
   return wordHits ? weight * (wordHits / terms.length) : 0;
 }
 
 function scoreEntry(fields, normalized, terms) {
-  const haystack = fields.map(field => String(field.text || '').toLowerCase()).join(' ');
-  if (!terms.every(term => haystack.includes(term))) return 0;
-  return fields.reduce(
-    (best, field) => Math.max(best, scoreField(field.text, normalized, terms, field.weight)),
-    0,
-  ) || 1;
+  const haystack = fields.map((field) => String(field.text || '').toLowerCase()).join(' ');
+  if (!terms.every((term) => haystack.includes(term))) return 0;
+  return (
+    fields.reduce((best, field) => Math.max(best, scoreField(field.text, normalized, terms, field.weight)), 0) || 1
+  );
 }
 
 /**
@@ -564,22 +632,27 @@ export function searchSettings(query, options = {}) {
   for (const panel of SETTINGS_PANELS) {
     if (!isSettingsPanelOffered(panel, options)) continue;
 
-    const panelScore = scoreEntry([
-      { text: panel.label, weight: 10 },
-      ...panel.keywords.map(text => ({ text, weight: 5 })),
-    ], normalized, terms);
+    const panelScore = scoreEntry(
+      [{ text: panel.label, weight: 10 }, ...panel.keywords.map((text) => ({ text, weight: 5 }))],
+      normalized,
+      terms,
+    );
     if (panelScore) {
       results.push({ kind: 'panel', panel, section: null, score: panelScore, order: order });
     }
     order += 1;
 
     for (const section of panel.sections) {
-      const sectionScore = scoreEntry([
-        { text: section.label, weight: 9 },
-        ...section.keywords.map(text => ({ text, weight: 6 })),
-        { text: section.description, weight: 3 },
-        { text: panel.label, weight: 2 },
-      ], normalized, terms);
+      const sectionScore = scoreEntry(
+        [
+          { text: section.label, weight: 9 },
+          ...section.keywords.map((text) => ({ text, weight: 6 })),
+          { text: section.description, weight: 3 },
+          { text: panel.label, weight: 2 },
+        ],
+        normalized,
+        terms,
+      );
       if (sectionScore) {
         results.push({ kind: 'section', panel, section, score: sectionScore, order: order });
       }
@@ -587,7 +660,7 @@ export function searchSettings(query, options = {}) {
     }
   }
 
-  results.sort((a, b) => (b.score - a.score) || (a.order - b.order));
+  results.sort((a, b) => b.score - a.score || a.order - b.order);
   return results.map(({ order: _order, ...entry }) => entry);
 }
 
@@ -596,20 +669,18 @@ export function getSettingsRegistryIssues(modalEl) {
 
   const tabIds = Array.from(
     modalEl.querySelectorAll('[data-settings-tab]'),
-    element => element.dataset.settingsTab,
+    (element) => element.dataset.settingsTab,
   ).filter(Boolean);
 
   const panelIds = Array.from(
     modalEl.querySelectorAll('[data-settings-panel]'),
-    element => element.dataset.settingsPanel,
+    (element) => element.dataset.settingsPanel,
   ).filter(Boolean);
 
-  const registryIds = SETTINGS_PANELS.map(panel => panel.id);
+  const registryIds = SETTINGS_PANELS.map((panel) => panel.id);
   const issues = [];
 
-  const duplicates = ids => ids.filter(
-    (id, index) => ids.indexOf(id) !== index,
-  );
+  const duplicates = (ids) => ids.filter((id, index) => ids.indexOf(id) !== index);
 
   for (const id of new Set(duplicates(tabIds))) {
     issues.push(`Duplicate Settings tab: ${id}`);
@@ -633,14 +704,14 @@ export function getSettingsRegistryIssues(modalEl) {
   // Section anchors must live inside their own panel, once each.
   const panelElements = Array.from(modalEl.querySelectorAll('[data-settings-panel]'));
   for (const panel of SETTINGS_PANELS) {
-    const panelEl = panelElements.find(element => element.dataset.settingsPanel === panel.id);
+    const panelEl = panelElements.find((element) => element.dataset.settingsPanel === panel.id);
     if (!panelEl) continue;
 
     const sectionIds = Array.from(
       panelEl.querySelectorAll('[data-settings-section]'),
-      element => element.dataset.settingsSection,
+      (element) => element.dataset.settingsSection,
     ).filter(Boolean);
-    const declared = panel.sections.map(section => section.id);
+    const declared = panel.sections.map((section) => section.id);
 
     for (const id of new Set(duplicates(sectionIds))) {
       issues.push(`Duplicate Settings section: ${panel.id}/${id}`);

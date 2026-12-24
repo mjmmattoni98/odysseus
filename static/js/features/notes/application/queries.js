@@ -3,7 +3,10 @@ import { _noteTags, _visibleNoteTags, _nextGoalStep, _isCalendarReminderNote, is
 import { _hasTimeComponent } from '../domain/recurrence.js';
 /** A search box value as lower-case words; blank or whitespace-only gives none. */
 export function searchTerms(query) {
-  return String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  return String(query || '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
 }
 
 /** Every word must appear somewhere in the note (title, body, tags or a task),
@@ -11,33 +14,32 @@ export function searchTerms(query) {
 function noteMatchesSearch(note, terms) {
   const fields = [note.title, note.content, note.label];
   if (Array.isArray(note.items)) for (const it of note.items) fields.push(it && it.text);
-  const haystack = fields.map(f => String(f || '').toLowerCase()).join('\n');
-  return terms.every(term => haystack.includes(term));
+  const haystack = fields.map((f) => String(f || '').toLowerCase()).join('\n');
+  return terms.every((term) => haystack.includes(term));
 }
 
-export function createQueries({
-  _hasActiveReminder,
-  state
-}) {
+export function createQueries({ _hasActiveReminder, state }) {
   function _sortedVisibleNotes() {
     const displayNotes = _userVisibleNotes();
-    let filtered = state.activeLabel ? displayNotes.filter(n => _noteTags(n).includes(state.activeLabel)) : displayNotes;
+    let filtered = state.activeLabel
+      ? displayNotes.filter((n) => _noteTags(n).includes(state.activeLabel))
+      : displayNotes;
     if (state.activeFilter === 'reminders') {
-      filtered = filtered.filter(n => n.due_date && _hasTimeComponent(n.due_date));
+      filtered = filtered.filter((n) => n.due_date && _hasTimeComponent(n.due_date));
     } else if (state.activeFilter === 'no-reminders') {
-      filtered = filtered.filter(n => !(n.due_date && _hasTimeComponent(n.due_date)));
+      filtered = filtered.filter((n) => !(n.due_date && _hasTimeComponent(n.due_date)));
     } else if (state.activeFilter === 'default') {
-      filtered = filtered.filter(n => _visibleNoteTags(n).length === 0);
+      filtered = filtered.filter((n) => _visibleNoteTags(n).length === 0);
     } else if (state.activeFilter === 'goals') {
-      filtered = filtered.filter(n => n.note_type === 'goal' && !n.archived);
+      filtered = filtered.filter((n) => n.note_type === 'goal' && !n.archived);
     } else if (state.activeFilter === 'shared') {
-      filtered = filtered.filter(n => !isOwnNote(n));
+      filtered = filtered.filter((n) => !isOwnNote(n));
     } else if (state.activeFilter === 'today') {
       // Today view: only goals that still have an unchecked step.
-      filtered = filtered.filter(n => n.note_type === 'goal' && !n.archived && _nextGoalStep(n));
+      filtered = filtered.filter((n) => n.note_type === 'goal' && !n.archived && _nextGoalStep(n));
     }
     const terms = searchTerms(state.searchQuery);
-    if (terms.length) filtered = filtered.filter(n => noteMatchesSearch(n, terms));
+    if (terms.length) filtered = filtered.filter((n) => noteMatchesSearch(n, terms));
     const sorted = [...filtered].sort((a, b) => {
       // Notes shared with me follow mine, under their own header.
       const aOwn = isOwnNote(a);
@@ -65,12 +67,11 @@ export function createQueries({
       return new Date(b.updated_at || 0) - new Date(a.updated_at || 0);
     });
 
-
-  return sorted;
+    return sorted;
   }
 
   function _userVisibleNotes() {
-    return state.notes.filter(n => !_isCalendarReminderNote(n));
+    return state.notes.filter((n) => !_isCalendarReminderNote(n));
   }
 
   return { _sortedVisibleNotes, _userVisibleNotes };

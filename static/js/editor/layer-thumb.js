@@ -21,28 +21,31 @@ export function createLayerThumb({ _renderLayerOutput }) {
     // source canvas.
     const preview = _renderLayerOutput(layer) || layer.canvas;
     // Downscale layer onto a small canvas, preserving aspect.
-    const lw = preview.width, lh = preview.height;
+    const lw = preview.width,
+      lh = preview.height;
     const scale = Math.min(SIZE / lw, SIZE / lh);
     const tw = Math.max(1, Math.round(lw * scale));
     const th = Math.max(1, Math.round(lh * scale));
     const c = document.createElement('canvas');
-    c.width = tw; c.height = th;
+    c.width = tw;
+    c.height = th;
     c.setAttribute('role', 'img');
     c.setAttribute('aria-label', `${layer.name || 'Layer'} preview`);
     // Checker bg so transparency reads
     const ctx = c.getContext('2d');
     const tile = 8;
-    for (let y = 0; y < th; y += tile) for (let x = 0; x < tw; x += tile) {
-      ctx.fillStyle = ((x / tile + y / tile) & 1) ? '#444' : '#333';
-      ctx.fillRect(x, y, tile, tile);
-    }
+    for (let y = 0; y < th; y += tile)
+      for (let x = 0; x < tw; x += tile) {
+        ctx.fillStyle = (x / tile + y / tile) & 1 ? '#444' : '#333';
+        ctx.fillRect(x, y, tile, tile);
+      }
     ctx.drawImage(preview, 0, 0, tw, th);
     state.layerThumbEl.innerHTML = '';
     state.layerThumbEl.appendChild(c);
     // Position to the LEFT of the row so it doesn't cover other layers.
     const r = rowEl.getBoundingClientRect();
     state.layerThumbEl.style.top = Math.max(8, r.top - 4) + 'px';
-    state.layerThumbEl.style.right = (window.innerWidth - r.left + 8) + 'px';
+    state.layerThumbEl.style.right = window.innerWidth - r.left + 8 + 'px';
     state.layerThumbEl.style.left = '';
     state.layerThumbEl.style.display = 'block';
   }

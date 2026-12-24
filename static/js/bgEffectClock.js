@@ -48,11 +48,14 @@ export function bgFade(a, k) {
 // Drive `draw(k, paint)` until `canvas` leaves the document. `paint` is false
 // only for the unpainted settling steps under "reduce motion". The effect removes its
 // own canvas when its pattern is switched off, which stops the clock.
-export function runBgEffect(canvas, draw, {
-  raf = (cb) => requestAnimationFrame(cb),
-  reduceMotion = typeof matchMedia === 'function'
-    ? matchMedia('(prefers-reduced-motion: reduce)') : null,
-} = {}) {
+export function runBgEffect(
+  canvas,
+  draw,
+  {
+    raf = (cb) => requestAnimationFrame(cb),
+    reduceMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null,
+  } = {},
+) {
   const reduced = () => !!(reduceMotion && reduceMotion.matches);
   const restart = () => runBgEffect(canvas, draw, { raf, reduceMotion });
 
@@ -60,9 +63,13 @@ export function runBgEffect(canvas, draw, {
     for (let i = 1; i < SETTLE_FRAMES && canvas.isConnected; i++) draw(1, false);
     if (canvas.isConnected) draw(1, true);
     if (reduceMotion.addEventListener) {
-      reduceMotion.addEventListener('change', () => {
-        if (canvas.isConnected) restart();
-      }, { once: true });
+      reduceMotion.addEventListener(
+        'change',
+        () => {
+          if (canvas.isConnected) restart();
+        },
+        { once: true },
+      );
     }
     return;
   }
@@ -70,10 +77,16 @@ export function runBgEffect(canvas, draw, {
   let last = 0;
   function frame(now) {
     if (!canvas.isConnected) return;
-    if (reduced()) { restart(); return; }
+    if (reduced()) {
+      restart();
+      return;
+    }
     // The 2 ms of slack keeps a 60 Hz display on every second refresh even
     // when its timestamps jitter slightly below 33.3 ms apart.
-    if (last && now - last < FRAME_MS - 2) { raf(frame); return; }
+    if (last && now - last < FRAME_MS - 2) {
+      raf(frame);
+      return;
+    }
     const k = last ? Math.min((now - last) / DESIGN_FRAME_MS, MAX_K) : 1;
     last = now;
     draw(k, true);

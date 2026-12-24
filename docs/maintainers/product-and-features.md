@@ -73,11 +73,11 @@ A proposal with several independent parts may be one issue, provided each part i
 
 The triager does one of three things and records why in a comment:
 
-| Outcome | When | Label | Next |
-|---|---|---|---|
-| Close | **Duplicate** or not **actionable** | — (closed as duplicate or not planned, with a link) | — |
-| Maintainer decision | **Small** *and* **reversible** *and* **fits ROADMAP** | `product: maintainer decision` | Step 5 |
-| Needs the Product Owner | **Big**, *or* **new direction**, *or* **hard to undo** | `product: needs decision` | Step 3 |
+| Outcome                 | When                                                   | Label                                               | Next   |
+| ----------------------- | ------------------------------------------------------ | --------------------------------------------------- | ------ |
+| Close                   | **Duplicate** or not **actionable**                    | — (closed as duplicate or not planned, with a link) | —      |
+| Maintainer decision     | **Small** _and_ **reversible** _and_ **fits ROADMAP**  | `product: maintainer decision`                      | Step 5 |
+| Needs the Product Owner | **Big**, _or_ **new direction**, _or_ **hard to undo** | `product: needs decision`                           | Step 3 |
 
 The triage comment names the ROADMAP line the proposal fits, or says that it fits none, and which of big / new direction / hard to undo applies. When the triager is unsure, the proposal goes to the Product Owner.
 
@@ -99,22 +99,22 @@ When the brief is complete, the triager mentions the Product Owner on the issue.
 
 **Who:** the Product Owner. **When:** on the issue at any time, or at the next **queue review**.
 
-| Answer | Label | Recorded as |
-|---|---|---|
-| Yes, possibly with conditions | `product: approved` | A **recorded decision** listing any conditions |
-| No | `product: declined` | A recorded decision; the issue is closed as not planned |
-| A question | stays `product: needs decision` | The clock pauses until the proposer answers, then restarts at day 0 |
-| Different answers per part | the label for the approved part(s) | The recorded decision lists each part and its answer |
+| Answer                        | Label                              | Recorded as                                                         |
+| ----------------------------- | ---------------------------------- | ------------------------------------------------------------------- |
+| Yes, possibly with conditions | `product: approved`                | A **recorded decision** listing any conditions                      |
+| No                            | `product: declined`                | A recorded decision; the issue is closed as not planned             |
+| A question                    | stays `product: needs decision`    | The clock pauses until the proposer answers, then restarts at day 0 |
+| Different answers per part    | the label for the approved part(s) | The recorded decision lists each part and its answer                |
 
 A decision given outside GitHub (Matrix, a call) counts once a maintainer has recorded it on the issue. A declined feature can be maintained in a contributor's fork, and the issue can be reopened only with **materially new** information.
 
 #### When there is no answer: lazy consensus
 
-| Day | What happens |
-|---|---|
-| 0 | Brief complete; Product Owner mentioned on the issue |
-| 7 | One reminder from a maintainer, and the issue is put on the next queue review |
-| 14 | If there has been no **objection**: |
+| Day | What happens                                                                  |
+| --- | ----------------------------------------------------------------------------- |
+| 0   | Brief complete; Product Owner mentioned on the issue                          |
+| 7   | One reminder from a maintainer, and the issue is put on the next queue review |
+| 14  | If there has been no **objection**:                                           |
 
 - If the **only** reason the proposal needed the Product Owner was that it is **big** — it is **reversible** and **fits ROADMAP** — a maintainer may decide. They record "decided by lazy consensus on YYYY-MM-DD", apply `product: maintainer decision`, and own any rollback Pewds later asks for.
 - If it is a **new direction** or **hard to undo**, it keeps waiting. Silence never approves a one-way change or a change of direction. It is raised at each queue review.
@@ -140,12 +140,12 @@ The issue is closed when the last PR lands. If the feature was a ROADMAP item, t
 
 ## Labels
 
-| Label | Meaning | Applied by |
-|---|---|---|
-| `product: needs decision` | Waiting for the Product Owner | Triager |
-| `product: approved` | The Product Owner said yes (see the recorded decision for scope and conditions) | Product Owner or the maintainer recording the decision |
-| `product: maintainer decision` | Small, reversible and on ROADMAP, or decided by lazy consensus | Triager, or the maintainer applying lazy consensus |
-| `product: declined` | The Product Owner said no | Product Owner or the maintainer recording the decision |
+| Label                          | Meaning                                                                         | Applied by                                             |
+| ------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `product: needs decision`      | Waiting for the Product Owner                                                   | Triager                                                |
+| `product: approved`            | The Product Owner said yes (see the recorded decision for scope and conditions) | Product Owner or the maintainer recording the decision |
+| `product: maintainer decision` | Small, reversible and on ROADMAP, or decided by lazy consensus                  | Triager, or the maintainer applying lazy consensus     |
+| `product: declined`            | The Product Owner said no                                                       | Product Owner or the maintainer recording the decision |
 
 Only maintainers and the Product Owner set or change these labels. Exactly one of them is on a triaged feature issue at any time.
 
@@ -179,7 +179,7 @@ Anything else is **big**.
 
 **Actionable.** The issue states a concrete problem and a concrete change in behavior, specific enough to write acceptance criteria from.
 
-**Duplicate.** Same user-facing outcome as an open issue or open PR, or a request for a ROADMAP item that adds nothing to it. Close it with a link, and move any new information to the original. A proposal that offers to *implement* a ROADMAP item, with a concrete design, is not a duplicate: it is triaged normally and usually **fits ROADMAP**.
+**Duplicate.** Same user-facing outcome as an open issue or open PR, or a request for a ROADMAP item that adds nothing to it. Close it with a link, and move any new information to the original. A proposal that offers to _implement_ a ROADMAP item, with a concrete design, is not a duplicate: it is triaged normally and usually **fits ROADMAP**.
 
 **Triager.** Any maintainer other than the proposer. A maintainer's own proposal is triaged by another maintainer.
 
@@ -187,7 +187,7 @@ Anything else is **big**.
 
 **Recorded decision.** A comment on the issue that states the decision, who made it, the date, where it was made if not on GitHub, the parts it covers, and any conditions — together with the matching label change.
 
-**Queue review.** Every 14 days, a maintainer brings the [`product: needs decision` list](https://github.com/odysseus-dev/odysseus/issues?q=is%3Aissue+is%3Aopen+label%3A%22product%3A+needs+decision%22) to the Product Owner and records each answer on its issue. The maintainer who runs it is agreed among maintainers and noted here: *to be decided*.
+**Queue review.** Every 14 days, a maintainer brings the [`product: needs decision` list](https://github.com/odysseus-dev/odysseus/issues?q=is%3Aissue+is%3Aopen+label%3A%22product%3A+needs+decision%22) to the Product Owner and records each answer on its issue. The maintainer who runs it is agreed among maintainers and noted here: _to be decided_.
 
 **Days.** Calendar days, counted from the timestamp of the event on the issue (label applied, brief completed, reminder posted).
 

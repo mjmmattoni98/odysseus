@@ -41,7 +41,7 @@ function _formatReminderBody(note) {
     }
   }
   // Legacy notes (no event_dtstart). Scrub stale relative-time strings.
-  let body = (note.items || []).map(i => i.text).join('\n') || note.content || '';
+  let body = (note.items || []).map((i) => i.text).join('\n') || note.content || '';
   body = body.replace(/\bin\s+\d+\s*(min|minute|hour|hr|day)s?\b/gi, '').trim();
   body = body.replace(/\(\s*\d{1,2}:\d{2}\s*\)/g, '').trim();
   body = body.replace(/\s{2,}/g, ' ');

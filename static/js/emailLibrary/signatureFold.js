@@ -10,16 +10,14 @@
 // since `_foldSummary` is the only caller and other modules pass them in
 // via that helper.
 
-import {
-  _TALON_WROTE, _TALON_FROM, _TALON_SENT, _TALON_ORIG_RE,
-  _SIG_BLOAT_MIN_CHARS,
-} from './utils.js';
+import { _TALON_WROTE, _TALON_FROM, _TALON_SENT, _TALON_ORIG_RE, _SIG_BLOAT_MIN_CHARS } from './utils.js';
 import { _htmlToPlainText } from '../document/domain/documentKinds.js';
 
 // No leading icon on the signature fold — the user explicitly does not
 // want a star/emoji-style glyph in this header.
 export const _SIG_ICON = '';
-export const _QUOTE_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>';
+export const _QUOTE_ICON =
+  '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>';
 
 // HTML-escape used by `_extractQuoteMeta`. Inlined here (rather than
 // imported from utils) so this module remains free of cross-file links.
@@ -50,12 +48,7 @@ export function _looksLikeSignature(html) {
     /\b\+\d[\d\s().-]{6,}\b/, // phone number
   ];
   for (const re of SIG_TELLS) if (re.test(txt)) score++;
-  const PRIOR_TELLS = [
-    /\bHi\s+[A-Z][a-z]+\b/,
-    /\bDear\s+[A-Z][a-z]+\b/,
-    /\bRegards\b/i,
-    /\?\s*$/,
-  ];
+  const PRIOR_TELLS = [/\bHi\s+[A-Z][a-z]+\b/, /\bDear\s+[A-Z][a-z]+\b/, /\bRegards\b/i, /\?\s*$/];
   let priorScore = 0;
   for (const re of PRIOR_TELLS) if (re.test(txt)) priorScore++;
   return score >= 3 && priorScore <= 1;
@@ -78,13 +71,18 @@ export function _harvestAttribution(container) {
   for (let i = container.childNodes.length - 1; i >= 0; i--) {
     const node = container.childNodes[i];
     const t = (node.textContent || '').trim();
-    if (!t) { trailing.unshift(node); continue; }
+    if (!t) {
+      trailing.unshift(node);
+      continue;
+    }
     trailing.unshift(node);
-    if (trailing.map(n => n.textContent || '').join('\n').length > 600) break;
+    if (trailing.map((n) => n.textContent || '').join('\n').length > 600) break;
   }
-  const meta = _extractQuoteMeta(trailing.map(n => n.outerHTML || n.textContent || '').join(''));
+  const meta = _extractQuoteMeta(trailing.map((n) => n.outerHTML || n.textContent || '').join(''));
   for (const n of trailing) {
-    try { container.removeChild(n); } catch {}
+    try {
+      container.removeChild(n);
+    } catch {}
   }
   return meta || null;
 }
@@ -116,16 +114,14 @@ export function _foldSummary(label, iconSvg, meta) {
   // so it can carry attacker-controlled angle brackets from a quoted block.
   // This summary is built into innerHTML, so escape both parts to stop a
   // crafted quote (e.g. `From: <img src=x onerror=...>`) from running script.
-  const metaSpan = subMeta
-    ? `<span class="email-fold-summary-meta">${_esc(subMeta)}</span>`
-    : '';
+  const metaSpan = subMeta ? `<span class="email-fold-summary-meta">${_esc(subMeta)}</span>` : '';
   return (
-    '<summary class="email-fold-summary">'
-    + iconSvg
-    + `<span class="email-fold-summary-name">${_esc(primary)}</span>`
-    + metaSpan
-    + '<svg class="email-summary-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;transition:transform .15s ease;"><polyline points="6 9 12 15 18 9"/></svg>'
-    + '</summary>'
+    '<summary class="email-fold-summary">' +
+    iconSvg +
+    `<span class="email-fold-summary-name">${_esc(primary)}</span>` +
+    metaSpan +
+    '<svg class="email-summary-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;transition:transform .15s ease;"><polyline points="6 9 12 15 18 9"/></svg>' +
+    '</summary>'
   );
 }
 
@@ -135,15 +131,18 @@ export function _foldSummary(label, iconSvg, meta) {
 // "Jane Doe · Mon, Apr 18, 2026 at 9:31 AM" or `''`.
 export function _extractQuoteMeta(html) {
   if (typeof html !== 'string' || !html) return '';
-  const txt = _htmlToPlainText(html)
-    .replace(/\s+/g, ' ')
-    .slice(0, 1500);
+  const txt = _htmlToPlainText(html).replace(/\s+/g, ' ').slice(0, 1500);
 
   const FROM = '(?:From|Från|Von|De|Da|От|Od|Van)';
   const SENT = '(?:Sent|Skickat|Gesendet|Envoyé|Inviato|Enviado|Verzonden|Отправлено|Wysłane|Date)';
   const STOP = `(?=\\s+(?:To|Cc|Bcc|Subject|Ämne|Betreff|Objet|Oggetto|Asunto|Onderwerp|Тема|Temat|${SENT})\\s*:)`;
   const fromMatch = txt.match(new RegExp(`${FROM}\\s*:\\s*(.+?)${STOP}`, 'i'));
-  const sentMatch = txt.match(new RegExp(`${SENT}\\s*:\\s*([^\\n]+?)(?=\\s+(?:To|Cc|Bcc|Subject|Ämne|Betreff|Objet|Oggetto|Asunto|Onderwerp|Тема|Temat)\\s*:)`, 'i'));
+  const sentMatch = txt.match(
+    new RegExp(
+      `${SENT}\\s*:\\s*([^\\n]+?)(?=\\s+(?:To|Cc|Bcc|Subject|Ämne|Betreff|Objet|Oggetto|Asunto|Onderwerp|Тема|Temat)\\s*:)`,
+      'i',
+    ),
+  );
   let from = fromMatch ? fromMatch[1].trim() : '';
   let date = sentMatch ? sentMatch[1].trim() : '';
 
@@ -153,7 +152,10 @@ export function _extractQuoteMeta(html) {
     // (weekday and day-of-month each add one). A single-comma pattern never
     // reached the year there, so the fold lost its sender/date headline.
     const gmail = txt.match(/On\s+((?:[^,]*,){0,3}?[^,]*?\d{4}[^,]*),?\s+(.+?)\s+wrote\s*:/i);
-    if (gmail) { date = gmail[1].trim(); from = gmail[2].trim(); }
+    if (gmail) {
+      date = gmail[1].trim();
+      from = gmail[2].trim();
+    }
   }
 
   from = from.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
@@ -206,9 +208,7 @@ export function _peelSigNameLine(htmlAfterClosing) {
 
 export function _isBloatedSig(htmlFragment) {
   if (!htmlFragment) return false;
-  const plain = _htmlToPlainText(htmlFragment)
-    .replace(/\s+/g, ' ')
-    .trim();
+  const plain = _htmlToPlainText(htmlFragment).replace(/\s+/g, ' ').trim();
   return plain.length >= _SIG_BLOAT_MIN_CHARS;
 }
 
@@ -219,9 +219,13 @@ export function _isBloatedSig(htmlFragment) {
 export function _tryFoldHintSig(html, hintSig) {
   if (!html || !hintSig || typeof hintSig !== 'string') return null;
   if (hintSig.length < 20) return null;
-  const lines = hintSig.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  const closingsRe = /^(?:Best regards|Best wishes|Kind regards|Yours (?:truly|sincerely|faithfully)|Sincerely|Cheers|Thanks|Thank you|Regards|Warm regards|Many thanks|Take care)[,!.\s]*$/i;
-  const anchor = (lines.find(l => l.length >= 8 && !closingsRe.test(l)) || lines[0] || '').trim();
+  const lines = hintSig
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const closingsRe =
+    /^(?:Best regards|Best wishes|Kind regards|Yours (?:truly|sincerely|faithfully)|Sincerely|Cheers|Thanks|Thank you|Regards|Warm regards|Many thanks|Take care)[,!.\s]*$/i;
+  const anchor = (lines.find((l) => l.length >= 8 && !closingsRe.test(l)) || lines[0] || '').trim();
   if (anchor.length < 8) return null;
   const plain = [];
   const map = [];
@@ -229,7 +233,8 @@ export function _tryFoldHintSig(html, hintSig) {
   while (i < html.length) {
     if (html[i] === '<') {
       if (/^<br\s*\/?\s*>/i.test(html.slice(i, i + 6))) {
-        plain.push('\n'); map.push(i);
+        plain.push('\n');
+        map.push(i);
         const e = html.indexOf('>', i);
         i = e + 1;
         continue;
@@ -243,15 +248,17 @@ export function _tryFoldHintSig(html, hintSig) {
       const semi = html.indexOf(';', i);
       if (semi > 0 && semi - i < 8) {
         const ent = html.slice(i + 1, semi);
-        const dec = ({nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'"})[ent];
+        const dec = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[ent];
         if (dec !== undefined) {
-          plain.push(dec); map.push(i);
+          plain.push(dec);
+          map.push(i);
           i = semi + 1;
           continue;
         }
       }
     }
-    plain.push(html[i]); map.push(i);
+    plain.push(html[i]);
+    map.push(i);
     i++;
   }
   const plainStr = plain.join('');
@@ -262,9 +269,7 @@ export function _tryFoldHintSig(html, hintSig) {
   const before = html.slice(0, htmlStart);
   const sigSection = html.slice(htmlStart);
   if (!_isBloatedSig(sigSection)) return null;
-  return before + '<details class="email-sig-fold">'
-    + _foldSummary('Signature', _SIG_ICON)
-    + sigSection + '</details>';
+  return before + '<details class="email-sig-fold">' + _foldSummary('Signature', _SIG_ICON) + sigSection + '</details>';
 }
 
 // Top-level signature fold — runs through several detection strategies
@@ -279,8 +284,14 @@ export function _foldSignature(html, hintSig) {
   }
   const wrap = (before, marker, rest) => {
     if (!_isBloatedSig(rest)) return html;
-    return before + (marker || '') + '<details class="email-sig-fold">'
-      + _foldSummary('Signature', _SIG_ICON) + rest + '</details>';
+    return (
+      before +
+      (marker || '') +
+      '<details class="email-sig-fold">' +
+      _foldSummary('Signature', _SIG_ICON) +
+      rest +
+      '</details>'
+    );
   };
 
   let m = html.match(/<div[^>]*class=["'][^"']*\bgmail_signature\b[^"']*["'][\s\S]*$/i);
@@ -297,7 +308,8 @@ export function _foldSignature(html, hintSig) {
   }
 
   const blockBoundary = '(?:<br\\s*/?>|<\\/p>|<\\/div>|<\\/li>|<p[^>]*>|<div[^>]*>|<span[^>]*>|\\n)';
-  const closings = '(?:Best regards|Best wishes|Kind regards|Yours truly|Yours sincerely|Yours faithfully|Best,|Best\\s|Cheers,|Cheers\\s|Thanks,|Thanks\\s|Thank you,|Regards,|Regards\\s|Sincerely[, ]|Warm regards|Many thanks|Talk soon|Take care)';
+  const closings =
+    '(?:Best regards|Best wishes|Kind regards|Yours truly|Yours sincerely|Yours faithfully|Best,|Best\\s|Cheers,|Cheers\\s|Thanks,|Thanks\\s|Thank you,|Regards,|Regards\\s|Sincerely[, ]|Warm regards|Many thanks|Talk soon|Take care)';
   m = html.match(new RegExp(`(${blockBoundary})\\s*(${closings})([\\s\\S]+)$`, 'i'));
   if (m) {
     const idx = html.lastIndexOf(m[0]);
@@ -306,18 +318,35 @@ export function _foldSignature(html, hintSig) {
     const after = m[3];
     const { preBloat, bloat } = _peelSigNameLine(after);
     if (!_isBloatedSig(bloat)) return html;
-    return html.slice(0, idx) + boundary + closing + preBloat
-      + '<details class="email-sig-fold">' + _foldSummary('Signature', _SIG_ICON)
-      + bloat + '</details>';
+    return (
+      html.slice(0, idx) +
+      boundary +
+      closing +
+      preBloat +
+      '<details class="email-sig-fold">' +
+      _foldSummary('Signature', _SIG_ICON) +
+      bloat +
+      '</details>'
+    );
   }
 
-  m = html.match(new RegExp(`(${blockBoundary})\\s*((?:Sent from my (?:iPhone|iPad|Android|Galaxy|Pixel|phone|mobile)|Get Outlook for (?:iOS|Android))[\\s\\S]*)$`, 'i'));
+  m = html.match(
+    new RegExp(
+      `(${blockBoundary})\\s*((?:Sent from my (?:iPhone|iPad|Android|Galaxy|Pixel|phone|mobile)|Get Outlook for (?:iOS|Android))[\\s\\S]*)$`,
+      'i',
+    ),
+  );
   if (m) {
     const idx = html.lastIndexOf(m[0]);
     return wrap(html.slice(0, idx), m[1], m[2]);
   }
 
-  m = html.match(new RegExp(`(${blockBoundary})\\s*((?:CONFIDENTIALITY NOTICE|DISCLAIMER|This e-?mail (?:is confidential|may contain confidential)|The information (?:contained )?in this e-?mail|This message and any attachments)[\\s\\S]*)$`, 'i'));
+  m = html.match(
+    new RegExp(
+      `(${blockBoundary})\\s*((?:CONFIDENTIALITY NOTICE|DISCLAIMER|This e-?mail (?:is confidential|may contain confidential)|The information (?:contained )?in this e-?mail|This message and any attachments)[\\s\\S]*)$`,
+      'i',
+    ),
+  );
   if (m) {
     const idx = html.lastIndexOf(m[0]);
     return wrap(html.slice(0, idx), m[1], m[2]);

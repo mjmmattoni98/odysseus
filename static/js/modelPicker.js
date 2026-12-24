@@ -24,19 +24,29 @@ function _loadList(key) {
   try {
     const a = JSON.parse(localStorage.getItem(key) || '[]');
     return Array.isArray(a) ? a : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 function _saveList(key, list) {
-  try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* quota / private mode */ }
+  try {
+    localStorage.setItem(key, JSON.stringify(list));
+  } catch {
+    /* quota / private mode */
+  }
 }
-function _loadRecent() { return _loadList(RECENT_KEY); }
+function _loadRecent() {
+  return _loadList(RECENT_KEY);
+}
 function _pushRecent(mid) {
   if (!mid) return;
-  const next = _loadRecent().filter(x => x !== mid);
+  const next = _loadRecent().filter((x) => x !== mid);
   next.unshift(mid);
   _saveList(RECENT_KEY, next.slice(0, RECENT_MAX));
 }
-function _loadFavorites() { return _loadList(FAVORITES_KEY); }
+function _loadFavorites() {
+  return _loadList(FAVORITES_KEY);
+}
 function _toggleFavorite(mid) {
   const favs = _loadFavorites();
   const i = favs.indexOf(mid);
@@ -48,7 +58,9 @@ function _toggleFavorite(mid) {
     if (window.modelsModule && typeof window.modelsModule.refreshModels === 'function') {
       window.modelsModule.refreshModels();
     }
-  } catch { /* sidebar not present */ }
+  } catch {
+    /* sidebar not present */
+  }
   return i < 0; // true when now favorited
 }
 
@@ -59,7 +71,10 @@ function _pickerModelKey(m) {
 
 // ── Shared keyboard nav for model pickers ──
 function _handlePickerKeydown(e, listEl, itemSelector, closeFn) {
-  if (e.key === 'Escape') { closeFn(); return; }
+  if (e.key === 'Escape') {
+    closeFn();
+    return;
+  }
   if (e.key === 'Enter') {
     e.preventDefault();
     const active = listEl.querySelector(itemSelector + '.kb-active') || listEl.querySelector(itemSelector);
@@ -68,10 +83,10 @@ function _handlePickerKeydown(e, listEl, itemSelector, closeFn) {
   }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
-    const items = [...listEl.querySelectorAll(itemSelector)].filter(el => el.style.display !== 'none');
+    const items = [...listEl.querySelectorAll(itemSelector)].filter((el) => el.style.display !== 'none');
     if (!items.length) return;
-    const cur = items.findIndex(el => el.classList.contains('kb-active'));
-    items.forEach(el => el.classList.remove('kb-active'));
+    const cur = items.findIndex((el) => el.classList.contains('kb-active'));
+    items.forEach((el) => el.classList.remove('kb-active'));
     let next;
     if (e.key === 'ArrowDown') next = cur < items.length - 1 ? cur + 1 : 0;
     else next = cur > 0 ? cur - 1 : items.length - 1;
@@ -91,7 +106,7 @@ function _modelExists(modelId, url) {
   const items = window.modelsModule.getCachedItems() || [];
   if (!items.length) return true;
   const targetUrl = (url || '').replace(/\/+$/, '');
-  return items.some(item => {
+  return items.some((item) => {
     if (item.offline) return false;
     const itemUrl = (item.url || '').replace(/\/+$/, '');
     const models = (item.models || []).concat(item.models_extra || []);
@@ -120,7 +135,9 @@ async function _ensureModelCacheForFallback() {
   const items = window.modelsModule.getCachedItems() || [];
   if (items.length) return;
   if (typeof window.modelsModule.refreshModels === 'function') {
-    try { await window.modelsModule.refreshModels(false); } catch (_) {}
+    try {
+      await window.modelsModule.refreshModels(false);
+    } catch (_) {}
   }
 }
 
@@ -213,12 +230,16 @@ function _initModelPickerDropdown() {
     const _scrollBtn = document.getElementById('scroll-bottom-btn');
     if (_scrollBtn) _scrollBtn.style.display = '';
     menu.classList.add('closing');
-    menu.addEventListener('animationend', function _onDone() {
-      menu.removeEventListener('animationend', _onDone);
-      menu.classList.remove('closing');
-      menu.classList.add('hidden');
-      search.value = '';
-    }, { once: true });
+    menu.addEventListener(
+      'animationend',
+      function _onDone() {
+        menu.removeEventListener('animationend', _onDone);
+        menu.classList.remove('closing');
+        menu.classList.add('hidden');
+        search.value = '';
+      },
+      { once: true },
+    );
     // Fallback if animationend doesn't fire
     setTimeout(() => {
       if (!menu.classList.contains('hidden')) {
@@ -253,7 +274,7 @@ function _initModelPickerDropdown() {
   // Local endpoint health — only probed for LOCAL endpoints, since
   // cloud APIs are essentially always up. Cached briefly on the
   // server side too (8s TTL).
-  let _localProbe = {};            // {endpoint_id: {alive, latency_ms, error}}
+  let _localProbe = {}; // {endpoint_id: {alive, latency_ms, error}}
   let _localProbeFetchedAt = 0;
   const _LOCAL_PROBE_TTL_MS = 5000;
   let _pickerLoading = false;
@@ -269,14 +290,16 @@ function _initModelPickerDropdown() {
     try {
       const r = await fetch('/api/model-endpoints/probe-local', { credentials: 'same-origin' });
       if (r.ok) _localProbe = (await r.json()) || {};
-    } catch (_) { /* leave stale data; picker still works */ }
+    } catch (_) {
+      /* leave stale data; picker still works */
+    }
   }
 
   function _getAllModels() {
-    const items = (window.modelsModule && window.modelsModule.getCachedItems) ? window.modelsModule.getCachedItems() : [];
+    const items = window.modelsModule && window.modelsModule.getCachedItems ? window.modelsModule.getCachedItems() : [];
     const result = [];
     const seen = new Set();
-    items.forEach(item => {
+    items.forEach((item) => {
       // Previously: offline endpoints were skipped entirely, so a server
       // that briefly went down disappeared from the picker — confusing
       // when the user can still see it (offline-tagged) in Settings.
@@ -309,16 +332,15 @@ function _initModelPickerDropdown() {
           epName: item.endpoint_name || '',
           category: item.category || '',
           modelsMetadata: item.models_metadata || {},
-          providerText: [
-            item.endpoint_name || '',
-            item.category || '',
-            item.host || '',
-            item.url || '',
-          ].filter(Boolean).join(' '),
+          providerText: [item.endpoint_name || '', item.category || '', item.host || '', item.url || '']
+            .filter(Boolean)
+            .join(' '),
           stale: isLocalDead || epOffline,
           staleReason: epOffline
-            ? (item.ping_error || 'endpoint offline')
-            : (isLocalDead ? (probeResult.error || 'not responding') : ''),
+            ? item.ping_error || 'endpoint offline'
+            : isLocalDead
+              ? probeResult.error || 'not responding'
+              : '',
           offline: epOffline,
         });
       });
@@ -328,7 +350,11 @@ function _initModelPickerDropdown() {
 
   function _hasModelCache() {
     try {
-      return !!(window.modelsModule && window.modelsModule.getCachedItems && (window.modelsModule.getCachedItems() || []).length);
+      return !!(
+        window.modelsModule &&
+        window.modelsModule.getCachedItems &&
+        (window.modelsModule.getCachedItems() || []).length
+      );
     } catch (_) {
       return false;
     }
@@ -371,40 +397,95 @@ function _initModelPickerDropdown() {
 
   // ── Provider display names and grouping ──
   const _PROVIDER_NAMES = {
-    '01-ai': 'Yi', 'abacusai': 'Abacus AI', 'adept': 'Adept',
-    'ai21': 'AI21 Labs', 'ai21labs': 'AI21 Labs', 'aion-labs': 'Aion Labs',
-    'aisingapore': 'AI Singapore', 'allenai': 'Allen AI', 'amazon': 'Amazon',
-    'anthracite-org': 'Anthracite', 'anthropic': 'Anthropic', 'arcee-ai': 'Arcee AI',
-    'baai': 'BAAI', 'baidu': 'Baidu', 'bigcode': 'BigCode',
-    'black-forest-labs': 'Black Forest Labs', 'bytedance': 'ByteDance',
-    'bytedance-seed': 'ByteDance', 'cognitivecomputations': 'Cognitive Computations',
-    'cohere': 'Cohere', 'databricks': 'Databricks', 'deepcogito': 'DeepCogito',
-    'deepseek': 'DeepSeek', 'deepseek-ai': 'DeepSeek', 'essentialai': 'Essential AI',
-    'google': 'Google', 'gryphe': 'Gryphe', 'ibm': 'IBM',
-    'ibm-granite': 'IBM Granite', 'inception': 'Inception',
-    'inclusionai': 'Inclusion AI', 'inflection': 'Inflection',
-    'kwaipilot': 'KwaiPilot', 'liquid': 'Liquid AI', 'mancer': 'Mancer',
-    'meta': 'Llama', 'meta-llama': 'Llama', 'microsoft': 'Microsoft',
-    'minimax': 'MiniMax', 'minimaxai': 'MiniMax', 'mistralai': 'Mistral',
-    'moonshotai': 'Moonshot', 'morph': 'Morph', 'nex-agi': 'Nex AGI',
-    'nousresearch': 'Nous Research', 'nv-mistralai': 'NVIDIA x Mistral',
-    'nvidia': 'NVIDIA', 'openai': 'OpenAI', 'openrouter': 'OpenRouter',
-    'perceptron': 'Perceptron', 'perplexity': 'Perplexity', 'poolside': 'Poolside',
-    'prime-intellect': 'Prime Intellect', 'qwen': 'Qwen', 'rekaai': 'Reka',
-    'relace': 'Relace', 'sao10k': 'Sao10k', 'sarvamai': 'Sarvam AI',
-    'snowflake': 'Snowflake', 'stepfun': 'StepFun', 'stepfun-ai': 'StepFun',
-    'stockmark': 'Stockmark', 'switchpoint': 'SwitchPoint', 'tencent': 'Tencent',
-    'thedrummer': 'TheDrummer', 'undi95': 'Undi95', 'upstage': 'Upstage',
-    'writer': 'Writer', 'x-ai': 'xAI', 'xiaomi': 'Xiaomi',
-    'z-ai': 'Zhipu', 'zyphra': 'Zyphra',
-    '~anthropic': 'Anthropic', '~google': 'Google',
-    '~moonshotai': 'Moonshot', '~openai': 'OpenAI',
+    '01-ai': 'Yi',
+    abacusai: 'Abacus AI',
+    adept: 'Adept',
+    ai21: 'AI21 Labs',
+    ai21labs: 'AI21 Labs',
+    'aion-labs': 'Aion Labs',
+    aisingapore: 'AI Singapore',
+    allenai: 'Allen AI',
+    amazon: 'Amazon',
+    'anthracite-org': 'Anthracite',
+    anthropic: 'Anthropic',
+    'arcee-ai': 'Arcee AI',
+    baai: 'BAAI',
+    baidu: 'Baidu',
+    bigcode: 'BigCode',
+    'black-forest-labs': 'Black Forest Labs',
+    bytedance: 'ByteDance',
+    'bytedance-seed': 'ByteDance',
+    cognitivecomputations: 'Cognitive Computations',
+    cohere: 'Cohere',
+    databricks: 'Databricks',
+    deepcogito: 'DeepCogito',
+    deepseek: 'DeepSeek',
+    'deepseek-ai': 'DeepSeek',
+    essentialai: 'Essential AI',
+    google: 'Google',
+    gryphe: 'Gryphe',
+    ibm: 'IBM',
+    'ibm-granite': 'IBM Granite',
+    inception: 'Inception',
+    inclusionai: 'Inclusion AI',
+    inflection: 'Inflection',
+    kwaipilot: 'KwaiPilot',
+    liquid: 'Liquid AI',
+    mancer: 'Mancer',
+    meta: 'Llama',
+    'meta-llama': 'Llama',
+    microsoft: 'Microsoft',
+    minimax: 'MiniMax',
+    minimaxai: 'MiniMax',
+    mistralai: 'Mistral',
+    moonshotai: 'Moonshot',
+    morph: 'Morph',
+    'nex-agi': 'Nex AGI',
+    nousresearch: 'Nous Research',
+    'nv-mistralai': 'NVIDIA x Mistral',
+    nvidia: 'NVIDIA',
+    openai: 'OpenAI',
+    openrouter: 'OpenRouter',
+    perceptron: 'Perceptron',
+    perplexity: 'Perplexity',
+    poolside: 'Poolside',
+    'prime-intellect': 'Prime Intellect',
+    qwen: 'Qwen',
+    rekaai: 'Reka',
+    relace: 'Relace',
+    sao10k: 'Sao10k',
+    sarvamai: 'Sarvam AI',
+    snowflake: 'Snowflake',
+    stepfun: 'StepFun',
+    'stepfun-ai': 'StepFun',
+    stockmark: 'Stockmark',
+    switchpoint: 'SwitchPoint',
+    tencent: 'Tencent',
+    thedrummer: 'TheDrummer',
+    undi95: 'Undi95',
+    upstage: 'Upstage',
+    writer: 'Writer',
+    'x-ai': 'xAI',
+    xiaomi: 'Xiaomi',
+    'z-ai': 'Zhipu',
+    zyphra: 'Zyphra',
+    '~anthropic': 'Anthropic',
+    '~google': 'Google',
+    '~moonshotai': 'Moonshot',
+    '~openai': 'OpenAI',
   };
   const _PROVIDER_ALIAS = {
-    'meta-llama': 'meta', 'deepseek': 'deepseek-ai', 'minimaxai': 'minimax',
-    'stepfun-ai': 'stepfun', 'ai21labs': 'ai21', 'ibm-granite': 'ibm',
-    'bytedance-seed': 'bytedance', '~anthropic': 'anthropic',
-    '~google': 'google', '~moonshotai': 'moonshotai', '~openai': 'openai',
+    'meta-llama': 'meta',
+    deepseek: 'deepseek-ai',
+    minimaxai: 'minimax',
+    'stepfun-ai': 'stepfun',
+    ai21labs: 'ai21',
+    'ibm-granite': 'ibm',
+    'bytedance-seed': 'bytedance',
+    '~anthropic': 'anthropic',
+    '~google': 'google',
+    '~moonshotai': 'moonshotai',
+    '~openai': 'openai',
   };
   function _providerDisplayName(slug) {
     return _PROVIDER_NAMES[slug] || slug.charAt(0).toUpperCase() + slug.slice(1).replace(/-/g, ' ');
@@ -415,7 +496,7 @@ function _initModelPickerDropdown() {
     // Grouping must be keyed on endpoint_id, falling back to url or epName
     const gid = m.endpointId || m.url || (m.category && m.category !== 'local' && m.epName ? m.epName : '');
     if (gid) {
-      const gname = m.epName || (m.endpointId ? m.endpointId : (m.url || 'Other Models'));
+      const gname = m.epName || (m.endpointId ? m.endpointId : m.url || 'Other Models');
       _endpointGroupNames.set(gid, gname);
       return `~endpoint:${gid}`;
     }
@@ -461,7 +542,7 @@ function _initModelPickerDropdown() {
     // resolved back to full model objects; drops anything no longer offered.
     const byId = new Map();
     const byKey = new Map();
-    all.forEach(m => {
+    all.forEach((m) => {
       const key = _pickerModelKey(m);
       if (key && !byKey.has(key)) byKey.set(key, m);
       if (!byId.has(m.mid)) byId.set(m.mid, m);
@@ -512,7 +593,10 @@ function _initModelPickerDropdown() {
       epSpan.className = 'model-switch-ep';
       // Don't show endpoint name if it matches the model name (local self-hosted)
       // or if it's already rendered under its endpoint group header
-      const _epDisplay = (!inGroup && m.epName && !m.display.toLowerCase().includes(m.epName.toLowerCase().split('/').pop())) ? m.epName : '';
+      const _epDisplay =
+        !inGroup && m.epName && !m.display.toLowerCase().includes(m.epName.toLowerCase().split('/').pop())
+          ? m.epName
+          : '';
       epSpan.textContent = _epDisplay;
       row.appendChild(epSpan);
 
@@ -560,8 +644,7 @@ function _initModelPickerDropdown() {
       const isCollapsed = !isSearch && _collapsedProviders.has(provider);
       const header = document.createElement('div');
       header.className = 'mp-provider-header';
-      header.innerHTML =
-        `<svg class="mp-provider-chevron${isCollapsed ? ' collapsed' : ''}" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+      header.innerHTML = `<svg class="mp-provider-chevron${isCollapsed ? ' collapsed' : ''}" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
       const nameSpan = document.createElement('span');
       nameSpan.className = 'mp-provider-name';
       nameSpan.textContent = _providerGroupName(provider);
@@ -590,7 +673,7 @@ function _initModelPickerDropdown() {
       if (!isCollapsed) {
         const group = document.createElement('div');
         group.className = 'mp-provider-group' + (_justExpandedProvider === provider ? ' mp-just-expanded' : '');
-        models.forEach(m => {
+        models.forEach((m) => {
           _addRow(m, { inGroup: true });
           // Move the just-appended row into the group container
           group.appendChild(listEl.lastElementChild);
@@ -602,24 +685,26 @@ function _initModelPickerDropdown() {
 
     // ── Search mode: grouped, filtered results across the whole catalog ──
     if (q) {
-      const matches = all.filter(m => {
+      const matches = all.filter((m) => {
         const groupKey = _providerGroupKey(m);
         const groupName = _providerGroupName(groupKey).toLowerCase();
         return [m.mid, m.display, m.epName, m.providerText, groupName]
-          .filter(Boolean).join(' ').toLowerCase().includes(q);
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(q);
       });
       if (matches.length === 0) {
         _addEmpty('No matching models');
       } else {
         const groups = new Map();
-        matches.forEach(m => {
+        matches.forEach((m) => {
           const key = _providerGroupKey(m);
           if (!groups.has(key)) groups.set(key, []);
           groups.get(key).push(m);
         });
-        const sorted = [...groups.keys()].sort((a, b) =>
-          _providerGroupName(a).localeCompare(_providerGroupName(b)));
-        sorted.forEach(provider => {
+        const sorted = [...groups.keys()].sort((a, b) => _providerGroupName(a).localeCompare(_providerGroupName(b)));
+        sorted.forEach((provider) => {
           _renderGroup(provider, groups.get(provider), { isSearch: true });
         });
       }
@@ -628,43 +713,48 @@ function _initModelPickerDropdown() {
 
     // ── Browse mode: Favorites (manual) + Recent (auto), with dedupe. ──
     const shown = new Set();
-    const favModels = favs.map(id => byKey.get(id) || byId.get(id)).filter(Boolean);
+    const favModels = favs.map((id) => byKey.get(id) || byId.get(id)).filter(Boolean);
     if (favModels.length) {
       _addSection('Favorites');
-      favModels.forEach(m => { shown.add(_pickerModelKey(m)); _addRow(m, { inGroup: false }); });
+      favModels.forEach((m) => {
+        shown.add(_pickerModelKey(m));
+        _addRow(m, { inGroup: false });
+      });
     }
     // Recent: only render when the catalog is big enough that surfacing
     // a recency shortlist is actually useful, AND only models that
     // aren't already in Favorites (dedupe).
     if (all.length > BROWSE_ALL_LIMIT) {
       const recentModels = _loadRecent()
-        .map(id => byKey.get(id) || byId.get(id))
+        .map((id) => byKey.get(id) || byId.get(id))
         .filter(Boolean)
-        .filter(m => !shown.has(_pickerModelKey(m)))
+        .filter((m) => !shown.has(_pickerModelKey(m)))
         .slice(0, RECENT_MAX);
       if (recentModels.length) {
         _addSection('Recent');
-        recentModels.forEach(m => { shown.add(_pickerModelKey(m)); _addRow(m, { inGroup: false }); });
+        recentModels.forEach((m) => {
+          shown.add(_pickerModelKey(m));
+          _addRow(m, { inGroup: false });
+        });
       }
     }
 
     // Provider / endpoint groups with collapsible sections.
-    const rest = all.filter(m => !shown.has(_pickerModelKey(m)));
+    const rest = all.filter((m) => !shown.has(_pickerModelKey(m)));
     const groups = new Map();
-    rest.forEach(m => {
+    rest.forEach((m) => {
       const key = _providerGroupKey(m);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(m);
     });
-    const sorted = [...groups.keys()].sort((a, b) =>
-      _providerGroupName(a).localeCompare(_providerGroupName(b)));
+    const sorted = [...groups.keys()].sort((a, b) => _providerGroupName(a).localeCompare(_providerGroupName(b)));
 
-    sorted.forEach(provider => {
+    sorted.forEach((provider) => {
       _renderGroup(provider, groups.get(provider), { isSearch: false });
     });
   }
 
-async function _pick(m) {
+  async function _pick(m) {
     _defaultPendingSeq++;
     try {
       window.__odysseusLastPickedRoute = {
@@ -677,8 +767,12 @@ async function _pick(m) {
       };
     } catch (_) {}
     let switchDone = null;
-    const switchPromise = new Promise(resolve => { switchDone = resolve; });
-    try { window.__odysseusModelSwitchPromise = switchPromise; } catch (_) {}
+    const switchPromise = new Promise((resolve) => {
+      switchDone = resolve;
+    });
+    try {
+      window.__odysseusModelSwitchPromise = switchPromise;
+    } catch (_) {}
     const finishSwitch = () => {
       try {
         if (switchDone) switchDone();
@@ -694,7 +788,9 @@ async function _pick(m) {
 
     // Broadcast immediately so listeners (e.g. the tour) can advance without
     // waiting for the async session-create/PATCH that follows.
-    try { document.dispatchEvent(new CustomEvent('odysseus:model-picked', { detail: m })); } catch {}
+    try {
+      document.dispatchEvent(new CustomEvent('odysseus:model-picked', { detail: m }));
+    } catch {}
 
     // Blur search input before closing to dismiss keyboard on mobile
     if (document.activeElement) document.activeElement.blur();
@@ -724,8 +820,13 @@ async function _pick(m) {
     } else {
       // Existing session with no model — PATCH it
       const sessions = _deps.getSessions();
-      const s = sessions.find(x => x.id === currentSessionId);
-      if (s) { s.model = m.mid; s.endpoint_url = m.url; s.endpoint_id = m.endpointId || ''; s.endpoint_name = m.epName || ''; }
+      const s = sessions.find((x) => x.id === currentSessionId);
+      if (s) {
+        s.model = m.mid;
+        s.endpoint_url = m.url;
+        s.endpoint_id = m.endpointId || '';
+        s.endpoint_name = m.epName || '';
+      }
       updateModelPicker();
       const fd = new FormData();
       fd.append('model', m.mid);
@@ -756,12 +857,14 @@ async function _pick(m) {
     const detail = (e && e.detail) || {};
     const currentSessionId = _deps.getCurrentSessionId();
     const sessions = _deps.getSessions();
-    const current = sessions.find(x => x.id === currentSessionId);
+    const current = sessions.find((x) => x.id === currentSessionId);
     const pending = _deps.getPendingChat();
     if ((current && current.model) || (pending && pending.modelId)) return;
 
     if (window.modelsModule && window.modelsModule.refreshModels) {
-      try { await window.modelsModule.refreshModels(false); } catch (_) {}
+      try {
+        await window.modelsModule.refreshModels(false);
+      } catch (_) {}
     }
     const items = window.modelsModule && window.modelsModule.getCachedItems ? window.modelsModule.getCachedItems() : [];
     const targetEndpointId = detail.endpointId ? String(detail.endpointId) : '';
@@ -772,7 +875,7 @@ async function _pick(m) {
       if (targetEndpointId && String(item.endpoint_id || '') !== targetEndpointId) continue;
       const models = (item.models || []).concat(item.models_extra || []);
       const displays = (item.models_display || []).concat(item.models_extra_display || []);
-      const idx = targetModel ? models.indexOf(targetModel) : (models.length ? 0 : -1);
+      const idx = targetModel ? models.indexOf(targetModel) : models.length ? 0 : -1;
       if (idx >= 0) {
         match = {
           mid: models[idx],
@@ -780,7 +883,9 @@ async function _pick(m) {
           url: item.url || detail.url || '',
           endpointId: item.endpoint_id || detail.endpointId || '',
           epName: item.endpoint_name || detail.endpointName || '',
-          providerText: [item.endpoint_name || detail.endpointName || '', item.url || detail.url || ''].filter(Boolean).join(' '),
+          providerText: [item.endpoint_name || detail.endpointName || '', item.url || detail.url || '']
+            .filter(Boolean)
+            .join(' '),
         };
         break;
       }
@@ -834,10 +939,12 @@ async function _pick(m) {
         // Open instantly from cache; never force a re-probe on open (a dead
         // endpoint would otherwise stall every open). The explicit refresh
         // button still forces a full re-probe.
-        _refreshPickerModels({ force: false, showLoading: !hasCache }).then(isLatest => {
-          if (isLatest && !menu.classList.contains('hidden')) _populate(search.value || '');
-          updateModelPicker();
-        }).catch(() => {});
+        _refreshPickerModels({ force: false, showLoading: !hasCache })
+          .then((isLatest) => {
+            if (isLatest && !menu.classList.contains('hidden')) _populate(search.value || '');
+            updateModelPicker();
+          })
+          .catch(() => {});
       }
       if (window.innerWidth >= 768) search.focus();
       // Hide scroll button so it doesn't overlap
@@ -899,7 +1006,9 @@ export function updateModelPicker() {
   // Hide model picker when group chat is active
   const wrap = document.getElementById('model-picker-wrap');
   if (window.groupModule && window.groupModule.isActive()) {
-    if (wrap) { wrap.style.display = 'none'; }
+    if (wrap) {
+      wrap.style.display = 'none';
+    }
     return;
   }
   // Reset inline visibility (may have been hidden by typing in previous session)
@@ -911,7 +1020,7 @@ export function updateModelPicker() {
   const currentSessionId = _deps.getCurrentSessionId();
   const sessions = _deps.getSessions();
   const _pendingChat = _deps.getPendingChat();
-  const s = sessions.find(x => x.id === currentSessionId);
+  const s = sessions.find((x) => x.id === currentSessionId);
   let modelId = null;
   if (s && s.model) {
     modelId = s.model;
@@ -961,13 +1070,13 @@ export function updateModelPicker() {
   ) {
     const items = window.modelsModule.getCachedItems();
     const allAvailable = [];
-    items.forEach(item => {
+    items.forEach((item) => {
       if (item.offline) return;
-      (item.models || []).concat(item.models_extra || []).forEach(m => allAvailable.push(m));
+      (item.models || []).concat(item.models_extra || []).forEach((m) => allAvailable.push(m));
     });
     if (allAvailable.length > 0 && !allAvailable.includes(modelId)) {
       // Model no longer available — switch to first available
-      const fallback = items.find(item => !item.offline && (item.models || []).length > 0);
+      const fallback = items.find((item) => !item.offline && (item.models || []).length > 0);
       if (fallback) {
         modelId = fallback.models[0];
         _deps.setPendingChat({ url: fallback.url, modelId, endpointId: fallback.endpoint_id, source: 'fallback' });
@@ -978,16 +1087,19 @@ export function updateModelPicker() {
 
   let displayName = modelId ? modelId.split('/').pop() : 'Select model';
   const routeItems = window.modelsModule?.getCachedItems?.() || [];
-  const candidates = routeItems.filter(item => (item.models || []).concat(item.models_extra || []).includes(modelId));
+  const candidates = routeItems.filter((item) => (item.models || []).concat(item.models_extra || []).includes(modelId));
   const selectedId = s?.endpoint_id || latestPending?.endpointId;
   const selectedUrl = s?.endpoint_url || latestPending?.url || '';
-  const normalizeRouteUrl = url => String(url || '').replace(/\/chat\/completions\/?$/, '').replace(/\/$/, '');
-  const selectedEndpoint = candidates.find(item => selectedId ? item.endpoint_id === selectedId
-    : normalizeRouteUrl(item.url) === normalizeRouteUrl(selectedUrl));
+  const normalizeRouteUrl = (url) =>
+    String(url || '')
+      .replace(/\/chat\/completions\/?$/, '')
+      .replace(/\/$/, '');
+  const selectedEndpoint = candidates.find((item) =>
+    selectedId ? item.endpoint_id === selectedId : normalizeRouteUrl(item.url) === normalizeRouteUrl(selectedUrl),
+  );
   const routeName = s?.endpoint_name || selectedEndpoint?.endpoint_name || '';
   const endpointUrl = selectedUrl || selectedEndpoint?.url || '';
-  const detectedProvider = selectedEndpoint?.category === 'local'
-    ? 'Local' : providerLabel(endpointUrl || routeName);
+  const detectedProvider = selectedEndpoint?.category === 'local' ? 'Local' : providerLabel(endpointUrl || routeName);
   let addressLabel = !routeName;
   try {
     const endpoint = new URL(endpointUrl);
@@ -1027,14 +1139,16 @@ export function getSelectedReasoningEffort() {
   const currentSessionId = _deps.getCurrentSessionId ? _deps.getCurrentSessionId() : null;
   if (!currentSessionId) return _pendingReasoningEffort;
   const sessions = _deps.getSessions ? _deps.getSessions() : [];
-  const s = sessions.find(x => x.id === currentSessionId);
+  const s = sessions.find((x) => x.id === currentSessionId);
   const mode = s?.thinking_mode || '';
   if (mode.startsWith('effort:')) {
     return mode.slice('effort:'.length).trim().toLowerCase();
   }
   return null;
 }
-try { window.__odysseusGetReasoningEffort = getSelectedReasoningEffort; } catch (_) {}
+try {
+  window.__odysseusGetReasoningEffort = getSelectedReasoningEffort;
+} catch (_) {}
 
 function _initReasoningEffort() {
   if (_reasoningEffortBound) return;
@@ -1099,7 +1213,7 @@ async function _updateReasoningEffortUI(modelId, s, latestPending, selectedEndpo
 
   wrap.style.display = 'inline-flex';
 
-  const supportedEffortNames = levels.map(l => (typeof l === 'string' ? l : l.effort).toLowerCase());
+  const supportedEffortNames = levels.map((l) => (typeof l === 'string' ? l : l.effort).toLowerCase());
   let activeLevel = 'default';
   const sessionMode = s?.thinking_mode || '';
 
@@ -1130,14 +1244,17 @@ async function _updateReasoningEffortUI(modelId, s, latestPending, selectedEndpo
     }
   }
 
-  currentSpan.textContent = activeLevel === 'default' ? 'Default' : (activeLevel.charAt(0).toUpperCase() + activeLevel.slice(1));
+  currentSpan.textContent =
+    activeLevel === 'default' ? 'Default' : activeLevel.charAt(0).toUpperCase() + activeLevel.slice(1);
   btn.title = 'Reasoning effort';
 
   menu.innerHTML = '';
-  const options = [{ effort: 'default', label: 'Default', desc: `Model default (${metadata.default_reasoning_level || 'standard'})` }];
+  const options = [
+    { effort: 'default', label: 'Default', desc: `Model default (${metadata.default_reasoning_level || 'standard'})` },
+  ];
   for (const l of levels) {
     const eff = (typeof l === 'string' ? l : l.effort).toLowerCase();
-    const desc = (typeof l === 'object' && l.description) ? l.description : '';
+    const desc = typeof l === 'object' && l.description ? l.description : '';
     options.push({ effort: eff, label: eff.charAt(0).toUpperCase() + eff.slice(1), desc });
   }
 

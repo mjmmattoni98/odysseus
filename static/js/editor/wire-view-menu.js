@@ -2,13 +2,24 @@
 import { state } from './state.js';
 import * as panelVisibility from './panel-visibility.js';
 
-export function wireViewMenu({ closeOtherTopbarMenus, registerDocClickAway, precisionGuides, composite, schedulePersist }) {
+export function wireViewMenu({
+  closeOtherTopbarMenus,
+  registerDocClickAway,
+  precisionGuides,
+  composite,
+  schedulePersist,
+}) {
   const button = document.getElementById('ge-view-menu-btn');
   const menu = document.getElementById('ge-view-menu');
   if (!button || !menu) return;
 
   const sync = () => {
-    const values = { rulers: state.rulersVisible, grid: state.gridVisible, snap: state.snapEnabled, 'snap-grid': state.snapToGrid };
+    const values = {
+      rulers: state.rulersVisible,
+      grid: state.gridVisible,
+      snap: state.snapEnabled,
+      'snap-grid': state.snapToGrid,
+    };
     for (const [action, enabled] of Object.entries(values)) {
       const item = menu.querySelector(`[data-view-action="${action}"]`);
       item?.classList.toggle('active', !!enabled);
@@ -25,22 +36,41 @@ export function wireViewMenu({ closeOtherTopbarMenus, registerDocClickAway, prec
     }
   };
 
-  button.addEventListener('click', event => {
+  button.addEventListener('click', (event) => {
     event.stopPropagation();
     const opening = menu.hidden;
     if (opening) closeOtherTopbarMenus('ge-view-menu');
     menu.hidden = !opening;
     if (opening) sync();
   });
-  menu.addEventListener('click', event => {
+  menu.addEventListener('click', (event) => {
     const item = event.target.closest('[data-view-action]');
     if (!item || item.disabled) return;
     const action = item.dataset.viewAction;
-    if (action === 'screen-mode') { document.getElementById('ge-maximize-toggle')?.click(); return; }
-    if (action === 'panel-show-all') { panelVisibility.showAll(); sync(); return; }
-    if (action === 'panel-hide-all') { panelVisibility.hideAll(); sync(); return; }
-    if (action === 'panel-reset') { panelVisibility.reset(); sync(); return; }
-    if (action.startsWith('panel-')) { panelVisibility.toggle(action.slice('panel-'.length)); sync(); return; }
+    if (action === 'screen-mode') {
+      document.getElementById('ge-maximize-toggle')?.click();
+      return;
+    }
+    if (action === 'panel-show-all') {
+      panelVisibility.showAll();
+      sync();
+      return;
+    }
+    if (action === 'panel-hide-all') {
+      panelVisibility.hideAll();
+      sync();
+      return;
+    }
+    if (action === 'panel-reset') {
+      panelVisibility.reset();
+      sync();
+      return;
+    }
+    if (action.startsWith('panel-')) {
+      panelVisibility.toggle(action.slice('panel-'.length));
+      sync();
+      return;
+    }
     if (action === 'rulers') state.rulersVisible = !state.rulersVisible;
     else if (action === 'grid') state.gridVisible = !state.gridVisible;
     else if (action === 'snap') state.snapEnabled = !state.snapEnabled;
@@ -54,13 +84,13 @@ export function wireViewMenu({ closeOtherTopbarMenus, registerDocClickAway, prec
     }
     sync();
   });
-  menu.querySelector('#ge-grid-size')?.addEventListener('input', event => {
+  menu.querySelector('#ge-grid-size')?.addEventListener('input', (event) => {
     event.stopPropagation();
     state.gridSize = Math.max(2, Math.min(1000, Math.round(Number(event.target.value) || 16)));
     schedulePersist?.();
     composite();
   });
-  registerDocClickAway(event => {
+  registerDocClickAway((event) => {
     if (!menu.hidden && !menu.contains(event.target) && !button.contains(event.target)) menu.hidden = true;
   });
   sync();

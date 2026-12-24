@@ -35,12 +35,18 @@
 import { state } from './state.js';
 import { invertMaskInPlace } from './mask-utils.js';
 
-const EYE_OPEN_SM = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-const EYE_OFF_SM  = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>';
+const EYE_OPEN_SM =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SM =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>';
 
 export function wireInpaintControls({
-  composite, applyInpaintFeather, autoMatchInpaint, syncToolClearIndicators,
-  attachColorPicker, uiModule,
+  composite,
+  applyInpaintFeather,
+  autoMatchInpaint,
+  syncToolClearIndicators,
+  attachColorPicker,
+  uiModule,
 }) {
   // ── Feather + Strength preview swatches ──
   const featherPrev = document.getElementById('ge-feather-preview');
@@ -64,7 +70,7 @@ export function wireInpaintControls({
     featherRafPending = true;
     requestAnimationFrame(() => {
       featherRafPending = false;
-      const layer = state.layers.find(l => l.id === state.lastInpaintLayerId);
+      const layer = state.layers.find((l) => l.id === state.lastInpaintLayerId);
       if (!layer || !layer.inpaintSource) return;
       const feather = parseInt(document.getElementById('ge-feather-slider')?.value || '0', 10);
       const edge = parseInt(document.getElementById('ge-edgestroke-slider')?.value || '0', 10);
@@ -85,7 +91,7 @@ export function wireInpaintControls({
     const prev = document.getElementById('ge-edgestroke-preview');
     if (prev) {
       // Visualise direction: dilate (+) → green, erode (−) → red.
-      const dir = v === 0 ? 'transparent' : (v > 0 ? 'rgba(120,200,120,0.5)' : 'rgba(200,120,120,0.5)');
+      const dir = v === 0 ? 'transparent' : v > 0 ? 'rgba(120,200,120,0.5)' : 'rgba(200,120,120,0.5)';
       prev.style.background = dir;
       prev.style.opacity = Math.min(1, Math.abs(v) / 80).toFixed(2);
     }
@@ -105,7 +111,10 @@ export function wireInpaintControls({
   document.getElementById('ge-mask-vis')?.addEventListener('click', () => {
     state.maskVisible = !state.maskVisible;
     const btn = document.getElementById('ge-mask-vis');
-    if (!btn) { composite(); return; }
+    if (!btn) {
+      composite();
+      return;
+    }
     btn.innerHTML = `${state.maskVisible ? EYE_OPEN_SM : EYE_OFF_SM}<span id="ge-mask-vis-label">${state.maskVisible ? 'Hide' : 'Show'}</span>`;
     btn.title = state.maskVisible ? 'Hide mask' : 'Show mask';
     btn.classList.toggle('visible', state.maskVisible);
@@ -119,7 +128,10 @@ export function wireInpaintControls({
     uiModule.showToast('Mask inverted');
   });
   document.getElementById('ge-inpaint-clear')?.addEventListener('click', () => {
-    if (state.maskCtx) { state.maskCtx.clearRect(0, 0, state.maskCanvas.width, state.maskCanvas.height); composite(); }
+    if (state.maskCtx) {
+      state.maskCtx.clearRect(0, 0, state.maskCanvas.width, state.maskCanvas.height);
+      composite();
+    }
     syncToolClearIndicators();
   });
 
@@ -149,11 +161,18 @@ export function wireInpaintControls({
     if (topbarPicker && topbarPicker.value !== hex) topbarPicker.value = hex;
     composite();
   }
-  document.querySelector('.ge-inpaint-mask-color')?.addEventListener('input', (e) => applyMaskTintFromHex(e.target.value));
-  document.getElementById('ge-topbar-mask-color')?.addEventListener('input', (e) => applyMaskTintFromHex(e.target.value));
+  document
+    .querySelector('.ge-inpaint-mask-color')
+    ?.addEventListener('input', (e) => applyMaskTintFromHex(e.target.value));
+  document
+    .getElementById('ge-topbar-mask-color')
+    ?.addEventListener('input', (e) => applyMaskTintFromHex(e.target.value));
   // Use the in-house HSV picker for the topbar swatch.
   const topbarMaskColor = document.getElementById('ge-topbar-mask-color');
   if (topbarMaskColor) {
-    try { attachColorPicker(topbarMaskColor); topbarMaskColor.value = topbarMaskColor.value; } catch {}
+    try {
+      attachColorPicker(topbarMaskColor);
+      topbarMaskColor.value = topbarMaskColor.value;
+    } catch {}
   }
 }

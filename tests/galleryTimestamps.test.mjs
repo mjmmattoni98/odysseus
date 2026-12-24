@@ -47,7 +47,10 @@ test('EXIF taken_at keeps camera wall-clock time', () => {
 
 test('created_at is the fallback when EXIF taken_at is absent or invalid', () => {
   assert.equal(photoDisplayDate({ taken_at: null, created_at: '2026-10-11T23:59:55.397856' }).getTime(), UPLOADED_UTC);
-  assert.equal(photoDisplayDate({ taken_at: 'garbage', created_at: '2026-10-11T23:59:55.397Z' }).getTime(), UPLOADED_UTC);
+  assert.equal(
+    photoDisplayDate({ taken_at: 'garbage', created_at: '2026-10-11T23:59:55.397Z' }).getTime(),
+    UPLOADED_UTC,
+  );
   assert.equal(photoDisplayDate({}), null);
 });
 
@@ -61,23 +64,32 @@ test('edited date requires updated_at meaningfully after created_at', () => {
 
 test('rotation response refreshes dimensions, size, updated_at, and versioned url', () => {
   const img = {
-    id: 'img-1', width: 320, height: 180, file_size: 4403,
-    created_at: '2026-10-11T23:59:55Z', updated_at: '2026-10-11T23:59:55Z',
-    session_name: 'Source chat', url: '/api/generated-image/a.png?v=111111111111',
+    id: 'img-1',
+    width: 320,
+    height: 180,
+    file_size: 4403,
+    created_at: '2026-10-11T23:59:55Z',
+    updated_at: '2026-10-11T23:59:55Z',
+    session_name: 'Source chat',
+    url: '/api/generated-image/a.png?v=111111111111',
   };
   const response = {
-    ok: true, width: 180, height: 320,
+    ok: true,
+    width: 180,
+    height: 320,
     image: {
-      id: 'img-1', width: 180, height: 320, file_size: 4512,
-      updated_at: '2026-10-12T00:01:00Z', session_name: null, url: '/api/generated-image/a.png?v=222222222222',
+      id: 'img-1',
+      width: 180,
+      height: 320,
+      file_size: 4512,
+      updated_at: '2026-10-12T00:01:00Z',
+      session_name: null,
+      url: '/api/generated-image/a.png?v=222222222222',
     },
   };
 
   assert.equal(applyImageEdit(img, response), img);
-  assert.deepEqual(
-    [img.width, img.height, img.file_size, img.updated_at],
-    [180, 320, 4512, '2026-10-12T00:01:00Z'],
-  );
+  assert.deepEqual([img.width, img.height, img.file_size, img.updated_at], [180, 320, 4512, '2026-10-12T00:01:00Z']);
   assert.equal(img.session_name, 'Source chat');
   assert.equal(img.url, '/api/generated-image/a.png?v=222222222222');
   assert.ok(photoEditedDate(img));

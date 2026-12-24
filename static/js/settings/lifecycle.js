@@ -40,8 +40,12 @@ export function resetSettingsWindowPlacement(modalEl) {
   if (hadRight) clearDockSide('right', modalEl);
 
   if (content._leftDockNavObs) {
-    try { content._leftDockNavObs.navObs && content._leftDockNavObs.navObs.disconnect(); } catch (_) {}
-    try { window.removeEventListener('resize', content._leftDockNavObs.reanchor); } catch (_) {}
+    try {
+      content._leftDockNavObs.navObs && content._leftDockNavObs.navObs.disconnect();
+    } catch (_) {}
+    try {
+      window.removeEventListener('resize', content._leftDockNavObs.reanchor);
+    } catch (_) {}
     delete content._leftDockNavObs;
   }
 
@@ -52,42 +56,46 @@ export function resetSettingsWindowPlacement(modalEl) {
   delete content.dataset._tileZone;
 
   [
-    'position', 'left', 'top', 'right', 'bottom', 'margin', 'transform',
-    'width', 'height', 'max-width', 'max-height', 'border-radius', 'transition',
-  ].forEach(property => content.style.removeProperty(property));
+    'position',
+    'left',
+    'top',
+    'right',
+    'bottom',
+    'margin',
+    'transform',
+    'width',
+    'height',
+    'max-width',
+    'max-height',
+    'border-radius',
+    'transition',
+  ].forEach((property) => content.style.removeProperty(property));
 }
 
 export function bindOpenPromptModalLink({ getModal, closeSettings } = {}) {
   if (_promptLinkBound) return;
   _promptLinkBound = true;
 
-  document.addEventListener('click', async event => {
+  document.addEventListener('click', async (event) => {
     const link = event.target?.closest?.('[data-open-prompt-modal]');
     if (!link) return;
     event.preventDefault();
 
     const settingsModal = typeof getModal === 'function' ? getModal() : null;
-    if (
-      settingsModal
-      && !settingsModal.classList.contains('hidden')
-      && typeof closeSettings === 'function'
-    ) {
+    if (settingsModal && !settingsModal.classList.contains('hidden') && typeof closeSettings === 'function') {
       closeSettings();
     }
 
     try {
       const module = await import('../presets.js?v=20260908personaname1');
-      const openPrompt = module.openCustomPresetModal
-        || (module.default && module.default.openCustomPresetModal);
+      const openPrompt = module.openCustomPresetModal || (module.default && module.default.openCustomPresetModal);
       if (typeof openPrompt === 'function') openPrompt();
     } catch (_) {
       const modal = document.getElementById('custom-preset-modal');
       if (modal) modal.classList.remove('hidden');
     }
 
-    const personaTab = document.querySelector(
-      '#custom-preset-modal .preset-tab[data-chartab="character"]'
-    );
+    const personaTab = document.querySelector('#custom-preset-modal .preset-tab[data-chartab="character"]');
     if (personaTab) personaTab.click();
   });
 }
@@ -104,36 +112,28 @@ export function bindSettingsClose(modalEl, options = {}) {
     if (typeof closeSettings === 'function') closeSettings();
   });
 
-  modalEl.addEventListener('mousedown', event => {
+  modalEl.addEventListener('mousedown', (event) => {
     if (typeof isTouchInsideModal === 'function' && isTouchInsideModal()) return;
     if (event.target === modalEl && typeof closeSettings === 'function') {
       closeSettings();
     }
   });
 
-  document.addEventListener('keydown', event => {
+  document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || modalEl.classList.contains('hidden')) return;
 
     // Esc should dismiss transient popovers before the Settings window.
     const popoverOpen = modalEl.querySelector(
-      '#adm-epLocalMoreMenu, #adm-epApiMoreMenu, #adm-provider-menu, #search-provider-menu, [data-popover-open="1"]'
+      '#adm-epLocalMoreMenu, #adm-epApiMoreMenu, #adm-provider-menu, #search-provider-menu, [data-popover-open="1"]',
     );
-    if (
-      popoverOpen
-      && popoverOpen.style.display !== 'none'
-      && !popoverOpen.classList.contains('hidden')
-    ) {
+    if (popoverOpen && popoverOpen.style.display !== 'none' && !popoverOpen.classList.contains('hidden')) {
       return;
     }
 
     // Integration/account editors are nested flows. Close the editor first so
     // an accidental Esc does not discard the entire Settings context.
     const innerForm = modalEl.querySelector('#unified-intg-form, #set-email-accounts-form');
-    if (
-      innerForm
-      && innerForm.style.display !== 'none'
-      && innerForm.children.length > 0
-    ) {
+    if (innerForm && innerForm.style.display !== 'none' && innerForm.children.length > 0) {
       event.preventDefault();
       event.stopPropagation();
       innerForm.style.display = 'none';

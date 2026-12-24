@@ -3,12 +3,23 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import {
-  createMarkdownDocument, openApp, openDocument, placeCaretAtEnd, readDocument, reopenApp, saveAndWait, semanticSummary, tolerateNoAuthNotificationLogs,
+  createMarkdownDocument,
+  openApp,
+  openDocument,
+  placeCaretAtEnd,
+  readDocument,
+  reopenApp,
+  saveAndWait,
+  semanticSummary,
+  tolerateNoAuthNotificationLogs,
 } from './realAppHelpers.mjs';
 
 const browser = await chromium.launch({ headless: true });
 const results = [];
-const record = (name) => { results.push(name); console.log(`[PASS] ${name}`); };
+const record = (name) => {
+  results.push(name);
+  console.log(`[PASS] ${name}`);
+};
 
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -26,7 +37,12 @@ try {
 
   // Type literal Markdown characters, one block each.
   await placeCaretAtEnd(page);
-  const typed = ['2*3*4', 'C:\\temp and \\\\server\\share', 'snake_case_name [not a link] 1. no list', 'a | b and ~~plain~~ `tick`'];
+  const typed = [
+    '2*3*4',
+    'C:\\temp and \\\\server\\share',
+    'snake_case_name [not a link] 1. no list',
+    'a | b and ~~plain~~ `tick`',
+  ];
   for (const line of typed) {
     await page.keyboard.press('Enter');
     await page.keyboard.insertText(line);
@@ -44,7 +60,10 @@ try {
   record('visual edit saves escaped Markdown');
 
   const visual = await semanticSummary(page, '#doc-email-richbody');
-  assert.deepEqual(visual.blocks.filter((b) => b.table)[0].table, [['A', 'B'], ['x|y', '2']]);
+  assert.deepEqual(visual.blocks.filter((b) => b.table)[0].table, [
+    ['A', 'B'],
+    ['x|y', '2'],
+  ]);
   assert.ok(visual.blocks.some((b) => b.p === '2*3*4'));
   assert.ok(visual.blocks.some((b) => b.p === 'C:\\temp and \\\\server\\share'));
   assert.ok(visual.blocks.some((b) => b.p === 'a | b and ~~plain~~ `tick`'));
@@ -75,10 +94,18 @@ try {
   page = await reopenApp(context, page, configure);
   await openDocument(page, doc.id);
   assert.deepEqual((await semanticSummary(page, '#doc-email-richbody')).blocks, visual.blocks);
-  assert.equal((await readDocument(context, doc.id)).current_content, saved, 'no-op reopen leaves the source byte for byte');
+  assert.equal(
+    (await readDocument(context, doc.id)).current_content,
+    saved,
+    'no-op reopen leaves the source byte for byte',
+  );
   record('reload keeps source and Visual identical');
 
-  const literals = await createMarkdownDocument(context, 'Literal markers', 'Record ___ESC_42___ and \\*\n\n`___ESC_42___`\n\n~~~text\n___ESC_42___\n~~~');
+  const literals = await createMarkdownDocument(
+    context,
+    'Literal markers',
+    'Record ___ESC_42___ and \\*\n\n`___ESC_42___`\n\n~~~text\n___ESC_42___\n~~~',
+  );
   await openDocument(page, literals.id, { visual: false });
   await page.locator('#doc-header-preview-btn').click();
   const literalPreview = page.locator('#doc-md-preview');

@@ -12,11 +12,11 @@
 const UNATTACHED_GRACE_MS = 2000;
 
 class Spinner {
-  constructor(message = "AI is processing", style = "right", animation = "spinner") {
+  constructor(message = 'AI is processing', style = 'right', animation = 'spinner') {
     // Different animation frames
     this.animations = {
       spinner: ['|', '/', '-', '\\'],
-      wave: ['▁▂▃', '▂▃▄', '▃▄▅', '▄▅▆', '▅▆▅', '▆▅▄', '▅▄▃', '▄▃▂', '▃▂▁']
+      wave: ['▁▂▃', '▂▃▄', '▃▄▅', '▄▅▆', '▅▆▅', '▆▅▄', '▅▄▃', '▄▃▂', '▃▂▁'],
     };
 
     this.animation = animation;
@@ -54,7 +54,8 @@ class Spinner {
   _createSineWaveElement() {
     const wrapper = document.createElement('span');
     wrapper.className = 'ai-spinner ai-spinner-sinewave';
-    wrapper.style.cssText = 'font-family: monospace; white-space: pre; display: inline-flex; align-items: center; gap: 6px;';
+    wrapper.style.cssText =
+      'font-family: monospace; white-space: pre; display: inline-flex; align-items: center; gap: 6px;';
 
     const canvas = document.createElement('canvas');
     canvas.width = 50;
@@ -137,7 +138,8 @@ class Spinner {
   _createWhirlpoolElement() {
     const wrapper = document.createElement('span');
     wrapper.className = 'ai-spinner ai-spinner-whirlpool';
-    wrapper.style.cssText = 'font-family: monospace; white-space: pre; display: inline-flex; align-items: center; gap: 6px;';
+    wrapper.style.cssText =
+      'font-family: monospace; white-space: pre; display: inline-flex; align-items: center; gap: 6px;';
 
     const size = this._wpSize || 18;
     const canvas = document.createElement('canvas');
@@ -171,7 +173,8 @@ class Spinner {
     const ctx = this._wpCtx;
     const W = this._wpCanvas.width;
     const H = this._wpCanvas.height;
-    const cx = W / 2, cy = H / 2;
+    const cx = W / 2,
+      cy = H / 2;
     const maxR = Math.min(W, H) / 2 - 1;
     const lw = W > 30 ? 3 : W > 20 ? 2 : 1.5;
     const TOTAL_TURNS = 2.7;
@@ -321,11 +324,12 @@ class Spinner {
     const frame = this.frames[this.currentFrame % this.frames.length];
 
     let display = '';
-    if (this.style === "left") {
+    if (this.style === 'left') {
       display = `${frame} ${this.message}`;
-    } else if (this.style === "right") {
+    } else if (this.style === 'right') {
       display = `${this.message} ${frame}`;
-    } else { // clean
+    } else {
+      // clean
       display = this.message;
     }
 
@@ -416,7 +420,7 @@ class Spinner {
 /**
  * Create a new spinner instance
  */
-export function create(message, style = "right", animation = "wave") {
+export function create(message, style = 'right', animation = 'wave') {
   return new Spinner(message, style, animation);
 }
 

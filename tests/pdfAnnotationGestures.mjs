@@ -17,8 +17,9 @@ try {
   for (const touch of [true, false]) {
     const page = await browser.newPage({ viewport: { width: 600, height: 800 }, hasTouch: touch });
     await page.setContent('<div id="page" style="position:relative;width:500px;height:700px;background:white"></div>');
-    await page.evaluate(({ build, state, placement }) => {
-      new Function(`
+    await page.evaluate(
+      ({ build, state, placement }) => {
+        new Function(`
         const activeDocId = 'test', docId = activeDocId;
         const _pdfPaneAnnotationsByDoc = new Map([['test', []]]);
         const annotationRefs = _pdfPaneAnnotationsByDoc.get('test');
@@ -39,15 +40,21 @@ try {
         }
         window.refs = annotationRefs;
       `)();
-    }, { build, state, placement });
+      },
+      { build, state, placement },
+    );
     const grip = page.locator('[data-ann-id="a0"] [title="Drag to move"]');
     const box = await grip.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(300, 220);
-    assert(await page.evaluate(() => refs.every(ref => [...ref.wrap.querySelectorAll('[title]')].every(el => el.style.display === 'none'))));
+    assert(
+      await page.evaluate(() =>
+        refs.every((ref) => [...ref.wrap.querySelectorAll('[title]')].every((el) => el.style.display === 'none')),
+      ),
+    );
     // Proximity updates must not bring controls back while dragging.
-    await page.evaluate(() => refs.forEach(ref => ref._setHandlesVisible(true)));
+    await page.evaluate(() => refs.forEach((ref) => ref._setHandlesVisible(true)));
     assert(await page.locator('[data-ann-id="a1"] [title="Delete annotation"]').isHidden());
     await page.mouse.up();
     assert.equal(await page.locator('.pdf-annotation-wrap').count(), 2);
@@ -56,7 +63,9 @@ try {
     assert.equal(await page.locator('.pdf-annotation-wrap').count(), 1);
     await page.locator('#page').click({ position: { x: 100, y: 450 } });
     assert.equal(await page.locator('.pdf-annotation-wrap').count(), 2);
-    console.log(`PASS ${touch ? 'touch' : 'mouse'}: drag controls hidden, delete only deletes, blank page still places`);
+    console.log(
+      `PASS ${touch ? 'touch' : 'mouse'}: drag controls hidden, delete only deletes, blank page still places`,
+    );
     await page.close();
   }
 } finally {

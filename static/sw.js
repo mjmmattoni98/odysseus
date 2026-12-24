@@ -12,16 +12,27 @@ const CACHE_NAME = 'odysseus-v1209-fork-upstream-sync';
 // KaTeX resolves these from its own stylesheet, so caching the CSS without them
 // gives offline math fallback glyphs instead of proper typesetting.
 const KATEX_FONTS = [
-  'AMS-Regular', 'Caligraphic-Bold', 'Caligraphic-Regular',
-  'Fraktur-Bold', 'Fraktur-Regular',
-  'Main-Bold', 'Main-BoldItalic', 'Main-Italic', 'Main-Regular',
-  'Math-BoldItalic', 'Math-Italic',
-  'SansSerif-Bold', 'SansSerif-Italic', 'SansSerif-Regular',
+  'AMS-Regular',
+  'Caligraphic-Bold',
+  'Caligraphic-Regular',
+  'Fraktur-Bold',
+  'Fraktur-Regular',
+  'Main-Bold',
+  'Main-BoldItalic',
+  'Main-Italic',
+  'Main-Regular',
+  'Math-BoldItalic',
+  'Math-Italic',
+  'SansSerif-Bold',
+  'SansSerif-Italic',
+  'SansSerif-Regular',
   'Script-Regular',
-  'Size1-Regular', 'Size2-Regular', 'Size3-Regular', 'Size4-Regular',
+  'Size1-Regular',
+  'Size2-Regular',
+  'Size3-Regular',
+  'Size4-Regular',
   'Typewriter-Regular',
-].map(name => `/static/lib/katex/fonts/KaTeX_${name}.woff2`);
-
+].map((name) => `/static/lib/katex/fonts/KaTeX_${name}.woff2`);
 
 // Two lists, two jobs — they are no longer the same set and must not be
 // "resynced" back into one:
@@ -575,34 +586,33 @@ const PANEL_PRECACHE = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
+    caches.open(CACHE_NAME).then((cache) =>
       // addAll is atomic — if any item fails, none are cached. Use individual
       // puts so a single 404 can't block the whole install. A URL that could
       // not be cached is reported below instead of being dropped silently.
       Promise.all(
-        [...PRECACHE, ...PANEL_PRECACHE].map(url =>
+        [...PRECACHE, ...PANEL_PRECACHE].map((url) =>
           fetch(url, { cache: 'reload' })
-            .then(res => (res.ok
-              ? cache.put(url, res).then(() => null)
-              : `${url} (HTTP ${res.status})`))
-            .catch(error => `${url} (${(error && error.message) || 'network error'})`)
-        )
-      ).then(failed => {
+            .then((res) => (res.ok ? cache.put(url, res).then(() => null) : `${url} (HTTP ${res.status})`))
+            .catch((error) => `${url} (${(error && error.message) || 'network error'})`),
+        ),
+      ).then((failed) => {
         failed = failed.filter(Boolean);
         if (failed.length) {
           console.warn(`[sw] ${CACHE_NAME}: ${failed.length} precache URL(s) were not cached: ${failed.join(', ')}`);
         }
-      })
-    )
+      }),
+    ),
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
   );
 });
 
@@ -615,9 +625,12 @@ async function cachedStaticFile(request) {
   const cache = await caches.open(CACHE_NAME);
   const exact = await cache.match(request);
   if (exact) return exact;
-  const variesOnlyOnOrigin = response => (response.headers.get('Vary') || '')
-    .split(',').map(name => name.trim().toLowerCase()).filter(Boolean)
-    .every(name => name === 'origin');
+  const variesOnlyOnOrigin = (response) =>
+    (response.headers.get('Vary') || '')
+      .split(',')
+      .map((name) => name.trim().toLowerCase())
+      .filter(Boolean)
+      .every((name) => name === 'origin');
   const candidates = await cache.matchAll(request, { ignoreVary: true });
   return candidates.find(variesOnlyOnOrigin) || Response.error();
 }
@@ -636,13 +649,15 @@ self.addEventListener('fetch', (e) => {
   // app index, replacing the page the user actually asked for.
   if (e.request.mode === 'navigate' && url.pathname === '/') {
     e.respondWith(
-      caches.open(CACHE_NAME).then(async cache => {
+      caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match('/');
-        return fetch(e.request).then(res => {
-          if (res && res.ok) cache.put('/', res.clone());
-          return res;
-        }).catch(() => cached);
-      })
+        return fetch(e.request)
+          .then((res) => {
+            if (res && res.ok) cache.put('/', res.clone());
+            return res;
+          })
+          .catch(() => cached);
+      }),
     );
     return;
   }
@@ -653,13 +668,18 @@ self.addEventListener('fetch', (e) => {
   // match precached Vary: Origin responses offline.
   if (url.pathname.startsWith('/static/') && /\.(m?js|css)(\?|$)/.test(url.pathname + url.search)) {
     e.respondWith(
-      fetch(e.request).then(res => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(e.request, copy)).catch(() => {});
-        }
-        return res;
-      }).catch(() => cachedStaticFile(e.request))
+      fetch(e.request)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(e.request, copy))
+              .catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => cachedStaticFile(e.request)),
     );
     return;
   }
@@ -667,14 +687,16 @@ self.addEventListener('fetch', (e) => {
   // Other static assets (images, fonts, libs): cache-first with background refresh.
   if (url.pathname.startsWith('/static/')) {
     e.respondWith(
-      caches.open(CACHE_NAME).then(async cache => {
+      caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(e.request);
-        const fetching = fetch(e.request).then(res => {
-          if (res && res.ok) cache.put(e.request, res.clone());
-          return res;
-        }).catch(() => cached);
+        const fetching = fetch(e.request)
+          .then((res) => {
+            if (res && res.ok) cache.put(e.request, res.clone());
+            return res;
+          })
+          .catch(() => cached);
         return cached || fetching;
-      })
+      }),
     );
     return;
   }

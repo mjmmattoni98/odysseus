@@ -9,10 +9,11 @@ import { bindMenuDismiss } from './escMenuStack.js';
  * @param {Object} Storage - Storage module
  */
 export function initSectionCollapse(Storage) {
-  const _chevronHtml = '<button type="button" class="section-collapse-btn" title="Collapse section"><svg class="section-collapse-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>';
+  const _chevronHtml =
+    '<button type="button" class="section-collapse-btn" title="Collapse section"><svg class="section-collapse-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>';
   const savedState = Storage.getJSON('section-collapsed') || {};
 
-  document.querySelectorAll('.section .section-header-flex').forEach(header => {
+  document.querySelectorAll('.section .section-header-flex').forEach((header) => {
     const section = header.closest('.section');
     if (!section || !section.id) return;
 
@@ -61,12 +62,13 @@ export function initSectionCollapse(Storage) {
         };
         // Only the domino-out keyframes gate the collapse — ignore unrelated
         // (and possibly infinite, e.g. spinners) animations in the subtree.
-        const dominoOut = section.getAnimations({ subtree: true })
-          .filter(a => a.animationName === 'section-domino-out');
+        const dominoOut = section
+          .getAnimations({ subtree: true })
+          .filter((a) => a.animationName === 'section-domino-out');
         if (dominoOut.length === 0) {
           lockCollapsed(); // nothing to animate — collapse now, no dead pause
         } else {
-          Promise.allSettled(dominoOut.map(a => a.finished)).then(lockCollapsed);
+          Promise.allSettled(dominoOut.map((a) => a.finished)).then(lockCollapsed);
           // Safety net: if an animation never settles (e.g. element removed),
           // still lock in the collapse so the section can't get stuck open.
           setTimeout(lockCollapsed, 600);
@@ -128,7 +130,7 @@ export function initSectionDrag(Storage, loadUIVis) {
 
   // Disable draggable on mobile to prevent scroll interference
   if ('ontouchstart' in window) {
-    document.querySelectorAll('.section[draggable]').forEach(s => {
+    document.querySelectorAll('.section[draggable]').forEach((s) => {
       s.setAttribute('draggable', 'false');
     });
   }
@@ -179,7 +181,7 @@ export function initSectionDrag(Storage, loadUIVis) {
       opacity: '0.95',
       boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
       pointerEvents: 'none',
-      transition: 'none'
+      transition: 'none',
     });
 
     document.addEventListener('mousemove', onMouseMove);
@@ -190,9 +192,9 @@ export function initSectionDrag(Storage, loadUIVis) {
     if (!draggedSection) return;
 
     // Only move vertically - horizontal stays locked
-    draggedSection.style.top = (e.clientY - offsetY) + 'px';
+    draggedSection.style.top = e.clientY - offsetY + 'px';
 
-    const sections = getSections().filter(s => s !== draggedSection);
+    const sections = getSections().filter((s) => s !== draggedSection);
     const dragRect = draggedSection.getBoundingClientRect();
     const dragTop = dragRect.top;
 
@@ -240,7 +242,9 @@ export function initSectionDrag(Storage, loadUIVis) {
       draggedSection.style.cssText = '';
 
       // Save order
-      const ids = getSections().map(s => s.id).filter(Boolean);
+      const ids = getSections()
+        .map((s) => s.id)
+        .filter(Boolean);
       Storage.setJSON(Storage.KEYS.SECTION_ORDER, ids);
 
       draggedSection = null;
@@ -255,7 +259,7 @@ export function initSectionDrag(Storage, loadUIVis) {
     const saved = Storage.get(Storage.KEYS.SECTION_ORDER);
     if (saved) {
       const order = JSON.parse(saved);
-      order.forEach(id => {
+      order.forEach((id) => {
         const section = document.getElementById(id);
         if (section) sidebarInner.appendChild(section);
       });
@@ -281,8 +285,7 @@ export function initSectionDrag(Storage, loadUIVis) {
 // everyday tool (e.g. Decisions) arrives pinned unless the user unpinned it,
 // and any other new tool arrives under "More tools".
 
-export const DEFAULT_PINNED_TOOLS = Object.freeze(
-  ['notes', 'calendar', 'research', 'memory', 'library', 'decisions']);
+export const DEFAULT_PINNED_TOOLS = Object.freeze(['notes', 'calendar', 'research', 'memory', 'library', 'decisions']);
 const TOOL_PINS_STORAGE_KEY = 'odysseus-tool-pins';
 const TOOL_PINS_PREF_URL = '/api/prefs/tool-pins';
 const RAIL_ID_OVERRIDES = { library: 'rail-archive' };
@@ -298,8 +301,7 @@ export function railIdForTool(key, railId) {
   return railId || RAIL_ID_OVERRIDES[key] || 'rail-' + key;
 }
 
-const _keyList = (v) => (Array.isArray(v)
-  ? [...new Set(v.filter(k => typeof k === 'string' && k))] : []);
+const _keyList = (v) => (Array.isArray(v) ? [...new Set(v.filter((k) => typeof k === 'string' && k))] : []);
 
 /** Coerce anything read from storage or the server into a valid state. */
 export function normalizeToolPinState(raw) {
@@ -307,8 +309,8 @@ export function normalizeToolPinState(raw) {
   const defaults = new Set(DEFAULT_PINNED_TOOLS);
   return {
     // Deltas only: a default can only be unpinned, anything else only pinned.
-    pin: _keyList(src.pin).filter(k => !defaults.has(k)),
-    unpin: _keyList(src.unpin).filter(k => defaults.has(k)),
+    pin: _keyList(src.pin).filter((k) => !defaults.has(k)),
+    unpin: _keyList(src.unpin).filter((k) => defaults.has(k)),
     moreExpanded: src.moreExpanded === true,
   };
 }
@@ -324,8 +326,8 @@ export function isToolPinned(state, key) {
 export function setToolPinned(state, key, pinned) {
   const s = normalizeToolPinState(state);
   const isDefault = DEFAULT_PINNED_TOOLS.includes(key);
-  s.pin = s.pin.filter(k => k !== key);
-  s.unpin = s.unpin.filter(k => k !== key);
+  s.pin = s.pin.filter((k) => k !== key);
+  s.unpin = s.unpin.filter((k) => k !== key);
   if (pinned && !isDefault) s.pin.push(key);
   if (!pinned && isDefault) s.unpin.push(key);
   return s;
@@ -339,11 +341,13 @@ export function splitToolPins(keys, state) {
   return { pinned, unpinned };
 }
 
-const _SVG = 'width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const _SVG =
+  'width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 const _PIN_ICON = `<svg ${_SVG}><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>`;
 const _UNPIN_ICON = `<svg ${_SVG}><line x1="2" y1="2" x2="22" y2="22"/><line x1="12" y1="17" x2="12" y2="22"/><path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h12"/><path d="M15 9.34V6h1a2 2 0 0 0 0-4H7.89"/></svg>`;
 const _CHEVRON_ICON = `<svg class="tools-more-chevron" ${_SVG}><polyline points="6 9 12 15 18 9"/></svg>`;
-const _MORE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>';
+const _MORE_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>';
 
 /**
  * Pin the everyday tools to the top of #tools-section (and the icon rail) and
@@ -354,10 +358,13 @@ const _MORE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" 
  * @param {{doc?: Document, fetchImpl?: Function}} [opts] - injectable for tests
  * @returns {null|{apply, setPinned, setExpanded, openMenu, getState, ready}}
  */
-export function initToolPins(Storage, {
-  doc = typeof document !== 'undefined' ? document : null,
-  fetchImpl = typeof fetch === 'function' ? fetch : null,
-} = {}) {
+export function initToolPins(
+  Storage,
+  {
+    doc = typeof document !== 'undefined' ? document : null,
+    fetchImpl = typeof fetch === 'function' ? fetch : null,
+  } = {},
+) {
   const section = doc && doc.getElementById('tools-section');
   if (!section) return null;
   const storageKey = (Storage.KEYS && Storage.KEYS.TOOL_PINS) || TOOL_PINS_STORAGE_KEY;
@@ -374,8 +381,7 @@ export function initToolPins(Storage, {
   toggle.setAttribute('role', 'button');
   toggle.setAttribute('tabindex', '0');
   toggle.title = 'Right-click a tool (or press Shift+F10) to pin or unpin it';
-  toggle.innerHTML = _CHEVRON_ICON
-    + '<span class="grow">More tools</span><span class="tools-more-count"></span>';
+  toggle.innerHTML = _CHEVRON_ICON + '<span class="grow">More tools</span><span class="tools-more-count"></span>';
   toggle.addEventListener('click', (e) => {
     e.stopPropagation();
     setExpanded(!state.moreExpanded);
@@ -397,32 +403,33 @@ export function initToolPins(Storage, {
     else rail.appendChild(railToggle);
   }
 
-  const toolItems = () => Array.from(section.children).filter(el =>
-    el !== toggle && el.id && el.classList.contains('list-item'));
+  const toolItems = () =>
+    Array.from(section.children).filter((el) => el !== toggle && el.id && el.classList.contains('list-item'));
   const labelOf = (el) => ((el.querySelector('.grow') || el).textContent || '').trim();
-  const railFor = (item) => (rail
-    ? doc.getElementById(railIdForTool(toolKeyFromId(item.id), item.dataset && item.dataset.railId))
-    : null);
+  const railFor = (item) =>
+    rail ? doc.getElementById(railIdForTool(toolKeyFromId(item.id), item.dataset && item.dataset.railId)) : null;
   const isShown = (el) => !!el && el.style.display !== 'none';
   // A collapsed tool with something live (a minimized window, a notification
   // dot) stays visible so the signal is never hidden behind "More tools".
-  const hasAttention = (item) => item.classList.contains('rail-minimized')
-    || Array.from(item.querySelectorAll('.sidebar-notif-dot, .cookbook-notif-dot, .tool-notes-dot'))
-      .some(isShown);
-  const hiddenByCollapse = (item) => item.classList.contains('tool-unpinned')
-    && !state.moreExpanded && !item.classList.contains('rail-minimized')
-    && !item.classList.contains('tool-attention');
+  const hasAttention = (item) =>
+    item.classList.contains('rail-minimized') ||
+    Array.from(item.querySelectorAll('.sidebar-notif-dot, .cookbook-notif-dot, .tool-notes-dot')).some(isShown);
+  const hiddenByCollapse = (item) =>
+    item.classList.contains('tool-unpinned') &&
+    !state.moreExpanded &&
+    !item.classList.contains('rail-minimized') &&
+    !item.classList.contains('tool-attention');
   const sameOrder = (parent, desired) => {
-    const current = Array.from(parent.children).filter(el => desired.includes(el));
+    const current = Array.from(parent.children).filter((el) => desired.includes(el));
     return current.length === desired.length && current.every((el, i) => el === desired[i]);
   };
 
   function apply() {
     const items = toolItems().sort((a, b) => labelOf(a).localeCompare(labelOf(b)));
-    const byKey = new Map(items.map(el => [toolKeyFromId(el.id), el]));
+    const byKey = new Map(items.map((el) => [toolKeyFromId(el.id), el]));
     const { pinned, unpinned } = splitToolPins([...byKey.keys()], state);
-    const pinnedEls = pinned.map(k => byKey.get(k));
-    const unpinnedEls = unpinned.map(k => byKey.get(k));
+    const pinnedEls = pinned.map((k) => byKey.get(k));
+    const unpinnedEls = unpinned.map((k) => byKey.get(k));
     const collapsed = !state.moreExpanded;
 
     const desired = [...pinnedEls, toggle, ...unpinnedEls];
@@ -430,7 +437,9 @@ export function initToolPins(Storage, {
       const focused = doc.activeElement;
       for (const el of desired) section.appendChild(el);
       if (focused && focused !== doc.activeElement && desired.includes(focused)) {
-        try { focused.focus(); } catch (e) {}
+        try {
+          focused.focus();
+        } catch (e) {}
       }
     }
     for (const el of pinnedEls) el.classList.remove('tool-unpinned', 'tool-attention');
@@ -453,7 +462,10 @@ export function initToolPins(Storage, {
       if (!sameOrder(rail, [...lead, railToggle, ...railUnpinned])) {
         for (const el of lead) rail.insertBefore(el, railToggle);
         let ref = railToggle;
-        for (const el of railUnpinned) { rail.insertBefore(el, ref.nextSibling); ref = el; }
+        for (const el of railUnpinned) {
+          rail.insertBefore(el, ref.nextSibling);
+          ref = el;
+        }
       }
       for (const el of railPinned) el.classList.remove('tool-unpinned');
       for (const el of railUnpinned) el.classList.add('tool-unpinned');
@@ -472,12 +484,14 @@ export function initToolPins(Storage, {
     Storage.setJSON(storageKey, state);
     if (!sync || !fetchImpl) return;
     try {
-      Promise.resolve(fetchImpl(TOOL_PINS_PREF_URL, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ value: { pin: state.pin, unpin: state.unpin } }),
-      })).catch(() => {});
+      Promise.resolve(
+        fetchImpl(TOOL_PINS_PREF_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ value: { pin: state.pin, unpin: state.unpin } }),
+        }),
+      ).catch(() => {});
     } catch (e) {}
   }
 
@@ -517,7 +531,9 @@ export function initToolPins(Storage, {
       if (closeMenu === close) closeMenu = null;
       if (activated || hadFocus) {
         const target = returnTo !== item || !hiddenByCollapse(item) ? returnTo : toggle;
-        try { target.focus(); } catch (e) {}
+        try {
+          target.focus();
+        } catch (e) {}
       }
     });
     closeMenu = close;
@@ -526,10 +542,18 @@ export function initToolPins(Storage, {
       setPinned(key, !pinned);
       close();
     };
-    row.addEventListener('click', (e) => { e.stopPropagation(); activate(); });
+    row.addEventListener('click', (e) => {
+      e.stopPropagation();
+      activate();
+    });
     menu.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
-      else if (e.key === 'Tab') { e.preventDefault(); close(); }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        activate();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        close();
+      }
     });
 
     doc.body.appendChild(menu);
@@ -542,7 +566,9 @@ export function initToolPins(Storage, {
     const y = at ? at.y : r.bottom + 2;
     menu.style.left = Math.max(4, Math.min(x, vw - box.width - 4)) + 'px';
     menu.style.top = Math.max(4, Math.min(y, vh - box.height - 4)) + 'px';
-    try { row.focus(); } catch (e) {}
+    try {
+      row.focus();
+    } catch (e) {}
     return close;
   }
 
@@ -567,7 +593,7 @@ export function initToolPins(Storage, {
   if (rail) {
     rail.addEventListener('contextmenu', (e) => {
       const btn = e.target && e.target.closest ? e.target.closest('.icon-rail-btn') : null;
-      const item = btn && toolItems().find(it => railFor(it) === btn);
+      const item = btn && toolItems().find((it) => railFor(it) === btn);
       if (!item) return;
       e.preventDefault();
       openMenu(item, pointAt(e), btn);
@@ -580,7 +606,10 @@ export function initToolPins(Storage, {
   if (typeof MutationObserver === 'function') {
     observer = new MutationObserver(() => apply());
     observer.observe(section, {
-      childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'],
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'class'],
     });
     if (rail) observer.observe(rail, { childList: true });
   }

@@ -11,13 +11,13 @@ export function createReminderDisplay({
   _saveGlowedReminders,
   _savePendingHighlights,
   _smoothScrollToNoteCard,
-  state
+  state,
 }) {
   function _clearViewedReminderGlows() {
     const active = _loadActiveHighlights();
     if (!active.size) return;
     _saveActiveHighlights(new Set());
-    document.querySelectorAll('.note-card-reminder-fired-sticky').forEach(card => {
+    document.querySelectorAll('.note-card-reminder-fired-sticky').forEach((card) => {
       card.classList.remove('note-card-reminder-fired-sticky');
     });
   }
@@ -28,7 +28,7 @@ export function createReminderDisplay({
     if (on) active.add(noteId);
     else active.delete(noteId);
     _saveActiveHighlights(active);
-    document.querySelectorAll(`.note-card[data-note-id="${noteId}"]`).forEach(card => {
+    document.querySelectorAll(`.note-card[data-note-id="${noteId}"]`).forEach((card) => {
       card.classList.toggle('note-card-reminder-fired-sticky', on);
     });
   }
@@ -109,9 +109,9 @@ export function createReminderDisplay({
       }
     }
     // Individual note cards : pulse ones with fired reminders
-    document.querySelectorAll('.note-card').forEach(card => {
+    document.querySelectorAll('.note-card').forEach((card) => {
       const id = card.dataset.noteId;
-      const note = state.notes.find(n => n.id === id);
+      const note = state.notes.find((n) => n.id === id);
       if (!note || note.archived || !isOwnNote(note) || _isNoteFullyDone(note)) {
         card.classList.remove('note-card-reminder-due');
         return;
@@ -125,5 +125,11 @@ export function createReminderDisplay({
     });
   }
 
-  return { _clearViewedReminderGlows, _setReminderCardGlow, _queuePendingHighlight, _flushPendingHighlights, _updateRailBadge };
+  return {
+    _clearViewedReminderGlows,
+    _setReminderCardGlow,
+    _queuePendingHighlight,
+    _flushPendingHighlights,
+    _updateRailBadge,
+  };
 }

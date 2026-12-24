@@ -5,7 +5,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 async function gaps(page) {
   return page.evaluate(() => {
-    const rect = selector => document.querySelector(selector).getBoundingClientRect();
+    const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
     const canvas = rect('.ge-main-canvas');
     const footer = rect('.ge-editor-footer');
     const sheet = rect('.ge-right-panel');
@@ -21,16 +21,24 @@ async function gaps(page) {
 
 test('mobile footer docks flush between the canvas and the layers sheet', async ({ page }) => {
   await openBlankEditor(page, { width: 640, height: 480 }, 'Mobile footer dock');
-  await page.locator('.ge-tour-close').click({ timeout: 500 }).catch(() => {});
+  await page
+    .locator('.ge-tour-close')
+    .click({ timeout: 500 })
+    .catch(() => {});
 
   await expect(page.locator('.ge-editor-footer')).toHaveClass(/ge-footer-floating/);
   await expect(page.locator('.ge-layers-grab')).toBeHidden();
 
   // Wait until the dock has settled: canvas bottom == footer top == sheet top.
-  await expect.poll(async () => {
-    const g = await gaps(page);
-    return g.canvasToFooter <= 2 && g.footerToSheet <= 2;
-  }, { timeout: 10_000 }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const g = await gaps(page);
+        return g.canvasToFooter <= 2 && g.footerToSheet <= 2;
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(true);
 
   const g = await gaps(page);
   expect(g.canvasToFooter).toBeLessThanOrEqual(2);
@@ -41,7 +49,10 @@ test('mobile footer docks flush between the canvas and the layers sheet', async 
 
 test('phone footer controls for zoom and AI settings are accessible via normal clicks', async ({ page }) => {
   await openBlankEditor(page, { width: 640, height: 480 }, 'Mobile footer controls');
-  await page.locator('.ge-tour-close').click({ timeout: 500 }).catch(() => {});
+  await page
+    .locator('.ge-tour-close')
+    .click({ timeout: 500 })
+    .catch(() => {});
 
   const footer = page.locator('.ge-editor-footer');
   await expect(footer).toBeVisible();

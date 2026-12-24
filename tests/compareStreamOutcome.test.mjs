@@ -4,8 +4,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  consumePaneStream, createPaneStreamReader, paneResponseState, searchResponseState, voteAvailability,
-  EMPTY_RESPONSE_MESSAGE, PANE_FAILED, PANE_OK, PANE_PARTIAL, PANE_PENDING,
+  consumePaneStream,
+  createPaneStreamReader,
+  paneResponseState,
+  searchResponseState,
+  voteAvailability,
+  EMPTY_RESPONSE_MESSAGE,
+  PANE_FAILED,
+  PANE_OK,
+  PANE_PARTIAL,
+  PANE_PENDING,
 } from '../static/js/compare/streamOutcome.js';
 
 /** Run raw SSE text through a reader line by line, as stream.js does. */
@@ -22,9 +30,9 @@ function readStream(sse, { awaitingChoice = false } = {}) {
 
 // What the QA instance logged for clef-flash:latest (Ollama HTTP 400).
 const OLLAMA_REJECTION =
-  'event: error\n'
-  + 'data: {"status": 400, "text": "Ollama returned HTTP 400: \\"clef-flash:latest\\" does not support chat"}\n\n'
-  + 'data: [DONE]\n\n';
+  'event: error\n' +
+  'data: {"status": 400, "text": "Ollama returned HTTP 400: \\"clef-flash:latest\\" does not support chat"}\n\n' +
+  'data: [DONE]\n\n';
 
 test('a named error event fails the pane with the provider text', () => {
   const { reader, payloads, failure } = readStream(OLLAMA_REJECTION);
@@ -34,7 +42,10 @@ test('a named error event fails the pane with the provider text', () => {
   assert.equal(failure.status, 400);
   assert.match(failure.message, /does not support chat/);
   assert.equal(failure.terminalStreamError, true);
-  assert.equal(paneResponseState({ streamOk: false, awaitingChoice: false, aborted: false, sawOutput: reader.sawOutput }), PANE_FAILED);
+  assert.equal(
+    paneResponseState({ streamOk: false, awaitingChoice: false, aborted: false, sawOutput: reader.sawOutput }),
+    PANE_FAILED,
+  );
 });
 
 test('error payload shapes from the backend all normalize to a message', () => {
@@ -70,7 +81,10 @@ test('a cleanly closed stream with no content is a failure, not a success', () =
     const { reader, failure } = readStream(sse);
     assert.ok(failure, JSON.stringify(sse));
     assert.equal(failure.message, EMPTY_RESPONSE_MESSAGE);
-    assert.equal(paneResponseState({ streamOk: false, awaitingChoice: false, aborted: false, sawOutput: reader.sawOutput }), PANE_FAILED);
+    assert.equal(
+      paneResponseState({ streamOk: false, awaitingChoice: false, aborted: false, sawOutput: reader.sawOutput }),
+      PANE_FAILED,
+    );
   }
 });
 
@@ -79,7 +93,10 @@ test('a normal answer succeeds and keeps rendering after DONE', () => {
     'data: {"delta": "42"}\n\ndata: [DONE]\n\ndata: {"type": "metrics", "data": {"output_tokens": 1}}\n\n',
   );
   assert.equal(failure, null);
-  assert.deepEqual(payloads.map(p => p.delta || p.type), ['42', 'metrics']);
+  assert.deepEqual(
+    payloads.map((p) => p.delta || p.type),
+    ['42', 'metrics'],
+  );
   assert.equal(paneResponseState({ streamOk: true, awaitingChoice: false, aborted: false, sawOutput: true }), PANE_OK);
 });
 
@@ -87,12 +104,21 @@ test('tool activity and pending questions are not empty replies', () => {
   assert.equal(readStream('data: {"type": "tool_start", "tool": "bash"}\n').failure, null);
   const asked = readStream('data: {"type": "ask_user", "data": {}}\n', { awaitingChoice: true });
   assert.equal(asked.failure, null);
-  assert.equal(paneResponseState({ streamOk: false, awaitingChoice: true, aborted: false, sawOutput: true }), PANE_PENDING);
+  assert.equal(
+    paneResponseState({ streamOk: false, awaitingChoice: true, aborted: false, sawOutput: true }),
+    PANE_PENDING,
+  );
 });
 
 test('stopping a pane after some output is partial, an empty stop is failed', () => {
-  assert.equal(paneResponseState({ streamOk: false, awaitingChoice: false, aborted: true, sawOutput: true }), PANE_PARTIAL);
-  assert.equal(paneResponseState({ streamOk: false, awaitingChoice: false, aborted: true, sawOutput: false }), PANE_FAILED);
+  assert.equal(
+    paneResponseState({ streamOk: false, awaitingChoice: false, aborted: true, sawOutput: true }),
+    PANE_PARTIAL,
+  );
+  assert.equal(
+    paneResponseState({ streamOk: false, awaitingChoice: false, aborted: true, sawOutput: false }),
+    PANE_FAILED,
+  );
 });
 
 test('a failed pane can never win or tie, and one survivor cannot be voted on', () => {
@@ -114,7 +140,7 @@ test('only a pane that finished with content is votable: pending, partial and un
     [PANE_PENDING, PANE_PENDING],
     [PANE_OK, PANE_PENDING],
     [PANE_OK, PANE_PARTIAL],
-    [PANE_OK, ''],          // a new round's bubble before its stream starts
+    [PANE_OK, ''], // a new round's bubble before its stream starts
     ['', ''],
   ]) {
     const avail = voteAvailability(states);
@@ -171,11 +197,14 @@ function chunkedBody(chunks) {
 
 test('summary stream: a named error event split across chunks fails the summary', async () => {
   const seen = [];
-  const reader = await consumePaneStream(chunkedBody([
-    'data: {"delta": "Partial sum"}\n\nevent: err',
-    'or\ndata: {"status": 400, "text": "Ollama returned HTTP 400: \\"clef-flash:latest\\" does no',
-    't support chat"}\n\ndata: {"delta": "never rendered"}\n\n',
-  ]), json => seen.push(json));
+  const reader = await consumePaneStream(
+    chunkedBody([
+      'data: {"delta": "Partial sum"}\n\nevent: err',
+      'or\ndata: {"status": 400, "text": "Ollama returned HTTP 400: \\"clef-flash:latest\\" does no',
+      't support chat"}\n\ndata: {"delta": "never rendered"}\n\n',
+    ]),
+    (json) => seen.push(json),
+  );
   assert.deepEqual(seen, [{ delta: 'Partial sum' }], 'nothing after the error reaches the renderer');
   const failure = reader.failure();
   assert.equal(failure.status, 400);
@@ -183,15 +212,21 @@ test('summary stream: a named error event split across chunks fails the summary'
 });
 
 test('summary stream: an empty summary is a failure', async () => {
-  const reader = await consumePaneStream(chunkedBody(['data: {"type": "metrics", "data": {}}\n\n', 'data: [DONE]\n\n']), () => {});
+  const reader = await consumePaneStream(
+    chunkedBody(['data: {"type": "metrics", "data": {}}\n\n', 'data: [DONE]\n\n']),
+    () => {},
+  );
   assert.equal(reader.failure().message, EMPTY_RESPONSE_MESSAGE);
 });
 
 test('summary stream: a summary split mid-line still renders in full', async () => {
   let text = '';
-  const reader = await consumePaneStream(chunkedBody(['data: {"del', 'ta": "Both providers "}\n\ndata: {"delta": "agree."}']), json => {
-    text += json.delta || '';
-  });
+  const reader = await consumePaneStream(
+    chunkedBody(['data: {"del', 'ta": "Both providers "}\n\ndata: {"delta": "agree."}']),
+    (json) => {
+      text += json.delta || '';
+    },
+  );
   assert.equal(text, 'Both providers agree.', 'a final line without a trailing newline is still read');
   assert.equal(reader.failure(), null);
 });

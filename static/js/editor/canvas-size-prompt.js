@@ -23,11 +23,11 @@ export function createCanvasSizePrompt({ uiModule }) {
   //   title, okLabel, initialW, initialH.
   function _promptCanvasSize(opts) {
     opts = opts || {};
-    const title    = opts.title    || 'New project';
-    const okLabel  = opts.okLabel  || 'Create';
+    const title = opts.title || 'New project';
+    const okLabel = opts.okLabel || 'Create';
     const initialW = opts.initialW || 1024;
     const initialH = opts.initialH || 1024;
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       let overlay = document.getElementById('ge-canvas-size-overlay');
       if (!overlay) {
         overlay = document.createElement('div');
@@ -70,7 +70,11 @@ export function createCanvasSizePrompt({ uiModule }) {
       const resolutionInput = document.getElementById('ge-canvas-prompt-resolution');
       if (previewWrap) previewWrap.hidden = !opts.showPreview;
       if (opts.showPreview && previewImg && state.mainCanvas) {
-        try { previewImg.src = state.mainCanvas.toDataURL('image/png'); } catch (_) { previewWrap.hidden = true; }
+        try {
+          previewImg.src = state.mainCanvas.toDataURL('image/png');
+        } catch (_) {
+          previewWrap.hidden = true;
+        }
       }
       if (resolutionField) resolutionField.hidden = !opts.showResolution;
       if (titleEl) titleEl.textContent = title;
@@ -90,9 +94,12 @@ export function createCanvasSizePrompt({ uiModule }) {
         lockInput.checked = !!opts.keepProportions;
         lockInput.hidden = !opts.keepProportions;
       }
-      presetButtons.forEach(button => button.classList.remove('active'));
+      presetButtons.forEach((button) => button.classList.remove('active'));
       anchorButtons.forEach((button, index) => button.classList.toggle('active', index === 0));
-      setTimeout(() => { wInput.focus(); wInput.select(); }, 0);
+      setTimeout(() => {
+        wInput.focus();
+        wInput.select();
+      }, 0);
       function cleanup(result) {
         overlay.style.display = 'none';
         okBtn.removeEventListener('click', onOk);
@@ -101,8 +108,8 @@ export function createCanvasSizePrompt({ uiModule }) {
         document.removeEventListener('keydown', onKey);
         overlay.removeEventListener('keydown', onKey, true);
         if (overlay._cancelCanvasSize === onCancel) delete overlay._cancelCanvasSize;
-        presetButtons.forEach(button => button.removeEventListener('click', onPreset));
-        anchorButtons.forEach(button => button.removeEventListener('click', onAnchor));
+        presetButtons.forEach((button) => button.removeEventListener('click', onPreset));
+        anchorButtons.forEach((button) => button.removeEventListener('click', onAnchor));
         wInput.removeEventListener('input', onWidthInput);
         hInput.removeEventListener('input', onHeightInput);
         unitsInput?.removeEventListener('change', onUnitsChange);
@@ -110,10 +117,14 @@ export function createCanvasSizePrompt({ uiModule }) {
       }
       function onOk() {
         const unit = unitsInput?.value === 'percent' ? 'percent' : 'px';
-        const dims = unit === 'percent'
-          ? _parsePercentSizePrompt(wInput.value, hInput.value, initialW, initialH)
-          : _parseCanvasSizePrompt(wInput.value, hInput.value, initialW, initialH);
-        if (!dims) { uiModule.showToast('Invalid size'); return; }
+        const dims =
+          unit === 'percent'
+            ? _parsePercentSizePrompt(wInput.value, hInput.value, initialW, initialH)
+            : _parseCanvasSizePrompt(wInput.value, hInput.value, initialW, initialH);
+        if (!dims) {
+          uiModule.showToast('Invalid size');
+          return;
+        }
         const anchor = overlay.querySelector('[data-canvas-anchor].active')?.dataset.canvasAnchor || '0,0';
         const [anchorX, anchorY] = anchor.split(',').map(Number);
         cleanup({
@@ -126,54 +137,69 @@ export function createCanvasSizePrompt({ uiModule }) {
           units: unit,
         });
       }
-      function onCancel() { cleanup(null); }
+      function onCancel() {
+        cleanup(null);
+      }
       overlay._cancelCanvasSize = onCancel;
       function onPreset(e) {
         const match = String(e.currentTarget.dataset.canvasPreset || '').match(/^(\d+)x(\d+)$/);
         if (!match) return;
         wInput.value = match[1];
         hInput.value = match[2];
-        presetButtons.forEach(button => button.classList.toggle('active', button === e.currentTarget));
+        presetButtons.forEach((button) => button.classList.toggle('active', button === e.currentTarget));
       }
       function onAnchor(e) {
-        anchorButtons.forEach(button => button.classList.toggle('active', button === e.currentTarget));
+        anchorButtons.forEach((button) => button.classList.toggle('active', button === e.currentTarget));
       }
       const ratio = Number(initialW) / Math.max(1, Number(initialH));
       function onWidthInput() {
         if (!lockInput?.checked || !Number.isFinite(ratio) || ratio <= 0) return;
         const width = Number(wInput.value);
-        if (Number.isFinite(width) && width > 0) hInput.value = unitsInput?.value === 'percent'
-          ? String(Math.max(1, Math.min(1000, Math.round(width))))
-          : String(Math.max(1, Math.round(width / ratio)));
+        if (Number.isFinite(width) && width > 0)
+          hInput.value =
+            unitsInput?.value === 'percent'
+              ? String(Math.max(1, Math.min(1000, Math.round(width))))
+              : String(Math.max(1, Math.round(width / ratio)));
       }
       function onHeightInput() {
         if (!lockInput?.checked || !Number.isFinite(ratio) || ratio <= 0) return;
         const height = Number(hInput.value);
-        if (Number.isFinite(height) && height > 0) wInput.value = unitsInput?.value === 'percent'
-          ? String(Math.max(1, Math.min(1000, Math.round(height))))
-          : String(Math.max(1, Math.round(height * ratio)));
+        if (Number.isFinite(height) && height > 0)
+          wInput.value =
+            unitsInput?.value === 'percent'
+              ? String(Math.max(1, Math.min(1000, Math.round(height))))
+              : String(Math.max(1, Math.round(height * ratio)));
       }
       function onUnitsChange() {
         const percent = unitsInput?.value === 'percent';
         const width = Number(wInput.value);
         const height = Number(hInput.value);
         if (percent) {
-          wInput.value = String(Math.max(1, Math.min(100, Math.round(width / initialW * 100)))) || '100';
-          hInput.value = String(Math.max(1, Math.min(100, Math.round(height / initialH * 100)))) || '100';
+          wInput.value = String(Math.max(1, Math.min(100, Math.round((width / initialW) * 100)))) || '100';
+          hInput.value = String(Math.max(1, Math.min(100, Math.round((height / initialH) * 100)))) || '100';
         } else {
-          wInput.value = String(Math.max(1, Math.round(initialW * width / 100)));
-          hInput.value = String(Math.max(1, Math.round(initialH * height / 100)));
+          wInput.value = String(Math.max(1, Math.round((initialW * width) / 100)));
+          hInput.value = String(Math.max(1, Math.round((initialH * height) / 100)));
         }
       }
-      function onBackdrop(e) { if (e.target === overlay) cleanup(null); }
+      function onBackdrop(e) {
+        if (e.target === overlay) cleanup(null);
+      }
       function onKey(e) {
-        if (e.key === 'Enter') { e.preventDefault(); onOk(); }
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cleanup(null); }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          onOk();
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          cleanup(null);
+        }
       }
       okBtn.addEventListener('click', onOk);
       cancelBtn.addEventListener('click', onCancel);
-      presetButtons.forEach(button => button.addEventListener('click', onPreset));
-      anchorButtons.forEach(button => button.addEventListener('click', onAnchor));
+      presetButtons.forEach((button) => button.addEventListener('click', onPreset));
+      anchorButtons.forEach((button) => button.addEventListener('click', onAnchor));
       wInput.addEventListener('input', onWidthInput);
       hInput.addEventListener('input', onHeightInput);
       unitsInput?.addEventListener('change', onUnitsChange);
@@ -198,13 +224,15 @@ function _parseCanvasSizePrompt(widthText, heightText, initialW = 1024, initialH
     return Number.isSafeInteger(n) && n >= 1 && n <= 8192 ? n : null;
   };
   const parseRatio = (value) => {
-    const m = String(value || '').trim().match(/^(\d+(?:\.\d+)?)\s*(?:x|×|:|\/)\s*(\d+(?:\.\d+)?)$/i);
+    const m = String(value || '')
+      .trim()
+      .match(/^(\d+(?:\.\d+)?)\s*(?:x|×|:|\/)\s*(\d+(?:\.\d+)?)$/i);
     if (!m) return null;
     const rw = Number(m[1]);
     const rh = Number(m[2]);
     if (!Number.isFinite(rw) || !Number.isFinite(rh) || rw <= 0 || rh <= 0) return null;
     const w = Math.max(1, Math.min(8192, Math.round(initialW)));
-    const h = Math.max(1, Math.min(8192, Math.round(w * rh / rw)));
+    const h = Math.max(1, Math.min(8192, Math.round((w * rh) / rw)));
     return { w, h };
   };
   const ratioDims = parseRatio(widthText) || parseRatio(heightText);
@@ -224,8 +252,8 @@ function _parsePercentSizePrompt(widthText, heightText, initialW, initialH) {
   const height = parsePercent(heightText);
   if (width == null || height == null) return null;
   return {
-    w: Math.max(1, Math.min(8192, Math.round(initialW * width / 100))),
-    h: Math.max(1, Math.min(8192, Math.round(initialH * height / 100))),
+    w: Math.max(1, Math.min(8192, Math.round((initialW * width) / 100))),
+    h: Math.max(1, Math.min(8192, Math.round((initialH * height) / 100))),
   };
 }
 

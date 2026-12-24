@@ -35,7 +35,11 @@ export function parseCodecHtml(html) {
     last = tagRe.lastIndex;
     const [, closing, tag, rawAttrs] = match;
     if (closing) {
-      assert.equal(stack.at(-1).tag, tag, `Mismatched closing tag: expected </${stack.at(-1).tag}> but found </${tag}> in ${html}`);
+      assert.equal(
+        stack.at(-1).tag,
+        tag,
+        `Mismatched closing tag: expected </${stack.at(-1).tag}> but found </${tag}> in ${html}`,
+      );
       stack.pop();
       continue;
     }

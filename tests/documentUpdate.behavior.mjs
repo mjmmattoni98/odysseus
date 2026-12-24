@@ -39,9 +39,15 @@ const MOCK_FILES = new Set([
 function classList() {
   const classes = new Set();
   return {
-    add(...names) { names.forEach(name => classes.add(name)); },
-    remove(...names) { names.forEach(name => classes.delete(name)); },
-    contains(name) { return classes.has(name); },
+    add(...names) {
+      names.forEach((name) => classes.add(name));
+    },
+    remove(...names) {
+      names.forEach((name) => classes.delete(name));
+    },
+    contains(name) {
+      return classes.has(name);
+    },
     toggle(name, force) {
       if (force === undefined) {
         if (classes.has(name)) classes.delete(name);
@@ -80,13 +86,17 @@ function makeElement(id) {
     remove() {
       const parent = this.parentElement;
       if (!parent) return;
-      parent.children = parent.children.filter(child => child !== this);
+      parent.children = parent.children.filter((child) => child !== this);
       this.parentElement = null;
     },
     addEventListener() {},
     removeEventListener() {},
-    querySelector() { return null; },
-    querySelectorAll() { return []; },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
   };
   return el;
 }
@@ -115,18 +125,31 @@ function installDom() {
   elements.get('doc-csv-preview').style.display = 'none';
 
   const documentMock = {
-    getElementById(id) { return elements.get(id) || null; },
-    createElement() { return makeElement(''); },
-    querySelector() { return null; },
-    querySelectorAll() { return []; },
+    getElementById(id) {
+      return elements.get(id) || null;
+    },
+    createElement() {
+      return makeElement('');
+    },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
     addEventListener() {},
     removeEventListener() {},
     body: makeElement('body'),
   };
   globalThis.document = documentMock;
-  globalThis.requestAnimationFrame = (cb) => { cb(); return 1; };
+  globalThis.requestAnimationFrame = (cb) => {
+    cb();
+    return 1;
+  };
   globalThis.localStorage = {
-    getItem() { return null; },
+    getItem() {
+      return null;
+    },
     setItem() {},
     removeItem() {},
   };
@@ -200,11 +223,13 @@ function mockEvaluate(fileName, module) {
   const set = (name, value) => module.setExport(name, value);
   if (fileName === 'host.js') {
     set('sessionModule', {
-      getCurrentSessionId() { return calls.sessionId || ''; },
+      getCurrentSessionId() {
+        return calls.sessionId || '';
+      },
     });
     set('markdownModule', {
-      sanitizeAllowedHtml: value => String(value || ''),
-      mdToHtml: value => String(value || ''),
+      sanitizeAllowedHtml: (value) => String(value || ''),
+      mdToHtml: (value) => String(value || ''),
     });
     return;
   }
@@ -214,49 +239,79 @@ function mockEvaluate(fileName, module) {
   }
   if (fileName === 'diffViewer.js') {
     set('diffLines', (...args) => realDiffLines(...args));
-    set('exitDiffMode', (...args) => { calls.exitDiff.push(args); });
+    set('exitDiffMode', (...args) => {
+      calls.exitDiff.push(args);
+    });
     set('_diffModeActive', calls.diffModeActive);
     return;
   }
   if (fileName === 'previewModes.js') {
-    set('_setMarkdownPreviewActive', (...args) => { calls.setMarkdown.push(args); });
+    set('_setMarkdownPreviewActive', (...args) => {
+      calls.setMarkdown.push(args);
+    });
     set('_isMarkdownPreviewVisible', () => calls.markdownVisible);
-    set('toggleCsvPreview', () => { calls.toggleCsv += 1; });
-    set('toggleHtmlPreview', () => { calls.toggleHtml += 1; });
-    set('_themedRenderSrcdoc', (...args) => { calls.themed.push(args); return 'srcdoc'; });
+    set('toggleCsvPreview', () => {
+      calls.toggleCsv += 1;
+    });
+    set('toggleHtmlPreview', () => {
+      calls.toggleHtml += 1;
+    });
+    set('_themedRenderSrcdoc', (...args) => {
+      calls.themed.push(args);
+      return 'srcdoc';
+    });
     set('_htmlPreviewActive', calls.htmlPreviewActive);
     return;
   }
   if (fileName === 'sourceEditor.js') {
-    set('syncHighlighting', () => { calls.syncHl += 1; });
-    set('attemptAutoDetect', () => { calls.autoDetect += 1; });
-    set('_refreshMarkdownPreviewIfVisible', (...args) => { calls.refreshPreview.push(args); return false; });
+    set('syncHighlighting', () => {
+      calls.syncHl += 1;
+    });
+    set('attemptAutoDetect', () => {
+      calls.autoDetect += 1;
+    });
+    set('_refreshMarkdownPreviewIfVisible', (...args) => {
+      calls.refreshPreview.push(args);
+      return false;
+    });
     return;
   }
   if (fileName === 'composerFields.js') {
-    set('_showEmailFields', (...args) => { calls.showEmail.push(args); });
+    set('_showEmailFields', (...args) => {
+      calls.showEmail.push(args);
+    });
     return;
   }
   if (fileName === 'richBodyWiring.js') {
-    set('_showRichTextEditor', (...args) => { calls.showRich.push(args); });
+    set('_showRichTextEditor', (...args) => {
+      calls.showRich.push(args);
+    });
     set('_showMarkdownVisualEditor', () => {});
     set('_hideMarkdownVisualEditor', () => {});
     return;
   }
   if (fileName === 'suggestions.js') {
-    set('suspendSuggestions', () => { calls.suspend += 1; });
-    set('_restoreSuggestionsFromStorage', (docId) => { calls.restoreSuggestions.push(docId); });
+    set('suspendSuggestions', () => {
+      calls.suspend += 1;
+    });
+    set('_restoreSuggestionsFromStorage', (docId) => {
+      calls.restoreSuggestions.push(docId);
+    });
     return;
   }
   if (fileName === 'localDraft.js') {
-    set('_clearEmailLocalDraft', (...args) => { calls.clearDraft.push(args); });
+    set('_clearEmailLocalDraft', (...args) => {
+      calls.clearDraft.push(args);
+    });
     set('_persistEmailLocalDraftSoon', () => {});
     return;
   }
   if (fileName === 'pdfTools.js') {
     set('_isFormBackedDoc', () => calls.formBacked);
     set('_pdfViewState', pdfViewState);
-    set('_refreshPdfPreviewIframe', () => { calls.refreshPdf += 1; });
+    set('_refreshPdfPreviewIframe', () => {
+      calls.refreshPdf += 1;
+    });
     return;
   }
   if (fileName === 'liveStream.js') {
@@ -264,15 +319,21 @@ function mockEvaluate(fileName, module) {
     return;
   }
   if (fileName === 'versionHistory.js') {
-    set('_closeVersionPanel', () => { calls.closeVersion += 1; });
+    set('_closeVersionPanel', () => {
+      calls.closeVersion += 1;
+    });
     return;
   }
   if (fileName === 'documentStatus.js') {
-    set('_syncEditorPlaceholder', () => { calls.placeholder += 1; });
+    set('_syncEditorPlaceholder', () => {
+      calls.placeholder += 1;
+    });
     return;
   }
   if (fileName === 'documentActions.js') {
-    set('autoTitleFromContent', (...args) => { calls.autoTitle.push(args); });
+    set('autoTitleFromContent', (...args) => {
+      calls.autoTitle.push(args);
+    });
     return;
   }
   throw new Error(`No mock exports for ${fileName}`);
@@ -290,9 +351,7 @@ async function loadDocumentUpdate() {
 
   async function linker(specifier, referencingModule) {
     const parent = fileURLToPath(referencingModule.identifier);
-    const resolved = specifier.startsWith('.')
-      ? path.resolve(path.dirname(parent), specifier)
-      : null;
+    const resolved = specifier.startsWith('.') ? path.resolve(path.dirname(parent), specifier) : null;
     const fileName = resolved ? path.basename(resolved) : specifier;
     const url = resolved ? pathToFileURL(resolved).href : `synthetic:${specifier}`;
     if (cache.has(url)) return cache.get(url);
@@ -302,7 +361,14 @@ async function loadDocumentUpdate() {
       const exportNames = {
         'host.js': ['sessionModule', 'markdownModule'],
         'diffViewer.js': ['diffLines', 'exitDiffMode', '_diffModeActive'],
-        'previewModes.js': ['_setMarkdownPreviewActive', '_isMarkdownPreviewVisible', 'toggleCsvPreview', 'toggleHtmlPreview', '_themedRenderSrcdoc', '_htmlPreviewActive'],
+        'previewModes.js': [
+          '_setMarkdownPreviewActive',
+          '_isMarkdownPreviewVisible',
+          'toggleCsvPreview',
+          'toggleHtmlPreview',
+          '_themedRenderSrcdoc',
+          '_htmlPreviewActive',
+        ],
         'sourceEditor.js': ['syncHighlighting', 'attemptAutoDetect', '_refreshMarkdownPreviewIfVisible'],
         'composerFields.js': ['_showEmailFields'],
         'richBodyWiring.js': ['_showRichTextEditor', '_showMarkdownVisualEditor', '_hideMarkdownVisualEditor'],
@@ -318,9 +384,13 @@ async function loadDocumentUpdate() {
       if (!exportNames) {
         throw new Error(`Unexpected unresolved import ${specifier} from ${parent}`);
       }
-      const mod = new SyntheticModule(exportNames, function evaluate() {
-        mockEvaluate(fileName, this);
-      }, { identifier: url });
+      const mod = new SyntheticModule(
+        exportNames,
+        function evaluate() {
+          mockEvaluate(fileName, this);
+        },
+        { identifier: url },
+      );
       cache.set(url, mod);
       syntheticModules.set(fileName, mod);
       await mod.link(linker);
@@ -330,7 +400,9 @@ async function loadDocumentUpdate() {
     const src = fs.readFileSync(resolved, 'utf8');
     const mod = new SourceTextModule(src, {
       identifier: url,
-      initializeImportMeta(meta) { meta.url = url; },
+      initializeImportMeta(meta) {
+        meta.url = url;
+      },
     });
     cache.set(url, mod);
     await mod.link(linker);
@@ -342,7 +414,9 @@ async function loadDocumentUpdate() {
   const entrySource = src + '\nexport { lineDiff, animateDocChange };';
   const entry = new SourceTextModule(entrySource, {
     identifier: entryUrl,
-    initializeImportMeta(meta) { meta.url = entryUrl; },
+    initializeImportMeta(meta) {
+      meta.url = entryUrl;
+    },
   });
   cache.set(entryUrl, entry);
   await entry.link(linker);
@@ -357,7 +431,14 @@ async function loadDocumentUpdate() {
   };
 }
 
-function emailContent({ to = 'ada@example.com', subject = 'Hello', inReplyTo = '', uid = '', folder = 'INBOX', body = '' } = {}) {
+function emailContent({
+  to = 'ada@example.com',
+  subject = 'Hello',
+  inReplyTo = '',
+  uid = '',
+  folder = 'INBOX',
+  body = '',
+} = {}) {
   const lines = [`To: ${to}`, `Subject: ${subject}`];
   if (inReplyTo) lines.push(`In-Reply-To: ${inReplyTo}`);
   if (uid) lines.push(`X-Source-UID: ${uid}`);
@@ -373,13 +454,21 @@ describe('documentUpdate', () => {
     dom = installDom();
     env = await loadDocumentUpdate();
     env.commands.bindDocumentCommands({
-      openPanel() { calls.openPanel += 1; },
+      openPanel() {
+        calls.openPanel += 1;
+      },
       closePanel() {},
       switchToDoc() {},
       saveCurrentToMap() {},
-      renderTabs() { calls.renderTabs += 1; },
-      _syncDocIndicator() { calls.syncIndicator += 1; },
-      _syncHeaderActions() { calls.syncHeader += 1; },
+      renderTabs() {
+        calls.renderTabs += 1;
+      },
+      _syncDocIndicator() {
+        calls.syncIndicator += 1;
+      },
+      _syncHeaderActions() {
+        calls.syncHeader += 1;
+      },
       showEmptyState() {},
       _showLoadingOverlay() {},
       _hideLoadingOverlay() {},
@@ -410,7 +499,10 @@ describe('documentUpdate', () => {
     dom.elements.get('overflow-doc-btn').classList = classList();
     dom.elements.get('doc-indicator-btn').classList = classList();
     dom.elements.get('doc-editor-wrap').classList = classList();
-    globalThis.requestAnimationFrame = (cb) => { cb(); return 1; };
+    globalThis.requestAnimationFrame = (cb) => {
+      cb();
+      return 1;
+    };
   });
 
   it('maps diffLines entries and refuses diffs over the cell limit', () => {
@@ -419,9 +511,7 @@ describe('documentUpdate', () => {
       { type: 'del', text: 'beta' },
       { type: 'add', text: 'gamma' },
     ]);
-    assert.deepEqual(env.api.lineDiff('only', 'only'), [
-      { type: 'same', text: 'only' },
-    ]);
+    assert.deepEqual(env.api.lineDiff('only', 'only'), [{ type: 'same', text: 'only' }]);
     assert.equal(env.api.lineDiff(`${'x\n'.repeat(800)}`, `${'y\n'.repeat(800)}`), null);
   });
 
@@ -442,7 +532,7 @@ describe('documentUpdate', () => {
     mock.timers.enable({ apis: ['setTimeout'] });
     try {
       const pending = env.api.animateDocChange('alpha', 'beta');
-      const overlay = dom.editorArea.children.find(child => child.className === 'doc-diff-overlay');
+      const overlay = dom.editorArea.children.find((child) => child.className === 'doc-diff-overlay');
       assert.ok(overlay);
       assert.match(overlay.children[0].innerHTML, /−1/);
       assert.match(overlay.children[0].innerHTML, /\+1/);
@@ -488,7 +578,11 @@ describe('documentUpdate', () => {
     });
     const doc = env.state.docs.get('doc-1');
     assert.equal(doc.content, 'Hello\nworld');
-    assert.equal(doc._persistedContent, doc.content, 'a newly received document uses the server text as its recovery baseline');
+    assert.equal(
+      doc._persistedContent,
+      doc.content,
+      'a newly received document uses the server text as its recovery baseline',
+    );
     assert.equal(doc.title, 'Notes');
     assert.equal(doc.language, 'markdown');
     assert.equal(doc.version, 2);
@@ -687,7 +781,10 @@ describe('documentUpdate', () => {
 
   it('routes rich text, svg, csv, and streamed markdown to their preview paths', () => {
     const queued = [];
-    globalThis.requestAnimationFrame = (cb) => { queued.push(cb); return queued.length; };
+    globalThis.requestAnimationFrame = (cb) => {
+      queued.push(cb);
+      return queued.length;
+    };
 
     env.state.registerDocument({
       id: 'rich-1',

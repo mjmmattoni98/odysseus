@@ -17,8 +17,10 @@ function _downloadBadgeText(progress) {
   if (!raw) return 'downloading';
   const pct = raw.match(/(\d+)%/);
   if (pct) return pct[0];
-  if (/^(?:Downloading|Fetching|Resuming)\s+'[^']+'\s+to\s+'[^']+/i.test(raw)
-    || /^Downloading\s*\(incomplete\b/i.test(raw)) {
+  if (
+    /^(?:Downloading|Fetching|Resuming)\s+'[^']+'\s+to\s+'[^']+/i.test(raw) ||
+    /^Downloading\s*\(incomplete\b/i.test(raw)
+  ) {
     return 'downloading';
   }
   return raw;
@@ -44,7 +46,9 @@ function _taskBadge(task) {
 }
 
 function _ggufDisplayPartFromPath(path) {
-  const parts = String(path || '').split('/').filter(Boolean);
+  const parts = String(path || '')
+    .split('/')
+    .filter(Boolean);
   const file = parts[parts.length - 1] || '';
   const dir = parts.length > 1 ? parts[parts.length - 2] : '';
   const text = `${dir} ${file}`;
@@ -67,15 +71,19 @@ function _downloadNameFromPayload(name, payload) {
   // always be the model/repo, never "bash", "python", or a live HF progress
   // line like "Downloading 'vae/...' to '/mnt/...".
   const looksLikeLauncher = /^(?:bash|sh|zsh|python|python3|pwsh|powershell|cmd|tmux)$/i.test(rawName);
-  const looksLikeProgressLine = /^(?:Downloading|Fetching|Resuming)\s+'[^']+'\s+to\s+'[^']+/i.test(rawName)
-    || /^Downloading\s*\(incomplete\b/i.test(rawName);
-  const base = (!rawName || looksLikeLauncher || looksLikeProgressLine)
-    ? String(payload?.repo_id || payload?.repo || '').split('/').pop()
-    : rawName;
+  const looksLikeProgressLine =
+    /^(?:Downloading|Fetching|Resuming)\s+'[^']+'\s+to\s+'[^']+/i.test(rawName) ||
+    /^Downloading\s*\(incomplete\b/i.test(rawName);
+  const base =
+    !rawName || looksLikeLauncher || looksLikeProgressLine
+      ? String(payload?.repo_id || payload?.repo || '')
+          .split('/')
+          .pop()
+      : rawName;
   const include = payload?.include || '';
   if (!include || String(base || '').includes(' · ')) return base || rawName || 'download';
   const part = _ggufDisplayPartFromPath(String(include).replace(/\*/g, ''));
-  return part ? `${base} · ${part}` : (base || rawName || 'download');
+  return part ? `${base} · ${part}` : base || rawName || 'download';
 }
 
 function _taskDisplayName(task) {
@@ -88,4 +96,11 @@ function _taskDisplayName(task) {
   return part ? `${name} · ${part}` : name;
 }
 
-export { _isFinishedDownload, _statusLabel, _downloadBadgeText, _taskBadge, _downloadNameFromPayload, _taskDisplayName };
+export {
+  _isFinishedDownload,
+  _statusLabel,
+  _downloadBadgeText,
+  _taskBadge,
+  _downloadNameFromPayload,
+  _taskDisplayName,
+};

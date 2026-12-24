@@ -2,34 +2,55 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadMarkdown } from './streaming/markdownHarness.mjs';
 import { parseHtml } from './helpers/miniDom.mjs';
-import { serializeNodes, joinSegments, splitMarkdownBlocks, escapeMarkdownText, codeSpan, imageWidthTitle, encodeImageSrc, clampImageWidth, IMAGE_WIDTH_MAX } from '../frontend/src/features/notes/domain/markdownSerializer.js';
+import {
+  serializeNodes,
+  joinSegments,
+  splitMarkdownBlocks,
+  escapeMarkdownText,
+  codeSpan,
+  imageWidthTitle,
+  encodeImageSrc,
+  clampImageWidth,
+  IMAGE_WIDTH_MAX,
+} from '../frontend/src/features/notes/domain/markdownSerializer.js';
 import { MAX_INDENT } from '../frontend/src/features/notes/domain/markdownTasks.js';
 import { normaliseLinkUrl } from '../frontend/src/features/notes/ui/richBody.js';
 import { preserveSource } from '../frontend/src/features/notes/domain/sourceFidelity.js';
 
 const { mdToHtml } = await loadMarkdown();
 const NOTES = { tasks: 'interactive', images: 'notes', dialect: 'notes' };
-const render = md => mdToHtml(md, NOTES);
+const render = (md) => mdToHtml(md, NOTES);
 // What the note window renders: the same, with the source stamps it reads.
-const renderEditor = md => mdToHtml(md, { ...NOTES, sourceMap: true });
-const serializeHtml = html => serializeNodes(parseHtml(html).childNodes);
-const roundTrip = md => joinSegments(splitMarkdownBlocks(md).map((block, group) => ({ group, lines: serializeHtml(render(block.source)).lines })));
-const visibleText = html => parseHtml(html).textContent;
-const exactMarkup = markup => String(markup).replace(/ id="mermaid-[^"]*"/g, '').replace(/>\s*\n\s*</g, '><').replace(/<\/?p>/g, '').trim();
+const renderEditor = (md) => mdToHtml(md, { ...NOTES, sourceMap: true });
+const serializeHtml = (html) => serializeNodes(parseHtml(html).childNodes);
+const roundTrip = (md) =>
+  joinSegments(
+    splitMarkdownBlocks(md).map((block, group) => ({ group, lines: serializeHtml(render(block.source)).lines })),
+  );
+const visibleText = (html) => parseHtml(html).textContent;
+const exactMarkup = (markup) =>
+  String(markup)
+    .replace(/ id="mermaid-[^"]*"/g, '')
+    .replace(/>\s*\n\s*</g, '><')
+    .replace(/<\/?p>/g, '')
+    .trim();
 // What the note window writes when every block is edited and nothing in it
 // changed (richBody.js editedBlockMarkdown): the serializer's reading of the
 // stamped rendering, carried back onto the source.
-const editEveryBlock = md => joinSegments(splitMarkdownBlocks(md).map((block, group) => {
-  const { lines, lossy } = serializeHtml(renderEditor(block.source));
-  assert.equal(lossy, false, block.source);
-  const edited = lines.join('\n');
-  // The canonical text alone renders as the source does: nothing is lost
-  // even where the source's own spelling cannot be kept. Exact markup, except
-  // for paragraph tags: a line right under a list renders as bare text, and
-  // the canonical text puts a blank line before it, which makes it a paragraph.
-  assert.equal(exactMarkup(render(edited)), exactMarkup(render(block.source)), `${block.source}: canonical form`);
-  return { group, lines: preserveSource({ source: block.source, baseline: edited, edited, render }).split('\n') };
-}));
+const editEveryBlock = (md) =>
+  joinSegments(
+    splitMarkdownBlocks(md).map((block, group) => {
+      const { lines, lossy } = serializeHtml(renderEditor(block.source));
+      assert.equal(lossy, false, block.source);
+      const edited = lines.join('\n');
+      // The canonical text alone renders as the source does: nothing is lost
+      // even where the source's own spelling cannot be kept. Exact markup, except
+      // for paragraph tags: a line right under a list renders as bare text, and
+      // the canonical text puts a blank line before it, which makes it a paragraph.
+      assert.equal(exactMarkup(render(edited)), exactMarkup(render(block.source)), `${block.source}: canonical form`);
+      return { group, lines: preserveSource({ source: block.source, baseline: edited, edited, render }).split('\n') };
+    }),
+  );
 
 // Every construct the editor writes must come back as the same markdown, and
 // the markdown must render to the same HTML the editor showed.
@@ -63,7 +84,10 @@ const VECTORS = [
   ['image keeps a plain title', '![receipt](/api/upload/abc123 "Lunch, Tuesday")'],
   ['data image', '![](data:image/png;base64,iVBORw0KGgo= "w=33")'],
   ['images between text and tasks', 'Before\n\n![](/api/upload/a1 "w=33")\n\n- [ ] after\n\n![](/api/upload/b2)'],
-  ['mixed note', '# Groceries\n\nFor the weekend\n\n- [ ] milk\n- [x] eggs\n\n1. shop\n2. cook\n\n> remember the coupons'],
+  [
+    'mixed note',
+    '# Groceries\n\nFor the weekend\n\n- [ ] milk\n- [x] eggs\n\n1. shop\n2. cook\n\n> remember the coupons',
+  ],
 ];
 
 test('serializer round-trips every construct the editor writes', () => {
@@ -75,7 +99,8 @@ test('serializer round-trips every construct the editor writes', () => {
 
 test('nothing the renderer emits for these vectors is reported lossy', () => {
   for (const [name, md] of VECTORS) {
-    for (const block of splitMarkdownBlocks(md)) assert.equal(serializeHtml(render(block.source)).lossy, false, `${name}: ${block.source}`);
+    for (const block of splitMarkdownBlocks(md))
+      assert.equal(serializeHtml(render(block.source)).lossy, false, `${name}: ${block.source}`);
   }
 });
 
@@ -106,7 +131,13 @@ test('typed text that looks like markdown is escaped and renders as typed', () =
 test('typed \\( \\) and \\[ \\] stay text; written in the source they stay math', () => {
   const MATH = /ody-math-pending|katex|md-island/;
   // Typed in the rich editor: a text node. Written so it reads back as typed, never as math.
-  for (const text of ['LaTeX source: \\(a+b\\) and \\[c\\]', 'inline \\(x\\)', 'display \\[y\\]', 'open \\( only', 'close \\) only']) {
+  for (const text of [
+    'LaTeX source: \\(a+b\\) and \\[c\\]',
+    'inline \\(x\\)',
+    'display \\[y\\]',
+    'open \\( only',
+    'close \\) only',
+  ]) {
     const md = serializeHtml(`<p>${text}</p>`).lines.join('\n');
     const html = render(md);
     assert.doesNotMatch(html, MATH, `${text}: no math`);
@@ -123,7 +154,14 @@ test('typed \\( \\) and \\[ \\] stay text; written in the source they stay math'
 });
 
 test('ordinary prose is left unescaped', () => {
-  for (const text of ['snake_case and #tag', 'Costs $5 total', 'a ~ b', 'Use C:\\path', 'Done. Next: lunch', 'x > y and a-b']) {
+  for (const text of [
+    'snake_case and #tag',
+    'Costs $5 total',
+    'a ~ b',
+    'Use C:\\path',
+    'Done. Next: lunch',
+    'x > y and a-b',
+  ]) {
     assert.equal(escapeMarkdownText(text), text);
     assert.equal(serializeHtml(`<p>${text.replace(/>/g, '&gt;')}</p>`).lines.join('\n'), text);
   }
@@ -144,8 +182,14 @@ test('editor-produced markup serializes like the renderer output', () => {
     ['<ul><li>a</li><li data-indent="1">b</li></ul>', '- a\n  - b'],
     ['<ul><li>a<ul><li>nested by the browser</li></ul></li></ul>', '- a\n  - nested by the browser'],
     ['<ol><li>x</li><li>y</li></ol>', '1. x\n2. y'],
-    ['<ul class="md-tasklist"><li class="md-task" data-done="false" data-indent="2"><span class="md-task-box" contenteditable="false"></span><span class="md-task-text">deep</span></li></ul>', '    - [ ] deep'],
-    ['<ul class="md-tasklist"><li class="md-task" data-done="true"><span class="md-task-box"></span>text typed after the span was deleted</li></ul>', '- [x] text typed after the span was deleted'],
+    [
+      '<ul class="md-tasklist"><li class="md-task" data-done="false" data-indent="2"><span class="md-task-box" contenteditable="false"></span><span class="md-task-text">deep</span></li></ul>',
+      '    - [ ] deep',
+    ],
+    [
+      '<ul class="md-tasklist"><li class="md-task" data-done="true"><span class="md-task-box"></span>text typed after the span was deleted</li></ul>',
+      '- [x] text typed after the span was deleted',
+    ],
     ['<p><a href="https://example.org/x">label</a></p>', '[label](https://example.org/x)'],
     ['<p><b><b>double</b></b></p>', '**double**'],
     ['<p><span style="font-size: 14px;">pasted span</span></p>', 'pasted span'],
@@ -157,7 +201,11 @@ test('editor-produced markup serializes like the renderer output', () => {
 });
 
 test('what has no rich form is an island in the editor, and lossy without its stamp', () => {
-  for (const md of ['<details><summary>s</summary>hidden</details>', 'Inline $x^2$ math', '```mermaid\ngraph TD; A-->B\n```']) {
+  for (const md of [
+    '<details><summary>s</summary>hidden</details>',
+    'Inline $x^2$ math',
+    '```mermaid\ngraph TD; A-->B\n```',
+  ]) {
     assert.equal(serializeHtml(render(md)).lossy, true, `${md}: a card rendering cannot be written back`);
     const { lines, lossy } = serializeHtml(renderEditor(md));
     assert.equal(lossy, false, md);
@@ -211,7 +259,17 @@ test('an image paragraph with text keeps both, one line each', () => {
 });
 
 test('the editor link menu refuses script and other non-web schemes', () => {
-  for (const bad of ['javascript:alert(1)', ' JaVaScRiPt:alert(1)', 'java\tscript:x', 'vbscript:msgbox', 'data:text/html,x', 'file:///etc/passwd', '//evil.example', '', '   ']) {
+  for (const bad of [
+    'javascript:alert(1)',
+    ' JaVaScRiPt:alert(1)',
+    'java\tscript:x',
+    'vbscript:msgbox',
+    'data:text/html,x',
+    'file:///etc/passwd',
+    '//evil.example',
+    '',
+    '   ',
+  ]) {
     assert.equal(normaliseLinkUrl(bad), '', JSON.stringify(bad));
   }
   assert.equal(normaliseLinkUrl('https://a.example/x'), 'https://a.example/x');
@@ -282,20 +340,35 @@ test('the renderer and the editor clamp image widths and task depth the same way
     assert.equal(imageWidthTitle(shown), shown === IMAGE_WIDTH_MAX ? '' : `w=${shown}`);
   }
   const deep = render(Array.from({ length: MAX_INDENT + 3 }, (_, i) => `${'  '.repeat(i)}- [ ] level ${i}`).join('\n'));
-  const depths = [...deep.matchAll(/data-indent="(\d+)"/g)].map(m => Number(m[1]));
+  const depths = [...deep.matchAll(/data-indent="(\d+)"/g)].map((m) => Number(m[1]));
   assert.equal(Math.max(...depths), MAX_INDENT);
 });
 
 test('code that holds backticks gets a longer fence, and renders back as the same code', () => {
-  for (const [code, md] of [['plain', '`plain`'], ['a`b', '``a`b``'], ['``x', '``` ``x ```'], ['a\nb', '`a b`'], [' padded ', '`  padded  `']]) {
+  for (const [code, md] of [
+    ['plain', '`plain`'],
+    ['a`b', '``a`b``'],
+    ['``x', '``` ``x ```'],
+    ['a\nb', '`a b`'],
+    [' padded ', '`  padded  `'],
+  ]) {
     assert.equal(codeSpan(code), md, JSON.stringify(code));
     // Mid-line: three backticks opening a line are a fence, as in CommonMark.
-    assert.equal(parseHtml(render(`say ${md}`)).textContent, `say ${code.replace(/\n/g, ' ')}`, `${md}: renders the code`);
+    assert.equal(
+      parseHtml(render(`say ${md}`)).textContent,
+      `say ${code.replace(/\n/g, ' ')}`,
+      `${md}: renders the code`,
+    );
   }
 });
 
 test('underline, superscript, subscript and highlight are written as their tags', () => {
-  for (const md of ['an <u>underlined</u> word', 'x<sup>2</sup> H<sub>2</sub>O', 'a <mark>hi **b**</mark> c', '<u><mark>both</mark></u>']) {
+  for (const md of [
+    'an <u>underlined</u> word',
+    'x<sup>2</sup> H<sub>2</sub>O',
+    'a <mark>hi **b**</mark> c',
+    '<u><mark>both</mark></u>',
+  ]) {
     assert.equal(roundTrip(md), md, md);
   }
   // Typed as text, the tags stay text.
@@ -305,9 +378,17 @@ test('underline, superscript, subscript and highlight are written as their tags'
 test('lists of different kinds side by side are written apart, so they read back as two lists', () => {
   const cases = [
     // Chromium's Numbered list under a bullet list: it wraps the new list in a <div>.
-    ['<ul><li>apples</li><li>pears</li></ul><div><ol><li>wash</li><li>peel</li></ol></div>', '- apples\n- pears\n\n1. wash\n2. peel', ['ul', 'ol']],
+    [
+      '<ul><li>apples</li><li>pears</li></ul><div><ol><li>wash</li><li>peel</li></ol></div>',
+      '- apples\n- pears\n\n1. wash\n2. peel',
+      ['ul', 'ol'],
+    ],
     ['<ol><li>wash</li></ol><ul><li>apples</li></ul>', '1. wash\n\n- apples', ['ol', 'ul']],
-    ['<ul class="md-tasklist"><li class="md-task" data-done="false"><span class="md-task-box"></span><span class="md-task-text">task</span></li></ul><ol><li>step</li></ol>', '- [ ] task\n\n1. step', ['ul', 'ol']],
+    [
+      '<ul class="md-tasklist"><li class="md-task" data-done="false"><span class="md-task-box"></span><span class="md-task-text">task</span></li></ul><ol><li>step</li></ol>',
+      '- [ ] task\n\n1. step',
+      ['ul', 'ol'],
+    ],
     ['<ul><li>a</li></ul>\n<ol><li>b</li></ol>', '- a\n\n1. b', ['ul', 'ol']],
     // Same kind: one list, nothing is added.
     ['<ul><li>a</li></ul><ul><li>b</li></ul>', '- a\n- b', ['ul']],
@@ -316,16 +397,26 @@ test('lists of different kinds side by side are written apart, so they read back
   ];
   for (const [html, md, lists] of cases) {
     assert.equal(serializeHtml(html).lines.join('\n'), md, html);
-    assert.deepEqual(render(md).match(/<(ul|ol)\b/g).map(tag => tag.slice(1)), lists, md);
+    assert.deepEqual(
+      render(md)
+        .match(/<(ul|ol)\b/g)
+        .map((tag) => tag.slice(1)),
+      lists,
+      md,
+    );
   }
 });
 
 test('text the browser moved into a code block next to its <code> is written as code, not dropped', () => {
   // Chromium, Backspace at the start of the paragraph under a fence: the
   // paragraph's text lands inside the <pre>, after the <code>.
-  const fence = '<pre data-md-open="```js" data-md-close="```"><code class="language-js" data-lang="js">const a = 1;</code>After the code</pre>';
+  const fence =
+    '<pre data-md-open="```js" data-md-close="```"><code class="language-js" data-lang="js">const a = 1;</code>After the code</pre>';
   assert.equal(serializeHtml(fence).lines.join('\n'), '```js\nconst a = 1;After the code\n```');
-  assert.equal(serializeHtml('<pre><code data-lang="js">a()</code><span>b()</span></pre>').lines.join('\n'), '```js\na()b()\n```');
+  assert.equal(
+    serializeHtml('<pre><code data-lang="js">a()</code><span>b()</span></pre>').lines.join('\n'),
+    '```js\na()b()\n```',
+  );
 });
 
 // A block written right under another one, with no blank line between them
@@ -343,7 +434,7 @@ const GLUED_BELOW = [
 // is not editable and is written back from its source).
 function typeEverywhere(nodes) {
   const markers = [];
-  const visit = node => {
+  const visit = (node) => {
     if (node.nodeType === 3) {
       if (!node.nodeValue.trim()) return;
       const marker = `Typed${markers.length}x`;
@@ -363,14 +454,23 @@ test('a table, quote or details glued under an item, heading or line keeps every
     for (const [kind, below] of GLUED_BELOW) {
       const md = `${above}\n${below}`;
       const html = renderEditor(md);
-      if (kind === 'table') assert.doesNotMatch(html, /<(li|h\d)\b(?:(?!<\/\1>)[\s\S])*<table/, `${md}: the table renders inside the block above`);
+      if (kind === 'table')
+        assert.doesNotMatch(
+          html,
+          /<(li|h\d)\b(?:(?!<\/\1>)[\s\S])*<table/,
+          `${md}: the table renders inside the block above`,
+        );
       assert.equal(editEveryBlock(md), md, `${md}: an edit that changes nothing keeps the stored text`);
       const nodes = parseHtml(html).childNodes;
       const markers = typeEverywhere(nodes);
       const { lines, lossy } = serializeNodes(nodes);
       const written = lines.join('\n');
       if (lossy) continue;
-      for (const marker of markers) assert.ok(written.includes(marker), `${md}: ${marker} dropped without a lossy mark: ${JSON.stringify(written)}`);
+      for (const marker of markers)
+        assert.ok(
+          written.includes(marker),
+          `${md}: ${marker} dropped without a lossy mark: ${JSON.stringify(written)}`,
+        );
     }
   }
 });

@@ -26,12 +26,29 @@ export function createRasterizePrompts({
   uiModule,
 }) {
   let _rasterizePromptPending = false;
-  const _pixelPaintTools = new Set(['brush', 'pixel', 'eraser', 'clone', 'heal', 'smudge', 'dodge', 'burn', 'gradient', 'bucket', 'liquify']);
+  const _pixelPaintTools = new Set([
+    'brush',
+    'pixel',
+    'eraser',
+    'clone',
+    'heal',
+    'smudge',
+    'dodge',
+    'burn',
+    'gradient',
+    'bucket',
+    'liquify',
+  ]);
 
   async function _offerRasterizeForTool(tool = state.tool) {
     const layer = activeLayer() || _activeParentLayer();
-    if (!_pixelPaintTools.has(tool) || _getActiveMaskLayer() || state.quickMaskActive ||
-        !['text', 'shape', 'placed'].includes(layer?.kind)) return false;
+    if (
+      !_pixelPaintTools.has(tool) ||
+      _getActiveMaskLayer() ||
+      state.quickMaskActive ||
+      !['text', 'shape', 'placed'].includes(layer?.kind)
+    )
+      return false;
     return _confirmRasterizeLayer(layer);
   }
 
@@ -60,9 +77,15 @@ export function createRasterizePrompts({
         { title: 'Rasterize layer', confirmText: 'Rasterize', cancelText: 'Cancel' },
       );
       // The document or active target may have changed while the dialog was open.
-      if (!accepted || !state.editorOpen || !state.layers.includes(layer) ||
-          (activeLayer() || _activeParentLayer()) !== layer || _getActiveMaskLayer() ||
-          _isLayerPixelLocked(state, layer)) return false;
+      if (
+        !accepted ||
+        !state.editorOpen ||
+        !state.layers.includes(layer) ||
+        (activeLayer() || _activeParentLayer()) !== layer ||
+        _getActiveMaskLayer() ||
+        _isLayerPixelLocked(state, layer)
+      )
+        return false;
       _saveState(`Rasterize "${layer.name}"`);
       _rasterizeTextLayer(layer);
       _rasterizeShapeLayer(layer);

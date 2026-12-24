@@ -7,8 +7,8 @@ export async function readImagePreferences() {
     fetch('/api/prefs', { credentials: 'same-origin' }).catch(() => null),
     fetch('/api/auth/settings', { credentials: 'same-origin' }).catch(() => null),
   ]);
-  const prefs = (prefsRes && prefsRes.ok) ? await prefsRes.json().catch(() => ({})) : {};
-  const settings = (settingsRes && settingsRes.ok) ? await settingsRes.json().catch(() => ({})) : {};
+  const prefs = prefsRes && prefsRes.ok ? await prefsRes.json().catch(() => ({})) : {};
+  const settings = settingsRes && settingsRes.ok ? await settingsRes.json().catch(() => ({})) : {};
   if (!prefsRes?.ok && !settingsRes?.ok) throw new Error('Could not load image settings');
   return {
     ...settings,
@@ -19,14 +19,18 @@ export async function readImagePreferences() {
 }
 
 let saveQueue = Promise.resolve();
-export function waitForImagePreferences() { return saveQueue; }
+export function waitForImagePreferences() {
+  return saveQueue;
+}
 export function saveImagePreferences(patch) {
   const save = async () => {
     let response;
     try {
       response = await fetch('/api/auth/settings', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch),
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
       });
     } catch (netErr) {
       invalidateSettings();
@@ -44,7 +48,8 @@ export function saveImagePreferences(patch) {
       }
       for (const [key, value] of userEntries) {
         const prefRes = await fetch(`/api/prefs/${encodeURIComponent(key)}`, {
-          method: 'PUT', credentials: 'same-origin',
+          method: 'PUT',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ value }),
         });
@@ -55,28 +60,32 @@ export function saveImagePreferences(patch) {
           throw err;
         }
       }
-      response = typeof Response !== 'undefined'
-        ? new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } })
-        : { ok: true, status: 200, json: async () => ({ ok: true }), text: async () => '{"ok":true}' };
+      response =
+        typeof Response !== 'undefined'
+          ? new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+          : { ok: true, status: 200, json: async () => ({ ok: true }), text: async () => '{"ok":true}' };
     } else if (response.ok) {
-      const clearResults = await Promise.all(USER_PREFERENCE_KEYS.map(async key => {
-        try {
-          const res = await fetch(`/api/prefs/${encodeURIComponent(key)}`, {
-            method: 'PUT', credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ value: null }),
-          });
-          if (!res.ok) {
-            const err = new Error(await res.text().catch(() => `HTTP ${res.status}`));
-            err.status = res.status;
+      const clearResults = await Promise.all(
+        USER_PREFERENCE_KEYS.map(async (key) => {
+          try {
+            const res = await fetch(`/api/prefs/${encodeURIComponent(key)}`, {
+              method: 'PUT',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ value: null }),
+            });
+            if (!res.ok) {
+              const err = new Error(await res.text().catch(() => `HTTP ${res.status}`));
+              err.status = res.status;
+              return { ok: false, error: err };
+            }
+            return { ok: true };
+          } catch (err) {
             return { ok: false, error: err };
           }
-          return { ok: true };
-        } catch (err) {
-          return { ok: false, error: err };
-        }
-      }));
-      const failure = clearResults.find(r => !r.ok);
+        }),
+      );
+      const failure = clearResults.find((r) => !r.ok);
       if (failure) {
         invalidateSettings();
         if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {

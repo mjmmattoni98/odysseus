@@ -1,18 +1,18 @@
 /**
  * Bombadil spec for Odysseus UI
  */
-import { extract, always, eventually, now, actions } from "@antithesishq/bombadil";
-export * from "@antithesishq/bombadil/defaults";
+import { extract, always, eventually, now, actions } from '@antithesishq/bombadil';
+export * from '@antithesishq/bombadil/defaults';
 
 // ── Extractors (only place you can access the DOM) ──
 
 const onLoginPage = extract((state) => {
-  return state.document.querySelector("#username") !== null;
+  return state.document.querySelector('#username') !== null;
 });
 
 const loginElements = extract((state) => {
-  const user = state.document.querySelector("#username") as HTMLElement | null;
-  const pass = state.document.querySelector("#password") as HTMLElement | null;
+  const user = state.document.querySelector('#username') as HTMLElement | null;
+  const pass = state.document.querySelector('#password') as HTMLElement | null;
   const btn = state.document.querySelector('button[type="submit"]') as HTMLElement | null;
   if (!user || !pass || !btn) return null;
   const ur = user.getBoundingClientRect();
@@ -26,7 +26,7 @@ const loginElements = extract((state) => {
 });
 
 const chatInput = extract((state) => {
-  const el = state.document.querySelector("#message") as HTMLElement | null;
+  const el = state.document.querySelector('#message') as HTMLElement | null;
   if (!el || (el as any).offsetParent === null) return null;
   const rect = el.getBoundingClientRect();
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, disabled: (el as any).disabled };
@@ -38,15 +38,16 @@ const pageHasContent = extract((state) => {
 
 const visibleModals = extract((state) => {
   let count = 0;
-  state.document.querySelectorAll(".modal").forEach((m: any) => {
-    if (!m.classList.contains("hidden") && m.offsetParent !== null) count++;
+  state.document.querySelectorAll('.modal').forEach((m: any) => {
+    if (!m.classList.contains('hidden') && m.offsetParent !== null) count++;
   });
   return count;
 });
 
 const clickableElements = extract((state) => {
   const els: { name: string; x: number; y: number }[] = [];
-  const selectors = "button:not([disabled]),.list-item,.icon-rail-btn,.section-header-flex,.send-btn,.sidebar-brand,input[type=checkbox]";
+  const selectors =
+    'button:not([disabled]),.list-item,.icon-rail-btn,.section-header-flex,.send-btn,.sidebar-brand,input[type=checkbox]';
   state.document.querySelectorAll(selectors).forEach((el: any) => {
     if (el.offsetParent === null) return;
     const rect = el.getBoundingClientRect();
@@ -63,11 +64,11 @@ export const login = actions(() => {
   const le = loginElements.current;
   if (!le) return [];
   return [
-    { Click: { name: "username", point: le.user } },
-    { TypeText: { text: "tester", delayMillis: 30 } },
-    { Click: { name: "password", point: le.pass } },
-    { TypeText: { text: "iloveass123", delayMillis: 30 } },
-    { Click: { name: "submit", point: le.btn } },
+    { Click: { name: 'username', point: le.user } },
+    { TypeText: { text: 'tester', delayMillis: 30 } },
+    { Click: { name: 'password', point: le.pass } },
+    { TypeText: { text: 'iloveass123', delayMillis: 30 } },
+    { Click: { name: 'submit', point: le.btn } },
   ];
 });
 
@@ -84,14 +85,14 @@ export const explore = actions(() => {
 
   const input = chatInput.current;
   if (input && !input.disabled) {
-    acts.push({ Click: { name: "chat-input", point: { x: input.x, y: input.y } } });
-    acts.push({ TypeText: { text: "hello", delayMillis: 50 } });
+    acts.push({ Click: { name: 'chat-input', point: { x: input.x, y: input.y } } });
+    acts.push({ TypeText: { text: 'hello', delayMillis: 50 } });
     acts.push({ PressKey: { code: 13 } });
   }
 
   acts.push({ ScrollDown: { origin: { x: 512, y: 400 }, distance: 300 } });
   acts.push({ ScrollUp: { origin: { x: 512, y: 400 }, distance: 300 } });
-  acts.push("Wait");
+  acts.push('Wait');
 
   return acts;
 });
@@ -101,7 +102,5 @@ export const explore = actions(() => {
 export const noBlankPage = always(() => pageHasContent.current === true);
 export const noModalStacking = always(() => (visibleModals.current || 0) <= 2);
 export const chatInputAppears = always(
-  now(() => onLoginPage.current === false).implies(
-    eventually(() => chatInput.current !== null).within(10, "seconds")
-  )
+  now(() => onLoginPage.current === false).implies(eventually(() => chatInput.current !== null).within(10, 'seconds')),
 );

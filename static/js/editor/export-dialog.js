@@ -57,7 +57,10 @@ export function encodeExportCanvas(sourceCanvas, settings) {
   const meta = FORMAT_META[normalized.format];
   return new Promise((resolve, reject) => {
     output.toBlob(
-      blob => blob ? resolve({ blob, settings: normalized, extension: meta.extension }) : reject(new Error('Image encoding failed')),
+      (blob) =>
+        blob
+          ? resolve({ blob, settings: normalized, extension: meta.extension })
+          : reject(new Error('Image encoding failed')),
       meta.mime,
       meta.quality == null ? undefined : normalized.quality,
     );
@@ -79,7 +82,7 @@ export function openExportDialog({
   attachColorPicker = null,
   returnFocus = null,
 }) {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const previouslyFocused = returnFocus || document.activeElement;
     const overlay = document.createElement('div');
     overlay.className = 'ge-export-overlay';
@@ -136,17 +139,24 @@ export function openExportDialog({
     let estimateTimer = null;
     let estimateVersion = 0;
 
-    try { attachColorPicker?.(matte); } catch {}
+    try {
+      attachColorPicker?.(matte);
+    } catch {}
 
-    const settings = () => normalizeExportSettings({
-      format,
-      width: widthInput.value,
-      height: heightInput.value,
-      quality: Number(qualityInput.value) / 100,
-      transparency: transparency.checked,
-      matte: matte.value,
-      filename: filename.value,
-    }, sourceCanvas.width, sourceCanvas.height);
+    const settings = () =>
+      normalizeExportSettings(
+        {
+          format,
+          width: widthInput.value,
+          height: heightInput.value,
+          quality: Number(qualityInput.value) / 100,
+          transparency: transparency.checked,
+          matte: matte.value,
+          filename: filename.value,
+        },
+        sourceCanvas.width,
+        sourceCanvas.height,
+      );
 
     const renderPreview = () => {
       const current = settings();
@@ -186,10 +196,10 @@ export function openExportDialog({
       }, 180);
     };
 
-    overlay.querySelectorAll('[data-format]').forEach(button => {
+    overlay.querySelectorAll('[data-format]').forEach((button) => {
       button.addEventListener('click', () => {
         format = button.dataset.format;
-        overlay.querySelectorAll('[data-format]').forEach(candidate => {
+        overlay.querySelectorAll('[data-format]').forEach((candidate) => {
           candidate.classList.toggle('active', candidate.dataset.format === format);
         });
         update();
@@ -208,9 +218,9 @@ export function openExportDialog({
       if (ratioLocked) widthInput.value = String(Math.max(1, Math.round(Number(heightInput.value || 1) * ratio)));
       update();
     });
-    [qualityInput, transparency, matte].forEach(input => input.addEventListener('input', update));
+    [qualityInput, transparency, matte].forEach((input) => input.addEventListener('input', update));
 
-    const close = result => {
+    const close = (result) => {
       clearTimeout(estimateTimer);
       document.removeEventListener('keydown', onKey, true);
       overlay.remove();
@@ -219,14 +229,22 @@ export function openExportDialog({
       }
       resolve(result);
     };
-    const onKey = event => {
-      if (event.key === 'Escape') { event.preventDefault(); close(null); }
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close(null);
+      }
     };
     document.addEventListener('keydown', onKey, true);
     overlay.querySelector('.ge-export-close').addEventListener('click', () => close(null));
     overlay.querySelector('.ge-export-cancel').addEventListener('click', () => close(null));
-    overlay.addEventListener('click', event => { if (event.target === overlay) close(null); });
-    dialog.addEventListener('submit', event => { event.preventDefault(); close(settings()); });
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) close(null);
+    });
+    dialog.addEventListener('submit', (event) => {
+      event.preventDefault();
+      close(settings());
+    });
     update();
     filename.select();
   });

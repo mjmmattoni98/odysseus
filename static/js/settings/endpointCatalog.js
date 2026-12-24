@@ -24,10 +24,9 @@ export function createEndpointCatalog({ resolveAccess }) {
   }
 
   async function fetchForegroundFallbackEndpoints() {
-    const response = await fetch(
-      '/api/models?background=false&foreground_fallback=true',
-      { credentials: 'same-origin' }
-    );
+    const response = await fetch('/api/models?background=false&foreground_fallback=true', {
+      credentials: 'same-origin',
+    });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     return normalizeForegroundFallbackModelCatalog(await response.json());
   }
@@ -38,33 +37,43 @@ export function createEndpointCatalog({ resolveAccess }) {
   // honors for them.
   async function fetchModelDefaultEndpoints() {
     const access = await resolveAccess();
-    return personalModelDefaults(access)
-      ? fetchForegroundFallbackEndpoints()
-      : fetchModelEndpoints();
+    return personalModelDefaults(access) ? fetchForegroundFallbackEndpoints() : fetchModelEndpoints();
   }
 
   function registerAiEndpointRefresh(fn) {
     _aiEndpointRefreshers.add(fn);
     if (_lastModelDefaultEndpoints !== null) {
-      try { fn(_lastModelDefaultEndpoints); } catch (e) { console.warn('[settings] endpoint refresh handler failed', e); }
+      try {
+        fn(_lastModelDefaultEndpoints);
+      } catch (e) {
+        console.warn('[settings] endpoint refresh handler failed', e);
+      }
     }
   }
 
   function registerForegroundFallbackEndpointRefresh(fn) {
     _foregroundFallbackEndpointRefreshers.add(fn);
     if (_lastForegroundFallbackEndpoints !== null || _lastForegroundFallbackError !== null) {
-      try { fn(_lastForegroundFallbackEndpoints, _lastForegroundFallbackError); } catch (e) { console.warn('[settings] foreground fallback endpoint refresh handler failed', e); }
+      try {
+        fn(_lastForegroundFallbackEndpoints, _lastForegroundFallbackError);
+      } catch (e) {
+        console.warn('[settings] foreground fallback endpoint refresh handler failed', e);
+      }
     }
   }
 
   async function refresh() {
     if (_aiEndpointRefreshInFlight) return _aiEndpointRefreshInFlight;
-    _aiEndpointRefreshInFlight = (async function() {
+    _aiEndpointRefreshInFlight = (async function () {
       try {
         const endpoints = await fetchModelDefaultEndpoints();
         _lastModelDefaultEndpoints = endpoints;
-        _aiEndpointRefreshers.forEach(function(fn) {
-          try { fn(endpoints); } catch (e) { console.warn('[settings] endpoint refresh handler failed', e); }
+        _aiEndpointRefreshers.forEach(function (fn) {
+          try {
+            fn(endpoints);
+          } catch (e) {
+            console.warn('[settings] endpoint refresh handler failed', e);
+          }
         });
       } catch (e) {
         console.warn('[settings] failed to refresh model endpoints', e);
@@ -73,15 +82,23 @@ export function createEndpointCatalog({ resolveAccess }) {
         const endpoints = await fetchForegroundFallbackEndpoints();
         _lastForegroundFallbackEndpoints = endpoints;
         _lastForegroundFallbackError = null;
-        _foregroundFallbackEndpointRefreshers.forEach(function(fn) {
-          try { fn(endpoints, null); } catch (e) { console.warn('[settings] foreground fallback endpoint refresh handler failed', e); }
+        _foregroundFallbackEndpointRefreshers.forEach(function (fn) {
+          try {
+            fn(endpoints, null);
+          } catch (e) {
+            console.warn('[settings] foreground fallback endpoint refresh handler failed', e);
+          }
         });
       } catch (e) {
         console.warn('[settings] failed to refresh foreground fallback endpoints', e);
         _lastForegroundFallbackEndpoints = null;
         _lastForegroundFallbackError = e;
-        _foregroundFallbackEndpointRefreshers.forEach(function(fn) {
-          try { fn(null, e); } catch (handlerError) { console.warn('[settings] foreground fallback endpoint refresh handler failed', handlerError); }
+        _foregroundFallbackEndpointRefreshers.forEach(function (fn) {
+          try {
+            fn(null, e);
+          } catch (handlerError) {
+            console.warn('[settings] foreground fallback endpoint refresh handler failed', handlerError);
+          }
         });
       } finally {
         _aiEndpointRefreshInFlight = null;
@@ -97,7 +114,11 @@ export function createEndpointCatalog({ resolveAccess }) {
     registerAiEndpointRefresh,
     registerForegroundFallbackEndpointRefresh,
     refresh,
-    getLastModelDefaultEndpoints: function() { return _lastModelDefaultEndpoints; },
-    getLastForegroundFallbackEndpoints: function() { return _lastForegroundFallbackEndpoints; },
+    getLastModelDefaultEndpoints: function () {
+      return _lastModelDefaultEndpoints;
+    },
+    getLastForegroundFallbackEndpoints: function () {
+      return _lastForegroundFallbackEndpoints;
+    },
   };
 }

@@ -11,17 +11,25 @@ import { canvasCoords } from '../canvas-coords.js';
 
 export function hexToRgb(color) {
   const hex = String(color || '').replace('#', '');
-  const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
+  const full =
+    hex.length === 3
+      ? hex
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : hex;
   if (full.length !== 6 || !/^[0-9a-fA-F]{6}$/.test(full)) return [0, 0, 0];
   const n = parseInt(full, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
 function matches(data, i, target, tolerance) {
-  return Math.abs(data[i] - target[0]) <= tolerance
-    && Math.abs(data[i + 1] - target[1]) <= tolerance
-    && Math.abs(data[i + 2] - target[2]) <= tolerance
-    && Math.abs(data[i + 3] - target[3]) <= tolerance;
+  return (
+    Math.abs(data[i] - target[0]) <= tolerance &&
+    Math.abs(data[i + 1] - target[1]) <= tolerance &&
+    Math.abs(data[i + 2] - target[2]) <= tolerance &&
+    Math.abs(data[i + 3] - target[3]) <= tolerance
+  );
 }
 
 /**
@@ -48,10 +56,13 @@ export function floodFillImageData(data, width, height, startX, startY, rgb, opt
   if (mask && mask[startIdx + 3] < 128) return 0;
   const target = [data[startIdx], data[startIdx + 1], data[startIdx + 2], data[startIdx + 3]];
   const fill = [rgb[0], rgb[1], rgb[2], 255];
-  if (target[3] === 255
-    && Math.abs(target[0] - fill[0]) <= tolerance
-    && Math.abs(target[1] - fill[1]) <= tolerance
-    && Math.abs(target[2] - fill[2]) <= tolerance) return 0;
+  if (
+    target[3] === 255 &&
+    Math.abs(target[0] - fill[0]) <= tolerance &&
+    Math.abs(target[1] - fill[1]) <= tolerance &&
+    Math.abs(target[2] - fill[2]) <= tolerance
+  )
+    return 0;
 
   const visited = new Uint8Array(width * height);
   const eligible = (px, py) => {
@@ -81,13 +92,17 @@ export function floodFillImageData(data, width, height, startX, startY, rgb, opt
       filled++;
       if (sy > 0) {
         const up = eligible(x, sy - 1);
-        if (up && !spanUp) { stack.push([x, sy - 1]); spanUp = true; }
-        else if (!up) spanUp = false;
+        if (up && !spanUp) {
+          stack.push([x, sy - 1]);
+          spanUp = true;
+        } else if (!up) spanUp = false;
       }
       if (sy < height - 1) {
         const down = eligible(x, sy + 1);
-        if (down && !spanDown) { stack.push([x, sy + 1]); spanDown = true; }
-        else if (!down) spanDown = false;
+        if (down && !spanDown) {
+          stack.push([x, sy + 1]);
+          spanDown = true;
+        } else if (!down) spanDown = false;
       }
       x++;
     }
@@ -95,13 +110,21 @@ export function floodFillImageData(data, width, height, startX, startY, rgb, opt
   return filled;
 }
 
-export function createBucketTool({ activeLayer, saveState, composite, renderLayerPanel, invalidateLayerCaches, showToast }) {
+export function createBucketTool({
+  activeLayer,
+  saveState,
+  composite,
+  renderLayerPanel,
+  invalidateLayerCaches,
+  showToast,
+}) {
   function maskFor(layer) {
-    if (state.wandMask
-      && state.wandMask.width === layer.canvas.width
-      && state.wandMask.height === layer.canvas.height) {
-      return state.wandMask.getContext('2d')
-        .getImageData(0, 0, layer.canvas.width, layer.canvas.height).data;
+    if (
+      state.wandMask &&
+      state.wandMask.width === layer.canvas.width &&
+      state.wandMask.height === layer.canvas.height
+    ) {
+      return state.wandMask.getContext('2d').getImageData(0, 0, layer.canvas.width, layer.canvas.height).data;
     }
     return null;
   }
@@ -112,11 +135,16 @@ export function createBucketTool({ activeLayer, saveState, composite, renderLaye
     const lx = Math.floor(x);
     const ly = Math.floor(y);
     if (lx < 0 || ly < 0 || lx >= layer.canvas.width || ly >= layer.canvas.height) return 0;
-    const tol = Math.max(0, Math.min(255, tolerance == null ? (Number(state.bucketTolerance) || 0) : Number(tolerance)));
+    const tol = Math.max(0, Math.min(255, tolerance == null ? Number(state.bucketTolerance) || 0 : Number(tolerance)));
     const img = layer.ctx.getImageData(0, 0, layer.canvas.width, layer.canvas.height);
     const count = floodFillImageData(
-      img.data, layer.canvas.width, layer.canvas.height, lx, ly,
-      hexToRgb(color || state.color), { tolerance: tol, mask: maskFor(layer) },
+      img.data,
+      layer.canvas.width,
+      layer.canvas.height,
+      lx,
+      ly,
+      hexToRgb(color || state.color),
+      { tolerance: tol, mask: maskFor(layer) },
     );
     if (!count) return 0;
     saveState?.();
@@ -142,7 +170,10 @@ export function createBucketTool({ activeLayer, saveState, composite, renderLaye
 
   function fill(e) {
     const layer = paintableLayer();
-    if (!layer) { showToast?.('Select a pixel layer to fill'); return 0; }
+    if (!layer) {
+      showToast?.('Select a pixel layer to fill');
+      return 0;
+    }
     if (state.activeLayerId !== layer.id) {
       state.activeLayerId = layer.id;
       state.selectedLayerIds = [layer.id];

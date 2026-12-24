@@ -40,7 +40,9 @@ function runInit({ loggedOutPage, savedTheme = null }) {
     LS_KEY: 'odysseus-theme',
     _loadCustomThemes: () => ({}),
     _saveCustomThemes() {},
-    initThemeUI: () => { uiInits++; },
+    initThemeUI: () => {
+      uiInits++;
+    },
     console,
   };
   runInNewContext(INIT_SOURCE, ctx);

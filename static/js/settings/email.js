@@ -55,7 +55,7 @@ export async function initEmailAccountsSettings({ openSettings }) {
   const addBtn = el('set-email-accounts-add-btn');
   if (!listEl || !addBtn || !formEl) return;
 
-  const esc = s => escapeHtmlDoubleQuoted(String(s || ''));
+  const esc = (s) => escapeHtmlDoubleQuoted(String(s || ''));
 
   async function fetchAccounts() {
     const r = await fetch('/api/email/accounts', { credentials: 'same-origin' });
@@ -67,7 +67,9 @@ export async function initEmailAccountsSettings({ openSettings }) {
     const imap = a.imap_host ? `${a.imap_host}:${a.imap_port}` : '<no IMAP>';
     const badge = a.is_default
       ? '<span style="font-size:9px;text-transform:uppercase;letter-spacing:0.5px;padding:1px 6px;border-radius:3px;background:color-mix(in srgb, var(--accent,#50fa7b) 15%, transparent);color:var(--accent,#50fa7b)">Default</span>'
-      : (a.enabled ? '' : '<span style="font-size:9px;text-transform:uppercase;letter-spacing:0.5px;padding:1px 6px;border-radius:3px;opacity:0.4">Disabled</span>');
+      : a.enabled
+        ? ''
+        : '<span style="font-size:9px;text-transform:uppercase;letter-spacing:0.5px;padding:1px 6px;border-radius:3px;opacity:0.4">Disabled</span>';
     return `<div class="email-account-row" data-acc-id="${esc(a.id)}" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:6px">
       <div style="flex:1;min-width:0">
         <div style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px">${esc(a.name)} ${badge}</div>
@@ -82,11 +84,12 @@ export async function initEmailAccountsSettings({ openSettings }) {
   async function renderList() {
     const accs = await fetchAccounts();
     if (!accs.length) {
-      listEl.innerHTML = '<div style="padding:12px;opacity:0.5;font-size:12px;text-align:center">No email accounts configured</div>';
+      listEl.innerHTML =
+        '<div style="padding:12px;opacity:0.5;font-size:12px;text-align:center">No email accounts configured</div>';
       return;
     }
     listEl.innerHTML = accs.map(renderRow).join('');
-    listEl.querySelectorAll('.email-account-row').forEach(row => {
+    listEl.querySelectorAll('.email-account-row').forEach((row) => {
       const id = row.dataset.accId;
       row.querySelector('.email-acc-default-btn')?.addEventListener('click', async (e) => {
         e.stopPropagation();
@@ -95,11 +98,17 @@ export async function initEmailAccountsSettings({ openSettings }) {
       });
       row.querySelector('.email-acc-edit-btn')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        showForm(accs.find(a => a.id === id));
+        showForm(accs.find((a) => a.id === id));
       });
       row.querySelector('.email-acc-del-btn')?.addEventListener('click', async (e) => {
         e.stopPropagation();
-        if (!await window.styledConfirm(`Delete account "${accs.find(a => a.id === id)?.name}"?`, { confirmText: 'Delete', danger: true })) return;
+        if (
+          !(await window.styledConfirm(`Delete account "${accs.find((a) => a.id === id)?.name}"?`, {
+            confirmText: 'Delete',
+            danger: true,
+          }))
+        )
+          return;
         await fetch(`/api/email/accounts/${id}`, { method: 'DELETE', credentials: 'same-origin' });
         renderList();
       });
@@ -114,27 +123,61 @@ export async function initEmailAccountsSettings({ openSettings }) {
     // hint via the native `title` tooltip. tabindex makes it
     // keyboard-focusable too.
     const _hint = (tip) =>
-      `<span class="eaf-hint" title="${esc(tip)}" aria-label="${esc(tip)}" tabindex="0" `
-      + `style="display:inline-block;width:13px;height:13px;border-radius:50%;`
-      + `border:1px solid currentColor;font-size:9px;line-height:11px;text-align:center;`
-      + `opacity:0.45;margin-left:5px;cursor:help;vertical-align:1px;font-weight:600;">?</span>`;
+      `<span class="eaf-hint" title="${esc(tip)}" aria-label="${esc(tip)}" tabindex="0" ` +
+      `style="display:inline-block;width:13px;height:13px;border-radius:50%;` +
+      `border:1px solid currentColor;font-size:9px;line-height:11px;text-align:center;` +
+      `opacity:0.45;margin-left:5px;cursor:help;vertical-align:1px;font-weight:600;">?</span>`;
     // Provider presets — picking one fills host/port/STARTTLS for both
     // IMAP and SMTP. Dovecot is IMAP-only here; the host is intentionally
     // blank because it may live on another machine (DNS, LAN, Tailscale).
     const PROVIDERS = {
-      gmail:             { label: 'Gmail',                       imap: { host: 'imap.gmail.com',        port: 993, starttls: false }, smtp: { host: 'smtp.gmail.com',        port: 465 } },
-      google_workspace:  { label: 'Google Workspace / .edu',   imap: { host: 'imap.gmail.com',        port: 993, starttls: false }, smtp: { host: 'smtp.gmail.com',        port: 587 }, oauth: 'google' },
-      migadu:            { label: 'Migadu',                     imap: { host: 'imap.migadu.com',       port: 993, starttls: false }, smtp: { host: 'smtp.migadu.com',       port: 465 } },
-      icloud:            { label: 'iCloud',                     imap: { host: 'imap.mail.me.com',      port: 993, starttls: false }, smtp: { host: 'smtp.mail.me.com',      port: 587 } },
-      outlook:           { label: 'Outlook / Office 365',       imap: { host: 'outlook.office365.com', port: 993, starttls: false }, smtp: { host: 'smtp.office365.com',    port: 587 } },
-      fastmail:          { label: 'Fastmail',                   imap: { host: 'imap.fastmail.com',     port: 993, starttls: false }, smtp: { host: 'smtp.fastmail.com',     port: 465 } },
-      yahoo:             { label: 'Yahoo',                      imap: { host: 'imap.mail.yahoo.com',   port: 993, starttls: false }, smtp: { host: 'smtp.mail.yahoo.com',   port: 465 } },
-      dovecot:           { label: 'Dovecot IMAP (no SMTP)',     imap: { host: '',                      port: 31143, starttls: false }, smtp: { host: '',                     port: 465 } },
+      gmail: {
+        label: 'Gmail',
+        imap: { host: 'imap.gmail.com', port: 993, starttls: false },
+        smtp: { host: 'smtp.gmail.com', port: 465 },
+      },
+      google_workspace: {
+        label: 'Google Workspace / .edu',
+        imap: { host: 'imap.gmail.com', port: 993, starttls: false },
+        smtp: { host: 'smtp.gmail.com', port: 587 },
+        oauth: 'google',
+      },
+      migadu: {
+        label: 'Migadu',
+        imap: { host: 'imap.migadu.com', port: 993, starttls: false },
+        smtp: { host: 'smtp.migadu.com', port: 465 },
+      },
+      icloud: {
+        label: 'iCloud',
+        imap: { host: 'imap.mail.me.com', port: 993, starttls: false },
+        smtp: { host: 'smtp.mail.me.com', port: 587 },
+      },
+      outlook: {
+        label: 'Outlook / Office 365',
+        imap: { host: 'outlook.office365.com', port: 993, starttls: false },
+        smtp: { host: 'smtp.office365.com', port: 587 },
+      },
+      fastmail: {
+        label: 'Fastmail',
+        imap: { host: 'imap.fastmail.com', port: 993, starttls: false },
+        smtp: { host: 'smtp.fastmail.com', port: 465 },
+      },
+      yahoo: {
+        label: 'Yahoo',
+        imap: { host: 'imap.mail.yahoo.com', port: 993, starttls: false },
+        smtp: { host: 'smtp.mail.yahoo.com', port: 465 },
+      },
+      dovecot: {
+        label: 'Dovecot IMAP (no SMTP)',
+        imap: { host: '', port: 31143, starttls: false },
+        smtp: { host: '', port: 465 },
+      },
     };
     const _providerOptions = Object.entries(PROVIDERS)
       .map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`)
       .join('');
-    const _smtpSecurity = (acct) => acct?.smtp_security || ((parseInt(acct?.smtp_port || 465) === 587) ? 'starttls' : 'ssl');
+    const _smtpSecurity = (acct) =>
+      acct?.smtp_security || (parseInt(acct?.smtp_port || 465) === 587 ? 'starttls' : 'ssl');
     formEl.innerHTML = `
       <h3 style="font-size:12px;margin:0 0 8px">${isEdit ? 'Edit Account' : 'New Account'}</h3>
       <div class="settings-col">
@@ -158,7 +201,7 @@ export async function initEmailAccountsSettings({ openSettings }) {
         <div class="settings-row"><label class="settings-label">Host${_hint('Your outgoing-mail server, e.g. smtp.gmail.com, smtp.migadu.com. Leave blank to make this account read-only.')}</label><input id="eaf-smtp-host" class="settings-input" value="${esc(a.smtp_host || '')}"></div>
         <div class="settings-row"><label class="settings-label">Port${_hint('465 for SSL/SMTPS, 587 for STARTTLS. 25 is usually blocked by ISPs.')}</label><input id="eaf-smtp-port" class="settings-input" type="number" value="${esc(a.smtp_port || 465)}" style="max-width:100px"></div>
         <div class="settings-row"><label class="settings-label">Security${_hint('SSL for port 465, STARTTLS for port 587, or None for local SMTP bridges such as Proton Mail Bridge.')}</label><select id="eaf-smtp-security" class="settings-select"><option value="ssl">SSL</option><option value="starttls">STARTTLS</option><option value="none">None</option></select></div>
-        <div class="settings-row"><label class="settings-label">Same as IMAP${_hint('Use the IMAP username and password for SMTP too (this is right for almost every provider). Turn off to enter separate SMTP credentials.')}</label><label class="admin-switch"><input type="checkbox" id="eaf-smtp-same" ${(!isEdit || (a.smtp_user && a.imap_user && a.smtp_user === a.imap_user)) ? 'checked' : ''}><span class="admin-slider"></span></label></div>
+        <div class="settings-row"><label class="settings-label">Same as IMAP${_hint('Use the IMAP username and password for SMTP too (this is right for almost every provider). Turn off to enter separate SMTP credentials.')}</label><label class="admin-switch"><input type="checkbox" id="eaf-smtp-same" ${!isEdit || (a.smtp_user && a.imap_user && a.smtp_user === a.imap_user) ? 'checked' : ''}><span class="admin-slider"></span></label></div>
         <div class="settings-row eaf-smtp-creds"><label class="settings-label">Username${_hint('Usually the same as your IMAP username (your email address).')}</label><input id="eaf-smtp-user" class="settings-input" value="${esc(a.smtp_user || '')}"></div>
         <div class="settings-row eaf-smtp-creds"><label class="settings-label">Password${_hint('Your SMTP password — often the same as your IMAP password. Outlook / Office 365 generally requires OAuth and will not work with a normal password here.')}</label><input id="eaf-smtp-pass" class="settings-input" type="password" placeholder="${isEdit && a.has_smtp_password ? '(unchanged)' : ''}"></div>
         <div class="settings-row" style="margin-top:10px;align-items:center;">
@@ -180,7 +223,7 @@ export async function initEmailAccountsSettings({ openSettings }) {
       const p = PROVIDERS[providerKey];
       const isOauth = !!(p && p.oauth);
       el('eaf-oauth-section').style.display = isOauth ? '' : 'none';
-      formEl.querySelectorAll('.eaf-password-section').forEach(r => {
+      formEl.querySelectorAll('.eaf-password-section').forEach((r) => {
         r.style.display = isOauth ? 'none' : '';
       });
     }
@@ -209,13 +252,16 @@ export async function initEmailAccountsSettings({ openSettings }) {
     el('eaf-provider').addEventListener('change', (e) => {
       _renderEafProviderNote(e.target.value);
       const p = PROVIDERS[e.target.value];
-      if (!p) { _syncOauthUI(''); return; }
+      if (!p) {
+        _syncOauthUI('');
+        return;
+      }
       el('eaf-imap-host').value = p.imap.host;
       el('eaf-imap-port').value = p.imap.port;
       el('eaf-imap-starttls').checked = !!p.imap.starttls;
       el('eaf-smtp-host').value = p.smtp.host;
       el('eaf-smtp-port').value = p.smtp.port;
-      el('eaf-smtp-security').value = p.smtp.security || ((parseInt(p.smtp.port || 465) === 587) ? 'starttls' : 'ssl');
+      el('eaf-smtp-security').value = p.smtp.security || (parseInt(p.smtp.port || 465) === 587 ? 'starttls' : 'ssl');
       _syncOauthUI(e.target.value);
     });
 
@@ -238,12 +284,25 @@ export async function initEmailAccountsSettings({ openSettings }) {
         smtp_security: el('eaf-smtp-security').value,
         smtp_user: el('eaf-imap-user').value.trim(),
       };
-      if (!body.name) { el('eaf-msg').textContent = 'Enter a Name or Email first'; el('eaf-msg').style.color = 'var(--red)'; return; }
+      if (!body.name) {
+        el('eaf-msg').textContent = 'Enter a Name or Email first';
+        el('eaf-msg').style.color = 'var(--red)';
+        return;
+      }
       const url = isEdit ? `/api/email/accounts/${a.id}` : '/api/email/accounts';
       const method = isEdit ? 'PUT' : 'POST';
-      const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch(url, {
+        method,
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
       const d = await r.json();
-      if (!d.ok) { el('eaf-msg').textContent = d.error || 'Save failed'; el('eaf-msg').style.color = 'var(--red)'; return; }
+      if (!d.ok) {
+        el('eaf-msg').textContent = d.error || 'Save failed';
+        el('eaf-msg').style.color = 'var(--red)';
+        return;
+      }
       const accId = isEdit ? a.id : d.id;
       window.location.href = `/api/email/oauth/google/authorize?account_id=${encodeURIComponent(accId)}`;
     });
@@ -253,14 +312,16 @@ export async function initEmailAccountsSettings({ openSettings }) {
     // handler copies the IMAP user/password into SMTP at submit time.
     const _syncSmtpSame = () => {
       const same = el('eaf-smtp-same').checked;
-      formEl.querySelectorAll('.eaf-smtp-creds').forEach(r => {
+      formEl.querySelectorAll('.eaf-smtp-creds').forEach((r) => {
         r.style.display = same ? 'none' : '';
       });
     };
     el('eaf-smtp-same').addEventListener('change', _syncSmtpSame);
     _syncSmtpSame();
 
-    el('eaf-cancel').addEventListener('click', () => { formEl.style.display = 'none'; });
+    el('eaf-cancel').addEventListener('click', () => {
+      formEl.style.display = 'none';
+    });
     el('eaf-save').addEventListener('click', async () => {
       const body = {
         name: el('eaf-name').value.trim(),
@@ -288,13 +349,18 @@ export async function initEmailAccountsSettings({ openSettings }) {
       // Name is optional — fall back to the From address so the list view
       // still has a label to render. Only refuse if both are blank.
       if (!body.name) body.name = body.from_address;
-      if (!body.name) { el('eaf-msg').textContent = 'Need at least a Name or Email'; el('eaf-msg').style.color = 'var(--red)'; return; }
+      if (!body.name) {
+        el('eaf-msg').textContent = 'Need at least a Name or Email';
+        el('eaf-msg').style.color = 'var(--red)';
+        return;
+      }
 
       try {
         const url = isEdit ? `/api/email/accounts/${a.id}` : '/api/email/accounts';
         const method = isEdit ? 'PUT' : 'POST';
         const r = await fetch(url, {
-          method, credentials: 'same-origin',
+          method,
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         });
@@ -302,7 +368,10 @@ export async function initEmailAccountsSettings({ openSettings }) {
         if (d.ok || d.id) {
           el('eaf-msg').textContent = 'Saved';
           el('eaf-msg').style.color = 'var(--green,#50fa7b)';
-          setTimeout(() => { formEl.style.display = 'none'; renderList(); }, 400);
+          setTimeout(() => {
+            formEl.style.display = 'none';
+            renderList();
+          }, 400);
         } else {
           el('eaf-msg').textContent = d.error || 'Save failed';
           el('eaf-msg').style.color = 'var(--red)';
@@ -398,8 +467,10 @@ export async function initEmailSettings({ restricted = () => false } = {}) {
         body: JSON.stringify(data),
       });
       const result = await res.json();
-      if (msg) msg.textContent = result.success ? '✓ Saved' : (result.error || 'Failed');
-      setTimeout(() => { if (msg) msg.textContent = ''; }, 3000);
+      if (msg) msg.textContent = result.success ? '✓ Saved' : result.error || 'Failed';
+      setTimeout(() => {
+        if (msg) msg.textContent = '';
+      }, 3000);
     } catch (e) {
       if (msg) msg.textContent = 'Failed';
     }
@@ -422,8 +493,10 @@ export async function initEmailSettings({ restricted = () => false } = {}) {
         body: JSON.stringify(data),
       });
       const result = await res.json();
-      if (msg) msg.textContent = result.success ? '✓ Saved' : (result.error || 'Failed');
-      setTimeout(() => { if (msg) msg.textContent = ''; }, 3000);
+      if (msg) msg.textContent = result.success ? '✓ Saved' : result.error || 'Failed';
+      setTimeout(() => {
+        if (msg) msg.textContent = '';
+      }, 3000);
     } catch (e) {
       if (msg) msg.textContent = 'Failed';
     }
@@ -472,9 +545,15 @@ export async function initEmailSettings({ restricted = () => false } = {}) {
     } catch (e) {
       if (msg) msg.textContent = 'Failed to extract';
     } finally {
-      if (wp && wp.destroy) { try { wp.destroy(); } catch (_) {} }
+      if (wp && wp.destroy) {
+        try {
+          wp.destroy();
+        } catch (_) {}
+      }
       btn.disabled = false;
-      setTimeout(() => { if (msg) msg.textContent = ''; }, 5000);
+      setTimeout(() => {
+        if (msg) msg.textContent = '';
+      }, 5000);
     }
   });
 
@@ -490,8 +569,10 @@ export async function initEmailSettings({ restricted = () => false } = {}) {
         body: JSON.stringify({ style }),
       });
       const result = await res.json();
-      if (msg) msg.textContent = result.success ? '✓ Saved' : (result.detail || 'Failed');
-      setTimeout(() => { if (msg) msg.textContent = ''; }, 3000);
+      if (msg) msg.textContent = result.success ? '✓ Saved' : result.detail || 'Failed';
+      setTimeout(() => {
+        if (msg) msg.textContent = '';
+      }, 3000);
     } catch (e) {
       if (msg) msg.textContent = 'Failed';
     }

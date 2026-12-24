@@ -7,19 +7,28 @@ import { createNotesPersistence } from '../frontend/src/features/notes/infrastru
 const note = { id: 'n', title: '', content: 'saved', body_revision: 'r1' };
 const server = { ...note, content: 'remote', body_revision: 'r2' };
 function setup(api = {}, effects = {}, existing = note, storage = new Map()) {
-  const persistence = createNotesPersistence({ storage: {
-    getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
-    removeItem: key => storage.delete(key),
-  } });
+  const persistence = createNotesPersistence({
+    storage: {
+      getItem: (key) => storage.get(key),
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: (key) => storage.delete(key),
+    },
+  });
   const draft = { title: '', content: 'local' };
-  const session = createNoteSession({ api, effects, note: existing, persistence,
-    scheduler: { setTimeout: () => 1, clearTimeout() {} }, clock: { now: () => 1 }, collect: () => draft,
+  const session = createNoteSession({
+    api,
+    effects,
+    note: existing,
+    persistence,
+    scheduler: { setTimeout: () => 1, clearTimeout() {} },
+    clock: { now: () => 1 },
+    collect: () => draft,
   });
   return { session, draft, storage, key: persistence._draftKey(existing?.id) };
 }
 
 test('deployed note session matches the maintained source', async () => {
-  const read = root => readFile(new URL(`../${root}/features/notes/application/noteSession.js`, import.meta.url));
+  const read = (root) => readFile(new URL(`../${root}/features/notes/application/noteSession.js`, import.meta.url));
   assert.deepEqual(await read('static/js'), await read('frontend/src'));
 });
 
@@ -37,8 +46,13 @@ test('no-op save preserves another session’s unsaved draft', async () => {
 test('Reload preserves the draft until a server copy is available', async () => {
   let reads = 0;
   const { session, storage, key } = setup({
-    patchNote: async () => { throw Object.assign(new Error('stale'), { status: 409 }); },
-    getNote: async () => { if (++reads < 3) throw new Error('offline'); return server; },
+    patchNote: async () => {
+      throw Object.assign(new Error('stale'), { status: 409 });
+    },
+    getNote: async () => {
+      if (++reads < 3) throw new Error('offline');
+      return server;
+    },
   });
   session.markDirty();
   await session.flush();
@@ -55,12 +69,24 @@ test('Reload preserves the draft until a server copy is available', async () => 
 for (const kind of ['created', 'saved']) {
   test(`${kind} callback survives post-save storage cleanup failure`, async () => {
     const storage = new Map();
-    storage.delete = () => { throw new Error('storage unavailable'); };
+    storage.delete = () => {
+      throw new Error('storage unavailable');
+    };
     let acknowledged;
     let failures = 0;
-    const { session } = setup({ patchNote: async () => server, saveNote: async () => server }, {
-      [kind]: value => { acknowledged = value; }, failed: () => { failures++; },
-    }, kind === 'created' ? null : note, storage);
+    const { session } = setup(
+      { patchNote: async () => server, saveNote: async () => server },
+      {
+        [kind]: (value) => {
+          acknowledged = value;
+        },
+        failed: () => {
+          failures++;
+        },
+      },
+      kind === 'created' ? null : note,
+      storage,
+    );
     session.markDirty();
     await session.flush();
     assert.equal(acknowledged, server);
@@ -105,8 +131,14 @@ test('concurrent new notes in separate sessions have safe identities without col
   second.session.markDirty();
 
   const values = [...storage.values()];
-  assert.ok(values.some(v => v.includes('Content 1')), 'first new note draft is preserved');
-  assert.ok(values.some(v => v.includes('Content 2')), 'second new note draft is preserved');
+  assert.ok(
+    values.some((v) => v.includes('Content 1')),
+    'first new note draft is preserved',
+  );
+  assert.ok(
+    values.some((v) => v.includes('Content 2')),
+    'second new note draft is preserved',
+  );
 });
 
 test('saving or discarding in one session does not delete another session recoverable data', async () => {
@@ -125,13 +157,19 @@ test('saving or discarding in one session does not delete another session recove
   // Tab 1 recoverable data must still exist in storage
   const recoveryKey = 'odysseus-note-recovery-' + note.id;
   const recoveredList = JSON.parse(storage.get(recoveryKey) || '[]');
-  assert.ok(recoveredList.some(d => d.content === 'Tab 1 edits'), 'Tab 1 draft survives Tab 2 save');
+  assert.ok(
+    recoveredList.some((d) => d.content === 'Tab 1 edits'),
+    'Tab 1 draft survives Tab 2 save',
+  );
 });
 
 test('legacy draft without writer is preserved when a new writer backs up', () => {
   const storage = new Map();
   const legacyKey = 'odysseus-note-draft-' + note.id;
-  storage.set(legacyKey, JSON.stringify({ _ts: 1, title: 'Old Title', content: 'Legacy unsaved draft', body_revision: 'r1' }));
+  storage.set(
+    legacyKey,
+    JSON.stringify({ _ts: 1, title: 'Old Title', content: 'Legacy unsaved draft', body_revision: 'r1' }),
+  );
 
   const session = setup({}, {}, note, storage);
   session.draft.content = 'Brand new typing';
@@ -142,7 +180,10 @@ test('legacy draft without writer is preserved when a new writer backs up', () =
 
   const recoveryKey = 'odysseus-note-recovery-' + note.id;
   const recoveredList = JSON.parse(storage.get(recoveryKey) || '[]');
-  assert.ok(recoveredList.some(d => d.content === 'Legacy unsaved draft'), 'legacy draft was moved to recovery');
+  assert.ok(
+    recoveredList.some((d) => d.content === 'Legacy unsaved draft'),
+    'legacy draft was moved to recovery',
+  );
 });
 
 test('draft recovery predicate compares strings and ignores drafts identical to saved state', () => {
@@ -163,7 +204,10 @@ test('draft recovery predicate compares strings and ignores drafts identical to 
 test('draft recovery predicate preserves drafts with different content from saved note', () => {
   const storage = new Map();
   const legacyKey = 'odysseus-note-draft-' + note.id;
-  storage.set(legacyKey, JSON.stringify({ _ts: 1, title: '', content: 'different unsaved draft', body_revision: 'r1' }));
+  storage.set(
+    legacyKey,
+    JSON.stringify({ _ts: 1, title: '', content: 'different unsaved draft', body_revision: 'r1' }),
+  );
 
   const session = setup({}, {}, note, storage);
   session.draft.content = 'Brand new typing';
@@ -178,11 +222,13 @@ test('draft recovery predicate preserves drafts with different content from save
 function makeRealisticStorage() {
   const map = new Map();
   return {
-    getItem: k => (map.has(String(k)) ? map.get(String(k)) : null),
+    getItem: (k) => (map.has(String(k)) ? map.get(String(k)) : null),
     setItem: (k, v) => map.set(String(k), String(v)),
     removeItem: (k) => map.delete(String(k)),
     key: (i) => Array.from(map.keys())[i] ?? null,
-    get length() { return map.size; },
+    get length() {
+      return map.size;
+    },
     _map: map,
   };
 }
@@ -216,12 +262,12 @@ test('Finding A 1: two concurrent unsaved new notes have isolated storage keys a
 
   const keys = Array.from(storage._map.keys());
   assert.equal(keys.length, 2);
-  assert.ok(keys.every(k => k.startsWith('odysseus-note-draft-__new__-')));
+  assert.ok(keys.every((k) => k.startsWith('odysseus-note-draft-__new__-')));
   assert.notEqual(keys[0], keys[1]);
 
   const vals = Array.from(storage._map.values());
-  assert.ok(vals.some(v => v.includes('alpha content')));
-  assert.ok(vals.some(v => v.includes('bravo content')));
+  assert.ok(vals.some((v) => v.includes('alpha content')));
+  assert.ok(vals.some((v) => v.includes('bravo content')));
 });
 
 test('Finding A 2: abandoning unsaved new note A preserves unsaved new note B', () => {
@@ -241,7 +287,7 @@ test('Finding A 2: abandoning unsaved new note A preserves unsaved new note B', 
   const remaining = Array.from(storage._map.values());
   assert.equal(remaining.length, 1);
   assert.ok(remaining[0].includes('bravo content'));
-  assert.ok(!remaining.some(v => v.includes('alpha content')));
+  assert.ok(!remaining.some((v) => v.includes('alpha content')));
 });
 
 test('Finding A 3: discarding unsaved new note A preserves unsaved new note B', () => {
@@ -261,7 +307,7 @@ test('Finding A 3: discarding unsaved new note A preserves unsaved new note B', 
   const remaining = Array.from(storage._map.values());
   assert.equal(remaining.length, 1);
   assert.ok(remaining[0].includes('bravo content'));
-  assert.ok(!remaining.some(v => v.includes('alpha content')));
+  assert.ok(!remaining.some((v) => v.includes('alpha content')));
 });
 
 test('Finding A 4: saving unsaved new note A preserves unsaved new note B', async () => {
@@ -270,7 +316,7 @@ test('Finding A 4: saving unsaved new note A preserves unsaved new note B', asyn
     note: null,
     storage,
     clockTime: 100,
-    api: { saveNote: async body => ({ ...body, id: 'created-a', body_revision: 'c1' }) },
+    api: { saveNote: async (body) => ({ ...body, id: 'created-a', body_revision: 'c1' }) },
   });
   sessionA.draft.title = 'Alpha';
   sessionA.draft.content = 'alpha content';
@@ -286,7 +332,7 @@ test('Finding A 4: saving unsaved new note A preserves unsaved new note B', asyn
   const remaining = Array.from(storage._map.values());
   assert.equal(remaining.length, 1);
   assert.ok(remaining[0].includes('bravo content'));
-  assert.ok(!remaining.some(v => v.includes('alpha content')));
+  assert.ok(!remaining.some((v) => v.includes('alpha content')));
 });
 
 test('Finding A 5: restoring unsaved new note A preserves unsaved new note B', () => {
@@ -309,8 +355,8 @@ test('Finding A 5: restoring unsaved new note A preserves unsaved new note B', (
 
   const remaining = Array.from(storage._map.values());
   assert.equal(remaining.length, 2);
-  assert.ok(remaining.some(v => v.includes('alpha content')));
-  assert.ok(remaining.some(v => v.includes('bravo content')));
+  assert.ok(remaining.some((v) => v.includes('alpha content')));
+  assert.ok(remaining.some((v) => v.includes('bravo content')));
 });
 
 test('Finding A 6: removing a legacy draft does not remove active writer-specific drafts', () => {
@@ -427,10 +473,13 @@ test('Finding A Scenario 2: Explicit recovery discard destroys foreign draft onl
 test('Finding A Scenario 3: Independent recovery snapshots from multiple sessions survive discard of another session', () => {
   const storage = makeRealisticStorage();
   // Recovery key for __new__ has entries from Writer A and Writer B
-  storage.setItem('odysseus-note-recovery-__new__', JSON.stringify([
-    { _draftWriter: 'writerA', title: 'A', content: 'Snapshot A' },
-    { _draftWriter: 'writerB', title: 'B', content: 'Snapshot B' },
-  ]));
+  storage.setItem(
+    'odysseus-note-recovery-__new__',
+    JSON.stringify([
+      { _draftWriter: 'writerA', title: 'A', content: 'Snapshot A' },
+      { _draftWriter: 'writerB', title: 'B', content: 'Snapshot B' },
+    ]),
+  );
 
   const persistence = createNotesPersistence({ storage });
   // Writer A clears its recovery
@@ -455,7 +504,10 @@ test('Finding A Scenario 4: Concurrent new note drafts and recovery states remai
   sessionB.session.markDirty();
 
   // Seed recovery entries for both
-  sessionA.persistence._keepDraftForRecovery('__new__', { _draftWriter: 'writer-other', content: 'Preserved snapshot' });
+  sessionA.persistence._keepDraftForRecovery('__new__', {
+    _draftWriter: 'writer-other',
+    content: 'Preserved snapshot',
+  });
 
   // Discard A
   sessionA.session.discardDraft();
@@ -471,15 +523,16 @@ test('Finding A Scenario 4: Concurrent new note drafts and recovery states remai
 
   // Other recovery entries in __new__ are intact
   const recoveryList = JSON.parse(storage.getItem('odysseus-note-recovery-__new__') || '[]');
-  assert.ok(recoveryList.some(e => e.content === 'Preserved snapshot'));
+  assert.ok(recoveryList.some((e) => e.content === 'Preserved snapshot'));
 });
 
 test('Finding A Scenario 5: Successful save in one session removes only that session draft and preserves recoverable work', async () => {
   const storage = makeRealisticStorage();
   // Existing recovery entry on saved note
-  storage.setItem('odysseus-note-recovery-scen5', JSON.stringify([
-    { _draftWriter: 'writer-earlier', title: 'Note 5', content: 'Earlier recovery draft' },
-  ]));
+  storage.setItem(
+    'odysseus-note-recovery-scen5',
+    JSON.stringify([{ _draftWriter: 'writer-earlier', title: 'Note 5', content: 'Earlier recovery draft' }]),
+  );
 
   const existingNote = { id: 'scen5', title: 'Note 5', content: 'original', body_revision: 'r1' };
   const sessionA = setupRealisticSession({
@@ -538,7 +591,11 @@ test('Finding A Scenario 8: Recoverable drafts remain available after failed sav
     note: existingNote,
     storage,
     clockTime: 100,
-    api: { patchNote: async () => { throw new Error('network down'); } },
+    api: {
+      patchNote: async () => {
+        throw new Error('network down');
+      },
+    },
   });
   session.draft.content = 'Unsaved offline draft';
   session.session.markDirty();

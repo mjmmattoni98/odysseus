@@ -1,5 +1,5 @@
 /* Encode a batch of canvas bitmaps without blocking the editor thread. */
-self.onmessage = async event => {
+self.onmessage = async (event) => {
   if (event.origin && event.origin !== self.location.origin) return;
   const bitmaps = Array.isArray(event.data?.bitmaps) ? event.data.bitmaps : [];
   try {

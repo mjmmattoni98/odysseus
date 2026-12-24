@@ -6,14 +6,29 @@ import { IS_MAC, isAltGrEvent } from './platform.js';
 import { getSettings } from './appConfig.js';
 
 export const DEFAULT_KEYBINDS = {
-  search: 'ctrl+k', find_in_chat: 'ctrl+shift+f', toggle_sidebar: 'ctrl+alt+b', new_session: 'ctrl+alt+n',
-  fav_session: 'ctrl+alt+f', delete_session: 'ctrl+alt+d',
-  cancel: 'escape', tts: 'alt+shift+t',
-  incognito: 'ctrl+alt+i', settings: 'ctrl+,', focus_input: 'ctrl+/',
+  search: 'ctrl+k',
+  find_in_chat: 'ctrl+shift+f',
+  toggle_sidebar: 'ctrl+alt+b',
+  new_session: 'ctrl+alt+n',
+  fav_session: 'ctrl+alt+f',
+  delete_session: 'ctrl+alt+d',
+  cancel: 'escape',
+  tts: 'alt+shift+t',
+  incognito: 'ctrl+alt+i',
+  settings: 'ctrl+,',
+  focus_input: 'ctrl+/',
   // Open-tool shortcuts (Calendar bound by default; rest unbound).
-  open_calendar: 'ctrl+alt+c', open_compare: '', open_cookbook: '',
-  open_research: '', open_gallery: '', open_library: '', open_memory: '',
-  open_skills: '', open_notes: '', open_tasks: '', open_theme: '',
+  open_calendar: 'ctrl+alt+c',
+  open_compare: '',
+  open_cookbook: '',
+  open_research: '',
+  open_gallery: '',
+  open_library: '',
+  open_memory: '',
+  open_skills: '',
+  open_notes: '',
+  open_tasks: '',
+  open_theme: '',
 };
 const _defaultKeybinds = DEFAULT_KEYBINDS;
 
@@ -26,7 +41,7 @@ export function _matchesCombo(e, combo, isMac = IS_MAC) {
   const needCtrl = parts.includes('ctrl');
   const needAlt = parts.includes('alt');
   const needShift = parts.includes('shift');
-  const key = parts.filter(p => p !== 'ctrl' && p !== 'alt' && p !== 'shift')[0] || '';
+  const key = parts.filter((p) => p !== 'ctrl' && p !== 'alt' && p !== 'shift')[0] || '';
   if (needCtrl !== (e.ctrlKey || e.metaKey)) return false;
   if (needAlt !== e.altKey) return false;
   if (needShift !== e.shiftKey) return false;
@@ -50,16 +65,24 @@ export function _matchesCombo(e, combo, isMac = IS_MAC) {
  */
 export function initKeyboardShortcuts(modules) {
   const {
-    el, Storage, sessionModule, uiModule, chatModule,
-    adminModule, settingsModule, searchChatModule,
-    _closeCompareIfActive, _deactivateIncognito, API_BASE
+    el,
+    Storage,
+    sessionModule,
+    uiModule,
+    chatModule,
+    adminModule,
+    settingsModule,
+    searchChatModule,
+    _closeCompareIfActive,
+    _deactivateIncognito,
+    API_BASE,
   } = modules;
 
   window._odysseusKeybinds = { ..._defaultKeybinds };
 
   // Load saved keybinds
   getSettings()
-    .then(s => {
+    .then((s) => {
       if (!s.keybinds) return;
       window._odysseusKeybinds = { ..._defaultKeybinds, ...s.keybinds };
       // Ctrl+B belongs to browser bookmarks. Migrate the former default when
@@ -79,44 +102,48 @@ export function initKeyboardShortcuts(modules) {
   // email, cookbook serve — without each module wiring its own listener.
   // Capture phase + stopPropagation so Esc cancels select instead of
   // closing the surrounding modal.
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    const cancels = document.querySelectorAll('[id$="-bulk-cancel"]');
-    for (const btn of cancels) {
-      // Do not rely on offsetParent: visible fixed-position or modal-contained
-      // controls can report null. Check the rendered box and hidden ancestors.
-      const visible = (() => {
-        if (btn.disabled || btn.closest('.hidden,[hidden]')) return false;
-        const cs = getComputedStyle(btn);
-        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false;
-        return btn.offsetWidth > 0 || btn.offsetHeight > 0 || btn.getClientRects().length > 0;
-      })();
-      if (visible) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        btn.click();
-        return;
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape') return;
+      const cancels = document.querySelectorAll('[id$="-bulk-cancel"]');
+      for (const btn of cancels) {
+        // Do not rely on offsetParent: visible fixed-position or modal-contained
+        // controls can report null. Check the rendered box and hidden ancestors.
+        const visible = (() => {
+          if (btn.disabled || btn.closest('.hidden,[hidden]')) return false;
+          const cs = getComputedStyle(btn);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false;
+          return btn.offsetWidth > 0 || btn.offsetHeight > 0 || btn.getClientRects().length > 0;
+        })();
+        if (visible) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          btn.click();
+          return;
+        }
       }
-    }
-  }, true);
+    },
+    true,
+  );
 
   // ── "Toggle Window" — close whatever tool window is open, or reopen the
   // last one. Maps each window's modal element to the button/title that
   // opens it (mirrors modalManager's _AUTO_WIRE, plus email's section title).
   const _WINDOW_TRIGGERS = {
-    'settings-modal':         'user-bar-settings',
-    'theme-modal':            'tool-theme-btn',
-    'tasks-modal':            'tool-tasks-btn',
-    'notes-panel':            'tool-notes-btn',
-    'memory-modal':           'tool-memory-btn',
-    'doclib-modal':           'tool-library-btn',
-    'gallery-modal':          'tool-gallery-btn',
-    'research-overlay':       'tool-research-btn',
-    'cookbook-modal':         'tool-cookbook-btn',
-    'compare-model-overlay':  'tool-compare-btn',
-    'calendar-modal':         'tool-calendar-btn',
-    'email-lib-modal':        'email-section-title',
+    'settings-modal': 'user-bar-settings',
+    'theme-modal': 'tool-theme-btn',
+    'tasks-modal': 'tool-tasks-btn',
+    'notes-panel': 'tool-notes-btn',
+    'memory-modal': 'tool-memory-btn',
+    'doclib-modal': 'tool-library-btn',
+    'gallery-modal': 'tool-gallery-btn',
+    'research-overlay': 'tool-research-btn',
+    'cookbook-modal': 'tool-cookbook-btn',
+    'compare-model-overlay': 'tool-compare-btn',
+    'calendar-modal': 'tool-calendar-btn',
+    'email-lib-modal': 'email-section-title',
   };
   let _lastWindow = 'settings-modal';
 
@@ -132,7 +159,10 @@ export function initKeyboardShortcuts(modules) {
     // Close the first open window (remembering it), else reopen the last one.
     let openId = null;
     for (const id in _WINDOW_TRIGGERS) {
-      if (_windowVisible(id)) { openId = id; break; }
+      if (_windowVisible(id)) {
+        openId = id;
+        break;
+      }
     }
     if (openId) {
       _lastWindow = openId;
@@ -140,7 +170,10 @@ export function initKeyboardShortcuts(modules) {
       const closeBtn = m && m.querySelector('.close-btn, .modal-close, [data-close]');
       if (closeBtn) closeBtn.click();
       else if (openId === 'settings-modal' && settingsModule) settingsModule.close();
-      else { const t = el(_WINDOW_TRIGGERS[openId]); if (t) t.click(); }
+      else {
+        const t = el(_WINDOW_TRIGGERS[openId]);
+        if (t) t.click();
+      }
     } else if (_lastWindow === 'settings-modal') {
       if (settingsModule) settingsModule.open();
     } else {
@@ -179,11 +212,17 @@ export function initKeyboardShortcuts(modules) {
       e.preventDefault();
       var mgr = window.aiTTSManager;
       if (!mgr || !mgr.available) return;
-      if (mgr.isPlaying || mgr._processing) { mgr.stop(); return; }
+      if (mgr.isPlaying || mgr._processing) {
+        mgr.stop();
+        return;
+      }
       var allAI = document.querySelectorAll('#chat-history .msg-ai');
       for (var i = allAI.length - 1; i >= 0; i--) {
         var ttsBtn = allAI[i].querySelector('.ai-tts-button');
-        if (ttsBtn) { ttsBtn.click(); return; }
+        if (ttsBtn) {
+          ttsBtn.click();
+          return;
+        }
       }
       return;
     }
@@ -191,7 +230,7 @@ export function initKeyboardShortcuts(modules) {
       e.preventDefault();
       const sid = sessionModule && sessionModule.getCurrentSessionId();
       if (!sid) return;
-      const s = sessionModule.getSessions().find(x => x.id === sid);
+      const s = sessionModule.getSessions().find((x) => x.id === sid);
       if (!s) return;
       const newVal = !s.is_important;
       const fd = new FormData();
@@ -206,15 +245,19 @@ export function initKeyboardShortcuts(modules) {
       e.preventDefault();
       const sid = sessionModule && sessionModule.getCurrentSessionId();
       if (!sid) return;
-      const s = sessionModule.getSessions().find(x => x.id === sid);
+      const s = sessionModule.getSessions().find((x) => x.id === sid);
       if (!s) return;
-      if (s.is_important) { uiModule.showToast('Unstar before deleting'); return; }
-      uiModule.styledConfirm('Delete this session?', { confirmText: 'Delete', danger: true }).then(ok => {
+      if (s.is_important) {
+        uiModule.showToast('Unstar before deleting');
+        return;
+      }
+      uiModule.styledConfirm('Delete this session?', { confirmText: 'Delete', danger: true }).then((ok) => {
         if (!ok) return;
         const allSessions = sessionModule.getSessions();
-        const idx = allSessions.findIndex(x => x.id === sid);
-        const nextSession = allSessions.filter(x => !x.archived && x.id !== sid)[Math.max(0, idx)] ||
-                            allSessions.find(x => !x.archived && x.id !== sid);
+        const idx = allSessions.findIndex((x) => x.id === sid);
+        const nextSession =
+          allSessions.filter((x) => !x.archived && x.id !== sid)[Math.max(0, idx)] ||
+          allSessions.find((x) => !x.archived && x.id !== sid);
         fetch(`${API_BASE}/api/session/${sid}`, { method: 'DELETE' }).then(async () => {
           await sessionModule.loadSessions();
           if (nextSession) {
@@ -236,7 +279,7 @@ export function initKeyboardShortcuts(modules) {
       _deactivateIncognito();
       const sid = sessionModule && sessionModule.getCurrentSessionId();
       const sessions = sessionModule ? sessionModule.getSessions() : [];
-      const cur = sessions.find(s => s.id === sid);
+      const cur = sessions.find((s) => s.id === sid);
       const name = new Date().toLocaleTimeString();
       const fd = new FormData();
       fd.append('name', name);
@@ -245,8 +288,8 @@ export function initKeyboardShortcuts(modules) {
       if (cur && cur.endpoint_id) fd.append('endpoint_id', cur.endpoint_id);
       fd.append('skip_validation', 'true');
       fetch(`${API_BASE}/api/session`, { method: 'POST', body: fd, credentials: 'same-origin' })
-        .then(r => r.ok ? r.json() : null)
-        .then(async data => {
+        .then((r) => (r.ok ? r.json() : null))
+        .then(async (data) => {
           if (data) {
             await sessionModule.loadSessions();
             await sessionModule.selectSession(data.id);
@@ -275,16 +318,16 @@ export function initKeyboardShortcuts(modules) {
     // own open/toggle logic runs. Unbound (empty) combos never match.
     const _toolBtns = {
       open_calendar: 'tool-calendar-btn',
-      open_compare:  'tool-compare-btn',
+      open_compare: 'tool-compare-btn',
       open_cookbook: 'tool-cookbook-btn',
       open_research: 'tool-research-btn',
-      open_gallery:  'tool-gallery-btn',
-      open_library:  'tool-library-btn',
-      open_memory:   'tool-memory-btn',
-      open_skills:   'tool-skills-btn',
-      open_notes:    'tool-notes-btn',
-      open_tasks:    'tool-tasks-btn',
-      open_theme:    'tool-theme-btn',
+      open_gallery: 'tool-gallery-btn',
+      open_library: 'tool-library-btn',
+      open_memory: 'tool-memory-btn',
+      open_skills: 'tool-skills-btn',
+      open_notes: 'tool-notes-btn',
+      open_tasks: 'tool-tasks-btn',
+      open_theme: 'tool-theme-btn',
     };
     for (const action in _toolBtns) {
       if (_matchesCombo(e, kb[action])) {

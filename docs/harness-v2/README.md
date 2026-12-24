@@ -29,6 +29,7 @@ Provider response
 ```
 
 Core tracked reference contracts in this branch:
+
 - [INVOCATION_CONTRACT.md](implementation/INVOCATION_CONTRACT.md)
 - [DEPLOYMENT_AND_UPGRADE.md](implementation/DEPLOYMENT_AND_UPGRADE.md)
 
@@ -36,20 +37,20 @@ Core tracked reference contracts in this branch:
 
 All components below are integrated and independently accepted within their declared offline qualification scope. The cross-component corrections listed last await independent remediation acceptance.
 
-| Component | Key Modules | Status |
-| --- | --- | --- |
-| **CP023 / Gate08 Foundation** | `src/agent_runtime/authority.py`, `src/tool_execution.py`, `src/tool_approvals.py`, `src/agent_runtime/durability/*`, `src/agent_runtime/canonical_*.py` | Integrated and accepted (dormant) |
-| **B4 Recovery & B5 Admission** | `src/agent_runtime/durability/inspection.py`, `src/agent_runtime/invocation_holder.py` | Integrated and accepted |
-| **B6 Capability Registry** | `src/agent_runtime/capability_descriptor.py`, `src/agent_runtime/capability_registry.py`, `src/mcp_manager.py` | Integrated and accepted (dormant; plugin enrollment disabled) |
-| **B7 Context & Evolving Memory** | `src/context_compactor.py`, `src/context_projection.py`, `src/evolving_memory.py`, `src/evolving_memory_provider.py` | Integrated and accepted (dormant; learning off) |
-| **Wave 2 D13 Source Resolution** | `src/agent_runtime/durability/sources.py`, `src/agent_runtime/project_authority.py` | Integrated and accepted |
-| **Wave 3 Native Durable Fence & Coding Read** | `src/agent_runtime/document_creation.py`, `src/agent_tools/coding_tools.py` (F-04 TOCTOU/descriptor confinement) | Integrated and accepted |
-| **B5-L Cross-Loop Native Arbitration** | `src/agent_runtime/invocation_holder.py`, `src/agent_runtime/tool_task.py` (Option A original-owner bridge) | Integrated and accepted (offline cross-loop) |
-| **F-01 Authoritative Held-Native Policy** | `src/agent_runtime/tool_policy_authority.py`, `core/database.py`, `src/settings.py`, `src/tool_execution.py` | Integrated and accepted (default-off) |
-| **F-02 Native Arbitration Lifespan** | `app.py`, `src/agent_runtime/native_lifecycle.py`, `src/shutdown.py` | Integrated and accepted (default-off) |
-| **Wave 4 Provider Protocol Correctness** | `src/llm_core.py` (`_SSEStreamReader`, `StreamCompletion`), `src/agent_loop.py`, `src/agent_runtime/canonical_provider.py`, `canonical_engine.py` | Integrated at `73a6bf392` via merge `38bccd022`; accepted for local integration |
-| **B5-L-S Bounded Caller-Loop Serving** | `src/agent_runtime/native_serving.py`, `src/agent_runtime/native_lifecycle.py` | Integrated at `18c26c953`; accepted for dormant/offline scope only |
-| **Cross-component corrections F-1 to F-4** | `src/llm_core.py`, `src/agent_runtime/native_serving.py`, `native_lifecycle.py`, `durability/ownership.py` | F-2, F-3, F-4 accepted; R-1/R-2/R-3 transport & admission fixes ready for targeted re-acceptance |
+| Component                                     | Key Modules                                                                                                                                              | Status                                                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **CP023 / Gate08 Foundation**                 | `src/agent_runtime/authority.py`, `src/tool_execution.py`, `src/tool_approvals.py`, `src/agent_runtime/durability/*`, `src/agent_runtime/canonical_*.py` | Integrated and accepted (dormant)                                                                |
+| **B4 Recovery & B5 Admission**                | `src/agent_runtime/durability/inspection.py`, `src/agent_runtime/invocation_holder.py`                                                                   | Integrated and accepted                                                                          |
+| **B6 Capability Registry**                    | `src/agent_runtime/capability_descriptor.py`, `src/agent_runtime/capability_registry.py`, `src/mcp_manager.py`                                           | Integrated and accepted (dormant; plugin enrollment disabled)                                    |
+| **B7 Context & Evolving Memory**              | `src/context_compactor.py`, `src/context_projection.py`, `src/evolving_memory.py`, `src/evolving_memory_provider.py`                                     | Integrated and accepted (dormant; learning off)                                                  |
+| **Wave 2 D13 Source Resolution**              | `src/agent_runtime/durability/sources.py`, `src/agent_runtime/project_authority.py`                                                                      | Integrated and accepted                                                                          |
+| **Wave 3 Native Durable Fence & Coding Read** | `src/agent_runtime/document_creation.py`, `src/agent_tools/coding_tools.py` (F-04 TOCTOU/descriptor confinement)                                         | Integrated and accepted                                                                          |
+| **B5-L Cross-Loop Native Arbitration**        | `src/agent_runtime/invocation_holder.py`, `src/agent_runtime/tool_task.py` (Option A original-owner bridge)                                              | Integrated and accepted (offline cross-loop)                                                     |
+| **F-01 Authoritative Held-Native Policy**     | `src/agent_runtime/tool_policy_authority.py`, `core/database.py`, `src/settings.py`, `src/tool_execution.py`                                             | Integrated and accepted (default-off)                                                            |
+| **F-02 Native Arbitration Lifespan**          | `app.py`, `src/agent_runtime/native_lifecycle.py`, `src/shutdown.py`                                                                                     | Integrated and accepted (default-off)                                                            |
+| **Wave 4 Provider Protocol Correctness**      | `src/llm_core.py` (`_SSEStreamReader`, `StreamCompletion`), `src/agent_loop.py`, `src/agent_runtime/canonical_provider.py`, `canonical_engine.py`        | Integrated at `73a6bf392` via merge `38bccd022`; accepted for local integration                  |
+| **B5-L-S Bounded Caller-Loop Serving**        | `src/agent_runtime/native_serving.py`, `src/agent_runtime/native_lifecycle.py`                                                                           | Integrated at `18c26c953`; accepted for dormant/offline scope only                               |
+| **Cross-component corrections F-1 to F-4**    | `src/llm_core.py`, `src/agent_runtime/native_serving.py`, `native_lifecycle.py`, `durability/ownership.py`                                               | F-2, F-3, F-4 accepted; R-1/R-2/R-3 transport & admission fixes ready for targeted re-acceptance |
 
 ## 3. Security and Durability Contracts
 
@@ -72,12 +73,12 @@ All components below are integrated and independently accepted within their decl
 
 ## 5. Active Feature Flags and Enrollment Controls
 
-| Flag / Control | Default | Effect |
-| --- | --- | --- |
-| `ODYSSEUS_CANONICAL_ENGINE_CANDIDATE` | Unset / `false` | Required for the activated development profile. The regular application entry uses the canonical engine with activation off as well. |
-| `ODYSSEUS_HELD_NATIVE_AUTHORITY_ENABLED` | Unset / `false` | Enables F-01 SQLite authoritative `ToolPolicyState` initialization and lookup. |
-| `ODYSSEUS_HV2_ACTIVATE` | Unset / `false` | Acquires startup ownership and configures the F-02 lifecycle. It requires the canonical flag, authoritative policy, authentication and a single process. |
-| `ODYSSEUS_HV2_NATIVE_HTTP` | Unset / `false` | Requires Harness V2 activation. Serves the direct form agent cohort without additional request fields on a native worker. Other supported requests continue through the canonical application entry. |
+| Flag / Control                           | Default         | Effect                                                                                                                                                                                               |
+| ---------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ODYSSEUS_CANONICAL_ENGINE_CANDIDATE`    | Unset / `false` | Required for the activated development profile. The regular application entry uses the canonical engine with activation off as well.                                                                 |
+| `ODYSSEUS_HELD_NATIVE_AUTHORITY_ENABLED` | Unset / `false` | Enables F-01 SQLite authoritative `ToolPolicyState` initialization and lookup.                                                                                                                       |
+| `ODYSSEUS_HV2_ACTIVATE`                  | Unset / `false` | Acquires startup ownership and configures the F-02 lifecycle. It requires the canonical flag, authoritative policy, authentication and a single process.                                             |
+| `ODYSSEUS_HV2_NATIVE_HTTP`               | Unset / `false` | Requires Harness V2 activation. Serves the direct form agent cohort without additional request fields on a native worker. Other supported requests continue through the canonical application entry. |
 
 The regular canonical application entry supports `get_workspace` and exact approval continuation. The experimental held-native HTTP cohort supports plain text and durable `create_document`. Held-native `get_workspace` returns `durable_dispatch_unavailable`, and held-native exact approval continuation is refused.
 

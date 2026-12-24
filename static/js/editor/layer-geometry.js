@@ -63,7 +63,7 @@ function moveLayerBy(editorState, layer, dx, dy) {
 
 /** Move selected layers to a document edge/center without rasterizing them. */
 export function alignSelectedLayers(editorState, layers, alignment) {
-  const targets = (layers || []).filter(layer => readLayerGeometry(editorState, layer));
+  const targets = (layers || []).filter((layer) => readLayerGeometry(editorState, layer));
   if (targets.length < 2) return false;
   let changed = false;
   for (const layer of targets) {
@@ -83,8 +83,9 @@ export function alignSelectedLayers(editorState, layers, alignment) {
 
 /** Evenly distribute selected layer centers along one document axis. */
 export function distributeSelectedLayers(editorState, layers, axis) {
-  const entries = (layers || []).map(layer => ({ layer, geometry: readLayerGeometry(editorState, layer) }))
-    .filter(entry => entry.geometry)
+  const entries = (layers || [])
+    .map((layer) => ({ layer, geometry: readLayerGeometry(editorState, layer) }))
+    .filter((entry) => entry.geometry)
     .sort((a, b) => a.geometry[axis === 'vertical' ? 'y' : 'x'] - b.geometry[axis === 'vertical' ? 'y' : 'x']);
   if (entries.length < 3) return false;
   const coordinate = axis === 'vertical' ? 'y' : 'x';
@@ -97,7 +98,9 @@ export function distributeSelectedLayers(editorState, layers, axis) {
   entries.forEach((entry, index) => {
     const target = first + step * index - entry.geometry[size] / 2;
     const delta = target - entry.geometry[coordinate];
-    changed = moveLayerBy(editorState, entry.layer, axis === 'vertical' ? 0 : delta, axis === 'vertical' ? delta : 0) || changed;
+    changed =
+      moveLayerBy(editorState, entry.layer, axis === 'vertical' ? 0 : delta, axis === 'vertical' ? delta : 0) ||
+      changed;
   });
   return changed;
 }
@@ -113,7 +116,11 @@ export function createLayerGeometryController({ activeLayer, saveState, composit
       state.transformCenter = { x: state.transformCenter.x + dx, y: state.transformCenter.y + dy };
     }
     if (state.transformBounds) {
-      state.transformBounds = { ...state.transformBounds, x: state.transformBounds.x + dx, y: state.transformBounds.y + dy };
+      state.transformBounds = {
+        ...state.transformBounds,
+        x: state.transformBounds.x + dx,
+        y: state.transformBounds.y + dy,
+      };
     }
     if (state.transformOrigOffset) {
       state.transformOrigOffset.x += dx;
@@ -162,7 +169,7 @@ export function createLayerGeometryController({ activeLayer, saveState, composit
     if (label) saveState(label);
     const dx = nextX - before.x;
     const dy = nextY - before.y;
-    for (const selected of selectedLayers(state).filter(item => !isLayerPositionLocked(state, item))) {
+    for (const selected of selectedLayers(state).filter((item) => !isLayerPositionLocked(state, item))) {
       const selectedOffset = state.layerOffsets.get(selected.id) || { x: 0, y: 0 };
       setLayerPosition(state, selected, selectedOffset.x + dx, selectedOffset.y + dy);
       if (selected.kind === 'placed' && selected.placed) {
@@ -185,8 +192,9 @@ export function createLayerGeometryController({ activeLayer, saveState, composit
   function nudge(dx, dy) {
     const layer = activeLayer();
     if (!layer || isLayerPositionLocked(state, layer)) return false;
-    const activeMask = (layer.masks || []).find(mask =>
-      mask.id === layer.activeMaskId && mask.mode === 'layer' && mask.linked === false);
+    const activeMask = (layer.masks || []).find(
+      (mask) => mask.id === layer.activeMaskId && mask.mode === 'layer' && mask.linked === false,
+    );
     if (activeMask) {
       if (!nudgeHistorySaved) saveState(`Nudge mask "${activeMask.name || 'Layer Mask'}"`);
       activeMask.offset = {
@@ -198,9 +206,10 @@ export function createLayerGeometryController({ activeLayer, saveState, composit
       return true;
     }
     const current = state.layerOffsets.get(layer.id) || { x: 0, y: 0 };
-    const label = !state.transformActive && !nudgeHistorySaved
-      ? `Nudge ${selectionLabel(state, `"${layer.name || 'layer'}"`)}`
-      : null;
+    const label =
+      !state.transformActive && !nudgeHistorySaved
+        ? `Nudge ${selectionLabel(state, `"${layer.name || 'layer'}"`)}`
+        : null;
     const moved = moveTo(current.x + dx, current.y + dy, label);
     if (moved) nudgeHistorySaved = true;
     return moved;
@@ -227,19 +236,27 @@ export function createLayerGeometryController({ activeLayer, saveState, composit
       const nextX = normalizeLayerCoordinate(fields.x?.value, geometry.x);
       const nextY = normalizeLayerCoordinate(fields.y?.value, geometry.y);
       if (nextX === geometry.x && nextY === geometry.y) return;
-      const label = !state.transformActive && !fieldHistorySaved
-        ? `Position "${layer.name || 'layer'}"`
-        : null;
+      const label = !state.transformActive && !fieldHistorySaved ? `Position "${layer.name || 'layer'}"` : null;
       if (moveTo(nextX, nextY, label)) fieldHistorySaved = true;
     };
     for (const field of [fields.x, fields.y]) {
       if (!field) continue;
       field.addEventListener('input', applyFields);
-      field.addEventListener('change', () => { applyFields(); fieldHistorySaved = false; });
-      field.addEventListener('blur', () => { fieldHistorySaved = false; sync(); });
+      field.addEventListener('change', () => {
+        applyFields();
+        fieldHistorySaved = false;
+      });
+      field.addEventListener('blur', () => {
+        fieldHistorySaved = false;
+        sync();
+      });
       field.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') field.blur();
-        if (event.key === 'Escape') { event.preventDefault(); field.blur(); sync(); }
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          field.blur();
+          sync();
+        }
       });
     }
     sync();

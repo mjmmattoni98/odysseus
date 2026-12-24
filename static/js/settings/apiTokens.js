@@ -40,12 +40,16 @@ export function initSelfApiTokens(isAdmin) {
   if (!listEl || !newBtn) return;
 
   // Build scope checkboxes once
-  scopesEl.innerHTML = SELF_TOKEN_SCOPES.filter(s => !s.adminOnly || isAdmin).map(s => `
+  scopesEl.innerHTML = SELF_TOKEN_SCOPES.filter((s) => !s.adminOnly || isAdmin)
+    .map(
+      (s) => `
     <label style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12px;cursor:pointer;">
       <input type="checkbox" class="self-token-scope" value="${esc(s.key)}" title="${esc(s.detail)}">
       <span>${esc(s.label)}</span>
     </label>
-  `).join('');
+  `,
+    )
+    .join('');
 
   async function loadTokens() {
     try {
@@ -55,9 +59,10 @@ export function initSelfApiTokens(isAdmin) {
         listEl.innerHTML = '<div style="font-size:11px;opacity:0.4;padding:4px 0;">No tokens yet</div>';
         return;
       }
-      listEl.innerHTML = tokens.map(t => {
-        const scopes = (t.scopes || []).join(', ') || 'chat';
-        return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:4px;border:1px solid var(--border);border-radius:6px;background:color-mix(in srgb, var(--fg) 3%, transparent);">
+      listEl.innerHTML = tokens
+        .map((t) => {
+          const scopes = (t.scopes || []).join(', ') || 'chat';
+          return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:4px;border:1px solid var(--border);border-radius:6px;background:color-mix(in srgb, var(--fg) 3%, transparent);">
           <div style="flex:1;min-width:0;">
             <div style="font-size:12px;font-weight:600;">${esc(t.name)}</div>
             <div style="font-size:10px;opacity:0.5;display:flex;gap:8px;flex-wrap:wrap;">
@@ -70,14 +75,21 @@ export function initSelfApiTokens(isAdmin) {
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
           </button>
         </div>`;
-      }).join('');
+        })
+        .join('');
 
       // Wire revoke buttons
-      listEl.querySelectorAll('.self-token-revoke').forEach(btn => {
+      listEl.querySelectorAll('.self-token-revoke').forEach((btn) => {
         btn.addEventListener('click', async (e) => {
           e.stopPropagation();
           const tokenId = btn.dataset.tokenId;
-          if (!await window.styledConfirm('Revoke this token? Any scripts or apps using it will stop working.', { confirmText: 'Revoke', danger: true })) return;
+          if (
+            !(await window.styledConfirm('Revoke this token? Any scripts or apps using it will stop working.', {
+              confirmText: 'Revoke',
+              danger: true,
+            }))
+          )
+            return;
           try {
             const r = await fetch(`/api/tokens/self/${tokenId}`, { method: 'DELETE', credentials: 'same-origin' });
             if (r.ok) loadTokens();
@@ -99,14 +111,20 @@ export function initSelfApiTokens(isAdmin) {
     nameInput.focus();
     revealEl.style.display = 'none';
     msgEl.textContent = '';
-    scopesEl.querySelectorAll('.self-token-scope').forEach(cb => { cb.checked = false; });
+    scopesEl.querySelectorAll('.self-token-scope').forEach((cb) => {
+      cb.checked = false;
+    });
   });
 
   // Create token
   createBtn.addEventListener('click', async () => {
     const name = nameInput.value.trim();
-    if (!name) { msgEl.textContent = 'Token name is required'; msgEl.style.color = 'var(--red)'; return; }
-    const checked = Array.from(scopesEl.querySelectorAll('.self-token-scope:checked')).map(cb => cb.value);
+    if (!name) {
+      msgEl.textContent = 'Token name is required';
+      msgEl.style.color = 'var(--red)';
+      return;
+    }
+    const checked = Array.from(scopesEl.querySelectorAll('.self-token-scope:checked')).map((cb) => cb.value);
     const fd = new FormData();
     fd.append('name', name);
     if (checked.length) fd.append('scopes', checked.join(','));
@@ -120,7 +138,9 @@ export function initSelfApiTokens(isAdmin) {
         tokenValueEl.textContent = data.token;
         revealEl.style.display = '';
         nameInput.value = '';
-        scopesEl.querySelectorAll('.self-token-scope').forEach(cb => { cb.checked = false; });
+        scopesEl.querySelectorAll('.self-token-scope').forEach((cb) => {
+          cb.checked = false;
+        });
         loadTokens();
       } else {
         msgEl.textContent = data.detail || 'Failed';
@@ -136,8 +156,10 @@ export function initSelfApiTokens(isAdmin) {
 
   // Copy button
   if (copyBtn) {
-    const COPY_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-    const CHECK_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    const COPY_ICON =
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    const CHECK_ICON =
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
     copyBtn.addEventListener('click', () => {
       const val = tokenValueEl.textContent;
       navigator.clipboard.writeText(val).then(() => {

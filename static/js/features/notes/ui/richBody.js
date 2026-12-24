@@ -21,8 +21,12 @@ const baselineCache = new Map();
 // the source, a blank line would pair with one inside a fence and send the
 // typed text there. They become blank lines once the edit is written.
 const GAP = '\u0000\u2029';
-const serializeEdit = nodes => serializeNodes(nodes, { gap: GAP });
-const ungap = text => text.split('\n').map(line => (line === GAP ? '' : line)).join('\n');
+const serializeEdit = (nodes) => serializeNodes(nodes, { gap: GAP });
+const ungap = (text) =>
+  text
+    .split('\n')
+    .map((line) => (line === GAP ? '' : line))
+    .join('\n');
 
 /** The serializer's reading of a freshly rendered block, cached per source. */
 export function blockBaseline(blockSource, nodes, { key = '', serialize = serializeEdit } = {}) {
@@ -43,7 +47,11 @@ export function blockBaseline(blockSource, nodes, { key = '', serialize = serial
  * lossy, and `keep` gets the editor's best reading of the edit, so the caller
  * can say so and hold it on this device instead of dropping it unseen.
  */
-export function editedBlockMarkdown(block, nodes, { render, serialize = serializeEdit, warn = (...args) => console.warn(...args), keep = () => {} }) {
+export function editedBlockMarkdown(
+  block,
+  nodes,
+  { render, serialize = serializeEdit, warn = (...args) => console.warn(...args), keep = () => {} },
+) {
   const { lines, lossy } = serialize(nodes);
   if (lossy || block.baseline?.lossy) {
     warn('notes: a block the editor cannot write was kept as stored', block.source.length);
@@ -52,7 +60,14 @@ export function editedBlockMarkdown(block, nodes, { render, serialize = serializ
   }
   const edited = lines.join('\n');
   if (!block.baseline) return ungap(edited);
-  return ungap(preserveSource({ source: block.source, baseline: block.baseline.text, edited, render: markdown => render(ungap(markdown)) }));
+  return ungap(
+    preserveSource({
+      source: block.source,
+      baseline: block.baseline.text,
+      edited,
+      render: (markdown) => render(ungap(markdown)),
+    }),
+  );
 }
 /**
  * What to tell the user when fewer images came back than were sent, or ''.
@@ -67,17 +82,23 @@ export function uploadFailureMessage(sent, stored, { rateLimited = false } = {})
 
 const ICONS = {
   ul: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor"/></svg>',
-  check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  check:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   link: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
-  image: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
-  sketch: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>',
-  highlight: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>',
+  image:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+  sketch:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>',
+  highlight:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>',
   hr: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="20" y2="12"/></svg>',
-  source: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+  source:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
 };
 
 export function toolbarHtml() {
-  const button = (action, label, inner) => `<button type="button" data-md="${action}" title="${label}" aria-label="${label}">${inner}</button>`;
+  const button = (action, label, inner) =>
+    `<button type="button" data-md="${action}" title="${label}" aria-label="${label}">${inner}</button>`;
   return `<div class="md-toolbar-items">
       ${button('bold', 'Bold', '<b>B</b>')}${button('italic', 'Italic', '<i>I</i>')}${button('underline', 'Underline', '<u>U</u>')}${button('strike', 'Strikethrough', '<s>S</s>')}
       ${button('highlight', 'Highlight', ICONS.highlight)}${button('sup', 'Superscript', '<span>x<sup>2</sup></span>')}${button('sub', 'Subscript', '<span>x<sub>2</sub></span>')}
@@ -106,18 +127,38 @@ const LINK_TAP_MAX_MS = 500;
  * a touch whose pointerdown was cancelled, so cancelling pointerdown for touch
  * made these taps do nothing in Safari.
  */
-export function bindTap(root, selector, act, listen = (target, type, fn, options) => target.addEventListener(type, fn, options), { holdMouse = true, maxMs = Infinity } = {}) {
+export function bindTap(
+  root,
+  selector,
+  act,
+  listen = (target, type, fn, options) => target.addEventListener(type, fn, options),
+  { holdMouse = true, maxMs = Infinity } = {},
+) {
   let start = null;
-  if (holdMouse) listen(root, 'pointerdown', event => { if (event.pointerType !== 'touch' && event.target.closest(selector)) event.preventDefault(); });
-  listen(root, 'touchstart', event => {
-    const target = event.touches.length === 1 ? event.target.closest?.(selector) : null;
-    start = target ? { target, x: event.touches[0].clientX, y: event.touches[0].clientY, at: event.timeStamp } : null;
-  }, { passive: true });
-  listen(root, 'touchend', event => {
+  if (holdMouse)
+    listen(root, 'pointerdown', (event) => {
+      if (event.pointerType !== 'touch' && event.target.closest(selector)) event.preventDefault();
+    });
+  listen(
+    root,
+    'touchstart',
+    (event) => {
+      const target = event.touches.length === 1 ? event.target.closest?.(selector) : null;
+      start = target ? { target, x: event.touches[0].clientX, y: event.touches[0].clientY, at: event.timeStamp } : null;
+    },
+    { passive: true },
+  );
+  listen(root, 'touchend', (event) => {
     const begun = start;
     start = null;
     const touch = event.changedTouches[0];
-    if (!begun || !touch || !event.cancelable || Math.hypot(touch.clientX - begun.x, touch.clientY - begun.y) > TAP_SLOP_PX) return;
+    if (
+      !begun ||
+      !touch ||
+      !event.cancelable ||
+      Math.hypot(touch.clientX - begun.x, touch.clientY - begun.y) > TAP_SLOP_PX
+    )
+      return;
     // A tap an earlier binding already took (an image inside a link) is not acted on twice.
     if (event.timeStamp - begun.at > maxMs || event.defaultPrevented) return;
     event.preventDefault();
@@ -135,18 +176,40 @@ export function normaliseLinkUrl(value) {
   return '';
 }
 
-export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemove, pickImageFile, uploadImages, sketch, showError, portalZ = () => null, externalImages = () => false }) {
+export function createRichBody({
+  renderMarkdown,
+  bindMenuDismiss,
+  dismissOrRemove,
+  pickImageFile,
+  uploadImages,
+  sketch,
+  showError,
+  portalZ = () => null,
+  externalImages = () => false,
+}) {
   const imageMenu = createImageMenu({ bindMenuDismiss, dismissOrRemove, portalZ });
 
-  function attach({ body, toolbar, source, onEdit, onToggle, onEscape, onFlush = () => {}, mediaNote = () => null, decorate = () => {}, onRenderError = () => {} }) {
+  function attach({
+    body,
+    toolbar,
+    source,
+    onEdit,
+    onToggle,
+    onEscape,
+    onFlush = () => {},
+    mediaNote = () => null,
+    decorate = () => {},
+    onRenderError = () => {},
+  }) {
     // A shared note loads its uploads through the note (see mdToHtml's
     // mediaNote). The body renders with the source stamps the serializer
     // reads; whether two texts render the same is judged without them.
     // Whether external images show is read once: every render of this
     // editor, the ones an edit is compared against included, agrees.
     const showExternal = !!externalImages();
-    const render = markdown => renderMarkdown(markdown, mediaNote(), { sourceMap: true, externalImages: showExternal });
-    const renderPlain = markdown => renderMarkdown(markdown, mediaNote(), { externalImages: showExternal });
+    const render = (markdown) =>
+      renderMarkdown(markdown, mediaNote(), { sourceMap: true, externalImages: showExternal });
+    const renderPlain = (markdown) => renderMarkdown(markdown, mediaNote(), { externalImages: showExternal });
     const baselineKey = () => `${mediaNote() || ''}|${showExternal ? 'ext' : ''}`;
     let blocks = [];
     let snapshots = [];
@@ -158,22 +221,30 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
     // Cmd/Ctrl+Z takes them out here instead of undoing the typing before.
     let lastInsert = null;
     const disposers = [];
-    const listen = (target, type, fn, options) => { target.addEventListener(type, fn, options); disposers.push(() => target.removeEventListener(type, fn, options)); };
-    const groupOf = node => (node?.nodeType === 1 && node.dataset.mdb != null ? Number(node.dataset.mdb) : null);
+    const listen = (target, type, fn, options) => {
+      target.addEventListener(type, fn, options);
+      disposers.push(() => target.removeEventListener(type, fn, options));
+    };
+    const groupOf = (node) => (node?.nodeType === 1 && node.dataset.mdb != null ? Number(node.dataset.mdb) : null);
     // Chrome injected after render ([data-md-skip], the per-task agent
     // button) is not part of a block: an untouched block stays untouched.
     // An island's insides are typeset after render (math, a diagram), so
     // only its source says whether it changed.
-    const outer = node => {
+    const outer = (node) => {
       if (node.nodeType !== 1) return node.textContent;
       if (!node.matches('.md-island') && !node.querySelector('[data-md-skip], .md-island')) return node.outerHTML;
       const copy = node.cloneNode(true);
-      copy.querySelectorAll('[data-md-skip]').forEach(skipped => skipped.remove());
-      [copy, ...copy.querySelectorAll('.md-island')].forEach(island => { if (island.matches('.md-island')) island.replaceChildren(); });
+      copy.querySelectorAll('[data-md-skip]').forEach((skipped) => skipped.remove());
+      [copy, ...copy.querySelectorAll('.md-island')].forEach((island) => {
+        if (island.matches('.md-island')) island.replaceChildren();
+      });
       return copy.outerHTML;
     };
-    const html = nodes => nodes.map(outer).join('');
-    const edit = () => { edited = true; onEdit(); };
+    const html = (nodes) => nodes.map(outer).join('');
+    const edit = () => {
+      edited = true;
+      onEdit();
+    };
 
     function topLevel(node) {
       while (node && node.parentNode !== body) node = node.parentNode;
@@ -182,11 +253,15 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
     function groupNodes(start) {
       const group = groupOf(start);
       if (group === null) return [start];
-      let first = start, last = start;
+      let first = start,
+        last = start;
       while (first.previousSibling && groupOf(first.previousSibling) === group) first = first.previousSibling;
       while (last.nextSibling && groupOf(last.nextSibling) === group) last = last.nextSibling;
       const nodes = [];
-      for (let node = first; node; node = node.nextSibling) { nodes.push(node); if (node === last) break; }
+      for (let node = first; node; node = node.nextSibling) {
+        nodes.push(node);
+        if (node === last) break;
+      }
       return nodes;
     }
 
@@ -196,42 +271,56 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
     function blockNodes(fragment) {
       const out = [];
       let paragraph = null;
-      const endLine = () => { paragraph = null; };
+      const endLine = () => {
+        paragraph = null;
+      };
       for (const node of Array.from(fragment.childNodes)) {
         const inline = node.nodeType === 3 || /^(A|B|CODE|DEL|EM|I|IMG|S|SPAN|STRONG|BR)$/.test(node.nodeName);
-        if (!inline) { endLine(); out.push(node); continue; }
+        if (!inline) {
+          endLine();
+          out.push(node);
+          continue;
+        }
         if (node.nodeType === 3) {
           const parts = node.nodeValue.split('\n');
           parts.forEach((part, i) => {
             if (i > 0) endLine();
             if (!part) return;
-            if (!paragraph) { paragraph = document.createElement('p'); out.push(paragraph); }
+            if (!paragraph) {
+              paragraph = document.createElement('p');
+              out.push(paragraph);
+            }
             paragraph.appendChild(document.createTextNode(part));
           });
           continue;
         }
-        if (!paragraph) { paragraph = document.createElement('p'); out.push(paragraph); }
+        if (!paragraph) {
+          paragraph = document.createElement('p');
+          out.push(paragraph);
+        }
         paragraph.appendChild(node);
       }
       // `<p><table>` from the renderer parses into empty paragraphs around the table.
-      return out.filter(node => node.nodeType === 1 && !(node.nodeName === 'P' && !node.childNodes.length));
+      return out.filter((node) => node.nodeType === 1 && !(node.nodeName === 'P' && !node.childNodes.length));
     }
 
     // An image takes focus, so its size menu opens from the keyboard too.
-    const focusableImage = img => { img.tabIndex = 0; };
+    const focusableImage = (img) => {
+      img.tabIndex = 0;
+    };
 
     function renderBlock(block, index) {
       const markup = render(block.source);
       const template = document.createElement('template');
       template.innerHTML = markup;
-      template.content.querySelectorAll('li.md-task[data-task-index]').forEach(li => {
+      template.content.querySelectorAll('li.md-task[data-task-index]').forEach((li) => {
         li.dataset.taskIndex = String(block.taskOffset + Number(li.dataset.taskIndex));
       });
       const nodes = blockNodes(template.content);
       for (const node of nodes) {
         node.dataset.mdb = String(index);
-        node.querySelectorAll('pre button').forEach(button => button.remove());
-        node.querySelectorAll('.md-task-box').forEach(box => box.setAttribute('contenteditable', 'false'));
+        node.querySelectorAll('pre button').forEach((button) => button.remove());
+        node.querySelectorAll('.md-task-box').forEach((box) => box.setAttribute('contenteditable', 'false'));
         node.querySelectorAll('img.md-note-image').forEach(focusableImage);
         islandsIn(node).forEach(markIsland);
       }
@@ -240,10 +329,11 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       return nodes;
     }
 
-    const islandsIn = node => (node.matches?.('.md-island') ? [node] : Array.from(node.querySelectorAll?.('.md-island') || []));
+    const islandsIn = (node) =>
+      node.matches?.('.md-island') ? [node] : Array.from(node.querySelectorAll?.('.md-island') || []);
     // An island is one character of the text: it can be selected, deleted,
     // cut and pasted, and a click edits its source.
-    const markIsland = island => {
+    const markIsland = (island) => {
       island.setAttribute('contenteditable', 'false');
       island.setAttribute('role', 'button');
       island.title = 'Edit';
@@ -292,10 +382,16 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
         if (group === null) {
           const run = [];
           const above = node.previousSibling;
-          while (node && groupOf(node) === null) { run.push(node); node = node.nextSibling; }
+          while (node && groupOf(node) === null) {
+            run.push(node);
+            node = node.nextSibling;
+          }
           // Typed under a block of another kind: a blank line between them.
           const { lines } = serializeNodes(run, { after: above });
-          if (lines.length) { segments.push({ group: previous, lines }); kept.push({ group: previous, lines }); }
+          if (lines.length) {
+            segments.push({ group: previous, lines });
+            kept.push({ group: previous, lines });
+          }
           continue;
         }
         const nodes = groupNodes(node);
@@ -305,8 +401,14 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
         let reading = null;
         if (first && html(nodes) === snapshots[group]) segment = { group, source: blocks[group].source };
         else if (first) {
-          const keep = text => { lost = true; reading = { group, lines: text.split('\n') }; };
-          segment = { group, lines: editedBlockMarkdown(blocks[group], nodes, { render: renderPlain, keep }).split('\n') };
+          const keep = (text) => {
+            lost = true;
+            reading = { group, lines: text.split('\n') };
+          };
+          segment = {
+            group,
+            lines: editedBlockMarkdown(blocks[group], nodes, { render: renderPlain, keep }).split('\n'),
+          };
         } else segment = { group, lines: serializeNodes(nodes).lines };
         segments.push(segment);
         kept.push(reading || segment);
@@ -345,8 +447,11 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
     function caretText(block) {
       const unit = block.matches?.(UNIT);
       const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
-        acceptNode: node => (node.parentElement.closest('[contenteditable="false"], [data-md-skip]') || (unit && node.parentElement.closest(UNIT) !== block)
-          ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+        acceptNode: (node) =>
+          node.parentElement.closest('[contenteditable="false"], [data-md-skip]') ||
+          (unit && node.parentElement.closest(UNIT) !== block)
+            ? NodeFilter.FILTER_REJECT
+            : NodeFilter.FILTER_ACCEPT,
       });
       const nodes = [];
       while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -374,48 +479,63 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       if (mode === 'source') return { source: true, start: source.selectionStart, end: source.selectionEnd };
       const sel = selection();
       if (!sel?.rangeCount || !body.contains(sel.anchorNode) || !body.contains(sel.focusNode)) return null;
-      const anchorBlock = topLevel(sel.anchorNode), focusBlock = topLevel(sel.focusNode);
+      const anchorBlock = topLevel(sel.anchorNode),
+        focusBlock = topLevel(sel.focusNode);
       if (!anchorBlock || !focusBlock) return null;
       const children = Array.from(body.children);
       const mark = (block, node, offset) => {
         const element = node.nodeType === 1 ? node : node.parentElement;
         const unit = element.closest(UNIT);
-        if (!unit || !block.contains(unit)) return { index: children.indexOf(block), text: block.textContent, offset: offsetIn(block, node, offset) };
-        const units = unitsLike(unit), at = units.indexOf(unit);
+        if (!unit || !block.contains(unit))
+          return { index: children.indexOf(block), text: block.textContent, offset: offsetIn(block, node, offset) };
+        const units = unitsLike(unit),
+          at = units.indexOf(unit);
         const cell = unit.nodeName === 'TR' ? element.closest('td, th') : null;
         return {
-          index: children.indexOf(block), text: block.textContent,
-          unit: unit.nodeName, at, key: unitKey(unit), before: at > 0 ? unitKey(units[at - 1]) : null,
+          index: children.indexOf(block),
+          text: block.textContent,
+          unit: unit.nodeName,
+          at,
+          key: unitKey(unit),
+          before: at > 0 ? unitKey(units[at - 1]) : null,
           cell: cell ? Array.from(unit.cells).indexOf(cell) : -1,
           offset: offsetIn(cell || unit, node, offset),
         };
       };
-      return { anchor: mark(anchorBlock, sel.anchorNode, sel.anchorOffset), focus: mark(focusBlock, sel.focusNode, sel.focusOffset) };
+      return {
+        anchor: mark(anchorBlock, sel.anchorNode, sel.anchorOffset),
+        focus: mark(focusBlock, sel.focusNode, sel.focusOffset),
+      };
     }
-    const unitsLike = unit => Array.from(body.querySelectorAll(unit.nodeName === 'TR' ? 'tr' : 'li'));
-    const unitKey = unit => caretText(unit).map(text => text.data).join('');
+    const unitsLike = (unit) => Array.from(body.querySelectorAll(unit.nodeName === 'TR' ? 'tr' : 'li'));
+    const unitKey = (unit) =>
+      caretText(unit)
+        .map((text) => text.data)
+        .join('');
     // The same item or row if it is still there unchanged, the nearest one to
     // its old place (items added or removed above it move it). Else the one
     // now after the item that was above it, else the one now at its place.
     function unitAt(mark) {
       const units = unitsLike({ nodeName: mark.unit });
       if (!units.length) return null;
-      const keyAt = i => (units[i] ? unitKey(units[i]) : undefined);
+      const keyAt = (i) => (units[i] ? unitKey(units[i]) : undefined);
       const near = (index, test) => {
         for (let distance = 0; distance < units.length; distance++) {
           for (const i of [index - distance, index + distance]) if (units[i] && test(i)) return units[i];
         }
         return null;
       };
-      const before = i => mark.before === null ? i === 0 : keyAt(i - 1) === mark.before;
-      let unit = near(mark.at, i => keyAt(i) === mark.key && before(i)) || near(mark.at, i => keyAt(i) === mark.key);
+      const before = (i) => (mark.before === null ? i === 0 : keyAt(i - 1) === mark.before);
+      let unit =
+        near(mark.at, (i) => keyAt(i) === mark.key && before(i)) || near(mark.at, (i) => keyAt(i) === mark.key);
       if (!unit && mark.before !== null) unit = near(mark.at, before);
       return unit || units[Math.min(mark.at, units.length - 1)];
     }
     function unitPoint(mark) {
       const unit = unitAt(mark);
       if (!unit) return null;
-      const holder = mark.cell >= 0 && unit.cells?.length ? unit.cells[Math.min(mark.cell, unit.cells.length - 1)] : unit;
+      const holder =
+        mark.cell >= 0 && unit.cells?.length ? unit.cells[Math.min(mark.cell, unit.cells.length - 1)] : unit;
       const point = pointIn(holder, mark.offset);
       if (point) return point;
       const texts = caretText(holder);
@@ -434,7 +554,10 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       if (inUnit) return inUnit;
       let block = null;
       for (let distance = 0; distance < children.length && !block; distance++) {
-        block = [children[mark.index - distance], children[mark.index + distance]].find(child => child?.textContent === mark.text) || null;
+        block =
+          [children[mark.index - distance], children[mark.index + distance]].find(
+            (child) => child?.textContent === mark.text,
+          ) || null;
       }
       block ||= children[Math.min(mark.index, children.length - 1)];
       const point = pointIn(block, mark.offset);
@@ -453,7 +576,8 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       }
       if (mode !== 'rich') return;
       try {
-        const anchor = caretPoint(saved.anchor), focus = caretPoint(saved.focus);
+        const anchor = caretPoint(saved.anchor),
+          focus = caretPoint(saved.focus);
         selection().setBaseAndExtent(anchor.node, anchor.offset, focus.node, focus.offset);
       } catch {}
     }
@@ -472,7 +596,9 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       if (!text) {
         text = document.createElement('span');
         text.className = 'md-task-text';
-        for (const child of Array.from(li.childNodes)) if (!child.classList?.contains('md-task-box') && !child.hasAttribute?.('data-md-skip')) text.appendChild(child);
+        for (const child of Array.from(li.childNodes))
+          if (!child.classList?.contains('md-task-box') && !child.hasAttribute?.('data-md-skip'))
+            text.appendChild(child);
         li.appendChild(text);
       }
       return text;
@@ -482,7 +608,8 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       li.className = 'md-task';
       li.dataset.done = 'false';
       if (indent) li.dataset.indent = String(indent);
-      li.innerHTML = '<span class="md-task-box" role="checkbox" aria-checked="false" aria-label="" tabindex="0" contenteditable="false"></span><span class="md-task-text"><br></span>';
+      li.innerHTML =
+        '<span class="md-task-box" role="checkbox" aria-checked="false" aria-label="" tabindex="0" contenteditable="false"></span><span class="md-task-text"><br></span>';
       return li;
     }
     function setDone(li, done) {
@@ -510,8 +637,8 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       if (block.nodeName === 'LI') {
         const li = makeTask(Number(block.dataset.indent) || 0);
         const text = li.querySelector('.md-task-text');
-        const moved = Array.from(block.childNodes).filter(child => !/^(UL|OL)$/.test(child.nodeName));
-        if (moved.some(child => child.textContent)) text.replaceChildren(...moved);
+        const moved = Array.from(block.childNodes).filter((child) => !/^(UL|OL)$/.test(child.nodeName));
+        if (moved.some((child) => child.textContent)) text.replaceChildren(...moved);
         block.replaceWith(li);
         placeCaret(text);
         return;
@@ -522,9 +649,9 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
         const list = document.createElement('ul');
         list.className = 'md-tasklist';
         list.appendChild(li);
-        (block === body ? body.appendChild.bind(body) : node => block.after(node))(list);
+        (block === body ? body.appendChild.bind(body) : (node) => block.after(node))(list);
       } else {
-        const moved = Array.from(block.childNodes).filter(child => child.nodeName !== 'BR');
+        const moved = Array.from(block.childNodes).filter((child) => child.nodeName !== 'BR');
         if (moved.length) text.replaceChildren(...moved);
         const list = document.createElement('ul');
         list.className = 'md-tasklist';
@@ -543,7 +670,12 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       const intact = group !== null && blocks[group] && html(nodes) === snapshots[group];
       setDone(li, done);
       if (intact && li.dataset.taskIndex != null) {
-        try { blocks[group].source = toggleTask(blocks[group].source, Number(li.dataset.taskIndex) - blocks[group].taskOffset).content; } catch {}
+        try {
+          blocks[group].source = toggleTask(
+            blocks[group].source,
+            Number(li.dataset.taskIndex) - blocks[group].taskOffset,
+          ).content;
+        } catch {}
         snapshots[group] = html(nodes);
         blocks[group].baseline = blockBaseline(blocks[group].source, nodes, { key: baselineKey() });
       }
@@ -553,7 +685,9 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
 
     // ---- formatting ----
     function command(name, value) {
-      try { document.execCommand(name, false, value); } catch {}
+      try {
+        document.execCommand(name, false, value);
+      } catch {}
     }
     function toggleHeading(level) {
       const block = currentBlock();
@@ -580,19 +714,28 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       if (!sel || !sel.rangeCount || sel.isCollapsed) return [];
       const range = sel.getRangeAt(0);
       if (!body.contains(range.commonAncestorContainer)) return [];
-      return Array.from(body.querySelectorAll('p, div, h1, h2, h3, h4, h5, h6, li'))
-        .filter(node => range.intersectsNode(node) && !node.closest('pre')
-          && !Array.from(node.children).some(child => BLOCK_TAGS.test(child.nodeName) && child.nodeName !== 'PRE'));
+      return Array.from(body.querySelectorAll('p, div, h1, h2, h3, h4, h5, h6, li')).filter(
+        (node) =>
+          range.intersectsNode(node) &&
+          !node.closest('pre') &&
+          !Array.from(node.children).some((child) => BLOCK_TAGS.test(child.nodeName) && child.nodeName !== 'PRE'),
+      );
     }
     function checklist() {
       const lines = selectedLines();
       if (lines.length > 1) {
         // Every selected line a task already: they go back to lines.
         // Otherwise each one becomes a task, in one list.
-        if (lines.every(line => line.classList.contains('md-task'))) { lines.forEach(taskToParagraph); return; }
+        if (lines.every((line) => line.classList.contains('md-task'))) {
+          lines.forEach(taskToParagraph);
+          return;
+        }
         let caret = null;
         for (const line of lines) {
-          if (line.classList.contains('md-task')) { caret = line; continue; }
+          if (line.classList.contains('md-task')) {
+            caret = line;
+            continue;
+          }
           blockToTask(line);
           caret = caretElement()?.closest('li.md-task') || caret;
           // A line that was a paragraph is now a list of its own: it joins
@@ -608,7 +751,10 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
         return;
       }
       const block = currentBlock();
-      if (block?.classList?.contains('md-task')) { taskToParagraph(block); return; }
+      if (block?.classList?.contains('md-task')) {
+        taskToParagraph(block);
+        return;
+      }
       blockToTask(block || body);
     }
     // ---- images ----
@@ -628,23 +774,28 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
         const p = document.createElement('p');
         // A group no source block has: the image is its own markdown block,
         // separated from its neighbours by a blank line.
-        p.dataset.mdb = String(blocks.length + (++insertedGroups));
+        p.dataset.mdb = String(blocks.length + ++insertedGroups);
         const img = document.createElement('img');
         img.className = 'md-note-image';
         img.alt = '';
         img.src = url;
         focusableImage(img);
         p.appendChild(img);
-        if (after) after.after(p); else body.appendChild(p);
+        if (after) after.after(p);
+        else body.appendChild(p);
         after = p;
         inserted.push(p);
       }
       body.removeAttribute('data-empty');
       edit();
-      lastInsert = () => { inserted.forEach(node => node.remove()); return true; };
+      lastInsert = () => {
+        inserted.forEach((node) => node.remove());
+        return true;
+      };
       onFlush();
     }
-    const updateEmpty = () => body.toggleAttribute('data-empty', !body.textContent.trim() && !body.querySelector('img, hr, li'));
+    const updateEmpty = () =>
+      body.toggleAttribute('data-empty', !body.textContent.trim() && !body.querySelector('img, hr, li'));
     function undoInsert() {
       const undo = lastInsert;
       lastInsert = null;
@@ -663,9 +814,9 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
     }
     // Resize and remove are edits: a body that is not editable (view-only, or
     // a locked block) leaves its images alone.
-    const editableImage = img => mode === 'rich' && body.isContentEditable && img.isContentEditable;
+    const editableImage = (img) => mode === 'rich' && body.isContentEditable && img.isContentEditable;
     // A placeholder for an image that did not load stands for the image: its menu edits or removes it.
-    const missingImage = box => {
+    const missingImage = (box) => {
       const img = box?.previousElementSibling;
       return img && img.matches('img.md-note-image') && editableImage(img) ? img : null;
     };
@@ -675,7 +826,7 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
         keyboard,
         // After a removal the image is gone: the caret goes back to the body.
         returnFocus: () => (img.isConnected ? img.focus() : body.focus()),
-        onResize: width => {
+        onResize: (width) => {
           if (!img.isConnected) return;
           lastInsert = null;
           setImageWidth(img, width);
@@ -706,7 +857,7 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       title_.className = 'note-reminder-menu-title';
       title_.textContent = title;
       menu.appendChild(title_);
-      const inputs = fields.map(field => {
+      const inputs = fields.map((field) => {
         const picker = document.createElement('div');
         picker.className = 'note-reminder-menu-picker';
         const input = document.createElement(field.multiline ? 'textarea' : 'input');
@@ -722,7 +873,7 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
         menu.appendChild(picker);
         return input;
       });
-      const buttons = [{ act: 'apply', label: 'Apply', confirm: true }, ...actions].map(action => {
+      const buttons = [{ act: 'apply', label: 'Apply', confirm: true }, ...actions].map((action) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = `note-reminder-menu-item${action.confirm ? ' note-reminder-menu-confirm' : ''}`;
@@ -754,19 +905,30 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
         if (returnFocus && body.isConnected) restore();
       });
       const run = () => {
-        const then = apply(inputs.map(input => input.value), inputs);
+        const then = apply(
+          inputs.map((input) => input.value),
+          inputs,
+        );
         if (then === false) return;
         close();
         restore();
         if (typeof then === 'function') then();
       };
-      inputs.forEach((input, index) => input.addEventListener('keydown', event => {
-        event.stopPropagation();
-        if (event.key === 'Enter' && (!fields[index].multiline || event.metaKey || event.ctrlKey)) { event.preventDefault(); run(); }
-      }));
+      inputs.forEach((input, index) =>
+        input.addEventListener('keydown', (event) => {
+          event.stopPropagation();
+          if (event.key === 'Enter' && (!fields[index].multiline || event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            run();
+          }
+        }),
+      );
       for (const [button, action] of buttons) {
         button.addEventListener('click', () => {
-          if (action.act === 'apply') { run(); return; }
+          if (action.act === 'apply') {
+            run();
+            return;
+          }
           close();
           restore();
           action.run();
@@ -787,36 +949,59 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
     // A target kept as written is stored whatever its scheme, but only one the
     // link menu would accept becomes an href: the rest stay inert.
     function setLinkTarget(a, url, title) {
-      if (normaliseLinkUrl(url) === url) a.setAttribute('href', url); else a.removeAttribute('href');
-      if (title) a.setAttribute('title', title); else a.removeAttribute('title');
+      if (normaliseLinkUrl(url) === url) a.setAttribute('href', url);
+      else a.removeAttribute('href');
+      if (title) a.setAttribute('title', title);
+      else a.removeAttribute('title');
       a.dataset.mdDest = linkDestination(url, title);
     }
 
     function openLinkMenu(anchor) {
       const existing = caretElement()?.closest('a');
-      if (existing?.hasAttribute('data-md-image')) { openImageLinkMenu(existing, anchor); return; }
+      if (existing?.hasAttribute('data-md-image')) {
+        openImageLinkMenu(existing, anchor);
+        return;
+      }
       const current = existing ? linkTarget(existing) : { url: '', title: '' };
       const { saved } = openMenu(anchor, {
         title: 'Link',
         className: '',
         fields: [
-          { label: 'Link address', type: 'url', className: 'note-link-input', placeholder: 'https://', value: current.url },
+          {
+            label: 'Link address',
+            type: 'url',
+            className: 'note-link-input',
+            placeholder: 'https://',
+            value: current.url,
+          },
           { label: 'Link title', className: 'note-link-title', placeholder: 'Title (optional)', value: current.title },
         ],
-        actions: existing ? [{ act: 'remove', label: 'Remove link', run: () => {
-          const range = document.createRange();
-          range.selectNodeContents(existing);
-          const s = selection();
-          s.removeAllRanges();
-          s.addRange(range);
-          command('unlink');
-          edit();
-        } }] : [],
+        actions: existing
+          ? [
+              {
+                act: 'remove',
+                label: 'Remove link',
+                run: () => {
+                  const range = document.createRange();
+                  range.selectNodeContents(existing);
+                  const s = selection();
+                  s.removeAllRanges();
+                  s.addRange(range);
+                  command('unlink');
+                  edit();
+                },
+              },
+            ]
+          : [],
         apply: ([value, title], [input]) => {
           // An untouched target is kept as written, whatever its scheme.
           const unchanged = existing && value.trim() === current.url;
           const url = unchanged ? current.url : normaliseLinkUrl(value);
-          if (!url) { input.classList.add('invalid'); input.focus(); return false; }
+          if (!url) {
+            input.classList.add('invalid');
+            input.focus();
+            return false;
+          }
           return () => {
             const t = title.trim().replace(/"/g, "'");
             if (existing) setLinkTarget(existing, url, t);
@@ -824,7 +1009,8 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
               const a = document.createElement('a');
               setLinkTarget(a, url, t);
               a.textContent = url;
-              if (saved) saved.insertNode(a); else body.appendChild(a);
+              if (saved) saved.insertNode(a);
+              else body.appendChild(a);
               placeCaret(a);
             } else {
               command('createLink', url);
@@ -841,7 +1027,10 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
     // like its link: address and description. It has no size menu, because
     // its size is part of the target as written.
     function openAnyImageMenu(img, at) {
-      if (!img.hasAttribute('data-md-image')) { openImageMenu(img, at); return; }
+      if (!img.hasAttribute('data-md-image')) {
+        openImageMenu(img, at);
+        return;
+      }
       openImageLinkMenu(img, at ? { getBoundingClientRect: () => ({ left: at.x, bottom: at.y }) } : img);
     }
 
@@ -854,13 +1043,39 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
         title: 'Image link',
         className: 'note-image-link-menu',
         fields: [
-          { label: 'Image address', type: 'url', className: 'note-link-input', placeholder: 'https://', value: current.url },
-          { label: 'Image description', className: 'note-link-title', placeholder: 'Description', value: a.dataset.mdAlt || '' },
+          {
+            label: 'Image address',
+            type: 'url',
+            className: 'note-link-input',
+            placeholder: 'https://',
+            value: current.url,
+          },
+          {
+            label: 'Image description',
+            className: 'note-link-title',
+            placeholder: 'Description',
+            value: a.dataset.mdAlt || '',
+          },
         ],
-        actions: [{ act: 'remove', label: 'Remove image', run: () => { if (shown) removeImage(a); else a.remove(); updateEmpty(); edit(); } }],
+        actions: [
+          {
+            act: 'remove',
+            label: 'Remove image',
+            run: () => {
+              if (shown) removeImage(a);
+              else a.remove();
+              updateEmpty();
+              edit();
+            },
+          },
+        ],
         apply: ([value, alt], [input]) => {
           const url = value.trim() === current.url ? current.url : normaliseLinkUrl(value);
-          if (!url || !/^https?:\/\//i.test(url) && value.trim() !== current.url) { input.classList.add('invalid'); input.focus(); return false; }
+          if (!url || (!/^https?:\/\//i.test(url) && value.trim() !== current.url)) {
+            input.classList.add('invalid');
+            input.focus();
+            return false;
+          }
           if (shown) {
             // Rendered again from its markdown: a new address is shown or
             // kept as a link by the same rules as the rest of the note.
@@ -871,7 +1086,9 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
               const nodes = renderedNodes(`![${description}](${linkDestination(url, current.title)})`);
               missingPlaceholder(a)?.remove();
               a.replaceWith(...nodes);
-              nodes.forEach(node => { if (node.nodeName === 'IMG') focusableImage(node); });
+              nodes.forEach((node) => {
+                if (node.nodeName === 'IMG') focusableImage(node);
+              });
               edit();
             };
           }
@@ -891,9 +1108,11 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
     function renderedNodes(markdown) {
       const template = document.createElement('template');
       template.innerHTML = render(markdown);
-      const nodes = Array.from(template.content.childNodes).filter(node => node.nodeType === 1 || node.textContent);
+      const nodes = Array.from(template.content.childNodes).filter((node) => node.nodeType === 1 || node.textContent);
       const inner = nodes.length === 1 && nodes[0].nodeName === 'P' ? Array.from(nodes[0].childNodes) : nodes;
-      inner.forEach(node => { if (node.nodeType === 1) islandsIn(node).forEach(markIsland); });
+      inner.forEach((node) => {
+        if (node.nodeType === 1) islandsIn(node).forEach(markIsland);
+      });
       return inner;
     }
     function openIslandMenu(island, at) {
@@ -902,18 +1121,32 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       openMenu(anchor, {
         title: 'Markdown',
         className: 'note-island-menu',
-        fields: [{ label: 'Markdown', multiline: true, className: 'note-island-input', value: island.dataset.mdSrc || '' }],
-        actions: [{ act: 'remove', label: 'Remove', run: () => { island.remove(); updateEmpty(); edit(); } }],
-        apply: ([value]) => () => {
-          if (!island.isConnected) return;
-          const text = value.replace(/\r\n/g, '\n');
-          if (text === island.dataset.mdSrc) return;
-          if (!text.trim()) island.remove();
-          else island.replaceWith(...renderedNodes(text));
-          updateEmpty();
-          edit();
-          decorate(body);
-        },
+        fields: [
+          { label: 'Markdown', multiline: true, className: 'note-island-input', value: island.dataset.mdSrc || '' },
+        ],
+        actions: [
+          {
+            act: 'remove',
+            label: 'Remove',
+            run: () => {
+              island.remove();
+              updateEmpty();
+              edit();
+            },
+          },
+        ],
+        apply:
+          ([value]) =>
+          () => {
+            if (!island.isConnected) return;
+            const text = value.replace(/\r\n/g, '\n');
+            if (text === island.dataset.mdSrc) return;
+            if (!text.trim()) island.remove();
+            else island.replaceWith(...renderedNodes(text));
+            updateEmpty();
+            edit();
+            decorate(body);
+          },
       });
     }
 
@@ -943,13 +1176,30 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
     }
 
     async function runAction(action, button) {
-      if (action === 'source') { setMode(mode === 'source' ? 'rich' : 'source'); return; }
+      if (action === 'source') {
+        setMode(mode === 'source' ? 'rich' : 'source');
+        return;
+      }
       if (mode === 'source') return;
       body.focus();
-      if (action === 'link') { openLinkMenu(button); return; }
-      if (action === 'image') { const anchor = caretAnchor(); const file = await pickImageFile(); if (file) uploadFiles([file], anchor); return; }
-      if (action === 'sketch') { const anchor = caretAnchor(); sketch(url => insertImages([url], anchor)); return; }
-      try { command('styleWithCSS', false); } catch {}
+      if (action === 'link') {
+        openLinkMenu(button);
+        return;
+      }
+      if (action === 'image') {
+        const anchor = caretAnchor();
+        const file = await pickImageFile();
+        if (file) uploadFiles([file], anchor);
+        return;
+      }
+      if (action === 'sketch') {
+        const anchor = caretAnchor();
+        sketch((url) => insertImages([url], anchor));
+        return;
+      }
+      try {
+        command('styleWithCSS', false);
+      } catch {}
       if (action === 'bold') command('bold');
       else if (action === 'italic') command('italic');
       else if (action === 'underline') command('underline');
@@ -979,7 +1229,7 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       if (range.collapsed) return;
       const mark = document.createElement('mark');
       mark.appendChild(range.extractContents());
-      mark.querySelectorAll('mark').forEach(inner => inner.replaceWith(...inner.childNodes));
+      mark.querySelectorAll('mark').forEach((inner) => inner.replaceWith(...inner.childNodes));
       range.insertNode(mark);
       sel.removeAllRanges();
       const after = document.createRange();
@@ -989,7 +1239,8 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
 
     function indent(li, delta) {
       const next = Math.max(0, Math.min(MAX_INDENT, (Number(li.dataset.indent) || 0) + delta));
-      if (next) li.dataset.indent = String(next); else delete li.dataset.indent;
+      if (next) li.dataset.indent = String(next);
+      else delete li.dataset.indent;
       edit();
     }
 
@@ -1017,7 +1268,8 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       const before = document.createRange();
       before.selectNodeContents(block);
       before.setEnd(sel.anchorNode, sel.anchorOffset);
-      if (before.toString().replace(/\u200b/g, '') || before.cloneContents().querySelector?.('img, .md-island')) return false;
+      if (before.toString().replace(/\u200b/g, '') || before.cloneContents().querySelector?.('img, .md-island'))
+        return false;
       const cells = above.nodeName === 'TABLE' ? above.querySelectorAll('th, td') : [];
       const target = above.nodeName === 'TABLE' ? cells[cells.length - 1] : above.querySelector('code') || above;
       if (!target) return false;
@@ -1048,7 +1300,11 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
         onToggle(box.closest('li.md-task'));
         return;
       }
-      if (event.key === 'Escape') { event.preventDefault(); onEscape(); return; }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onEscape();
+        return;
+      }
       const mod = event.metaKey || event.ctrlKey;
       if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z' && lastInsert) {
         event.preventDefault();
@@ -1100,7 +1356,11 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       }
       if (event.key !== 'Enter' || event.shiftKey) return;
       event.preventDefault();
-      if (!text.textContent.trim()) { taskToParagraph(li); edit(); return; }
+      if (!text.textContent.trim()) {
+        taskToParagraph(li);
+        edit();
+        return;
+      }
       const next = makeTask(Number(li.dataset.indent) || 0);
       const sel = selection();
       if (sel && sel.rangeCount && text.contains(sel.anchorNode)) {
@@ -1127,11 +1387,19 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
     // table or an island is left to the browser.
     const INLINE_FORMAT = /^(B|STRONG|I|EM|U|S|DEL|STRIKE|MARK|CODE|SUB|SUP|SPAN|FONT)$/;
     const BARE_INLINE = /^(A|B|STRONG|I|EM|U|S|DEL|STRIKE|MARK|CODE|SUB|SUP|SPAN|FONT|IMG)$/;
-    const sameFormat = (a, b) => a?.nodeType === 1 && b?.nodeType === 1 && INLINE_FORMAT.test(a.nodeName) && a.cloneNode(false).outerHTML === b.cloneNode(false).outerHTML;
+    const sameFormat = (a, b) =>
+      a?.nodeType === 1 &&
+      b?.nodeType === 1 &&
+      INLINE_FORMAT.test(a.nodeName) &&
+      a.cloneNode(false).outerHTML === b.cloneNode(false).outerHTML;
     /** Join `right` onto `left` where a cut split one run of formatting in two; text nodes too when `text`. */
     function rejoin(left, right, text) {
       while (left && right && left !== right) {
-        if (text && left.nodeType === 3 && right.nodeType === 3) { left.appendData(right.data); right.remove(); return; }
+        if (text && left.nodeType === 3 && right.nodeType === 3) {
+          left.appendData(right.data);
+          right.remove();
+          return;
+        }
         if (!sameFormat(left, right)) return;
         const nextLeft = left.lastChild;
         const nextRight = right.firstChild;
@@ -1142,7 +1410,7 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       }
     }
     const placeholder = () => document.createElement('br');
-    const blank = node => !node.textContent && !node.querySelector('img, br, .md-island');
+    const blank = (node) => !node.textContent && !node.querySelector('img, br, .md-island');
     function pasteLines(text) {
       let lines = text.replace(/\r\n?/g, '\n').split('\n');
       if (lines.length < 2 || mode !== 'rich') return false;
@@ -1156,19 +1424,33 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       // An empty note, or a line typed straight into one, has no block yet:
       // its line becomes a paragraph first.
       const wrapped = currentBlock() ? null : wrapBareLine(startNode);
-      if (wrapped && startNode === body) { startNode = wrapped; startOffset = 0; }
-      const unwrap = () => { if (wrapped) wrapped.replaceWith(...Array.from(wrapped.childNodes).filter(node => node.nodeName !== 'BR' || wrapped.textContent)); };
+      if (wrapped && startNode === body) {
+        startNode = wrapped;
+        startOffset = 0;
+      }
+      const unwrap = () => {
+        if (wrapped)
+          wrapped.replaceWith(
+            ...Array.from(wrapped.childNodes).filter((node) => node.nodeName !== 'BR' || wrapped.textContent),
+          );
+      };
       const block = currentBlockOf(startNode);
       const task = block?.classList.contains('md-task');
       const container = task ? taskText(block) : block;
-      if (!block || !/^(P|DIV|H[1-6]|LI)$/.test(block.nodeName) || block.closest('pre, table, .md-island') || !container.contains(startNode)) {
+      if (
+        !block ||
+        !/^(P|DIV|H[1-6]|LI)$/.test(block.nodeName) ||
+        block.closest('pre, table, .md-island') ||
+        !container.contains(startNode)
+      ) {
         unwrap();
         placeAt(startNode, startOffset);
         return false;
       }
-      const textOf = shell => (task ? shell.querySelector('.md-task-text') : shell);
+      const textOf = (shell) => (task ? shell.querySelector('.md-task-text') : shell);
       // An empty bullet would be stored as a lone "-", which reads back as text.
-      if (block.nodeName === 'LI' && !task) lines = lines.filter((line, i) => line || i === 0 || i === lines.length - 1);
+      if (block.nodeName === 'LI' && !task)
+        lines = lines.filter((line, i) => line || i === 0 || i === lines.length - 1);
 
       // Cut what follows the caret; it ends the last pasted line.
       const rest = document.createRange();
@@ -1178,7 +1460,11 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       if (!tail.textContent && !tail.querySelector('img, .md-island')) tail.replaceChildren();
       // The formatting the caret was in carries on through the pasted lines.
       const chain = [];
-      for (let at = startNode.nodeType === 1 ? startNode : startNode.parentNode; at && at !== container; at = at.parentNode) {
+      for (
+        let at = startNode.nodeType === 1 ? startNode : startNode.parentNode;
+        at && at !== container;
+        at = at.parentNode
+      ) {
         if (INLINE_FORMAT.test(at.nodeName)) chain.unshift(at);
       }
       const first = lines[0] ? document.createTextNode(lines[0]) : null;
@@ -1187,7 +1473,7 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       const firstBreak = blank(container) ? container.appendChild(placeholder()) : null;
 
       const heading = /^H[1-6]$/.test(block.nodeName);
-      const added = lines.slice(1).map(line => {
+      const added = lines.slice(1).map((line) => {
         let shell;
         if (task) {
           shell = makeTask(Number(block.dataset.indent) || 0);
@@ -1205,7 +1491,9 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       });
       const last = added[added.length - 1];
       const lastText = lines[lines.length - 1] ? last.inner.lastChild : null;
-      const caret = lastText ? { node: lastText, offset: lastText.length } : { node: last.inner, offset: last.inner.childNodes.length };
+      const caret = lastText
+        ? { node: lastText, offset: lastText.length }
+        : { node: last.inner, offset: last.inner.childNodes.length };
       const lastBox = textOf(last.shell);
       const joinedAt = lastBox.lastChild;
       const tailFirst = tail.firstChild;
@@ -1219,20 +1507,28 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       // Only the paste as it was left is taken back: an edit the input event
       // does not see (Enter in a task) leaves Cmd/Ctrl+Z to the browser.
       const shells = [block, ...added.map(({ shell }) => shell)];
-      const typed = () => shells.map(node => {
-        if (!node.querySelector('[data-md-skip]')) return node.textContent;
-        const copy = node.cloneNode(true);
-        copy.querySelectorAll('[data-md-skip]').forEach(skipped => skipped.remove());
-        return copy.textContent;
-      }).join('\n');
+      const typed = () =>
+        shells
+          .map((node) => {
+            if (!node.querySelector('[data-md-skip]')) return node.textContent;
+            const copy = node.cloneNode(true);
+            copy.querySelectorAll('[data-md-skip]').forEach((skipped) => skipped.remove());
+            return copy.textContent;
+          })
+          .join('\n');
       const texts = typed();
-      const intact = () => shells.every((node, i) => node.isConnected && (!i || shells[i - 1].nextSibling === node)) && typed() === texts;
+      const intact = () =>
+        shells.every((node, i) => node.isConnected && (!i || shells[i - 1].nextSibling === node)) && typed() === texts;
       lastInsert = () => {
         if (!intact()) return false;
         added.slice(0, -1).forEach(({ shell }) => shell.remove());
         lastText?.remove();
-        breaks.forEach(node => node.remove());
-        for (let at = last.inner; at && at !== lastBox && !at.childNodes.length;) { const up = at.parentNode; at.remove(); at = up; }
+        breaks.forEach((node) => node.remove());
+        for (let at = last.inner; at && at !== lastBox && !at.childNodes.length;) {
+          const up = at.parentNode;
+          at.remove();
+          at = up;
+        }
         const moved = Array.from(lastBox.childNodes);
         last.shell.remove();
         first?.remove();
@@ -1276,14 +1572,18 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       }
       let top = node;
       while (top && top.parentNode !== body) top = top.parentNode;
-      const bare = at => at && (at.nodeType === 3 || BARE_INLINE.test(at.nodeName));
+      const bare = (at) => at && (at.nodeType === 3 || BARE_INLINE.test(at.nodeName));
       if (!bare(top)) return null;
       let from = top;
       let to = top;
       while (bare(from.previousSibling)) from = from.previousSibling;
       while (bare(to.nextSibling)) to = to.nextSibling;
       from.before(p);
-      for (let at = from; at;) { const next = at === to ? null : at.nextSibling; p.appendChild(at); at = next; }
+      for (let at = from; at;) {
+        const next = at === to ? null : at.nextSibling;
+        p.appendChild(at);
+        at = next;
+      }
       return p;
     }
 
@@ -1295,7 +1595,12 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       const box = li?.querySelector(':scope > .md-task-box');
       if (box) box.setAttribute('aria-label', (taskText(li).textContent || '').replace(/\s+/g, ' ').trim());
     }
-    listen(body, 'input', () => { lastInsert = null; updateEmpty(); relabelTask(); edit(); });
+    listen(body, 'input', () => {
+      lastInsert = null;
+      updateEmpty();
+      relabelTask();
+      edit();
+    });
     // A pasted <img onerror> must never reach the live DOM, and rich markup
     // the serializer would flatten is not imported: paste is text only. An
     // image file is uploaded and inserted like the toolbar's image button.
@@ -1310,7 +1615,7 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       const range = sel.getRangeAt(0);
       range.deleteContents();
       const fragment = document.createDocumentFragment();
-      nodes.forEach(node => fragment.appendChild(node));
+      nodes.forEach((node) => fragment.appendChild(node));
       const last = fragment.lastChild;
       range.insertNode(fragment);
       const after = document.createRange();
@@ -1323,12 +1628,15 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       decorate(body);
       return true;
     }
-    listen(body, 'paste', event => {
+    listen(body, 'paste', (event) => {
       event.preventDefault();
       if (!body.isContentEditable) return;
       const clipboard = event.clipboardData || window.clipboardData;
       const files = imageFiles(clipboard);
-      if (files.length) { uploadFiles(files, caretAnchor()); return; }
+      if (files.length) {
+        uploadFiles(files, caretAnchor());
+        return;
+      }
       const markdown = clipboard?.getData(NOTE_MARKDOWN_MIME);
       if (markdown && insertMarkdown(markdown)) return;
       insertPlainText(clipboard?.getData('text/plain') || '');
@@ -1342,47 +1650,79 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       event.preventDefault();
       event.clipboardData.setData('text/plain', sel.toString());
       event.clipboardData.setData(NOTE_MARKDOWN_MIME, lines.join('\n'));
-      if (cut && body.isContentEditable) { command('delete'); edit(); }
+      if (cut && body.isContentEditable) {
+        command('delete');
+        edit();
+      }
     }
-    listen(body, 'copy', event => copyMarkdown(event, false));
-    listen(body, 'cut', event => copyMarkdown(event, true));
-    listen(body, 'dragover', event => {
+    listen(body, 'copy', (event) => copyMarkdown(event, false));
+    listen(body, 'cut', (event) => copyMarkdown(event, true));
+    listen(body, 'dragover', (event) => {
       if (Array.from(event.dataTransfer?.types || []).includes('Files')) event.preventDefault();
     });
-    listen(body, 'drop', event => {
+    listen(body, 'drop', (event) => {
       event.preventDefault();
       if (!body.isContentEditable) return;
       const range = document.caretRangeFromPoint?.(event.clientX, event.clientY);
-      if (range) { const sel = selection(); sel.removeAllRanges(); sel.addRange(range); }
+      if (range) {
+        const sel = selection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
       const files = imageFiles(event.dataTransfer);
-      if (files.length) { uploadFiles(files, caretAnchor()); return; }
+      if (files.length) {
+        uploadFiles(files, caretAnchor());
+        return;
+      }
       insertPlainText(event.dataTransfer?.getData('text/plain') || '');
     });
     // Tapping a checkbox or an image must not focus the body, which would
     // open the on-screen keyboard on a phone.
-    bindTap(body, '.md-task-box, img.md-note-image, .md-island, .note-image-missing', (target, at) => {
-      if (target.matches('.md-task-box')) onToggle(target.closest('li.md-task'));
-      else if (target.matches('.md-island')) openIslandMenu(target, at);
-      else if (target.matches('.note-image-missing')) { if (missingImage(target)) openAnyImageMenu(missingImage(target), at); }
-      else if (editableImage(target)) openAnyImageMenu(target, at);
-    }, listen);
+    bindTap(
+      body,
+      '.md-task-box, img.md-note-image, .md-island, .note-image-missing',
+      (target, at) => {
+        if (target.matches('.md-task-box')) onToggle(target.closest('li.md-task'));
+        else if (target.matches('.md-island')) openIslandMenu(target, at);
+        else if (target.matches('.note-image-missing')) {
+          if (missingImage(target)) openAnyImageMenu(missingImage(target), at);
+        } else if (editableImage(target)) openAnyImageMenu(target, at);
+      },
+      listen,
+    );
     // Same policy as the link popover: a target it would refuse never opens.
-    const openLink = link => {
+    const openLink = (link) => {
       if (normaliseLinkUrl(link.getAttribute('href'))) window.open(link.href, '_blank', 'noopener,noreferrer');
     };
-    listen(body, 'click', event => {
+    listen(body, 'click', (event) => {
       const box = event.target.closest('.md-task-box');
-      if (box) { event.preventDefault(); onToggle(box.closest('li.md-task')); return; }
-      const img = event.target.closest('img.md-note-image') || missingImage(event.target.closest('.note-image-missing'));
-      if (img && editableImage(img)) { event.preventDefault(); openAnyImageMenu(img, { x: event.clientX, y: event.clientY }); return; }
+      if (box) {
+        event.preventDefault();
+        onToggle(box.closest('li.md-task'));
+        return;
+      }
+      const img =
+        event.target.closest('img.md-note-image') || missingImage(event.target.closest('.note-image-missing'));
+      if (img && editableImage(img)) {
+        event.preventDefault();
+        openAnyImageMenu(img, { x: event.clientX, y: event.clientY });
+        return;
+      }
       const island = event.target.closest('.md-island');
-      if (island && body.contains(island)) { event.preventDefault(); openIslandMenu(island, { x: event.clientX, y: event.clientY }); return; }
+      if (island && body.contains(island)) {
+        event.preventDefault();
+        openIslandMenu(island, { x: event.clientX, y: event.clientY });
+        return;
+      }
       const link = event.target.closest('a[href]');
       if (!link || !body.contains(link)) return;
       // An image shown as a link (one from elsewhere) is not loaded unless
       // asked: only Cmd or Ctrl+click opens it, a plain click puts the caret in it.
       if (link.hasAttribute('data-md-image')) {
-        if (event.metaKey || event.ctrlKey) { event.preventDefault(); openLink(link); }
+        if (event.metaKey || event.ctrlKey) {
+          event.preventDefault();
+          openLink(link);
+        }
         return;
       }
       event.preventDefault();
@@ -1395,28 +1735,45 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
     });
     // Where the last mouse press began, to tell a click from a short drag.
     let press = null;
-    listen(body, 'pointerdown', event => { press = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY }; });
+    listen(body, 'pointerdown', (event) => {
+      press = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY };
+    });
     // A tap opens the link without focusing the body (no keyboard).
     bindTap(body, 'a[href]:not([data-md-image])', openLink, listen, { holdMouse: false, maxMs: LINK_TAP_MAX_MS });
     listen(source, 'input', edit);
-    listen(source, 'keydown', event => {
+    listen(source, 'keydown', (event) => {
       event.stopPropagation();
-      if (event.key === 'Escape') { event.preventDefault(); onEscape(); }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onEscape();
+      }
     });
-    toolbar.querySelectorAll('[data-md]').forEach(button => {
+    toolbar.querySelectorAll('[data-md]').forEach((button) => {
       // Keep the body's selection: formatting applies to what is selected.
-      listen(button, 'mousedown', event => event.preventDefault());
-      listen(button, 'click', event => { event.preventDefault(); event.stopPropagation(); runAction(button.dataset.md, button); });
+      listen(button, 'mousedown', (event) => event.preventDefault());
+      listen(button, 'click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        runAction(button.dataset.md, button);
+      });
     });
     // One tab stop for the whole toolbar; the arrow keys, Home and End move
     // between its buttons (in source mode, only Markdown source is live).
-    const toolButtons = () => Array.from(toolbar.querySelectorAll('[data-md]')).filter(button => mode !== 'source' || button.dataset.md === 'source');
-    const rove = target => {
-      toolbar.querySelectorAll('[data-md]').forEach(button => { button.tabIndex = button === target ? 0 : -1; });
+    const toolButtons = () =>
+      Array.from(toolbar.querySelectorAll('[data-md]')).filter(
+        (button) => mode !== 'source' || button.dataset.md === 'source',
+      );
+    const rove = (target) => {
+      toolbar.querySelectorAll('[data-md]').forEach((button) => {
+        button.tabIndex = button === target ? 0 : -1;
+      });
     };
     rove(toolButtons()[0]);
-    listen(toolbar, 'focusin', event => { const button = event.target.closest('[data-md]'); if (button) rove(button); });
-    listen(toolbar, 'keydown', event => {
+    listen(toolbar, 'focusin', (event) => {
+      const button = event.target.closest('[data-md]');
+      if (button) rove(button);
+    });
+    listen(toolbar, 'keydown', (event) => {
       const items = toolButtons();
       const at = items.indexOf(event.target.closest('[data-md]'));
       if (at < 0) return;
@@ -1439,11 +1796,28 @@ export function createRichBody({ renderMarkdown, bindMenuDismiss, dismissOrRemov
       pickImage: () => runAction('image'),
       flipTask,
       taskItems,
-      decorate: () => { if (mode === 'rich') decorate(body); },
-      get mode() { return mode; },
-      get edited() { return edited; },
-      focusEnd() { if (mode === 'source') { source.focus(); return; } body.focus(); placeCaret(body); },
-      destroy() { disposers.splice(0).forEach(dispose => dispose()); document.querySelectorAll('.note-link-menu').forEach(dismissOrRemove); imageMenu.closeAll(); },
+      decorate: () => {
+        if (mode === 'rich') decorate(body);
+      },
+      get mode() {
+        return mode;
+      },
+      get edited() {
+        return edited;
+      },
+      focusEnd() {
+        if (mode === 'source') {
+          source.focus();
+          return;
+        }
+        body.focus();
+        placeCaret(body);
+      },
+      destroy() {
+        disposers.splice(0).forEach((dispose) => dispose());
+        document.querySelectorAll('.note-link-menu').forEach(dismissOrRemove);
+        imageMenu.closeAll();
+      },
     };
   }
 

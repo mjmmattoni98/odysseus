@@ -61,23 +61,23 @@ pytest 9.1.1. Python test commands set `FASTEMBED_MODEL=review-disabled` and
 `HF_HUB_OFFLINE=1` to exercise unavailable optional embeddings without model
 downloads. They do not validate live providers or embedding quality.
 
-| Executed scope | Result |
-| --- | --- |
-| 53-file Skills, approval, authority and lifecycle selection, Python 3.11 | 757 passed |
-| Same selection, Python 3.12 | 757 passed |
-| Both characterization/service files, included above | 70 passed |
-| Original baseline, available focused selection plus revised characterization | 724 passed |
-| Original baseline, revised characterization plus prompt probes, each interpreter | 47 passed |
-| Current-dev combined tree, focused selection plus eight intervening dev test files, each interpreter | 900 passed |
-| Repository-wide suite, Python 3.11 | 13,991 passed, 60 skipped, two inherited environment failures, six subtests passed |
-| Frontend publisher and architecture checks | Passed, zero changed modules |
-| Relevant Node tests | 13 passed |
-| Compilation, both Python versions | Passed |
-| Import graph and fresh service-first/route-first imports, both versions | Passed; acyclic; no reverse Skills route import |
-| Original normalized moved-body comparison | 26 of 26 matched after explicit dependency substitutions |
-| Pinned/checksum-verified Gitleaks 8.30.1, reachable HEAD and official dev histories | No leaks |
-| Same Gitleaks, tracked working files | No leaks |
-| Diff/whitespace and protected-source comparisons | Passed |
+| Executed scope                                                                                       | Result                                                                             |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 53-file Skills, approval, authority and lifecycle selection, Python 3.11                             | 757 passed                                                                         |
+| Same selection, Python 3.12                                                                          | 757 passed                                                                         |
+| Both characterization/service files, included above                                                  | 70 passed                                                                          |
+| Original baseline, available focused selection plus revised characterization                         | 724 passed                                                                         |
+| Original baseline, revised characterization plus prompt probes, each interpreter                     | 47 passed                                                                          |
+| Current-dev combined tree, focused selection plus eight intervening dev test files, each interpreter | 900 passed                                                                         |
+| Repository-wide suite, Python 3.11                                                                   | 13,991 passed, 60 skipped, two inherited environment failures, six subtests passed |
+| Frontend publisher and architecture checks                                                           | Passed, zero changed modules                                                       |
+| Relevant Node tests                                                                                  | 13 passed                                                                          |
+| Compilation, both Python versions                                                                    | Passed                                                                             |
+| Import graph and fresh service-first/route-first imports, both versions                              | Passed; acyclic; no reverse Skills route import                                    |
+| Original normalized moved-body comparison                                                            | 26 of 26 matched after explicit dependency substitutions                           |
+| Pinned/checksum-verified Gitleaks 8.30.1, reachable HEAD and official dev histories                  | No leaks                                                                           |
+| Same Gitleaks, tracked working files                                                                 | No leaks                                                                           |
+| Diff/whitespace and protected-source comparisons                                                     | Passed                                                                             |
 
 The two repository-wide failures are
 `tests/test_containment_enforcement.py::test_namespace_handshake_closes_model_stdin`

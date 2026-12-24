@@ -58,9 +58,19 @@ function eventSample(e) {
 }
 
 export function createStrokeTool({
-  saveState, undo, beginStroke, strokeTo, endStroke, composite,
-  getActiveMaskLayer, activeParentLayer, ensureActiveMaskLayer, createLayer,
-  renderLayerPanel, syncToolClearIndicators, showToast,
+  saveState,
+  undo,
+  beginStroke,
+  strokeTo,
+  endStroke,
+  composite,
+  getActiveMaskLayer,
+  activeParentLayer,
+  ensureActiveMaskLayer,
+  createLayer,
+  renderLayerPanel,
+  syncToolClearIndicators,
+  showToast,
 }) {
   return {
     /**
@@ -70,14 +80,23 @@ export function createStrokeTool({
     tryBegin(e) {
       if (!STROKE_TOOLS.has(state.tool)) return false;
       const parent = activeParentLayer();
-      const activeMask = state.quickMaskActive && state.wandMask
-        ? { mode: 'quick-selection', canvas: state.wandMask, ctx: state.wandMask.getContext('2d') }
-        : getActiveMaskLayer();
-      if (['brush', 'pixel', 'eraser', 'smudge', 'dodge', 'burn'].includes(state.tool) && !activeMask && parent?.kind === 'placed') {
+      const activeMask =
+        state.quickMaskActive && state.wandMask
+          ? { mode: 'quick-selection', canvas: state.wandMask, ctx: state.wandMask.getContext('2d') }
+          : getActiveMaskLayer();
+      if (
+        ['brush', 'pixel', 'eraser', 'smudge', 'dodge', 'burn'].includes(state.tool) &&
+        !activeMask &&
+        parent?.kind === 'placed'
+      ) {
         showToast?.('Rasterize the placed layer before painting its pixels');
         return true;
       }
-      if (['brush', 'pixel', 'eraser', 'smudge', 'dodge', 'burn'].includes(state.tool) && !activeMask && isLayerPixelLocked(state, parent)) {
+      if (
+        ['brush', 'pixel', 'eraser', 'smudge', 'dodge', 'burn'].includes(state.tool) &&
+        !activeMask &&
+        isLayerPixelLocked(state, parent)
+      ) {
         showToast?.('Unlock image pixels before painting');
         return true;
       }

@@ -34,13 +34,20 @@ test('applyItemsToContent matches the shared vectors', () => {
 
 test('appendTaskLine matches the shared vectors', () => {
   for (const v of vectors.append) {
-    assert.deepEqual(tasks.appendTaskLine(v.content, v.text, v.indent), { content: v.content_after, item: v.item }, v.name);
+    assert.deepEqual(
+      tasks.appendTaskLine(v.content, v.text, v.indent),
+      { content: v.content_after, item: v.item },
+      v.name,
+    );
   }
   assert.throws(() => tasks.appendTaskLine('x', '   '), RangeError);
 });
 
 test('stripTaskLines keeps prose and fenced samples', () => {
-  assert.equal(tasks.stripTaskLines('Goal\n\n- [ ] a\n- [x] b\n\n```\n- [ ] sample\n```'), 'Goal\n\n```\n- [ ] sample\n```');
+  assert.equal(
+    tasks.stripTaskLines('Goal\n\n- [ ] a\n- [x] b\n\n```\n- [ ] sample\n```'),
+    'Goal\n\n```\n- [ ] sample\n```',
+  );
   assert.equal(tasks.itemsToMarkdown([{ text: 'a' }, { text: 'b', done: true, indent: 1 }]), '- [ ] a\n  - [x] b');
 });
 
@@ -53,7 +60,11 @@ test('fencedCode returns each fence as written, unclosed ones included', () => {
 
 test('copying a note gives its markdown once, nested tasks kept', () => {
   const content = 'Errands\n- [ ] Post office\n  - [x] Stamps\n- [x] Bank';
-  const note = { title: 'Saturday', content, items: tasks.parseTaskLines(content).map(t => ({ text: t.text, done: t.done })) };
+  const note = {
+    title: 'Saturday',
+    content,
+    items: tasks.parseTaskLines(content).map((t) => ({ text: t.text, done: t.done })),
+  };
   assert.equal(_serializeNoteForCopy(note), `Saturday\n${content}`);
   assert.equal(_serializeNoteForCopy({ title: '', content: '- [ ] only' }), '- [ ] only');
   assert.equal(_serializeNoteForCopy({ title: 'Empty', content: '' }), 'Empty');

@@ -8,15 +8,7 @@ import { downloadBlob } from '/static/js/shared/platform/downloads.js';
 import { DOCUMENT_EXPORT_EXT_MAP, documentExport } from './documentActions.js';
 
 export function createDocumentsSelection(deps) {
-  const {
-    getApiBase,
-    getDocsList,
-    isArchivedView,
-    renderGrid,
-    fetchDocuments,
-    importDocument,
-    uiModule,
-  } = deps;
+  const { getApiBase, getDocsList, isArchivedView, renderGrid, fetchDocuments, importDocument, uiModule } = deps;
 
   let _selectMode = false;
   const _selectedIds = new Set();
@@ -74,7 +66,10 @@ export function createDocumentsSelection(deps) {
     const bulkBar = document.getElementById('doclib-bulk-bar');
     const selectBtn = document.getElementById('doclib-select-btn');
     if (bulkBar) bulkBar.classList.remove('hidden');
-    if (selectBtn) { selectBtn.classList.add('active'); selectBtn.textContent = 'Cancel'; }
+    if (selectBtn) {
+      selectBtn.classList.add('active');
+      selectBtn.textContent = 'Cancel';
+    }
     updateBulkCount();
     renderGrid();
   }
@@ -86,7 +81,10 @@ export function createDocumentsSelection(deps) {
     const selectBtn = document.getElementById('doclib-select-btn');
     const selectAll = document.getElementById('doclib-select-all');
     if (bulkBar) bulkBar.classList.add('hidden');
-    if (selectBtn) { selectBtn.classList.remove('active'); selectBtn.textContent = 'Select'; }
+    if (selectBtn) {
+      selectBtn.classList.remove('active');
+      selectBtn.textContent = 'Select';
+    }
     if (selectAll) selectAll.checked = false;
     renderGrid();
   }
@@ -112,7 +110,7 @@ export function createDocumentsSelection(deps) {
     const selectAllEl = document.getElementById('doclib-select-all');
     if (!selectAllEl) return;
     if (selectAllEl.checked) {
-      getDocsList().forEach(d => _selectedIds.add(d.id));
+      getDocsList().forEach((d) => _selectedIds.add(d.id));
     } else {
       _selectedIds.clear();
     }
@@ -121,7 +119,7 @@ export function createDocumentsSelection(deps) {
   }
 
   function selectAllLoaded() {
-    getDocsList().forEach(d => _selectedIds.add(d.id));
+    getDocsList().forEach((d) => _selectedIds.add(d.id));
     updateBulkCount();
     const selectAllEl = document.getElementById('doclib-select-all');
     if (selectAllEl) selectAllEl.checked = true;
@@ -134,10 +132,10 @@ export function createDocumentsSelection(deps) {
     if (ids.length === 0) return;
     const count = ids.length;
     if (uiModule && uiModule.styledConfirm) {
-      const ok = await uiModule.styledConfirm(
-        `Delete ${count} document${count !== 1 ? 's' : ''}?`,
-        { confirmText: 'Delete', danger: true }
-      );
+      const ok = await uiModule.styledConfirm(`Delete ${count} document${count !== 1 ? 's' : ''}?`, {
+        confirmText: 'Delete',
+        danger: true,
+      });
       if (!ok) return;
     } else if (!confirm(`Delete ${count} document${count !== 1 ? 's' : ''}?`)) {
       return;
@@ -169,13 +167,12 @@ export function createDocumentsSelection(deps) {
       const card = document.querySelector(`.doclib-card[data-doc-id="${CSS.escape(String(id))}"]`);
       if (card) card.classList.add('doclib-card-deleting');
     }
-    if (deletedIds.length) await new Promise(r => setTimeout(r, 320));
+    if (deletedIds.length) await new Promise((r) => setTimeout(r, 320));
     exitSelectMode();
     await fetchDocuments(false);
     if (uiModule) {
-      const msg = failed > 0
-        ? `Deleted ${deleted} · ${failed} failed`
-        : `Deleted ${deleted} document${deleted !== 1 ? 's' : ''}`;
+      const msg =
+        failed > 0 ? `Deleted ${deleted} · ${failed} failed` : `Deleted ${deleted} document${deleted !== 1 ? 's' : ''}`;
       (failed > 0 ? uiModule.showError : uiModule.showToast)(msg);
     }
   }
@@ -192,14 +189,18 @@ export function createDocumentsSelection(deps) {
           method: 'POST',
           credentials: 'same-origin',
         });
-        if (res.ok) done++; else failed++;
-      } catch { failed++; }
+        if (res.ok) done++;
+        else failed++;
+      } catch {
+        failed++;
+      }
     }
     exitSelectMode();
     await fetchDocuments(false);
     if (uiModule) {
       const verb = toArchived ? 'Archived' : 'Restored';
-      const msg = failed > 0 ? `${verb} ${done} · ${failed} failed` : `${verb} ${done} document${done !== 1 ? 's' : ''}`;
+      const msg =
+        failed > 0 ? `${verb} ${done} · ${failed} failed` : `${verb} ${done} document${done !== 1 ? 's' : ''}`;
       (failed > 0 ? uiModule.showError : uiModule.showToast)(msg);
     }
   }
@@ -211,18 +212,22 @@ export function createDocumentsSelection(deps) {
     let done = 0;
     let failed = 0;
     for (const id of ids) {
-      const doc = docsList.find(d => d.id === id);
-      if (!doc) { failed++; continue; }
+      const doc = docsList.find((d) => d.id === id);
+      if (!doc) {
+        failed++;
+        continue;
+      }
       try {
         const ok = await importDocument(doc);
-        if (ok === false) failed++; else done++;
-      } catch { failed++; }
+        if (ok === false) failed++;
+        else done++;
+      } catch {
+        failed++;
+      }
     }
     exitSelectMode();
     if (uiModule) {
-      const msg = failed > 0
-        ? `Cloned ${done} · ${failed} failed`
-        : `Cloned ${done} document${done !== 1 ? 's' : ''}`;
+      const msg = failed > 0 ? `Cloned ${done} · ${failed} failed` : `Cloned ${done} document${done !== 1 ? 's' : ''}`;
       (failed > 0 ? uiModule.showError : uiModule.showToast)(msg);
     }
   }
@@ -249,16 +254,18 @@ export function createDocumentsSelection(deps) {
       return;
     }
 
-    const docs = await Promise.all([..._selectedIds].map(async id => {
-      try {
-        const res = await fetch(`${_apiBase()}/api/document/${id}`);
-        if (!res.ok) return null;
-        return await res.json();
-      } catch (e) {
-        console.error('Failed to export document:', id, e);
-        return null;
-      }
-    }));
+    const docs = await Promise.all(
+      [..._selectedIds].map(async (id) => {
+        try {
+          const res = await fetch(`${_apiBase()}/api/document/${id}`);
+          if (!res.ok) return null;
+          return await res.json();
+        } catch (e) {
+          console.error('Failed to export document:', id, e);
+          return null;
+        }
+      }),
+    );
     for (const doc of docs) {
       if (!doc) continue;
       const exported = documentExport(doc, DOCUMENT_EXPORT_EXT_MAP);

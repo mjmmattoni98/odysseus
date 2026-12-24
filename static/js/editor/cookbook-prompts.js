@@ -59,7 +59,7 @@ export function createCookbookPrompts({ uiModule }) {
         if (a2 < 40) return setTimeout(() => tryHighlight(a2 + 1), 100);
         return;
       }
-      const row = Array.from(rows).find(r => (r.dataset.pkgName || '').toLowerCase() === pkgName.toLowerCase());
+      const row = Array.from(rows).find((r) => (r.dataset.pkgName || '').toLowerCase() === pkgName.toLowerCase());
       if (row) {
         row.scrollIntoView({ block: 'center' });
         row.classList.add('cookbook-pkg-flash');
@@ -86,7 +86,7 @@ export function createCookbookPrompts({ uiModule }) {
       const r = await fetch('/api/cookbook/packages', { credentials: 'same-origin' });
       if (!r.ok) throw new Error('packages query failed');
       const data = await r.json();
-      const pkg = (data.packages || []).find(p => (p.name || '').toLowerCase() === 'rembg');
+      const pkg = (data.packages || []).find((p) => (p.name || '').toLowerCase() === 'rembg');
       state.rembgInstalledCache = pkg ? !!pkg.installed : null;
     } catch (e) {
       state.rembgInstalledCache = null; // unknown — fall back to silent
@@ -106,9 +106,18 @@ export function createCookbookPrompts({ uiModule }) {
     let opened = false;
     const btn = document.getElementById('tool-cookbook-btn');
     const railBtn = document.getElementById('rail-cookbook');
-    if (btn && btn.offsetParent !== null) { btn.click(); opened = true; }
-    else if (railBtn) { railBtn.click(); opened = true; }
-    else { try { modalManager.restore('cookbook-modal'); opened = true; } catch {} }
+    if (btn && btn.offsetParent !== null) {
+      btn.click();
+      opened = true;
+    } else if (railBtn) {
+      railBtn.click();
+      opened = true;
+    } else {
+      try {
+        modalManager.restore('cookbook-modal');
+        opened = true;
+      } catch {}
+    }
     if (opened) {
       // Two-stage navigation: 1) wait for modal mount, 2) click Serve tab,
       // 3) after the serve tag chips render, click the "image" one.
@@ -132,8 +141,9 @@ export function createCookbookPrompts({ uiModule }) {
             if (a2 < 20) return setTimeout(() => tryImageFilter(a2 + 1), 100);
             return;
           }
-          const imgChip = Array.from(tags.querySelectorAll('.memory-cat-chip'))
-            .find(c => /^image$/i.test(c.dataset.serveTag || '') || /image/i.test(c.textContent || ''));
+          const imgChip = Array.from(tags.querySelectorAll('.memory-cat-chip')).find(
+            (c) => /^image$/i.test(c.dataset.serveTag || '') || /image/i.test(c.textContent || ''),
+          );
           if (imgChip) imgChip.click();
         };
         tryImageFilter();

@@ -40,7 +40,7 @@ function el(tag, className, text) {
 }
 
 function commandById(id) {
-  return ACTION_COMMANDS.find(command => command[0] === id) || null;
+  return ACTION_COMMANDS.find((command) => command[0] === id) || null;
 }
 
 export function createActionsPanel({ showToast = () => {}, getLayers = null, selectLayer = null, signal } = {}) {
@@ -107,7 +107,10 @@ export function createActionsPanel({ showToast = () => {}, getLayers = null, sel
       );
       const remove = el('button', 'ge-action-remove', '✕');
       remove.type = 'button';
-      remove.addEventListener('click', () => { steps.splice(index, 1); renderList(); });
+      remove.addEventListener('click', () => {
+        steps.splice(index, 1);
+        renderList();
+      });
       row.appendChild(remove);
       list.appendChild(row);
     });
@@ -119,21 +122,32 @@ export function createActionsPanel({ showToast = () => {}, getLayers = null, sel
     const names = Object.keys(saved);
     if (!names.length) return;
     savedList.appendChild(el('div', 'ge-panel-title', 'SAVED'));
-    names.forEach(name => {
+    names.forEach((name) => {
       const row = el('div', 'ge-actions-saved-row');
       const loadButton = el('button', 'ge-btn ge-btn-sm', name);
       loadButton.type = 'button';
-      loadButton.addEventListener('click', () => { steps = saved[name].slice(); renderList(); });
+      loadButton.addEventListener('click', () => {
+        steps = saved[name].slice();
+        renderList();
+      });
       const deleteButton = el('button', 'ge-action-remove', '✕');
       deleteButton.type = 'button';
-      deleteButton.addEventListener('click', () => { delete saved[name]; persist(); renderSaved(); });
+      deleteButton.addEventListener('click', () => {
+        delete saved[name];
+        persist();
+        renderSaved();
+      });
       row.append(loadButton, deleteButton);
       savedList.appendChild(row);
     });
   }
 
   function persist() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    } catch {
+      /* ignore */
+    }
   }
 
   function syncBatchSelect() {
@@ -148,7 +162,7 @@ export function createActionsPanel({ showToast = () => {}, getLayers = null, sel
     }
     batchButton.disabled = false;
     batchDocsButton.disabled = false;
-    names.forEach(name => batchSelect.appendChild(new Option(name, name)));
+    names.forEach((name) => batchSelect.appendChild(new Option(name, name)));
     if (names.includes(previous)) batchSelect.value = previous;
   }
 
@@ -157,7 +171,9 @@ export function createActionsPanel({ showToast = () => {}, getLayers = null, sel
       const raw = localStorage.getItem(STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : null;
       return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch { return {}; }
+    } catch {
+      return {};
+    }
   }
 
   function runStep(step) {
@@ -174,16 +190,25 @@ export function createActionsPanel({ showToast = () => {}, getLayers = null, sel
   async function runOnAllLayers() {
     const name = batchSelect.value;
     const action = name && saved[name] ? saved[name].slice() : null;
-    if (!action || !action.length) { showToast('Select a saved action to batch'); return; }
-    if (!getLayers || !selectLayer) { showToast('Batch is unavailable'); return; }
+    if (!action || !action.length) {
+      showToast('Select a saved action to batch');
+      return;
+    }
+    if (!getLayers || !selectLayer) {
+      showToast('Batch is unavailable');
+      return;
+    }
     const layers = getLayers() || [];
-    if (layers.length < 1) { showToast('No layers to batch'); return; }
+    if (layers.length < 1) {
+      showToast('No layers to batch');
+      return;
+    }
     showToast(`Batching "${name}" over ${layers.length} layer${layers.length === 1 ? '' : 's'}`);
     for (const layer of layers) {
       selectLayer(layer.id);
       for (const step of action) {
         runStep(step);
-        await new Promise(resolve => setTimeout(resolve, 80));
+        await new Promise((resolve) => setTimeout(resolve, 80));
       }
     }
     showToast('Batch complete');
@@ -191,7 +216,7 @@ export function createActionsPanel({ showToast = () => {}, getLayers = null, sel
 
   function onDocumentClick(event) {
     if (!recording) return;
-    const match = ACTION_COMMANDS.find(command => event.target.closest?.(command[2]));
+    const match = ACTION_COMMANDS.find((command) => event.target.closest?.(command[2]));
     if (match && !steps.includes(match[0])) {
       steps.push(match[0]);
       renderList();
@@ -205,13 +230,21 @@ export function createActionsPanel({ showToast = () => {}, getLayers = null, sel
     showToast(recording ? 'Recording actions…' : 'Recording stopped');
   }
 
-  addButton.addEventListener('click', () => { steps.push(addSelect.value); renderList(); });
+  addButton.addEventListener('click', () => {
+    steps.push(addSelect.value);
+    renderList();
+  });
   recordButton.addEventListener('click', toggleRecord);
   playButton.addEventListener('click', play);
-  batchButton.addEventListener('click', () => { runOnAllLayers(); });
+  batchButton.addEventListener('click', () => {
+    runOnAllLayers();
+  });
   batchDocsButton.addEventListener('click', async () => {
     const name = batchSelect.value;
-    if (!name) { showToast('Select a saved action to batch'); return; }
+    if (!name) {
+      showToast('Select a saved action to batch');
+      return;
+    }
     try {
       const response = await window.geEditorControl?.invoke?.('actions.batchDocuments', { name });
       const results = (response && response.result) || [];
@@ -221,7 +254,10 @@ export function createActionsPanel({ showToast = () => {}, getLayers = null, sel
       showToast('Batch docs failed: ' + (error?.message || error));
     }
   });
-  clearButton.addEventListener('click', () => { steps = []; renderList(); });
+  clearButton.addEventListener('click', () => {
+    steps = [];
+    renderList();
+  });
   saveButton.addEventListener('click', () => {
     const name = (nameInput.value || '').trim();
     if (!name) return;
@@ -239,5 +275,15 @@ export function createActionsPanel({ showToast = () => {}, getLayers = null, sel
   renderList();
   renderSaved();
 
-  return { element, play, run: runStep, runOnAllLayers, getSteps: () => steps.slice(), setSteps: (next) => { steps = next.slice(); renderList(); } };
+  return {
+    element,
+    play,
+    run: runStep,
+    runOnAllLayers,
+    getSteps: () => steps.slice(),
+    setSteps: (next) => {
+      steps = next.slice();
+      renderList();
+    },
+  };
 }

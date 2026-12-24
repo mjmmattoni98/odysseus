@@ -15,20 +15,23 @@ import {
 import { createDirectManipulationSession } from '../direct-manipulation-session.js';
 
 export function createMarqueeTool({
-  activeLayer, saveState, composite, drawOverlay, syncSelectionUi,
-  ensureDocumentSelection, snapFrame,
+  activeLayer,
+  saveState,
+  composite,
+  drawOverlay,
+  syncSelectionUi,
+  ensureDocumentSelection,
+  snapFrame,
 }) {
   let pendingMode = 'replace';
   let moveHistorySaved = false;
   const gesture = createDirectManipulationSession({
     name: 'selection-boundary',
     getContext: () => ({ canvas: state.mainCanvas, tool: state.tool }),
-    isContextCurrent: context => context.canvas === state.mainCanvas && state.tool === 'marquee',
-    onCancel: data => {
+    isContextCurrent: (context) => context.canvas === state.mainCanvas && state.tool === 'marquee',
+    onCancel: (data) => {
       if (data?.mode === 'move' && state.selectionMoveOrigin) {
-        state.wandMask = translateSelectionMask(
-          state.selectionMoveOrigin, 0, 0, state.imgWidth, state.imgHeight,
-        );
+        state.wandMask = translateSelectionMask(state.selectionMoveOrigin, 0, 0, state.imgWidth, state.imgHeight);
         state.wandMaskSpace = 'document';
         if (moveHistorySaved && state.undoStack?.at(-1)?._label === 'Move selection boundary') {
           state.undoStack.pop();
@@ -63,19 +66,13 @@ export function createMarqueeTool({
       }
       pendingMode = selectionModeForEvent(e, state.wandMode || 'replace');
       state.marqueeStart = coords;
-      state.marqueeRect = normalizeConstrainedSelectionRect(
-        coords,
-        coords,
-        state.imgWidth,
-        state.imgHeight,
-        {
-          mode: state.marqueeConstraint,
-          ratioWidth: state.marqueeRatioWidth,
-          ratioHeight: state.marqueeRatioHeight,
-          fixedWidth: state.marqueeFixedWidth,
-          fixedHeight: state.marqueeFixedHeight,
-        },
-      );
+      state.marqueeRect = normalizeConstrainedSelectionRect(coords, coords, state.imgWidth, state.imgHeight, {
+        mode: state.marqueeConstraint,
+        ratioWidth: state.marqueeRatioWidth,
+        ratioHeight: state.marqueeRatioHeight,
+        fixedWidth: state.marqueeFixedWidth,
+        fixedHeight: state.marqueeFixedHeight,
+      });
       state.marqueeActive = true;
       gesture.begin(e, { mode: 'draw' }, { captureTarget: e.currentTarget });
     },
@@ -93,13 +90,16 @@ export function createMarqueeTool({
         const snapping = state.snapEnabled ? !modifier : modifier;
         if (bounds && snapping && snapFrame) {
           const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
-          const snapped = snapFrame({
-            centerX: center.x,
-            centerY: center.y,
-            width: bounds.width,
-            height: bounds.height,
-            rotation: 0,
-          }, { x: center.x + dx, y: center.y + dy });
+          const snapped = snapFrame(
+            {
+              centerX: center.x,
+              centerY: center.y,
+              width: bounds.width,
+              height: bounds.height,
+              rotation: 0,
+            },
+            { x: center.x + dx, y: center.y + dy },
+          );
           dx = Math.round(snapped.centerX - center.x);
           dy = Math.round(snapped.centerY - center.y);
           state.activeSnapGuides = snapped.guides || null;
@@ -110,13 +110,7 @@ export function createMarqueeTool({
           saveState('Move selection boundary');
           moveHistorySaved = true;
         }
-        state.wandMask = translateSelectionMask(
-          state.selectionMoveOrigin,
-          dx,
-          dy,
-          state.imgWidth,
-          state.imgHeight,
-        );
+        state.wandMask = translateSelectionMask(state.selectionMoveOrigin, dx, dy, state.imgWidth, state.imgHeight);
         state.wandMaskSpace = 'document';
         state.wandLastSeed = null;
         composite();
@@ -175,8 +169,10 @@ export function createMarqueeTool({
 
       saveState(`${state.marqueeShape === 'ellipse' ? 'Ellipse' : 'Rectangle'} selection`);
       const active = activeLayer();
-      const selectedLayer = state.layers.find(layer => layer.id === state.wandLayerId);
-      const selectedOffset = selectedLayer ? (state.layerOffsets.get(selectedLayer.id) || { x: 0, y: 0 }) : { x: 0, y: 0 };
+      const selectedLayer = state.layers.find((layer) => layer.id === state.wandLayerId);
+      const selectedOffset = selectedLayer
+        ? state.layerOffsets.get(selectedLayer.id) || { x: 0, y: 0 }
+        : { x: 0, y: 0 };
       const current = selectionMaskToDocument(
         state.wandMask,
         state.wandMaskSpace || 'layer',
@@ -184,12 +180,7 @@ export function createMarqueeTool({
         state.imgWidth,
         state.imgHeight,
       );
-      const incoming = createMarqueeMask(
-        state.imgWidth,
-        state.imgHeight,
-        rect,
-        state.marqueeShape,
-      );
+      const incoming = createMarqueeMask(state.imgWidth, state.imgHeight, rect, state.marqueeShape);
       state.wandMask = mergeSelectionMasks(current, incoming, pendingMode);
       state.wandLayerId = active?.id || state.activeLayerId;
       state.wandMaskSpace = 'document';

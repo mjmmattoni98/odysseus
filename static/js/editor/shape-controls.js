@@ -28,10 +28,12 @@ function _syncShapeControls() {
   const section = document.getElementById('ge-shape-section');
   if (!section) return;
   const layer = _activeShapeLayer();
-  const shape = _normalizeShapeData(layer?.shape || {
-    type: section.querySelector('[data-shape-type].active')?.dataset.shapeType,
-    fillColor: state.color,
-  });
+  const shape = _normalizeShapeData(
+    layer?.shape || {
+      type: section.querySelector('[data-shape-type].active')?.dataset.shapeType,
+      fillColor: state.color,
+    },
+  );
   section.classList.toggle('has-shape-layer', !!layer);
   const setValue = (id, value) => {
     const input = document.getElementById(id);
@@ -49,19 +51,22 @@ function _syncShapeControls() {
     const legacyPositions = new Set([0, 100]);
     if (shape.gradientMidEnabled) legacyPositions.add(Number(shape.gradientMidPosition));
     extraStops.innerHTML = shape.gradientStops
-      .filter(stop => !legacyPositions.has(Number(stop.position)))
-      .map((stop, index) => `
+      .filter((stop) => !legacyPositions.has(Number(stop.position)))
+      .map(
+        (stop, index) => `
         <div class="ge-gradient-extra-stop" data-gradient-extra-stop>
           <label class="ge-text-field"><span>Stop ${index + 1}</span><input type="color" class="ge-color-picker" data-gradient-stop-color value="${String(stop.color).replace(/"/g, '&quot;')}" /></label>
           <label class="ge-text-field"><span>Position</span><input type="number" min="1" max="99" step="1" data-gradient-stop-position value="${Number(stop.position)}" /></label>
           <button type="button" class="ge-btn ge-btn-sm ge-gradient-stop-remove" data-gradient-stop-remove title="Remove gradient stop" aria-label="Remove gradient stop">×</button>
-        </div>`).join('');
+        </div>`,
+      )
+      .join('');
   }
   setValue('ge-shape-stroke', shape.strokeColor);
   setValue('ge-shape-stroke-width', shape.strokeWidth);
   setValue('ge-shape-radius', shape.cornerRadius);
   setValue('ge-shape-sides', shape.sides);
-  section.querySelectorAll('[data-shape-type]').forEach(button => {
+  section.querySelectorAll('[data-shape-type]').forEach((button) => {
     const selected = button.dataset.shapeType === shape.type;
     button.classList.toggle('active', selected);
     button.setAttribute('aria-pressed', selected ? 'true' : 'false');
@@ -88,9 +93,10 @@ function _shapeDataFromControls(base = {}) {
   const gradientStart = document.getElementById('ge-shape-gradient-start')?.value || base.gradientStart || '#ffffff';
   const gradientMid = document.getElementById('ge-shape-gradient-mid')?.value || base.gradientMid || '#808080';
   const gradientMidEnabled = !!document.getElementById('ge-shape-gradient-mid-enabled')?.checked;
-  const gradientMidPosition = document.getElementById('ge-shape-gradient-mid-position')?.value ?? base.gradientMidPosition;
+  const gradientMidPosition =
+    document.getElementById('ge-shape-gradient-mid-position')?.value ?? base.gradientMidPosition;
   const gradientEnd = document.getElementById('ge-shape-gradient-end')?.value || base.gradientEnd || '#000000';
-  const extraStops = [...(section?.querySelectorAll('[data-gradient-extra-stop]') || [])].map(row => ({
+  const extraStops = [...(section?.querySelectorAll('[data-gradient-extra-stop]') || [])].map((row) => ({
     color: row.querySelector('[data-gradient-stop-color]')?.value,
     position: row.querySelector('[data-gradient-stop-position]')?.value,
   }));
@@ -119,13 +125,7 @@ function _shapeDataFromControls(base = {}) {
   });
 }
 
-export function createShapeControls({
-  composite,
-  _renderLayerPanel,
-  _saveState,
-  _schedulePersist,
-  uiModule,
-}) {
+export function createShapeControls({ composite, _renderLayerPanel, _saveState, _schedulePersist, uiModule }) {
   let _shapeDraft = null;
 
   function _rerenderShapeLayer(layer, nextShape, preserveCenter = true) {
@@ -147,18 +147,24 @@ export function createShapeControls({
     const section = controls.querySelector('#ge-shape-section');
     if (!section || section.dataset.wired) return;
     section.dataset.wired = 'true';
-    section.querySelectorAll('[data-shape-type]').forEach(button => button.addEventListener('click', () => {
-      section.querySelectorAll('[data-shape-type]').forEach(item => item.classList.toggle('active', item === button));
-      const layer = _activeShapeLayer();
-      if (layer) {
-        _saveState('Change shape');
-        _rerenderShapeLayer(layer, _shapeDataFromControls(layer.shape));
-        _renderLayerPanel();
-      }
-      _syncShapeControls();
-    }));
-    section.querySelectorAll('input').forEach(input => {
-      input.addEventListener('focus', () => { input.dataset.geHistorySaved = 'false'; });
+    section.querySelectorAll('[data-shape-type]').forEach((button) =>
+      button.addEventListener('click', () => {
+        section
+          .querySelectorAll('[data-shape-type]')
+          .forEach((item) => item.classList.toggle('active', item === button));
+        const layer = _activeShapeLayer();
+        if (layer) {
+          _saveState('Change shape');
+          _rerenderShapeLayer(layer, _shapeDataFromControls(layer.shape));
+          _renderLayerPanel();
+        }
+        _syncShapeControls();
+      }),
+    );
+    section.querySelectorAll('input').forEach((input) => {
+      input.addEventListener('focus', () => {
+        input.dataset.geHistorySaved = 'false';
+      });
       input.addEventListener('input', () => {
         const layer = _activeShapeLayer();
         if (!layer) return;
@@ -173,7 +179,7 @@ export function createShapeControls({
         _renderLayerPanel();
       });
     });
-    section.querySelector('#ge-shape-fill-type')?.addEventListener('change', event => {
+    section.querySelector('#ge-shape-fill-type')?.addEventListener('change', (event) => {
       const layer = _activeShapeLayer();
       if (!layer) return;
       _saveState('Change shape fill');
@@ -201,7 +207,7 @@ export function createShapeControls({
       _renderLayerPanel();
       _syncShapeControls();
     });
-    section.addEventListener('click', event => {
+    section.addEventListener('click', (event) => {
       const remove = event.target.closest('[data-gradient-stop-remove]');
       if (!remove) return;
       const row = remove.closest('[data-gradient-extra-stop]');
@@ -211,7 +217,12 @@ export function createShapeControls({
       const rows = [...section.querySelectorAll('[data-gradient-extra-stop]')];
       const index = rows.indexOf(row);
       if (index < 0) return;
-      const interior = shape.gradientStops.filter(stop => stop.position > 0 && stop.position < 100 && !(shape.gradientMidEnabled && stop.position === Number(shape.gradientMidPosition)));
+      const interior = shape.gradientStops.filter(
+        (stop) =>
+          stop.position > 0 &&
+          stop.position < 100 &&
+          !(shape.gradientMidEnabled && stop.position === Number(shape.gradientMidPosition)),
+      );
       if (!interior[index]) return;
       _saveState('Remove gradient stop');
       interior.splice(index, 1);
@@ -225,12 +236,12 @@ export function createShapeControls({
       _renderLayerPanel();
       _syncShapeControls();
     });
-    section.addEventListener('focusin', event => {
+    section.addEventListener('focusin', (event) => {
       if (event.target.matches('[data-gradient-stop-color], [data-gradient-stop-position]')) {
         event.target.dataset.geHistorySaved = 'false';
       }
     });
-    section.addEventListener('input', event => {
+    section.addEventListener('input', (event) => {
       if (!event.target.matches('[data-gradient-stop-color], [data-gradient-stop-position]')) return;
       const layer = _activeShapeLayer();
       if (!layer) return;
@@ -303,9 +314,9 @@ export function createShapeControls({
   function _cancelShapeDraft() {
     if (!_shapeDraft) return false;
     const draftLayer = _shapeDraft.layer;
-    state.layers = state.layers.filter(layer => layer !== draftLayer);
+    state.layers = state.layers.filter((layer) => layer !== draftLayer);
     state.layerOffsets.delete(draftLayer.id);
-    state.selectedLayerIds = (state.selectedLayerIds || []).filter(id => id !== draftLayer.id);
+    state.selectedLayerIds = (state.selectedLayerIds || []).filter((id) => id !== draftLayer.id);
     state.activeLayerId = state.selectedLayerIds.at(-1) || state.layers.at(-1)?.id || null;
     _shapeDraft = null;
     _renderLayerPanel();

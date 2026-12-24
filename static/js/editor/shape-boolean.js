@@ -17,7 +17,7 @@ const OP_COMPOSITE = Object.freeze({
  * @returns {HTMLCanvasElement|null}
  */
 export function combineLayers(layers, op, { width = 0, height = 0, offsets = [] } = {}) {
-  const list = Array.isArray(layers) ? layers.filter(layer => layer && layer.canvas) : [];
+  const list = Array.isArray(layers) ? layers.filter((layer) => layer && layer.canvas) : [];
   if (!list.length) return null;
   const mode = SHAPE_BOOLEAN_OPS.includes(op) ? op : 'unite';
   const canvas = document.createElement('canvas');

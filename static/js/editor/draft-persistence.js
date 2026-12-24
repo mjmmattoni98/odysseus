@@ -39,14 +39,17 @@ export function createDraftPersistence({ flatten, uiModule }) {
   function _writeActiveEditorSession() {
     if (!state.editorOpen) return;
     try {
-      sessionStorage.setItem(ACTIVE_EDITOR_SESSION_KEY, JSON.stringify({
-        imageUrl: state.imageUrl || null,
-        imageId: state.imageId || null,
-        draftId: state.draftId || null,
-        draftName: state.draftName || 'Untitled',
-        width: Number(state.imgWidth) || 0,
-        height: Number(state.imgHeight) || 0,
-      }));
+      sessionStorage.setItem(
+        ACTIVE_EDITOR_SESSION_KEY,
+        JSON.stringify({
+          imageUrl: state.imageUrl || null,
+          imageId: state.imageId || null,
+          draftId: state.draftId || null,
+          draftName: state.draftName || 'Untitled',
+          width: Number(state.imgWidth) || 0,
+          height: Number(state.imgHeight) || 0,
+        }),
+      );
     } catch (_) {}
   }
 
@@ -75,11 +78,14 @@ export function createDraftPersistence({ flatten, uiModule }) {
     el.textContent = normalizedLabel;
     el.dataset.state = normalizedState;
     const iconHost = el.closest('#ge-save-menu-btn');
-    const iconKind = (normalizedState === 'error' || normalizedState === 'paused')
-      ? 'error'
-      : (normalizedState === 'saved' ? 'saved' : 'dirty');
+    const iconKind =
+      normalizedState === 'error' || normalizedState === 'paused'
+        ? 'error'
+        : normalizedState === 'saved'
+          ? 'saved'
+          : 'dirty';
     // The icons are <svg>; SVGElement has no `hidden` property, so set the attribute.
-    iconHost?.querySelectorAll('.ge-save-state-icon').forEach(icon => {
+    iconHost?.querySelectorAll('.ge-save-state-icon').forEach((icon) => {
       icon.toggleAttribute('hidden', !icon.classList.contains(`ge-save-state-${iconKind}`));
     });
     const saveButton = document.getElementById('ge-save-menu-btn');
@@ -95,7 +101,9 @@ export function createDraftPersistence({ flatten, uiModule }) {
   }
 
   function _clearActiveEditorSession() {
-    try { sessionStorage.removeItem(ACTIVE_EDITOR_SESSION_KEY); } catch (_) {}
+    try {
+      sessionStorage.removeItem(ACTIVE_EDITOR_SESSION_KEY);
+    } catch (_) {}
   }
 
   // Test harnesses must not accumulate recovery drafts in the user's Gallery.
@@ -115,37 +123,52 @@ export function createDraftPersistence({ flatten, uiModule }) {
   function _schedulePersist() {
     if (_draftSavingDisabled()) return;
     if (!state.editorOpen || !state.layers.length) return;
-    if (state.persistTimer) { clearTimeout(state.persistTimer); state.persistTimer = null; }
-    if (state.persistRetryTimer) { clearTimeout(state.persistRetryTimer); state.persistRetryTimer = null; }
-    if (state.pendingStatusTimer) { clearTimeout(state.pendingStatusTimer); state.pendingStatusTimer = null; }
+    if (state.persistTimer) {
+      clearTimeout(state.persistTimer);
+      state.persistTimer = null;
+    }
+    if (state.persistRetryTimer) {
+      clearTimeout(state.persistRetryTimer);
+      state.persistRetryTimer = null;
+    }
+    if (state.pendingStatusTimer) {
+      clearTimeout(state.pendingStatusTimer);
+      state.pendingStatusTimer = null;
+    }
     // The first save establishes the recovery anchor. Start it immediately
     // when no server draft exists; subsequent edits can stay debounced.
     const delay = state.draftId ? PERSIST_DEBOUNCE_MS : 0;
     if (delay > 0) {
-      state.pendingStatusTimer = setTimeout(() => {
-        state.pendingStatusTimer = null;
-        if (state.editorOpen) _setDraftStatus('Saving soon…', 'pending');
-      }, Math.min(200, Math.floor(delay / 2)));
+      state.pendingStatusTimer = setTimeout(
+        () => {
+          state.pendingStatusTimer = null;
+          if (state.editorOpen) _setDraftStatus('Saving soon…', 'pending');
+        },
+        Math.min(200, Math.floor(delay / 2)),
+      );
     } else {
       _setDraftStatus('Saving soon…', 'pending');
     }
-    state.persistTimer = setTimeout(() => { state.persistTimer = null; _persistDraft(); }, delay);
+    state.persistTimer = setTimeout(() => {
+      state.persistTimer = null;
+      _persistDraft();
+    }, delay);
   }
 
   function _serializationSnapshot(source, canvasProxy) {
-    const groups = (source.layerGroups || []).map(group => ({
+    const groups = (source.layerGroups || []).map((group) => ({
       ...group,
-      masks: (group.masks || []).map(mask => ({ ...mask, canvas: canvasProxy(mask.canvas) })),
-      effects: (group.effects || []).map(effect => ({
+      masks: (group.masks || []).map((mask) => ({ ...mask, canvas: canvasProxy(mask.canvas) })),
+      effects: (group.effects || []).map((effect) => ({
         ...effect,
         mask: effect.mask ? { ...effect.mask, canvas: canvasProxy(effect.mask.canvas) } : effect.mask,
       })),
     }));
-    const layers = (source.layers || []).map(layer => ({
+    const layers = (source.layers || []).map((layer) => ({
       ...layer,
       canvas: canvasProxy(layer.canvas),
-      masks: (layer.masks || []).map(mask => ({ ...mask, canvas: canvasProxy(mask.canvas) })),
-      effects: (layer.effects || []).map(effect => ({
+      masks: (layer.masks || []).map((mask) => ({ ...mask, canvas: canvasProxy(mask.canvas) })),
+      effects: (layer.effects || []).map((effect) => ({
         ...effect,
         mask: effect.mask ? { ...effect.mask, canvas: canvasProxy(effect.mask.canvas) } : effect.mask,
       })),
@@ -153,7 +176,7 @@ export function createDraftPersistence({ flatten, uiModule }) {
     }));
     return {
       ...source,
-      savedSelections: (source.savedSelections || []).map(selection => ({
+      savedSelections: (source.savedSelections || []).map((selection) => ({
         ...selection,
         canvas: canvasProxy(selection.canvas),
       })),
@@ -164,17 +187,19 @@ export function createDraftPersistence({ flatten, uiModule }) {
 
   function _replaceSerializationTokens(value, replacements) {
     if (typeof value === 'string') return replacements.get(value) || value;
-    if (Array.isArray(value)) return value.map(item => _replaceSerializationTokens(item, replacements));
+    if (Array.isArray(value)) return value.map((item) => _replaceSerializationTokens(item, replacements));
     if (!value || typeof value !== 'object') return value;
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [
-      key,
-      _replaceSerializationTokens(item, replacements),
-    ]));
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, _replaceSerializationTokens(item, replacements)]),
+    );
   }
 
   function _readBlobAsDataUrl(blob) {
-    return new Promise(resolve => {
-      if (!blob) { resolve(null); return; }
+    return new Promise((resolve) => {
+      if (!blob) {
+        resolve(null);
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
       reader.onerror = () => resolve(null);
@@ -183,11 +208,21 @@ export function createDraftPersistence({ flatten, uiModule }) {
   }
 
   async function _encodeSerializedCanvases(canvases) {
-    const fallback = () => canvases.map(canvas => {
-      try { return canvas?.toDataURL?.('image/png') || null; } catch { return null; }
-    });
-    if (!canvases.length || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined'
-        || typeof createImageBitmap !== 'function') return fallback();
+    const fallback = () =>
+      canvases.map((canvas) => {
+        try {
+          return canvas?.toDataURL?.('image/png') || null;
+        } catch {
+          return null;
+        }
+      });
+    if (
+      !canvases.length ||
+      typeof Worker === 'undefined' ||
+      typeof OffscreenCanvas === 'undefined' ||
+      typeof createImageBitmap !== 'function'
+    )
+      return fallback();
     const bitmaps = [];
     try {
       for (const canvas of canvases) bitmaps.push(canvas ? await createImageBitmap(canvas) : null);
@@ -195,18 +230,21 @@ export function createDraftPersistence({ flatten, uiModule }) {
       for (const bitmap of bitmaps) bitmap?.close?.();
       return fallback();
     }
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       const worker = new Worker(new URL('./serialization-worker.js', import.meta.url), { type: 'module' });
       let settled = false;
-      const finish = value => {
+      const finish = (value) => {
         if (settled) return;
         settled = true;
         worker.terminate();
         resolve(value);
       };
-      worker.onmessage = async event => {
+      worker.onmessage = async (event) => {
         const { blobs, error } = event.data || {};
-        if (error || !Array.isArray(blobs)) { finish(fallback()); return; }
+        if (error || !Array.isArray(blobs)) {
+          finish(fallback());
+          return;
+        }
         finish(await Promise.all(blobs.map(_readBlobAsDataUrl)));
       };
       worker.onerror = () => finish(fallback());
@@ -217,7 +255,7 @@ export function createDraftPersistence({ flatten, uiModule }) {
   async function _buildDraftPayloadAsync() {
     const canvases = [];
     const tokens = new Map();
-    const canvasProxy = canvas => {
+    const canvasProxy = (canvas) => {
       if (!canvas || typeof canvas.toDataURL !== 'function') return canvas;
       let index = canvases.indexOf(canvas);
       if (index < 0) {
@@ -231,17 +269,15 @@ export function createDraftPersistence({ flatten, uiModule }) {
     const snapshot = _serializationSnapshot(state, canvasProxy);
     const payload = _serializeEditorDocument(snapshot);
     const encoded = await _encodeSerializedCanvases(canvases);
-    const replacements = new Map(encoded.map((value, index) => [
-      tokens.get(canvases[index]), value || tokens.get(canvases[index]),
-    ]));
+    const replacements = new Map(
+      encoded.map((value, index) => [tokens.get(canvases[index]), value || tokens.get(canvases[index])]),
+    );
     return _replaceSerializationTokens(payload, replacements);
   }
 
   function _buildThumbnail() {
     return _buildThumbnailFromSource(
-      state.documentRenderReady && state.documentCompositeCanvas
-        ? state.documentCompositeCanvas
-        : flatten(),
+      state.documentRenderReady && state.documentCompositeCanvas ? state.documentCompositeCanvas : flatten(),
     );
   }
 
@@ -261,14 +297,16 @@ export function createDraftPersistence({ flatten, uiModule }) {
   async function _buildThumbnailAsync() {
     let source;
     try {
-      source = state.documentRenderReady && state.documentCompositeCanvas
-        ? state.documentCompositeCanvas
-        : flatten();
+      source = state.documentRenderReady && state.documentCompositeCanvas ? state.documentCompositeCanvas : flatten();
     } catch {
       return null;
     }
-    if (!source || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined'
-        || typeof createImageBitmap !== 'function') {
+    if (
+      !source ||
+      typeof Worker === 'undefined' ||
+      typeof OffscreenCanvas === 'undefined' ||
+      typeof createImageBitmap !== 'function'
+    ) {
       return _buildThumbnailFromSource(source);
     }
     let bitmap;
@@ -277,16 +315,16 @@ export function createDraftPersistence({ flatten, uiModule }) {
     } catch {
       return _buildThumbnailFromSource(source);
     }
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       const worker = new Worker(new URL('./thumbnail-worker.js', import.meta.url), { type: 'module' });
       let settled = false;
-      const finish = value => {
+      const finish = (value) => {
         if (settled) return;
         settled = true;
         worker.terminate();
         resolve(value);
       };
-      worker.onmessage = event => {
+      worker.onmessage = (event) => {
         const { blob, error } = event.data || {};
         if (error || !blob) {
           finish(_buildThumbnailFromSource(source));
@@ -307,7 +345,11 @@ export function createDraftPersistence({ flatten, uiModule }) {
     if (!state.editorOpen || !state.layers.length) return;
     // Coalesce concurrent saves — if one's already in-flight, mark dirty
     // and let the running call kick off another when it returns.
-    if (state.persistInFlight) { state.persistDirty = true; _setDraftStatus('Saving…', 'saving'); return; }
+    if (state.persistInFlight) {
+      state.persistDirty = true;
+      _setDraftStatus('Saving…', 'saving');
+      return;
+    }
     const currentRevision = state.documentRevision || 0;
     state.persistingRevision = currentRevision;
     const sessionToken = state.editorSessionToken;
@@ -338,13 +380,17 @@ export function createDraftPersistence({ flatten, uiModule }) {
       const serializedBody = JSON.stringify(body);
       if (serializedBody.length > _EDITOR_PROJECT_MAX_BYTES) {
         _setDraftStatus('Save paused', 'error');
-        const err = new Error('Draft autosave paused: this layered document exceeds the 256 MB safety limit. Export or flatten a copy before closing.');
+        const err = new Error(
+          'Draft autosave paused: this layered document exceeds the 256 MB safety limit. Export or flatten a copy before closing.',
+        );
         err.status = 413;
         throw err;
       }
       const responseError = async (res, method) => {
         let detail = '';
-        try { detail = (await res.json())?.detail || ''; } catch {}
+        try {
+          detail = (await res.json())?.detail || '';
+        } catch {}
         const error = new Error(detail || `${method} failed: ${res.status}`);
         error.status = res.status;
         return error;
@@ -352,7 +398,8 @@ export function createDraftPersistence({ flatten, uiModule }) {
       const doRequest = async () => {
         if (draftIdAtStart) {
           const res = await fetch(`/api/editor-drafts/${encodeURIComponent(draftIdAtStart)}`, {
-            method: 'PUT', credentials: 'same-origin',
+            method: 'PUT',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: serializedBody,
           });
@@ -360,10 +407,11 @@ export function createDraftPersistence({ flatten, uiModule }) {
           // create a fresh one so the user doesn't lose work.
           if (res.status === 404) {
             return fetch('/api/editor-drafts', {
-              method: 'POST', credentials: 'same-origin',
+              method: 'POST',
+              credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
               body: serializedBody,
-            }).then(async created => {
+            }).then(async (created) => {
               if (!created.ok) throw await responseError(created, 'POST');
               return created.json();
             });
@@ -372,7 +420,8 @@ export function createDraftPersistence({ flatten, uiModule }) {
           return res.json();
         }
         const res = await fetch('/api/editor-drafts', {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: serializedBody,
         });
@@ -409,7 +458,7 @@ export function createDraftPersistence({ flatten, uiModule }) {
         state.persistDirty = true;
         const isPaused = e?.status === 413;
         const message = isPaused
-          ? (e?.message || 'Draft autosave paused: the document exceeds the configured storage limit.')
+          ? e?.message || 'Draft autosave paused: the document exceeds the configured storage limit.'
           : `Draft autosave failed: ${e?.message || 'server error'}`;
         if (state.persistErrorMessage !== message && uiModule) uiModule.showToast(message, isPaused ? 9000 : 7000);
         state.persistErrorMessage = message;
@@ -420,7 +469,10 @@ export function createDraftPersistence({ flatten, uiModule }) {
           if (state.persistRetryTimer) clearTimeout(state.persistRetryTimer);
           state.persistRetryTimer = setTimeout(() => {
             state.persistRetryTimer = null;
-            if (state.editorOpen && (state.persistDirty || (state.documentRevision || 0) > (state.savedRevision || 0))) {
+            if (
+              state.editorOpen &&
+              (state.persistDirty || (state.documentRevision || 0) > (state.savedRevision || 0))
+            ) {
               _persistDraft();
             }
           }, retryDelay);
@@ -453,7 +505,7 @@ export function createDraftPersistence({ flatten, uiModule }) {
       const res = await fetch('/api/editor-drafts', { credentials: 'same-origin' });
       if (!res.ok) return null;
       const out = await res.json();
-      const match = (out.drafts || []).find(d => d.source_image_id === imageId);
+      const match = (out.drafts || []).find((d) => d.source_image_id === imageId);
       if (!match) return null;
       return _loadDraftById(match.id);
     } catch (_) {
@@ -465,9 +517,12 @@ export function createDraftPersistence({ flatten, uiModule }) {
     if (!draftId) return;
     try {
       await fetch(`/api/editor-drafts/${encodeURIComponent(draftId)}`, {
-        method: 'DELETE', credentials: 'same-origin',
+        method: 'DELETE',
+        credentials: 'same-origin',
       });
-    } catch (_) { /* best-effort */ }
+    } catch (_) {
+      /* best-effort */
+    }
   }
 
   return {

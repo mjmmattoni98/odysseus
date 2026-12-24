@@ -61,7 +61,10 @@ export function normalizeShapeData(value = {}) {
     cornerRadius: finite(value.cornerRadius, DEFAULT_SHAPE_DATA.cornerRadius, 0, 5000),
     sides: Math.round(finite(value.sides, DEFAULT_SHAPE_DATA.sides, 3, 24)),
     pathPoints: Array.isArray(value.pathPoints)
-      ? value.pathPoints.map(point => ({ x: finite(point?.x, 0, -100000, 100000), y: finite(point?.y, 0, -100000, 100000) }))
+      ? value.pathPoints.map((point) => ({
+          x: finite(point?.x, 0, -100000, 100000),
+          y: finite(point?.y, 0, -100000, 100000),
+        }))
       : [],
     closed: value.closed !== false,
     transform: {
@@ -90,16 +93,18 @@ function shapePath(ctx, shape, padding) {
     const cy = y + height / 2;
     for (let index = 0; index < shape.sides; index += 1) {
       const angle = -Math.PI / 2 + (Math.PI * 2 * index) / shape.sides;
-      const px = cx + Math.cos(angle) * width / 2;
-      const py = cy + Math.sin(angle) * height / 2;
-      if (!index) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      const px = cx + (Math.cos(angle) * width) / 2;
+      const py = cy + (Math.sin(angle) * height) / 2;
+      if (!index) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
     }
     ctx.closePath();
   } else if (shape.type === 'path' && shape.pathPoints.length) {
     shape.pathPoints.forEach((point, index) => {
       const px = x + point.x;
       const py = y + point.y;
-      if (!index) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      if (!index) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
     });
     if (shape.closed !== false) ctx.closePath();
   } else {
@@ -120,9 +125,9 @@ function baseShapeCanvas(shape) {
   ctx.lineCap = 'round';
   if (shape.type !== 'line' && shape.fillColor !== 'transparent') {
     if (shape.fillType === 'linear-gradient' && typeof ctx.createLinearGradient === 'function') {
-      const radians = shape.gradientAngle * Math.PI / 180;
-      const dx = Math.cos(radians) * shape.width / 2;
-      const dy = Math.sin(radians) * shape.height / 2;
+      const radians = (shape.gradientAngle * Math.PI) / 180;
+      const dx = (Math.cos(radians) * shape.width) / 2;
+      const dy = (Math.sin(radians) * shape.height) / 2;
       const gradient = ctx.createLinearGradient(
         padding + shape.width / 2 - dx,
         padding + shape.height / 2 - dy,
@@ -154,7 +159,7 @@ export function renderShapeLayer(layer) {
   const transform = layer.shape.transform;
   const scaledWidth = Math.max(1, base.width * transform.scaleX);
   const scaledHeight = Math.max(1, base.height * transform.scaleY);
-  const radians = transform.rotation * Math.PI / 180;
+  const radians = (transform.rotation * Math.PI) / 180;
   const cos = Math.abs(Math.cos(radians));
   const sin = Math.abs(Math.sin(radians));
   const width = Math.max(1, Math.ceil(scaledWidth * cos + scaledHeight * sin));

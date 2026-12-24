@@ -14,19 +14,25 @@ try {
   const page = await browser.newPage({ viewport: { width: 700, height: 500 } });
   await page.setContent('<div class="doc-editor-pane"><div id="doc-editor-wrap"></div></div>');
   await page.addStyleTag({ content: await appCss() });
-  const result = await page.evaluate(code => {
+  const result = await page.evaluate((code) => {
     let _activeSuggestions = [];
-    let _suggestionTotal = 0, _suggestionIndex = 0;
+    let _suggestionTotal = 0,
+      _suggestionIndex = 0;
     let accepted = [];
     const _clearSuggestionHighlight = () => {};
     const topPortalZ = () => 10031;
     const _clearInlineDiff = () => {};
     const _clearSuggestionTextSelection = () => {};
-    const _esc = value => String(value || '');
+    const _esc = (value) => String(value || '');
     const clearAllSuggestions = () => {};
-    const _applySuggestions = suggestions => { accepted = suggestions.map(s => s.id); return accepted; };
+    const _applySuggestions = (suggestions) => {
+      accepted = suggestions.map((s) => s.id);
+      return accepted;
+    };
     const _animateNext = () => {};
-    return eval(code + `
+    return eval(
+      code +
+        `
       const inspect = count => {
         _activeSuggestions = Array.from({length:count}, (_, i) => ({id:String(i),find:'old'+i,replace:'new'+i,reason:'Reason'}));
         _suggestionTotal = count;
@@ -41,7 +47,8 @@ try {
       const many = inspect(3);
       document.querySelector('.doc-suggestion-accept-all').click();
       ({one, many, accepted});
-    `);
+    `,
+    );
   }, renderSource);
   assert.deepEqual(result.one.labels, ['Accept', 'Accept All', 'Skip']);
   assert.deepEqual(result.many.labels, ['Accept', 'Accept All', 'Skip']);

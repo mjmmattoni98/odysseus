@@ -3,8 +3,8 @@
 ## Purpose
 
 Inventory for the first low-risk split of the flat `tests/` directory
-(issue #3712, parent #2523). This document only records *what* should move
-first and *why*; it moves nothing. The actual move is a separate, mechanical
+(issue #3712, parent #2523). This document only records _what_ should move
+first and _why_; it moves nothing. The actual move is a separate, mechanical
 PR that relocates the listed files verbatim and changes no test content.
 
 The target layout and category definitions come from

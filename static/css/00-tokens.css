@@ -18,7 +18,6 @@
 /* Odysseus UI — Consolidated Stylesheet        */
 /* ============================================ */
 
-
 /* ── Variables ──
  *
  * Theme-public variables (override via theme.js or custom themes):
@@ -102,16 +101,26 @@
   --app-height: 100dvh;
 }
 /* The on-screen keyboard covers the home indicator */
-:root.keyboard-open { --safe-bottom: 0px; }
+:root.keyboard-open {
+  --safe-bottom: 0px;
+}
 /* iOS standalone web apps report dvh (and the viewport) short by the status bar
    height; lvh still matches the screen. Body becomes the containing block for
    fixed elements so overlays reach the real bottom edge as well. Containment
    stops body's background reaching the canvas, so html paints it instead. */
 @media (display-mode: standalone) {
   @supports (-webkit-touch-callout: none) {
-    :root { --app-height: 100lvh; }
-    html { height: var(--app-height); background-color: var(--bg); }
-    body { contain: layout; overflow: clip; }
+    :root {
+      --app-height: 100lvh;
+    }
+    html {
+      height: var(--app-height);
+      background-color: var(--bg);
+    }
+    body {
+      contain: layout;
+      overflow: clip;
+    }
   }
 }
 
@@ -139,16 +148,25 @@
 
 /* ── Reset & Base ── */
 
-* { box-sizing: border-box; }
-html, body { overflow-x: hidden; height: 100%; margin: 0; overscroll-behavior: none; }
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  overflow-x: hidden;
+  height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+}
 body {
   background-color: var(--bg);
   color: var(--fg);
   /* Keep the base padding transition for older layout paths that still adjust
      the body directly. Edge docks reserve workspace room on the flex panes
      below so left + right docks can coexist without skewing the whole body. */
-  transition: padding-left 160ms cubic-bezier(0.22, 0.61, 0.36, 1),
-              padding-right 160ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition:
+    padding-left 160ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    padding-right 160ms cubic-bezier(0.22, 0.61, 0.36, 1);
   font-family: var(--font-family, 'Fira Code', monospace);
   display: flex;
   height: 100%;
@@ -157,43 +175,191 @@ body {
   overflow: hidden;
 }
 /* iOS keeps the full height when the keyboard opens; size the shell to what is visible */
-:root.keyboard-open body { height: var(--keyboard-viewport-height, var(--app-height)); }
+:root.keyboard-open body {
+  height: var(--keyboard-viewport-height, var(--app-height));
+}
 
 /* Self-hosted Fira Code font */
-@font-face { font-family: 'Fira Code'; font-weight: 300; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-Light.woff2') format('woff2'); }
-@font-face { font-family: 'Fira Code'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Fira Code'; font-weight: 600; font-style: normal; font-display: swap; src: url('/static/fonts/FiraCode-SemiBold.woff2') format('woff2'); }
+@font-face {
+  font-family: 'Fira Code';
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/FiraCode-Light.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fira Code';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/FiraCode-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fira Code';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/FiraCode-SemiBold.woff2') format('woff2');
+}
 
 /* Self-hosted OpenDyslexic — dyslexia-friendly accessibility font option (SIL OFL 1.1) */
-@font-face { font-family: 'OpenDyslexic'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/OpenDyslexic-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'OpenDyslexic'; font-weight: 700; font-style: normal; font-display: swap; src: url('/static/fonts/OpenDyslexic-Bold.woff2') format('woff2'); }
+@font-face {
+  font-family: 'OpenDyslexic';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/OpenDyslexic-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'OpenDyslexic';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/OpenDyslexic-Bold.woff2') format('woff2');
+}
 
 /* Self-hosted editor text fonts (SIL OFL 1.1). These are bundled so the text
    tool renders distinct, expected faces on every device — phones (Android/iOS)
    do not ship Arial/Verdana/Georgia/Times/Courier/Impact, which previously
    collapsed every font choice onto the same system fallback. */
-@font-face { font-family: 'Inter'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/Inter-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-weight: 500; font-style: normal; font-display: swap; src: url('/static/fonts/Inter-Medium.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-weight: 600; font-style: normal; font-display: swap; src: url('/static/fonts/Inter-SemiBold.woff2') format('woff2'); }
-@font-face { font-family: 'Roboto'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/Roboto-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Roboto'; font-weight: 700; font-style: normal; font-display: swap; src: url('/static/fonts/Roboto-Bold.woff2') format('woff2'); }
-@font-face { font-family: 'Playfair Display'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/PlayfairDisplay-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Playfair Display'; font-weight: 700; font-style: normal; font-display: swap; src: url('/static/fonts/PlayfairDisplay-Bold.woff2') format('woff2'); }
-@font-face { font-family: 'Lobster'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/Lobster-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Bebas Neue'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/BebasNeue-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Roboto Mono'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/RobotoMono-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Roboto Mono'; font-weight: 700; font-style: normal; font-display: swap; src: url('/static/fonts/RobotoMono-Bold.woff2') format('woff2'); }
-@font-face { font-family: 'Space Grotesk'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/SpaceGrotesk-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Space Grotesk'; font-weight: 700; font-style: normal; font-display: swap; src: url('/static/fonts/SpaceGrotesk-Bold.woff2') format('woff2'); }
-@font-face { font-family: 'Fraunces'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/Fraunces-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Fraunces'; font-weight: 700; font-style: normal; font-display: swap; src: url('/static/fonts/Fraunces-Bold.woff2') format('woff2'); }
-@font-face { font-family: 'Syne'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/Syne-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Syne'; font-weight: 700; font-style: normal; font-display: swap; src: url('/static/fonts/Syne-Bold.woff2') format('woff2'); }
-@font-face { font-family: 'Bungee'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/Bungee-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Instrument Serif'; font-weight: 400; font-style: normal; font-display: swap; src: url('/static/fonts/InstrumentSerif-Regular.woff2') format('woff2'); }
+@font-face {
+  font-family: 'Inter';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/Inter-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/Inter-Medium.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/Inter-SemiBold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Roboto';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/Roboto-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Roboto';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/Roboto-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/PlayfairDisplay-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/PlayfairDisplay-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lobster';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/Lobster-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Bebas Neue';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/BebasNeue-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Roboto Mono';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/RobotoMono-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Roboto Mono';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/RobotoMono-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/SpaceGrotesk-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/SpaceGrotesk-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fraunces';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/Fraunces-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fraunces';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/Fraunces-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Syne';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/Syne-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Syne';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/Syne-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Bungee';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/Bungee-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/static/fonts/InstrumentSerif-Regular.woff2') format('woff2');
+}
 
 /* Code block baseline */
-pre, code, .hljs {
+pre,
+code,
+.hljs {
   font-size: 11px;
   line-height: 1.5;
 }
@@ -223,21 +389,49 @@ html {
 }
 
 /* Utility */
-.red-text { color: var(--red); }
+.red-text {
+  color: var(--red);
+}
 
 /* ── Density Overrides ── */
 
-:root.density-compact { font-size: 13px; }
-:root.density-compact .msg { padding: 6px 10px; margin-bottom: 4px; }
-:root.density-compact .list-item { padding: 4px 8px; }
-:root.density-compact .sidebar .section { padding: 0; }
+:root.density-compact {
+  font-size: 13px;
+}
+:root.density-compact .msg {
+  padding: 6px 10px;
+  margin-bottom: 4px;
+}
+:root.density-compact .list-item {
+  padding: 4px 8px;
+}
+:root.density-compact .sidebar .section {
+  padding: 0;
+}
 /* Sidebar row text: comfortable (default) is 11px in 01-agent-chat.css;
    compact keeps the previous tighter sizes, spacious goes one step up. */
-:root.density-compact .list-item .grow { font-size: 9.75px; }
-:root.density-compact .section-header-flex .section-title { font-size: 10px; }
-:root.density-spacious .list-item .grow { font-size: 12px; }
-:root.density-spacious .section-header-flex .section-title { font-size: 12px; }
-:root.density-spacious { font-size: 16px; }
-:root.density-spacious .msg { padding: 14px 18px; margin-bottom: 12px; }
-:root.density-spacious .list-item { padding: 8px 12px; }
-:root.density-spacious .sidebar .section { padding: 0; }
+:root.density-compact .list-item .grow {
+  font-size: 9.75px;
+}
+:root.density-compact .section-header-flex .section-title {
+  font-size: 10px;
+}
+:root.density-spacious .list-item .grow {
+  font-size: 12px;
+}
+:root.density-spacious .section-header-flex .section-title {
+  font-size: 12px;
+}
+:root.density-spacious {
+  font-size: 16px;
+}
+:root.density-spacious .msg {
+  padding: 14px 18px;
+  margin-bottom: 12px;
+}
+:root.density-spacious .list-item {
+  padding: 8px 12px;
+}
+:root.density-spacious .sidebar .section {
+  padding: 0;
+}

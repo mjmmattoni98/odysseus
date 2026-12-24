@@ -1,21 +1,12 @@
 import { stepWrappedOption } from '../shared/ui/optionNavigation.js';
-import {
-  SETTINGS_GROUPS,
-  getSettingsPanel,
-  getSettingsSection,
-  searchSettings,
-} from './registry.js';
-import {
-  findSettingsSectionElement,
-  isSettingsSectionAvailable,
-  revealSettingsSection,
-} from './navigation.js';
+import { SETTINGS_GROUPS, getSettingsPanel, getSettingsSection, searchSettings } from './registry.js';
+import { findSettingsSectionElement, isSettingsSectionAvailable, revealSettingsSection } from './navigation.js';
 
 const _boundModals = new WeakSet();
 const MAX_RESULTS = 12;
 
 function groupLabelFor(panel) {
-  const group = SETTINGS_GROUPS.find(candidate => candidate.id === panel.group);
+  const group = SETTINGS_GROUPS.find((candidate) => candidate.id === panel.group);
   return group?.label || '';
 }
 
@@ -33,21 +24,16 @@ export function bindSettingsSearch(modalEl, options = {}) {
   if (!input || !resultsEl) return;
   _boundModals.add(modalEl);
 
-  const isAdmin = typeof options.isAdmin === 'function'
-    ? options.isAdmin
-    : () => false;
+  const isAdmin = typeof options.isAdmin === 'function' ? options.isAdmin : () => false;
 
-  const accountsEnabled = typeof options.accountsEnabled === 'function'
-    ? options.accountsEnabled
-    : () => true;
+  const accountsEnabled = typeof options.accountsEnabled === 'function' ? options.accountsEnabled : () => true;
 
-  const openPanel = typeof options.openPanel === 'function'
-    ? options.openPanel
-    : () => {};
+  const openPanel = typeof options.openPanel === 'function' ? options.openPanel : () => {};
 
-  const revealSection = typeof options.revealSection === 'function'
-    ? options.revealSection
-    : (panelId, sectionId) => revealSettingsSection(modalEl, panelId, sectionId);
+  const revealSection =
+    typeof options.revealSection === 'function'
+      ? options.revealSection
+      : (panelId, sectionId) => revealSettingsSection(modalEl, panelId, sectionId);
 
   let activeIndex = -1;
 
@@ -156,8 +142,7 @@ export function bindSettingsSearch(modalEl, options = {}) {
 
     const admin = isAdmin() === true;
     const matches = searchSettings(query, { isAdmin: admin, accountsEnabled: accountsEnabled() !== false })
-      .filter(entry => !entry.section
-        || sectionIsAvailable(entry.panel.id, entry.section.id, admin))
+      .filter((entry) => !entry.section || sectionIsAvailable(entry.panel.id, entry.section.id, admin))
       .slice(0, MAX_RESULTS);
 
     if (!matches.length) {
@@ -190,7 +175,7 @@ export function bindSettingsSearch(modalEl, options = {}) {
     if (input.value.trim()) render();
   });
 
-  input.addEventListener('keydown', event => {
+  input.addEventListener('keydown', (event) => {
     const buttons = getResultButtons(resultsEl);
 
     if (event.key === 'Escape') {
@@ -223,7 +208,7 @@ export function bindSettingsSearch(modalEl, options = {}) {
     }
   });
 
-  modalEl.addEventListener('mousedown', event => {
+  modalEl.addEventListener('mousedown', (event) => {
     if (event.target === input || resultsEl.contains(event.target)) return;
     resultsEl.replaceChildren();
     activeIndex = -1;

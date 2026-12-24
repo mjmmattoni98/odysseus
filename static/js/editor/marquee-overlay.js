@@ -24,6 +24,4 @@ function _drawMarqueeOverlay() {
   ctx.restore();
 }
 
-export {
-  _drawMarqueeOverlay as drawMarqueeOverlay,
-};
+export { _drawMarqueeOverlay as drawMarqueeOverlay };

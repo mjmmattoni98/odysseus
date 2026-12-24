@@ -23,7 +23,7 @@ globalThis.localStorage = {
   },
   key(index) {
     return Array.from(storage.keys())[index] ?? null;
-  }
+  },
 };
 
 import {
@@ -31,7 +31,7 @@ import {
   _closingDocs,
   clearDocuments,
   registerDocument,
-  retainClosingDraft
+  retainClosingDraft,
 } from '../frontend/src/features/documents/application/documentState.js';
 
 import {
@@ -40,7 +40,7 @@ import {
   _docActiveKey,
   _forgetActiveDoc,
   _markDocVisibleState,
-  addDocToTabs
+  addDocToTabs,
 } from '../frontend/src/features/documents/application/documentSession.js';
 
 describe('Document Session Module', () => {
@@ -174,7 +174,7 @@ describe('Document Session Module', () => {
             version: 1,
             sessionId: 'sess-draft',
             _saveState: saveState,
-            _composeAtts: [{ name: 'file.txt' }]
+            _composeAtts: [{ name: 'file.txt' }],
           };
           registerDocument(existingDraft);
 
@@ -183,7 +183,7 @@ describe('Document Session Module', () => {
             title: 'Stale Server Title',
             current_content: 'Stale server content',
             version_count: 5,
-            session_id: 'sess-server'
+            session_id: 'sess-server',
           };
 
           addDocToTabs(serverRow, 'sess-server');
@@ -205,7 +205,7 @@ describe('Document Session Module', () => {
             version: 2,
             sessionId: 'sess-closing',
             _saveState: saveState,
-            _composeAtts: [{ name: 'att.pdf' }]
+            _composeAtts: [{ name: 'att.pdf' }],
           };
           retainClosingDraft(docId, closingDraft);
           assert.equal(_closingDocs.has(docId), true);
@@ -214,7 +214,7 @@ describe('Document Session Module', () => {
             id: docId,
             title: 'Server Overwrite Attempt',
             content: 'Server content',
-            version_count: 9
+            version_count: 9,
           };
 
           addDocToTabs(serverRow, 'sess-new');
@@ -242,7 +242,7 @@ describe('Document Session Module', () => {
           source_email_folder: 'INBOX',
           source_email_account_id: 'acc-200',
           source_email_message_id: 'msg-300',
-          _skipLocalDraftOnce: true
+          _skipLocalDraftOnce: true,
         };
 
         addDocToTabs(serverDoc, 'session-tab-1');
@@ -271,7 +271,7 @@ describe('Document Session Module', () => {
           title: 'Old Title',
           content: 'Old Content',
           _saveState: 'saved',
-          _composeAtts: [{ name: 'attachment.png', size: 1024 }]
+          _composeAtts: [{ name: 'attachment.png', size: 1024 }],
         };
         registerDocument(existingObj);
 
@@ -281,7 +281,7 @@ describe('Document Session Module', () => {
           language: 'python',
           current_content: 'print("hello world")',
           version_count: 4,
-          session_id: 'sess-fallback'
+          session_id: 'sess-fallback',
         };
 
         addDocToTabs(serverDoc, 'sess-primary');
@@ -301,7 +301,7 @@ describe('Document Session Module', () => {
         // Fallback: content uses doc.content when current_content is absent
         const docWithContent = {
           id: 'content-fallback-1',
-          content: 'fallback content text'
+          content: 'fallback content text',
         };
         addDocToTabs(docWithContent);
         const adopted1 = docs.get('content-fallback-1');
@@ -320,7 +320,7 @@ describe('Document Session Module', () => {
         // Fallback: content uses '' when both current_content and content are absent
         const docEmpty = {
           id: 'content-empty-doc',
-          session_id: 'session-from-row'
+          session_id: 'session-from-row',
         };
         addDocToTabs(docEmpty);
         const adopted2 = docs.get('content-empty-doc');
@@ -333,7 +333,7 @@ describe('Document Session Module', () => {
         const docBoth = {
           id: 'doc-both-content',
           current_content: 'primary content',
-          content: 'secondary content'
+          content: 'secondary content',
         };
         addDocToTabs(docBoth, 's-both');
         assert.equal(docs.get('doc-both-content').content, 'primary content');
@@ -342,7 +342,7 @@ describe('Document Session Module', () => {
       it('prioritizes passed sessionId parameter over doc.session_id', () => {
         const doc = {
           id: 'doc-session-precedence',
-          session_id: 'server-session'
+          session_id: 'server-session',
         };
         addDocToTabs(doc, 'explicit-session');
         assert.equal(docs.get('doc-session-precedence').sessionId, 'explicit-session');
@@ -376,9 +376,9 @@ describe('Markdown draft recovery', () => {
   beforeEach(() => {
     draftStorage = new Map();
     globalThis.sessionStorage = {
-      getItem: key => draftStorage.get(key) ?? null,
+      getItem: (key) => draftStorage.get(key) ?? null,
       setItem: (key, value) => draftStorage.set(key, value),
-      removeItem: key => draftStorage.delete(key),
+      removeItem: (key) => draftStorage.delete(key),
     };
     clearDocuments();
     _closingDocs.clear();
@@ -434,14 +434,21 @@ describe('Markdown draft recovery', () => {
   });
 
   it('warns on unload when draft storage is unavailable without losing the live draft', async () => {
-    const { guardMarkdownDraftUnload } = await import('../frontend/src/features/documents/application/documentSession.js');
+    const { guardMarkdownDraftUnload } =
+      await import('../frontend/src/features/documents/application/documentSession.js');
     addDocToTabs({ id: 'quota', current_content: 'Original', language: 'markdown' }, 's1');
     const local = docs.get('quota');
     local.content = 'Unsaved';
     local._saveState = 'dirty';
-    globalThis.sessionStorage.setItem = () => { throw Error('quota'); };
+    globalThis.sessionStorage.setItem = () => {
+      throw Error('quota');
+    };
     let warned = false;
-    const event = { preventDefault() { warned = true; } };
+    const event = {
+      preventDefault() {
+        warned = true;
+      },
+    };
     guardMarkdownDraftUnload(event);
     assert.equal(warned, true);
     assert.equal(local.content, 'Unsaved');
@@ -450,20 +457,32 @@ describe('Markdown draft recovery', () => {
 });
 
 it('warns before leaving an unsaved draft even when tab-scoped recovery was stored', async () => {
-  const { guardMarkdownDraftUnload } = await import('../frontend/src/features/documents/application/documentSession.js');
+  const { guardMarkdownDraftUnload } =
+    await import('../frontend/src/features/documents/application/documentSession.js');
   const previousStorage = globalThis.sessionStorage;
   const recovery = new Map();
   clearDocuments();
   _closingDocs.clear();
   try {
     globalThis.sessionStorage = {
-      getItem: key => recovery.get(key) ?? null,
+      getItem: (key) => recovery.get(key) ?? null,
       setItem: (key, value) => recovery.set(key, value),
-      removeItem: key => recovery.delete(key),
+      removeItem: (key) => recovery.delete(key),
     };
-    registerDocument({ id: 'tab-close', sessionId: 's1', language: 'markdown', content: 'Unsaved', _persistedContent: 'Original', _saveState: 'dirty' });
+    registerDocument({
+      id: 'tab-close',
+      sessionId: 's1',
+      language: 'markdown',
+      content: 'Unsaved',
+      _persistedContent: 'Original',
+      _saveState: 'dirty',
+    });
     let warned = false;
-    guardMarkdownDraftUnload({ preventDefault() { warned = true; } });
+    guardMarkdownDraftUnload({
+      preventDefault() {
+        warned = true;
+      },
+    });
     assert.equal(recovery.size, 1);
     assert.equal(warned, true, 'sessionStorage disappears when the browser tab closes');
   } finally {
@@ -475,15 +494,17 @@ it('warns before leaving an unsaved draft even when tab-scoped recovery was stor
 describe('Logout draft boundary', () => {
   let sessionCase = 0;
   async function withSessionStorage(run) {
-    const session = await import(`../frontend/src/features/documents/application/documentSession.js?logout-case=${++sessionCase}`);
+    const session = await import(
+      `../frontend/src/features/documents/application/documentSession.js?logout-case=${++sessionCase}`
+    );
     const previousStorage = globalThis.sessionStorage;
     const recovery = new Map();
     clearDocuments();
     _closingDocs.clear();
     globalThis.sessionStorage = {
-      getItem: key => recovery.get(key) ?? null,
+      getItem: (key) => recovery.get(key) ?? null,
       setItem: (key, value) => recovery.set(key, value),
-      removeItem: key => recovery.delete(key),
+      removeItem: (key) => recovery.delete(key),
       clear: () => recovery.clear(),
     };
     try {
@@ -493,41 +514,66 @@ describe('Logout draft boundary', () => {
       clearDocuments();
     }
   }
-  const dirtyDoc = () => ({ id: 'd1', sessionId: 's1', language: 'markdown', content: 'Private', _persistedContent: 'Original', _saveState: 'dirty' });
+  const dirtyDoc = () => ({
+    id: 'd1',
+    sessionId: 's1',
+    language: 'markdown',
+    content: 'Private',
+    _persistedContent: 'Original',
+    _saveState: 'dirty',
+  });
 
   it('keeps ordinary refresh recovery until the account session ends', async () => {
     await withSessionStorage(({ guardMarkdownDraftUnload }, recovery) => {
       registerDocument(dirtyDoc());
       let warned = false;
-      guardMarkdownDraftUnload({ preventDefault() { warned = true; } });
+      guardMarkdownDraftUnload({
+        preventDefault() {
+          warned = true;
+        },
+      });
       assert.equal(recovery.size, 1);
       assert.equal(warned, true);
     });
   });
 
   it('does not recreate the outgoing draft from the unload guard, timers or status changes', async () => {
-    await withSessionStorage(({ guardMarkdownDraftUnload, persistMarkdownDraft, endMarkdownDraftPersistence }, recovery) => {
-      const doc = dirtyDoc();
-      registerDocument(doc);
-      persistMarkdownDraft(doc);
-      assert.equal(recovery.size, 1);
+    await withSessionStorage(
+      ({ guardMarkdownDraftUnload, persistMarkdownDraft, endMarkdownDraftPersistence }, recovery) => {
+        const doc = dirtyDoc();
+        registerDocument(doc);
+        persistMarkdownDraft(doc);
+        assert.equal(recovery.size, 1);
 
-      endMarkdownDraftPersistence();
-      recovery.clear(); // what logout does to tab storage
-      let warned = false;
-      guardMarkdownDraftUnload({ preventDefault() { warned = true; } });
-      doc.content = 'More private text';
-      assert.equal(persistMarkdownDraft(doc), false);
-      assert.equal(recovery.size, 0, 'no stale writer may refill tab storage');
-      assert.equal(warned, false, 'logout is not a Leave site? prompt');
-    });
+        endMarkdownDraftPersistence();
+        recovery.clear(); // what logout does to tab storage
+        let warned = false;
+        guardMarkdownDraftUnload({
+          preventDefault() {
+            warned = true;
+          },
+        });
+        doc.content = 'More private text';
+        assert.equal(persistMarkdownDraft(doc), false);
+        assert.equal(recovery.size, 0, 'no stale writer may refill tab storage');
+        assert.equal(warned, false, 'logout is not a Leave site? prompt');
+      },
+    );
   });
 
   it('does not recover a stored draft into a document adopted after the boundary', async () => {
     await withSessionStorage(({ addDocToTabs: adopt, endMarkdownDraftPersistence }, recovery) => {
-      recovery.set('odysseus.document.markdownDraft.v1:s1:d1', JSON.stringify({
-        id: 'd1', sessionId: 's1', content: 'Private', baseContent: 'Original', visualBase: 'Original', visualHtml: null,
-      }));
+      recovery.set(
+        'odysseus.document.markdownDraft.v1:s1:d1',
+        JSON.stringify({
+          id: 'd1',
+          sessionId: 's1',
+          content: 'Private',
+          baseContent: 'Original',
+          visualBase: 'Original',
+          visualHtml: null,
+        }),
+      );
       endMarkdownDraftPersistence();
       adopt({ id: 'd1', title: 't', language: 'markdown', current_content: 'Original', version_count: 1 }, 's1');
       assert.equal(docs.get('d1').content, 'Original');
@@ -536,7 +582,13 @@ describe('Logout draft boundary', () => {
 
   it('keeps blocked visual drafts recoverable until logout succeeds', async () => {
     await withSessionStorage(({ persistMarkdownDraft, endMarkdownDraftPersistence }, recovery) => {
-      const doc = { ...dirtyDoc(), _visualSyncBlocked: true, _visualDraftHtml: '<p>Private visual draft</p>', _visualBaselineMarkdown: 'Original', _saveState: 'blocked' };
+      const doc = {
+        ...dirtyDoc(),
+        _visualSyncBlocked: true,
+        _visualDraftHtml: '<p>Private visual draft</p>',
+        _visualBaselineMarkdown: 'Original',
+        _saveState: 'blocked',
+      };
       registerDocument(doc);
       assert.equal(persistMarkdownDraft(doc), true);
       assert.equal(recovery.size, 1);

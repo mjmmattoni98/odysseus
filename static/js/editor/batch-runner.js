@@ -25,9 +25,13 @@ export async function runBatchOverDocuments({ documents, runOne, delayMs = 0, on
       results.push({ id: doc.id, name: doc.name, ok: false, error: String((error && error.message) || error) });
     }
     if (typeof onProgress === 'function') {
-      try { onProgress(index + 1, list.length, doc); } catch { /* progress is best-effort */ }
+      try {
+        onProgress(index + 1, list.length, doc);
+      } catch {
+        /* progress is best-effort */
+      }
     }
-    if (delayMs > 0) await new Promise(resolve => setTimeout(resolve, delayMs));
+    if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
   }
   return results;
 }

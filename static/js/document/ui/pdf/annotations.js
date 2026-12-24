@@ -4,11 +4,8 @@
  */
 
 export function _isFormBackedDoc(docOrContent) {
-  const c = typeof docOrContent === 'string'
-    ? docOrContent
-    : (docOrContent?.content || '');
-  return /<!--\s*pdf_form_source\s+upload_id="[^"]+"/.test(c)
-    || /<!--\s*pdf_source\s+upload_id="[^"]+"/.test(c);
+  const c = typeof docOrContent === 'string' ? docOrContent : docOrContent?.content || '';
+  return /<!--\s*pdf_form_source\s+upload_id="[^"]+"/.test(c) || /<!--\s*pdf_source\s+upload_id="[^"]+"/.test(c);
 }
 
 export function _annotationRegexGlobal() {
@@ -16,7 +13,9 @@ export function _annotationRegexGlobal() {
 }
 
 export function _escapeAnnotationValue(s) {
-  return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n');
+  return String(s == null ? '' : s)
+    .replace(/\\/g, '\\\\')
+    .replace(/\n/g, '\\n');
 }
 
 export function _unescapeAnnotationValue(s) {
@@ -47,8 +46,8 @@ export function _parseAnnotations(md) {
 
 export function _annotationLine(a) {
   const kind = a.kind || 'text';
-  const lh = (a.lineHeight && Number.isFinite(a.lineHeight)) ? a.lineHeight : 1.3;
-  const fs = (a.fontSize && Number.isFinite(a.fontSize)) ? a.fontSize : 11;
+  const lh = a.lineHeight && Number.isFinite(a.lineHeight) ? a.lineHeight : 1.3;
+  const fs = a.fontSize && Number.isFinite(a.fontSize) ? a.fontSize : 11;
   const escaped = a.value === '' || a.value == null ? '_(empty)_' : _escapeAnnotationValue(a.value);
   return `- ${escaped} <!-- annotation id=${a.id} page=${a.page} x=${a.x.toFixed(2)} y=${a.y.toFixed(2)} w=${a.w.toFixed(2)} h=${a.h.toFixed(2)} kind=${kind} lh=${lh.toFixed(2)} fs=${fs.toFixed(1)} -->`;
 }

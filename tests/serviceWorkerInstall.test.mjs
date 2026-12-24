@@ -16,31 +16,45 @@ async function runInstall({ failing }) {
   const warnings = [];
   let skipped = false;
   const sandbox = {
-    console: { warn: message => warnings.push(String(message)), log() {}, error() {} },
+    console: { warn: (message) => warnings.push(String(message)), log() {}, error() {} },
     self: {
-      addEventListener: (name, listener) => { listeners[name] = listener; },
-      skipWaiting: () => { skipped = true; },
+      addEventListener: (name, listener) => {
+        listeners[name] = listener;
+      },
+      skipWaiting: () => {
+        skipped = true;
+      },
       location: { origin: 'http://odysseus.test' },
       clients: { claim: async () => {} },
     },
     caches: {
-      open: async () => ({ put: async (url, response) => { stored.set(url, response); } }),
+      open: async () => ({
+        put: async (url, response) => {
+          stored.set(url, response);
+        },
+      }),
       keys: async () => [],
       delete: async () => true,
     },
-    fetch: async url => {
+    fetch: async (url) => {
       const behavior = failing[url];
       if (behavior === 'network') throw new Error('offline');
       return { ok: behavior !== 404, status: behavior === 404 ? 404 : 200 };
     },
-    URL, Response: class {}, Promise,
+    URL,
+    Response: class {},
+    Promise,
   };
   vm.createContext(sandbox);
   vm.runInContext(source, sandbox);
   const urls = vm.runInContext('[...PRECACHE, ...PANEL_PRECACHE]', sandbox);
   const cacheName = vm.runInContext('CACHE_NAME', sandbox);
   let installing;
-  listeners.install({ waitUntil: promise => { installing = promise; } });
+  listeners.install({
+    waitUntil: (promise) => {
+      installing = promise;
+    },
+  });
   await installing;
   return { urls, cacheName, stored, warnings, skipped };
 }

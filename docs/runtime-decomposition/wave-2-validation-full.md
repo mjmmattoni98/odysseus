@@ -12,17 +12,17 @@ Chat context. Focused, Wave 1.1, broad runtime and full pytest were rerun after
 those changes. Subsequent edits only recorded results and removed temporary
 validation logs.
 
-| Gate | Final result |
-| --- | --- |
-| New Wave 2 authority tests | 58 passed, 1 warning; 1.23s |
-| Relevant contract/policy/approval/capability/Ajax/task/background tests | 1500 passed, 28 skipped, 1 warning; 30.55s |
-| Wave 1.1 validation script | 2292 passed, 1 warning; 65.75s |
-| Broad affected runtime suite | 3079 passed, 28 skipped, 1 warning; 92.83s |
-| Full pytest | 11644 passed, 54 skipped, 2 xfailed, 182 warnings, 6 subtests passed; 444.40s |
-| Python compileall | Passed |
-| JS/MJS syntax | Passed for all 361 tracked files |
-| Git whitespace gate | Passed |
-| Conflict-marker scan | Passed |
+| Gate                                                                    | Final result                                                                  |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| New Wave 2 authority tests                                              | 58 passed, 1 warning; 1.23s                                                   |
+| Relevant contract/policy/approval/capability/Ajax/task/background tests | 1500 passed, 28 skipped, 1 warning; 30.55s                                    |
+| Wave 1.1 validation script                                              | 2292 passed, 1 warning; 65.75s                                                |
+| Broad affected runtime suite                                            | 3079 passed, 28 skipped, 1 warning; 92.83s                                    |
+| Full pytest                                                             | 11644 passed, 54 skipped, 2 xfailed, 182 warnings, 6 subtests passed; 444.40s |
+| Python compileall                                                       | Passed                                                                        |
+| JS/MJS syntax                                                           | Passed for all 361 tracked files                                              |
+| Git whitespace gate                                                     | Passed                                                                        |
+| Conflict-marker scan                                                    | Passed                                                                        |
 
 The existing release smoke hook skipped because `APP_PORT` was unset; no live
 instance was driven. Full pytest includes its existing skips and expected

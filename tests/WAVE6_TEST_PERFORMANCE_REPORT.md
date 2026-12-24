@@ -42,24 +42,24 @@ deterministic ownership, not a fixed reusable path. Ordinary serial runs use
 the same architecture with label `main`; xdist knowledge stays in the helper
 and root hooks.
 
-| Resource | Isolation boundary |
-| --- | --- |
-| DATABASE_URL and collection engine | Existing foundation forces `sqlite:///:memory:` before import in each process; inherited developer URLs are never opened. |
-| File-backed SQLite | Existing fixtures own temporary engines/files, restore bindings without replacing ORM classes, dispose engines before deletion. |
-| Postgres | Audited tests use mock dialects/DDL engines; this lane does not connect workers to a shared Postgres database. |
-| Runtime data, jobs, publications, process/browser registries | Existing constants derive from private ODYSSEUS_DATA_DIR before collection; narrower fixtures still patch their owned roots. |
-| Effects/provenance/evidence | In-memory structures are process-local; file-backed resource publications live under private data/process/browser roots or explicit fixture workspaces. |
-| Attachments and embedding cache | Dedicated environment overrides point inside the owned root. |
-| Search/cache/generated artifacts | Data-derived caches use the owned data root; explicit artifact fixtures use tmp_path. Installed source/browser assets are read together. |
-| Temporary files and shell logs | TMPDIR/TMP/TEMP and cached tempfile.tempdir point into the owned root and are inherited by subprocesses. pytest's basetemp is the controller root's `pytest` directory, with distinct xdist `popen-gw<n>` worker basetemps beneath it. |
-| Browser profiles and Unix sockets | Private runtime/data roots; existing short AF_UNIX socket helper owns atomic /tmp directories rather than long pytest paths. |
-| Static HTTP servers | Each process holds its kernel-assigned loopback socket; fixed external pins are rejected for parallel execution. Connections get their own threads, so a silent client cannot stall others. |
-| Chroma refusal probes | Bound non-listening sockets reserve closed ports until teardown, replacing bind-and-release guesses. |
-| Launcher refusal probe | An owned ephemeral listener exercises foreign-server refusal without a host-dependent derived-port skip. Port derivation retains its separate assertions. |
-| Process tests | Sleeper fixture owns process sessions/groups, signals the group before reaping its leader, and propagates cleanup errors; it previously killed only the shell and swallowed errors. |
-| Module globals/environment | Process-local under xdist; foundation import-state/database restoration guards and test monkeypatches remain intact. |
-| Pytest advisory cache | Measurements disable cacheprovider. Built-in worker last-failed/node-ID writers are suppressed by pytest; concurrent controllers should not share advisory metadata. No suite test uses the cache fixture. |
-| Live smoke application | Explicit APP_PORT opts into external application ownership; selected live smoke tests require -n 0. Existing no-application skips remain visible. |
+| Resource                                                     | Isolation boundary                                                                                                                                                                                                                     |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DATABASE_URL and collection engine                           | Existing foundation forces `sqlite:///:memory:` before import in each process; inherited developer URLs are never opened.                                                                                                              |
+| File-backed SQLite                                           | Existing fixtures own temporary engines/files, restore bindings without replacing ORM classes, dispose engines before deletion.                                                                                                        |
+| Postgres                                                     | Audited tests use mock dialects/DDL engines; this lane does not connect workers to a shared Postgres database.                                                                                                                         |
+| Runtime data, jobs, publications, process/browser registries | Existing constants derive from private ODYSSEUS_DATA_DIR before collection; narrower fixtures still patch their owned roots.                                                                                                           |
+| Effects/provenance/evidence                                  | In-memory structures are process-local; file-backed resource publications live under private data/process/browser roots or explicit fixture workspaces.                                                                                |
+| Attachments and embedding cache                              | Dedicated environment overrides point inside the owned root.                                                                                                                                                                           |
+| Search/cache/generated artifacts                             | Data-derived caches use the owned data root; explicit artifact fixtures use tmp_path. Installed source/browser assets are read together.                                                                                               |
+| Temporary files and shell logs                               | TMPDIR/TMP/TEMP and cached tempfile.tempdir point into the owned root and are inherited by subprocesses. pytest's basetemp is the controller root's `pytest` directory, with distinct xdist `popen-gw<n>` worker basetemps beneath it. |
+| Browser profiles and Unix sockets                            | Private runtime/data roots; existing short AF_UNIX socket helper owns atomic /tmp directories rather than long pytest paths.                                                                                                           |
+| Static HTTP servers                                          | Each process holds its kernel-assigned loopback socket; fixed external pins are rejected for parallel execution. Connections get their own threads, so a silent client cannot stall others.                                            |
+| Chroma refusal probes                                        | Bound non-listening sockets reserve closed ports until teardown, replacing bind-and-release guesses.                                                                                                                                   |
+| Launcher refusal probe                                       | An owned ephemeral listener exercises foreign-server refusal without a host-dependent derived-port skip. Port derivation retains its separate assertions.                                                                              |
+| Process tests                                                | Sleeper fixture owns process sessions/groups, signals the group before reaping its leader, and propagates cleanup errors; it previously killed only the shell and swallowed errors.                                                    |
+| Module globals/environment                                   | Process-local under xdist; foundation import-state/database restoration guards and test monkeypatches remain intact.                                                                                                                   |
+| Pytest advisory cache                                        | Measurements disable cacheprovider. Built-in worker last-failed/node-ID writers are suppressed by pytest; concurrent controllers should not share advisory metadata. No suite test uses the cache fixture.                             |
+| Live smoke application                                       | Explicit APP_PORT opts into external application ownership; selected live smoke tests require -n 0. Existing no-application skips remain visible.                                                                                      |
 
 Normal cleanup restores the caller's environment/tempfile cache and removes
 only the root owned by that context. Cleanup exceptions are not suppressed.
@@ -152,17 +152,17 @@ descendants (pid plus create time), new TCP listeners, mutated files under
 `data/` and the inherited data directory, and leftover `/tmp/ody-main-*`
 runtime roots.
 
-| Run | Code | Workers | Wall s | Passed | Failed | Skipped | XFail | Subtests | Peak RSS |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Isolation foundation oracle | `bfa5ebb3` | 0 | — | 12,556 | 0 | 59 | 2 | 6 | — |
-| Lane serial profile | pre-`a94fc54c` wiring | 0 | 506.4 | 12,558 | 2* | 59 | 2 | 6 | — |
-| full-n2 | `915e6ed1` | 2 | n/a† | — | 1 (`F` marker) | — | — | — | — |
-| full-n2-measured | `915e6ed1` | 2 | 262.1 | 12,559 | 1 (tmux) | 59 | 2 | 6 | 5.5 GB |
-| full-n2-r2 | + basetemp fix | 2 | 271.1 | 12,560 | 1 (CSS stall) | 59 | 2 | 6 | 6.3 GB |
-| full-n2-r3 | final | 2 | 267.6 | 12,561 | 0 | 59 | 2 | 6 | 5.7 GB |
-| full-n4-r1 | final | 4 | 155.7 | 12,561 | 0 | 59 | 2 | 6 | 9.1 GB |
-| full-n4-r2 | final | 4 | 155.5 | 12,561 | 0 | 59 | 2 | 6 | 8.7 GB |
-| serial-final | final | 0 | 496.3 | 12,561 | 0 | 59 | 2 | 6 | 3.9 GB |
+| Run                         | Code                  | Workers | Wall s | Passed |         Failed | Skipped | XFail | Subtests | Peak RSS |
+| --------------------------- | --------------------- | ------: | -----: | -----: | -------------: | ------: | ----: | -------: | -------: |
+| Isolation foundation oracle | `bfa5ebb3`            |       0 |      — | 12,556 |              0 |      59 |     2 |        6 |        — |
+| Lane serial profile         | pre-`a94fc54c` wiring |       0 |  506.4 | 12,558 |             2* |      59 |     2 |        6 |        — |
+| full-n2                     | `915e6ed1`            |       2 |   n/a† |      — | 1 (`F` marker) |       — |     — |        — |        — |
+| full-n2-measured            | `915e6ed1`            |       2 |  262.1 | 12,559 |       1 (tmux) |      59 |     2 |        6 |   5.5 GB |
+| full-n2-r2                  | + basetemp fix        |       2 |  271.1 | 12,560 |  1 (CSS stall) |      59 |     2 |        6 |   6.3 GB |
+| full-n2-r3                  | final                 |       2 |  267.6 | 12,561 |              0 |      59 |     2 |        6 |   5.7 GB |
+| full-n4-r1                  | final                 |       4 |  155.7 | 12,561 |              0 |      59 |     2 |        6 |   9.1 GB |
+| full-n4-r2                  | final                 |       4 |  155.5 | 12,561 |              0 |      59 |     2 |        6 |   8.7 GB |
+| serial-final                | final                 |       0 |  496.3 | 12,561 |              0 |      59 |     2 |        6 |   3.9 GB |
 
 \* Stale configuration-reference failures from the interrupted wiring, fixed
 before `a94fc54c`. † The monitor crashed on a hardened Chromium process

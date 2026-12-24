@@ -12,3 +12,19 @@ rules = { "no-undef" = "off" }
 [[lint.overrides]]
 files = ["scripts/verify_record_read_recovery.mjs", "scripts/verify_supplemental_read_drilldowns.mjs"]
 rules = { "no-unsafe-finally" = "off" }
+
+# Formatter config for `bun fmt`. Single quotes and 120 columns match the existing code.
+[fmt]
+singleQuote = true
+printWidth = 120
+ignorePatterns = [
+  # Vendored bundles stay byte-identical to their releases.
+  "/static/lib/",
+  # Prompt text that is sent to models.
+  "/resources/skills/",
+  "/integrations/**/SKILL.md",
+  # Written and compared by scripts and tests.
+  "/tests/fixtures/",
+  "/tests/css_snapshot/*.json",
+  "/website/configuration-reference.md",
+]

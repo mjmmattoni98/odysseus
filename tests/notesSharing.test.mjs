@@ -2,16 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadMarkdown } from './streaming/markdownHarness.mjs';
 import { parseHtml } from './helpers/miniDom.mjs';
-import { serializeNodes, joinSegments, splitMarkdownBlocks, storedImageSrc } from '../frontend/src/features/notes/domain/markdownSerializer.js';
-import { _hasActiveReminder, isOwnNote, canEditNote, isSharedNote, shareBadge, topSortOrder } from '../frontend/src/features/notes/domain/noteRules.js';
+import {
+  serializeNodes,
+  joinSegments,
+  splitMarkdownBlocks,
+  storedImageSrc,
+} from '../frontend/src/features/notes/domain/markdownSerializer.js';
+import {
+  _hasActiveReminder,
+  isOwnNote,
+  canEditNote,
+  isSharedNote,
+  shareBadge,
+  topSortOrder,
+} from '../frontend/src/features/notes/domain/noteRules.js';
 import { createNotesPersistence } from '../frontend/src/features/notes/infrastructure/storage.js';
 import { createNoteSession } from '../frontend/src/features/notes/application/noteSession.js';
 
 const { mdToHtml } = await loadMarkdown();
 const UPLOAD = 'a'.repeat(32) + '.png';
 const NOTES = { tasks: 'interactive', images: 'notes', dialect: 'notes' };
-const shared = md => mdToHtml(md, { ...NOTES, mediaNote: 'note-1' });
-const srcs = html => [...html.matchAll(/<img[^>]* src="([^"]*)"/g)].map(m => m[1]);
+const shared = (md) => mdToHtml(md, { ...NOTES, mediaNote: 'note-1' });
+const srcs = (html) => [...html.matchAll(/<img[^>]* src="([^"]*)"/g)].map((m) => m[1]);
 
 test('a shared note loads uploads through the note; an unshared one does not', () => {
   const md = `![](/api/upload/${UPLOAD})\n\n![](/api/upload/${UPLOAD} "w=33")`;
@@ -27,17 +39,25 @@ test('the media rewrite leaves other images and chat alone', () => {
   // Chat never passes images:'notes', so mediaNote has no effect there.
   assert.equal(mdToHtml(`![](/api/upload/${UPLOAD})`, { mediaNote: 'note-1' }), mdToHtml(`![](/api/upload/${UPLOAD})`));
   // The note id is a path segment, never markup.
-  assert.deepEqual(srcs(mdToHtml(`![](/api/upload/${UPLOAD})`, { ...NOTES, mediaNote: '"><x' })), [`/api/notes/%22%3E%3Cx/media/${UPLOAD}`]);
+  assert.deepEqual(srcs(mdToHtml(`![](/api/upload/${UPLOAD})`, { ...NOTES, mediaNote: '"><x' })), [
+    `/api/notes/%22%3E%3Cx/media/${UPLOAD}`,
+  ]);
 });
 
 test('edits in a shared note store the upload path, not the note-scoped one', () => {
   assert.equal(storedImageSrc(`/api/notes/note-1/media/${UPLOAD}`), `/api/upload/${UPLOAD}`);
   assert.equal(storedImageSrc(`/api/upload/${UPLOAD}`), `/api/upload/${UPLOAD}`);
   assert.equal(storedImageSrc('/api/notes/note-1/media/../../x'), '/api/notes/note-1/media/../../x');
-  for (const md of [`![](/api/upload/${UPLOAD})`, `Before\n\n![receipt](/api/upload/${UPLOAD} "w=66")\n\n- [ ] after`]) {
-    const out = joinSegments(splitMarkdownBlocks(md).map((block, group) => ({
-      group, lines: serializeNodes(parseHtml(shared(block.source)).childNodes).lines,
-    })));
+  for (const md of [
+    `![](/api/upload/${UPLOAD})`,
+    `Before\n\n![receipt](/api/upload/${UPLOAD} "w=66")\n\n- [ ] after`,
+  ]) {
+    const out = joinSegments(
+      splitMarkdownBlocks(md).map((block, group) => ({
+        group,
+        lines: serializeNodes(parseHtml(shared(block.source)).childNodes).lines,
+      })),
+    );
     assert.equal(out, md);
   }
 });
@@ -48,7 +68,13 @@ test('sharing rules read the payload, and default to mine for old payloads', () 
   assert.equal(canEditNote(legacy), true);
   assert.equal(isSharedNote(legacy), false);
   assert.equal(shareBadge(legacy), '');
-  const mine = { id: 'n', is_owner: true, can_edit: true, is_shared: true, shared_with: [{ username: 'bob' }, { username: 'carol' }] };
+  const mine = {
+    id: 'n',
+    is_owner: true,
+    can_edit: true,
+    is_shared: true,
+    shared_with: [{ username: 'bob' }, { username: 'carol' }],
+  };
   assert.equal(isSharedNote(mine), true);
   assert.equal(shareBadge(mine), 'Shared · 2');
   const viewer = { id: 'n', is_owner: false, can_edit: false, shared_by: 'alice', is_shared: true, shared_with: [] };
@@ -58,7 +84,10 @@ test('sharing rules read the payload, and default to mine for old payloads', () 
 });
 
 test('a shared note never sets my top sort order', () => {
-  const notes = [{ id: 'a', sort_order: 0 }, { id: 'b', sort_order: -50, is_owner: false }];
+  const notes = [
+    { id: 'a', sort_order: 0 },
+    { id: 'b', sort_order: -50, is_owner: false },
+  ];
   assert.equal(topSortOrder(notes), -1);
 });
 
@@ -66,8 +95,16 @@ test('a past reminder is active on my note only, never on one shared with me', (
   const clock = { now: () => Date.parse('2026-10-28T12:00:00') };
   const due = '2026-10-28T11:00';
   assert.equal(_hasActiveReminder({ id: 'a', due_date: due }, clock), true, 'an old payload is mine');
-  assert.equal(_hasActiveReminder({ id: 'a', due_date: due, is_owner: true, is_shared: true }, clock), true, 'mine, shared with others');
-  assert.equal(_hasActiveReminder({ id: 'b', due_date: due, is_owner: false, can_edit: true }, clock), false, 'the owner\'s reminder on a note shared with me');
+  assert.equal(
+    _hasActiveReminder({ id: 'a', due_date: due, is_owner: true, is_shared: true }, clock),
+    true,
+    'mine, shared with others',
+  );
+  assert.equal(
+    _hasActiveReminder({ id: 'b', due_date: due, is_owner: false, can_edit: true }, clock),
+    false,
+    "the owner's reminder on a note shared with me",
+  );
   assert.equal(_hasActiveReminder({ id: 'a', due_date: '2026-10-28T13:00' }, clock), false, 'not yet due');
 });
 
@@ -76,16 +113,37 @@ test('a view-only session never saves, backs up or conflicts', async () => {
   const data = new Map();
   const timers = [];
   const session = createNoteSession({
-    api: { patchNote: async (...a) => { calls.push(a); return {}; }, saveNote: async (...a) => { calls.push(a); return {}; } },
-    persistence: createNotesPersistence({ storage: { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) } }),
+    api: {
+      patchNote: async (...a) => {
+        calls.push(a);
+        return {};
+      },
+      saveNote: async (...a) => {
+        calls.push(a);
+        return {};
+      },
+    },
+    persistence: createNotesPersistence({
+      storage: {
+        getItem: (k) => data.get(k) ?? null,
+        setItem: (k, v) => data.set(k, v),
+        removeItem: (k) => data.delete(k),
+      },
+    }),
     note: { id: 'note1', title: 'T', content: 'C', updated_at: 'v1' },
     clock: { now: () => 1 },
-    scheduler: { setTimeout: f => { timers.push(f); return timers.length; }, clearTimeout: () => {} },
+    scheduler: {
+      setTimeout: (f) => {
+        timers.push(f);
+        return timers.length;
+      },
+      clearTimeout: () => {},
+    },
     collect: () => ({ title: 'T', content: 'changed' }),
     readOnly: () => true,
   });
   session.markDirty();
-  timers.forEach(f => f());
+  timers.forEach((f) => f());
   await session.flush();
   await session.close();
   assert.deepEqual(calls, []);

@@ -33,7 +33,7 @@ function _writeMap(map, store = _defaultStore()) {
   if (!store) return;
   try {
     const entries = Object.entries(map).filter(
-      ([id, v]) => id && v && typeof v.text === 'string' && v.text.trim().length > 0
+      ([id, v]) => id && v && typeof v.text === 'string' && v.text.trim().length > 0,
     );
     if (!entries.length) {
       store.removeItem(CHAT_DRAFTS_KEY);
@@ -125,9 +125,10 @@ export function clearDraft(sessionId, store = _defaultStore()) {
 
 function _syncSidebarBadge(sessionId, present) {
   if (typeof document === 'undefined' || !sessionId) return;
-  const escaped = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-    ? CSS.escape(sessionId)
-    : sessionId.replace(/"/g, '\\"');
+  const escaped =
+    typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+      ? CSS.escape(sessionId)
+      : sessionId.replace(/"/g, '\\"');
   const row = document.querySelector(`.session-item[data-session-id="${escaped}"]`);
   if (!row) return;
   const existing = row.querySelector('.session-draft-badge');
@@ -185,8 +186,10 @@ export function initComposerDrafts({ sessionModule } = {}) {
     const input = document.getElementById('message');
     const sid = sessionModule?.getCurrentSessionId?.();
     if (!input || input.disabled || !sid) return;
-    if (typeof sessionModule?.getComposerOwnerSessionId === 'function'
-        && sessionModule.getComposerOwnerSessionId() !== sid) {
+    if (
+      typeof sessionModule?.getComposerOwnerSessionId === 'function' &&
+      sessionModule.getComposerOwnerSessionId() !== sid
+    ) {
       return;
     }
     if (isIncognitoSession(sid, { sessionModule })) return;
@@ -204,8 +207,10 @@ export function initComposerDrafts({ sessionModule } = {}) {
         cancelPending();
         return;
       }
-      if (typeof sessionModule?.getComposerOwnerSessionId === 'function'
-          && sessionModule.getComposerOwnerSessionId() !== sid) {
+      if (
+        typeof sessionModule?.getComposerOwnerSessionId === 'function' &&
+        sessionModule.getComposerOwnerSessionId() !== sid
+      ) {
         cancelPending();
         return;
       }

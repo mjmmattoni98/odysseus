@@ -28,7 +28,7 @@ When the existing local-inference gate is enabled, foreground chat takes priorit
 {
   "thinking": "auto",
   "instructions": "Keep answers concise; explain important tradeoffs.",
-  "context_limits": {"my-local-model:latest": 32768}
+  "context_limits": { "my-local-model:latest": 32768 }
 }
 ```
 

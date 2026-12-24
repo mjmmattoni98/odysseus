@@ -81,7 +81,7 @@ export function developImageData(data, width, height, params = {}) {
     vibrance: finiteOr(params.vibrance, 0),
     saturation: finiteOr(params.saturation, 0),
   };
-  const active = Object.keys(p).some(key => Math.abs(p[key]) > 1e-6);
+  const active = Object.keys(p).some((key) => Math.abs(p[key]) > 1e-6);
   if (!active || width <= 0 || height <= 0) return data;
 
   const n = width * height;
@@ -89,9 +89,9 @@ export function developImageData(data, width, height, params = {}) {
   const t = p.temperature / 100;
   const ti = p.tint / 100;
   // Temperature: +warms (more red, less blue). Tint: +magenta (less green).
-  const rMul = exp * (1 + 0.30 * t) * (1 + 0.10 * ti);
-  const gMul = exp * (1 - 0.20 * ti);
-  const bMul = exp * (1 - 0.30 * t) * (1 + 0.10 * ti);
+  const rMul = exp * (1 + 0.3 * t) * (1 + 0.1 * ti);
+  const gMul = exp * (1 - 0.2 * ti);
+  const bMul = exp * (1 - 0.3 * t) * (1 + 0.1 * ti);
   const hi = p.highlights / 100;
   const sh = p.shadows / 100;
   const wh = p.whites / 100;
@@ -110,10 +110,10 @@ export function developImageData(data, width, height, params = {}) {
 
     const base = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     let y = base;
-    if (sh) y += sh * 0.5 * (1 - y) * (1 - y);   // + brightens shadows
-    if (hi) y += hi * 0.5 * y * y;               // + brightens / - recovers highlights
-    if (wh) y += wh * 0.30 * y * y;              // whites: endpoint at the top
-    if (bl) y -= bl * 0.30 * (1 - y) * (1 - y);  // blacks: endpoint at the bottom
+    if (sh) y += sh * 0.5 * (1 - y) * (1 - y); // + brightens shadows
+    if (hi) y += hi * 0.5 * y * y; // + brightens / - recovers highlights
+    if (wh) y += wh * 0.3 * y * y; // whites: endpoint at the top
+    if (bl) y -= bl * 0.3 * (1 - y) * (1 - y); // blacks: endpoint at the bottom
     y = clamp01(y);
     if (con) y = clamp01(0.5 + (y - 0.5) * (1 + con * 0.9)); // S-curve about mid-grey
 

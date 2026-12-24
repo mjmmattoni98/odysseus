@@ -38,9 +38,7 @@ function registerStreamActions({ rerollPane, autoPreviewHtml, setSendBtn }) {
 
 function _paneSessionIsCurrent(paneIdx, sessionId) {
   return Boolean(
-    state.isActive
-    && state._paneSessionIds[paneIdx] === sessionId
-    && document.getElementById('cmp-history-' + paneIdx)
+    state.isActive && state._paneSessionIds[paneIdx] === sessionId && document.getElementById('cmp-history-' + paneIdx),
   );
 }
 
@@ -100,13 +98,14 @@ function _setPaneSummary(paneIdx, metrics, cost) {
   const numericTps = Number(explicitTps);
   const derivedTps = Number.isFinite(numericTps)
     ? numericTps
-    : (Number.isFinite(numericOutput) && Number.isFinite(numericTime) && numericTime > 0)
+    : Number.isFinite(numericOutput) && Number.isFinite(numericTime) && numericTime > 0
       ? numericOutput / numericTime
       : null;
   const bits = [];
   if (Number.isFinite(Number(ttft)) && Number(ttft) > 0) bits.push('TTFT ' + Number(ttft).toFixed(3) + 's');
   if (outputTokens != null && outputTokens !== 'undefined') bits.push(_compactNumber(outputTokens) + ' tok');
-  if (derivedTps != null) bits.push((derivedTps >= 100 ? String(Math.round(derivedTps)) : derivedTps.toFixed(1).replace(/\.0$/, '')) + '/s');
+  if (derivedTps != null)
+    bits.push((derivedTps >= 100 ? String(Math.round(derivedTps)) : derivedTps.toFixed(1).replace(/\.0$/, '')) + '/s');
   if (metrics.context_percent > 0) bits.push(metrics.context_percent + '% ctx');
   if (cost !== null && cost !== undefined) bits.push(_formatCost(cost));
   summary.textContent = bits.join(' · ');
@@ -142,14 +141,7 @@ function _createPaneContinuationMessage(hist) {
 
 function _restorePaneAskUserCard(paneIdx, sessionId, submission, originController) {
   const hist = document.getElementById('cmp-history-' + paneIdx);
-  const restored = _renderPaneAskUserCard(
-    paneIdx,
-    sessionId,
-    submission.payload || {},
-    hist,
-    null,
-    originController,
-  );
+  const restored = _renderPaneAskUserCard(paneIdx, sessionId, submission.payload || {}, hist, null, originController);
   if (uiModule) {
     uiModule.showError(
       restored
@@ -221,12 +213,7 @@ function _renderPaneAskUserCard(paneIdx, sessionId, payload, hist, aiMsgEl, orig
   }
   const card = renderAskUserCard(payload, {
     root: hist,
-    onSubmit: (submission) => _resumePaneChoiceWhenIdle(
-      paneIdx,
-      sessionId,
-      originController,
-      submission,
-    ),
+    onSubmit: (submission) => _resumePaneChoiceWhenIdle(paneIdx, sessionId, originController, submission),
   });
   if (card) {
     card.dataset.comparePane = String(paneIdx);
@@ -235,8 +222,10 @@ function _renderPaneAskUserCard(paneIdx, sessionId, payload, hist, aiMsgEl, orig
   return card;
 }
 
-const _ICON_RETRY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><polyline points="20 4 20 11 13 11"/></svg>';
-const _ICON_SWAP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>';
+const _ICON_RETRY =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><polyline points="20 4 20 11 13 11"/></svg>';
+const _ICON_SWAP =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>';
 
 /** Show a pane's failure in place of (or below) its answer, with Retry and
  *  Switch model actions. Uses the preround check's error row styling; the
@@ -246,7 +235,7 @@ const _ICON_SWAP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
  *  the search, not the summary). */
 function _renderPaneFailure(aiBody, message, keepContent, { actions = true } = {}) {
   if (!keepContent) aiBody.innerHTML = '';
-  aiBody.querySelectorAll('.compare-pane-error').forEach(el => el.remove());
+  aiBody.querySelectorAll('.compare-pane-error').forEach((el) => el.remove());
   const notice = document.createElement('div');
   notice.className = 'compare-probe-detail compare-pane-error';
   notice.setAttribute('role', 'alert');
@@ -257,7 +246,12 @@ function _renderPaneFailure(aiBody, message, keepContent, { actions = true } = {
   text.className = 'compare-probe-detail-message';
   text.textContent = message || 'The model request failed.';
   notice.append(icon, text);
-  const buttons = actions ? [['retry', 'Retry', _ICON_RETRY], ['switch', 'Switch model', _ICON_SWAP]] : [];
+  const buttons = actions
+    ? [
+        ['retry', 'Retry', _ICON_RETRY],
+        ['switch', 'Switch model', _ICON_SWAP],
+      ]
+    : [];
   for (const [action, label, svg] of buttons) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -280,7 +274,7 @@ function _formatMs(ms) {
 function _renderSearchResults(data) {
   const container = document.createElement('div');
   container.className = 'compare-search-results';
-  (data.results || []).forEach(r => {
+  (data.results || []).forEach((r) => {
     const card = document.createElement('div');
     card.className = 'compare-search-result';
     const titleLink = document.createElement('a');
@@ -358,20 +352,20 @@ async function _runSynthForPane(modelToUse, synthPrompt, synthBody, spinner, his
       synthText += d.delta;
       try {
         if (markdownModule && synthText.trim()) {
-          synthBody.innerHTML = markdownModule.processWithThinking(
-            markdownModule.squashOutsideCode(synthText)
-          );
+          synthBody.innerHTML = markdownModule.processWithThinking(markdownModule.squashOutsideCode(synthText));
         } else {
           synthBody.textContent = synthText;
         }
-      } catch (e) { console.warn('Compare synthesis render error:', e); }
+      } catch (e) {
+        console.warn('Compare synthesis render error:', e);
+      }
       hist.scrollTop = hist.scrollHeight;
     });
     const synthFailure = streamReader.failure();
     if (synthFailure) throw synthFailure;
 
     // Final highlight
-    if (window.hljs) synthBody.querySelectorAll('pre code:not(.hljs)').forEach(b => window.hljs.highlightElement(b));
+    if (window.hljs) synthBody.querySelectorAll('pre code:not(.hljs)').forEach((b) => window.hljs.highlightElement(b));
   } catch (e) {
     if (spinner) spinner.stop();
     if (e.name === 'AbortError') {
@@ -416,15 +410,21 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
   let aborted = false;
   let awaitingChoice = false;
   const streamReader = createPaneStreamReader();
-  let currentToolBlock = null;  // track active agent tool block
+  let currentToolBlock = null; // track active agent tool block
   // Idle timeout — abort only if no data is received for this many seconds.
   // Long generations (SVG, big code) are fine as long as the stream stays
   // active. opts.timeout may still tighten this for specific paths.
   const effectiveTimeout = opts.timeout || state._timeout;
-  let timeoutId = setTimeout(() => { timedOut = true; ac.abort(); }, effectiveTimeout * 1000);
+  let timeoutId = setTimeout(() => {
+    timedOut = true;
+    ac.abort();
+  }, effectiveTimeout * 1000);
   const _resetIdleTimeout = () => {
     clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => { timedOut = true; ac.abort(); }, effectiveTimeout * 1000);
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      ac.abort();
+    }, effectiveTimeout * 1000);
   };
 
   // Live timer
@@ -457,9 +457,7 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
       _renderPending = false;
       _renderLastAt = performance.now();
       if (markdownModule && accumulated.trim()) {
-        target.innerHTML = markdownModule.processWithThinking(
-          markdownModule.squashOutsideCode(accumulated)
-        );
+        target.innerHTML = markdownModule.processWithThinking(markdownModule.squashOutsideCode(accumulated));
       } else {
         target.textContent = accumulated;
       }
@@ -478,7 +476,8 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
       if (!currentSettings.ok) throw new Error('Could not load conversation settings for this comparison');
       const { preferences } = await currentSettings.json();
       const settingsResponse = await fetch(preferencesUrl, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...preferences, search_mode: searchMode }),
       });
       if (!settingsResponse.ok) throw new Error('Could not configure web search for this comparison');
@@ -527,7 +526,7 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
       method: 'POST',
       body: fd,
       headers: _compareTimezoneHeaders(),
-      signal: ac.signal
+      signal: ac.signal,
     });
     if (!response.ok) {
       const errBody = await response.json().catch(() => ({}));
@@ -537,7 +536,8 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
       });
     }
 
-    await consumeCompareEvents(response,
+    await consumeCompareEvents(
+      response,
       (json) => {
         streamReader.read(`data: ${JSON.stringify(json)}`);
         if (streamReader.error) throw streamReader.error;
@@ -545,7 +545,7 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
           if (json.type === 'metrics') {
             metrics = json.data;
 
-          // ── Research progress (spinner updates) ──
+            // ── Research progress (spinner updates) ──
           } else if (json.type === 'research_progress') {
             const rp = json.data;
             const spinner = aiMsgEl._spinner;
@@ -565,7 +565,7 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
               }
             }
 
-          // ── Research sources / Web sources (compact sources box) ──
+            // ── Research sources / Web sources (compact sources box) ──
           } else if (json.type === 'research_sources' || json.type === 'web_sources') {
             const sources = json.data || [];
             if (sources.length > 0) {
@@ -573,7 +573,7 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
               const box = document.createElement('div');
               box.className = 'compare-sources-box';
               box.innerHTML = '<span class="sources-label">' + sources.length + ' ' + label + ' sources</span>';
-              box.title = sources.map(s => s.title || s.url).join('\n');
+              box.title = sources.map((s) => s.title || s.url).join('\n');
               // Replace spinner with sources + new spinner
               aiBody.innerHTML = '';
               aiBody.appendChild(box);
@@ -585,23 +585,16 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
               }
             }
 
-          // ── Pane-local question / approval selector ──
+            // ── Pane-local question / approval selector ──
           } else if (json.type === 'ask_user') {
             awaitingChoice = true;
             const paneEl = document.querySelector(`.compare-pane[data-pane="${paneIdx}"]`);
             if (paneEl) paneEl.classList.add('is-awaiting-input');
-            _renderPaneAskUserCard(
-              paneIdx,
-              sessionId,
-              json.data || {},
-              hist,
-              aiMsgEl,
-              ac,
-            );
+            _renderPaneAskUserCard(paneIdx, sessionId, json.data || {}, hist, aiMsgEl, ac);
             if (hist) hist.scrollTop = hist.scrollHeight;
 
-          // Deny ends as a tiny resolution-only stream, so replace the
-          // continuation spinner with an explicit pane-local result.
+            // Deny ends as a tiny resolution-only stream, so replace the
+            // continuation spinner with an explicit pane-local result.
           } else if (json.type === 'tool_approval_resolved') {
             if (aiMsgEl._spinner) {
               if (aiMsgEl._spinner.element) aiMsgEl._spinner.destroy();
@@ -617,14 +610,18 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
             }
             target.textContent = accumulated;
 
-          // ── Tool start (bash, web search agent tool) ──
+            // ── Tool start (bash, web search agent tool) ──
           } else if (json.type === 'tool_start') {
             // Finalize any accumulated text before the tool block
             if (accumulated.trim() && aiMsgEl._textEl) {
               if (markdownModule) {
                 aiMsgEl._textEl.innerHTML = markdownModule.processWithThinking(
-                  markdownModule.squashOutsideCode(accumulated));
-                if (window.hljs) aiMsgEl._textEl.querySelectorAll('pre code:not(.hljs)').forEach(b => window.hljs.highlightElement(b));
+                  markdownModule.squashOutsideCode(accumulated),
+                );
+                if (window.hljs)
+                  aiMsgEl._textEl
+                    .querySelectorAll('pre code:not(.hljs)')
+                    .forEach((b) => window.hljs.highlightElement(b));
               }
             }
             // Destroy spinner if still present
@@ -647,7 +644,13 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
               currentToolBlock = null;
             } else {
               // Agent thread node — matches main chat style
-              const _toolLabels = { bash: 'Terminal', python: 'Python', web_search: 'Web Search', read_file: 'Read File', write_file: 'Write File' };
+              const _toolLabels = {
+                bash: 'Terminal',
+                python: 'Python',
+                web_search: 'Web Search',
+                read_file: 'Read File',
+                write_file: 'Write File',
+              };
               const toolLabel = _toolLabels[toolName.toLowerCase()] || toolName;
               const cmdHtml = cmd ? `<pre class="agent-thread-cmd">${escapeHtml(cmd)}</pre>` : '';
               const node = document.createElement('div');
@@ -659,18 +662,24 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
               if (waveEl) {
                 const waveFrames = WAVE_FRAMES;
                 let waveIdx = 0;
-                node._waveInterval = setInterval(() => { waveIdx = (waveIdx + 1) % waveFrames.length; waveEl.textContent = waveFrames[waveIdx]; }, 100);
+                node._waveInterval = setInterval(() => {
+                  waveIdx = (waveIdx + 1) % waveFrames.length;
+                  waveEl.textContent = waveFrames[waveIdx];
+                }, 100);
               }
               aiBody.appendChild(node);
               currentToolBlock = node;
             }
             if (hist) hist.scrollTop = hist.scrollHeight;
 
-          // ── Tool output (image or non-image) ──
+            // ── Tool output (image or non-image) ──
           } else if (json.type === 'tool_output') {
             if (json.image_url) {
               // Stop image spinner and render generated image in pane
-              if (aiMsgEl._imgSpinner) { aiMsgEl._imgSpinner.destroy(); aiMsgEl._imgSpinner = null; }
+              if (aiMsgEl._imgSpinner) {
+                aiMsgEl._imgSpinner.destroy();
+                aiMsgEl._imgSpinner = null;
+              }
               const safeImageUrl = safeDisplayImageSrc(json.image_url);
               aiBody.innerHTML = '';
               if (!safeImageUrl) {
@@ -685,25 +694,42 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
                 aiBody.appendChild(img);
                 if (json.image_prompt) {
                   const caption = document.createElement('div');
-                  caption.style.cssText = 'font-size:0.82em;color:color-mix(in srgb, var(--fg) 55%, transparent);margin-top:6px;line-height:1.4;';
+                  caption.style.cssText =
+                    'font-size:0.82em;color:color-mix(in srgb, var(--fg) 55%, transparent);margin-top:6px;line-height:1.4;';
                   caption.textContent = json.image_prompt;
                   aiBody.appendChild(caption);
                 }
                 // Show model name below image (hidden in blind mode until vote)
                 if (json.image_model && !state._blindMode) {
                   const modelLabel = document.createElement('div');
-                  modelLabel.style.cssText = 'font-size:0.75em;color:color-mix(in srgb, var(--fg) 40%, transparent);margin-top:4px;';
+                  modelLabel.style.cssText =
+                    'font-size:0.75em;color:color-mix(in srgb, var(--fg) 40%, transparent);margin-top:4px;';
                   modelLabel.textContent = json.image_model;
                   aiBody.appendChild(modelLabel);
                 }
-                aiMsgEl._imageData = { url: safeImageUrl, prompt: json.image_prompt, model: json.image_model, size: json.image_size, quality: json.image_quality };
+                aiMsgEl._imageData = {
+                  url: safeImageUrl,
+                  prompt: json.image_prompt,
+                  model: json.image_model,
+                  size: json.image_size,
+                  quality: json.image_quality,
+                };
               }
             } else if (currentToolBlock) {
               // Stop wave animation
-              if (currentToolBlock._waveInterval) { clearInterval(currentToolBlock._waveInterval); currentToolBlock._waveInterval = null; }
-              const ok = (json.exit_code === 0 || json.exit_code == null);
+              if (currentToolBlock._waveInterval) {
+                clearInterval(currentToolBlock._waveInterval);
+                currentToolBlock._waveInterval = null;
+              }
+              const ok = json.exit_code === 0 || json.exit_code == null;
               const cmd = json.command || '';
-              const _toolLabels2 = { bash: 'Terminal', python: 'Python', web_search: 'Web Search', read_file: 'Read File', write_file: 'Write File' };
+              const _toolLabels2 = {
+                bash: 'Terminal',
+                python: 'Python',
+                web_search: 'Web Search',
+                read_file: 'Read File',
+                write_file: 'Write File',
+              };
               const tLabel = _toolLabels2[(json.tool || '').toLowerCase()] || json.tool || '';
               let outHtml = '';
               if (json.output && json.output.trim()) {
@@ -714,7 +740,9 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
               // The chevron is drawn by CSS; leaving a literal ▶ here created
               // two arrows in the completed tool rows.
               currentToolBlock.innerHTML = `<div class="agent-thread-dot"></div><div class="agent-thread-header"><span class="agent-thread-icon">${ok ? '\u2713' : '\u2717'}</span><span class="agent-thread-tool">${escapeHtml(tLabel)}</span><span class="agent-thread-status">${ok ? 'done' : 'failed'}</span><span class="agent-thread-chevron"></span></div><div class="agent-thread-content">${cmdHtml}${outHtml}</div>`;
-              currentToolBlock.querySelector('.agent-thread-header').addEventListener('click', () => currentToolBlock.classList.toggle('open'));
+              currentToolBlock
+                .querySelector('.agent-thread-header')
+                .addEventListener('click', () => currentToolBlock.classList.toggle('open'));
               currentToolBlock = null;
               // Reset text element so next deltas create a fresh container
               aiMsgEl._textEl = null;
@@ -751,8 +779,12 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
             const target = aiMsgEl._textEl || aiBody;
             _scheduleLiveRender(target);
           }
-        } catch (e) { console.warn('Compare stream render error:', e); }
-      }, _resetIdleTimeout);
+        } catch (e) {
+          console.warn('Compare stream render error:', e);
+        }
+      },
+      _resetIdleTimeout,
+    );
 
     // A named provider error, or a clean close that produced nothing, is a
     // failed response, not a finished one.
@@ -765,12 +797,10 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
     // Final render
     const finalTarget = aiMsgEl._textEl || aiBody;
     if (markdownModule && accumulated.trim()) {
-      finalTarget.innerHTML = markdownModule.processWithThinking(
-        markdownModule.squashOutsideCode(accumulated)
-      );
+      finalTarget.innerHTML = markdownModule.processWithThinking(markdownModule.squashOutsideCode(accumulated));
     }
     if (window.hljs) {
-      finalTarget.querySelectorAll('pre code:not(.hljs)').forEach(b => window.hljs.highlightElement(b));
+      finalTarget.querySelectorAll('pre code:not(.hljs)').forEach((b) => window.hljs.highlightElement(b));
     }
 
     // Preserve the client-side time-to-first-token measurement with the
@@ -802,9 +832,18 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
         e.stopPropagation();
         const txt = imgD.prompt || '';
         if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-        else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+        else {
+          const ta = document.createElement('textarea');
+          ta.value = txt;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
         copyBtn.textContent = '\u2713';
-        setTimeout(() => { copyBtn.textContent = '\u2398'; }, 1500);
+        setTimeout(() => {
+          copyBtn.textContent = '\u2398';
+        }, 1500);
         if (uiModule) uiModule.showToast('Prompt copied!');
       });
       actions.appendChild(copyBtn);
@@ -827,8 +866,15 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
           a.remove();
           URL.revokeObjectURL(a.href);
           dlBtn.textContent = '\u2713';
-          setTimeout(() => { dlBtn.textContent = '\u2913'; }, 1500);
-        } catch { dlBtn.textContent = '\u2717'; setTimeout(() => { dlBtn.textContent = '\u2913'; }, 1500); }
+          setTimeout(() => {
+            dlBtn.textContent = '\u2913';
+          }, 1500);
+        } catch {
+          dlBtn.textContent = '\u2717';
+          setTimeout(() => {
+            dlBtn.textContent = '\u2913';
+          }, 1500);
+        }
       });
       actions.appendChild(dlBtn);
 
@@ -866,12 +912,15 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
       const numericTps = Number(explicitTps);
       const derivedTps = Number.isFinite(numericTps)
         ? numericTps
-        : (Number.isFinite(numericOutput) && Number.isFinite(numericTime) && numericTime > 0)
+        : Number.isFinite(numericOutput) && Number.isFinite(numericTime) && numericTime > 0
           ? numericOutput / numericTime
           : null;
-      const tpsLabel = derivedTps != null
-        ? (derivedTps >= 100 ? String(Math.round(derivedTps)) : derivedTps.toFixed(2).replace(/\.?0+$/, ''))
-        : null;
+      const tpsLabel =
+        derivedTps != null
+          ? derivedTps >= 100
+            ? String(Math.round(derivedTps))
+            : derivedTps.toFixed(2).replace(/\.?0+$/, '')
+          : null;
       const parts = [];
       if (Number.isFinite(Number(ttft)) && Number(ttft) > 0) {
         parts.push('TTFT ' + Number(ttft).toFixed(3) + 's');
@@ -896,7 +945,8 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
         const costSpan = document.createElement('span');
         costSpan.style.color = 'var(--color-success, #4caf50)';
         costSpan.title = 'Estimated cost per 1,000 responses like this one';
-        costSpan.textContent = (span.textContent ? ' | ' : '') + '$' + (_cost1k < 1 ? _cost1k.toFixed(2) : _cost1k.toFixed(0)) + '/1k';
+        costSpan.textContent =
+          (span.textContent ? ' | ' : '') + '$' + (_cost1k < 1 ? _cost1k.toFixed(2) : _cost1k.toFixed(0)) + '/1k';
         span.appendChild(costSpan);
       }
       if (metrics.context_percent > 0) {
@@ -925,29 +975,39 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
       footerMetrics.title = 'Response details and inference settings';
     }
     if (hist) hist.scrollTop = hist.scrollHeight;
-
   } catch (error) {
     aborted = error.name === 'AbortError';
     if (error.name === 'AbortError') {
       if (timedOut) {
         if (accumulated.trim()) {
           if (markdownModule) {
-            aiBody.innerHTML = markdownModule.processWithThinking(
-              markdownModule.squashOutsideCode(accumulated));
+            aiBody.innerHTML = markdownModule.processWithThinking(markdownModule.squashOutsideCode(accumulated));
           }
         }
         const notice = document.createElement('div');
-        notice.style.cssText = 'color:#ff9800;font-size:0.8em;margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+        notice.style.cssText =
+          'color:#ff9800;font-size:0.8em;margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
         const text = document.createElement('span');
         text.style.fontStyle = 'italic';
-        text.textContent = 'Timed out after ' + effectiveTimeout + 's' + (accumulated.trim() ? ' \u2014 response may be incomplete' : '');
+        text.textContent =
+          'Timed out after ' +
+          effectiveTimeout +
+          's' +
+          (accumulated.trim() ? ' \u2014 response may be incomplete' : '');
         notice.appendChild(text);
         const retryBtn = document.createElement('button');
         retryBtn.textContent = 'Retry +' + effectiveTimeout + 's';
-        retryBtn.style.cssText = 'background:rgba(255,152,0,0.15);border:1px solid #ff9800;color:#ff9800;border-radius:4px;cursor:pointer;padding:2px 8px;font-size:0.9em;white-space:nowrap;transition:all 0.15s;';
-        retryBtn.addEventListener('mouseenter', () => { retryBtn.style.background = 'rgba(255,152,0,0.3)'; });
-        retryBtn.addEventListener('mouseleave', () => { retryBtn.style.background = 'rgba(255,152,0,0.15)'; });
-        retryBtn.addEventListener('click', () => { if (_rerollPane) _rerollPane(paneIdx, effectiveTimeout * 2); });
+        retryBtn.style.cssText =
+          'background:rgba(255,152,0,0.15);border:1px solid #ff9800;color:#ff9800;border-radius:4px;cursor:pointer;padding:2px 8px;font-size:0.9em;white-space:nowrap;transition:all 0.15s;';
+        retryBtn.addEventListener('mouseenter', () => {
+          retryBtn.style.background = 'rgba(255,152,0,0.3)';
+        });
+        retryBtn.addEventListener('mouseleave', () => {
+          retryBtn.style.background = 'rgba(255,152,0,0.15)';
+        });
+        retryBtn.addEventListener('click', () => {
+          if (_rerollPane) _rerollPane(paneIdx, effectiveTimeout * 2);
+        });
         notice.appendChild(retryBtn);
         aiBody.appendChild(notice);
       } else {
@@ -967,7 +1027,11 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
         currentToolBlock._waveInterval = null;
       }
       // Keep any partial answer visible above the error.
-      _renderPaneFailure(aiBody, state._blindMode ? 'Model request failed. Try again.' : error.message, streamReader.sawOutput);
+      _renderPaneFailure(
+        aiBody,
+        state._blindMode ? 'Model request failed. Try again.' : error.message,
+        streamReader.sawOutput,
+      );
     }
   } finally {
     if (aiMsgEl._spinner) {
@@ -996,19 +1060,25 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
       const _stopBtnFinal = _paneElFinal.querySelector('.pane-stop-btn');
       if (_stopBtnFinal) _stopBtnFinal.style.display = 'none';
       if (!awaitingChoice && accumulated.trim()) {
-        _paneElFinal.querySelectorAll('.pane-needs-response').forEach(b => b.style.display = '');
+        _paneElFinal.querySelectorAll('.pane-needs-response').forEach((b) => (b.style.display = ''));
       }
     }
     state._paneMetrics[paneIdx] = metrics;
     state._paneElapsed[paneIdx] = _totalMs;
     aiMsgEl.dataset.responseState = paneResponseState({
-      streamOk, awaitingChoice, aborted, sawOutput: streamReader.sawOutput,
+      streamOk,
+      awaitingChoice,
+      aborted,
+      sawOutput: streamReader.sawOutput,
     });
     if (!streamOk && !awaitingChoice) {
       // Timed out or errored — show failed badge (retries and continuations
       // included, which skip only the Fastest badge).
       const badge = document.getElementById('cmp-badge-' + paneIdx);
-      if (badge) { badge.textContent = timedOut ? 'Timeout' : 'Failed'; badge.style.color = 'var(--color-error)'; }
+      if (badge) {
+        badge.textContent = timedOut ? 'Timeout' : 'Failed';
+        badge.style.color = 'var(--color-error)';
+      }
     }
     if (!opts.skipBadge && !awaitingChoice) {
       if (streamOk) {
@@ -1023,12 +1093,16 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
           // Wait until all panes are done, then badge whichever had
           // the lowest measured per-pane elapsed time.
           const total = state._selectedModels.length;
-          const finished = state._paneElapsed.filter(v => typeof v === 'number').length;
+          const finished = state._paneElapsed.filter((v) => typeof v === 'number').length;
           if (finished >= total) {
-            let winnerIdx = -1, winnerMs = Infinity;
+            let winnerIdx = -1,
+              winnerMs = Infinity;
             for (let i = 0; i < total; i++) {
               const v = state._paneElapsed[i];
-              if (typeof v === 'number' && v < winnerMs) { winnerMs = v; winnerIdx = i; }
+              if (typeof v === 'number' && v < winnerMs) {
+                winnerMs = v;
+                winnerIdx = i;
+              }
             }
             if (winnerIdx >= 0) addFinishBadge(winnerIdx);
           }
@@ -1042,7 +1116,7 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
     // Show copy/reroll buttons now that response exists
     const paneEl = document.querySelector('.compare-pane:nth-child(' + (paneIdx + 1) + ')');
     if (paneEl && !awaitingChoice && accumulated.trim()) {
-      paneEl.querySelectorAll('.pane-needs-response').forEach(b => b.style.display = '');
+      paneEl.querySelectorAll('.pane-needs-response').forEach((b) => (b.style.display = ''));
     }
     syncVoteControls();
   }

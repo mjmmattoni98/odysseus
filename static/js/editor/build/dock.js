@@ -23,16 +23,23 @@
  * }} opts
  * @returns {{ dock: HTMLDivElement, show: (id: string) => void, readonly activeId: string|null }}
  */
-export function buildDock({ entries = [], persistKey = 'ge-dock-active', defaultId = null, compact = false, onCloseGroup = null, signal } = {}) {
+export function buildDock({
+  entries = [],
+  persistKey = 'ge-dock-active',
+  defaultId = null,
+  compact = false,
+  onCloseGroup = null,
+  signal,
+} = {}) {
   const dock = document.createElement('div');
   dock.className = 'ge-dock';
   if (compact) dock.classList.add('ge-dock--compact');
 
   // Collect entries into ordered groups (Photoshop panel groups).
   const groups = [];
-  entries.forEach(entry => {
+  entries.forEach((entry) => {
     const name = entry.group || 'Panels';
-    let group = groups.find(g => g.name === name);
+    let group = groups.find((g) => g.name === name);
     if (!group) {
       group = { name, entries: [], size: entry.groupSize || null, collapsed: !!entry.groupCollapsed };
       groups.push(group);
@@ -41,25 +48,34 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
   });
 
   const groupOfId = new Map();
-  groups.forEach(group => group.entries.forEach(e => groupOfId.set(e.id, group)));
+  groups.forEach((group) => group.entries.forEach((e) => groupOfId.set(e.id, group)));
 
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(persistKey) || '{}') || {}; } catch {}
+  try {
+    saved = JSON.parse(localStorage.getItem(persistKey) || '{}') || {};
+  } catch {}
   const activeByGroup = new Map();
-  groups.forEach(group => {
+  groups.forEach((group) => {
     const fallback = group.entries[0]?.id || null;
     const savedId = saved[group.name];
-    const pick = (savedId && group.entries.some(e => e.id === savedId)) ? savedId
-      : (defaultId && group.entries.some(e => e.id === defaultId)) ? defaultId
-      : fallback;
+    const pick =
+      savedId && group.entries.some((e) => e.id === savedId)
+        ? savedId
+        : defaultId && group.entries.some((e) => e.id === defaultId)
+          ? defaultId
+          : fallback;
     activeByGroup.set(group.name, pick);
   });
 
   let activeId = null;
   const persist = () => {
     const out = {};
-    activeByGroup.forEach((v, k) => { if (v) out[k] = v; });
-    try { localStorage.setItem(persistKey, JSON.stringify(out)); } catch {}
+    activeByGroup.forEach((v, k) => {
+      if (v) out[k] = v;
+    });
+    try {
+      localStorage.setItem(persistKey, JSON.stringify(out));
+    } catch {}
   };
 
   const groupEls = new Map();
@@ -67,12 +83,15 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
   const activateInGroup = (group, id) => {
     activeByGroup.set(group.name, id);
     activeId = id;
-    groupEls.get(group.name)?.querySelectorAll('.ge-dock-tab').forEach(tab => {
-      const on = tab.dataset.panel === id;
-      tab.classList.toggle('active', on);
-      tab.setAttribute('aria-selected', String(on));
-    });
-    group.entries.forEach(entry => {
+    groupEls
+      .get(group.name)
+      ?.querySelectorAll('.ge-dock-tab')
+      .forEach((tab) => {
+        const on = tab.dataset.panel === id;
+        tab.classList.toggle('active', on);
+        tab.setAttribute('aria-selected', String(on));
+      });
+    group.entries.forEach((entry) => {
       const panel = groupEls.get(group.name)?.querySelector(`.ge-dock-panel[data-panel="${entry.id}"]`);
       if (panel) panel.hidden = entry.id !== id;
     });
@@ -142,7 +161,8 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
     const wasActive = activeId === entry.id;
     win.querySelector('.ge-float-dock').addEventListener('click', () => {
       const bodyEl = groupEl.querySelector('.ge-dock-panels');
-      if (bodyEl) bodyEl.appendChild(panelEl); else groupEl.appendChild(panelEl);
+      if (bodyEl) bodyEl.appendChild(panelEl);
+      else groupEl.appendChild(panelEl);
       panelEl.hidden = activeId !== entry.id;
       win.remove();
       if (tabsEl) tabsEl.appendChild(makeTabItem(group, entry, groupEl));
@@ -151,7 +171,7 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
       syncTabsOverflow(groupEl);
     });
     if (wasActive) {
-      const next = group.entries.find(e => {
+      const next = group.entries.find((e) => {
         const p = groupEl.querySelector(`.ge-dock-panel[data-panel="${e.id}"]`);
         return p && !p.closest('.ge-float-window');
       });
@@ -199,15 +219,26 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
 
     const applyFlat = (id) => {
       activeId = id;
-      panels.querySelectorAll('.ge-dock-panel').forEach(p => { p.hidden = p.dataset.panel !== id; });
+      panels.querySelectorAll('.ge-dock-panel').forEach((p) => {
+        p.hidden = p.dataset.panel !== id;
+      });
       const group = groupOfId.get(id);
       if (group) activeByGroup.set(group.name, id);
       persist();
     };
     select.addEventListener('change', () => applyFlat(select.value));
     const initial = defaultId || entries[0]?.id || null;
-    if (initial) { select.value = initial; applyFlat(initial); }
-    return { dock, show, get activeId() { return activeId; } };
+    if (initial) {
+      select.value = initial;
+      applyFlat(initial);
+    }
+    return {
+      dock,
+      show,
+      get activeId() {
+        return activeId;
+      },
+    };
   }
 
   // Stacked mode: one `.ge-dock-group` per panel group, with a drag
@@ -238,7 +269,7 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
     const tabs = document.createElement('div');
     tabs.className = 'ge-dock-tabs';
     tabs.setAttribute('role', 'tablist');
-    group.entries.forEach(entry => {
+    group.entries.forEach((entry) => {
       tabs.appendChild(makeTabItem(group, entry, groupEl));
     });
 
@@ -247,7 +278,8 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
     collapse.className = 'ge-dock-collapse';
     collapse.title = 'Collapse panel group';
     collapse.setAttribute('aria-label', 'Collapse panel group');
-    collapse.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    collapse.innerHTML =
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
     collapse.addEventListener('click', () => {
       const collapsed = groupEl.classList.toggle('is-collapsed');
       collapse.title = collapsed ? 'Expand panel group' : 'Collapse panel group';
@@ -263,12 +295,12 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
     tabsMore.title = 'More panels';
     tabsMore.setAttribute('aria-label', 'More panels');
     tabsMore.hidden = true;
-    tabsMore.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18" cy="12" r="1.9"/></svg>';
+    tabsMore.innerHTML =
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18" cy="12" r="1.9"/></svg>';
     tabsMore.addEventListener('click', (e) => {
       e.stopPropagation();
       openTabsMenu(tabsMore, group, groupEl);
     });
-
 
     head.appendChild(tabs);
     head.appendChild(tabsMore);
@@ -276,7 +308,7 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
 
     const body = document.createElement('div');
     body.className = 'ge-dock-panels';
-    group.entries.forEach(entry => {
+    group.entries.forEach((entry) => {
       const panel = document.createElement('div');
       panel.className = 'ge-dock-panel';
       panel.dataset.panel = entry.id;
@@ -294,16 +326,20 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
   // Re-evaluate tab overflow whenever the column width changes, and keep any
   // torn-off (floating) panels on-screen after a viewport resize so they never
   // drift off the edge or vanish.
-  window.addEventListener('resize', () => {
-    groupEls.forEach(el => syncTabsOverflow(el));
-    document.querySelectorAll('.ge-float-window').forEach((w) => {
-      const r = w.getBoundingClientRect();
-      const maxL = Math.max(8, window.innerWidth - r.width - 8);
-      const maxT = Math.max(8, window.innerHeight - 48);
-      w.style.left = Math.min(Math.max(8, r.left), maxL) + 'px';
-      w.style.top = Math.min(Math.max(8, r.top), maxT) + 'px';
-    });
-  }, { signal });
+  window.addEventListener(
+    'resize',
+    () => {
+      groupEls.forEach((el) => syncTabsOverflow(el));
+      document.querySelectorAll('.ge-float-window').forEach((w) => {
+        const r = w.getBoundingClientRect();
+        const maxL = Math.max(8, window.innerWidth - r.width - 8);
+        const maxT = Math.max(8, window.innerHeight - 48);
+        w.style.left = Math.min(Math.max(8, r.left), maxL) + 'px';
+        w.style.top = Math.min(Math.max(8, r.top), maxT) + 'px';
+      });
+    },
+    { signal },
+  );
 
   // The dock is built before it is attached to the DOM (so its width is 0 at
   // build time and the overflow check above cannot see the real column width).
@@ -311,11 +347,11 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
   // the panel is resized, collapsed or expanded — otherwise a tab strip that
   // overflows keeps the chevron hidden and clips its trailing labels.
   if (typeof ResizeObserver !== 'undefined') {
-    const ro = new ResizeObserver(() => groupEls.forEach(el => syncTabsOverflow(el)));
+    const ro = new ResizeObserver(() => groupEls.forEach((el) => syncTabsOverflow(el)));
     ro.observe(dock);
     signal?.addEventListener('abort', () => ro.disconnect(), { once: true });
   }
-  requestAnimationFrame(() => groupEls.forEach(el => syncTabsOverflow(el)));
+  requestAnimationFrame(() => groupEls.forEach((el) => syncTabsOverflow(el)));
 
   function syncTabsOverflow(groupEl) {
     const tabsEl = groupEl.querySelector('.ge-dock-tabs');
@@ -323,7 +359,9 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
     if (!tabsEl || !moreEl) return;
     const items = Array.from(tabsEl.querySelectorAll('.ge-dock-tab-item'));
     // Reset any previous hiding so widths are measured at their natural size.
-    items.forEach(item => { item.style.display = ''; });
+    items.forEach((item) => {
+      item.style.display = '';
+    });
     const overflowing = tabsEl.scrollWidth - tabsEl.clientWidth > 1;
     // Keep the menu reachable even when the tabs fit, so its "Close <group>"
     // action (and every tab) stays available for every section.
@@ -337,13 +375,15 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
     const activeItem = active ? active.closest('.ge-dock-tab-item') : null;
     const limit = tabsEl.clientWidth;
     let gap = 0;
-    try { gap = parseFloat(getComputedStyle(tabsEl).columnGap) || 0; } catch {}
+    try {
+      gap = parseFloat(getComputedStyle(tabsEl).columnGap) || 0;
+    } catch {}
     // Keep the leading run of tabs that fits, then tuck the trailing tabs
     // (and everything after the first that no longer fits) into the chevron.
     // The active tab is always kept visible so the current panel stays anchored.
     let used = 0;
     let cutting = false;
-    items.forEach(item => {
+    items.forEach((item) => {
       const w = item.getBoundingClientRect().width;
       if (item === activeItem || (!cutting && used + w <= limit + 0.5)) {
         used += w + gap;
@@ -368,7 +408,7 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
     closeTabsMenu();
     tabsMenu = document.createElement('div');
     tabsMenu.className = 'ge-dock-tabs-menu';
-    group.entries.forEach(entry => {
+    group.entries.forEach((entry) => {
       const item = document.createElement('button');
       item.type = 'button';
       item.className = 'ge-dock-tabs-menu-item';
@@ -393,7 +433,9 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
       closeItem.textContent = `Close ${group.name}`;
       closeItem.addEventListener('click', () => {
         closeTabsMenu();
-        try { onCloseGroup(group.name); } catch (_) {}
+        try {
+          onCloseGroup(group.name);
+        } catch (_) {}
       });
       tabsMenu.appendChild(closeItem);
     }
@@ -427,7 +469,11 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
       if (!target) return;
       // A real drag supersedes any double-click expand state (a plain click,
       // which a double-click fires, must not, or the toggle would never fire).
-      if (!moved) { moved = true; target.dataset.dockExpanded = '0'; target.classList.remove('is-expanded'); }
+      if (!moved) {
+        moved = true;
+        target.dataset.dockExpanded = '0';
+        target.classList.remove('is-expanded');
+      }
       const next = Math.max(28, startH + (event.clientY - startY));
       // Fixed basis (no grow/shrink): a `1 1` basis lets the height-constrained
       // dock shrink the dragged group straight back to 0, so the divider looked
@@ -439,7 +485,9 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
       if (!resizing) return;
       resizing = false;
       document.body.style.cursor = '';
-      try { divider.releasePointerCapture?.(event.pointerId); } catch {}
+      try {
+        divider.releasePointerCapture?.(event.pointerId);
+      } catch {}
     };
     divider.addEventListener('pointerup', end);
     divider.addEventListener('pointercancel', end);
@@ -507,7 +555,8 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
     win.querySelector('.ge-float-dock').addEventListener('click', () => {
       const groupsNow = Array.from(dockEl.querySelectorAll('.ge-dock-group'));
       const anchor = groupsNow[dockIndex] || null;
-      if (anchor) dockEl.insertBefore(groupEl, anchor); else dockEl.appendChild(groupEl);
+      if (anchor) dockEl.insertBefore(groupEl, anchor);
+      else dockEl.appendChild(groupEl);
       if (hadDivider) prevDivider.hidden = false;
       groupEl.classList.remove('is-floating');
       win.remove();
@@ -520,16 +569,21 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
     handle.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button')) return;
       e.preventDefault();
-      const startX = e.clientX, startY = e.clientY;
+      const startX = e.clientX,
+        startY = e.clientY;
       const r0 = win.getBoundingClientRect();
-      try { handle.setPointerCapture(e.pointerId); } catch {}
+      try {
+        handle.setPointerCapture(e.pointerId);
+      } catch {}
       handle.style.cursor = 'grabbing';
       const onMove = (ev) => {
         win.style.left = `${Math.max(0, Math.min(window.innerWidth - 80, r0.left + (ev.clientX - startX)))}px`;
         win.style.top = `${Math.max(0, Math.min(window.innerHeight - 30, r0.top + (ev.clientY - startY)))}px`;
       };
       const onUp = () => {
-        try { handle.releasePointerCapture(e.pointerId); } catch {}
+        try {
+          handle.releasePointerCapture(e.pointerId);
+        } catch {}
         handle.style.cursor = '';
         handle.removeEventListener('pointermove', onMove);
         handle.removeEventListener('pointerup', onUp);
@@ -540,13 +594,15 @@ export function buildDock({ entries = [], persistKey = 'ge-dock-active', default
   }
 
   groupEls.forEach((groupEl, name) => {
-    const group = groups.find(g => g.name === name);
+    const group = groups.find((g) => g.name === name);
     const id = activeByGroup.get(name) || group?.entries[0]?.id;
     if (id) activateInGroup(group, id);
   });
   return {
     dock,
     show,
-    get activeId() { return activeId; },
+    get activeId() {
+      return activeId;
+    },
   };
 }

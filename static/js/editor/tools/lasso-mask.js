@@ -22,20 +22,27 @@ export function lassoOffsetPoints(points, grow) {
   // away from the interior regardless of draw direction.
   let area = 0;
   for (let i = 0; i < n; i++) {
-    const p = points[i], q = points[(i + 1) % n];
+    const p = points[i],
+      q = points[(i + 1) % n];
     area += (q.x - p.x) * (q.y + p.y);
   }
   const sign = area > 0 ? 1 : -1;
   const out = new Array(n);
   for (let i = 0; i < n; i++) {
-    const a = points[(i - 1 + n) % n], b = points[i], c = points[(i + 1) % n];
-    const e1x = b.x - a.x, e1y = b.y - a.y;
-    const e2x = c.x - b.x, e2y = c.y - b.y;
+    const a = points[(i - 1 + n) % n],
+      b = points[i],
+      c = points[(i + 1) % n];
+    const e1x = b.x - a.x,
+      e1y = b.y - a.y;
+    const e2x = c.x - b.x,
+      e2y = c.y - b.y;
     const l1 = Math.hypot(e1x, e1y) || 1;
     const l2 = Math.hypot(e2x, e2y) || 1;
     // Perpendicular (dy, -dx); flip via `sign` for outward direction.
-    const n1x = (e1y / l1) * sign, n1y = (-e1x / l1) * sign;
-    const n2x = (e2y / l2) * sign, n2y = (-e2x / l2) * sign;
+    const n1x = (e1y / l1) * sign,
+      n1y = (-e1x / l1) * sign;
+    const n2x = (e2y / l2) * sign,
+      n2y = (-e2x / l2) * sign;
     const nx = (n1x + n2x) / 2;
     const ny = (n1y + n2y) / 2;
     const nl = Math.hypot(nx, ny) || 1;
@@ -43,7 +50,6 @@ export function lassoOffsetPoints(points, grow) {
   }
   return out;
 }
-
 
 /**
  * Trace the lasso polygon on the given context (move-to + line-to,
@@ -59,7 +65,6 @@ export function getLassoPath(ctx, points) {
   ctx.closePath();
 }
 
-
 /**
  * Build a (optionally feathered, optionally grown) selection mask
  * from a lasso polygon.
@@ -74,7 +79,8 @@ export function getLassoPath(ctx, points) {
 export function buildLassoMask(points, w, h, offX, offY, feather, grow) {
   // Step 1: draw hard mask
   const hard = document.createElement('canvas');
-  hard.width = w; hard.height = h;
+  hard.width = w;
+  hard.height = h;
   const hCtx = hard.getContext('2d');
   hCtx.beginPath();
   hCtx.moveTo(points[0].x - offX, points[0].y - offY);
@@ -90,7 +96,8 @@ export function buildLassoMask(points, w, h, offX, offY, feather, grow) {
   // tuner. RGB is left alone, alpha is replaced.
   if (grow && grow !== 0) {
     const blurC = document.createElement('canvas');
-    blurC.width = w; blurC.height = h;
+    blurC.width = w;
+    blurC.height = h;
     const bctx = blurC.getContext('2d');
     bctx.filter = `blur(${Math.abs(grow)}px)`;
     bctx.drawImage(hard, 0, 0);
@@ -101,7 +108,10 @@ export function buildLassoMask(points, w, h, offX, offY, feather, grow) {
     const thr = grow > 0 ? 32 : 200;
     for (let i = 0; i < out.length; i += 4) {
       const a = blurred[i + 3] >= thr ? 255 : 0;
-      out[i] = a; out[i + 1] = a; out[i + 2] = a; out[i + 3] = a;
+      out[i] = a;
+      out[i + 1] = a;
+      out[i + 2] = a;
+      out[i + 3] = a;
     }
     hCtx.putImageData(hd, 0, 0);
   }
@@ -126,9 +136,15 @@ export function buildLassoMask(points, w, h, offX, offY, feather, grow) {
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
-      if (!inside[i]) { dist[i] = 0; continue; }
-      const hasOutside = (x > 0 && !inside[i-1]) || (x < w-1 && !inside[i+1]) ||
-                         (y > 0 && !inside[(y-1)*w+x]) || (y < h-1 && !inside[(y+1)*w+x]);
+      if (!inside[i]) {
+        dist[i] = 0;
+        continue;
+      }
+      const hasOutside =
+        (x > 0 && !inside[i - 1]) ||
+        (x < w - 1 && !inside[i + 1]) ||
+        (y > 0 && !inside[(y - 1) * w + x]) ||
+        (y < h - 1 && !inside[(y + 1) * w + x]);
       if (hasOutside) dist[i] = 1;
     }
   }
@@ -138,22 +154,23 @@ export function buildLassoMask(points, w, h, offX, offY, feather, grow) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       if (dist[i] === 0) continue;
-      if (x > 0) dist[i] = Math.min(dist[i], dist[i-1] + 1);
-      if (y > 0) dist[i] = Math.min(dist[i], dist[(y-1)*w+x] + 1);
+      if (x > 0) dist[i] = Math.min(dist[i], dist[i - 1] + 1);
+      if (y > 0) dist[i] = Math.min(dist[i], dist[(y - 1) * w + x] + 1);
     }
   }
-  for (let y = h-1; y >= 0; y--) {
-    for (let x = w-1; x >= 0; x--) {
+  for (let y = h - 1; y >= 0; y--) {
+    for (let x = w - 1; x >= 0; x--) {
       const i = y * w + x;
       if (dist[i] === 0) continue;
-      if (x < w-1) dist[i] = Math.min(dist[i], dist[i+1] + 1);
-      if (y < h-1) dist[i] = Math.min(dist[i], dist[(y+1)*w+x] + 1);
+      if (x < w - 1) dist[i] = Math.min(dist[i], dist[i + 1] + 1);
+      if (y < h - 1) dist[i] = Math.min(dist[i], dist[(y + 1) * w + x] + 1);
     }
   }
 
   // Pixels near the edge get reduced alpha.
   const result = document.createElement('canvas');
-  result.width = w; result.height = h;
+  result.width = w;
+  result.height = h;
   const rCtx = result.getContext('2d');
   const rData = rCtx.createImageData(w, h);
 
@@ -161,10 +178,10 @@ export function buildLassoMask(points, w, h, offX, offY, feather, grow) {
     if (!inside[i]) continue;
     const edgeDist = dist[i];
     const alpha = edgeDist >= feather ? 255 : Math.round((edgeDist / feather) * 255);
-    rData.data[i*4] = alpha;
-    rData.data[i*4+1] = alpha;
-    rData.data[i*4+2] = alpha;
-    rData.data[i*4+3] = 255;
+    rData.data[i * 4] = alpha;
+    rData.data[i * 4 + 1] = alpha;
+    rData.data[i * 4 + 2] = alpha;
+    rData.data[i * 4 + 3] = 255;
   }
   rCtx.putImageData(rData, 0, 0);
   return result;

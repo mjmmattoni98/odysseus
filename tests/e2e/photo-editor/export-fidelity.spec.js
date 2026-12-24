@@ -14,7 +14,7 @@ const {
 async function seedGradient(page) {
   await page.evaluate(async () => {
     const { state } = await import('/static/js/editor/state.js');
-    const layer = state.layers.find(item => item.id === state.activeLayerId);
+    const layer = state.layers.find((item) => item.id === state.activeLayerId);
     const gradient = layer.ctx.createLinearGradient(0, 0, layer.canvas.width, layer.canvas.height);
     gradient.addColorStop(0, '#d43f67');
     gradient.addColorStop(0.5, '#4aa884');
@@ -128,12 +128,12 @@ test('composited correction exports preserve pixels and format metadata', async 
   expect(comparison.meanAbsoluteError).toBe(0);
   expect(comparison.maximumError).toBe(0);
 
-  const exposure = (await editorState(page)).layers.find(layer => layer.kind === 'adjustment');
+  const exposure = (await editorState(page)).layers.find((layer) => layer.kind === 'adjustment');
   const exposureRow = page.locator(`.ge-layer-item[data-layer-id="${exposure.id}"]`);
   await exposureRow.locator('.ge-layer-opacity').fill('62');
   await exposureRow.locator('.ge-layer-opacity').dispatchEvent('input');
   const opacityState = await editorState(page);
-  expect(opacityState.layers.find(layer => layer.id === exposure.id).opacity).toBeCloseTo(.62, 2);
+  expect(opacityState.layers.find((layer) => layer.id === exposure.id).opacity).toBeCloseTo(0.62, 2);
   const opacityPixels = await flattenedPixelDigest(page);
 
   const opacityPng = await downloadFormat(page, 'png', 'correction-opacity');
@@ -147,7 +147,7 @@ test('composited correction exports preserve pixels and format metadata', async 
   const draftId = await waitForDraft(page);
   await reopenDraft(page, draftId);
   const reopened = await editorState(page);
-  expect(reopened.layers.find(layer => layer.id === exposure.id).opacity).toBeCloseTo(.62, 2);
+  expect(reopened.layers.find((layer) => layer.id === exposure.id).opacity).toBeCloseTo(0.62, 2);
   expect(await flattenedPixelDigest(page)).toEqual(opacityPixels);
 });
 
@@ -156,16 +156,15 @@ test('export preview clears stale matte pixels when transparency changes', async
   await page.evaluate(async () => {
     const { state } = await import('/static/js/editor/state.js');
     for (const layer of state.layers) layer.ctx.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
-    const layer = state.layers.find(item => item.id === state.activeLayerId);
+    const layer = state.layers.find((item) => item.id === state.activeLayerId);
     layer.ctx.fillStyle = '#2671c8';
     layer.ctx.fillRect(40, 30, 80, 60);
     window.galleryEditorComposite?.();
   });
 
   await openExportDialog(page);
-  const previewPixel = () => page.locator('.ge-export-preview').evaluate(canvas => (
-    [...canvas.getContext('2d').getImageData(0, 0, 1, 1).data]
-  ));
+  const previewPixel = () =>
+    page.locator('.ge-export-preview').evaluate((canvas) => [...canvas.getContext('2d').getImageData(0, 0, 1, 1).data]);
   expect(await previewPixel()).toEqual([0, 0, 0, 0]);
 
   await page.locator('#ge-export-transparency').uncheck();

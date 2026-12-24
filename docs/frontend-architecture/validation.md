@@ -104,12 +104,12 @@ static/js/actionMenuOrder.js: eol: lf
 
 The sampled legacy contracts were also inspected:
 
-| Path | text | eol |
-| --- | --- | --- |
+| Path                 | text | eol         |
+| -------------------- | ---- | ----------- |
 | `static/js/notes.js` | auto | unspecified |
-| `static/index.html` | auto | unspecified |
-| `launch-windows.ps1` | set | crlf |
-| `start-macos.sh` | set | lf |
+| `static/index.html`  | auto | unspecified |
+| `launch-windows.ps1` | set  | crlf        |
+| `start-macos.sh`     | set  | lf          |
 
 Beyond samples, all 2,479 unrelated tracked paths were compared against HEAD for
 both attributes and matched. The current Git 2.53.0 supports the diagnostic
@@ -140,15 +140,15 @@ PY
 
 ## Ownership enforcement after correction
 
-| Contract | Enforcement and CI receipt |
-| --- | --- |
-| Canonical, contained source/output paths and unique ownership | Publisher validates the whole manifest before writing; `python-syntax` runs its `--check` |
-| Every maintained JS source is registered | Publisher rejects unlisted source; duplicate sources/outputs also fail |
-| Reproducible LF checkout of both mapped paths | Publisher queries isolated repository-owned attributes, even for already matching bytes; the same CI `--check` now enforces it |
-| Committed output equals maintained source | Publisher checks byte parity without rebuilding in CI; normal publication writes only stale owned outputs |
-| Feature API/layer direction, no new cycles, stable relative resolution and maintained identities | Existing architecture checker and Node self-tests in `node-syntax`; no checker changes needed |
-| Explicit exact-URL offline coverage | Architecture checker parses the existing SW arrays; real offline browser proof remains green |
-| Legacy runtime graph/URL identity and behavior | Existing focused pytest guards and the full CI pytest jobs remain in place |
+| Contract                                                                                         | Enforcement and CI receipt                                                                                                     |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Canonical, contained source/output paths and unique ownership                                    | Publisher validates the whole manifest before writing; `python-syntax` runs its `--check`                                      |
+| Every maintained JS source is registered                                                         | Publisher rejects unlisted source; duplicate sources/outputs also fail                                                         |
+| Reproducible LF checkout of both mapped paths                                                    | Publisher queries isolated repository-owned attributes, even for already matching bytes; the same CI `--check` now enforces it |
+| Committed output equals maintained source                                                        | Publisher checks byte parity without rebuilding in CI; normal publication writes only stale owned outputs                      |
+| Feature API/layer direction, no new cycles, stable relative resolution and maintained identities | Existing architecture checker and Node self-tests in `node-syntax`; no checker changes needed                                  |
+| Explicit exact-URL offline coverage                                                              | Architecture checker parses the existing SW arrays; real offline browser proof remains green                                   |
+| Legacy runtime graph/URL identity and behavior                                                   | Existing focused pytest guards and the full CI pytest jobs remain in place                                                     |
 
 These gates enforce the documented maintained-JS contract together. They do not
 retroactively impose source ownership on all legacy static files, clean retired
@@ -163,20 +163,20 @@ and all listed files: **193 passed, 1 skipped, 1 existing SQLAlchemy warning in
 static traversal and no-Node distribution probe. The new 14 tests account for
 the increase from the initial F1 run's 179 passes. No test failed in this pass.
 
-| Correction check | Actual result |
-| --- | --- |
-| Combined focused pytest command below | 193 passed, 1 unavailable-image skip |
-| `node --test tests/frontendArchitecture.test.mjs` | 10 passed |
-| Notes oracle/autosave/selected-context command below | 11 passed |
-| `python3 scripts/build_frontend.py` | Passed, zero output changes, attributes enforced |
-| `python3 scripts/build_frontend.py --check` | Passed, attributes and byte parity enforced |
-| `node scripts/check_frontend.mjs` | Passed, one maintained module |
-| Helper SHA-256 and `git check-attr` | Identical source/output hash; both text=set, eol=lf |
-| All unrelated tracked attributes versus HEAD | 2,479 paths unchanged |
-| `git diff --check` and preserved-runtime command below | Passed, no runtime/backend/packaging diff |
-| `python -m compileall -q scripts/build_frontend.py tests/test_frontend_build.py` | Passed using the recorded virtualenv interpreter |
-| Isolated Docker runtime command below | Passed, networking disabled; no source tree, node_modules or Node on PATH |
-| Complete inventory, whitespace and documentation links | All 18 changed files matched the inventory; checks passed |
+| Correction check                                                                 | Actual result                                                             |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Combined focused pytest command below                                            | 193 passed, 1 unavailable-image skip                                      |
+| `node --test tests/frontendArchitecture.test.mjs`                                | 10 passed                                                                 |
+| Notes oracle/autosave/selected-context command below                             | 11 passed                                                                 |
+| `python3 scripts/build_frontend.py`                                              | Passed, zero output changes, attributes enforced                          |
+| `python3 scripts/build_frontend.py --check`                                      | Passed, attributes and byte parity enforced                               |
+| `node scripts/check_frontend.mjs`                                                | Passed, one maintained module                                             |
+| Helper SHA-256 and `git check-attr`                                              | Identical source/output hash; both text=set, eol=lf                       |
+| All unrelated tracked attributes versus HEAD                                     | 2,479 paths unchanged                                                     |
+| `git diff --check` and preserved-runtime command below                           | Passed, no runtime/backend/packaging diff                                 |
+| `python -m compileall -q scripts/build_frontend.py tests/test_frontend_build.py` | Passed using the recorded virtualenv interpreter                          |
+| Isolated Docker runtime command below                                            | Passed, networking disabled; no source tree, node_modules or Node on PATH |
+| Complete inventory, whitespace and documentation links                           | All 18 changed files matched the inventory; checks passed                 |
 
 The one skip remains the existing test requiring `odysseus-odysseus:latest`.
 No new skip or waiver was introduced. Windows/macOS executable builds, a fresh
@@ -252,26 +252,26 @@ frameworks, application entry points and backend contracts are unchanged.
 
 ## Exact changed files
 
-| File | Change |
-| --- | --- |
-| `.gitattributes` | LF checkout for maintained source and the registered deployed proof |
-| `.github/workflows/ci.yml` | Parity check; locked parser install; source syntax and architecture self-tests |
-| `package.json` | Exact Acorn development dependency |
-| `package-lock.json` | Acorn lock/integrity entry |
-| `frontend/modules.json` | Explicit source/deployment ownership mapping |
-| `frontend/src/package.json` | Native ESM interpretation for source tests, no dependencies |
-| `frontend/src/shared/actionMenuOrder.js` | Authoritative stateless source, copied verbatim from the existing helper |
-| `scripts/build_frontend.py` | Validated source publisher with manifest-driven, repository-owned LF enforcement and non-mutating parity check |
-| `scripts/check_frontend.mjs` | Parsed import/layer/API/cycle/identity/precache guards and graph inventory |
-| `scripts/verify_frontend_runtime.py` | Isolated current-code distribution/runtime compatibility probe |
-| `tests/frontendArchitecture.test.mjs` | Behavioral API equivalence and positive/negative architecture gates |
-| `tests/test_frontend_build.py` | Publication/ownership/drift/runtime coverage plus positive and negative Git attribute enforcement tests |
-| `tests/test_frontend_foundation_offline_js.py` | Real SW precache, offline first evaluation, canonical namespace identity and lazy registry proof |
-| `docs/frontend-architecture/ADR-001-source-and-deployment.md` | Decision, alternatives and distribution/rollback contracts |
-| `docs/frontend-architecture/assessment.md` | Evidence-backed architecture and PR-overlap inventory |
-| `docs/frontend-architecture/handbook.md` | Permanent foundation and maintainer continuation methodology |
-| `docs/frontend-architecture/notes-roadmap.md` | Reference decomposition and final handoff plan |
-| `docs/frontend-architecture/validation.md` | This implementation/review/validation report |
+| File                                                          | Change                                                                                                         |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `.gitattributes`                                              | LF checkout for maintained source and the registered deployed proof                                            |
+| `.github/workflows/ci.yml`                                    | Parity check; locked parser install; source syntax and architecture self-tests                                 |
+| `package.json`                                                | Exact Acorn development dependency                                                                             |
+| `package-lock.json`                                           | Acorn lock/integrity entry                                                                                     |
+| `frontend/modules.json`                                       | Explicit source/deployment ownership mapping                                                                   |
+| `frontend/src/package.json`                                   | Native ESM interpretation for source tests, no dependencies                                                    |
+| `frontend/src/shared/actionMenuOrder.js`                      | Authoritative stateless source, copied verbatim from the existing helper                                       |
+| `scripts/build_frontend.py`                                   | Validated source publisher with manifest-driven, repository-owned LF enforcement and non-mutating parity check |
+| `scripts/check_frontend.mjs`                                  | Parsed import/layer/API/cycle/identity/precache guards and graph inventory                                     |
+| `scripts/verify_frontend_runtime.py`                          | Isolated current-code distribution/runtime compatibility probe                                                 |
+| `tests/frontendArchitecture.test.mjs`                         | Behavioral API equivalence and positive/negative architecture gates                                            |
+| `tests/test_frontend_build.py`                                | Publication/ownership/drift/runtime coverage plus positive and negative Git attribute enforcement tests        |
+| `tests/test_frontend_foundation_offline_js.py`                | Real SW precache, offline first evaluation, canonical namespace identity and lazy registry proof               |
+| `docs/frontend-architecture/ADR-001-source-and-deployment.md` | Decision, alternatives and distribution/rollback contracts                                                     |
+| `docs/frontend-architecture/assessment.md`                    | Evidence-backed architecture and PR-overlap inventory                                                          |
+| `docs/frontend-architecture/handbook.md`                      | Permanent foundation and maintainer continuation methodology                                                   |
+| `docs/frontend-architecture/notes-roadmap.md`                 | Reference decomposition and final handoff plan                                                                 |
+| `docs/frontend-architecture/validation.md`                    | This implementation/review/validation report                                                                   |
 
 ## Initial F1 validation before the review correction
 
@@ -286,23 +286,23 @@ The historical counts below are coordinator-executed checks in this worktree, ex
 delegated claims and earlier repeated subsets. Delegation was discontinued on
 user instruction; no delegated implementation was integrated.
 
-| Check | Actual result |
-| --- | --- |
-| Read-only baseline: graph, identity, helper, loader, MIME, nonce, runtime paths | 54 passed, one existing SQLAlchemy deprecation warning |
-| Final combined focused pytest command below | 179 passed, 1 skipped, one existing SQLAlchemy warning, 12.62 s |
-| Final `pytest -q -rs tests/test_frontend_build.py` review rerun | 13 passed, including native startup and encoded static traversal rejection |
-| `node --test tests/frontendArchitecture.test.mjs` | 10 passed, no skips or failures; rerun after final gate review |
-| Notes oracle/autosave/selected-context Node command below | 11 passed, no skips or failures |
-| `python3 scripts/build_frontend.py` and `--check` | Zero output changes; byte parity passed |
-| `node scripts/check_frontend.mjs` | Passed, one maintained module |
-| `node scripts/check_frontend.mjs --inventory` | 230 files, 707 static edges, 108 lazy literal edges, no missing targets, three existing static cyclic components |
-| `npm ci --ignore-scripts --no-audit --no-fund` | Locked development dependency installation succeeded |
-| Native `scripts/verify_frontend_runtime.py` | Real FastAPI lifespan and shell/static assertions passed without maintained source, node_modules or Node on PATH |
-| Docker runtime probe below | Same current-code assertions passed with networking disabled and source mount read-only |
-| esbuild spike | Two identical 1,554-byte bundle outputs; executed exports/icon/ordering equivalence passed |
-| JS syntax checks and Python compileall below | Passed |
-| `git diff --check`, preserved-scope diff check, hash/LF checks | Passed; no runtime/backend/packaging source diff |
-| Foundation documentation links, trailing whitespace and em-dash checks | All five files passed |
+| Check                                                                           | Actual result                                                                                                    |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Read-only baseline: graph, identity, helper, loader, MIME, nonce, runtime paths | 54 passed, one existing SQLAlchemy deprecation warning                                                           |
+| Final combined focused pytest command below                                     | 179 passed, 1 skipped, one existing SQLAlchemy warning, 12.62 s                                                  |
+| Final `pytest -q -rs tests/test_frontend_build.py` review rerun                 | 13 passed, including native startup and encoded static traversal rejection                                       |
+| `node --test tests/frontendArchitecture.test.mjs`                               | 10 passed, no skips or failures; rerun after final gate review                                                   |
+| Notes oracle/autosave/selected-context Node command below                       | 11 passed, no skips or failures                                                                                  |
+| `python3 scripts/build_frontend.py` and `--check`                               | Zero output changes; byte parity passed                                                                          |
+| `node scripts/check_frontend.mjs`                                               | Passed, one maintained module                                                                                    |
+| `node scripts/check_frontend.mjs --inventory`                                   | 230 files, 707 static edges, 108 lazy literal edges, no missing targets, three existing static cyclic components |
+| `npm ci --ignore-scripts --no-audit --no-fund`                                  | Locked development dependency installation succeeded                                                             |
+| Native `scripts/verify_frontend_runtime.py`                                     | Real FastAPI lifespan and shell/static assertions passed without maintained source, node_modules or Node on PATH |
+| Docker runtime probe below                                                      | Same current-code assertions passed with networking disabled and source mount read-only                          |
+| esbuild spike                                                                   | Two identical 1,554-byte bundle outputs; executed exports/icon/ordering equivalence passed                       |
+| JS syntax checks and Python compileall below                                    | Passed                                                                                                           |
+| `git diff --check`, preserved-scope diff check, hash/LF checks                  | Passed; no runtime/backend/packaging source diff                                                                 |
+| Foundation documentation links, trailing whitespace and em-dash checks          | All five files passed                                                                                            |
 
 The skipped test is
 `tests/test_docker_devops_hardening.py:187`, which requires the unavailable

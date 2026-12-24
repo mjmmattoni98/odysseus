@@ -8,10 +8,11 @@ for (const width of [768, 820]) {
   test(`tool controls stay reachable at a ${width}px tablet width`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1024 });
     await openBlankEditor(page, { width: 320, height: 240 }, `Tablet ${width}`);
-    const inViewport = locator => locator.evaluate(el => {
-      const box = el.getBoundingClientRect();
-      return box.width > 0 && box.left >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
-    });
+    const inViewport = (locator) =>
+      locator.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.left >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
+      });
 
     await selectTool(page, 'brush');
     await expect(page.locator('#ge-options-bar')).toBeVisible();
@@ -22,7 +23,9 @@ for (const width of [768, 820]) {
     await expect(page.locator('#ge-transform-w')).toBeVisible();
     await page.locator('#ge-transform-w').fill('200');
     await page.locator('#ge-transform-w').dispatchEvent('input');
-    await expect.poll(() => page.evaluate(async () => (await import('/static/js/editor/state.js')).state.transformPendingW)).toBe(200);
+    await expect
+      .poll(() => page.evaluate(async () => (await import('/static/js/editor/state.js')).state.transformPendingW))
+      .toBe(200);
     await page.locator('#ge-transform-cancel-btn').click();
   });
 }

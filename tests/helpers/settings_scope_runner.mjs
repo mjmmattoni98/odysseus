@@ -8,7 +8,7 @@ import path from 'node:path';
 register('./settings_scope_loader.mjs', import.meta.url);
 
 const JS = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../static/js');
-const load = relative => import(pathToFileURL(path.join(JS, relative)).href);
+const load = (relative) => import(pathToFileURL(path.join(JS, relative)).href);
 
 const { createModelDefaultsStore, modelDefaultSaveError, MODEL_DEFAULT_KEYS } = await load('settings/modelDefaults.js');
 const { describeSectionScope } = await load('settings/scope.js');
@@ -23,7 +23,7 @@ function harness({ prefsStatus = 200, settingsStatus = 200, prefs = {}, settings
     const body = init.body ? JSON.parse(init.body) : undefined;
     calls.push({ url, method, body });
     const delay = delays[`${method} ${url}`];
-    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     if (url === '/api/prefs') {
       const status = typeof prefsStatus === 'function' ? prefsStatus(method) : prefsStatus;
       return { ok: status < 400, status, json: async () => prefs };
@@ -33,7 +33,7 @@ function harness({ prefsStatus = 200, settingsStatus = 200, prefs = {}, settings
     }
     return { ok: false, status: 404, json: async () => ({}) };
   };
-  globalThis.__postSettings = async patch => {
+  globalThis.__postSettings = async (patch) => {
     calls.push({ url: '/api/auth/settings', method: 'POST', body: patch });
     if (settingsStatus >= 400) {
       const error = new Error('Failed to save');
@@ -47,14 +47,16 @@ function harness({ prefsStatus = 200, settingsStatus = 200, prefs = {}, settings
 
 // Personal store: reads prefs, writes one PATCH, empty values become null.
 {
-  const calls = harness({ prefs: { default_endpoint_id: 'ep-a', default_model: 'm', theme: 'dark', default_model_fallbacks: [] } });
+  const calls = harness({
+    prefs: { default_endpoint_id: 'ep-a', default_model: 'm', theme: 'dark', default_model_fallbacks: [] },
+  });
   const store = createModelDefaultsStore({ personal: true, clearOwnOverrides: true });
   const loaded = await store.load();
   await store.save({ default_endpoint_id: '', default_model: '', utility_model_fallbacks: [] });
   results.personal = {
     personal: store.personal,
     loaded,
-    calls: calls.map(call => `${call.method} ${call.url}`),
+    calls: calls.map((call) => `${call.method} ${call.url}`),
     patch: calls[1].body,
   };
 }
@@ -67,7 +69,7 @@ function harness({ prefsStatus = 200, settingsStatus = 200, prefs = {}, settings
   await store.save({ default_endpoint_id: 'ep-b', default_model: 'b' });
   results.server = {
     loaded,
-    calls: calls.map(call => `${call.method} ${call.url}`),
+    calls: calls.map((call) => `${call.method} ${call.url}`),
     posted: calls[1].body,
     cleared: calls[2].body,
   };
@@ -78,19 +80,23 @@ function harness({ prefsStatus = 200, settingsStatus = 200, prefs = {}, settings
   const calls = harness();
   const store = createModelDefaultsStore({ personal: false, clearOwnOverrides: false });
   await store.save({ research_endpoint_id: 'ep', research_model: 'm' });
-  results.operator = calls.map(call => `${call.method} ${call.url}`);
+  results.operator = calls.map((call) => `${call.method} ${call.url}`);
 }
 
 // Clearing failure after a successful server save is reported as such.
 {
-  const calls = harness({ prefsStatus: method => (method === 'PATCH' ? 500 : 200) });
+  const calls = harness({ prefsStatus: (method) => (method === 'PATCH' ? 500 : 200) });
   const store = createModelDefaultsStore({ personal: false, clearOwnOverrides: true });
   let error = null;
-  try { await store.save({ default_model: 'x' }); } catch (caught) { error = caught; }
+  try {
+    await store.save({ default_model: 'x' });
+  } catch (caught) {
+    error = caught;
+  }
   results.clearFailure = {
     serverSaved: error && error.serverSaved === true,
     message: modelDefaultSaveError(error),
-    posted: calls.some(call => call.method === 'POST'),
+    posted: calls.some((call) => call.method === 'POST'),
   };
 }
 
@@ -100,21 +106,33 @@ function harness({ prefsStatus = 200, settingsStatus = 200, prefs = {}, settings
   harness({ prefsStatus: 500 });
   const personal = createModelDefaultsStore({ personal: true });
   let personalError = null;
-  try { await personal.save({ default_model: 'x' }); } catch (caught) { personalError = caught; }
+  try {
+    await personal.save({ default_model: 'x' });
+  } catch (caught) {
+    personalError = caught;
+  }
   let loadError = null;
-  try { await personal.load(); } catch (caught) { loadError = caught; }
+  try {
+    await personal.load();
+  } catch (caught) {
+    loadError = caught;
+  }
 
   const calls = harness({ settingsStatus: 403 });
   const server = createModelDefaultsStore({ personal: false, clearOwnOverrides: true });
   let serverError = null;
-  try { await server.save({ default_model: 'x' }); } catch (caught) { serverError = caught; }
+  try {
+    await server.save({ default_model: 'x' });
+  } catch (caught) {
+    serverError = caught;
+  }
   results.failures = {
     personalStatus: personalError && personalError.status,
     loadStatus: loadError && loadError.status,
     serverStatus: serverError && serverError.status,
     serverMessage: modelDefaultSaveError(serverError),
     genericMessage: modelDefaultSaveError(personalError),
-    clearedAfterRefusal: calls.some(call => call.method === 'PATCH'),
+    clearedAfterRefusal: calls.some((call) => call.method === 'PATCH'),
   };
 }
 
@@ -123,7 +141,11 @@ function harness({ prefsStatus = 200, settingsStatus = 200, prefs = {}, settings
   const calls = harness();
   const store = createModelDefaultsStore({ personal: true });
   let error = null;
-  try { await store.save({ foreground_fallback_enabled: true }); } catch (caught) { error = caught; }
+  try {
+    await store.save({ foreground_fallback_enabled: true });
+  } catch (caught) {
+    error = caught;
+  }
   results.unknownKey = { refused: Boolean(error), requests: calls.length };
 }
 
@@ -132,18 +154,24 @@ function harness({ prefsStatus = 200, settingsStatus = 200, prefs = {}, settings
   let attempt = 0;
   const calls = harness({
     delays: { 'PATCH /api/prefs': 20 },
-    prefsStatus: method => {
+    prefsStatus: (method) => {
       if (method !== 'PATCH') return 200;
       attempt += 1;
       return attempt === 1 ? 500 : 200;
     },
   });
   const store = createModelDefaultsStore({ personal: true });
-  const first = store.save({ default_model: 'first' }).then(() => 'ok', () => 'failed');
-  const second = store.save({ default_model: 'second' }).then(() => 'ok', () => 'failed');
+  const first = store.save({ default_model: 'first' }).then(
+    () => 'ok',
+    () => 'failed',
+  );
+  const second = store.save({ default_model: 'second' }).then(
+    () => 'ok',
+    () => 'failed',
+  );
   results.queue = {
     outcomes: [await first, await second],
-    order: calls.filter(call => call.method === 'PATCH').map(call => call.body.values.default_model),
+    order: calls.filter((call) => call.method === 'PATCH').map((call) => call.body.values.default_model),
   };
 }
 
@@ -158,7 +186,9 @@ const accessCases = {
   empty: {},
   invalid: null,
 };
-results.access = Object.fromEntries(Object.entries(accessCases).map(([name, status]) => [name, { ...settingsAccessFromStatus(status) }]));
+results.access = Object.fromEntries(
+  Object.entries(accessCases).map(([name, status]) => [name, { ...settingsAccessFromStatus(status) }]),
+);
 
 const scopeCases = {};
 for (const [name, access] of Object.entries(results.access)) {
@@ -167,7 +197,10 @@ for (const [name, access] of Object.entries(results.access)) {
     server: describeSectionScope('server', access),
   };
 }
-scopeCases.unknownAccess = { modelDefault: describeSectionScope('model-default', null), server: describeSectionScope('server', null) };
+scopeCases.unknownAccess = {
+  modelDefault: describeSectionScope('model-default', null),
+  server: describeSectionScope('server', null),
+};
 scopeCases.noScope = describeSectionScope('', results.access.member);
 results.scope = scopeCases;
 

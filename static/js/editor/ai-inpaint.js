@@ -45,21 +45,34 @@ import { imageResultGeometry } from './image-result-geometry.js';
 import { beginAIOperation, decodeAIImage } from './ai-operation.js';
 
 export function wireInpaintButtons({
-  buildMergedMaskCanvas, dilateMask, applyInpaintFeather,
-  getSelectedAIEndpoint, ensureActiveMaskLayer,
-  saveState, createLayer, composite, flatten, renderLayerPanel, renderLayer,
-  spinnerModule, uiModule,
+  buildMergedMaskCanvas,
+  dilateMask,
+  applyInpaintFeather,
+  getSelectedAIEndpoint,
+  ensureActiveMaskLayer,
+  saveState,
+  createLayer,
+  composite,
+  flatten,
+  renderLayerPanel,
+  renderLayer,
+  spinnerModule,
+  uiModule,
 }) {
   // Shared inpaint runner — used by Generate, Remove, and Outpaint.
   async function runInpaint({ prompt, strength, btnId, labelId, idleLabel, busyLabel }) {
     // Pre-check: build the union mask the AI will receive and verify
     // at least one pixel is painted.
     let preMerged = buildMergedMaskCanvas();
-    const hasPixels = canvas => canvas && canvas.getContext('2d')
-      .getImageData(0, 0, canvas.width, canvas.height).data.some((value, index) => index % 4 === 3 && value > 0);
+    const hasPixels = (canvas) =>
+      canvas &&
+      canvas
+        .getContext('2d')
+        .getImageData(0, 0, canvas.width, canvas.height)
+        .data.some((value, index) => index % 4 === 3 && value > 0);
     let layerSource = null;
     if (!hasPixels(preMerged)) {
-      const layer = state.layers.find(item => item.id === state.activeLayerId);
+      const layer = state.layers.find((item) => item.id === state.activeLayerId);
       if (!layer || layer.kind === 'adjustment') {
         uiModule?.showToast('Select an image layer to inpaint');
         return;
@@ -94,7 +107,9 @@ export function wireInpaintButtons({
       runWp = spinnerModule.createWhirlpool(14);
       runWp.element.style.cssText = 'margin:0;flex-shrink:0;';
       btn.appendChild(runWp.element);
-    } catch (_) { /* spinner is optional */ }
+    } catch (_) {
+      /* spinner is optional */
+    }
     // Canvas-overlay whirlpool — visual feedback right where the
     // user's working, since the run button lives in the side panel
     // and may be out of view at high zoom. Positioned over the
@@ -106,34 +121,45 @@ export function wireInpaintButtons({
       const mainRect = state.mainCanvas.getBoundingClientRect();
       if (area && mainRect.width && mainRect.height) {
         // Find the mask's bbox so we can centre the whirlpool over it.
-        let cx = state.imgWidth / 2, cy = state.imgHeight / 2;
+        let cx = state.imgWidth / 2,
+          cy = state.imgHeight / 2;
         try {
           const merged = buildMergedMaskCanvas();
           if (merged) {
             const d = merged.getContext('2d').getImageData(0, 0, merged.width, merged.height).data;
-            let minX = merged.width, maxX = 0, minY = merged.height, maxY = 0;
+            let minX = merged.width,
+              maxX = 0,
+              minY = merged.height,
+              maxY = 0;
             for (let y = 0; y < merged.height; y += 4) {
               for (let x = 0; x < merged.width; x += 4) {
                 if (d[(y * merged.width + x) * 4 + 3] > 0) {
-                  if (x < minX) minX = x; if (x > maxX) maxX = x;
-                  if (y < minY) minY = y; if (y > maxY) maxY = y;
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
                 }
               }
             }
-            if (maxX >= minX) { cx = (minX + maxX) / 2; cy = (minY + maxY) / 2; }
+            if (maxX >= minX) {
+              cx = (minX + maxX) / 2;
+              cy = (minY + maxY) / 2;
+            }
           }
         } catch {}
         const scaleX = mainRect.width / state.mainCanvas.width;
         const scaleY = mainRect.height / state.mainCanvas.height;
         const vpX = mainRect.left + cx * scaleX;
-        const vpY = mainRect.top  + cy * scaleY;
+        const vpY = mainRect.top + cy * scaleY;
         canvasWp = spinnerModule.create('', 'clean', 'whirlpool');
         canvasWpEl = canvasWp.createElement();
         canvasWpEl.style.cssText = `position:fixed;left:${vpX}px;top:${vpY}px;transform:translate(-50%,-50%);z-index:12;pointer-events:none;`;
         document.body.appendChild(canvasWpEl);
         canvasWp.start();
       }
-    } catch (_) { /* overlay is decorative */ }
+    } catch (_) {
+      /* overlay is decorative */
+    }
     try {
       // Flatten current image.
       const flatCanvas = layerSource || flatten();
@@ -159,16 +185,32 @@ export function wireInpaintButtons({
       baseSnap.getContext('2d').drawImage(flatCanvas, 0, 0);
       const res = await fetch('/api/image/inpaint', {
         signal: operation.signal,
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify((() => {
-          const sel = getSelectedAIEndpoint('inpaint');
-          return { image: imageB64, mask: maskB64, prompt, width: state.imgWidth, height: state.imgHeight, strength, feather: 0, _endpoint: sel.endpoint, _model: sel.model };
-        })()),
+        body: JSON.stringify(
+          (() => {
+            const sel = getSelectedAIEndpoint('inpaint');
+            return {
+              image: imageB64,
+              mask: maskB64,
+              prompt,
+              width: state.imgWidth,
+              height: state.imgHeight,
+              strength,
+              feather: 0,
+              _endpoint: sel.endpoint,
+              _model: sel.model,
+            };
+          })(),
+        ),
       });
       if (!res.ok) {
         let errDetail = res.statusText;
-        try { const errBody = await res.json(); errDetail = errBody.detail || errBody.error || errDetail; } catch {}
+        try {
+          const errBody = await res.json();
+          errDetail = errBody.detail || errBody.error || errDetail;
+        } catch {}
         throw new Error(errDetail);
       }
       const data = await res.json();
@@ -190,35 +232,56 @@ export function wireInpaintButtons({
           const shortPrompt = (prompt || '').trim().replace(/\s+/g, ' ').slice(0, 40);
           const layerName = shortPrompt ? `Inpaint: ${shortPrompt}` : 'Inpaint Result';
           const fullFrame = data.full_frame === true;
-          const geometry = imageResultGeometry(resultImg.naturalWidth, resultImg.naturalHeight, state.imgWidth, state.imgHeight);
-          const resultLayer = createLayer(layerName,
+          const geometry = imageResultGeometry(
+            resultImg.naturalWidth,
+            resultImg.naturalHeight,
+            state.imgWidth,
+            state.imgHeight,
+          );
+          const resultLayer = createLayer(
+            layerName,
             fullFrame ? geometry.width : state.imgWidth,
-            fullFrame ? geometry.height : state.imgHeight);
+            fullFrame ? geometry.height : state.imgHeight,
+          );
           resultLayer.ctx.imageSmoothingEnabled = true;
           resultLayer.ctx.imageSmoothingQuality = 'high';
           if (fullFrame) {
-            resultLayer.ctx.drawImage(resultImg, geometry.drawX, geometry.drawY, geometry.drawWidth, geometry.drawHeight);
+            resultLayer.ctx.drawImage(
+              resultImg,
+              geometry.drawX,
+              geometry.drawY,
+              geometry.drawWidth,
+              geometry.drawHeight,
+            );
             state.layerOffsets.set(resultLayer.id, {
               x: geometry.offsetX,
               y: geometry.offsetY,
             });
           } else {
             const scale = Math.min(state.imgWidth / resultImg.naturalWidth, state.imgHeight / resultImg.naturalHeight);
-            const width = resultImg.naturalWidth * scale, height = resultImg.naturalHeight * scale;
-            resultLayer.ctx.drawImage(resultImg, (state.imgWidth - width) / 2, (state.imgHeight - height) / 2, width, height);
+            const width = resultImg.naturalWidth * scale,
+              height = resultImg.naturalHeight * scale;
+            resultLayer.ctx.drawImage(
+              resultImg,
+              (state.imgWidth - width) / 2,
+              (state.imgHeight - height) / 2,
+              width,
+              height,
+            );
           }
           // Snapshot the AI result + hard mask used for this run.
           if (!fullFrame) {
-          const aiSnap = document.createElement('canvas');
-          aiSnap.width = state.imgWidth; aiSnap.height = state.imgHeight;
-          aiSnap.getContext('2d').drawImage(resultLayer.canvas, 0, 0);
-          const maskSnap = document.createElement('canvas');
-          maskSnap.width = mergedMask.width;
-          maskSnap.height = mergedMask.height;
-          maskSnap.getContext('2d').drawImage(mergedMask, 0, 0);
-          resultLayer.inpaintSource = { ai: aiSnap, mask: maskSnap, base: baseSnap, padPx };
-          // Apply initial alpha = hard mask (no feather, no edge shift).
-          applyInpaintFeather(resultLayer, 0, 0);
+            const aiSnap = document.createElement('canvas');
+            aiSnap.width = state.imgWidth;
+            aiSnap.height = state.imgHeight;
+            aiSnap.getContext('2d').drawImage(resultLayer.canvas, 0, 0);
+            const maskSnap = document.createElement('canvas');
+            maskSnap.width = mergedMask.width;
+            maskSnap.height = mergedMask.height;
+            maskSnap.getContext('2d').drawImage(mergedMask, 0, 0);
+            resultLayer.inpaintSource = { ai: aiSnap, mask: maskSnap, base: baseSnap, padPx };
+            // Apply initial alpha = hard mask (no feather, no edge shift).
+            applyInpaintFeather(resultLayer, 0, 0);
           }
           state.layers.push(resultLayer);
           state.activeLayerId = resultLayer.id;
@@ -280,9 +343,21 @@ export function wireInpaintButtons({
       operation.finish();
       btn.disabled = false;
       if (btnLabel) btnLabel.textContent = idleLabel;
-      if (runWp) { try { runWp.destroy(); } catch (_) {} }
-      if (canvasWp) { try { canvasWp.destroy(); } catch (_) {} }
-      if (canvasWpEl) { try { canvasWpEl.remove(); } catch (_) {} }
+      if (runWp) {
+        try {
+          runWp.destroy();
+        } catch (_) {}
+      }
+      if (canvasWp) {
+        try {
+          canvasWp.destroy();
+        } catch (_) {}
+      }
+      if (canvasWpEl) {
+        try {
+          canvasWpEl.remove();
+        } catch (_) {}
+      }
       window.dispatchEvent(new CustomEvent('ge:inpaint-done'));
     }
   }
@@ -290,13 +365,18 @@ export function wireInpaintButtons({
   // Generate.
   document.getElementById('ge-inpaint-run').addEventListener('click', async () => {
     const prompt = document.getElementById('ge-inpaint-prompt')?.value?.trim();
-    if (!prompt) { if (uiModule) uiModule.showToast('Enter a prompt for inpainting'); return; }
-    const strength = (parseInt(document.getElementById('ge-strength-slider')?.value || '75')) / 100;
+    if (!prompt) {
+      if (uiModule) uiModule.showToast('Enter a prompt for inpainting');
+      return;
+    }
+    const strength = parseInt(document.getElementById('ge-strength-slider')?.value || '75') / 100;
     await runInpaint({
-      prompt, strength,
+      prompt,
+      strength,
       btnId: 'ge-inpaint-run',
       labelId: 'ge-inpaint-run-label',
-      idleLabel: 'Generate', busyLabel: 'Generating',
+      idleLabel: 'Generate',
+      busyLabel: 'Generating',
     });
   });
 
@@ -306,10 +386,16 @@ export function wireInpaintButtons({
   // send a generic surroundings-matching prompt and crank strength.
   document.getElementById('ge-inpaint-remove').addEventListener('click', async () => {
     let sel;
-    try { sel = getSelectedAIEndpoint('inpaint'); }
-    catch (error) { uiModule?.showToast(error.message); return; }
+    try {
+      sel = getSelectedAIEndpoint('inpaint');
+    } catch (error) {
+      uiModule?.showToast(error.message);
+      return;
+    }
     let endpointHost = '';
-    try { endpointHost = new URL(sel.endpoint || '').hostname.toLowerCase(); } catch (_) {}
+    try {
+      endpointHost = new URL(sel.endpoint || '').hostname.toLowerCase();
+    } catch (_) {}
     const isOpenAI = endpointHost === 'api.openai.com';
     let prompt, strength;
     if (isOpenAI) {
@@ -317,20 +403,23 @@ export function wireInpaintButtons({
       prompt = userP
         ? `Remove ${userP}. Fill seamlessly with the surrounding background, photorealistic, no objects, no people.`
         : 'Remove the masked area. Fill seamlessly with the surrounding background, photorealistic, no objects, no people.';
-      strength = (parseInt(document.getElementById('ge-strength-slider')?.value || '75')) / 100;
+      strength = parseInt(document.getElementById('ge-strength-slider')?.value || '75') / 100;
     } else {
       // SDXL inpaint: describe the surroundings, not what's there.
       // Crank strength to ensure the model fully overwrites the
       // masked region — at low strength it would denoise toward
       // what was there.
-      prompt = 'seamless natural background, photorealistic, continuation of surrounding scene, empty area, no objects, no people, no text, clean';
+      prompt =
+        'seamless natural background, photorealistic, continuation of surrounding scene, empty area, no objects, no people, no text, clean';
       strength = 0.99;
     }
     await runInpaint({
-      prompt, strength,
+      prompt,
+      strength,
       btnId: 'ge-inpaint-remove',
       labelId: 'ge-inpaint-remove-label',
-      idleLabel: 'Remove', busyLabel: 'Removing',
+      idleLabel: 'Remove',
+      busyLabel: 'Removing',
     });
   });
 
@@ -341,7 +430,8 @@ export function wireInpaintButtons({
   document.getElementById('ge-inpaint-outpaint').addEventListener('click', async () => {
     // 1) Flatten visible layers to detect alpha=0 (empty) regions.
     const flat = document.createElement('canvas');
-    flat.width = state.imgWidth; flat.height = state.imgHeight;
+    flat.width = state.imgWidth;
+    flat.height = state.imgHeight;
     const fctx = flat.getContext('2d');
     for (const layer of state.layers) {
       if (!layer.visible) continue;
@@ -353,7 +443,8 @@ export function wireInpaintButtons({
     const flatData = fctx.getImageData(0, 0, state.imgWidth, state.imgHeight).data;
     // 2) White wherever the composite is transparent.
     const maskRaw = document.createElement('canvas');
-    maskRaw.width = state.imgWidth; maskRaw.height = state.imgHeight;
+    maskRaw.width = state.imgWidth;
+    maskRaw.height = state.imgHeight;
     const mrCtx = maskRaw.getContext('2d');
     const mrImg = mrCtx.createImageData(state.imgWidth, state.imgHeight);
     let emptyCount = 0;
@@ -374,7 +465,8 @@ export function wireInpaintButtons({
     // 3) Dilate the mask outward 12px so it overlaps a band of
     //    opaque pixels — context for the model to blend cleanly.
     const expanded = document.createElement('canvas');
-    expanded.width = state.imgWidth; expanded.height = state.imgHeight;
+    expanded.width = state.imgWidth;
+    expanded.height = state.imgHeight;
     const ectx = expanded.getContext('2d');
     ectx.filter = 'blur(12px)';
     ectx.drawImage(maskRaw, 0, 0);
@@ -392,20 +484,27 @@ export function wireInpaintButtons({
     // 4) Temporarily replace the active mask sub-layer with the
     //    outpaint mask. Snapshot the previous so we can restore.
     const mask = ensureActiveMaskLayer();
-    if (!mask) { if (uiModule) uiModule.showToast('No active layer for outpaint'); return; }
+    if (!mask) {
+      if (uiModule) uiModule.showToast('No active layer for outpaint');
+      return;
+    }
     const savedMask = mask.ctx.getImageData(0, 0, mask.canvas.width, mask.canvas.height);
     mask.ctx.clearRect(0, 0, mask.canvas.width, mask.canvas.height);
     mask.ctx.drawImage(expanded, 0, 0);
     // 5) Prompt: prefer user input, else a generic fill.
     const userP = document.getElementById('ge-inpaint-prompt')?.value?.trim();
-    const prompt = userP || 'seamless natural continuation of the surrounding image, photorealistic, matching style, no objects, no people, no text';
+    const prompt =
+      userP ||
+      'seamless natural continuation of the surrounding image, photorealistic, matching style, no objects, no people, no text';
     const strength = 0.99;
     try {
       await runInpaint({
-        prompt, strength,
+        prompt,
+        strength,
         btnId: 'ge-inpaint-outpaint',
         labelId: 'ge-inpaint-outpaint-label',
-        idleLabel: 'Outpaint', busyLabel: 'Outpainting',
+        idleLabel: 'Outpaint',
+        busyLabel: 'Outpainting',
       });
     } finally {
       // Restore the user's previous mask drawing so subsequent

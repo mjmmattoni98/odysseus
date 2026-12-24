@@ -48,11 +48,11 @@ Every command prints a JSON result. Add `--pretty` for indented output.
 
 Writes a `tar.gz` of `data/` to `backups/<timestamp>.tar.gz`.
 
-| Flag | Effect |
-| --- | --- |
-| `--out PATH` | Write to a specific path instead of the default `backups/` location. Must be **outside** `data/`. |
-| `--include-research` | Include `data/deep_research/` (skipped by default — research runs are large). |
-| `--include-attachments` | Include `data/mail-attachments/` (skipped by default — cached IMAP extractions, re-derivable). |
+| Flag                    | Effect                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| `--out PATH`            | Write to a specific path instead of the default `backups/` location. Must be **outside** `data/`. |
+| `--include-research`    | Include `data/deep_research/` (skipped by default — research runs are large).                     |
+| `--include-attachments` | Include `data/mail-attachments/` (skipped by default — cached IMAP extractions, re-derivable).    |
 
 By default the snapshot includes everything under `data/` **except**
 `deep_research/` and `mail-attachments/`. Personal uploads and documents are
@@ -113,7 +113,7 @@ where you run it matters:
 - **Docker** — `docker-compose.yml` bind-mounts the host's `./data` to
   `/app/data`, so the live data is also present on the host. **Run the tool on
   the host** from the repo root; the snapshot reads the bind-mounted `./data` and
-  writes to `./backups` on the host. Running it *inside* the container is not
+  writes to `./backups` on the host. Running it _inside_ the container is not
   recommended, because `backups/` is not a mounted volume and the tarball would
   be lost when the container is recreated.
 

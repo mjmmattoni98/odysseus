@@ -142,8 +142,8 @@ The first pass supports generic conversation JSON such as:
     "id": "thread-1",
     "title": "Project plan",
     "messages": [
-      {"role": "user", "content": "Can we design this?"},
-      {"role": "assistant", "content": "Yes, start with a narrow slice."}
+      { "role": "user", "content": "Can we design this?" },
+      { "role": "assistant", "content": "Yes, start with a narrow slice." }
     ]
   }
 ]

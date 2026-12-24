@@ -119,7 +119,6 @@ export function transformPopupHTML() {
   `;
 }
 
-
 /**
  * Wire a `<span class="ge-transform-spin">…<button data-spin="up|down"/>…</span>`
  * group with tap-to-tick + hold-to-repeat. After 1.5 s the repeat
@@ -134,7 +133,7 @@ export function transformPopupHTML() {
  *                             (e.g. the transform popup).
  */
 export function attachSpinRepeat(root) {
-  root.querySelectorAll('.ge-transform-spin button').forEach(btn => {
+  root.querySelectorAll('.ge-transform-spin button').forEach((btn) => {
     const tick = (shift) => {
       const targetId = btn.parentElement?.dataset?.spinFor;
       if (!targetId) return;
@@ -146,7 +145,9 @@ export function attachSpinRepeat(root) {
       input.value = String(next);
       input.dispatchEvent(new Event('input', { bubbles: true }));
     };
-    let holdTimeout = null, repeatInterval = null, started = 0;
+    let holdTimeout = null,
+      repeatInterval = null,
+      started = 0;
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       tick(e.shiftKey);
@@ -164,7 +165,8 @@ export function attachSpinRepeat(root) {
     const endHold = () => {
       if (holdTimeout) clearTimeout(holdTimeout);
       if (repeatInterval) clearInterval(repeatInterval);
-      holdTimeout = null; repeatInterval = null;
+      holdTimeout = null;
+      repeatInterval = null;
     };
     btn.addEventListener('pointerup', endHold);
     btn.addEventListener('pointerleave', endHold);

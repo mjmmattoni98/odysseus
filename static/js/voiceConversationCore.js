@@ -7,13 +7,13 @@
 // submit and TTS playback; tests/voice_conversation_core.test.mjs covers them.
 
 export const VAD_DEFAULTS = Object.freeze({
-  threshold: 0.015,        // frame RMS (0..1) that counts as voice
-  bargeInThreshold: 0.05,  // stricter while the assistant is speaking (speaker echo)
-  minSpeechMs: 200,        // voiced time needed before an utterance starts
-  gapToleranceMs: 250,     // silence allowed inside the onset window
-  silenceMs: 1200,         // trailing silence that ends an utterance
-  maxUtteranceMs: 30000,   // hard stop for one utterance
-  minUtteranceMs: 350,     // shorter utterances are dropped, not transcribed
+  threshold: 0.015, // frame RMS (0..1) that counts as voice
+  bargeInThreshold: 0.05, // stricter while the assistant is speaking (speaker echo)
+  minSpeechMs: 200, // voiced time needed before an utterance starts
+  gapToleranceMs: 250, // silence allowed inside the onset window
+  silenceMs: 1200, // trailing silence that ends an utterance
+  maxUtteranceMs: 30000, // hard stop for one utterance
+  minUtteranceMs: 350, // shorter utterances are dropped, not transcribed
 });
 
 /** Root-mean-square level of time-domain samples in [-1, 1]. */
@@ -36,8 +36,8 @@ export function createVad(options = {}) {
   const cfg = { ...VAD_DEFAULTS, ...options };
   let threshold = cfg.threshold;
   let inSpeech = false;
-  let onsetStart = null;    // first voiced frame of a candidate onset
-  let voicedMs = 0;         // voiced time accumulated in the onset window
+  let onsetStart = null; // first voiced frame of a candidate onset
+  let voicedMs = 0; // voiced time accumulated in the onset window
   let lastVoiceAt = null;
   let speechStartAt = null;
   let lastAt = null;
@@ -58,8 +58,10 @@ export function createVad(options = {}) {
 
     if (!inSpeech) {
       if (voiced) {
-        if (onsetStart === null) { onsetStart = now; voicedMs = 0; }
-        else voicedMs += dt;
+        if (onsetStart === null) {
+          onsetStart = now;
+          voicedMs = 0;
+        } else voicedMs += dt;
         lastVoiceAt = now;
         if (voicedMs >= cfg.minSpeechMs) {
           inSpeech = true;
@@ -68,7 +70,7 @@ export function createVad(options = {}) {
           return { type: 'speech_start', at: speechStartAt };
         }
       } else if (onsetStart !== null && now - lastVoiceAt > cfg.gapToleranceMs) {
-        onsetStart = null;  // a click or a breath, not speech
+        onsetStart = null; // a click or a breath, not speech
         voicedMs = 0;
       }
       return null;
@@ -91,9 +93,15 @@ export function createVad(options = {}) {
   return {
     update,
     reset,
-    setThreshold(value) { threshold = value; },
-    get threshold() { return threshold; },
-    get inSpeech() { return inSpeech; },
+    setThreshold(value) {
+      threshold = value;
+    },
+    get threshold() {
+      return threshold;
+    },
+    get inSpeech() {
+      return inSpeech;
+    },
   };
 }
 
@@ -221,13 +229,21 @@ export function createTurnTracker({ graceMs = 800, startTimeoutMs = 5000 } = {})
         idleSince = null;
         return 'playback_start';
       }
-      if (chatBusy || ttsBusy) { idleSince = null; return null; }
+      if (chatBusy || ttsBusy) {
+        idleSince = null;
+        return null;
+      }
       if (!sawBusy && now - startedAt < startTimeoutMs) return null;
       if (idleSince === null) idleSince = now;
-      if (now - idleSince >= graceMs) { done = true; return 'turn_done'; }
+      if (now - idleSince >= graceMs) {
+        done = true;
+        return 'turn_done';
+      }
       return null;
     },
-    get active() { return !done; },
+    get active() {
+      return !done;
+    },
   };
 }
 

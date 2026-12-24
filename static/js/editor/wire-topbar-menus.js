@@ -56,28 +56,94 @@ function promptNumber(message, fallback, run) {
 }
 
 export function wireTopbarMenus({
-  closeOtherTopbarMenus, registerDocClickAway,
-  saveState, composite, fitZoom, renderLayerPanel,
-  promptCanvasSize, doFillSelection,
-  rotateAllLayers, rotateAllLayersArbitrary, openPerspectiveCrop, flipAllLayers,
-  rotateActiveLayer, flipActiveLayer,
-  applyGaussianBlur, applyZoomBlur, applyMotionBlur, applyNoise, applyDespeckle, applyDehaze,
-  applyPixelate, applyCrystallize, applyEmboss, applyFindEdges, applyGlowingEdges, applySolarize,
-  applyOffset, applyBoxBlur, applySurfaceBlur, applyCustom,
-  applyMaximum, applyMinimum, applyMedian, applyPolarCoordinates, applyDifferenceClouds,
-  applyLensFlare, applyFibers, applyOilPaint, applyLensCorrection, applyReplaceColor,
-  applyDiffuse, applyOceanRipple, applyGlass, applyMosaicTiles, applyWind,
-  applyTraceContour, applyHalftonePattern, applyReticulation, applyShear, applyNotePaper,
-  applyCharcoal, applyChalkCharcoal, applyGraphicPen, applyPhotocopy, applyWaterPaper,
-  applySharpenMore, applyPosterEdges, applyCutout, applyInkOutlines, applyStainedGlass,
-  applyGrain, applyTexturizer, applyPatchwork, applyCraquelure, applyCrosshatch,
-  applyTwirl, applyPinch, applySpherize, applyRipple, applyClouds,
-  applySharpen, applySharpenEdges, applyUnsharpMask,
-  addRetainedGaussianBlur, addRetainedEffect,
-  selectAll, deselectSelection, reselectSelection, invertSelection,
-  transformSelection, refineSelection, colorRange, selectAndMask,
-  saveNamedSelection, loadNamedSelection, deleteNamedSelection,
-  setColorMode, uiModule,
+  closeOtherTopbarMenus,
+  registerDocClickAway,
+  saveState,
+  composite,
+  fitZoom,
+  renderLayerPanel,
+  promptCanvasSize,
+  doFillSelection,
+  rotateAllLayers,
+  rotateAllLayersArbitrary,
+  openPerspectiveCrop,
+  flipAllLayers,
+  rotateActiveLayer,
+  flipActiveLayer,
+  applyGaussianBlur,
+  applyZoomBlur,
+  applyMotionBlur,
+  applyNoise,
+  applyDespeckle,
+  applyDehaze,
+  applyPixelate,
+  applyCrystallize,
+  applyEmboss,
+  applyFindEdges,
+  applyGlowingEdges,
+  applySolarize,
+  applyOffset,
+  applyBoxBlur,
+  applySurfaceBlur,
+  applyCustom,
+  applyMaximum,
+  applyMinimum,
+  applyMedian,
+  applyPolarCoordinates,
+  applyDifferenceClouds,
+  applyLensFlare,
+  applyFibers,
+  applyOilPaint,
+  applyLensCorrection,
+  applyReplaceColor,
+  applyDiffuse,
+  applyOceanRipple,
+  applyGlass,
+  applyMosaicTiles,
+  applyWind,
+  applyTraceContour,
+  applyHalftonePattern,
+  applyReticulation,
+  applyShear,
+  applyNotePaper,
+  applyCharcoal,
+  applyChalkCharcoal,
+  applyGraphicPen,
+  applyPhotocopy,
+  applyWaterPaper,
+  applySharpenMore,
+  applyPosterEdges,
+  applyCutout,
+  applyInkOutlines,
+  applyStainedGlass,
+  applyGrain,
+  applyTexturizer,
+  applyPatchwork,
+  applyCraquelure,
+  applyCrosshatch,
+  applyTwirl,
+  applyPinch,
+  applySpherize,
+  applyRipple,
+  applyClouds,
+  applySharpen,
+  applySharpenEdges,
+  applyUnsharpMask,
+  addRetainedGaussianBlur,
+  addRetainedEffect,
+  selectAll,
+  deselectSelection,
+  reselectSelection,
+  invertSelection,
+  transformSelection,
+  refineSelection,
+  colorRange,
+  selectAndMask,
+  saveNamedSelection,
+  loadNamedSelection,
+  deleteNamedSelection,
+  setColorMode,
+  uiModule,
 }) {
   function finishGeometryChange(newW, newH, message) {
     const sizeLabel = document.getElementById('ge-canvas-size');
@@ -173,33 +239,52 @@ export function wireTopbarMenus({
         else if (action === 'flip-v') flipAllLayers('v');
         else if (action === 'mode-rgb') setColorMode?.('rgb');
         else if (action === 'mode-grayscale') setColorMode?.('grayscale');
-        else if (action === 'desaturate') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'hue-saturation', params: { saturation: 0 } });
+        else if (action === 'desaturate')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'hue-saturation', params: { saturation: 0 } });
         else if (action === 'auto-tone') window.geEditorControl?.invoke?.('photo.autoTone', {});
-        else if (action === 'auto-contrast') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'levels', params: { inBlack: 12, inWhite: 243 } });
+        else if (action === 'auto-contrast')
+          window.geEditorControl?.invoke?.('adjustments.apply', {
+            type: 'levels',
+            params: { inBlack: 12, inWhite: 243 },
+          });
         else if (action === 'auto-color') window.geEditorControl?.invoke?.('photo.autoTone', {});
         else if (action === 'equalize') window.geEditorControl?.invoke?.('adjustments.equalize', {});
         else if (action === 'trim') window.geEditorControl?.invoke?.('document.trim', {});
         else if (action === 'replace-color') applyReplaceColor?.();
         else if (action === 'rotate-ccw') rotateAllLayers(270);
-        else if (action === 'rotate-arbitrary') promptNumber('Rotation angle (degrees, clockwise; negative for counter-clockwise)', 15, (v) => rotateAllLayersArbitrary?.(v));
-      else if (action === 'perspective-crop') openPerspectiveCrop?.();
+        else if (action === 'rotate-arbitrary')
+          promptNumber('Rotation angle (degrees, clockwise; negative for counter-clockwise)', 15, (v) =>
+            rotateAllLayersArbitrary?.(v),
+          );
+        else if (action === 'perspective-crop') openPerspectiveCrop?.();
         else if (action === 'adj-levels') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'levels' });
         else if (action === 'adj-curves') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'curves' });
         else if (action === 'adj-exposure') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'exposure' });
         else if (action === 'adj-develop') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'develop' });
         else if (action === 'adj-vibrance') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'vibrance' });
-        else if (action === 'adj-color-balance') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'color-balance' });
-        else if (action === 'adj-black-white') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'black-white' });
-        else if (action === 'adj-photo-filter') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'photo-filter' });
-        else if (action === 'adj-channel-mixer') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'channel-mixer' });
+        else if (action === 'adj-color-balance')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'color-balance' });
+        else if (action === 'adj-black-white')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'black-white' });
+        else if (action === 'adj-photo-filter')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'photo-filter' });
+        else if (action === 'adj-channel-mixer')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'channel-mixer' });
         else if (action === 'adj-invert') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'invert' });
-        else if (action === 'adj-posterize') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'posterize' });
-        else if (action === 'adj-threshold') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'threshold' });
-        else if (action === 'adj-gradient-map') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'gradient-map' });
-        else if (action === 'adj-shadows-highlights') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'shadows-highlights' });
-        else if (action === 'adj-brightness-contrast') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'brightness-contrast' });
-        else if (action === 'adj-hue-saturation') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'hue-saturation' });
-        else if (action === 'adj-selective-color') window.geEditorControl?.invoke?.('adjustments.apply', { type: 'selective-color' });
+        else if (action === 'adj-posterize')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'posterize' });
+        else if (action === 'adj-threshold')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'threshold' });
+        else if (action === 'adj-gradient-map')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'gradient-map' });
+        else if (action === 'adj-shadows-highlights')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'shadows-highlights' });
+        else if (action === 'adj-brightness-contrast')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'brightness-contrast' });
+        else if (action === 'adj-hue-saturation')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'hue-saturation' });
+        else if (action === 'adj-selective-color')
+          window.geEditorControl?.invoke?.('adjustments.apply', { type: 'selective-color' });
       });
       registerDocClickAway((e) => {
         if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) menu.hidden = true;
@@ -258,7 +343,7 @@ export function wireTopbarMenus({
     const menu = document.getElementById('ge-selection-menu');
     const nameInput = document.getElementById('ge-selection-name');
     if (btn && menu) {
-      btn.addEventListener('click', event => {
+      btn.addEventListener('click', (event) => {
         event.stopPropagation();
         const willOpen = menu.hidden;
         if (willOpen) {
@@ -268,7 +353,7 @@ export function wireTopbarMenus({
         menu.hidden = !menu.hidden;
       });
       wireSubmenuToggles(menu);
-      menu.addEventListener('click', event => {
+      menu.addEventListener('click', (event) => {
         const item = event.target.closest('[data-selection-action]');
         if (!item || item.disabled) return;
         const action = item.dataset.selectionAction;
@@ -278,14 +363,34 @@ export function wireTopbarMenus({
         else if (action === 'reselect') handled = reselectSelection?.();
         else if (action === 'invert') handled = invertSelection?.();
         else if (action === 'grow') handled = !!window.geEditorControl?.invoke?.('selection.grow', { amount: 1 });
-        else if (action === 'modifyFeather') { promptNumber('Feather radius (px)', 8, v => window.geEditorControl?.invoke?.('selection.feather', { radius: v })); handled = true; }
-        else if (action === 'modifyExpand') { promptNumber('Expand by (px)', 4, v => window.geEditorControl?.invoke?.('selection.expand', { amount: v })); handled = true; }
-        else if (action === 'modifyContract') { promptNumber('Contract by (px)', 4, v => window.geEditorControl?.invoke?.('selection.contract', { amount: v })); handled = true; }
-        else if (action === 'modifyBorder') { promptNumber('Border width (px)', 4, v => window.geEditorControl?.invoke?.('selection.border', { width: v })); handled = true; }
-        else if (action === 'modifySmooth') { promptNumber('Smooth radius (px)', 4, v => window.geEditorControl?.invoke?.('selection.smooth', { radius: v })); handled = true; }
-        else if (action === 'similar') handled = !!window.geEditorControl?.invoke?.('selection.similar', {});
-        else if (action === 'subject') { window.geEditorControl?.invoke?.('selection.subject', {}); handled = true; }
-        else if (action === 'transform') handled = transformSelection?.();
+        else if (action === 'modifyFeather') {
+          promptNumber('Feather radius (px)', 8, (v) =>
+            window.geEditorControl?.invoke?.('selection.feather', { radius: v }),
+          );
+          handled = true;
+        } else if (action === 'modifyExpand') {
+          promptNumber('Expand by (px)', 4, (v) => window.geEditorControl?.invoke?.('selection.expand', { amount: v }));
+          handled = true;
+        } else if (action === 'modifyContract') {
+          promptNumber('Contract by (px)', 4, (v) =>
+            window.geEditorControl?.invoke?.('selection.contract', { amount: v }),
+          );
+          handled = true;
+        } else if (action === 'modifyBorder') {
+          promptNumber('Border width (px)', 4, (v) =>
+            window.geEditorControl?.invoke?.('selection.border', { width: v }),
+          );
+          handled = true;
+        } else if (action === 'modifySmooth') {
+          promptNumber('Smooth radius (px)', 4, (v) =>
+            window.geEditorControl?.invoke?.('selection.smooth', { radius: v }),
+          );
+          handled = true;
+        } else if (action === 'similar') handled = !!window.geEditorControl?.invoke?.('selection.similar', {});
+        else if (action === 'subject') {
+          window.geEditorControl?.invoke?.('selection.subject', {});
+          handled = true;
+        } else if (action === 'transform') handled = transformSelection?.();
         else if (action === 'refine') handled = refineSelection?.();
         else if (action === 'colorRange') handled = !!colorRange?.();
         else if (action === 'selectAndMask') handled = !!selectAndMask?.();
@@ -297,7 +402,7 @@ export function wireTopbarMenus({
         if (handled) renderSelectionMenu();
         if (handled && !['save', 'delete'].includes(action)) menu.hidden = true;
       });
-      nameInput?.addEventListener('keydown', event => {
+      nameInput?.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter') return;
         event.preventDefault();
         if (saveNamedSelection?.(nameInput.value)) {
@@ -305,7 +410,7 @@ export function wireTopbarMenus({
           renderSelectionMenu();
         }
       });
-      registerDocClickAway(event => {
+      registerDocClickAway((event) => {
         if (!menu.hidden && !menu.contains(event.target) && event.target !== btn) menu.hidden = true;
       });
     }
@@ -420,7 +525,7 @@ export function wireTopbarMenus({
         if (willOpen) closeOtherTopbarMenus('ge-resize-menu');
         menu.hidden = !menu.hidden;
       });
-      menu.querySelectorAll('[data-resize-w]').forEach(item => {
+      menu.querySelectorAll('[data-resize-w]').forEach((item) => {
         item.addEventListener('click', () => {
           menu.hidden = true;
           applyCanvasResize(parseInt(item.dataset.resizeW, 10), parseInt(item.dataset.resizeH, 10));

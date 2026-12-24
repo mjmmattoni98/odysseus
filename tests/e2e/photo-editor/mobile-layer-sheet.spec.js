@@ -7,7 +7,10 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 test('mobile tool and layer sheets do not overlap mask controls', async ({ page }) => {
   await openBlankEditor(page, { width: 640, height: 480 }, 'Mobile layer sheet');
-  await page.locator('.ge-tour-close').click({ timeout: 500 }).catch(() => {});
+  await page
+    .locator('.ge-tour-close')
+    .click({ timeout: 500 })
+    .catch(() => {});
 
   const controls = page.locator('.ge-controls');
   const layerSheet = page.locator('.ge-right-panel');
@@ -36,7 +39,7 @@ test('mobile tool and layer sheets do not overlap mask controls', async ({ page 
   expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(390);
   expect(nameBox.x).toBeGreaterThanOrEqual(0);
   expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(linkBox.x);
-  expect(await page.locator('.ge-layers-list').evaluate(list => list.scrollLeft)).toBe(0);
+  expect(await page.locator('.ge-layers-list').evaluate((list) => list.scrollLeft)).toBe(0);
   await maskRow.locator('.ge-mask-link-btn').click();
   await expect(maskRow.locator('.ge-mask-link-btn')).toHaveAttribute('aria-pressed', 'false');
 
@@ -83,7 +86,7 @@ test('mobile touch mask editing supports undo and persists through reload', asyn
   await page.locator('.ge-layer-controls:visible .ge-true-mask-btn').click();
   const maskRow = page.locator('.ge-mask-sub-item').filter({ hasText: 'Layer Mask' });
   await expect(maskRow).toBeVisible();
-  const before = (await editorState(page)).layers.find(layer => layer.masks.length).masks[0].pixelHash;
+  const before = (await editorState(page)).layers.find((layer) => layer.masks.length).masks[0].pixelHash;
 
   // A new layer mask is fully white (revealed), so Brush would paint white
   // onto white. Eraser makes the first touch edit observable by hiding pixels.
@@ -119,26 +122,28 @@ test('mobile touch mask editing supports undo and persists through reload', asyn
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 
   const painted = await editorState(page);
-  const paintedLayer = painted.layers.find(layer => layer.masks.length);
+  const paintedLayer = painted.layers.find((layer) => layer.masks.length);
   expect(paintedLayer.masks[0].pixelHash).not.toBe(before);
   // History controls live in the layers header, which is hidden while the
   // sheet is minimized for painting. Reopen it as a phone user would.
   await page.locator('.ge-layers-grab').click();
   await expect(page.locator('.ge-right-panel')).not.toHaveClass(/minimized/);
   await page.locator('#ge-undo').click();
-  expect((await editorState(page)).layers.find(layer => layer.masks.length).masks[0].pixelHash)
-    .toBe(before);
+  expect((await editorState(page)).layers.find((layer) => layer.masks.length).masks[0].pixelHash).toBe(before);
   await page.locator('#ge-redo').click();
-  expect((await editorState(page)).layers.find(layer => layer.masks.length).masks[0].pixelHash)
-    .toBe(paintedLayer.masks[0].pixelHash);
+  expect((await editorState(page)).layers.find((layer) => layer.masks.length).masks[0].pixelHash).toBe(
+    paintedLayer.masks[0].pixelHash,
+  );
 
   const draftId = await waitForDraft(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('.ge-main-canvas')).toBeVisible({ timeout: 20_000 });
-  await expect.poll(async () => {
-    const state = await editorState(page);
-    return state.layers.find(layer => layer.masks.length)?.masks[0]?.pixelHash;
-  }).toBe(paintedLayer.masks[0].pixelHash);
+  await expect
+    .poll(async () => {
+      const state = await editorState(page);
+      return state.layers.find((layer) => layer.masks.length)?.masks[0]?.pixelHash;
+    })
+    .toBe(paintedLayer.masks[0].pixelHash);
   await page.request.delete(`/api/editor-drafts/${encodeURIComponent(draftId)}`);
 });
 
@@ -206,14 +211,15 @@ test('mobile touch moves an unlinked layer mask without moving its layer', async
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 
   const moved = await editorState(page);
-  const beforeLayer = before.layers.find(layer => layer.id === layerId);
-  const movedLayer = moved.layers.find(layer => layer.id === layerId);
+  const beforeLayer = before.layers.find((layer) => layer.id === layerId);
+  const movedLayer = moved.layers.find((layer) => layer.id === layerId);
   expect(movedLayer.offset).toEqual(beforeLayer.offset);
   expect(movedLayer.masks[0].offset.x).not.toBe(beforeLayer.masks[0].offset.x);
   expect(movedLayer.masks[0].offset.y).not.toBe(beforeLayer.masks[0].offset.y);
   await page.locator('.ge-layers-grab').click();
   await expect(page.locator('.ge-right-panel')).not.toHaveClass(/minimized/);
   await page.locator('#ge-undo').click();
-  expect((await editorState(page)).layers.find(layer => layer.id === layerId).masks[0].offset)
-    .toEqual(beforeLayer.masks[0].offset);
+  expect((await editorState(page)).layers.find((layer) => layer.id === layerId).masks[0].offset).toEqual(
+    beforeLayer.masks[0].offset,
+  );
 });

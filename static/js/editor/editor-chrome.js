@@ -10,13 +10,7 @@ import { buildOptionsBar as _buildOptionsBar } from './build/options-bar.js?v=20
 import { buildTopbar as _buildTopbar } from './build/topbar.js';
 import { state } from './state.js';
 
-export function buildEditorChrome({
-  container,
-  signal,
-  toolbar,
-  _onEditorSessionEnd,
-  _schedulePersist,
-}) {
+export function buildEditorChrome({ container, signal, toolbar, _onEditorSessionEnd, _schedulePersist }) {
   // Top bar — static DOM lives in editor/build/topbar.js; all click
   // handlers below wire to the IDs baked into the markup.
   const topBar = _buildTopbar();
@@ -26,7 +20,8 @@ export function buildEditorChrome({
   // browsers hide native overlay scrollbars, so draw a thin 3px thumb that
   // tracks scrollTop inside any menu that overflows.
   {
-    const MENU_SELECTORS = '.ge-image-menu, .ge-layer-menu, .ge-filter-menu, .ge-edit-menu, .ge-selection-menu, .ge-type-menu, .ge-3d-menu, .ge-view-menu, .ge-window-menu, .ge-plugins-menu, .ge-help-menu, .ge-submenu';
+    const MENU_SELECTORS =
+      '.ge-image-menu, .ge-layer-menu, .ge-filter-menu, .ge-edit-menu, .ge-selection-menu, .ge-type-menu, .ge-3d-menu, .ge-view-menu, .ge-window-menu, .ge-plugins-menu, .ge-help-menu, .ge-submenu';
     const wireMenuThumb = (menu) => {
       if (!menu || menu.__geThumb) return;
       menu.__geThumb = true;
@@ -34,10 +29,16 @@ export function buildEditorChrome({
       thumb.className = 'ge-menu-thumb';
       menu.appendChild(thumb);
       const sync = () => {
-        if (menu.hidden) { thumb.style.display = 'none'; return; }
+        if (menu.hidden) {
+          thumb.style.display = 'none';
+          return;
+        }
         const sh = menu.scrollHeight;
         const ch = menu.clientHeight;
-        if (sh - ch <= 1) { thumb.style.display = 'none'; return; }
+        if (sh - ch <= 1) {
+          thumb.style.display = 'none';
+          return;
+        }
         const h = Math.max(18, Math.round((ch / sh) * ch));
         const maxTop = Math.max(0, ch - h);
         const top = maxTop <= 0 ? 0 : Math.round((menu.scrollTop / (sh - ch)) * maxTop);
@@ -54,14 +55,19 @@ export function buildEditorChrome({
       sync();
     };
     topBar.querySelectorAll(MENU_SELECTORS).forEach(wireMenuThumb);
-    window.addEventListener('resize', () => topBar.querySelectorAll(MENU_SELECTORS).forEach((m) => m.dispatchEvent(new Event('scroll'))), { signal });
+    window.addEventListener(
+      'resize',
+      () => topBar.querySelectorAll(MENU_SELECTORS).forEach((m) => m.dispatchEvent(new Event('scroll'))),
+      { signal },
+    );
   }
 
   // Custom scroll indicator for the editor dropdown menus. macOS and headless
   // browsers hide overlay scrollbars, so draw a thin 3px thumb driven by the
   // menu's own scrollTop; it appears only when the menu actually overflows.
   {
-    const _menuSel = '.ge-image-menu, .ge-layer-menu, .ge-filter-menu, .ge-edit-menu, .ge-selection-menu, .ge-type-menu, .ge-3d-menu, .ge-view-menu, .ge-window-menu, .ge-plugins-menu, .ge-help-menu';
+    const _menuSel =
+      '.ge-image-menu, .ge-layer-menu, .ge-filter-menu, .ge-edit-menu, .ge-selection-menu, .ge-type-menu, .ge-3d-menu, .ge-view-menu, .ge-window-menu, .ge-plugins-menu, .ge-help-menu';
     const _wireMenuThumb = (menu) => {
       if (!menu || menu.__geThumbWired) return;
       menu.__geThumbWired = true;
@@ -74,7 +80,10 @@ export function buildEditorChrome({
       const sync = () => {
         const sh = menu.scrollHeight;
         const ch = menu.clientHeight;
-        if (sh - ch <= 1) { thumb.style.display = 'none'; return; }
+        if (sh - ch <= 1) {
+          thumb.style.display = 'none';
+          return;
+        }
         const h = Math.max(18, Math.round((ch / sh) * ch));
         const top = (menu.scrollTop / (sh - ch)) * (ch - h);
         thumb.style.display = 'block';
@@ -118,9 +127,13 @@ export function buildEditorChrome({
   {
     const MAX_KEY = 'ge-editor-windowed';
     let windowed = false;
-    try { windowed = localStorage.getItem(MAX_KEY) === '1'; } catch (_) {}
-    const _MAX_ICON_EXPAND = '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>';
-    const _MAX_ICON_RESTORE = '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>';
+    try {
+      windowed = localStorage.getItem(MAX_KEY) === '1';
+    } catch (_) {}
+    const _MAX_ICON_EXPAND =
+      '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>';
+    const _MAX_ICON_RESTORE =
+      '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>';
     // While the editor is in fullscreen, tuck the app's left nav away (collapse
     // it to its icon rail) so the canvas gets the width; restore it when the
     // editor returns to a window.
@@ -133,7 +146,9 @@ export function buildEditorChrome({
       html.classList.toggle('ody-sidebar-mini', collapsed);
       if (sb) sb.classList.toggle('hidden', collapsed);
       if (rail) rail.classList.toggle('rail-hidden', !collapsed);
-      try { window.syncRailSide?.(); } catch (_) {}
+      try {
+        window.syncRailSide?.();
+      } catch (_) {}
     };
     const applyMaxState = (isWindowed) => {
       container.classList.toggle('ge-editor-windowed', isWindowed);
@@ -159,12 +174,16 @@ export function buildEditorChrome({
     applyMaxState(windowed);
     document.getElementById('ge-maximize-toggle')?.addEventListener('click', () => {
       windowed = !windowed;
-      try { localStorage.setItem(MAX_KEY, windowed ? '1' : '0'); } catch (_) {}
+      try {
+        localStorage.setItem(MAX_KEY, windowed ? '1' : '0');
+      } catch (_) {}
       applyMaxState(windowed);
     });
     setEditorWindowed = (isWindowed) => {
       windowed = !!isWindowed;
-      try { localStorage.setItem(MAX_KEY, windowed ? '1' : '0'); } catch (_) {}
+      try {
+        localStorage.setItem(MAX_KEY, windowed ? '1' : '0');
+      } catch (_) {}
       applyMaxState(windowed);
     };
   }
@@ -173,7 +192,9 @@ export function buildEditorChrome({
   // the active tool (Photoshop-style). Its body is populated once the
   // right-panel controls exist, since it delegates to them.
   const optionsBar = _buildOptionsBar();
-  optionsBar.addEventListener('ge-editor-prefs-change', () => { _schedulePersist(); });
+  optionsBar.addEventListener('ge-editor-prefs-change', () => {
+    _schedulePersist();
+  });
   container.appendChild(optionsBar);
 
   // The open documents are surfaced as tabs in the GALLERY tab bar (see
@@ -193,15 +214,17 @@ export function buildEditorChrome({
     if (maxBtn) {
       maxBtn.classList.remove('ge-btn', 'ge-btn-sm', 'ge-win-btn');
       maxBtn.classList.add('modal-minimize-btn', 'ge-header-max-btn');
-      const header = state.container?.closest('.modal')?.querySelector('.modal-header')
-        || document.querySelector('#gallery-modal .modal-header');
+      const header =
+        state.container?.closest('.modal')?.querySelector('.modal-header') ||
+        document.querySelector('#gallery-modal .modal-header');
       if (header) {
         // The button is adopted out of the editor container, so rebuilding the
         // editor (File > New, opening another document) used to leave the
         // previous copy behind in the modal header and stack up duplicates.
         header.querySelectorAll('.ge-header-max-btn').forEach((stale) => stale.remove());
-        const anchor = header.querySelector('.modal-minimize-btn:not(.ge-header-max-btn)')
-          || header.querySelector('.modal-close, .close-btn');
+        const anchor =
+          header.querySelector('.modal-minimize-btn:not(.ge-header-max-btn)') ||
+          header.querySelector('.modal-close, .close-btn');
         if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(maxBtn, anchor);
         else header.appendChild(maxBtn);
       }

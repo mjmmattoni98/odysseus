@@ -40,8 +40,34 @@ import { state } from './state.js';
 import { topPortalZ } from '../toolWindowZOrder.js';
 import { isLayerPixelLocked, isLayerTransparencyLocked } from './layer-groups.js';
 
-const TOPBAR_MENU_IDS = ['ge-file-menu', 'ge-edit-menu', 'ge-view-menu', 'ge-image-menu', 'ge-layer-menu', 'ge-type-menu', 'ge-selection-menu', 'ge-filter-menu', 'ge-window-menu', 'ge-help-menu', 'ge-resize-menu', 'ge-save-menu'];
-const TOPBAR_TRIGGER_IDS = ['ge-file-menu-btn', 'ge-edit-menu-btn', 'ge-view-menu-btn', 'ge-image-menu-btn', 'ge-layer-menu-btn', 'ge-type-menu-btn', 'ge-selection-menu-btn', 'ge-filter-menu-btn', 'ge-window-menu-btn', 'ge-help-menu-btn', 'ge-resize-menu-btn', 'ge-save-menu-btn'];
+const TOPBAR_MENU_IDS = [
+  'ge-file-menu',
+  'ge-edit-menu',
+  'ge-view-menu',
+  'ge-image-menu',
+  'ge-layer-menu',
+  'ge-type-menu',
+  'ge-selection-menu',
+  'ge-filter-menu',
+  'ge-window-menu',
+  'ge-help-menu',
+  'ge-resize-menu',
+  'ge-save-menu',
+];
+const TOPBAR_TRIGGER_IDS = [
+  'ge-file-menu-btn',
+  'ge-edit-menu-btn',
+  'ge-view-menu-btn',
+  'ge-image-menu-btn',
+  'ge-layer-menu-btn',
+  'ge-type-menu-btn',
+  'ge-selection-menu-btn',
+  'ge-filter-menu-btn',
+  'ge-window-menu-btn',
+  'ge-help-menu-btn',
+  'ge-resize-menu-btn',
+  'ge-save-menu-btn',
+];
 
 /**
  * Close every topbar dropdown except an optional "keep open" one.
@@ -58,11 +84,24 @@ export function closeOtherTopbarMenus(keepId) {
 
 export function wireTopbar(deps) {
   const {
-    undo, redo, toggleHistoryPanel, toggleCompare,
-    fitZoom, applyZoom,
-    exportToGallery, downloadPNG, exportPNGFile, saveProject, loadProjectPrompt,
-    activeLayer, saveState, applyEdgeFeather, composite,
-    registerDocClickAway, uiModule, signal,
+    undo,
+    redo,
+    toggleHistoryPanel,
+    toggleCompare,
+    fitZoom,
+    applyZoom,
+    exportToGallery,
+    downloadPNG,
+    exportPNGFile,
+    saveProject,
+    loadProjectPrompt,
+    activeLayer,
+    saveState,
+    applyEdgeFeather,
+    composite,
+    registerDocClickAway,
+    uiModule,
+    signal,
   } = deps;
 
   // Undo / Redo / History.
@@ -113,8 +152,16 @@ export function wireTopbar(deps) {
         setSaveMenuOpen(willOpen);
         if (willOpen) positionSaveMenu();
       });
-      saveMenu.addEventListener('click', () => { setSaveMenuOpen(false); });
-      window.addEventListener('resize', () => { if (!saveMenu.hidden) positionSaveMenu(); }, { signal });
+      saveMenu.addEventListener('click', () => {
+        setSaveMenuOpen(false);
+      });
+      window.addEventListener(
+        'resize',
+        () => {
+          if (!saveMenu.hidden) positionSaveMenu();
+        },
+        { signal },
+      );
       registerDocClickAway((e) => {
         if (!saveMenu.hidden && !saveMenu.contains(e.target) && !saveBtn.contains(e.target)) {
           setSaveMenuOpen(false);
@@ -125,12 +172,23 @@ export function wireTopbar(deps) {
 
   // Zoom buttons.
   document.getElementById('ge-zoom-100')?.addEventListener('click', () => {
-    if (state.zoomViewMode === 'scale' ||
-        (Math.abs(state.zoom - 1) < 0.001 && state.zoomViewMode !== 'fit')) fitZoom();
-    else { state.zoom = 1; state.zoomViewMode = 'scale'; applyZoom(); }
+    if (state.zoomViewMode === 'scale' || (Math.abs(state.zoom - 1) < 0.001 && state.zoomViewMode !== 'fit')) fitZoom();
+    else {
+      state.zoom = 1;
+      state.zoomViewMode = 'scale';
+      applyZoom();
+    }
   });
-  document.getElementById('ge-zoom-in')?.addEventListener('click', () => { state.zoom = Math.min(5, state.zoom * 1.25); state.zoomViewMode = 'scale'; applyZoom(); });
-  document.getElementById('ge-zoom-out')?.addEventListener('click', () => { state.zoom = Math.max(0.1, state.zoom / 1.25); state.zoomViewMode = 'scale'; applyZoom(); });
+  document.getElementById('ge-zoom-in')?.addEventListener('click', () => {
+    state.zoom = Math.min(5, state.zoom * 1.25);
+    state.zoomViewMode = 'scale';
+    applyZoom();
+  });
+  document.getElementById('ge-zoom-out')?.addEventListener('click', () => {
+    state.zoom = Math.max(0.1, state.zoom / 1.25);
+    state.zoomViewMode = 'scale';
+    applyZoom();
+  });
 
   // Export / Download / Project Save / Project Load.
   document.getElementById('ge-export-gallery')?.addEventListener('click', exportToGallery);
@@ -144,16 +202,20 @@ export function wireTopbar(deps) {
   // menu has its own click-away handler too; this is a defence-in-
   // depth net for cross-menu clicks / mobile touches that miss the
   // individual handlers.
-  document.addEventListener('pointerdown', (e) => {
-    for (const id of TOPBAR_MENU_IDS.concat(TOPBAR_TRIGGER_IDS)) {
-      const el = document.getElementById(id);
-      if (el && el.contains(e.target)) return;
-    }
-    for (const id of TOPBAR_MENU_IDS) {
-      const m = document.getElementById(id);
-      if (m && !m.hidden) m.hidden = true;
-    }
-  }, { signal });
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      for (const id of TOPBAR_MENU_IDS.concat(TOPBAR_TRIGGER_IDS)) {
+        const el = document.getElementById(id);
+        if (el && el.contains(e.target)) return;
+      }
+      for (const id of TOPBAR_MENU_IDS) {
+        const m = document.getElementById(id);
+        if (m && !m.hidden) m.hidden = true;
+      }
+    },
+    { signal },
+  );
 
   // Edge popup — Width input + Feather / Delete action buttons.
   async function applyEdgeAction(hardDelete) {
@@ -164,8 +226,11 @@ export function wireTopbar(deps) {
     }
     const widthInput = document.getElementById('ge-edge-width');
     const width = parseInt(widthInput?.value || '8');
-    if (isNaN(width) || width < 1) { uiModule.showToast('Invalid width'); return; }
-    if (!await applyEdgeFeather(layer, width, hardDelete)) return;
+    if (isNaN(width) || width < 1) {
+      uiModule.showToast('Invalid width');
+      return;
+    }
+    if (!(await applyEdgeFeather(layer, width, hardDelete))) return;
     composite();
     uiModule.showToast(hardDelete ? `Edges deleted ${width}px` : `Edges feathered ${width}px`);
   }

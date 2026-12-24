@@ -5,7 +5,7 @@ The research start route verifies chat ownership before registering a durable
 `background_tool_jobs` row and starting the existing research service. Panel
 jobs have no origin and never inject a chat reply.
 
-- Chat default: **2 rounds**, 120-second *soft* research budget. Explicit
+- Chat default: **2 rounds**, 120-second _soft_ research budget. Explicit
   deeper/Auto rounds regain the normal research time budget. Panel defaults
   remain unchanged. This is not a guaranteed two-minute wall-clock deadline.
 - A completion callback stores the report and sources. A startup worker also

@@ -27,8 +27,14 @@ export function syncRailSide() {
  */
 export function initSidebarLayout(Storage, opts) {
   const {
-    documentModule, _closeCompareIfActive, _deactivateIncognito,
-    presetsModule, sessionModule, el, _defaultChat, _syncResearchIndicator
+    documentModule,
+    _closeCompareIfActive,
+    _deactivateIncognito,
+    presetsModule,
+    sessionModule,
+    el,
+    _defaultChat,
+    _syncResearchIndicator,
   } = opts;
 
   // ── Icon rail + sidebar toggle ──
@@ -43,7 +49,9 @@ export function initSidebarLayout(Storage, opts) {
   }
 
   function _saveSidebarMode(mode) {
-    try { localStorage.setItem(SIDEBAR_MODE_KEY, mode); } catch (_) {}
+    try {
+      localStorage.setItem(SIDEBAR_MODE_KEY, mode);
+    } catch (_) {}
     _setSidebarModeClasses(mode);
   }
 
@@ -61,7 +69,9 @@ export function initSidebarLayout(Storage, opts) {
       return;
     }
     let mode = 'full';
-    try { mode = localStorage.getItem(SIDEBAR_MODE_KEY) || 'full'; } catch (_) {}
+    try {
+      mode = localStorage.getItem(SIDEBAR_MODE_KEY) || 'full';
+    } catch (_) {}
     if (mode === 'mini') {
       sidebar.classList.add('hidden');
       if (iconRail) iconRail.classList.remove('rail-hidden');
@@ -97,7 +107,7 @@ export function initSidebarLayout(Storage, opts) {
         iconRail.style.right = 'auto';
       }
     } else {
-      iconRail.style.display = (sidebarHidden && !railHidden) ? '' : 'none';
+      iconRail.style.display = sidebarHidden && !railHidden ? '' : 'none';
     }
     // Hamburger is always visible — just update body classes for CSS layout adjustments
     if (hamburgerBtn) {
@@ -105,7 +115,7 @@ export function initSidebarLayout(Storage, opts) {
       document.body.classList.toggle('hamburger-left', !isRight);
       document.body.classList.toggle('hamburger-only', sidebarHidden && railHidden);
       document.body.classList.toggle('sidebar-collapsed', sidebarHidden);
-      _setSidebarModeClasses(!sidebarHidden ? 'full' : (railHidden ? 'off' : 'mini'));
+      _setSidebarModeClasses(!sidebarHidden ? 'full' : railHidden ? 'off' : 'mini');
       hamburgerBtn.setAttribute('aria-expanded', String(!sidebarHidden));
       const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
       if (sidebarToggleBtn) sidebarToggleBtn.setAttribute('aria-expanded', String(!sidebarHidden));
@@ -145,11 +155,12 @@ export function initSidebarLayout(Storage, opts) {
   // because it needs the full default-model/pending-chat flow; wiring it here
   // as well caused duplicate click handling and occasional no-op/race behavior.
   const chatNewBtn = document.getElementById('chat-new-btn');
-  [chatNewBtn].forEach(btn => {
-    if (btn) btn.addEventListener('click', () => {
-      const brandBtn = document.getElementById('sidebar-brand-btn');
-      if (brandBtn) brandBtn.click();
-    });
+  [chatNewBtn].forEach((btn) => {
+    if (btn)
+      btn.addEventListener('click', () => {
+        const brandBtn = document.getElementById('sidebar-brand-btn');
+        if (brandBtn) brandBtn.click();
+      });
   });
 
   // Hamburger cycles: full sidebar → mini → off → full
@@ -168,7 +179,9 @@ export function initSidebarLayout(Storage, opts) {
       iconRail.style.cssText = '';
     }
     if (changed && documentModule && documentModule.swapSide) {
-      try { documentModule.swapSide(); } catch (_) {}
+      try {
+        documentModule.swapSide();
+      } catch (_) {}
     }
     syncRailSide();
   }
@@ -187,7 +200,7 @@ export function initSidebarLayout(Storage, opts) {
   // MutationObserver doesn't immediately re-hide it (the swipe was opening it,
   // then checkSidebarAutoCollapse re-added .hidden because this flag was unset
   // — looked like nothing happened). Mirrors the hamburger's mobile-open path.
-  window._odyOpenSidebar = function(side) {
+  window._odyOpenSidebar = function (side) {
     const sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
     // On mobile, never open the sidebar while Compare is running — the panes
@@ -205,13 +218,22 @@ export function initSidebarLayout(Storage, opts) {
         // Swipe-selected sides are temporary on compact/mobile layouts. Do
         // not overwrite the user's desktop sidebar preference.
         if (window.innerWidth >= 768) {
-          try { Storage.set(Storage.KEYS.SIDEBAR_SIDE, side); } catch (_) {}
+          try {
+            Storage.set(Storage.KEYS.SIDEBAR_SIDE, side);
+          } catch (_) {}
         }
-        if (documentModule && documentModule.swapSide) { try { documentModule.swapSide(); } catch (_) {} }
+        if (documentModule && documentModule.swapSide) {
+          try {
+            documentModule.swapSide();
+          } catch (_) {}
+        }
       }
     }
     const backdrop = document.getElementById('sidebar-backdrop');
-    if (window.innerWidth < 768 && iconRail) { iconRail.classList.remove('mobile-mini'); iconRail.style.cssText = ''; }
+    if (window.innerWidth < 768 && iconRail) {
+      iconRail.classList.remove('mobile-mini');
+      iconRail.style.cssText = '';
+    }
     sidebar.classList.remove('hidden');
     if (backdrop && window.innerWidth < 768) backdrop.classList.add('visible');
     syncRailSide();
@@ -228,7 +250,10 @@ export function initSidebarLayout(Storage, opts) {
       if (window.innerWidth < 768) {
         // Mobile: full sidebar ↔ hidden — simple toggle, no mini rail
         const backdrop = document.getElementById('sidebar-backdrop');
-        if (iconRail) { iconRail.classList.remove('mobile-mini'); iconRail.style.cssText = ''; }
+        if (iconRail) {
+          iconRail.classList.remove('mobile-mini');
+          iconRail.style.cssText = '';
+        }
 
         if (isSidebarVisible) {
           // Closing sidebar
@@ -240,11 +265,18 @@ export function initSidebarLayout(Storage, opts) {
           // (Not persisted — keeps the desktop side preference untouched.)
           if (!sidebar.classList.contains('right-side')) {
             _setSidebarSideInstantly(sidebar, true);
-            if (documentModule && documentModule.swapSide) { try { documentModule.swapSide(); } catch (_) {} }
+            if (documentModule && documentModule.swapSide) {
+              try {
+                documentModule.swapSide();
+              } catch (_) {}
+            }
           }
           // Opening sidebar — blur keyboard first, then open after layout settles
-          if (document.activeElement && document.activeElement !== document.body
-              && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
+          if (
+            document.activeElement &&
+            document.activeElement !== document.body &&
+            (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')
+          ) {
             document.activeElement.blur();
             // Wait for keyboard dismiss to settle, then open
             setTimeout(() => {
@@ -282,7 +314,15 @@ export function initSidebarLayout(Storage, opts) {
   if (iconRail) {
     iconRail.addEventListener('click', (e) => {
       const btn = e.target.closest('.icon-rail-btn');
-      if (!btn || btn.id === 'rail-new-session' || btn.id === 'rail-delete-session' || btn.id === 'rail-search-btn' || btn.id === 'rail-settings' || btn.id === 'rail-admin') return;
+      if (
+        !btn ||
+        btn.id === 'rail-new-session' ||
+        btn.id === 'rail-delete-session' ||
+        btn.id === 'rail-search-btn' ||
+        btn.id === 'rail-settings' ||
+        btn.id === 'rail-admin'
+      )
+        return;
       const sectionId = btn.dataset.section;
       if (!sectionId) return;
       const sidebar = document.getElementById('sidebar');
@@ -378,7 +418,10 @@ export function initSidebarLayout(Storage, opts) {
   document.body.appendChild(mobileBackdrop);
 
   function updateMobileBackdrop() {
-    if (window.innerWidth >= 768) { mobileBackdrop.classList.remove('visible'); return; }
+    if (window.innerWidth >= 768) {
+      mobileBackdrop.classList.remove('visible');
+      return;
+    }
     const sb = document.getElementById('sidebar');
     const rail = document.getElementById('icon-rail');
     const sidebarOpen = sb && !sb.classList.contains('hidden');
@@ -395,8 +438,12 @@ export function initSidebarLayout(Storage, opts) {
     // keyboard) would otherwise kick the user out mid-rename.
     if (document.querySelector('.session-rename-input')) return;
     // Don't close if a dropdown or submenu is visible
-    const openDD = document.querySelector('.session-dropdown-menu[style*="display: block"], .session-dropdown-menu[style*="display:block"]');
-    const openSub = document.querySelector('.session-folder-submenu[style*="display: block"], .session-folder-submenu[style*="display:block"]');
+    const openDD = document.querySelector(
+      '.session-dropdown-menu[style*="display: block"], .session-dropdown-menu[style*="display:block"]',
+    );
+    const openSub = document.querySelector(
+      '.session-folder-submenu[style*="display: block"], .session-folder-submenu[style*="display:block"]',
+    );
     if (openDD || openSub) {
       if (openSub) openSub.style.display = 'none';
       if (openDD) openDD.style.display = 'none';
@@ -412,34 +459,59 @@ export function initSidebarLayout(Storage, opts) {
 
   // Patch syncRailSide to also update backdrop
   const _origSyncRailSideCore = _syncRailSideCore;
-  _syncRailSideFn = function() { _origSyncRailSideCore(); updateMobileBackdrop(); };
+  _syncRailSideFn = function () {
+    _origSyncRailSideCore();
+    updateMobileBackdrop();
+  };
   window.syncRailSide = syncRailSide;
 
   // Swipe sidebar toward edge to close
   const sidebar = document.getElementById('sidebar');
   if (sidebar && 'ontouchstart' in window) {
-    let _swStartX = 0, _swStartY = 0, _swSwiping = false;
-    sidebar.addEventListener('touchstart', (e) => {
-      if (e.target.closest('.list-item')) { _swSwiping = false; return; }
-      _swStartX = e.touches[0].clientX;
-      _swStartY = e.touches[0].clientY;
-      _swSwiping = true;
-    }, { passive: true });
-    sidebar.addEventListener('touchmove', (e) => {
-      if (!_swSwiping) return;
-      const dx = e.touches[0].clientX - _swStartX;
-      const dy = Math.abs(e.touches[0].clientY - _swStartY);
-      if (dy > 40) { _swSwiping = false; return; }
-      const isRight = sidebar.classList.contains('right-side');
-      if ((!isRight && dx < -60) || (isRight && dx > 60)) {
+    let _swStartX = 0,
+      _swStartY = 0,
+      _swSwiping = false;
+    sidebar.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.target.closest('.list-item')) {
+          _swSwiping = false;
+          return;
+        }
+        _swStartX = e.touches[0].clientX;
+        _swStartY = e.touches[0].clientY;
+        _swSwiping = true;
+      },
+      { passive: true },
+    );
+    sidebar.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!_swSwiping) return;
+        const dx = e.touches[0].clientX - _swStartX;
+        const dy = Math.abs(e.touches[0].clientY - _swStartY);
+        if (dy > 40) {
+          _swSwiping = false;
+          return;
+        }
+        const isRight = sidebar.classList.contains('right-side');
+        if ((!isRight && dx < -60) || (isRight && dx > 60)) {
+          _swSwiping = false;
+          const _backdrop = document.getElementById('sidebar-backdrop');
+          if (_backdrop) _backdrop.classList.remove('visible');
+          sidebar.classList.add('hidden');
+          syncRailSide();
+        }
+      },
+      { passive: true },
+    );
+    sidebar.addEventListener(
+      'touchend',
+      () => {
         _swSwiping = false;
-        const _backdrop = document.getElementById('sidebar-backdrop');
-        if (_backdrop) _backdrop.classList.remove('visible');
-        sidebar.classList.add('hidden');
-        syncRailSide();
-      }
-    }, { passive: true });
-    sidebar.addEventListener('touchend', () => { _swSwiping = false; }, { passive: true });
+      },
+      { passive: true },
+    );
   }
 
   // ── Click outside sidebar / icon rail to close (mobile only) ──
@@ -534,9 +606,11 @@ export function initSidebarLayout(Storage, opts) {
       // dock chip is minimized (display:none via .modal-minimized), not closed
       // — it's still "around", so don't bounce the sidebar open behind it. Only
       // a full close (no minimized modal, no dock chips) should restore.
-      const anyOpen = [...document.querySelectorAll('.modal')]
-        .some(m => (!m.classList.contains('hidden') && getComputedStyle(m).display !== 'none')
-                   || m.classList.contains('modal-minimized'));
+      const anyOpen = [...document.querySelectorAll('.modal')].some(
+        (m) =>
+          (!m.classList.contains('hidden') && getComputedStyle(m).display !== 'none') ||
+          m.classList.contains('modal-minimized'),
+      );
       const anyDocked = document.querySelectorAll('.minimized-dock-chip').length > 0;
       if (anyOpen || anyDocked) {
         // A tool is still minimized/docked. The user has left the "launched
@@ -565,7 +639,10 @@ export function initSidebarLayout(Storage, opts) {
         if (m.type !== 'attributes' || m.attributeName !== 'class') continue;
         const t = m.target;
         if (!(t instanceof HTMLElement) || !t.classList) continue;
-        if (t.classList.contains('modal')) { triggered = true; break; }
+        if (t.classList.contains('modal')) {
+          triggered = true;
+          break;
+        }
       }
       if (triggered) setTimeout(_restoreSidebar, 50);
     });
@@ -590,75 +667,113 @@ function _initChatSwipeToOpenSidebar() {
 
   // Areas where a horizontal drag means something else (their own scroll/drag).
   const EXCLUDE = [
-    '#sidebar', '#icon-rail', '.modal', '.input-bar', '.chat-input-bar', '#message',
-    '#minimized-dock', '.minimized-dock-chip', '#dock-trash-zone',
-    'pre', 'table', '.agent-tool-output', '.agent-thread-cmd',
-    'input', 'textarea', 'select',
+    '#sidebar',
+    '#icon-rail',
+    '.modal',
+    '.input-bar',
+    '.chat-input-bar',
+    '#message',
+    '#minimized-dock',
+    '.minimized-dock-chip',
+    '#dock-trash-zone',
+    'pre',
+    'table',
+    '.agent-tool-output',
+    '.agent-thread-cmd',
+    'input',
+    'textarea',
+    'select',
   ].join(', ');
 
-  let sx = 0, sy = 0, track = false, decided = false;
+  let sx = 0,
+    sy = 0,
+    track = false,
+    decided = false;
 
-  const reset = () => { track = false; decided = false; };
+  const reset = () => {
+    track = false;
+    decided = false;
+  };
 
-  document.addEventListener('touchstart', (e) => {
-    reset();
-    if (window.innerWidth >= 768) return;
-    if (!e.touches || e.touches.length !== 1) return;
-    if (window._chipDragging) return;
-    const sb = document.getElementById('sidebar');
-    if (sb && !sb.classList.contains('hidden')) return; // already open
-    // Only in the chat / empty-chat view. Not when a document or PDF is open
-    // (body.doc-view), notes is open (body.notes-view), or a tool modal is up.
-    if (document.body.classList.contains('doc-view') ||
-        document.body.classList.contains('notes-view')) return;
-    // Not while Compare is running — it takes over #chat-container with its own
-    // panes/scroll, and the swipe-to-open-sidebar gesture gets in the way there.
-    const cc = document.getElementById('chat-container');
-    if (cc && cc.classList.contains('compare-active')) return;
-    const anyModalOpen = [...document.querySelectorAll('.modal')].some(
-      m => !m.classList.contains('hidden') && getComputedStyle(m).display !== 'none');
-    if (anyModalOpen) return;
-    const t = e.target;
-    if (t && t.closest && t.closest(EXCLUDE)) return;
-    // The gesture must start within the chat area itself.
-    if (!(t && t.closest && t.closest('#chat-container'))) return;
-    sx = e.touches[0].clientX;
-    sy = e.touches[0].clientY;
-    track = true;
-  }, { passive: true, capture: true });
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      reset();
+      if (window.innerWidth >= 768) return;
+      if (!e.touches || e.touches.length !== 1) return;
+      if (window._chipDragging) return;
+      const sb = document.getElementById('sidebar');
+      if (sb && !sb.classList.contains('hidden')) return; // already open
+      // Only in the chat / empty-chat view. Not when a document or PDF is open
+      // (body.doc-view), notes is open (body.notes-view), or a tool modal is up.
+      if (document.body.classList.contains('doc-view') || document.body.classList.contains('notes-view')) return;
+      // Not while Compare is running — it takes over #chat-container with its own
+      // panes/scroll, and the swipe-to-open-sidebar gesture gets in the way there.
+      const cc = document.getElementById('chat-container');
+      if (cc && cc.classList.contains('compare-active')) return;
+      const anyModalOpen = [...document.querySelectorAll('.modal')].some(
+        (m) => !m.classList.contains('hidden') && getComputedStyle(m).display !== 'none',
+      );
+      if (anyModalOpen) return;
+      const t = e.target;
+      if (t && t.closest && t.closest(EXCLUDE)) return;
+      // The gesture must start within the chat area itself.
+      if (!(t && t.closest && t.closest('#chat-container'))) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      track = true;
+    },
+    { passive: true, capture: true },
+  );
 
-  document.addEventListener('touchmove', (e) => {
-    if (!track) return;
-    if (window._chipDragging) { track = false; return; }
-    if (!e.touches || !e.touches.length) return;
-    const dx = e.touches[0].clientX - sx;
-    const dy = e.touches[0].clientY - sy;
-    const adx = Math.abs(dx), ady = Math.abs(dy);
-    if (!decided) {
-      if (adx < 10 && ady < 10) return;          // not enough travel to judge
-      if (ady > adx) { track = false; return; }   // vertical-dominant → let it scroll
-      decided = true;                             // locked into a horizontal swipe
-    }
-    // Claim the gesture from the browser so it doesn't scroll/navigate instead.
-    if (e.cancelable) e.preventDefault();
-    if (adx >= 40) {
-      track = false;
-      // Direction picks the side (per user preference): swipe LEFT → sidebar
-      // on the left, swipe RIGHT → sidebar on the right. dx<0 is a leftward
-      // finger motion; mapping it to 'right' (and dx>0 to 'left') is what makes
-      // it feel correct in practice.
-      const side = dx < 0 ? 'right' : 'left';
-      // Use the deliberate-open helper (sets _userToggledSidebar so the
-      // auto-collapse observer doesn't instantly re-hide it). Fall back to a
-      // plain unhide if the helper isn't wired yet.
-      if (typeof window._odyOpenSidebar === 'function') {
-        window._odyOpenSidebar(side);
-      } else {
-        const sb = document.getElementById('sidebar');
-        if (sb) { sb.classList.remove('hidden'); try { syncRailSide(); } catch (_) {} }
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!track) return;
+      if (window._chipDragging) {
+        track = false;
+        return;
       }
-    }
-  }, { passive: false, capture: true });
+      if (!e.touches || !e.touches.length) return;
+      const dx = e.touches[0].clientX - sx;
+      const dy = e.touches[0].clientY - sy;
+      const adx = Math.abs(dx),
+        ady = Math.abs(dy);
+      if (!decided) {
+        if (adx < 10 && ady < 10) return; // not enough travel to judge
+        if (ady > adx) {
+          track = false;
+          return;
+        } // vertical-dominant → let it scroll
+        decided = true; // locked into a horizontal swipe
+      }
+      // Claim the gesture from the browser so it doesn't scroll/navigate instead.
+      if (e.cancelable) e.preventDefault();
+      if (adx >= 40) {
+        track = false;
+        // Direction picks the side (per user preference): swipe LEFT → sidebar
+        // on the left, swipe RIGHT → sidebar on the right. dx<0 is a leftward
+        // finger motion; mapping it to 'right' (and dx>0 to 'left') is what makes
+        // it feel correct in practice.
+        const side = dx < 0 ? 'right' : 'left';
+        // Use the deliberate-open helper (sets _userToggledSidebar so the
+        // auto-collapse observer doesn't instantly re-hide it). Fall back to a
+        // plain unhide if the helper isn't wired yet.
+        if (typeof window._odyOpenSidebar === 'function') {
+          window._odyOpenSidebar(side);
+        } else {
+          const sb = document.getElementById('sidebar');
+          if (sb) {
+            sb.classList.remove('hidden');
+            try {
+              syncRailSide();
+            } catch (_) {}
+          }
+        }
+      }
+    },
+    { passive: false, capture: true },
+  );
 
   document.addEventListener('touchend', reset, { passive: true, capture: true });
   document.addEventListener('touchcancel', reset, { passive: true, capture: true });

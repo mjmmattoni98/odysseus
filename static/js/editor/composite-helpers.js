@@ -27,7 +27,8 @@ export function buildThumbnail(layers, imgW, imgH, offsets, maxDim, quality = 0.
     const tw = Math.max(1, Math.round(imgW * scale));
     const th = Math.max(1, Math.round(imgH * scale));
     const c = document.createElement('canvas');
-    c.width = tw; c.height = th;
+    c.width = tw;
+    c.height = th;
     const ctx = c.getContext('2d');
     for (const layer of layers) {
       if (!layer.visible) continue;
@@ -35,8 +36,10 @@ export function buildThumbnail(layers, imgW, imgH, offsets, maxDim, quality = 0.
       const off = offsets.get(layer.id) || { x: 0, y: 0 };
       ctx.drawImage(
         layer.canvas,
-        off.x * scale, off.y * scale,
-        layer.canvas.width * scale, layer.canvas.height * scale,
+        off.x * scale,
+        off.y * scale,
+        layer.canvas.width * scale,
+        layer.canvas.height * scale,
       );
     }
     ctx.globalAlpha = 1;
@@ -45,7 +48,6 @@ export function buildThumbnail(layers, imgW, imgH, offsets, maxDim, quality = 0.
     return null;
   }
 }
-
 
 /**
  * Union of every visible mask sub-layer across `layers`, rendered as a
@@ -83,10 +85,9 @@ export function buildMergedMaskCanvas(layers, imgW, imgH) {
   return anyMask ? out : null;
 }
 
-
 /** Apply visible true layer masks to an already-adjusted layer canvas. */
 export function renderWithLayerMasks(source, layer, layerOffset = { x: 0, y: 0 }) {
-  const masks = (layer?.masks || []).filter(mask => mask.mode === 'layer' && mask.visible !== false);
+  const masks = (layer?.masks || []).filter((mask) => mask.mode === 'layer' && mask.visible !== false);
   if (!source || masks.length === 0) return source;
   const out = document.createElement('canvas');
   out.width = source.width;
@@ -95,12 +96,8 @@ export function renderWithLayerMasks(source, layer, layerOffset = { x: 0, y: 0 }
   ctx.drawImage(source, 0, 0);
   ctx.globalCompositeOperation = 'destination-in';
   for (const mask of masks) {
-    ctx.globalAlpha = Number.isFinite(Number(mask.density))
-      ? Math.max(0, Math.min(1, Number(mask.density)))
-      : 1;
-    const feather = Number.isFinite(Number(mask.feather))
-      ? Math.max(0, Math.min(200, Number(mask.feather)))
-      : 0;
+    ctx.globalAlpha = Number.isFinite(Number(mask.density)) ? Math.max(0, Math.min(1, Number(mask.density))) : 1;
+    const feather = Number.isFinite(Number(mask.feather)) ? Math.max(0, Math.min(200, Number(mask.feather))) : 0;
     ctx.filter = feather > 0 ? `blur(${feather}px)` : 'none';
     if (mask.space === 'document') {
       ctx.drawImage(mask.canvas, -(layerOffset.x || 0), -(layerOffset.y || 0));

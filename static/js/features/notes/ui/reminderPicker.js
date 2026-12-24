@@ -10,7 +10,7 @@ export function createReminderPicker({
   _snapToRepeat,
   _tomorrowDate,
   bindMenuDismiss,
-  dismissOrRemove
+  dismissOrRemove,
 }) {
   function _wireReminderPicker(form, { onChange } = {}) {
     // Reminder bell : opens dropdown menu
@@ -23,7 +23,10 @@ export function createReminderPicker({
       if (!tagsEl) return;
       const v = dueInput.value;
       const rep = repeatInput.value || 'none';
-      if (!v) { tagsEl.innerHTML = ''; return; }
+      if (!v) {
+        tagsEl.innerHTML = '';
+        return;
+      }
       const label = _formatReminderTag(v);
       const repLabel = rep !== 'none' ? ` · ${_formatRepeatLabel(rep, new Date(v))}` : '';
       tagsEl.innerHTML = `<button class="note-reminder-tag" type="button" title="Edit reminder">
@@ -46,15 +49,30 @@ export function createReminderPicker({
 
     function _openReminderMenu(anchor, isEdit = false) {
       // Close any existing menu
-      document.querySelectorAll('.note-reminder-menu').forEach(m => m.remove());
+      document.querySelectorAll('.note-reminder-menu').forEach((m) => m.remove());
       const menu = document.createElement('div');
       menu.className = 'note-reminder-menu note-reminder-picker';
       document.body.appendChild(menu);
 
       const presetItems = [
-        { label: 'Later today', sub: _laterTodayDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), action: () => _setReminder(_toLocalDatetimeStr(_laterTodayDate())) },
-        { label: 'Tomorrow', sub: _tomorrowDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), action: () => _setReminder(_toLocalDatetimeStr(_tomorrowDate())) },
-        { label: 'Next week', sub: _nextWeekDate().toLocaleDateString([], { weekday: 'short' }) + ' ' + _nextWeekDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), action: () => _setReminder(_toLocalDatetimeStr(_nextWeekDate())) },
+        {
+          label: 'Later today',
+          sub: _laterTodayDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+          action: () => _setReminder(_toLocalDatetimeStr(_laterTodayDate())),
+        },
+        {
+          label: 'Tomorrow',
+          sub: _tomorrowDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+          action: () => _setReminder(_toLocalDatetimeStr(_tomorrowDate())),
+        },
+        {
+          label: 'Next week',
+          sub:
+            _nextWeekDate().toLocaleDateString([], { weekday: 'short' }) +
+            ' ' +
+            _nextWeekDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+          action: () => _setReminder(_toLocalDatetimeStr(_nextWeekDate())),
+        },
         { label: 'Select date and time', sub: '', action: () => _pickCustomDate() },
       ];
 
@@ -197,7 +215,7 @@ export function createReminderPicker({
       }
 
       function wire() {
-        menu.querySelectorAll('[data-action]').forEach(el => {
+        menu.querySelectorAll('[data-action]').forEach((el) => {
           el.addEventListener('click', (e) => {
             e.stopPropagation();
             const a = el.dataset.action;
@@ -244,8 +262,14 @@ export function createReminderPicker({
       // Click outside to close (single global handler attached after first paint)
       setTimeout(() => {
         const close = (e) => {
-          if (!menu.isConnected) { document.removeEventListener('click', close); return; }
-          if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', close); }
+          if (!menu.isConnected) {
+            document.removeEventListener('click', close);
+            return;
+          }
+          if (!menu.contains(e.target)) {
+            menu.remove();
+            document.removeEventListener('click', close);
+          }
         };
         if (menu.isConnected) lifecycle.listen(menu, document, 'click', close);
       }, 0);
@@ -320,16 +344,24 @@ export function createReminderPicker({
       dInput.value = initial;
       dInput.focus();
       if (typeof dInput.showPicker === 'function') {
-        try { dInput.showPicker(); } catch {}
+        try {
+          dInput.showPicker();
+        } catch {}
       }
-      const close = bindMenuDismiss(menu, () => { menu.remove(); });
+      const close = bindMenuDismiss(menu, () => {
+        menu.remove();
+      });
       menu.querySelector('.note-reminder-menu-confirm').addEventListener('click', () => {
         if (dInput.value) _setReminder(dInput.value);
         close();
       });
     }
 
-    if (remindBtn) remindBtn.addEventListener('click', (e) => { e.stopPropagation(); _openReminderMenu(remindBtn, !!dueInput.value); });
+    if (remindBtn)
+      remindBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _openReminderMenu(remindBtn, !!dueInput.value);
+      });
     _renderReminderTag();
     // The caller may change the inputs itself (a newer copy of the note).
     return { refresh: _renderReminderTag };

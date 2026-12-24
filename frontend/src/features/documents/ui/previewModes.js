@@ -68,7 +68,6 @@ const _getHtmlPreview = () => {
   return null;
 };
 
-
 const _getLanguage = () => {
   if (_deps.getLanguage) return _deps.getLanguage();
   if (typeof document !== 'undefined') return document.getElementById('doc-language-select')?.value || '';
@@ -82,7 +81,6 @@ const _getMarkdownModule = () => {
   return null;
 };
 
-
 const _isRichTextLang = (l) => {
   if (_deps.isRichTextLang) return _deps.isRichTextLang(l);
   return ['richtext', 'rich-text'].includes((l || '').toLowerCase());
@@ -93,10 +91,12 @@ const _isDocxLang = (l) => {
   return (l || '').toLowerCase() === 'docx';
 };
 
-
 const _escHtml = (s) => {
   if (_deps.escHtml) return _deps.escHtml(s);
-  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 };
 
 const _syncHeaderActions = () => {
@@ -106,7 +106,6 @@ const _syncHeaderActions = () => {
 const _syncRichEmptyImport = (el) => {
   if (_deps.syncRichEmptyImport) return _deps.syncRichEmptyImport(el);
 };
-
 
 const _renderTabs = () => {
   if (_deps.renderTabs) return _deps.renderTabs();
@@ -125,7 +124,8 @@ export function _installMarkdownPreviewEditButton(preview) {
   button.className = 'doc-preview-hover-edit';
   button.title = 'Edit document';
   button.setAttribute('aria-label', 'Edit document');
-  button.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Edit</span>';
+  button.innerHTML =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Edit</span>';
   button.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
@@ -165,19 +165,20 @@ export function _setMarkdownPreviewActive(active, { remember = true } = {}) {
     _deps.hideMarkdownCompatBanner?.();
     const md = textarea.value || '';
     if (richMode) {
-      const sanitized = typeof mdMod?.sanitizeAllowedHtml === 'function'
-        ? mdMod.sanitizeAllowedHtml(md)
-        : _escHtml(md).replace(/\n/g, '<br>');
+      const sanitized =
+        typeof mdMod?.sanitizeAllowedHtml === 'function'
+          ? mdMod.sanitizeAllowedHtml(md)
+          : _escHtml(md).replace(/\n/g, '<br>');
       const safe = typeof sanitized === 'string' ? sanitized : '';
       preview.classList.add('doc-rich-preview');
       preview.innerHTML = safe || '<p class="doc-rich-preview-empty">No preview yet.</p>';
     } else if (mdMod && mdMod.mdToHtml) {
       preview.innerHTML = mdMod.mdToHtml(md, { shortcodes: false, commonmark: true }); // doc preview: shortcodes stay literal, CommonMark escapes apply
     } else {
-      preview.innerHTML = md.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g, '<br>');
+      preview.innerHTML = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
     }
     if (typeof window !== 'undefined' && window.hljs) {
-      preview.querySelectorAll('pre code').forEach(b => window.hljs.highlightElement(b));
+      preview.querySelectorAll('pre code').forEach((b) => window.hljs.highlightElement(b));
     }
     if (mdMod && mdMod.renderMermaid) {
       mdMod.renderMermaid(preview);
@@ -196,7 +197,12 @@ export function _setMarkdownPreviewActive(active, { remember = true } = {}) {
     if (richMode && richEmailBody) {
       richEmailBody.style.display = '';
       wrap.style.display = 'none';
-    } else if (!isEmailDoc && activeDoc && _deps.isVisualMarkdownDoc?.(activeDoc) && _deps.resolveMarkdownEditorMode?.(activeDoc) === 'visual') {
+    } else if (
+      !isEmailDoc &&
+      activeDoc &&
+      _deps.isVisualMarkdownDoc?.(activeDoc) &&
+      _deps.resolveMarkdownEditorMode?.(activeDoc) === 'visual'
+    ) {
       _deps.showMarkdownVisualEditor?.(activeDoc);
     } else {
       if (!isEmailDoc && richEmailBody) {
@@ -238,108 +244,209 @@ export function toggleRichTextPreview() {
 // 2. DOCX preview
 // ---------------------------------------------------------------------------
 
-  let _docxPreviewRequest = 0;
-  export async function _setDocxPreviewActive(active, { remember = true } = {}) {
-    const requestId = ++_docxPreviewRequest;
-    const docId = (typeof _deps !== 'undefined' && _deps.getActiveDocId) ? _deps.getActiveDocId() : (typeof activeDocId !== 'undefined' ? activeDocId : null);
-    const isCurrent = () => requestId === _docxPreviewRequest && ((typeof _deps !== 'undefined' && _deps.getActiveDocId) ? _deps.getActiveDocId() : (typeof activeDocId !== 'undefined' ? activeDocId : null)) === docId;
-    const preview = (typeof _deps !== 'undefined' && _deps.getDocxPreview ? _deps.getDocxPreview() : null) || (typeof document !== 'undefined' ? document.getElementById('doc-docx-preview') : null);
-    const wrap = (typeof _deps !== 'undefined' && _deps.getEditorWrap ? _deps.getEditorWrap() : null) || (typeof document !== 'undefined' ? document.getElementById('doc-editor-wrap') : null);
-    const docMap = (typeof _deps !== 'undefined' && _deps.getDocs) ? _deps.getDocs() : (typeof docs !== 'undefined' ? docs : null);
-    const syncHeaders = (typeof _deps !== 'undefined' && _deps.syncHeaderActions) ? _deps.syncHeaderActions : (typeof _syncHeaderActions !== 'undefined' ? _syncHeaderActions : () => {});
-    const mdMod = (typeof _deps !== 'undefined' && _deps.getMarkdownModule) ? _deps.getMarkdownModule() : (typeof markdownModule !== 'undefined' ? markdownModule : (typeof window !== 'undefined' ? window.markdownModule : null));
-    const esc = (typeof _deps !== 'undefined' && _deps.escHtml) ? _deps.escHtml : (typeof _escHtml !== 'undefined' ? _escHtml : (s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')));
-    const apiBase = (typeof _deps !== 'undefined' && _deps.getApiBase) ? _deps.getApiBase() : (typeof API_BASE !== 'undefined' ? API_BASE : '');
+let _docxPreviewRequest = 0;
+export async function _setDocxPreviewActive(active, { remember = true } = {}) {
+  const requestId = ++_docxPreviewRequest;
+  const docId =
+    typeof _deps !== 'undefined' && _deps.getActiveDocId
+      ? _deps.getActiveDocId()
+      : typeof activeDocId !== 'undefined'
+        ? activeDocId
+        : null;
+  const isCurrent = () =>
+    requestId === _docxPreviewRequest &&
+    (typeof _deps !== 'undefined' && _deps.getActiveDocId
+      ? _deps.getActiveDocId()
+      : typeof activeDocId !== 'undefined'
+        ? activeDocId
+        : null) === docId;
+  const preview =
+    (typeof _deps !== 'undefined' && _deps.getDocxPreview ? _deps.getDocxPreview() : null) ||
+    (typeof document !== 'undefined' ? document.getElementById('doc-docx-preview') : null);
+  const wrap =
+    (typeof _deps !== 'undefined' && _deps.getEditorWrap ? _deps.getEditorWrap() : null) ||
+    (typeof document !== 'undefined' ? document.getElementById('doc-editor-wrap') : null);
+  const docMap =
+    typeof _deps !== 'undefined' && _deps.getDocs ? _deps.getDocs() : typeof docs !== 'undefined' ? docs : null;
+  const syncHeaders =
+    typeof _deps !== 'undefined' && _deps.syncHeaderActions
+      ? _deps.syncHeaderActions
+      : typeof _syncHeaderActions !== 'undefined'
+        ? _syncHeaderActions
+        : () => {};
+  const mdMod =
+    typeof _deps !== 'undefined' && _deps.getMarkdownModule
+      ? _deps.getMarkdownModule()
+      : typeof markdownModule !== 'undefined'
+        ? markdownModule
+        : typeof window !== 'undefined'
+          ? window.markdownModule
+          : null;
+  const esc =
+    typeof _deps !== 'undefined' && _deps.escHtml
+      ? _deps.escHtml
+      : typeof _escHtml !== 'undefined'
+        ? _escHtml
+        : (s) =>
+            String(s || '')
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;');
+  const apiBase =
+    typeof _deps !== 'undefined' && _deps.getApiBase
+      ? _deps.getApiBase()
+      : typeof API_BASE !== 'undefined'
+        ? API_BASE
+        : '';
 
-    if (!preview || !wrap) return;
-    if (!active) {
-      preview.style.display = 'none';
-      if (typeof preview.replaceChildren === 'function') {
-        preview.replaceChildren();
-      } else {
-        preview.innerHTML = '';
-      }
-      wrap.style.display = '';
-      if (remember && docId && docMap && docMap.has(docId)) docMap.get(docId)._docxPreviewActive = false;
-      syncHeaders();
-      return;
+  if (!preview || !wrap) return;
+  if (!active) {
+    preview.style.display = 'none';
+    if (typeof preview.replaceChildren === 'function') {
+      preview.replaceChildren();
+    } else {
+      preview.innerHTML = '';
     }
-    preview.style.display = '';
-    wrap.style.display = 'none';
-    preview.innerHTML = '<div class="doc-docx-preview-loading">Loading Word preview...</div>';
-    try {
-      const response = await fetch(`${apiBase}/api/document/${encodeURIComponent(docId)}/render-docx`, { credentials: 'same-origin' });
-      const payload = await response.json().catch(() => ({}));
-      if (!isCurrent()) return;
-      if (!response.ok) throw new Error(payload.detail || `HTTP ${response.status}`);
-      const raw = String(payload.html || '');
-      const safe = mdMod && mdMod.sanitizeAllowedHtml
-        ? mdMod.sanitizeAllowedHtml(raw)
-        : esc(raw);
-      preview.innerHTML = `<article class="doc-docx-paper">${safe || '<p>No preview content.</p>'}</article>`;
-      if (remember && docId && docMap && docMap.has(docId)) docMap.get(docId)._docxPreviewActive = true;
-    } catch (error) {
-      if (!isCurrent()) return;
-      preview.innerHTML = `<div class="doc-docx-preview-error">Could not render Word preview: ${esc(error.message || error)}</div>`;
-    }
+    wrap.style.display = '';
+    if (remember && docId && docMap && docMap.has(docId)) docMap.get(docId)._docxPreviewActive = false;
     syncHeaders();
+    return;
   }
-
-  export function toggleDocxPreview() {
-    const preview = (typeof _deps !== 'undefined' && _deps.getDocxPreview ? _deps.getDocxPreview() : null) || (typeof document !== 'undefined' ? document.getElementById('doc-docx-preview') : null);
-    _setDocxPreviewActive(!(preview && preview.style.display !== 'none'));
+  preview.style.display = '';
+  wrap.style.display = 'none';
+  preview.innerHTML = '<div class="doc-docx-preview-loading">Loading Word preview...</div>';
+  try {
+    const response = await fetch(`${apiBase}/api/document/${encodeURIComponent(docId)}/render-docx`, {
+      credentials: 'same-origin',
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!isCurrent()) return;
+    if (!response.ok) throw new Error(payload.detail || `HTTP ${response.status}`);
+    const raw = String(payload.html || '');
+    const safe = mdMod && mdMod.sanitizeAllowedHtml ? mdMod.sanitizeAllowedHtml(raw) : esc(raw);
+    preview.innerHTML = `<article class="doc-docx-paper">${safe || '<p>No preview content.</p>'}</article>`;
+    if (remember && docId && docMap && docMap.has(docId)) docMap.get(docId)._docxPreviewActive = true;
+  } catch (error) {
+    if (!isCurrent()) return;
+    preview.innerHTML = `<div class="doc-docx-preview-error">Could not render Word preview: ${esc(error.message || error)}</div>`;
   }
+  syncHeaders();
+}
 
-  export async function _convertDocxToRichText(arrayBuffer) {
-    const docId = (typeof _deps !== 'undefined' && _deps.getActiveDocId) ? _deps.getActiveDocId() : (typeof activeDocId !== 'undefined' ? activeDocId : null);
-    const docMap = (typeof _deps !== 'undefined' && _deps.getDocs) ? _deps.getDocs() : (typeof docs !== 'undefined' ? docs : null);
-    const doc = docMap ? docMap.get(docId) : null;
-    const checkDocx = (typeof _deps !== 'undefined' && _deps.isDocxLang) ? _deps.isDocxLang : (typeof _isDocxLang !== 'undefined' ? _isDocxLang : ((l) => (l || '').toLowerCase() === 'docx'));
-    if (!doc || !checkDocx(doc.language)) return;
-    const originalContent = doc.content;
-    const apiBase = (typeof _deps !== 'undefined' && _deps.getApiBase) ? _deps.getApiBase() : (typeof API_BASE !== 'undefined' ? API_BASE : '');
-    const switchDoc = (typeof _deps !== 'undefined' && _deps.switchToDoc) ? _deps.switchToDoc : (typeof switchToDoc !== 'undefined' ? switchToDoc : () => {});
-    const saveDoc = (typeof _deps !== 'undefined' && _deps.saveDocument) ? _deps.saveDocument : (typeof saveDocument !== 'undefined' ? saveDocument : () => {});
-    const ui = (typeof _deps !== 'undefined' && _deps.getUiModule) ? _deps.getUiModule() : (typeof uiModule !== 'undefined' ? uiModule : (typeof window !== 'undefined' ? window.uiModule : null));
+export function toggleDocxPreview() {
+  const preview =
+    (typeof _deps !== 'undefined' && _deps.getDocxPreview ? _deps.getDocxPreview() : null) ||
+    (typeof document !== 'undefined' ? document.getElementById('doc-docx-preview') : null);
+  _setDocxPreviewActive(!(preview && preview.style.display !== 'none'));
+}
 
-    try {
-      let html = '';
-      if (arrayBuffer && typeof window !== 'undefined' && window.mammoth) {
-        const result = await window.mammoth.convertToHtml({ arrayBuffer });
-        html = String(result?.value || '');
-      } else {
-        const response = await fetch(`${apiBase}/api/document/${encodeURIComponent(docId)}/render-docx`, { credentials: 'same-origin' });
-        const payload = await response.json().catch(() => ({}));
-        // A conversion must not replace another tab, concurrent edits, or a
-        // document that was closed while the server was rendering it.
-        const currentActiveId = (typeof _deps !== 'undefined' && _deps.getActiveDocId) ? _deps.getActiveDocId() : (typeof activeDocId !== 'undefined' ? activeDocId : null);
-        if (currentActiveId !== docId || docMap.get(docId) !== doc
-            || doc.content !== originalContent || !checkDocx(doc.language)) return;
-        if (!response.ok) throw new Error(payload.detail || `HTTP ${response.status}`);
-        html = String(payload.html || '');
-      }
-      const currentActiveId = (typeof _deps !== 'undefined' && _deps.getActiveDocId) ? _deps.getActiveDocId() : (typeof activeDocId !== 'undefined' ? activeDocId : null);
-      if (currentActiveId !== docId || docMap.get(docId) !== doc
-          || doc.content !== originalContent || !checkDocx(doc.language)) return;
-      if (!html.trim()) throw new Error('The DOCX contained no readable content');
-      doc.content = html;
-      doc.language = 'richtext';
-      doc._docxPreviewActive = false;
-      const textarea = (typeof _deps !== 'undefined' && _deps.getTextarea ? _deps.getTextarea() : null) || (typeof document !== 'undefined' ? document.getElementById('doc-editor-textarea') : null);
-      if (textarea) textarea.value = html;
-      switchDoc(currentActiveId);
-      await saveDoc({ silent: true, forceVersion: true });
-      if (ui?.showToast) ui.showToast('Converted DOCX to Rich Text');
-    } catch (error) {
-      if (ui?.showError) ui.showError(`DOCX conversion failed: ${error.message || error}`);
+export async function _convertDocxToRichText(arrayBuffer) {
+  const docId =
+    typeof _deps !== 'undefined' && _deps.getActiveDocId
+      ? _deps.getActiveDocId()
+      : typeof activeDocId !== 'undefined'
+        ? activeDocId
+        : null;
+  const docMap =
+    typeof _deps !== 'undefined' && _deps.getDocs ? _deps.getDocs() : typeof docs !== 'undefined' ? docs : null;
+  const doc = docMap ? docMap.get(docId) : null;
+  const checkDocx =
+    typeof _deps !== 'undefined' && _deps.isDocxLang
+      ? _deps.isDocxLang
+      : typeof _isDocxLang !== 'undefined'
+        ? _isDocxLang
+        : (l) => (l || '').toLowerCase() === 'docx';
+  if (!doc || !checkDocx(doc.language)) return;
+  const originalContent = doc.content;
+  const apiBase =
+    typeof _deps !== 'undefined' && _deps.getApiBase
+      ? _deps.getApiBase()
+      : typeof API_BASE !== 'undefined'
+        ? API_BASE
+        : '';
+  const switchDoc =
+    typeof _deps !== 'undefined' && _deps.switchToDoc
+      ? _deps.switchToDoc
+      : typeof switchToDoc !== 'undefined'
+        ? switchToDoc
+        : () => {};
+  const saveDoc =
+    typeof _deps !== 'undefined' && _deps.saveDocument
+      ? _deps.saveDocument
+      : typeof saveDocument !== 'undefined'
+        ? saveDocument
+        : () => {};
+  const ui =
+    typeof _deps !== 'undefined' && _deps.getUiModule
+      ? _deps.getUiModule()
+      : typeof uiModule !== 'undefined'
+        ? uiModule
+        : typeof window !== 'undefined'
+          ? window.uiModule
+          : null;
+
+  try {
+    let html = '';
+    if (arrayBuffer && typeof window !== 'undefined' && window.mammoth) {
+      const result = await window.mammoth.convertToHtml({ arrayBuffer });
+      html = String(result?.value || '');
+    } else {
+      const response = await fetch(`${apiBase}/api/document/${encodeURIComponent(docId)}/render-docx`, {
+        credentials: 'same-origin',
+      });
+      const payload = await response.json().catch(() => ({}));
+      // A conversion must not replace another tab, concurrent edits, or a
+      // document that was closed while the server was rendering it.
+      const currentActiveId =
+        typeof _deps !== 'undefined' && _deps.getActiveDocId
+          ? _deps.getActiveDocId()
+          : typeof activeDocId !== 'undefined'
+            ? activeDocId
+            : null;
+      if (
+        currentActiveId !== docId ||
+        docMap.get(docId) !== doc ||
+        doc.content !== originalContent ||
+        !checkDocx(doc.language)
+      )
+        return;
+      if (!response.ok) throw new Error(payload.detail || `HTTP ${response.status}`);
+      html = String(payload.html || '');
     }
+    const currentActiveId =
+      typeof _deps !== 'undefined' && _deps.getActiveDocId
+        ? _deps.getActiveDocId()
+        : typeof activeDocId !== 'undefined'
+          ? activeDocId
+          : null;
+    if (
+      currentActiveId !== docId ||
+      docMap.get(docId) !== doc ||
+      doc.content !== originalContent ||
+      !checkDocx(doc.language)
+    )
+      return;
+    if (!html.trim()) throw new Error('The DOCX contained no readable content');
+    doc.content = html;
+    doc.language = 'richtext';
+    doc._docxPreviewActive = false;
+    const textarea =
+      (typeof _deps !== 'undefined' && _deps.getTextarea ? _deps.getTextarea() : null) ||
+      (typeof document !== 'undefined' ? document.getElementById('doc-editor-textarea') : null);
+    if (textarea) textarea.value = html;
+    switchDoc(currentActiveId);
+    await saveDoc({ silent: true, forceVersion: true });
+    if (ui?.showToast) ui.showToast('Converted DOCX to Rich Text');
+  } catch (error) {
+    if (ui?.showError) ui.showError(`DOCX conversion failed: ${error.message || error}`);
   }
+}
 
 // ---------------------------------------------------------------------------
 // 3. CSV table view
 // ---------------------------------------------------------------------------
 
-  /** Parse CSV text into a 2D array (handles quoted fields) */
+/** Parse CSV text into a 2D array (handles quoted fields) */
 export function parseCSV(text) {
   const rows = [];
   let row = [];
@@ -348,22 +455,33 @@ export function parseCSV(text) {
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (inQuotes) {
-      if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
-      else if (ch === '"') { inQuotes = false; }
-      else { field += ch; }
+      if (ch === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        field += ch;
+      }
     } else {
-      if (ch === '"') { inQuotes = true; }
-      else if (ch === ',') { row.push(field); field = ''; }
-      else if (ch === '\n' || (ch === '\r' && text[i + 1] === '\n')) {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(field);
+        field = '';
+      } else if (ch === '\n' || (ch === '\r' && text[i + 1] === '\n')) {
         if (ch === '\r') i++;
-        row.push(field); field = '';
-        if (row.some(c => c.trim())) rows.push(row);
+        row.push(field);
+        field = '';
+        if (row.some((c) => c.trim())) rows.push(row);
         row = [];
-      } else { field += ch; }
+      } else {
+        field += ch;
+      }
     }
   }
   row.push(field);
-  if (row.some(c => c.trim())) rows.push(row);
+  if (row.some((c) => c.trim())) rows.push(row);
   return rows;
 }
 
@@ -383,10 +501,10 @@ export function syncTableToTextarea(preview, textarea) {
   const lines = [];
   // Header
   const ths = table.querySelectorAll('thead th');
-  if (ths.length) lines.push([...ths].map(th => csvEscapeField(th.textContent)).join(','));
+  if (ths.length) lines.push([...ths].map((th) => csvEscapeField(th.textContent)).join(','));
   // Body
-  table.querySelectorAll('tbody tr').forEach(tr => {
-    const cells = [...tr.querySelectorAll('td')].map(td => csvEscapeField(td.textContent));
+  table.querySelectorAll('tbody tr').forEach((tr) => {
+    const cells = [...tr.querySelectorAll('td')].map((td) => csvEscapeField(td.textContent));
     lines.push(cells.join(','));
   });
   textarea.value = lines.join('\n') + '\n';
@@ -422,8 +540,12 @@ export function toggleCsvPreview() {
       }
       return;
     } else {
-      const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const colCount = Math.max(...rows.map(r => r.length));
+      const esc = (s) =>
+        String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      const colCount = Math.max(...rows.map((r) => r.length));
       let html = '<div class="csv-table-wrap"><table class="csv-table"><thead><tr>';
       for (let j = 0; j < colCount; j++) {
         html += `<th contenteditable="true">${esc(rows[0][j] || '')}</th>`;
@@ -512,9 +634,10 @@ export function setHtmlPreviewActive(active) {
 
 /** Toggle inline HTML preview (iframe) */
 export function _themedRenderSrcdoc(code, lang) {
-  const rootStyle = typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.documentElement
-    ? getComputedStyle(document.documentElement)
-    : null;
+  const rootStyle =
+    typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.documentElement
+      ? getComputedStyle(document.documentElement)
+      : null;
   const bg = (rootStyle && rootStyle.getPropertyValue('--bg')?.trim()) || '#111';
   const fg = (rootStyle && rootStyle.getPropertyValue('--fg')?.trim()) || '#f5f5f5';
   const theme = `html,body{margin:0;min-height:100%;background:${bg};color:${fg}}body{box-sizing:border-box;padding:20px}`;
@@ -556,7 +679,10 @@ export function exitHtmlPreview() {
   const wrap = _getEditorWrap();
   if (!_htmlPreviewActive) return;
   _htmlPreviewActive = false;
-  if (iframe) { iframe.style.display = 'none'; iframe.srcdoc = ''; }
+  if (iframe) {
+    iframe.style.display = 'none';
+    iframe.srcdoc = '';
+  }
   if (wrap) wrap.style.display = '';
   _renderTabs();
 }

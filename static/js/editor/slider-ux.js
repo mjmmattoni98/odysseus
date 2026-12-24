@@ -39,10 +39,11 @@ export function wireSliderUx({ registerDocClickAway, signal }) {
     const row = bubbleRowFor(slider);
     // Pulled-out value chip (after the slider) wins; fall back to
     // the various `<label> <span>` styles used across the editor.
-    const chip = row?.querySelector('.ge-slider-value')
-      || row?.querySelector('label > span[id$="-label"]')
-      || row?.querySelector('label > .ge-size-label')
-      || row?.querySelector('.ge-adj-value');
+    const chip =
+      row?.querySelector('.ge-slider-value') ||
+      row?.querySelector('label > span[id$="-label"]') ||
+      row?.querySelector('label > .ge-size-label') ||
+      row?.querySelector('.ge-adj-value');
     if (chip) return chip.textContent;
     if (slider.classList.contains('ge-layer-opacity')) {
       return Math.round(parseFloat(slider.value)) + '%';
@@ -59,7 +60,7 @@ export function wireSliderUx({ registerDocClickAway, signal }) {
     const maxX = sliderRect.right - 8;
     const x = Math.max(minX, Math.min(maxX, cursorX));
     sliderBubble.style.left = x + 'px';
-    sliderBubble.style.top  = (sliderRect.top - 8) + 'px';
+    sliderBubble.style.top = sliderRect.top - 8 + 'px';
   }
   function showSliderBubble(slider, e) {
     if (sliderBubble.parentElement !== document.body) document.body.appendChild(sliderBubble);
@@ -74,10 +75,14 @@ export function wireSliderUx({ registerDocClickAway, signal }) {
     sliderBubble.hidden = true;
     sliderBubbleSlider = null;
   }
-  signal?.addEventListener('abort', () => {
-    hideSliderBubble();
-    sliderBubble.remove();
-  }, { once: true });
+  signal?.addEventListener(
+    'abort',
+    () => {
+      hideSliderBubble();
+      sliderBubble.remove();
+    },
+    { once: true },
+  );
 
   const slidingTimers = new WeakMap();
   // Desktop: only the layer-opacity slider gets the bubble (eraser-
@@ -87,41 +92,52 @@ export function wireSliderUx({ registerDocClickAway, signal }) {
     ? '.ge-layer-opacity, .ge-eraser-row input[type="range"], .ge-control-row input[type="range"], .ge-adj-row input[type="range"]'
     : '.ge-layer-opacity';
 
-  container.addEventListener('pointerdown', (e) => {
-    const slider = e.target.closest(SLIDER_SEL);
-    if (!slider) return;
-    const t = slidingTimers.get(slider);
-    if (t) { clearTimeout(t); slidingTimers.delete(slider); }
-    slider.classList.add('is-using');
-    showSliderBubble(slider, e);
-    // Compensate for the leftward-expanding eraser sliders so the
-    // thumb lands at the cursor's X on the new (wider) track. Layer-
-    // opacity doesn't shift left when it grows, so it uses the
-    // browser default.
-    if (slider.matches('.ge-eraser-row input[type="range"]')) {
-      const rect = slider.getBoundingClientRect();
-      const valFrac = Math.max(0, Math.min(1, 1 - (rect.right - e.clientX) / 140));
-      const min = parseFloat(slider.min) || 0;
-      const max = parseFloat(slider.max) || 100;
-      const step = parseFloat(slider.step) || 1;
-      const raw = min + valFrac * (max - min);
-      const stepped = Math.round(raw / step) * step;
-      requestAnimationFrame(() => {
-        slider.value = String(stepped);
-        slider.dispatchEvent(new Event('input', { bubbles: true }));
-        sliderBubble.textContent = bubbleText(slider);
-      });
-    } else {
-      requestAnimationFrame(() => {
-        sliderBubble.textContent = bubbleText(slider);
-      });
-    }
-  }, { capture: true, signal });
-  document.addEventListener('pointermove', (e) => {
-    if (!sliderBubbleSlider) return;
-    bubblePos(sliderBubbleSlider, e.clientX);
-    sliderBubble.textContent = bubbleText(sliderBubbleSlider);
-  }, { signal });
+  container.addEventListener(
+    'pointerdown',
+    (e) => {
+      const slider = e.target.closest(SLIDER_SEL);
+      if (!slider) return;
+      const t = slidingTimers.get(slider);
+      if (t) {
+        clearTimeout(t);
+        slidingTimers.delete(slider);
+      }
+      slider.classList.add('is-using');
+      showSliderBubble(slider, e);
+      // Compensate for the leftward-expanding eraser sliders so the
+      // thumb lands at the cursor's X on the new (wider) track. Layer-
+      // opacity doesn't shift left when it grows, so it uses the
+      // browser default.
+      if (slider.matches('.ge-eraser-row input[type="range"]')) {
+        const rect = slider.getBoundingClientRect();
+        const valFrac = Math.max(0, Math.min(1, 1 - (rect.right - e.clientX) / 140));
+        const min = parseFloat(slider.min) || 0;
+        const max = parseFloat(slider.max) || 100;
+        const step = parseFloat(slider.step) || 1;
+        const raw = min + valFrac * (max - min);
+        const stepped = Math.round(raw / step) * step;
+        requestAnimationFrame(() => {
+          slider.value = String(stepped);
+          slider.dispatchEvent(new Event('input', { bubbles: true }));
+          sliderBubble.textContent = bubbleText(slider);
+        });
+      } else {
+        requestAnimationFrame(() => {
+          sliderBubble.textContent = bubbleText(slider);
+        });
+      }
+    },
+    { capture: true, signal },
+  );
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!sliderBubbleSlider) return;
+      bubblePos(sliderBubbleSlider, e.clientX);
+      sliderBubble.textContent = bubbleText(sliderBubbleSlider);
+    },
+    { signal },
+  );
   const scheduleSliderRelease = (slider) => {
     if (!slider) return;
     const old = slidingTimers.get(slider);
@@ -132,10 +148,14 @@ export function wireSliderUx({ registerDocClickAway, signal }) {
     }, 500);
     slidingTimers.set(slider, t);
   };
-  document.addEventListener('pointerup', () => {
-    container.querySelectorAll('input[type="range"].is-using').forEach(scheduleSliderRelease);
-    hideSliderBubble();
-  }, { signal });
+  document.addEventListener(
+    'pointerup',
+    () => {
+      container.querySelectorAll('input[type="range"].is-using').forEach(scheduleSliderRelease);
+      hideSliderBubble();
+    },
+    { signal },
+  );
 
   // ── Click value chip to type a number ──
   // Replaces the chip with a tiny inline input until blur/Enter,
@@ -146,9 +166,9 @@ export function wireSliderUx({ registerDocClickAway, signal }) {
   registerDocClickAway((e) => {
     const chip = e.target.closest(
       '.ge-eraser-row .ge-slider-value, ' +
-      '.ge-eraser-row label > span[id$="-label"], ' +
-      '.ge-eraser-row > span[id$="-label"], ' +
-      '.ge-adj-row .ge-adj-value'
+        '.ge-eraser-row label > span[id$="-label"], ' +
+        '.ge-eraser-row > span[id$="-label"], ' +
+        '.ge-adj-row .ge-adj-value',
     );
     if (!chip) return;
     const row = chip.closest('.ge-eraser-row, .ge-adj-row');
@@ -166,11 +186,11 @@ export function wireSliderUx({ registerDocClickAway, signal }) {
     // Position the input over where the chip sits.
     const crect = chip.getBoundingClientRect();
     const rrect = row.getBoundingClientRect();
-    inp.style.left = (crect.left - rrect.left) + 'px';
+    inp.style.left = crect.left - rrect.left + 'px';
     inp.style.width = Math.max(40, crect.width + 8) + 'px';
     // Vertically centre the editor on the chip it replaced (the input is
     // not necessarily the same height as the chip).
-    inp.style.top = (crect.top - rrect.top + (crect.height - inp.offsetHeight) / 2) + 'px';
+    inp.style.top = crect.top - rrect.top + (crect.height - inp.offsetHeight) / 2 + 'px';
     inp.focus();
     inp.select();
     const commit = () => {
@@ -190,8 +210,14 @@ export function wireSliderUx({ registerDocClickAway, signal }) {
     };
     inp.addEventListener('blur', commit);
     inp.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
-      if (ev.key === 'Escape') { ev.preventDefault(); cleanup(); }
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        commit();
+      }
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        cleanup();
+      }
     });
   });
 }

@@ -15,15 +15,15 @@ Most checks live in files under `.github/workflows/`. CodeQL uses the
 checked-in advanced configuration in `.github/workflows/codeql.yml`. They run
 automatically; you do not start them.
 
-| Check | What it protects against | Blocks a merge? |
-|---|---|---|
-| **Secret scan** (gitleaks) | An API key, token, or password being committed by mistake or on purpose | Yes |
-| **Workflow security** (actionlint + zizmor) | A broken or insecure automation file that could leak the repo's access token | Yes |
-| **Dependency review** | A pull request that adds a software library with a known security hole | Yes |
-| **pip-audit** | Known security holes in the Python libraries already used | No (advisory) |
-| **Container scan: hadolint** | Mistakes and insecure patterns in the `Dockerfile` | Yes |
-| **Container scan: Trivy** | Known security holes in the Docker image | No (advisory) |
-| **CodeQL** | Real bugs in the app's own code: injection, auth mistakes, path traversal | No (advisory) |
+| Check                                       | What it protects against                                                     | Blocks a merge? |
+| ------------------------------------------- | ---------------------------------------------------------------------------- | --------------- |
+| **Secret scan** (gitleaks)                  | An API key, token, or password being committed by mistake or on purpose      | Yes             |
+| **Workflow security** (actionlint + zizmor) | A broken or insecure automation file that could leak the repo's access token | Yes             |
+| **Dependency review**                       | A pull request that adds a software library with a known security hole       | Yes             |
+| **pip-audit**                               | Known security holes in the Python libraries already used                    | No (advisory)   |
+| **Container scan: hadolint**                | Mistakes and insecure patterns in the `Dockerfile`                           | Yes             |
+| **Container scan: Trivy**                   | Known security holes in the Docker image                                     | No (advisory)   |
+| **CodeQL**                                  | Real bugs in the app's own code: injection, auth mistakes, path traversal    | No (advisory)   |
 
 "Blocks a merge" means a red X appears on the pull request and, once you enable
 the setting below, the **Merge** button is disabled until it is fixed.
@@ -79,6 +79,7 @@ This makes the **Merge** button refuse to work until the gating checks pass.
    The first two come from the correctness CI (`ci.yml`); the rest are this
    security suite. Leave pytest, pip-audit, Trivy, and CodeQL unchecked so they
    stay advisory.
+
 7. Also enable **Require a pull request before merging** and **Require review
    from Code Owners** (this uses the `.github/CODEOWNERS` file so every change
    needs your sign-off).

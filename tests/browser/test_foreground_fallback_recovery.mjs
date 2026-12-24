@@ -53,19 +53,27 @@ export async function getEphemeralPort(excludePorts = new Set(), maxAttempts = 1
       return port;
     }
   }
-  throw new Error(`Failed to allocate an ephemeral port not in [${Array.from(excluded).join(', ')}] after ${maxAttempts} attempts.`);
+  throw new Error(
+    `Failed to allocate an ephemeral port not in [${Array.from(excluded).join(', ')}] after ${maxAttempts} attempts.`,
+  );
 }
 
 export async function fetchChromaToolCount(host = '127.0.0.1', port = 8100, timeoutMs = 1000) {
   try {
     const hbRes = await fetch(`http://${host}:${port}/api/v2/heartbeat`, { signal: AbortSignal.timeout(timeoutMs) });
     if (!hbRes.ok) return null;
-    const colRes = await fetch(`http://${host}:${port}/api/v2/tenants/default_tenant/databases/default_database/collections`, { signal: AbortSignal.timeout(timeoutMs) });
+    const colRes = await fetch(
+      `http://${host}:${port}/api/v2/tenants/default_tenant/databases/default_database/collections`,
+      { signal: AbortSignal.timeout(timeoutMs) },
+    );
     if (!colRes.ok) return null;
     const cols = await colRes.json();
     const toolCol = cols.find((c) => c.name && c.name.includes('tool_index'));
     if (!toolCol) return 0;
-    const countRes = await fetch(`http://${host}:${port}/api/v2/tenants/default_tenant/databases/default_database/collections/${toolCol.id}/count`, { signal: AbortSignal.timeout(timeoutMs) });
+    const countRes = await fetch(
+      `http://${host}:${port}/api/v2/tenants/default_tenant/databases/default_database/collections/${toolCol.id}/count`,
+      { signal: AbortSignal.timeout(timeoutMs) },
+    );
     if (!countRes.ok) return null;
     return await countRes.json();
   } catch (_) {
@@ -107,7 +115,9 @@ function initTestEnvironment() {
   mkdirSync(RUNTIME_DIR, { recursive: true });
 
   if (existsSync(DB_PATH)) {
-    try { unlinkSync(DB_PATH); } catch (_) {}
+    try {
+      unlinkSync(DB_PATH);
+    } catch (_) {}
   }
 
   const initSql = `
@@ -150,15 +160,21 @@ let browserInstance = null;
 
 function cleanup() {
   if (browserInstance) {
-    try { browserInstance.close(); } catch (_) {}
+    try {
+      browserInstance.close();
+    } catch (_) {}
     browserInstance = null;
   }
   if (serverProc) {
     const pid = serverProc.pid;
     try {
       if (isPosix && pid) {
-        try { process.kill(-pid, 'SIGTERM'); } catch (_) {}
-        try { process.kill(-pid, 'SIGKILL'); } catch (_) {}
+        try {
+          process.kill(-pid, 'SIGTERM');
+        } catch (_) {}
+        try {
+          process.kill(-pid, 'SIGKILL');
+        } catch (_) {}
       } else {
         serverProc.kill('SIGKILL');
       }
@@ -166,15 +182,31 @@ function cleanup() {
     serverProc = null;
   }
   if (TEST_TEMP_DIR && existsSync(TEST_TEMP_DIR)) {
-    try { rmSync(TEST_TEMP_DIR, { recursive: true, force: true }); } catch (_) {}
+    try {
+      rmSync(TEST_TEMP_DIR, { recursive: true, force: true });
+    } catch (_) {}
   }
 }
 
 process.on('exit', cleanup);
-process.on('SIGINT', () => { cleanup(); process.exit(130); });
-process.on('SIGTERM', () => { cleanup(); process.exit(143); });
-process.on('uncaughtException', (err) => { console.error(err); cleanup(); process.exit(1); });
-process.on('unhandledRejection', (err) => { console.error(err); cleanup(); process.exit(1); });
+process.on('SIGINT', () => {
+  cleanup();
+  process.exit(130);
+});
+process.on('SIGTERM', () => {
+  cleanup();
+  process.exit(143);
+});
+process.on('uncaughtException', (err) => {
+  console.error(err);
+  cleanup();
+  process.exit(1);
+});
+process.on('unhandledRejection', (err) => {
+  console.error(err);
+  cleanup();
+  process.exit(1);
+});
 
 async function waitForServer(url, timeoutMs = 25000) {
   const start = Date.now();
@@ -201,7 +233,9 @@ export async function runBrowserTests() {
   }
 
   const pythonBin = resolvePython();
-  console.log(`Starting isolated Odysseus test instance on port ${port} (Chroma guard port ${chromaGuardPort}) using ${pythonBin}...`);
+  console.log(
+    `Starting isolated Odysseus test instance on port ${port} (Chroma guard port ${chromaGuardPort}) using ${pythonBin}...`,
+  );
 
   const serverEnv = {
     ...process.env,
@@ -240,7 +274,7 @@ export async function runBrowserTests() {
       cwd: REPO_ROOT,
       detached: isPosix,
       stdio: ['ignore', 'pipe', 'pipe'],
-    }
+    },
   );
 
   serverProc.stdout.on('data', (d) => {
@@ -309,10 +343,14 @@ export async function runBrowserTests() {
 
     await page.waitForSelector('#set-foregroundFallbackToggle', { state: 'attached', timeout: 10000 });
     // Wait until preferences load and toggle is enabled
-    await page.waitForFunction(() => {
-      const toggle = document.getElementById('set-foregroundFallbackToggle');
-      return toggle && !toggle.disabled;
-    }, undefined, { timeout: 10000 });
+    await page.waitForFunction(
+      () => {
+        const toggle = document.getElementById('set-foregroundFallbackToggle');
+        return toggle && !toggle.disabled;
+      },
+      undefined,
+      { timeout: 10000 },
+    );
 
     const toggle = page.locator('#set-foregroundFallbackToggle');
     const toggleLabel = page.locator('label:has(#set-foregroundFallbackToggle)');
@@ -324,7 +362,9 @@ export async function runBrowserTests() {
     const initialChecked = await toggle.isChecked();
     const initialHidden = await editor.getAttribute('hidden');
     const initialRetryHidden = await retry.getAttribute('hidden');
-    console.log(`Initial state: checked=${initialChecked}, editorHidden=${initialHidden !== null}, retryHidden=${initialRetryHidden !== null}`);
+    console.log(
+      `Initial state: checked=${initialChecked}, editorHidden=${initialHidden !== null}, retryHidden=${initialRetryHidden !== null}`,
+    );
 
     if (initialChecked) throw new Error('Expected foreground fallback toggle to be off by default');
     if (initialHidden === null) throw new Error('Expected editor to be hidden when toggle is off');
@@ -332,17 +372,21 @@ export async function runBrowserTests() {
     // 2. Enable foreground fallback
     console.log('Step 2: Enabling foreground fallback...');
     const enablePutPromise = page.waitForResponse(
-      (res) => res.url().includes('/api/prefs/foreground_fallback_enabled') && res.request().method() === 'PUT'
+      (res) => res.url().includes('/api/prefs/foreground_fallback_enabled') && res.request().method() === 'PUT',
     );
     await toggleLabel.click();
     const enablePutRes = await enablePutPromise;
     console.log(`Enable PUT response: ${enablePutRes.status()}`);
     if (enablePutRes.status() !== 200) throw new Error(`Enable PUT failed with status ${enablePutRes.status()}`);
 
-    await page.waitForFunction(() => {
-      const ed = document.getElementById('set-foregroundFallbackEditor');
-      return ed && !ed.hidden;
-    }, undefined, { timeout: 5000 });
+    await page.waitForFunction(
+      () => {
+        const ed = document.getElementById('set-foregroundFallbackEditor');
+        return ed && !ed.hidden;
+      },
+      undefined,
+      { timeout: 5000 },
+    );
 
     const enabledChecked = await toggle.isChecked();
     console.log(`Toggle checked=${enabledChecked}, editor hidden=${await editor.getAttribute('hidden')}`);
@@ -352,29 +396,37 @@ export async function runBrowserTests() {
     console.log('Step 3: Configuring two eligible fallback candidates...');
     // Add first candidate
     const add1Promise = page.waitForResponse(
-      (res) => res.url().includes('/api/prefs/foreground_model_fallbacks') && res.request().method() === 'PUT'
+      (res) => res.url().includes('/api/prefs/foreground_model_fallbacks') && res.request().method() === 'PUT',
     );
     await addBtn.click();
     const add1Res = await add1Promise;
     console.log(`Add candidate 1 PUT response: ${add1Res.status()}`);
     if (add1Res.status() !== 200) throw new Error(`Candidate 1 PUT failed with status ${add1Res.status()}`);
 
-    await page.waitForFunction(() => {
-      return document.querySelectorAll('#set-foregroundFallbacks .settings-fallback-row').length === 1;
-    }, undefined, { timeout: 5000 });
+    await page.waitForFunction(
+      () => {
+        return document.querySelectorAll('#set-foregroundFallbacks .settings-fallback-row').length === 1;
+      },
+      undefined,
+      { timeout: 5000 },
+    );
 
     // Add second candidate
     const add2Promise = page.waitForResponse(
-      (res) => res.url().includes('/api/prefs/foreground_model_fallbacks') && res.request().method() === 'PUT'
+      (res) => res.url().includes('/api/prefs/foreground_model_fallbacks') && res.request().method() === 'PUT',
     );
     await addBtn.click();
     const add2Res = await add2Promise;
     console.log(`Add candidate 2 PUT response: ${add2Res.status()}`);
     if (add2Res.status() !== 200) throw new Error(`Candidate 2 PUT failed with status ${add2Res.status()}`);
 
-    await page.waitForFunction(() => {
-      return document.querySelectorAll('#set-foregroundFallbacks .settings-fallback-row').length === 2;
-    }, undefined, { timeout: 5000 });
+    await page.waitForFunction(
+      () => {
+        return document.querySelectorAll('#set-foregroundFallbacks .settings-fallback-row').length === 2;
+      },
+      undefined,
+      { timeout: 5000 },
+    );
 
     const candidateRows = page.locator('#set-foregroundFallbacks .settings-fallback-row');
     const rowCount = await candidateRows.count();
@@ -385,7 +437,9 @@ export async function runBrowserTests() {
     const candidate1Model = await candidateRows.nth(0).locator('select').nth(1).inputValue();
     const candidate2Ep = await candidateRows.nth(1).locator('select').nth(0).inputValue();
     const candidate2Model = await candidateRows.nth(1).locator('select').nth(1).inputValue();
-    console.log(`Configured candidates: 1: [${candidate1Ep}, ${candidate1Model}], 2: [${candidate2Ep}, ${candidate2Model}]`);
+    console.log(
+      `Configured candidates: 1: [${candidate1Ep}, ${candidate1Model}], 2: [${candidate2Ep}, ${candidate2Model}]`,
+    );
 
     const screenshot1Path = join(ARTIFACT_DIR, 'desktop-01-settings-ai-enabled-initial.png');
     await page.screenshot({ path: screenshot1Path });
@@ -424,10 +478,14 @@ export async function runBrowserTests() {
     await moveDownBtnRow1.click();
 
     // Wait for the failure to be processed by Settings controller
-    await page.waitForFunction(() => {
-      const retryBtn = document.getElementById('set-foregroundFallbackRetry');
-      return retryBtn && !retryBtn.hidden;
-    }, undefined, { timeout: 6000 });
+    await page.waitForFunction(
+      () => {
+        const retryBtn = document.getElementById('set-foregroundFallbackRetry');
+        return retryBtn && !retryBtn.hidden;
+      },
+      undefined,
+      { timeout: 6000 },
+    );
 
     if (!interceptedPutA) throw new Error('Expected candidate list PUT to be intercepted');
     testReport.testA.intercepted.push({
@@ -441,9 +499,12 @@ export async function runBrowserTests() {
     const editorHiddenAfterFailure = await editor.getAttribute('hidden');
     const toggleDisabledAfterFailure = await toggle.isDisabled();
     const stateTextAfterFailure = (await state.textContent()).trim();
-    console.log(`Failure state: editorHidden=${editorHiddenAfterFailure !== null}, toggleDisabled=${toggleDisabledAfterFailure}, stateText="${stateTextAfterFailure}"`);
+    console.log(
+      `Failure state: editorHidden=${editorHiddenAfterFailure !== null}, toggleDisabled=${toggleDisabledAfterFailure}, stateText="${stateTextAfterFailure}"`,
+    );
 
-    if (editorHiddenAfterFailure === null) throw new Error('Expected editor to be hidden when preferences become unavailable');
+    if (editorHiddenAfterFailure === null)
+      throw new Error('Expected editor to be hidden when preferences become unavailable');
     if (!toggleDisabledAfterFailure) throw new Error('Expected toggle to be disabled');
     if (!stateTextAfterFailure.includes('Fallback preferences are unavailable. Retry before changing this policy.')) {
       throw new Error(`Unexpected state text: "${stateTextAfterFailure}"`);
@@ -488,27 +549,37 @@ export async function runBrowserTests() {
     await retry.click();
 
     // Wait for Retry to complete: retry button becomes hidden
-    await page.waitForFunction(() => {
-      const retryBtn = document.getElementById('set-foregroundFallbackRetry');
-      return retryBtn && retryBtn.hidden;
-    }, undefined, { timeout: 10000 });
+    await page.waitForFunction(
+      () => {
+        const retryBtn = document.getElementById('set-foregroundFallbackRetry');
+        return retryBtn && retryBtn.hidden;
+      },
+      undefined,
+      { timeout: 10000 },
+    );
 
     page.off('request', requestListener);
 
     console.log(`Network requests during Retry: ${JSON.stringify(retryNetworkRequests)}`);
     const prefsReloadReq = retryNetworkRequests.find((r) => r.url.endsWith('/api/prefs') && r.method === 'GET');
-    const catalogRefetchReq = retryNetworkRequests.find((r) => r.url.includes('/api/models?background=false&foreground_fallback=true'));
+    const catalogRefetchReq = retryNetworkRequests.find((r) =>
+      r.url.includes('/api/models?background=false&foreground_fallback=true'),
+    );
 
     if (!prefsReloadReq) throw new Error('Expected GET /api/prefs to be called during Retry');
     if (catalogRefetchReq) throw new Error('Catalog was unnecessarily refetched during preference retry!');
-    console.log('Verified: Preferences reloaded via GET /api/prefs without refetching the already-loaded model catalog.');
+    console.log(
+      'Verified: Preferences reloaded via GET /api/prefs without refetching the already-loaded model catalog.',
+    );
 
     // 10. Verify editor, Add button, candidate selectors, and eligible reorder/remove controls become enabled
     console.log('Step 10: Verifying re-enabled controls...');
     const editorHiddenAfterRetry = await editor.getAttribute('hidden');
     const toggleDisabledAfterRetry = await toggle.isDisabled();
     const addDisabledAfterRetry = await addBtn.isDisabled();
-    console.log(`After Retry: editorHidden=${editorHiddenAfterRetry !== null}, toggleDisabled=${toggleDisabledAfterRetry}, addDisabled=${addDisabledAfterRetry}`);
+    console.log(
+      `After Retry: editorHidden=${editorHiddenAfterRetry !== null}, toggleDisabled=${toggleDisabledAfterRetry}, addDisabled=${addDisabledAfterRetry}`,
+    );
 
     if (editorHiddenAfterRetry !== null) throw new Error('Expected editor to be visible after successful Retry');
     if (toggleDisabledAfterRetry) throw new Error('Expected toggle to be enabled after Retry');
@@ -521,19 +592,41 @@ export async function runBrowserTests() {
     // Verify row 1 controls
     const row1EpDisabled = await rowsAfterRetry.nth(0).locator('select').nth(0).isDisabled();
     const row1ModelDisabled = await rowsAfterRetry.nth(0).locator('select').nth(1).isDisabled();
-    const row1MoveUpDisabled = await rowsAfterRetry.nth(0).locator('.settings-fallback-move[data-move-offset="-1"]').isDisabled();
-    const row1MoveDownDisabled = await rowsAfterRetry.nth(0).locator('.settings-fallback-move[data-move-offset="1"]').isDisabled();
-    const row1RemoveDisabled = await rowsAfterRetry.nth(0).locator('.settings-fallback-remove:not(.settings-fallback-move)').isDisabled();
+    const row1MoveUpDisabled = await rowsAfterRetry
+      .nth(0)
+      .locator('.settings-fallback-move[data-move-offset="-1"]')
+      .isDisabled();
+    const row1MoveDownDisabled = await rowsAfterRetry
+      .nth(0)
+      .locator('.settings-fallback-move[data-move-offset="1"]')
+      .isDisabled();
+    const row1RemoveDisabled = await rowsAfterRetry
+      .nth(0)
+      .locator('.settings-fallback-remove:not(.settings-fallback-move)')
+      .isDisabled();
 
     // Verify row 2 controls
     const row2EpDisabled = await rowsAfterRetry.nth(1).locator('select').nth(0).isDisabled();
     const row2ModelDisabled = await rowsAfterRetry.nth(1).locator('select').nth(1).isDisabled();
-    const row2MoveUpDisabled = await rowsAfterRetry.nth(1).locator('.settings-fallback-move[data-move-offset="-1"]').isDisabled();
-    const row2MoveDownDisabled = await rowsAfterRetry.nth(1).locator('.settings-fallback-move[data-move-offset="1"]').isDisabled();
-    const row2RemoveDisabled = await rowsAfterRetry.nth(1).locator('.settings-fallback-remove:not(.settings-fallback-move)').isDisabled();
+    const row2MoveUpDisabled = await rowsAfterRetry
+      .nth(1)
+      .locator('.settings-fallback-move[data-move-offset="-1"]')
+      .isDisabled();
+    const row2MoveDownDisabled = await rowsAfterRetry
+      .nth(1)
+      .locator('.settings-fallback-move[data-move-offset="1"]')
+      .isDisabled();
+    const row2RemoveDisabled = await rowsAfterRetry
+      .nth(1)
+      .locator('.settings-fallback-remove:not(.settings-fallback-move)')
+      .isDisabled();
 
-    console.log(`Row 1: epDisabled=${row1EpDisabled}, modelDisabled=${row1ModelDisabled}, moveUpDisabled=${row1MoveUpDisabled} (expected true), moveDownDisabled=${row1MoveDownDisabled} (expected false), removeDisabled=${row1RemoveDisabled}`);
-    console.log(`Row 2: epDisabled=${row2EpDisabled}, modelDisabled=${row2ModelDisabled}, moveUpDisabled=${row2MoveUpDisabled} (expected false), moveDownDisabled=${row2MoveDownDisabled} (expected true), removeDisabled=${row2RemoveDisabled}`);
+    console.log(
+      `Row 1: epDisabled=${row1EpDisabled}, modelDisabled=${row1ModelDisabled}, moveUpDisabled=${row1MoveUpDisabled} (expected true), moveDownDisabled=${row1MoveDownDisabled} (expected false), removeDisabled=${row1RemoveDisabled}`,
+    );
+    console.log(
+      `Row 2: epDisabled=${row2EpDisabled}, modelDisabled=${row2ModelDisabled}, moveUpDisabled=${row2MoveUpDisabled} (expected false), moveDownDisabled=${row2MoveDownDisabled} (expected true), removeDisabled=${row2RemoveDisabled}`,
+    );
 
     if (row1EpDisabled || row1ModelDisabled || row1RemoveDisabled) throw new Error('Row 1 controls should be enabled');
     if (!row1MoveUpDisabled) throw new Error('Row 1 move up should be disabled (boundary: first row)');
@@ -551,7 +644,7 @@ export async function runBrowserTests() {
     // 11. Perform another candidate edit
     console.log('Step 11: Performing another candidate edit (Row 1 Move Down)...');
     const moveDownPromise = page.waitForResponse(
-      (res) => res.url().includes('/api/prefs/foreground_model_fallbacks') && res.request().method() === 'PUT'
+      (res) => res.url().includes('/api/prefs/foreground_model_fallbacks') && res.request().method() === 'PUT',
     );
     await rowsAfterRetry.nth(0).locator('.settings-fallback-move[data-move-offset="1"]').click();
 
@@ -582,12 +675,16 @@ export async function runBrowserTests() {
       persistedFallbacks[1].endpoint_id !== candidate1Ep ||
       persistedFallbacks[1].model !== candidate1Model
     ) {
-      throw new Error(`Persisted order mismatch. Expected [${candidate2Ep}:${candidate2Model}, ${candidate1Ep}:${candidate1Model}], got ${JSON.stringify(persistedFallbacks)}`);
+      throw new Error(
+        `Persisted order mismatch. Expected [${candidate2Ep}:${candidate2Model}, ${candidate1Ep}:${candidate1Model}], got ${JSON.stringify(persistedFallbacks)}`,
+      );
     }
 
     console.log('Verified: Candidate reordering persisted successfully in backend storage.');
     testReport.testA.status = 'PASS';
-    testReport.testA.evidence.push('Toggle enabled -> 2 candidates added -> simulated PUT 500 error -> editor disabled & Retry visible -> Retry restored without catalog fetch -> controls re-enabled -> candidate reorder persisted.');
+    testReport.testA.evidence.push(
+      'Toggle enabled -> 2 candidates added -> simulated PUT 500 error -> editor disabled & Retry visible -> Retry restored without catalog fetch -> controls re-enabled -> candidate reorder persisted.',
+    );
 
     console.log('\n======================================================');
     console.log('BEGIN TEST B: Catalog refresh while preferences unavailable');
@@ -620,13 +717,20 @@ export async function runBrowserTests() {
     });
 
     console.log('Triggering candidate move up on row 2...');
-    const row2MoveUp = page.locator('#set-foregroundFallbacks .settings-fallback-row').nth(1).locator('.settings-fallback-move[data-move-offset="-1"]');
+    const row2MoveUp = page
+      .locator('#set-foregroundFallbacks .settings-fallback-row')
+      .nth(1)
+      .locator('.settings-fallback-move[data-move-offset="-1"]');
     await row2MoveUp.click();
 
-    await page.waitForFunction(() => {
-      const retryBtn = document.getElementById('set-foregroundFallbackRetry');
-      return retryBtn && !retryBtn.hidden;
-    }, undefined, { timeout: 6000 });
+    await page.waitForFunction(
+      () => {
+        const retryBtn = document.getElementById('set-foregroundFallbackRetry');
+        return retryBtn && !retryBtn.hidden;
+      },
+      undefined,
+      { timeout: 6000 },
+    );
 
     if (!interceptedPutB) throw new Error('Expected candidate list PUT to be intercepted for Test B');
     testReport.testB.intercepted.push({
@@ -654,7 +758,7 @@ export async function runBrowserTests() {
     // 3. Trigger a successful foreground model-catalog refresh
     console.log('Step B3: Triggering a successful foreground model-catalog refresh...');
     const catalogRefreshPromise = page.waitForResponse(
-      (res) => res.url().includes('/api/models?background=false&foreground_fallback=true') && res.status() === 200
+      (res) => res.url().includes('/api/models?background=false&foreground_fallback=true') && res.status() === 200,
     );
 
     await page.evaluate(async () => {
@@ -674,7 +778,9 @@ export async function runBrowserTests() {
     const bToggleDisabled = await toggle.isDisabled();
     const bRetryHidden = await retry.getAttribute('hidden');
     const bStateText = (await state.textContent()).trim();
-    console.log(`After catalog refresh: editorHidden=${bEditorHidden !== null}, toggleDisabled=${bToggleDisabled}, retryHidden=${bRetryHidden !== null}`);
+    console.log(
+      `After catalog refresh: editorHidden=${bEditorHidden !== null}, toggleDisabled=${bToggleDisabled}, retryHidden=${bRetryHidden !== null}`,
+    );
     console.log(`State text: "${bStateText}"`);
 
     if (bEditorHidden === null) throw new Error('Editor should remain hidden while preferences are unavailable');
@@ -705,10 +811,14 @@ export async function runBrowserTests() {
 
     await retry.click();
 
-    await page.waitForFunction(() => {
-      const retryBtn = document.getElementById('set-foregroundFallbackRetry');
-      return retryBtn && retryBtn.hidden;
-    }, undefined, { timeout: 10000 });
+    await page.waitForFunction(
+      () => {
+        const retryBtn = document.getElementById('set-foregroundFallbackRetry');
+        return retryBtn && retryBtn.hidden;
+      },
+      undefined,
+      { timeout: 10000 },
+    );
 
     page.off('request', recordReqB);
 
@@ -717,7 +827,9 @@ export async function runBrowserTests() {
     const bFinalEditorHidden = await editor.getAttribute('hidden');
     const bFinalToggleDisabled = await toggle.isDisabled();
     const bFinalAddDisabled = await addBtn.isDisabled();
-    console.log(`Final state: editorHidden=${bFinalEditorHidden !== null}, toggleDisabled=${bFinalToggleDisabled}, addDisabled=${bFinalAddDisabled}`);
+    console.log(
+      `Final state: editorHidden=${bFinalEditorHidden !== null}, toggleDisabled=${bFinalToggleDisabled}, addDisabled=${bFinalAddDisabled}`,
+    );
 
     if (bFinalEditorHidden !== null) throw new Error('Editor should be visible after both conditions satisfied');
     if (bFinalToggleDisabled) throw new Error('Toggle should be enabled after recovery');
@@ -729,7 +841,9 @@ export async function runBrowserTests() {
     console.log(`Saved screenshot 5 to ${screenshot5Path}`);
 
     testReport.testB.status = 'PASS';
-    testReport.testB.evidence.push('Preferences write failed -> preferences unavailable (500) -> model catalog refreshed (200) -> editor remained disabled -> preferences unblocked & Retry clicked -> editor and controls enabled after both conditions satisfied.');
+    testReport.testB.evidence.push(
+      'Preferences write failed -> preferences unavailable (500) -> model catalog refreshed (200) -> editor remained disabled -> preferences unblocked & Retry clicked -> editor and controls enabled after both conditions satisfied.',
+    );
 
     // Mobile Viewport Layout Verification and Evidence Capture
     console.log('\n======================================================');
@@ -779,7 +893,9 @@ export async function runBrowserTests() {
       if (postChromaCount !== preChromaCount) {
         throw new Error(`ChromaDB isolation breach: count changed from ${preChromaCount} to ${postChromaCount}`);
       }
-      console.log(`[isolation-check] Verified ChromaDB at 8100 tool count unchanged (${postChromaCount}). Zero mutations.`);
+      console.log(
+        `[isolation-check] Verified ChromaDB at 8100 tool count unchanged (${postChromaCount}). Zero mutations.`,
+      );
     }
 
     console.log('\n======================================================');
@@ -793,9 +909,7 @@ export async function runBrowserTests() {
   }
 }
 
-const isMainScript = Boolean(
-  process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
-);
+const isMainScript = Boolean(process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url)));
 
 if (isMainScript) {
   runBrowserTests().catch((err) => {

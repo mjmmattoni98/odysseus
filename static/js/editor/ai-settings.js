@@ -51,11 +51,17 @@ export function createAiSettings({ container }) {
     if (focusId) {
       const target = document.getElementById(focusId);
       if (target) {
-        try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+        try {
+          target.focus({ preventScroll: true });
+        } catch (_) {
+          target.focus();
+        }
       }
     }
   }
-  function close() { el.hidden = true; }
+  function close() {
+    el.hidden = true;
+  }
 
   el.addEventListener('click', (e) => {
     if (e.target === el || e.target.closest('[data-ai-settings-close]')) {
@@ -73,7 +79,10 @@ export function createAiSettings({ container }) {
 
   container.appendChild(el);
   const status = el.querySelector('#ge-ai-settings-save-status');
-  const modelFields = [['ge-ai-model', 'image_model'], ['ge-ai-command-model', 'image_edit_model']];
+  const modelFields = [
+    ['ge-ai-model', 'image_model'],
+    ['ge-ai-command-model', 'image_edit_model'],
+  ];
   function applyModels(settings) {
     for (const [id, key] of modelFields) {
       if (!(key in settings)) continue;
@@ -88,14 +97,18 @@ export function createAiSettings({ container }) {
         try {
           const saved = localStorage.getItem('ge-ai-command-model');
           if (saved && (saved === model || (saved.includes('::') && saved.slice(saved.indexOf('::') + 2) === model))) {
-            option = [...select.options].find(opt => opt.value === saved);
+            option = [...select.options].find((opt) => opt.value === saved);
           }
         } catch (_) {}
       }
       if (!option) {
-        option = [...select.options].find(opt => {
+        option = [...select.options].find((opt) => {
           const value = opt.value;
-          return model ? (value.includes('::') ? value.slice(value.indexOf('::') + 2) === model : value === model) : value === '';
+          return model
+            ? value.includes('::')
+              ? value.slice(value.indexOf('::') + 2) === model
+              : value === model
+            : value === '';
         });
       }
       if (!option && model && select.options.length) {
@@ -117,12 +130,17 @@ export function createAiSettings({ container }) {
         if (cmdSelect.value) localStorage.setItem('ge-ai-command-model', cmdSelect.value);
         else localStorage.removeItem('ge-ai-command-model');
       } catch (_) {}
-      globalThis.window?.dispatchEvent?.(new CustomEvent('ge-ai-command-model-change', { detail: { value: cmdSelect.value } }));
+      globalThis.window?.dispatchEvent?.(
+        new CustomEvent('ge-ai-command-model-change', { detail: { value: cmdSelect.value } }),
+      );
     }
   }
   async function syncModels() {
-    try { applyModels(await readImagePreferences()); }
-    catch (error) { status.textContent = error.message; }
+    try {
+      applyModels(await readImagePreferences());
+    } catch (error) {
+      status.textContent = error.message;
+    }
   }
   for (const [id, key] of modelFields) {
     el.querySelector(`#${id}`).addEventListener('change', async (event) => {
@@ -148,14 +166,16 @@ export function createAiSettings({ container }) {
             if (previousValue) localStorage.setItem('ge-ai-command-model', previousValue);
             else localStorage.removeItem('ge-ai-command-model');
           } catch (_) {}
-          globalThis.window?.dispatchEvent?.(new CustomEvent('ge-ai-command-model-change', { detail: { value: previousValue } }));
+          globalThis.window?.dispatchEvent?.(
+            new CustomEvent('ge-ai-command-model-change', { detail: { value: previousValue } }),
+          );
         }
         await syncModels();
         status.textContent = error.message;
       }
     });
   }
-  const onPreferencesChanged = event => applyModels(event.detail);
+  const onPreferencesChanged = (event) => applyModels(event.detail);
   window.addEventListener('image-preferences-changed', onPreferencesChanged);
   container.addEventListener('ge-image-models-ready', syncModels);
 
@@ -170,7 +190,9 @@ export function createAiSettings({ container }) {
     strengthInput.addEventListener('input', () => {
       const v = Number(strengthInput.value);
       if (strengthVal) strengthVal.textContent = v.toFixed(1) + '×';
-      try { localStorage.setItem('ge-look-strength', String(v)); } catch (_) {}
+      try {
+        localStorage.setItem('ge-look-strength', String(v));
+      } catch (_) {}
     });
   }
 

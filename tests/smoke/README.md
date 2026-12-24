@@ -43,12 +43,12 @@ boots through it and only adds the scenarios and the report.
 Four environment values, which are what `odysseus dev env` prints plus
 the dev admin account:
 
-| Variable | Read through | Used for |
-|---|---|---|
-| `APP_PORT` | `src.constants.internal_api_base()` | which instance to drive |
-| `ODYSSEUS_ADMIN_USER` | - | who to authenticate as |
-| `ODYSSEUS_ADMIN_PASSWORD` | - | " |
-| `ODYSSEUS_DATA_DIR` | `src.constants.DATA_DIR` | where the email fixture file goes |
+| Variable                  | Read through                        | Used for                          |
+| ------------------------- | ----------------------------------- | --------------------------------- |
+| `APP_PORT`                | `src.constants.internal_api_base()` | which instance to drive           |
+| `ODYSSEUS_ADMIN_USER`     | -                                   | who to authenticate as            |
+| `ODYSSEUS_ADMIN_PASSWORD` | -                                   | "                                 |
+| `ODYSSEUS_DATA_DIR`       | `src.constants.DATA_DIR`            | where the email fixture file goes |
 
 Run under a plain `pytest` with none of them set, every scenario skips
 with the reason and the full suite stays green. `APP_PORT` pointing at
@@ -77,20 +77,20 @@ inside the app's process, which is why the runner owns the boot.
 One scenario per area, each asserting a user-visible outcome rather than
 a status code. `scripts/odysseus-smoke --areas` prints the current list.
 
-| Area | What it asserts |
-|---|---|
-| Chat | a turn against the stub comes back rendered, on both the buffered and the streamed path, and is in the session history |
-| Compare | a blind comparison streams both sides and the vote reveals which model produced which reply |
-| Notes | a note is listed, read back, edited, and 404s after delete |
-| Calendar | an event appears in the window the UI queries and is gone after delete |
-| Tasks | a daily task is accepted with a computed next run, is listed, and pauses |
-| Documents (editor) | an edit adds a version, both versions read back, and a restore returns the first |
-| Documents (RAG) | an uploaded file is chunked, indexed and listed |
-| Email | the fixture inbox lists, opens with its body, and the unread count drops on mark-read |
-| Memory | a fact is listed, found by search, and gone after delete |
-| Uploads | an attachment reads back byte for byte |
-| Cookbook | hardware is detected; a fresh install's recommendation request returns the explicit empty-catalog Rescan guidance; state persists |
-| Settings | a preference written on one session is still there after a new login |
+| Area               | What it asserts                                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Chat               | a turn against the stub comes back rendered, on both the buffered and the streamed path, and is in the session history            |
+| Compare            | a blind comparison streams both sides and the vote reveals which model produced which reply                                       |
+| Notes              | a note is listed, read back, edited, and 404s after delete                                                                        |
+| Calendar           | an event appears in the window the UI queries and is gone after delete                                                            |
+| Tasks              | a daily task is accepted with a computed next run, is listed, and pauses                                                          |
+| Documents (editor) | an edit adds a version, both versions read back, and a restore returns the first                                                  |
+| Documents (RAG)    | an uploaded file is chunked, indexed and listed                                                                                   |
+| Email              | the fixture inbox lists, opens with its body, and the unread count drops on mark-read                                             |
+| Memory             | a fact is listed, found by search, and gone after delete                                                                          |
+| Uploads            | an attachment reads back byte for byte                                                                                            |
+| Cookbook           | hardware is detected; a fresh install's recommendation request returns the explicit empty-catalog Rescan guidance; state persists |
+| Settings           | a preference written on one session is still there after a new login                                                              |
 
 ## What is not covered, and why
 
@@ -115,7 +115,7 @@ table for coverage of everything it does not mention. `DECLARED_GAPS` in
 
 `Documents (RAG)` is the one covered area that can report `SKIP` on a
 clean checkout: Odysseus connects to ChromaDB over HTTP v2 using its built-in
-client (`src/chroma_http.py`), and the ChromaDB *server* is a separate
+client (`src/chroma_http.py`), and the ChromaDB _server_ is a separate
 standalone service. Without one reachable, the upload route returns a
 deliberate 503 and the row reads `SKIP` with that reason. Start a standalone
 ChromaDB v2 server (for example `docker compose up -d chromadb` or the

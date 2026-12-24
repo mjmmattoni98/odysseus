@@ -35,12 +35,20 @@ function resetCalls() {
 
 const host = {
   uiModule: {
-    async copyToClipboard(value) { calls.copied.push(value); },
-    showToast(message) { calls.toasts.push(message); },
+    async copyToClipboard(value) {
+      calls.copied.push(value);
+    },
+    showToast(message) {
+      calls.toasts.push(message);
+    },
   },
   codeRunnerModule: {
-    runServer(code, panel, lang) { calls.runner.push({ kind: 'server', code, panel, lang }); },
-    runJavaScript(code, panel) { calls.runner.push({ kind: 'javascript', code, panel }); },
+    runServer(code, panel, lang) {
+      calls.runner.push({ kind: 'server', code, panel, lang });
+    },
+    runJavaScript(code, panel) {
+      calls.runner.push({ kind: 'javascript', code, panel });
+    },
   },
 };
 
@@ -48,25 +56,33 @@ async function loadDocumentActions() {
   const cache = new Map();
   async function linker(specifier, referencingModule) {
     const parent = fileURLToPath(referencingModule.identifier);
-    const resolved = specifier.startsWith('.')
-      ? path.resolve(path.dirname(parent), specifier)
-      : null;
+    const resolved = specifier.startsWith('.') ? path.resolve(path.dirname(parent), specifier) : null;
     const fileName = resolved ? path.basename(resolved) : specifier;
     const url = resolved ? pathToFileURL(resolved).href : `synthetic:${specifier}`;
     if (cache.has(url)) return cache.get(url);
     if (fileName === 'host.js') {
-      const mod = new SyntheticModule(['uiModule', 'codeRunnerModule'], function evaluate() {
-        this.setExport('uiModule', host.uiModule);
-        this.setExport('codeRunnerModule', host.codeRunnerModule);
-      }, { identifier: url });
+      const mod = new SyntheticModule(
+        ['uiModule', 'codeRunnerModule'],
+        function evaluate() {
+          this.setExport('uiModule', host.uiModule);
+          this.setExport('codeRunnerModule', host.codeRunnerModule);
+        },
+        { identifier: url },
+      );
       cache.set(url, mod);
       await mod.link(linker);
       return mod;
     }
     if (fileName === 'previewModes.js') {
-      const mod = new SyntheticModule(['toggleHtmlPreview'], function evaluate() {
-        this.setExport('toggleHtmlPreview', () => { calls.htmlPreview += 1; });
-      }, { identifier: url });
+      const mod = new SyntheticModule(
+        ['toggleHtmlPreview'],
+        function evaluate() {
+          this.setExport('toggleHtmlPreview', () => {
+            calls.htmlPreview += 1;
+          });
+        },
+        { identifier: url },
+      );
       cache.set(url, mod);
       await mod.link(linker);
       return mod;
@@ -76,7 +92,9 @@ async function loadDocumentActions() {
     }
     const mod = new SourceTextModule(fs.readFileSync(resolved, 'utf8'), {
       identifier: url,
-      initializeImportMeta(meta) { meta.url = url; },
+      initializeImportMeta(meta) {
+        meta.url = url;
+      },
     });
     cache.set(url, mod);
     await mod.link(linker);
@@ -86,7 +104,9 @@ async function loadDocumentActions() {
   const entryUrl = pathToFileURL(entryPath).href;
   const entry = new SourceTextModule(fs.readFileSync(entryPath, 'utf8'), {
     identifier: entryUrl,
-    initializeImportMeta(meta) { meta.url = entryUrl; },
+    initializeImportMeta(meta) {
+      meta.url = entryUrl;
+    },
   });
   cache.set(entryUrl, entry);
   await entry.link(linker);
@@ -111,7 +131,9 @@ describe('documentActions', () => {
       closePanel() {},
       switchToDoc() {},
       saveCurrentToMap() {},
-      renderTabs() { calls.tabs += 1; },
+      renderTabs() {
+        calls.tabs += 1;
+      },
       _syncDocIndicator() {},
       _syncHeaderActions() {},
       showEmptyState() {},
@@ -193,7 +215,7 @@ describe('documentActions', () => {
         env.state.setActiveDocId(doc.id);
         mount('doc-title-input', 'input', { value: 'Second' });
         const pending = [];
-        globalThis.fetch = (_url, options) => new Promise(resolve => pending.push({ options, resolve }));
+        globalThis.fetch = (_url, options) => new Promise((resolve) => pending.push({ options, resolve }));
         const first = env.api.updateTitle(doc.id, 'First', { expectedTitle: 'Original' });
         doc.title = 'Second';
         const second = env.api.updateTitle(doc.id, 'Second', { expectedTitle: 'First' });
@@ -210,7 +232,7 @@ describe('documentActions', () => {
         assert.equal(doc.title, 'Second', 'earlier completion cannot restore a stale UI title');
         pending[1].resolve({ ok: secondSucceeds, status: 500, json: async () => ({ title: 'Second' }) });
         await second;
-        assert.equal(doc.title, secondSucceeds ? 'Second' : (firstSucceeds ? 'First' : 'Original'));
+        assert.equal(doc.title, secondSucceeds ? 'Second' : firstSucceeds ? 'First' : 'Original');
         assert.equal(doc._titleWrites, undefined, 'the per-document queue is released');
       }
     }
@@ -220,7 +242,10 @@ describe('documentActions', () => {
     const doc = { id: 'clear', title: '', language: 'markdown' };
     env.state.registerDocument(doc);
     let resolvePatch;
-    globalThis.fetch = () => new Promise(resolve => { resolvePatch = resolve; });
+    globalThis.fetch = () =>
+      new Promise((resolve) => {
+        resolvePatch = resolve;
+      });
     const clear = env.api.updateTitle(doc.id, '', { expectedTitle: 'Original' });
     await Promise.resolve();
     await env.api.autoTitleFromContent('# Automatic', doc.id);
@@ -250,10 +275,14 @@ describe('documentActions', () => {
     host.uiModule.copyToClipboard = undefined;
     textarea.value = 'beta';
     let written = '';
-    globalThis.navigator.clipboard.writeText = async (value) => { written = value; };
+    globalThis.navigator.clipboard.writeText = async (value) => {
+      written = value;
+    };
     await env.api.copyDocument();
     assert.equal(written, 'beta');
-    host.uiModule.copyToClipboard = async (value) => { calls.copied.push(value); };
+    host.uiModule.copyToClipboard = async (value) => {
+      calls.copied.push(value);
+    };
   });
 
   it('runs renderable, JavaScript, and unsupported sources', async () => {

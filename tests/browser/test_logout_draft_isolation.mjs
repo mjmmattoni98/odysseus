@@ -16,7 +16,10 @@ const DRAFT_PREFIX = 'odysseus.document.markdownDraft.v1:';
 
 const browser = await chromium.launch({ headless: true });
 const results = [];
-const record = (name) => { results.push(name); console.log(`[PASS] ${name}`); };
+const record = (name) => {
+  results.push(name);
+  console.log(`[PASS] ${name}`);
+};
 
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -37,7 +40,9 @@ try {
   const refreshTab = async () => {
     const [reopened] = await Promise.all([
       context.waitForEvent('page'),
-      page.evaluate(() => { window.open(window.location.href); }),
+      page.evaluate(() => {
+        window.open(window.location.href);
+      }),
     ]);
     await page.close();
     wire(reopened);
@@ -51,12 +56,19 @@ try {
   assert.equal(setup.status(), 200, await setup.text());
   const loginA = await context.request.post(`${origin}/api/auth/login`, { data: { username: 'usera', password } });
   assert.equal((await loginA.json()).ok, true);
-  const createB = await context.request.post(`${origin}/api/auth/users`, { data: { username: 'userb', password, is_admin: false } });
+  const createB = await context.request.post(`${origin}/api/auth/users`, {
+    data: { username: 'userb', password, is_admin: false },
+  });
   assert.equal(createB.status(), 200, await createB.text());
 
   // Recovery is keyed by chat session and document, as in normal use.
   const sessionRes = await context.request.post(`${origin}/api/session`, {
-    form: { name: 'A private chat', endpoint_url: 'http://127.0.0.1:9/v1', model: 'test-model', skip_validation: 'true' },
+    form: {
+      name: 'A private chat',
+      endpoint_url: 'http://127.0.0.1:9/v1',
+      model: 'test-model',
+      skip_validation: 'true',
+    },
   });
   assert.equal(sessionRes.status(), 200, await sessionRes.text());
   const { id: sessionId } = await sessionRes.json();
@@ -79,23 +91,25 @@ try {
     }, id);
     await page.waitForSelector('#doc-email-richbody.markdown-visual-mode', { state: 'visible' });
   };
-  const draftKeys = () => page.evaluate((prefix) => {
-    const keys = [];
-    for (let i = 0; i < sessionStorage.length; i++) {
-      const key = sessionStorage.key(i);
-      if (key.startsWith(prefix)) keys.push(key);
-    }
-    return keys;
-  }, DRAFT_PREFIX);
-  const storageHoldsSecret = () => page.evaluate((needle) => {
-    for (const store of [sessionStorage, localStorage]) {
-      for (let i = 0; i < store.length; i++) {
-        const key = store.key(i);
-        if (key.includes(needle) || (store.getItem(key) || '').includes(needle)) return true;
+  const draftKeys = () =>
+    page.evaluate((prefix) => {
+      const keys = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const key = sessionStorage.key(i);
+        if (key.startsWith(prefix)) keys.push(key);
       }
-    }
-    return false;
-  }, secret);
+      return keys;
+    }, DRAFT_PREFIX);
+  const storageHoldsSecret = () =>
+    page.evaluate((needle) => {
+      for (const store of [sessionStorage, localStorage]) {
+        for (let i = 0; i < store.length; i++) {
+          const key = store.key(i);
+          if (key.includes(needle) || (store.getItem(key) || '').includes(needle)) return true;
+        }
+      }
+      return false;
+    }, secret);
   const typeUnsaved = async (text) => {
     if (await page.locator('#settings-modal').isVisible()) {
       await page.keyboard.press('Escape');
@@ -127,7 +141,9 @@ try {
   const literalReload = { status: 'not attempted', detail: '' };
   {
     let crashes = 0;
-    const trap = () => { crashes += 1; };
+    const trap = () => {
+      crashes += 1;
+    };
     page.on('crash', trap);
     try {
       await openApp();
@@ -138,14 +154,19 @@ try {
       await page.waitForTimeout(1500);
       assert.equal((await draftKeys()).length, 1, 'the draft is still in tab storage after a literal reload');
       await openDocument(doc.id);
-      assert.ok((await page.locator('#doc-email-richbody').innerText()).includes(secret), 'the draft is recovered into the reopened document');
+      assert.ok(
+        (await page.locator('#doc-email-richbody').innerText()).includes(secret),
+        'the draft is recovered into the reopened document',
+      );
       literalReload.status = 'verified';
       record('literal reload recovers the unsaved draft');
     } catch (error) {
       if (crashes > 0 || /crashed/i.test(String(error?.message))) {
         literalReload.status = 'not verified: browser crash';
         literalReload.detail = `${crashes} crash event(s); ${String(error?.message).split('\n')[0]}`;
-        console.log(`[ENVIRONMENT] literal reload ${literalReload.status} (${literalReload.detail}); falling back to a tab that inherits storage`);
+        console.log(
+          `[ENVIRONMENT] literal reload ${literalReload.status} (${literalReload.detail}); falling back to a tab that inherits storage`,
+        );
         page.off('crash', trap);
         page = await context.newPage();
         wire(page);
@@ -170,13 +191,19 @@ try {
 
   // 2. Recovery stays active during a pending logout and after rejection.
   await openDocument(doc.id);
-  assert.ok((await page.locator('#doc-email-richbody').innerText()).includes(secret), 'draft was recovered after refresh');
-  await page.route(`**/api/document/${doc.id}`, route => route.request().method() === 'PUT'
-    ? route.fulfill({ status: 503 }) : route.fallback());
+  assert.ok(
+    (await page.locator('#doc-email-richbody').innerText()).includes(secret),
+    'draft was recovered after refresh',
+  );
+  await page.route(`**/api/document/${doc.id}`, (route) =>
+    route.request().method() === 'PUT' ? route.fulfill({ status: 503 }) : route.fallback(),
+  );
   const logoutUrl = '**/api/auth/logout';
   const logoutButton = page.locator('#settings-logout-btn');
   let receiveLogout;
-  const logoutStarted = new Promise(resolve => { receiveLogout = resolve; });
+  const logoutStarted = new Promise((resolve) => {
+    receiveLogout = resolve;
+  });
   let requests = 0;
   await page.route(logoutUrl, (route) => {
     requests += 1;
@@ -188,9 +215,16 @@ try {
   await logoutButton.dispatchEvent('click');
   const pendingText = ' pending-logout-edit';
   await typeUnsaved(pendingText);
-  assert.ok(await page.evaluate(({ prefix, text }) => Object.keys(sessionStorage).some(
-    key => key.startsWith(prefix) && sessionStorage.getItem(key)?.includes(text),
-  ), { prefix: DRAFT_PREFIX, text: pendingText }), 'the latest edit is recoverable before logout completes');
+  assert.ok(
+    await page.evaluate(
+      ({ prefix, text }) =>
+        Object.keys(sessionStorage).some(
+          (key) => key.startsWith(prefix) && sessionStorage.getItem(key)?.includes(text),
+        ),
+      { prefix: DRAFT_PREFIX, text: pendingText },
+    ),
+    'the latest edit is recoverable before logout completes',
+  );
   assert.equal(requests, 1, 'only one logout request can be in flight');
   await pendingLogout.fulfill({ status: 500, body: '{"detail":"nope"}', contentType: 'application/json' });
   await page.waitForFunction(() => !document.getElementById('settings-logout-btn').disabled);
@@ -214,7 +248,9 @@ try {
   const openSibling = async (url) => {
     const [sibling] = await Promise.all([
       context.waitForEvent('page'),
-      page.evaluate(target => { window.open(target); }, url),
+      page.evaluate((target) => {
+        window.open(target);
+      }, url),
     ]);
     return sibling;
   };
@@ -222,22 +258,27 @@ try {
   await liveSibling.waitForLoadState('domcontentloaded');
   const unopenedSibling = await openSibling('about:blank');
   for (const sibling of [liveSibling, unopenedSibling]) {
-    assert.ok(await sibling.evaluate(needle => Object.values(sessionStorage).some(value => value.includes(needle)), secret),
-      'a tab opened from the editor inherits its recovery draft');
+    assert.ok(
+      await sibling.evaluate((needle) => Object.values(sessionStorage).some((value) => value.includes(needle)), secret),
+      'a tab opened from the editor inherits its recovery draft',
+    );
   }
 
   // 4. Real logout: no beforeunload prompt, storage is empty, nothing is rewritten.
   dialogs.length = 0;
-  await Promise.all([
-    page.waitForURL((url) => url.pathname.startsWith('/login')),
-    clickLogout(),
-  ]);
+  await Promise.all([page.waitForURL((url) => url.pathname.startsWith('/login')), clickLogout()]);
   assert.deepEqual(dialogs, [], 'logout does not raise a Leave site? prompt');
   assert.deepEqual(await draftKeys(), [], 'no draft key after navigation to /login');
   assert.equal(await storageHoldsSecret(), false, 'outgoing user text is not in any browser storage');
   record('logout leaves no draft in the same tab');
-  await liveSibling.waitForURL(url => url.pathname.startsWith('/login'));
-  assert.deepEqual(await liveSibling.evaluate(prefix => Object.keys(sessionStorage).filter(key => key.startsWith(prefix)), DRAFT_PREFIX), []);
+  await liveSibling.waitForURL((url) => url.pathname.startsWith('/login'));
+  assert.deepEqual(
+    await liveSibling.evaluate(
+      (prefix) => Object.keys(sessionStorage).filter((key) => key.startsWith(prefix)),
+      DRAFT_PREFIX,
+    ),
+    [],
+  );
   record('logout clears inherited recovery drafts from an open application tab');
 
   // 5. User B signs in through the real login form in the same tab.
@@ -254,14 +295,24 @@ try {
   assert.equal(bStatus.username, 'userb');
   await unopenedSibling.goto(origin, { waitUntil: 'domcontentloaded' });
   await unopenedSibling.waitForFunction(() => !document.getElementById('app-loader'));
-  assert.equal(await unopenedSibling.evaluate(needle => Object.values(sessionStorage).some(value => value.includes(needle)), secret), false);
+  assert.equal(
+    await unopenedSibling.evaluate(
+      (needle) => Object.values(sessionStorage).some((value) => value.includes(needle)),
+      secret,
+    ),
+    false,
+  );
   record('a tab that missed logout clears inherited recovery before opening as user B');
   const bOpensA = await context.request.get(`${origin}/api/document/${doc.id}`);
   assert.ok([403, 404].includes(bOpensA.status()), `user B must not read user A's document (got ${bOpensA.status()})`);
   await page.evaluate(async (id) => {
     const mod = await import('/static/js/document.js');
     await mod.openPanel();
-    try { await mod.loadDocument(id); } catch (_) { /* refused by the server */ }
+    try {
+      await mod.loadDocument(id);
+    } catch (_) {
+      /* refused by the server */
+    }
   }, doc.id);
   await page.waitForTimeout(500);
   const recovered = await page.evaluate(async (needle) => {

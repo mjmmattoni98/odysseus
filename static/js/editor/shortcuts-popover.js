@@ -21,7 +21,9 @@ export function createShortcutsPopover() {
     const el = document.createElement('div');
     el.id = 'ge-shortcuts-popover';
     el.style.cssText = [
-      'position:fixed', 'z-index:10000', 'display:none',
+      'position:fixed',
+      'z-index:10000',
+      'display:none',
       // Frosted-glass background: semi-transparent + heavy blur of
       // what's behind. Layered with an inner translucent veil so
       // light themes also read clearly without losing the see-through
@@ -33,9 +35,13 @@ export function createShortcutsPopover() {
       'border:1px solid color-mix(in srgb, var(--fg, #eee) 18%, transparent)',
       'border-radius:12px',
       'box-shadow:0 14px 36px rgba(0,0,0,0.5), inset 0 1px 0 color-mix(in srgb, var(--fg, #fff) 8%, transparent)',
-      'padding:12px 14px', 'min-width:min(540px,92vw)', 'max-width:min(720px,92vw)',
-      'max-height:86vh', 'overflow-y:auto',
-      'font-size:12px', 'line-height:1.5',
+      'padding:12px 14px',
+      'min-width:min(540px,92vw)',
+      'max-width:min(720px,92vw)',
+      'max-height:86vh',
+      'overflow-y:auto',
+      'font-size:12px',
+      'line-height:1.5',
     ].join(';');
     el.innerHTML = shortcutsPopupHTML();
     document.body.appendChild(el);
@@ -59,21 +65,25 @@ export function createShortcutsPopover() {
       handle.addEventListener('pointermove', (e) => {
         if (!drag) return;
         let left = e.clientX - drag.dx;
-        let top  = e.clientY - drag.dy;
+        let top = e.clientY - drag.dy;
         const m = 4;
-        left = Math.max(m, Math.min(left, window.innerWidth  - drag.w - m));
-        top  = Math.max(m, Math.min(top,  window.innerHeight - drag.h - m));
+        left = Math.max(m, Math.min(left, window.innerWidth - drag.w - m));
+        top = Math.max(m, Math.min(top, window.innerHeight - drag.h - m));
         el.style.left = left + 'px';
-        el.style.top  = top + 'px';
+        el.style.top = top + 'px';
       });
       const endDrag = () => {
         if (!drag) return;
         drag = null;
         handle.style.cursor = 'grab';
         try {
-          localStorage.setItem('ge-shortcuts-pos', JSON.stringify({
-            left: el.style.left, top: el.style.top,
-          }));
+          localStorage.setItem(
+            'ge-shortcuts-pos',
+            JSON.stringify({
+              left: el.style.left,
+              top: el.style.top,
+            }),
+          );
         } catch {}
       };
       handle.addEventListener('pointerup', endDrag);
@@ -86,17 +96,17 @@ export function createShortcutsPopover() {
   function positionPopover(el, anchor) {
     // Place ABOVE the anchor, horizontally centred but clamped to
     // viewport. Falls back to BELOW if there's no room above.
-    el.style.display = 'block';   // need a layout pass for accurate size
+    el.style.display = 'block'; // need a layout pass for accurate size
     const ar = anchor.getBoundingClientRect();
     const pr = el.getBoundingClientRect();
     const margin = 8;
-    let left = ar.left + (ar.width / 2) - (pr.width / 2);
+    let left = ar.left + ar.width / 2 - pr.width / 2;
     let top = ar.top - pr.height - margin;
     if (top < margin) top = ar.bottom + margin;
     left = Math.max(margin, Math.min(left, window.innerWidth - pr.width - margin));
-    top  = Math.max(margin, Math.min(top, window.innerHeight - pr.height - margin));
+    top = Math.max(margin, Math.min(top, window.innerHeight - pr.height - margin));
     el.style.left = left + 'px';
-    el.style.top  = top + 'px';
+    el.style.top = top + 'px';
   }
 
   function toggleShortcuts(show) {
@@ -106,19 +116,21 @@ export function createShortcutsPopover() {
       // Restore the user's last-dragged position if any; otherwise
       // anchor above the button.
       let saved = null;
-      try { saved = JSON.parse(localStorage.getItem('ge-shortcuts-pos') || 'null'); } catch {}
+      try {
+        saved = JSON.parse(localStorage.getItem('ge-shortcuts-pos') || 'null');
+      } catch {}
       if (saved && saved.left && saved.top) {
         el.style.display = 'block';
         el.style.left = saved.left;
-        el.style.top  = saved.top;
+        el.style.top = saved.top;
         // Re-clamp in case the viewport changed since the user dragged.
         requestAnimationFrame(() => {
           const r = el.getBoundingClientRect();
           const m = 4;
-          if (r.right > window.innerWidth)  el.style.left = (window.innerWidth - r.width - m) + 'px';
-          if (r.bottom > window.innerHeight) el.style.top = (window.innerHeight - r.height - m) + 'px';
+          if (r.right > window.innerWidth) el.style.left = window.innerWidth - r.width - m + 'px';
+          if (r.bottom > window.innerHeight) el.style.top = window.innerHeight - r.height - m + 'px';
           if (r.left < 0) el.style.left = m + 'px';
-          if (r.top  < 0) el.style.top  = m + 'px';
+          if (r.top < 0) el.style.top = m + 'px';
         });
       } else {
         const anchor = document.getElementById('ge-shortcuts-btn');

@@ -66,7 +66,7 @@
   flex-shrink: 0;
   gap: 4px;
   width: 100%;
-  height: auto;   /* the shared button height would clip the second line */
+  height: auto; /* the shared button height would clip the second line */
   padding: 6px 8px;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -333,7 +333,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 0;   /* not a collapsible body: drop the shared details > div inset */
+  padding: 0; /* not a collapsible body: drop the shared details > div inset */
 }
 .decisions-fails {
   display: flex;

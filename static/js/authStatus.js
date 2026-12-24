@@ -16,11 +16,11 @@ export const SESSION_ENDED_EVENT = 'odysseus:session-ended';
 export function loadAuthStatus() {
   if (!_statusPromise) {
     _statusPromise = fetch('/api/auth/status', { credentials: 'same-origin' })
-      .then(response => {
+      .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json();
       })
-      .catch(error => {
+      .catch((error) => {
         // Let the next caller retry rather than caching a failure.
         _statusPromise = null;
         throw error;

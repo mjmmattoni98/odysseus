@@ -2,8 +2,9 @@ const { test, expect } = require('@playwright/test');
 
 test('gallery photos body uses tall viewport without cropping or stretching cards', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1200 });
-  await page.route('**/api/gallery/library?**', async route => {
-    const pixel = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="160" height="160"%3E%3Crect width="160" height="160" fill="%23666"/%3E%3C/svg%3E';
+  await page.route('**/api/gallery/library?**', async (route) => {
+    const pixel =
+      'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="160" height="160"%3E%3Crect width="160" height="160" fill="%23666"/%3E%3C/svg%3E';
     const items = Array.from({ length: 60 }, (_, index) => ({
       id: `layout-${index}`,
       url: pixel,
@@ -29,7 +30,7 @@ test('gallery photos body uses tall viewport without cropping or stretching card
     const upload = document.querySelector('#gallery-upload-tile').getBoundingClientRect();
     const cards = [...document.querySelectorAll('#gallery-grid .gallery-card')]
       .slice(0, 12)
-      .map(card => card.getBoundingClientRect());
+      .map((card) => card.getBoundingClientRect());
     return { modal, body, grid, upload, cards, viewportHeight: innerHeight };
   });
 

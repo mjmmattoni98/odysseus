@@ -4,14 +4,19 @@ import test from 'node:test';
 // jobs.js is a browser module; give it the few globals it touches.
 const storage = new Map();
 globalThis.localStorage = {
-  getItem: key => (storage.has(key) ? storage.get(key) : null),
+  getItem: (key) => (storage.has(key) ? storage.get(key) : null),
   setItem: (key, value) => storage.set(key, String(value)),
 };
 globalThis.window = globalThis;
 const streams = [];
 globalThis.EventSource = class {
-  constructor(url) { this.url = url; streams.push(this); }
-  close() { this.closed = true; }
+  constructor(url) {
+    this.url = url;
+    streams.push(this);
+  }
+  close() {
+    this.closed = true;
+  }
 };
 // Job timers would keep the test process alive; they are not under test.
 globalThis.setInterval = () => 0;
@@ -34,13 +39,20 @@ const v1 = { id: 'rp-v1', query: 'Mars program', status: 'done', lineage_id: 'rp
 test('refresh starts a running version and the library then shows only the newest', async () => {
   routes = { 'GET /api/research/library': () => library([v1]) };
   await jobs.refreshLibrary({ force: true });
-  assert.deepEqual(jobs.getJobs().map(j => j.id), ['rp-v1']);
+  assert.deepEqual(
+    jobs.getJobs().map((j) => j.id),
+    ['rp-v1'],
+  );
 
   routes['POST /api/research/rp-v1/refresh'] = () => ({
     status: 200,
     body: {
-      session_id: 'rp-v2', query: 'Mars program', version: 2, lineage_id: 'rp-v1',
-      settings: { report_length: 'brief' }, source_rules: { allowed_domains: ['nasa'] },
+      session_id: 'rp-v2',
+      query: 'Mars program',
+      version: 2,
+      lineage_id: 'rp-v1',
+      settings: { report_length: 'brief' },
+      source_rules: { allowed_domains: ['nasa'] },
       report_length: { name: 'brief' },
     },
   });
@@ -54,12 +66,20 @@ test('refresh starts a running version and the library then shows only the newes
 
   // Once v2 is saved the library lists it in place of v1.
   job.status = 'done';
-  routes['GET /api/research/library'] = () => library([{
-    ...v1, id: 'rp-v2', version: 2, version_count: 2, previous_version_id: 'rp-v1',
-    citation_warning_count: 1, change_counts: { changed: 1 },
-  }]);
+  routes['GET /api/research/library'] = () =>
+    library([
+      {
+        ...v1,
+        id: 'rp-v2',
+        version: 2,
+        version_count: 2,
+        previous_version_id: 'rp-v1',
+        citation_warning_count: 1,
+        change_counts: { changed: 1 },
+      },
+    ]);
   await jobs.refreshLibrary({ force: true });
-  const ids = jobs.getJobs().map(j => j.id);
+  const ids = jobs.getJobs().map((j) => j.id);
   assert.deepEqual(ids, ['rp-v2']);
   const v2 = jobs.getJobs()[0];
   assert.equal(v2.versionCount, 2);
@@ -67,7 +87,10 @@ test('refresh starts a running version and the library then shows only the newes
 });
 
 test('a rejected refresh reports the server reason and adds no job', async () => {
-  routes['POST /api/research/rp-v2/refresh'] = () => ({ status: 400, body: { detail: 'Only completed research can be refreshed.' } });
+  routes['POST /api/research/rp-v2/refresh'] = () => ({
+    status: 400,
+    body: { detail: 'Only completed research can be refreshed.' },
+  });
   const before = jobs.getJobs().length;
   const job = await jobs.refreshJob('rp-v2');
   assert.equal(job.status, 'error');

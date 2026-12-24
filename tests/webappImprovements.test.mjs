@@ -19,18 +19,20 @@ import {
   MAX_DRAFTS,
   MAX_DRAFT_CHARS,
 } from '../static/js/chatDrafts.js';
-import {
-  normalizeHistoryMessages,
-  buildTurnOutline,
-  findMessageMatches,
-} from '../static/js/chatNavigator.js';
+import { normalizeHistoryMessages, buildTurnOutline, findMessageMatches } from '../static/js/chatNavigator.js';
 
 function createMemoryStore() {
   const data = new Map();
   return {
-    getItem(k) { return data.has(k) ? data.get(k) : null; },
-    setItem(k, v) { data.set(k, String(v)); },
-    removeItem(k) { data.delete(k); },
+    getItem(k) {
+      return data.has(k) ? data.get(k) : null;
+    },
+    setItem(k, v) {
+      data.set(k, String(v));
+    },
+    removeItem(k) {
+      data.delete(k);
+    },
   };
 }
 
@@ -72,7 +74,13 @@ describe('commandPaletteData', () => {
 
   it('builds recent chats, draft badges, commands, models, and grouped message hits', () => {
     const sessions = [
-      { id: 's1', name: 'Local AMD Tuning', model: 'qwen3.8:27b', is_important: true, last_message_at: '2026-12-05T08:00:00Z' },
+      {
+        id: 's1',
+        name: 'Local AMD Tuning',
+        model: 'qwen3.8:27b',
+        is_important: true,
+        last_message_at: '2026-12-05T08:00:00Z',
+      },
       { id: 's2', name: 'Old Chat', model: 'gemma4:26b', is_important: false, last_message_at: '2026-12-04T08:00:00Z' },
       { id: 's3', name: 'Archived Chat', model: 'gemma4:26b', archived: true },
     ];
@@ -94,7 +102,10 @@ describe('commandPaletteData', () => {
       models,
     });
     assert.equal(empty.sections[0].id, 'chats');
-    assert.deepEqual(empty.sections[0].items.map((x) => x.sessionId), ['s1', 's2']);
+    assert.deepEqual(
+      empty.sections[0].items.map((x) => x.sessionId),
+      ['s1', 's2'],
+    );
     assert.equal(empty.sections[0].items[0].isCurrent, true);
     assert.equal(empty.sections[0].items[1].hasDraft, true);
     assert.equal(empty.sections[1].id, 'commands');
@@ -117,7 +128,13 @@ describe('commandPaletteData', () => {
       commands,
       models,
       messageResults: [
-        { message_id: 'm1', session_id: 's1', session_name: 'Local AMD Tuning', role: 'assistant', content_snippet: 'Enable Vulkan backend' },
+        {
+          message_id: 'm1',
+          session_id: 's1',
+          session_name: 'Local AMD Tuning',
+          role: 'assistant',
+          content_snippet: 'Enable Vulkan backend',
+        },
       ],
     });
     assert.equal(withMsgs.sections.length, 1);
@@ -186,9 +203,21 @@ describe('chatDrafts', () => {
 describe('chatNavigator', () => {
   const sample = [
     { role: 'user', id: 'm1', text: 'How do I optimize SQLite WAL mode?' },
-    { role: 'assistant', id: 'm2', text: 'Set PRAGMA synchronous=NORMAL and cache_size.', hasCode: true, hasTools: false },
+    {
+      role: 'assistant',
+      id: 'm2',
+      text: 'Set PRAGMA synchronous=NORMAL and cache_size.',
+      hasCode: true,
+      hasTools: false,
+    },
     { role: 'user', id: 'm3', text: 'What about FTS5 search?' },
-    { role: 'assistant', id: 'm4', text: 'FTS5 avoids full table scans. Use FTS5 MATCH.', hasCode: false, hasTools: true },
+    {
+      role: 'assistant',
+      id: 'm4',
+      text: 'FTS5 avoids full table scans. Use FTS5 MATCH.',
+      hasCode: false,
+      hasTools: true,
+    },
   ];
 
   it('builds numbered user turn outlines with code/tool flags and query filtering', () => {
@@ -219,9 +248,18 @@ describe('chatNavigator', () => {
       { role: 'user', content: 'Continue where you left off', metadata: { _db_id: 'm-cont' } },
       { role: 'user', content: 'Second question', metadata: { _db_id: 'm3' } },
     ]);
-    assert.deepEqual(normalized.map((m) => m.id), ['m1', 'm2', 'm3']);
+    assert.deepEqual(
+      normalized.map((m) => m.id),
+      ['m1', 'm2', 'm3'],
+    );
     assert.equal(normalized[1].hasCode, true);
     const turns = buildTurnOutline(normalized);
-    assert.deepEqual(turns.map((t) => [t.turnNumber, t.id]), [[1, 'm1'], [2, 'm3']]);
+    assert.deepEqual(
+      turns.map((t) => [t.turnNumber, t.id]),
+      [
+        [1, 'm1'],
+        [2, 'm3'],
+      ],
+    );
   });
 });

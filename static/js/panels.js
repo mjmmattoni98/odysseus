@@ -32,10 +32,12 @@ export function createPanelLoader(loaders) {
     // A failed load (offline, 404, syntax error) is not memoised — caching the
     // rejection would leave the panel broken for the rest of the session even
     // after the network came back.
-    const pending = Promise.resolve().then(loader).catch((err) => {
-      cache.delete(name);
-      throw err;
-    });
+    const pending = Promise.resolve()
+      .then(loader)
+      .catch((err) => {
+        cache.delete(name);
+        throw err;
+      });
     cache.set(name, pending);
     return pending;
   };

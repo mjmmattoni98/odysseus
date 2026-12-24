@@ -18,10 +18,21 @@
  * }} deps
  */
 import { state } from './state.js';
-import { flipDocument, rotateDocument, rotateDocumentArbitrary, flipLayer as flipLayerGeometry, rotateLayer as rotateLayerGeometry } from './document-geometry.js';
+import {
+  flipDocument,
+  rotateDocument,
+  rotateDocumentArbitrary,
+  flipLayer as flipLayerGeometry,
+  rotateLayer as rotateLayerGeometry,
+} from './document-geometry.js';
 
 export function createCanvasTransforms({
-  saveState, composite, fitZoom, showCanvasLoading, hideCanvasLoading, renderLayerPanel,
+  saveState,
+  composite,
+  fitZoom,
+  showCanvasLoading,
+  hideCanvasLoading,
+  renderLayerPanel,
 }) {
   return {
     /**

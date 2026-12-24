@@ -1,17 +1,25 @@
 // Shared alphabetical sorting for model pickers and dropdowns.
 
 function _sortText(value) {
-  return String(value || '').split('/').pop().trim() || String(value || '');
+  return (
+    String(value || '')
+      .split('/')
+      .pop()
+      .trim() || String(value || '')
+  );
 }
 
 function _compareText(a, b) {
-  return _sortText(a).localeCompare(_sortText(b), undefined, {
-    numeric: true,
-    sensitivity: 'base',
-  }) || String(a || '').localeCompare(String(b || ''), undefined, {
-    numeric: true,
-    sensitivity: 'base',
-  });
+  return (
+    _sortText(a).localeCompare(_sortText(b), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    }) ||
+    String(a || '').localeCompare(String(b || ''), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    })
+  );
 }
 
 function _arrayOrEmpty(models) {

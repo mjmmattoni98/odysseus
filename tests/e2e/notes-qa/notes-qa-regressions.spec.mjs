@@ -16,8 +16,11 @@ async function signIn(account) {
   const api = await request.newContext({ baseURL: ORIGIN });
   for (let i = 0; i < 40; i++) {
     const r = await api.post('/api/auth/login', { data: account });
-    if (r.status() !== 429) { expect(r.ok(), `login ${account.username}`).toBeTruthy(); break; }
-    await new Promise(done => setTimeout(done, 2000));
+    if (r.status() !== 429) {
+      expect(r.ok(), `login ${account.username}`).toBeTruthy();
+      break;
+    }
+    await new Promise((done) => setTimeout(done, 2000));
   }
   return api;
 }
@@ -35,7 +38,7 @@ async function openNote(browser, api, id, setup = null) {
   if (setup) await setup(context);
   const page = await context.newPage();
   const errors = [];
-  page.on('pageerror', error => errors.push(String(error)));
+  page.on('pageerror', (error) => errors.push(String(error)));
   await page.goto(ORIGIN);
   await page.waitForFunction(() => window.notesModule?.openPanel);
   await page.evaluate(() => window.notesModule.openPanel());
@@ -47,17 +50,21 @@ test('typing during a checklist request survives the response and the next save'
   const api = await signIn(OWNER);
   let context;
   let release;
-  const gate = new Promise(resolve => { release = resolve; });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
   let received = false;
   const text = 'text typed during the toggle';
   try {
     const id = await makeNote(api, 'Checklist response race', '- [ ] Item');
-    const opened = await openNote(browser, api, id, ctx => ctx.route(`**/api/notes/${id}/items/0/toggle`, async route => {
-      const response = await route.fetch();
-      received = true;
-      await gate;
-      await route.fulfill({ response });
-    }));
+    const opened = await openNote(browser, api, id, (ctx) =>
+      ctx.route(`**/api/notes/${id}/items/0/toggle`, async (route) => {
+        const response = await route.fetch();
+        received = true;
+        await gate;
+        await route.fulfill({ response });
+      }),
+    );
     ({ context } = opened);
     const { body, page } = opened;
     await body.locator('li input[type=checkbox], li [role=checkbox]').first().click();
@@ -76,8 +83,13 @@ test('typing during a checklist request survives the response and the next save'
 });
 
 let owner, collab;
-test.beforeAll(async () => { owner = await signIn(OWNER); collab = await signIn(COLLAB); });
-test.afterAll(async () => { for (const id of created) await owner.delete(`/api/notes/${id}`); });
+test.beforeAll(async () => {
+  owner = await signIn(OWNER);
+  collab = await signIn(COLLAB);
+});
+test.afterAll(async () => {
+  for (const id of created) await owner.delete(`/api/notes/${id}`);
+});
 
 test('BLOCKER an edit in a note with a bullet list followed by a numbered list is saved', async ({ browser }) => {
   // This content is what the editor itself writes for: Bullet list, two items, Enter Enter, Numbered list, two items.
@@ -94,19 +106,29 @@ test('BLOCKER the rendered note keeps the numbered list a list (no orphan <li>)'
   const id = await makeNote(owner, 'QA lists render', '- apples\n- pears\n1. wash\n2. peel');
   const { context, body } = await openNote(browser, owner, id);
   await expect(body.locator('ol > li')).toHaveCount(2);
-  expect(await body.evaluate(root => [...root.querySelectorAll('li')].filter(li => !li.parentElement.matches('ul, ol')).length)).toBe(0);
+  expect(
+    await body.evaluate(
+      (root) => [...root.querySelectorAll('li')].filter((li) => !li.parentElement.matches('ul, ol')).length,
+    ),
+  ).toBe(0);
   await context.close();
 });
 
 // the table rendered inside the item or heading right above
 // it, and every edit in that block was saved without the table, or not at all.
-for (const [name, lead, selector] of [['a list item', '- item', 'li'], ['a heading', '# Plan', 'h1']]) {
+for (const [name, lead, selector] of [
+  ['a list item', '- item', 'li'],
+  ['a heading', '# Plan', 'h1'],
+]) {
   test(`MAJOR an edit next to a table right under ${name} is saved, table included`, async ({ browser }) => {
     const table = '| A | B |\n|---|---|\n| 1 | 2 |';
     const id = await makeNote(owner, `QA table under ${name}`, `${lead}\n${table}`);
     const { context, page, body } = await openNote(browser, owner, id);
     await expect(body.locator('table')).toHaveCount(1);
-    expect(await body.evaluate((root, tag) => root.querySelectorAll(`${tag} table`).length, selector), 'table inside the block above').toBe(0);
+    expect(
+      await body.evaluate((root, tag) => root.querySelectorAll(`${tag} table`).length, selector),
+      'table inside the block above',
+    ).toBe(0);
     await body.locator(selector).first().click();
     await page.keyboard.press('End');
     await page.keyboard.type(' typed above');
@@ -125,7 +147,10 @@ for (const [name, lead, selector] of [['a list item', '- item', 'li'], ['a headi
   });
 }
 
-for (const [name, content] of [['inline fence','see ```js\nfoo()``` here'], ['fence inside a quote', '> ```js\n> x\n> ```']]) {
+for (const [name, content] of [
+  ['inline fence', 'see ```js\nfoo()``` here'],
+  ['fence inside a quote', '> ```js\n> x\n> ```'],
+]) {
   test(`BLOCKER a note with a ${name} opens in the window`, async ({ browser }) => {
     const id = await makeNote(owner, `QA ${name}`, content);
     const { context, page, errors, body } = await openNote(browser, owner, id);
@@ -143,7 +168,13 @@ for (const [name, content] of [['inline fence','see ```js\nfoo()``` here'], ['fe
 for (const [name, content, selector, needle, code] of [
   ['a quote holding a code block', '> quote\n> ```js\n> x = 1\n> ```\n> end', 'blockquote p', 'quote', 'x = 1'],
   ['a quote holding code with a blank line', '> quote\n> ```\n> a\n>\n> b\n> ```', 'blockquote p', 'quote', 'a\n\nb'],
-  ['a <details> holding a code block under a line', 'Intro line\n<details>\n<summary>S</summary>\n```js\nx = 1\n```\n</details>', 'p', 'Intro line', 'x = 1'],
+  [
+    'a <details> holding a code block under a line',
+    'Intro line\n<details>\n<summary>S</summary>\n```js\nx = 1\n```\n</details>',
+    'p',
+    'Intro line',
+    'x = 1',
+  ],
 ]) {
   test(`MAJOR three edits in ${name} change only what was typed`, async ({ browser }) => {
     const id = await makeNote(owner, `QA ${name}`, content);
@@ -166,15 +197,18 @@ for (const [name, content, selector, needle, code] of [
 async function openWithFault(browser, api, id, file, find, inject) {
   const context = await browser.newContext({ storageState: await api.storageState(), serviceWorkers: 'block' });
   await context.addInitScript(() => localStorage.setItem('odysseus-notes-first-open-hint-v1', '1'));
-  await context.route(url => url.pathname.endsWith(file), async route => {
-    const response = await route.fetch();
-    const text = await response.text();
-    if (!text.includes(find)) throw new Error(`fault anchor missing in ${file}`);
-    await route.fulfill({ response, body: text.replace(find, find + inject) });
-  });
+  await context.route(
+    (url) => url.pathname.endsWith(file),
+    async (route) => {
+      const response = await route.fetch();
+      const text = await response.text();
+      if (!text.includes(find)) throw new Error(`fault anchor missing in ${file}`);
+      await route.fulfill({ response, body: text.replace(find, find + inject) });
+    },
+  );
   const page = await context.newPage();
   const errors = [];
-  page.on('pageerror', error => errors.push(String(error)));
+  page.on('pageerror', (error) => errors.push(String(error)));
   await page.goto(ORIGIN);
   await page.waitForFunction(() => window.notesModule?.openPanel);
   await page.evaluate(() => window.notesModule.openPanel());
@@ -183,12 +217,19 @@ async function openWithFault(browser, api, id, file, find, inject) {
   return { context, page, errors, card };
 }
 
-test('BLOCKER a note the editor fails to render opens once, in Markdown source, and still saves', async ({ browser }) => {
+test('BLOCKER a note the editor fails to render opens once, in Markdown source, and still saves', async ({
+  browser,
+}) => {
   const content = 'QA_RENDER_FAULT first line\n\nsecond line';
   const id = await makeNote(owner, 'QA render fault', content);
-  const { context, page, errors, card } = await openWithFault(browser, owner, id, '/static/js/markdown.js',
+  const { context, page, errors, card } = await openWithFault(
+    browser,
+    owner,
+    id,
+    '/static/js/markdown.js',
     'export function mdToHtml(src, opts) {',
-    "\n  if (opts && opts.sourceMap && String(src).includes('QA_RENDER_FAULT')) throw new TypeError('injected render fault');");
+    "\n  if (opts && opts.sourceMap && String(src).includes('QA_RENDER_FAULT')) throw new TypeError('injected render fault');",
+  );
   const modal = page.locator('#note-window-modal');
   await expect(modal).toHaveCount(1);
   await expect(modal.locator('.note-window-banner')).toContainText('open in Markdown source');
@@ -212,9 +253,14 @@ test('BLOCKER a note the editor fails to render opens once, in Markdown source, 
 
 test('BLOCKER a note window that fails to build leaves nothing behind and says so', async ({ browser }) => {
   const id = await makeNote(owner, 'QA mount fault', 'body', { label: 'qafault' });
-  const { context, page, card } = await openWithFault(browser, owner, id, '/static/js/features/notes/ui/noteTags.js',
+  const { context, page, card } = await openWithFault(
+    browser,
+    owner,
+    id,
+    '/static/js/features/notes/ui/noteTags.js',
     "function mount(container, { label = '', knownTags = () => [], onChange, onEscape = () => {} }) {",
-    "\n    if (String(label).includes('qafault')) throw new Error('injected mount fault');");
+    "\n    if (String(label).includes('qafault')) throw new Error('injected mount fault');",
+  );
   await expect(page.getByText('This note could not be opened.').first()).toBeVisible();
   await expect(page.locator('#note-window-modal, .note-window')).toHaveCount(0);
   await card.click();
@@ -230,7 +276,9 @@ test('MAJOR editing a note written with "*" bullets does not rewrite it as itali
   await body.getByText('alpha').first().click();
   await page.keyboard.press('End');
   await page.keyboard.type(' x');
-  await expect.poll(async () => (await read(owner, id)).content, { timeout: 5000 }).toMatch(/^[*-] alpha x\n[*-] beta$/);
+  await expect
+    .poll(async () => (await read(owner, id)).content, { timeout: 5000 })
+    .toMatch(/^[*-] alpha x\n[*-] beta$/);
   await context.close();
 });
 
@@ -238,11 +286,18 @@ test('MAJOR a card tick made while the window holds typed text survives the next
   const id = await makeNote(owner, 'QA tick revert', '- [ ] one\n- [ ] two\n\ntail text');
   const { context, page, body } = await openNote(browser, owner, id);
   const tail = body.locator('p', { hasText: 'tail text' });
-  await tail.click(); await page.keyboard.press('End'); await page.keyboard.type(' A');
+  await tail.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' A');
   await expect.poll(async () => (await read(owner, id)).content).toContain('tail text A');
-  await page.locator(`#notes-pane .note-card[data-note-id="${id}"] .md-task`, { hasText: 'one' }).locator('.md-task-box').evaluate(box => box.click());
+  await page
+    .locator(`#notes-pane .note-card[data-note-id="${id}"] .md-task`, { hasText: 'one' })
+    .locator('.md-task-box')
+    .evaluate((box) => box.click());
   await expect.poll(async () => (await read(owner, id)).content).toContain('- [x] one');
-  await tail.click(); await page.keyboard.press('End'); await page.keyboard.type('B');
+  await tail.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('B');
   await page.waitForTimeout(1800);
   expect((await read(owner, id)).content).toContain('- [x] one');
   await context.close();
@@ -252,10 +307,15 @@ test('MAJOR text typed while a window tick is on its way to the server is kept a
   const id = await makeNote(owner, 'QA type during tick', '- [ ] one\n- [ ] two\n\ntail text');
   const { context, page, body } = await openNote(browser, owner, id);
   // A slow link: only the toggle answer is held back, so the typing lands while it is out.
-  await page.route('**/api/notes/*/items/*/toggle', async route => { await new Promise(done => setTimeout(done, 400)); await route.continue(); });
-  const toggled = page.waitForResponse(response => /\/items\/\d+\/toggle/.test(response.url()));
+  await page.route('**/api/notes/*/items/*/toggle', async (route) => {
+    await new Promise((done) => setTimeout(done, 400));
+    await route.continue();
+  });
+  const toggled = page.waitForResponse((response) => /\/items\/\d+\/toggle/.test(response.url()));
   await body.locator('.md-task', { hasText: 'one' }).locator('.md-task-box').click();
-  await body.locator('p', { hasText: 'tail text' }).click(); await page.keyboard.press('End'); await page.keyboard.type(' KEEP');
+  await body.locator('p', { hasText: 'tail text' }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' KEEP');
   await toggled;
   await expect(body).toContainText('tail text KEEP');
   await expect.poll(async () => (await read(owner, id)).content).toBe('- [x] one\n- [ ] two\n\ntail text KEEP');
@@ -263,22 +323,30 @@ test('MAJOR text typed while a window tick is on its way to the server is kept a
   await context.close();
 });
 
-test('MAJOR text typed while a window tick is refused (task changed elsewhere) is kept, and asks before overwriting', async ({ browser }) => {
+test('MAJOR text typed while a window tick is refused (task changed elsewhere) is kept, and asks before overwriting', async ({
+  browser,
+}) => {
   const id = await makeNote(owner, 'QA type during refused tick', '- [ ] one\n- [ ] two\n\ntail text');
   const { context, page, body } = await openNote(browser, owner, id);
   // While the tick is out, another device renames the task, so the server refuses the tick with 409.
-  await page.route('**/api/notes/*/items/*/toggle', async route => {
-    await new Promise(done => setTimeout(done, 400));
+  await page.route('**/api/notes/*/items/*/toggle', async (route) => {
+    await new Promise((done) => setTimeout(done, 400));
     const current = await read(owner, id);
-    await owner.put(`/api/notes/${id}`, { data: { content: current.content.replace('- [ ] one', '- [ ] one renamed'), base_updated_at: current.updated_at } });
+    await owner.put(`/api/notes/${id}`, {
+      data: { content: current.content.replace('- [ ] one', '- [ ] one renamed'), base_updated_at: current.updated_at },
+    });
     await route.continue();
   });
-  const toggled = page.waitForResponse(response => /\/items\/\d+\/toggle/.test(response.url()));
+  const toggled = page.waitForResponse((response) => /\/items\/\d+\/toggle/.test(response.url()));
   await body.locator('.md-task', { hasText: 'one' }).locator('.md-task-box').click();
-  await body.locator('p', { hasText: 'tail text' }).click(); await page.keyboard.press('End'); await page.keyboard.type(' KEEP');
+  await body.locator('p', { hasText: 'tail text' }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' KEEP');
   expect((await toggled).status()).toBe(409);
   // The typing stays, the refused tick is taken back, and the save offers Keep mine / Reload.
-  await expect(page.locator('#note-window-modal .note-window-banner')).toContainText('This note changed elsewhere', { timeout: 10_000 });
+  await expect(page.locator('#note-window-modal .note-window-banner')).toContainText('This note changed elsewhere', {
+    timeout: 10_000,
+  });
   await expect(body).toContainText('tail text KEEP');
   await expect(body.locator('.md-task', { hasText: 'one' })).not.toHaveAttribute('data-done', 'true');
   await page.waitForTimeout(1500);
@@ -291,25 +359,56 @@ test('MAJOR text typed while a window tick is refused (task changed elsewhere) i
 // link speed, bob's paragraph is never written over unseen: either it ends up
 // saved together with the tick and the typing, or the save asks Keep mine /
 // Reload and the server still has it.
-for (const [order, delay] of [['tick then type', 600], ['type then tick', 600], ['tick then type', 0], ['type then tick', 0]]) {
-  test(`MAJOR (data loss) ${order}${delay ? ' on a slow link' : ''} keeps a collaborator's paragraph the window has not received`, async ({ browser }) => {
+for (const [order, delay] of [
+  ['tick then type', 600],
+  ['type then tick', 600],
+  ['tick then type', 0],
+  ['type then tick', 0],
+]) {
+  test(`MAJOR (data loss) ${order}${delay ? ' on a slow link' : ''} keeps a collaborator's paragraph the window has not received`, async ({
+    browser,
+  }) => {
     const id = await makeNote(owner, `QA tick race, ${order}, ${delay} ms`, '- [ ] one\n- [ ] two\n\ntail text');
     await owner.post(`/api/notes/${id}/share`, { data: { users: [COLLAB.username], permission: 'edit' } });
     const { context, page, body } = await openNote(browser, owner, id);
     await expect(body.locator('p', { hasText: 'tail text' })).toBeVisible();
     const current = await read(collab, id);
-    expect((await collab.put(`/api/notes/${id}`, { data: { content: `${current.content}\n\nfrom bob`, base_updated_at: current.updated_at } })).ok()).toBeTruthy();
+    expect(
+      (
+        await collab.put(`/api/notes/${id}`, {
+          data: { content: `${current.content}\n\nfrom bob`, base_updated_at: current.updated_at },
+        })
+      ).ok(),
+    ).toBeTruthy();
     // Only the toggle answer is held back, as on a slow link.
-    if (delay) await page.route('**/api/notes/*/items/*/toggle', async route => { await new Promise(done => setTimeout(done, delay)); await route.continue(); });
+    if (delay)
+      await page.route('**/api/notes/*/items/*/toggle', async (route) => {
+        await new Promise((done) => setTimeout(done, delay));
+        await route.continue();
+      });
     const tick = () => body.locator('.md-task', { hasText: 'one' }).locator('.md-task-box').click();
-    const type = async () => { await body.locator('p', { hasText: 'tail text' }).click(); await page.keyboard.press('End'); await page.keyboard.type(' KEEP'); };
-    if (order === 'tick then type') { await tick(); await type(); } else { await type(); await tick(); }
+    const type = async () => {
+      await body.locator('p', { hasText: 'tail text' }).click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' KEEP');
+    };
+    if (order === 'tick then type') {
+      await tick();
+      await type();
+    } else {
+      await type();
+      await tick();
+    }
     const banner = page.locator('#note-window-modal .note-window-banner');
     // Settled: the conflict choice is up, or the typing reached the server.
-    await expect.poll(async () => (await banner.isVisible()) || (await read(owner, id)).content.includes('KEEP'), { timeout: 15_000 }).toBe(true);
+    await expect
+      .poll(async () => (await banner.isVisible()) || (await read(owner, id)).content.includes('KEEP'), {
+        timeout: 15_000,
+      })
+      .toBe(true);
     await page.waitForTimeout(1500);
     const stored = (await read(owner, id)).content;
-    expect(stored, 'the collaborator\'s paragraph is still on the server').toContain('from bob');
+    expect(stored, "the collaborator's paragraph is still on the server").toContain('from bob');
     if (await banner.isVisible()) {
       await expect(banner).toContainText('This note changed elsewhere');
       await expect(body).toContainText('tail text KEEP');
@@ -321,40 +420,49 @@ for (const [order, delay] of [['tick then type', 600], ['type then tick', 600], 
   });
 }
 
-test('MAJOR a collaborator\'s change reaches an idle open note that has the caret in it', async ({ browser }) => {
+test("MAJOR a collaborator's change reaches an idle open note that has the caret in it", async ({ browser }) => {
   const id = await makeNote(owner, 'QA idle window refresh', 'first line\n\nsecond line');
   await owner.post(`/api/notes/${id}/share`, { data: { users: [COLLAB.username], permission: 'edit' } });
   const { context, page, body } = await openNote(browser, owner, id);
   // The caret in the body, nothing typed: the usual state of an open note.
   await body.locator('p', { hasText: 'second line' }).click();
   const current = await read(collab, id);
-  const put = await collab.put(`/api/notes/${id}`, { data: { content: 'first line\n\nsecond line from bob', base_updated_at: current.updated_at } });
+  const put = await collab.put(`/api/notes/${id}`, {
+    data: { content: 'first line\n\nsecond line from bob', base_updated_at: current.updated_at },
+  });
   expect(put.ok()).toBeTruthy();
   // One 20 s refresh tick, plus slack.
   await expect(body).toContainText('second line from bob', { timeout: 30_000 });
   await expect(page.locator(`#notes-pane .note-card[data-note-id="${id}"]`)).toContainText('second line from bob');
   // The window is on bob's version: typing now saves on top of it, no conflict.
   await body.locator('p', { hasText: 'second line from bob' }).click();
-  await page.keyboard.press('End'); await page.keyboard.type(' and alice');
+  await page.keyboard.press('End');
+  await page.keyboard.type(' and alice');
   await expect.poll(async () => (await read(owner, id)).content).toContain('second line from bob and alice');
   await expect(page.locator('#note-window-modal')).not.toContainText('changed elsewhere');
   await context.close();
 });
 
-test('MAJOR a collaborator\'s change leaves the caret where it was in an idle open note', async ({ browser }) => {
-  const id = await makeNote(owner, 'QA caret after remote refresh', 'first para with a long sentence here\n\nsecond para');
+test("MAJOR a collaborator's change leaves the caret where it was in an idle open note", async ({ browser }) => {
+  const id = await makeNote(
+    owner,
+    'QA caret after remote refresh',
+    'first para with a long sentence here\n\nsecond para',
+  );
   await owner.post(`/api/notes/${id}/share`, { data: { users: [COLLAB.username], permission: 'edit' } });
   const { context, page, body } = await openNote(browser, owner, id);
-  const caret = () => page.evaluate(() => {
-    const sel = getSelection();
-    if (!sel.rangeCount) return null;
-    const block = (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement).closest('p');
-    if (!block) return { block: null, node: sel.anchorNode.nodeName, offset: sel.anchorOffset, collapsed: sel.isCollapsed };
-    const range = document.createRange();
-    range.selectNodeContents(block);
-    range.setEnd(sel.anchorNode, sel.anchorOffset);
-    return { block: block.textContent, offset: range.toString().length, collapsed: sel.isCollapsed };
-  });
+  const caret = () =>
+    page.evaluate(() => {
+      const sel = getSelection();
+      if (!sel.rangeCount) return null;
+      const block = (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement).closest('p');
+      if (!block)
+        return { block: null, node: sel.anchorNode.nodeName, offset: sel.anchorOffset, collapsed: sel.isCollapsed };
+      const range = document.createRange();
+      range.selectNodeContents(block);
+      range.setEnd(sel.anchorNode, sel.anchorOffset);
+      return { block: block.textContent, offset: range.toString().length, collapsed: sel.isCollapsed };
+    });
   // The caret in the middle of the second paragraph, nothing typed.
   await body.locator('p', { hasText: 'second para' }).click();
   await page.keyboard.press('End');
@@ -362,26 +470,36 @@ test('MAJOR a collaborator\'s change leaves the caret where it was in an idle op
   expect(await caret()).toEqual({ block: 'second para', offset: 6, collapsed: true });
   // Bob adds a paragraph above it and one below.
   const current = await read(collab, id);
-  const put = await collab.put(`/api/notes/${id}`, { data: { content: `zero para from bob\n\n${current.content}\n\nthird para from bob`, base_updated_at: current.updated_at } });
+  const put = await collab.put(`/api/notes/${id}`, {
+    data: {
+      content: `zero para from bob\n\n${current.content}\n\nthird para from bob`,
+      base_updated_at: current.updated_at,
+    },
+  });
   expect(put.ok()).toBeTruthy();
   await expect(body).toContainText('third para from bob', { timeout: 30_000 });
-  expect(await body.evaluate(el => el.contains(document.activeElement))).toBeTruthy();
+  expect(await body.evaluate((el) => el.contains(document.activeElement))).toBeTruthy();
   // Same paragraph, same place in it, and the next key lands there.
   expect(await caret()).toEqual({ block: 'second para', offset: 6, collapsed: true });
   await page.keyboard.type('X');
-  await expect.poll(async () => (await read(owner, id)).content)
+  await expect
+    .poll(async () => (await read(owner, id)).content)
     .toBe('zero para from bob\n\nfirst para with a long sentence here\n\nsecondX para\n\nthird para from bob');
   await context.close();
 });
 
-test('MAJOR when a collaborator shortens the paragraph with the caret in it, the caret goes to its end', async ({ browser }) => {
+test('MAJOR when a collaborator shortens the paragraph with the caret in it, the caret goes to its end', async ({
+  browser,
+}) => {
   const id = await makeNote(owner, 'QA caret after remote shortening', 'first para\n\nsecond para is long');
   await owner.post(`/api/notes/${id}/share`, { data: { users: [COLLAB.username], permission: 'edit' } });
   const { context, page, body } = await openNote(browser, owner, id);
   await body.locator('p', { hasText: 'second para is long' }).click();
   await page.keyboard.press('End');
   const current = await read(collab, id);
-  const put = await collab.put(`/api/notes/${id}`, { data: { content: 'first para\n\nsecond', base_updated_at: current.updated_at } });
+  const put = await collab.put(`/api/notes/${id}`, {
+    data: { content: 'first para\n\nsecond', base_updated_at: current.updated_at },
+  });
   expect(put.ok()).toBeTruthy();
   await expect(body.locator('p').nth(1)).toHaveText('second', { timeout: 30_000 });
   await page.keyboard.type('X');
@@ -391,19 +509,20 @@ test('MAJOR when a collaborator shortens the paragraph with the caret in it, the
 
 // a whole list or table is one block, so a collaborator's
 // item or row above the caret moved it into another item.
-const caretInUnit = page => page.evaluate(() => {
-  const sel = getSelection();
-  if (!sel.rangeCount) return null;
-  const element = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
-  const unit = element.closest('.md-task-text, td, th, li');
-  if (!unit) return { unit: null, node: sel.anchorNode.nodeName, offset: sel.anchorOffset };
-  const range = document.createRange();
-  range.selectNodeContents(unit);
-  range.setEnd(sel.anchorNode, sel.anchorOffset);
-  return { unit: unit.textContent, offset: range.toString().length, collapsed: sel.isCollapsed };
-});
+const caretInUnit = (page) =>
+  page.evaluate(() => {
+    const sel = getSelection();
+    if (!sel.rangeCount) return null;
+    const element = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    const unit = element.closest('.md-task-text, td, th, li');
+    if (!unit) return { unit: null, node: sel.anchorNode.nodeName, offset: sel.anchorOffset };
+    const range = document.createRange();
+    range.selectNodeContents(unit);
+    range.setEnd(sel.anchorNode, sel.anchorOffset);
+    return { unit: unit.textContent, offset: range.toString().length, collapsed: sel.isCollapsed };
+  });
 
-test('MAJOR a collaborator\'s task added above keeps the caret in its list item', async ({ browser }) => {
+test("MAJOR a collaborator's task added above keeps the caret in its list item", async ({ browser }) => {
   const id = await makeNote(owner, 'QA caret in list after remote task', '- [ ] milk\n- [ ] bread');
   await owner.post(`/api/notes/${id}/share`, { data: { users: [COLLAB.username], permission: 'edit' } });
   const { context, page, body } = await openNote(browser, owner, id);
@@ -411,7 +530,9 @@ test('MAJOR a collaborator\'s task added above keeps the caret in its list item'
   await page.keyboard.press('End');
   expect(await caretInUnit(page)).toEqual({ unit: 'bread', offset: 5, collapsed: true });
   const current = await read(collab, id);
-  const put = await collab.put(`/api/notes/${id}`, { data: { content: `- [ ] NEW FROM BOB\n${current.content}`, base_updated_at: current.updated_at } });
+  const put = await collab.put(`/api/notes/${id}`, {
+    data: { content: `- [ ] NEW FROM BOB\n${current.content}`, base_updated_at: current.updated_at },
+  });
   expect(put.ok()).toBeTruthy();
   await expect(body).toContainText('NEW FROM BOB', { timeout: 30_000 });
   expect(await caretInUnit(page)).toEqual({ unit: 'bread', offset: 5, collapsed: true });
@@ -420,15 +541,24 @@ test('MAJOR a collaborator\'s task added above keeps the caret in its list item'
   await context.close();
 });
 
-test('MAJOR a collaborator\'s table row added above keeps the caret in its cell', async ({ browser }) => {
-  const id = await makeNote(owner, 'QA caret in table after remote row', '| A | B |\n|---|---|\n| 1 | two |\n| 3 | four |');
+test("MAJOR a collaborator's table row added above keeps the caret in its cell", async ({ browser }) => {
+  const id = await makeNote(
+    owner,
+    'QA caret in table after remote row',
+    '| A | B |\n|---|---|\n| 1 | two |\n| 3 | four |',
+  );
   await owner.post(`/api/notes/${id}/share`, { data: { users: [COLLAB.username], permission: 'edit' } });
   const { context, page, body } = await openNote(browser, owner, id);
   await body.locator('td', { hasText: 'four' }).click();
   await page.keyboard.press('End');
   expect(await caretInUnit(page)).toEqual({ unit: 'four', offset: 4, collapsed: true });
   const current = await read(collab, id);
-  const put = await collab.put(`/api/notes/${id}`, { data: { content: current.content.replace('| 1 | two |', '| 0 | zero |\n| 1 | two |'), base_updated_at: current.updated_at } });
+  const put = await collab.put(`/api/notes/${id}`, {
+    data: {
+      content: current.content.replace('| 1 | two |', '| 0 | zero |\n| 1 | two |'),
+      base_updated_at: current.updated_at,
+    },
+  });
   expect(put.ok()).toBeTruthy();
   await expect(body).toContainText('zero', { timeout: 30_000 });
   expect(await caretInUnit(page)).toEqual({ unit: 'four', offset: 4, collapsed: true });
@@ -444,7 +574,7 @@ test('MAJOR (security) an edit collaborator cannot null the owner-only fields th
   const id = await makeNote(owner, 'QA collaborator null fields', 'x');
   await owner.post(`/api/notes/${id}/share`, { data: { users: [COLLAB.username], permission: 'edit' } });
   await collab.post('/api/codex/todos', { data: { action: 'update', id, content: 'x', archived: null, pinned: null } });
-  const listed = (await (await owner.get('/api/notes')).json()).notes.some(note => note.id === id);
+  const listed = (await (await owner.get('/api/notes')).json()).notes.some((note) => note.id === id);
   expect(listed, "the note is still in the owner's list").toBeTruthy();
   const note = await read(owner, id);
   expect([note.archived, note.pinned]).toEqual([false, false]);
@@ -454,13 +584,19 @@ test('MAJOR the owner can get back text a collaborator overwrote a minute later'
   const id = await makeNote(owner, 'QA history authors', 'v0 original');
   await owner.post(`/api/notes/${id}/share`, { data: { users: [COLLAB.username], permission: 'edit' } });
   let current = await read(owner, id);
-  await owner.put(`/api/notes/${id}`, { data: { content: 'v1 OWNER wrote this paragraph', base_updated_at: current.updated_at } });
+  await owner.put(`/api/notes/${id}`, {
+    data: { content: 'v1 OWNER wrote this paragraph', base_updated_at: current.updated_at },
+  });
   current = await read(collab, id);
-  await collab.put(`/api/notes/${id}`, { data: { content: 'v2 collaborator replaced everything', base_updated_at: current.updated_at } });
+  await collab.put(`/api/notes/${id}`, {
+    data: { content: 'v2 collaborator replaced everything', base_updated_at: current.updated_at },
+  });
   const listing = await (await owner.get(`/api/notes/${id}/versions`)).json();
   const rows = Array.isArray(listing) ? listing : listing.versions;
-  const texts = await Promise.all(rows.map(async row => (await (await owner.get(`/api/notes/${id}/versions/${row.id}`)).json()).content));
-  expect(texts.some(text => (text || '').includes('OWNER wrote'))).toBeTruthy();
+  const texts = await Promise.all(
+    rows.map(async (row) => (await (await owner.get(`/api/notes/${id}/versions/${row.id}`)).json()).content),
+  );
+  expect(texts.some((text) => (text || '').includes('OWNER wrote'))).toBeTruthy();
 });
 
 test('MAJOR adding a to-do to a note with an unclosed code fence works', async () => {
@@ -479,7 +615,9 @@ test('MINOR a reopened note still offers Undo for its last agent edit', async ({
   await row.hover();
   await row.locator('.note-task-agent').click();
   await page.locator('.note-ask-menu [data-act="solve"]').click();
-  await expect.poll(async () => (await read(owner, id)).content, { timeout: 30_000 }).toMatch(/^Edited by the agent: reopen/);
+  await expect
+    .poll(async () => (await read(owner, id)).content, { timeout: 30_000 })
+    .toMatch(/^Edited by the agent: reopen/);
   await expect(body).toContainText('Edited by the agent', { timeout: 15_000 });
   await page.locator('#note-window-modal .modal-close').click();
   await expect(page.locator('#note-window-modal')).toHaveCount(0);
@@ -526,7 +664,9 @@ test('MINOR a paragraph typed under a checklist is saved as a block of its own',
   await page.keyboard.press('Enter');
   await page.keyboard.type('after the list');
   await expect.poll(async () => (await read(owner, id)).content, { timeout: 5000 }).toContain('after the list');
-  expect(JSON.stringify((await read(owner, id)).content)).toBe(JSON.stringify('Start\n\n- [ ] task one\n- [ ] task two\n\nafter the list'));
+  expect(JSON.stringify((await read(owner, id)).content)).toBe(
+    JSON.stringify('Start\n\n- [ ] task one\n- [ ] task two\n\nafter the list'),
+  );
   await context.close();
 });
 
@@ -536,12 +676,23 @@ test('MINOR a paragraph typed under a checklist is saved as a block of its own',
 // left the base behind and the first task met "changed elsewhere". The same
 // sequence through the Checklist button must not.
 const META_STEPS = {
-  colour: async (page, win) => { await win.locator('.note-color-dot[data-color="red"]').click(); },
-  tag: async (page, win) => { await win.locator('.note-window-tag-input').click(); await page.keyboard.type('#home'); await page.keyboard.press('Enter'); },
-  reminder: async (page, win) => { await win.locator('.note-window-remind').click(); await page.locator('.note-reminder-picker [data-action="preset"][data-i="1"]').click(); },
+  colour: async (page, win) => {
+    await win.locator('.note-color-dot[data-color="red"]').click();
+  },
+  tag: async (page, win) => {
+    await win.locator('.note-window-tag-input').click();
+    await page.keyboard.type('#home');
+    await page.keyboard.press('Enter');
+  },
+  reminder: async (page, win) => {
+    await win.locator('.note-window-remind').click();
+    await page.locator('.note-reminder-picker [data-action="preset"][data-i="1"]').click();
+  },
 };
 for (const [what, pick] of Object.entries(META_STEPS)) {
-  test(`MAJOR a quick-bar note made a checklist takes a ${what} and then its first task without "changed elsewhere"`, async ({ browser }) => {
+  test(`MAJOR a quick-bar note made a checklist takes a ${what} and then its first task without "changed elsewhere"`, async ({
+    browser,
+  }) => {
     const context = await browser.newContext({ storageState: await owner.storageState() });
     await context.addInitScript(() => localStorage.setItem('odysseus-notes-first-open-hint-v1', '1'));
     const page = await context.newPage();
@@ -553,7 +704,9 @@ for (const [what, pick] of Object.entries(META_STEPS)) {
     const title = `QA quick checklist ${what} ${Date.now()}`;
     await page.locator('#notes-pane .notes-quick-input').focus();
     const win = page.locator('#note-window-modal');
-    const posted = page.waitForResponse(response => response.url().endsWith('/api/notes') && response.request().method() === 'POST');
+    const posted = page.waitForResponse(
+      (response) => response.url().endsWith('/api/notes') && response.request().method() === 'POST',
+    );
     await page.keyboard.type(title);
     await expect(win.locator('.note-window-title')).toHaveValue(title);
     await page.keyboard.press('Enter');
@@ -561,7 +714,9 @@ for (const [what, pick] of Object.entries(META_STEPS)) {
     const note = await (await posted).json();
     created.push(note.id);
     await expect.poll(async () => (await read(owner, note.id)).content, { timeout: 5000 }).toBe('- [ ]');
-    const metaWrite = page.waitForResponse(response => response.url().endsWith(`/api/notes/${note.id}`) && response.request().method() === 'PUT');
+    const metaWrite = page.waitForResponse(
+      (response) => response.url().endsWith(`/api/notes/${note.id}`) && response.request().method() === 'PUT',
+    );
     await pick(page, win);
     expect((await metaWrite).status()).toBe(200);
     await win.locator('.note-window-body li').first().click();
@@ -577,7 +732,10 @@ for (const [what, pick] of Object.entries(META_STEPS)) {
 test('MINOR a one-line code block on a grid card is not one character per line', async ({ browser }) => {
   const id = await makeNote(owner, 'QA snippet card', 'Run this:\n\n```bash\ndocker compose up -d --build\n```');
   const context = await browser.newContext({ storageState: await owner.storageState() });
-  await context.addInitScript(() => { localStorage.setItem('odysseus-notes-first-open-hint-v1', '1'); localStorage.setItem('odysseus-notes-view', 'grid'); });
+  await context.addInitScript(() => {
+    localStorage.setItem('odysseus-notes-first-open-hint-v1', '1');
+    localStorage.setItem('odysseus-notes-view', 'grid');
+  });
   const page = await context.newPage();
   await page.goto(ORIGIN);
   await page.waitForFunction(() => window.notesModule?.openPanel);
@@ -590,7 +748,10 @@ test('MINOR a one-line code block on a grid card is not one character per line',
   // Chat marks a one-line <pre> as .pre-compact and reserves 200px on the
   // right for its Run/Edit/Copy row. Cards show none of those buttons, so the
   // text must get the whole width of the block.
-  const room = await pre.evaluate(el => el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight));
+  const room = await pre.evaluate(
+    (el) =>
+      el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight),
+  );
   expect(room).toBeGreaterThan((await pre.boundingBox()).width * 0.8);
   await expect(card.getByTitle('Run code')).toBeHidden();
   await expect(card.locator('pre :is(.run-code, .edit-code, .copy-code)')).toHaveCount(3);
@@ -659,10 +820,19 @@ async function phonePage(browser, api, setup = null) {
 // The window slides up as a sheet: measure once it has stopped moving.
 async function settledWindow(page) {
   let last = null;
-  await expect.poll(async () => {
-    const top = await page.locator('#note-window-modal .note-window-content').evaluate(e => Math.round(e.getBoundingClientRect().top));
-    const still = top === last; last = top; return still;
-  }, { intervals: [150] }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const top = await page
+          .locator('#note-window-modal .note-window-content')
+          .evaluate((e) => Math.round(e.getBoundingClientRect().top));
+        const still = top === last;
+        last = top;
+        return still;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
 }
 
 test('MINOR on a phone the note window keeps the screen for the text while typing', async ({ browser }) => {
@@ -672,7 +842,7 @@ test('MINOR on a phone the note window keeps the screen for the text while typin
   const win = page.locator('#note-window-modal');
   const toolbar = win.locator('.note-window-toolbar');
   const footer = win.locator('.note-window-footer');
-  const room = () => win.locator('.note-window-scroll').evaluate(e => e.getBoundingClientRect().height);
+  const room = () => win.locator('.note-window-scroll').evaluate((e) => e.getBoundingClientRect().height);
   await settledWindow(page);
   // The toolbar is one row of buttons, not three.
   const bold = await toolbar.locator('[data-md="bold"]').boundingBox();
@@ -688,12 +858,16 @@ test('MINOR on a phone the note window keeps the screen for the text while typin
   await win.locator('.note-window-title').tap();
   await expect(footer).toBeVisible();
   // Every formatting action can still be reached: swiped into view, a tap lands on it.
-  const missed = await toolbar.evaluate(bar => Array.from(bar.querySelectorAll('[data-md]')).filter(b => {
-    b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    const r = b.getBoundingClientRect();
-    const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return !(at === b || b.contains(at));
-  }).map(b => b.dataset.md));
+  const missed = await toolbar.evaluate((bar) =>
+    Array.from(bar.querySelectorAll('[data-md]'))
+      .filter((b) => {
+        b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const r = b.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !(at === b || b.contains(at));
+      })
+      .map((b) => b.dataset.md),
+  );
   expect(missed).toEqual([]);
   // The tap leaves the caret at the end of the short line.
   await expect.poll(async () => (await read(owner, id)).content).toMatch(/^Line 0x\n/);
@@ -723,7 +897,10 @@ test('MINOR on a phone Tab from the text reaches the note window footer', async 
       if (!el.closest('.note-window-footer')) return { before: true };
       const r = el.getBoundingClientRect();
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return { name: el.dataset.act || (el.dataset.color !== undefined ? 'color' : el.tagName.toLowerCase()), onScreen: r.height > 0 && (hit === el || el.contains(hit)) };
+      return {
+        name: el.dataset.act || (el.dataset.color !== undefined ? 'color' : el.tagName.toLowerCase()),
+        onScreen: r.height > 0 && (hit === el || el.contains(hit)),
+      };
     });
     if (at.out || (at.before && reached.length)) break;
     if (at.before) continue;
@@ -738,9 +915,11 @@ test('MINOR on a phone Tab from the text reaches the note window footer', async 
   // into the text, and the footer steps aside again.
   await win.locator('.note-color-dot').first().focus();
   const body = win.locator('.note-window-body');
-  for (let i = 0; i < 3 && !(await body.evaluate(e => e === document.activeElement)); i++) {
+  for (let i = 0; i < 3 && !(await body.evaluate((e) => e === document.activeElement)); i++) {
     await page.keyboard.press('Shift+Tab');
-    expect(await page.evaluate(() => !!document.activeElement?.closest('#note-window-modal .note-window-scroll'))).toBe(true);
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#note-window-modal .note-window-scroll'))).toBe(
+      true,
+    );
   }
   await expect(body).toBeFocused();
   await expect(footer).toBeHidden();
@@ -761,7 +940,8 @@ async function proMaxPage(browser, api) {
     const real = window.visualViewport;
     const fake = new EventTarget();
     const shown = { keyboard: 0, pan: 0 };
-    for (const key of ['width', 'offsetLeft', 'pageLeft', 'scale']) Object.defineProperty(fake, key, { get: () => real[key] });
+    for (const key of ['width', 'offsetLeft', 'pageLeft', 'scale'])
+      Object.defineProperty(fake, key, { get: () => real[key] });
     Object.defineProperty(fake, 'height', { get: () => real.height - shown.keyboard });
     Object.defineProperty(fake, 'offsetTop', { get: () => shown.pan });
     Object.defineProperty(fake, 'pageTop', { get: () => real.pageTop + shown.pan });
@@ -781,29 +961,39 @@ async function proMaxPage(browser, api) {
 const keyboard = (page, px, pan = 0) => page.evaluate(([px, pan]) => window.__keyboard(px, pan), [px, pan]);
 // What of the window is inside the visible area: the title bar, the text's
 // scroll box, and the caret, all relative to the visible top.
-const inView = page => page.evaluate(() => {
-  const vv = window.visualViewport;
-  const win = document.querySelector('#note-window-modal');
-  const box = el => { const r = el.getBoundingClientRect(); return { top: r.top - vv.offsetTop, bottom: r.bottom - vv.offsetTop }; };
-  const title = win.querySelector('.note-window-title');
-  const t = title.getBoundingClientRect();
-  const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
-  const sel = getSelection();
-  const field = document.activeElement;
-  let caret = null;
-  if (field?.matches?.('#note-window-modal input, #note-window-modal textarea')) caret = box(field);
-  else if (sel.rangeCount && win.contains(sel.focusNode)) {
-    const range = sel.getRangeAt(0).cloneRange();
-    range.collapse(false);
-    // A collapsed range at a text node's end can measure as all zeros: use its line then.
-    const rect = range.getClientRects()[0];
-    const line = (sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement).getBoundingClientRect();
-    const at = rect && (rect.top || rect.bottom) ? rect : line;
-    caret = { top: at.top - vv.offsetTop, bottom: at.bottom - vv.offsetTop, inTitle: false };
-  }
-  if (caret && field === title) caret.inTitle = true;
-  return { height: vv.height, header: box(win.querySelector('.note-window-header')), scroll: box(win.querySelector('.note-window-scroll')), caret, titleHit: hit === title };
-});
+const inView = (page) =>
+  page.evaluate(() => {
+    const vv = window.visualViewport;
+    const win = document.querySelector('#note-window-modal');
+    const box = (el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top - vv.offsetTop, bottom: r.bottom - vv.offsetTop };
+    };
+    const title = win.querySelector('.note-window-title');
+    const t = title.getBoundingClientRect();
+    const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
+    const sel = getSelection();
+    const field = document.activeElement;
+    let caret = null;
+    if (field?.matches?.('#note-window-modal input, #note-window-modal textarea')) caret = box(field);
+    else if (sel.rangeCount && win.contains(sel.focusNode)) {
+      const range = sel.getRangeAt(0).cloneRange();
+      range.collapse(false);
+      // A collapsed range at a text node's end can measure as all zeros: use its line then.
+      const rect = range.getClientRects()[0];
+      const line = (sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement).getBoundingClientRect();
+      const at = rect && (rect.top || rect.bottom) ? rect : line;
+      caret = { top: at.top - vv.offsetTop, bottom: at.bottom - vv.offsetTop, inTitle: false };
+    }
+    if (caret && field === title) caret.inTitle = true;
+    return {
+      height: vv.height,
+      header: box(win.querySelector('.note-window-header')),
+      scroll: box(win.querySelector('.note-window-scroll')),
+      caret,
+      titleHit: hit === title,
+    };
+  });
 function expectInView(at, what) {
   expect(at.header.top, `${what}: the title bar's top is on screen`).toBeGreaterThanOrEqual(-1);
   expect(at.header.bottom, `${what}: the title bar is above the keyboard`).toBeLessThanOrEqual(at.height + 1);
@@ -812,14 +1002,19 @@ function expectInView(at, what) {
   expect(at.caret, `${what}: the caret is in the window`).not.toBeNull();
   if (at.caret.inTitle) return;
   expect(at.caret.top, `${what}: the caret is below the title bar`).toBeGreaterThanOrEqual(at.scroll.top - 1);
-  expect(at.caret.bottom, `${what}: the caret is above the keyboard`).toBeLessThanOrEqual(Math.min(at.scroll.bottom, at.height) + 1);
+  expect(at.caret.bottom, `${what}: the caret is above the keyboard`).toBeLessThanOrEqual(
+    Math.min(at.scroll.bottom, at.height) + 1,
+  );
 }
-const headerTop = page => page.locator('#note-window-modal .note-window-header').evaluate(e => Math.round(e.getBoundingClientRect().top));
+const headerTop = (page) =>
+  page.locator('#note-window-modal .note-window-header').evaluate((e) => Math.round(e.getBoundingClientRect().top));
 
-test('MINOR on a phone the keyboard keeps a new note\'s title bar on screen', async ({ browser }) => {
+test("MINOR on a phone the keyboard keeps a new note's title bar on screen", async ({ browser }) => {
   const { context, page } = await proMaxPage(browser, owner);
   const win = page.locator('#note-window-modal');
-  const posted = page.waitForResponse(response => response.url().endsWith('/api/notes') && response.request().method() === 'POST');
+  const posted = page.waitForResponse(
+    (response) => response.url().endsWith('/api/notes') && response.request().method() === 'POST',
+  );
   // A tap on the empty quick bar opens a new note with the caret in its body.
   await page.locator('#notes-pane .notes-quick-input').tap();
   await expect(win.locator('.note-window-body')).toBeFocused();
@@ -827,15 +1022,25 @@ test('MINOR on a phone the keyboard keeps a new note\'s title bar on screen', as
   const top = await headerTop(page);
   // The keyboard comes up.
   await keyboard(page, KEYBOARD);
-  await expect.poll(async () => (await inView(page)).scroll.bottom).toBeLessThanOrEqual(await page.evaluate(() => visualViewport.height) + 1);
+  await expect
+    .poll(async () => (await inView(page)).scroll.bottom)
+    .toBeLessThanOrEqual((await page.evaluate(() => visualViewport.height)) + 1);
   expectInView(await inView(page), 'new note, keyboard up');
   // A dozen lines later, with iOS panning the visible area towards the caret,
   // the caret is still between the title bar and the keyboard.
-  for (let i = 0; i < 12; i++) { await page.keyboard.type(`line ${i}`); await page.keyboard.press('Enter'); }
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.type(`line ${i}`);
+    await page.keyboard.press('Enter');
+  }
   await page.keyboard.type('last');
   await keyboard(page, KEYBOARD, 180);
   await expect.poll(async () => (await inView(page)).header.top).toBeGreaterThanOrEqual(-1);
-  await expect.poll(async () => { const at = await inView(page); return at.caret && at.caret.bottom <= Math.min(at.scroll.bottom, at.height) + 1; }).toBe(true);
+  await expect
+    .poll(async () => {
+      const at = await inView(page);
+      return at.caret && at.caret.bottom <= Math.min(at.scroll.bottom, at.height) + 1;
+    })
+    .toBe(true);
   expectInView(await inView(page), 'new note, after typing, page panned');
   // The title is still there to tap and type into.
   await win.locator('.note-window-title').tap();
@@ -849,20 +1054,31 @@ test('MINOR on a phone the keyboard keeps a new note\'s title bar on screen', as
   await context.close();
 });
 
-test('MINOR on a phone the keyboard keeps an open note\'s title bar and caret on screen', async ({ browser }) => {
-  const id = await makeNote(owner, 'QA keyboard existing', Array.from({ length: 40 }, (_, i) => `Line ${i}`).join('\n\n'));
+test("MINOR on a phone the keyboard keeps an open note's title bar and caret on screen", async ({ browser }) => {
+  const id = await makeNote(
+    owner,
+    'QA keyboard existing',
+    Array.from({ length: 40 }, (_, i) => `Line ${i}`).join('\n\n'),
+  );
   const { context, page } = await proMaxPage(browser, owner);
   await page.locator(`#notes-pane .note-card[data-note-id="${id}"] .note-card-title`).tap();
   const win = page.locator('#note-window-modal');
   await settledWindow(page);
   const top = await headerTop(page);
   // A line low on the screen, where the keyboard is about to come up.
-  const low = await win.locator('.note-window-body p').evaluateAll(ps => ps.findIndex(p => p.getBoundingClientRect().top > innerHeight - 260));
+  const low = await win
+    .locator('.note-window-body p')
+    .evaluateAll((ps) => ps.findIndex((p) => p.getBoundingClientRect().top > innerHeight - 260));
   expect(low).toBeGreaterThan(0);
   await win.locator('.note-window-body p').nth(low).tap();
   await keyboard(page, KEYBOARD, 220);
   await expect.poll(async () => (await inView(page)).header.top).toBeGreaterThanOrEqual(-1);
-  await expect.poll(async () => { const at = await inView(page); return at.caret && at.caret.bottom <= Math.min(at.scroll.bottom, at.height) + 1; }).toBe(true);
+  await expect
+    .poll(async () => {
+      const at = await inView(page);
+      return at.caret && at.caret.bottom <= Math.min(at.scroll.bottom, at.height) + 1;
+    })
+    .toBe(true);
   expectInView(await inView(page), 'tapped low line, page panned');
   await page.keyboard.type('x');
   await expect.poll(async () => (await read(owner, id)).content).toContain(`Line ${low}x`);
@@ -894,14 +1110,16 @@ test('MINOR on a phone a note archived from its window can be found again', asyn
 
 // the agent button on a task row asks first, as the note's own
 // Ask does, and the keyboard reaches it.
-const agentToast = page => page.locator('#toast').filter({ hasText: 'Agent working in the background' });
+const agentToast = (page) => page.locator('#toast').filter({ hasText: 'Agent working in the background' });
 async function noRunStarted(page, id) {
   await page.waitForTimeout(1500);
   expect((await read(owner, id)).agent_session_id ?? null).toBeNull();
   await expect(agentToast(page)).toBeHidden();
 }
 
-test('MINOR the agent button on a task asks before it starts a run, and the keyboard reaches it', async ({ browser }) => {
+test('MINOR the agent button on a task asks before it starts a run, and the keyboard reaches it', async ({
+  browser,
+}) => {
   const id = await makeNote(owner, 'QA item agent asks', 'Trip\n\n- [ ] ITEMASK book the train');
   const { context, page, body } = await openNote(browser, owner, id);
   const row = body.locator('li.md-task', { hasText: 'ITEMASK' });
@@ -922,11 +1140,11 @@ test('MINOR the agent button on a task asks before it starts a run, and the keyb
   let reached = false;
   for (let i = 0; i < 20 && !reached; i++) {
     await page.keyboard.press('Tab');
-    reached = await button.evaluate(el => el === document.activeElement);
+    reached = await button.evaluate((el) => el === document.activeElement);
   }
   expect(reached, 'Tab reaches the agent button').toBe(true);
   await expect(button).toHaveAttribute('aria-label', /.+/);
-  expect(await button.evaluate(el => getComputedStyle(el).opacity)).not.toBe('0');
+  expect(await button.evaluate((el) => getComputedStyle(el).opacity)).not.toBe('0');
   await page.keyboard.press('Enter');
   await expect(menu).toBeVisible();
   await noRunStarted(page, id);
@@ -940,7 +1158,7 @@ test('MINOR the agent button on a task asks before it starts a run, and the keyb
   await context.close();
 });
 
-test('MINOR on a phone a tap on a task\'s agent button does not start a run', async ({ browser }) => {
+test("MINOR on a phone a tap on a task's agent button does not start a run", async ({ browser }) => {
   const id = await makeNote(owner, 'QA phone item agent', 'Trip\n\n- [ ] PHONEASK pack the bags');
   const { context, page } = await phonePage(browser, owner);
   await page.locator(`#notes-pane .note-card[data-note-id="${id}"] .note-card-title`).tap();
@@ -966,22 +1184,33 @@ const LINK_NOTE = [
 ].join('\n');
 // The new tab never reaches the network: it gets a stub page.
 async function stubLinkTargets(context) {
-  await context.route('https://example.com/**', route => route.fulfill({ contentType: 'text/html', body: '<title>stub</title>' }));
+  await context.route('https://example.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>stub</title>' }),
+  );
 }
 // Resolves to the URL of the tab `act` opens, or null when none opens.
 async function openedBy(context, act, wait = 1500) {
-  const opened = context.waitForEvent('page', { timeout: wait }).then(page => page.url() === 'about:blank' ? page.waitForURL(/example/).then(() => page.url()) : page.url(), () => null);
+  const opened = context.waitForEvent('page', { timeout: wait }).then(
+    (page) => (page.url() === 'about:blank' ? page.waitForURL(/example/).then(() => page.url()) : page.url()),
+    () => null,
+  );
   await act();
   return opened;
 }
 
-test('MINOR a plain click opens a link in a note, in a paragraph, a list and a quote, with a pointer cursor', async ({ browser }) => {
+test('MINOR a plain click opens a link in a note, in a paragraph, a list and a quote, with a pointer cursor', async ({
+  browser,
+}) => {
   const id = await makeNote(owner, 'QA link click', LINK_NOTE);
   const { context, page, body } = await openNote(browser, owner, id);
   await stubLinkTargets(context);
-  for (const [name, path] of [['the docs', 'qa-link-para'], ['the list link', 'qa-link-list'], ['the quoted link', 'qa-link-quote']]) {
+  for (const [name, path] of [
+    ['the docs', 'qa-link-para'],
+    ['the list link', 'qa-link-list'],
+    ['the quoted link', 'qa-link-quote'],
+  ]) {
     const link = body.locator('a', { hasText: name });
-    expect(await link.evaluate(a => getComputedStyle(a).cursor), name).toBe('pointer');
+    expect(await link.evaluate((a) => getComputedStyle(a).cursor), name).toBe('pointer');
     expect(await openedBy(context, () => link.click()), name).toBe(`https://example.com/${path}`);
   }
   expect(page.url()).toContain(ORIGIN);
@@ -1001,15 +1230,20 @@ test('MINOR a drag across a link or a click beside it does not open it, and Ctrl
   const y = box.y + box.height / 2;
   const before = await body.innerText();
   // Drag inside the link, then from the link out into the paragraph.
-  for (const [from, to] of [[box.x + 2, box.x + box.width - 2], [box.x + box.width / 2, box.x + box.width + 40]]) {
+  for (const [from, to] of [
+    [box.x + 2, box.x + box.width - 2],
+    [box.x + box.width / 2, box.x + box.width + 40],
+  ]) {
     // A press inside a selection drags the selection: start each drag from a caret.
     await page.evaluate(() => getSelection().collapseToEnd());
-    expect(await openedBy(context, async () => {
-      await page.mouse.move(from, y);
-      await page.mouse.down();
-      await page.mouse.move(to, y, { steps: 8 });
-      await page.mouse.up();
-    })).toBeNull();
+    expect(
+      await openedBy(context, async () => {
+        await page.mouse.move(from, y);
+        await page.mouse.down();
+        await page.mouse.move(to, y, { steps: 8 });
+        await page.mouse.up();
+      }),
+    ).toBeNull();
     expect(await page.evaluate(() => String(window.getSelection())), `drag ${from}->${to}`).not.toBe('');
   }
   // A drag that starts on a link selects text: it does not move the link's text elsewhere.
@@ -1017,11 +1251,21 @@ test('MINOR a drag across a link or a click beside it does not open it, and Ctrl
   // A click just after a link, in a paragraph or a list, places the caret there.
   for (const name of ['the docs', 'the list link']) {
     const at = await body.locator('a', { hasText: name }).boundingBox();
-    expect(await openedBy(context, () => page.mouse.click(at.x + at.width + 12, at.y + at.height / 2)), name).toBeNull();
+    expect(
+      await openedBy(context, () => page.mouse.click(at.x + at.width + 12, at.y + at.height / 2)),
+      name,
+    ).toBeNull();
     expect(await page.evaluate(() => window.getSelection().isCollapsed), name).toBe(true);
   }
   // The caret moved into the link with the keyboard; Ctrl+K opens its menu.
-  await link.evaluate(a => { const r = document.createRange(); r.setStart(a.firstChild, 3); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+  await link.evaluate((a) => {
+    const r = document.createRange();
+    r.setStart(a.firstChild, 3);
+    r.collapse(true);
+    const s = getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  });
   await page.keyboard.press('ArrowRight');
   expect(await openedBy(context, () => page.keyboard.press('Control+k'))).toBeNull();
   await expect(page.locator('.note-link-input')).toHaveValue('https://example.com/qa-link-para');
@@ -1033,7 +1277,10 @@ test('MINOR (security) a javascript: link in a note never opens or runs', async 
   const { context, page, body } = await openNote(browser, owner, id);
   await stubLinkTargets(context);
   let dialog = false;
-  page.on('dialog', d => { dialog = true; d.dismiss(); });
+  page.on('dialog', (d) => {
+    dialog = true;
+    d.dismiss();
+  });
   const bad = body.locator('a', { hasText: 'script link' });
   for (const click of [() => bad.click(), () => bad.click({ modifiers: ['Control'] })]) {
     expect(await openedBy(context, click)).toBeNull();
@@ -1050,7 +1297,7 @@ test('MINOR a link in a view-only shared note opens with a plain click', async (
   await stubLinkTargets(context);
   await expect(body).toHaveAttribute('contenteditable', 'false');
   const link = body.locator('a', { hasText: 'the list link' });
-  expect(await link.evaluate(a => getComputedStyle(a).cursor)).toBe('pointer');
+  expect(await link.evaluate((a) => getComputedStyle(a).cursor)).toBe('pointer');
   expect(await openedBy(context, () => link.click())).toBe('https://example.com/qa-link-list');
   expect(page.url()).toContain(ORIGIN);
   await context.close();
@@ -1063,21 +1310,30 @@ test('MINOR on a phone a tap opens a link in a note without opening the keyboard
   await page.locator(`#notes-pane .note-card[data-note-id="${id}"] .note-card-title`).tap();
   await settledWindow(page);
   const body = page.locator('#note-window-modal .note-window-body');
-  for (const [name, path] of [['the docs', 'qa-link-para'], ['the list link', 'qa-link-list']]) {
-    expect(await openedBy(context, () => body.locator('a', { hasText: name }).tap()), name).toBe(`https://example.com/${path}`);
+  for (const [name, path] of [
+    ['the docs', 'qa-link-para'],
+    ['the list link', 'qa-link-list'],
+  ]) {
+    expect(await openedBy(context, () => body.locator('a', { hasText: name }).tap()), name).toBe(
+      `https://example.com/${path}`,
+    );
     expect(await page.evaluate(() => document.activeElement?.classList.contains('note-window-body')), name).toBe(false);
   }
   await context.close();
 });
 
-test('MINOR an image from elsewhere shown as a link opens only with Ctrl+click, so a click does not load it', async ({ browser }) => {
+test('MINOR an image from elsewhere shown as a link opens only with Ctrl+click, so a click does not load it', async ({
+  browser,
+}) => {
   const id = await makeNote(owner, 'QA image chip', 'See ![map](https://example.com/qa-chip-map.png) here');
   const { context, body } = await openNote(browser, owner, id);
   await stubLinkTargets(context);
   const chip = body.locator('a[data-md-image]');
-  expect(await chip.evaluate(a => getComputedStyle(a).cursor)).not.toBe('pointer');
+  expect(await chip.evaluate((a) => getComputedStyle(a).cursor)).not.toBe('pointer');
   expect(await openedBy(context, () => chip.click())).toBeNull();
-  expect(await openedBy(context, () => chip.click({ modifiers: ['Control'] }))).toBe('https://example.com/qa-chip-map.png');
+  expect(await openedBy(context, () => chip.click({ modifiers: ['Control'] }))).toBe(
+    'https://example.com/qa-chip-map.png',
+  );
   await context.close();
 });
 
@@ -1095,21 +1351,30 @@ function solidPng(width, height) {
     return out;
   };
   const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0); header.writeUInt32BE(height, 4); header[8] = 8; header[9] = 2;
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 2;
   const rows = Buffer.alloc((width * 3 + 1) * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) rows.set([108, 92, 230], y * (width * 3 + 1) + 1 + x * 3);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) rows.set([108, 92, 230], y * (width * 3 + 1) + 1 + x * 3);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(rows)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }
 // Each upload is a new file: the server keeps one copy of identical bytes, under one id.
 let pngSerial = 0;
 async function uploadPng(api, name = 'qa.png') {
-  const buffer = solidPng(400 + (++pngSerial % 50), 200 + Math.floor(Date.now() / 1000) % 50);
+  const buffer = solidPng(400 + (++pngSerial % 50), 200 + (Math.floor(Date.now() / 1000) % 50));
   let response;
   // The server takes only a few uploads every few seconds (429).
   for (let i = 0; i < 20; i++) {
     response = await api.post('/api/upload', { multipart: { files: { name, mimeType: 'image/png', buffer } } });
     if (response.status() !== 429) break;
-    await new Promise(done => setTimeout(done, 1500));
+    await new Promise((done) => setTimeout(done, 1500));
   }
   expect(response.ok(), 'upload').toBeTruthy();
   return (await response.json()).files[0].id;
@@ -1117,27 +1382,47 @@ async function uploadPng(api, name = 'qa.png') {
 const SVG_DATA = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#6c5ce6"/></svg>').toString('base64')}`;
 // The server refuses a note that names an upload it does not have, so a
 // missing file is an upload whose file is gone: it answers 404 here.
-const goneFile = upload => context => context.route(url => url.pathname.endsWith(`/${upload}`), route => route.fulfill({ status: 404, body: 'File not found' }));
+const goneFile = (upload) => (context) =>
+  context.route(
+    (url) => url.pathname.endsWith(`/${upload}`),
+    (route) => route.fulfill({ status: 404, body: 'File not found' }),
+  );
 const OLD_HOST = 'http://qa-old-host.invalid:7860';
 // Every image in the note body, as shown: loaded, its width relative to the body, and whether a placeholder stands in for it.
-const shownImages = root => root.evaluate(el => [...el.querySelectorAll('img')].map(img => ({
-  src: img.getAttribute('src'),
-  loaded: img.complete && img.naturalWidth > 0,
-  share: Math.round(100 * img.getBoundingClientRect().width / el.getBoundingClientRect().width),
-  placeholder: img.nextElementSibling?.classList.contains('note-image-missing') ? img.nextElementSibling.textContent : null,
-})));
+const shownImages = (root) =>
+  root.evaluate((el) =>
+    [...el.querySelectorAll('img')].map((img) => ({
+      src: img.getAttribute('src'),
+      loaded: img.complete && img.naturalWidth > 0,
+      share: Math.round((100 * img.getBoundingClientRect().width) / el.getBoundingClientRect().width),
+      placeholder: img.nextElementSibling?.classList.contains('note-image-missing')
+        ? img.nextElementSibling.textContent
+        : null,
+    })),
+  );
 
-test('MAJOR a note image shows inline however it was written: a data: image (PNG or SVG), an upload path, an upload under an old address', async ({ browser }) => {
+test('MAJOR a note image shows inline however it was written: a data: image (PNG or SVG), an upload path, an upload under an old address', async ({
+  browser,
+}) => {
   const upload = await uploadPng(owner);
-  const id = await makeNote(owner, 'QA images inline', [
-    'svg', `![svg](${SVG_DATA})`,
-    'path', `![path](/api/upload/${upload} "w=33")`,
-    'old address', `![old](${OLD_HOST}/api/upload/${upload} "w=33")`,
-  ].join('\n\n'));
+  const id = await makeNote(
+    owner,
+    'QA images inline',
+    [
+      'svg',
+      `![svg](${SVG_DATA})`,
+      'path',
+      `![path](/api/upload/${upload} "w=33")`,
+      'old address',
+      `![old](${OLD_HOST}/api/upload/${upload} "w=33")`,
+    ].join('\n\n'),
+  );
   const { context, page, errors, body } = await openNote(browser, owner, id);
   const requests = [];
-  page.on('request', r => requests.push(r.url()));
-  await expect.poll(async () => (await shownImages(body)).filter(img => img.loaded).length, { timeout: 5000 }).toBe(3);
+  page.on('request', (r) => requests.push(r.url()));
+  await expect
+    .poll(async () => (await shownImages(body)).filter((img) => img.loaded).length, { timeout: 5000 })
+    .toBe(3);
   const [svg, path, old] = await shownImages(body);
   expect(svg).toMatchObject({ src: SVG_DATA, loaded: true, placeholder: null });
   expect(path).toMatchObject({ src: `/api/upload/${upload}`, loaded: true, placeholder: null });
@@ -1148,31 +1433,41 @@ test('MAJOR a note image shows inline however it was written: a data: image (PNG
   // The card shows the first image as its picture.
   const thumb = page.locator(`#notes-pane .note-card[data-note-id="${id}"] img.note-card-image`);
   await expect(thumb).toHaveAttribute('src', SVG_DATA);
-  expect(await thumb.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
-  expect(requests.filter(url => url.includes('qa-old-host')), 'the old address is never fetched').toEqual([]);
+  expect(await thumb.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+  expect(
+    requests.filter((url) => url.includes('qa-old-host')),
+    'the old address is never fetched',
+  ).toEqual([]);
   expect(errors).toEqual([]);
   await context.close();
 });
 
-test('MAJOR an image uploaded under an old address is saved with its path on the next edit; one this server lacks keeps its address', async ({ browser }) => {
+test('MAJOR an image uploaded under an old address is saved with its path on the next edit; one this server lacks keeps its address', async ({
+  browser,
+}) => {
   const upload = await uploadPng(owner);
   const gone = await uploadPng(owner, 'gone.png');
   const content = `Intro\n\n![](${OLD_HOST}/api/upload/${upload} "w=33")\n\n![gone](${OLD_HOST}/api/upload/${gone})`;
   const id = await makeNote(owner, 'QA images old address', content);
   const { context, page, body } = await openNote(browser, owner, id, goneFile(gone));
-  await expect.poll(async () => (await shownImages(body)).map(img => img.loaded || !!img.placeholder), { timeout: 5000 }).toEqual([true, true]);
+  await expect
+    .poll(async () => (await shownImages(body)).map((img) => img.loaded || !!img.placeholder), { timeout: 5000 })
+    .toEqual([true, true]);
   // Opening alone writes nothing.
   await page.waitForTimeout(1500);
   expect((await read(owner, id)).content).toBe(content);
   await body.locator('p', { hasText: 'Intro' }).click();
   await page.keyboard.press('End');
   await page.keyboard.type(' edited');
-  await expect.poll(async () => (await read(owner, id)).content, { timeout: 5000 })
+  await expect
+    .poll(async () => (await read(owner, id)).content, { timeout: 5000 })
     .toBe(`Intro edited\n\n![](/api/upload/${upload} "w=33")\n\n![gone](${OLD_HOST}/api/upload/${gone})`);
   await context.close();
 });
 
-test('MINOR an image whose file is missing shows a placeholder with its description, in the window and on the card, and can be removed', async ({ browser }) => {
+test('MINOR an image whose file is missing shows a placeholder with its description, in the window and on the card, and can be removed', async ({
+  browser,
+}) => {
   const gone = await uploadPng(owner, 'gone.png');
   const content = `Before\n\n![receipt from march](/api/upload/${gone} "w=50")\n\nAfter`;
   const id = await makeNote(owner, 'QA image missing', content);
@@ -1180,7 +1475,7 @@ test('MINOR an image whose file is missing shows a placeholder with its descript
   const box = body.locator('.note-image-missing');
   await expect(box).toHaveText('receipt from march');
   await expect(box).toHaveAttribute('aria-label', 'Image not found: receipt from march');
-  expect(await body.locator('img').evaluate(img => getComputedStyle(img).display)).toBe('none');
+  expect(await body.locator('img').evaluate((img) => getComputedStyle(img).display)).toBe('none');
   const card = page.locator(`#notes-pane .note-card[data-note-id="${id}"]`);
   await expect(card.locator('.note-image-missing')).toHaveText('receipt from march');
   // Nothing about the placeholder is written back.
@@ -1197,24 +1492,43 @@ test('MINOR an image whose file is missing shows a placeholder with its descript
   await context.close();
 });
 
-test('MINOR (privacy) an image from another site stays a link with the setting off and shows with it on; an old-address upload never asks that site', async ({ browser }) => {
+test('MINOR (privacy) an image from another site stays a link with the setting off and shows with it on; an old-address upload never asks that site', async ({
+  browser,
+}) => {
   const upload = await uploadPng(owner);
-  const id = await makeNote(owner, 'QA image external', `![ext](https://images.qa.invalid/pic.png)\n\n![old](https://images.qa.invalid/api/upload/${upload})`);
+  const id = await makeNote(
+    owner,
+    'QA image external',
+    `![ext](https://images.qa.invalid/pic.png)\n\n![old](https://images.qa.invalid/api/upload/${upload})`,
+  );
   const png = solidPng(40, 20);
   for (const setting of [false, true]) {
     await owner.put('/api/prefs/notes_show_external_images', { data: { value: setting } });
     const { context, page, body } = await openNote(browser, owner, id);
     const asked = [];
-    await context.route('https://images.qa.invalid/**', route => { asked.push(new URL(route.request().url()).pathname); route.fulfill({ contentType: 'image/png', body: png }); });
+    await context.route('https://images.qa.invalid/**', (route) => {
+      asked.push(new URL(route.request().url()).pathname);
+      route.fulfill({ contentType: 'image/png', body: png });
+    });
     // The first open may have started before the route: reopen to count.
     await page.reload();
     await page.waitForFunction(() => window.notesModule?.openPanel);
     await page.evaluate(() => window.notesModule.openPanel());
     await page.locator(`#notes-pane .note-card[data-note-id="${id}"] .note-card-title`).click();
     const fresh = page.locator('#note-window-modal .note-window-body');
-    await expect.poll(async () => (await shownImages(fresh)).some(img => img.src === `/api/upload/${upload}` && img.loaded), { timeout: 5000 }).toBe(true);
+    await expect
+      .poll(async () => (await shownImages(fresh)).some((img) => img.src === `/api/upload/${upload}` && img.loaded), {
+        timeout: 5000,
+      })
+      .toBe(true);
     if (setting) {
-      await expect.poll(async () => (await shownImages(fresh)).some(img => img.src === 'https://images.qa.invalid/pic.png' && img.loaded), { timeout: 5000 }).toBe(true);
+      await expect
+        .poll(
+          async () =>
+            (await shownImages(fresh)).some((img) => img.src === 'https://images.qa.invalid/pic.png' && img.loaded),
+          { timeout: 5000 },
+        )
+        .toBe(true);
       expect(asked).toEqual(['/pic.png']);
     } else {
       await expect(fresh.locator('a[data-md-image]')).toHaveText('ext');
@@ -1226,37 +1540,55 @@ test('MINOR (privacy) an image from another site stays a link with the setting o
   await owner.put('/api/prefs/notes_show_external_images', { data: { value: false } });
 });
 
-test('MINOR a view-only shared note shows its images, the old-address upload too, and a placeholder for a missing one', async ({ browser }) => {
+test('MINOR a view-only shared note shows its images, the old-address upload too, and a placeholder for a missing one', async ({
+  browser,
+}) => {
   const upload = await uploadPng(owner);
   const gone = await uploadPng(owner, 'gone.png');
-  const id = await makeNote(owner, 'QA images shared', `![a](/api/upload/${upload})\n\n![b](${OLD_HOST}/api/upload/${upload} "w=33")\n\n![c](/api/upload/${gone})`);
+  const id = await makeNote(
+    owner,
+    'QA images shared',
+    `![a](/api/upload/${upload})\n\n![b](${OLD_HOST}/api/upload/${upload} "w=33")\n\n![c](/api/upload/${gone})`,
+  );
   await owner.post(`/api/notes/${id}/share`, { data: { users: [COLLAB.username], permission: 'view' } });
   const { context, body } = await openNote(browser, collab, id, goneFile(gone));
-  await expect.poll(async () => (await shownImages(body)).map(img => img.loaded || img.placeholder), { timeout: 5000 }).toEqual([true, true, 'c']);
-  expect((await shownImages(body)).slice(0, 2).every(img => img.src === `/api/notes/${id}/media/${upload}`)).toBe(true);
+  await expect
+    .poll(async () => (await shownImages(body)).map((img) => img.loaded || img.placeholder), { timeout: 5000 })
+    .toEqual([true, true, 'c']);
+  expect((await shownImages(body)).slice(0, 2).every((img) => img.src === `/api/notes/${id}/media/${upload}`)).toBe(
+    true,
+  );
   await context.close();
 });
 
 test('MINOR on a phone a note image shows inline and a missing one shows its placeholder', async ({ browser }) => {
   const upload = await uploadPng(owner);
   const gone = await uploadPng(owner, 'gone.png');
-  const id = await makeNote(owner, 'QA images phone', `![svg](${SVG_DATA})\n\n![old](${OLD_HOST}/api/upload/${upload} "w=66")\n\n![gone](/api/upload/${gone})`);
+  const id = await makeNote(
+    owner,
+    'QA images phone',
+    `![svg](${SVG_DATA})\n\n![old](${OLD_HOST}/api/upload/${upload} "w=66")\n\n![gone](/api/upload/${gone})`,
+  );
   const { context, page } = await phonePage(browser, owner, goneFile(gone));
   await page.locator(`#notes-pane .note-card[data-note-id="${id}"] .note-card-title`).tap();
   await settledWindow(page);
   const body = page.locator('#note-window-modal .note-window-body');
-  await expect.poll(async () => (await shownImages(body)).map(img => img.loaded || img.placeholder), { timeout: 5000 }).toEqual([true, true, 'gone']);
+  await expect
+    .poll(async () => (await shownImages(body)).map((img) => img.loaded || img.placeholder), { timeout: 5000 })
+    .toEqual([true, true, 'gone']);
   await context.close();
 });
 
-test('MINOR an image inserted from a file is saved as a path, not this page\'s address', async ({ browser }) => {
+test("MINOR an image inserted from a file is saved as a path, not this page's address", async ({ browser }) => {
   const id = await makeNote(owner, 'QA image insert', 'Start');
   const { context, page, body } = await openNote(browser, owner, id);
   await body.locator('p', { hasText: 'Start' }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.locator('#note-window-modal button[data-md="image"]').click();
   await (await chooser).setFiles({ name: 'insert.png', mimeType: 'image/png', buffer: solidPng(400, 200) });
-  await expect.poll(async () => (await read(owner, id)).content, { timeout: 8000 }).toMatch(/^Start\n\n!\[\]\(\/api\/upload\/[0-9a-f]{32}\.png\)$/);
+  await expect
+    .poll(async () => (await read(owner, id)).content, { timeout: 8000 })
+    .toMatch(/^Start\n\n!\[\]\(\/api\/upload\/[0-9a-f]{32}\.png\)$/);
   await context.close();
 });
 
@@ -1276,7 +1608,7 @@ async function proMaxPhone(browser, api) {
   return { context, page };
 }
 async function swipeDown(page) {
-  const start = await page.locator('#note-window-modal .note-window-header').evaluate(header => {
+  const start = await page.locator('#note-window-modal .note-window-header').evaluate((header) => {
     const r = header.getBoundingClientRect();
     const y = Math.round(r.top + Math.min(r.height / 2, 20));
     for (let x = Math.round(r.right) - 4; x > r.left; x -= 4) {
@@ -1291,9 +1623,13 @@ async function swipeDown(page) {
   });
   expect(start, 'free space in the title bar to start the swipe').not.toBeNull();
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: start.x, y }] });
+  const touch = (type, y) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: start.x, y }] });
   await touch('touchStart', start.y);
-  for (let step = 1; step <= 10; step++) { await touch('touchMove', start.y + step * 30); await page.waitForTimeout(16); }
+  for (let step = 1; step <= 10; step++) {
+    await touch('touchMove', start.y + step * 30);
+    await page.waitForTimeout(16);
+  }
   await touch('touchEnd', start.y + 300);
   await cdp.detach();
   // The sheet slides away (at most 300 ms), then the window is gone.
@@ -1306,7 +1642,7 @@ async function expectWindowOnTop(page, id, what) {
   await expect(win, what).toBeVisible();
   await expect(win.locator('.note-window-title'), what).toHaveValue(id.title);
   await settledWindow(page);
-  const hit = await win.locator('.note-window-content').evaluate(content => {
+  const hit = await win.locator('.note-window-content').evaluate((content) => {
     const r = content.getBoundingClientRect();
     const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !!at && content.contains(at);
@@ -1347,7 +1683,9 @@ test('MAJOR on a phone a swipe-down saves the edit like the close button', async
   await context.close();
 });
 
-test('Focus-Deferred Synchronization: focus on editor or modal defers sync and reconciles on authentic focusout', async ({ browser }) => {
+test('Focus-Deferred Synchronization: focus on editor or modal defers sync and reconciles on authentic focusout', async ({
+  browser,
+}) => {
   const id = await makeNote(owner, 'QA Focus Sync Note', '- [ ] Task 1\n- [ ] Task 2');
   const { context, page, body } = await openNote(browser, owner, id);
   try {
@@ -1367,7 +1705,7 @@ test('Focus-Deferred Synchronization: focus on editor or modal defers sync and r
     expect(isFocusedInModal).toBe(true);
 
     // 6-7. Trigger a newer note revision through the application flow without moving focus
-    await page.evaluate(noteId => {
+    await page.evaluate((noteId) => {
       const dot = document.querySelectorAll(`.note-card[data-note-id="${noteId}"] .note-checkbox`)[1];
       dot?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     }, id);
@@ -1398,7 +1736,9 @@ test('Minimized Window: updating checklist on card synchronizes into restored wi
     await body.locator('li .md-task-text').first().click();
     await page.keyboard.press('End');
     await page.keyboard.type(' saved');
-    await expect.poll(async () => (await read(owner, id)).content, { timeout: 5000 }).toContain('- [ ] Item Alpha saved');
+    await expect
+      .poll(async () => (await read(owner, id)).content, { timeout: 5000 })
+      .toContain('- [ ] Item Alpha saved');
 
     // 4. Minimize its window
     const minimizeBtn = page.locator('#note-window-modal .modal-minimize-btn');
@@ -1428,14 +1768,18 @@ test('Minimized Window: updating checklist on card synchronizes into restored wi
   }
 });
 
-test('In-Flight Save: competing revision during in-flight save prevents silent overwrite and enters conflict', async ({ browser }) => {
+test('In-Flight Save: competing revision during in-flight save prevents silent overwrite and enters conflict', async ({
+  browser,
+}) => {
   const id = await makeNote(owner, 'QA In-Flight Note', 'Initial text');
   let releaseSave;
   let saveStarted = false;
-  const saveGate = new Promise(resolve => { releaseSave = resolve; });
+  const saveGate = new Promise((resolve) => {
+    releaseSave = resolve;
+  });
 
-  const { context, page, body } = await openNote(browser, owner, id, async ctx => {
-    await ctx.route(`**/api/notes/${id}`, async route => {
+  const { context, page, body } = await openNote(browser, owner, id, async (ctx) => {
+    await ctx.route(`**/api/notes/${id}`, async (route) => {
       if (route.request().method() === 'PUT' || route.request().method() === 'PATCH') {
         saveStarted = true;
         await saveGate;
@@ -1487,12 +1831,14 @@ test('In-Flight Save: competing revision during in-flight save prevents silent o
   }
 });
 
-test('Failed Save: network failure followed by newer server revision preserves unsaved content for recovery', async ({ browser }) => {
+test('Failed Save: network failure followed by newer server revision preserves unsaved content for recovery', async ({
+  browser,
+}) => {
   const id = await makeNote(owner, 'QA Failed Save Note', 'Initial offline baseline');
   let failSave = true;
 
-  const { context, page, body } = await openNote(browser, owner, id, async ctx => {
-    await ctx.route(`**/api/notes/${id}`, async route => {
+  const { context, page, body } = await openNote(browser, owner, id, async (ctx) => {
+    await ctx.route(`**/api/notes/${id}`, async (route) => {
       const m = route.request().method();
       if (failSave && (m === 'PUT' || m === 'PATCH')) {
         await route.abort('failed');
@@ -1509,12 +1855,17 @@ test('Failed Save: network failure followed by newer server revision preserves u
     await page.keyboard.type(' with offline uncommitted typing');
 
     // Wait for the failure to occur and verify draft was backed up in local storage
-    await expect.poll(async () => {
-      return page.evaluate(noteId => {
-        const raw = localStorage.getItem(`odysseus-note-draft-${noteId}`);
-        return raw ? JSON.parse(raw)?.content : null;
-      }, id);
-    }, { timeout: 5000 }).toContain('with offline uncommitted typing');
+    await expect
+      .poll(
+        async () => {
+          return page.evaluate((noteId) => {
+            const raw = localStorage.getItem(`odysseus-note-draft-${noteId}`);
+            return raw ? JSON.parse(raw)?.content : null;
+          }, id);
+        },
+        { timeout: 5000 },
+      )
+      .toContain('with offline uncommitted typing');
 
     // Stop failing saves so other API calls can function
     failSave = false;
@@ -1541,7 +1892,7 @@ test('Failed Save: network failure followed by newer server revision preserves u
     expect(await body.textContent()).not.toContain('Server revision content created while offline');
 
     // 6. Verify unsaved content remains available in storage for recovery
-    const draftInStorage = await page.evaluate(noteId => {
+    const draftInStorage = await page.evaluate((noteId) => {
       const raw = localStorage.getItem(`odysseus-note-draft-${noteId}`);
       return raw ? JSON.parse(raw)?.content : null;
     }, id);
@@ -1551,13 +1902,19 @@ test('Failed Save: network failure followed by newer server revision preserves u
   }
 });
 
-test('Conflict Recovery: Reload adopts server content and Keep mine writes local text over server revision', async ({ browser }) => {
+test('Conflict Recovery: Reload adopts server content and Keep mine writes local text over server revision', async ({
+  browser,
+}) => {
   // Part 1: Keep mine workflow
   const idKeep = await makeNote(owner, 'QA Conflict Keep Note', 'Baseline Keep text');
   let patchCountKeep = 0;
 
-  const { context: ctxKeep, page: pageKeep, body: bodyKeep } = await openNote(browser, owner, idKeep, async ctx => {
-    await ctx.route(`**/api/notes/${idKeep}`, async route => {
+  const {
+    context: ctxKeep,
+    page: pageKeep,
+    body: bodyKeep,
+  } = await openNote(browser, owner, idKeep, async (ctx) => {
+    await ctx.route(`**/api/notes/${idKeep}`, async (route) => {
       const m = route.request().method();
       if (m === 'PUT' || m === 'PATCH') {
         patchCountKeep++;
@@ -1590,7 +1947,9 @@ test('Conflict Recovery: Reload adopts server content and Keep mine writes local
     await expect(bannerKeep).toHaveCount(0);
 
     // Verify server has received the local text overwritten
-    await expect.poll(async () => (await read(owner, idKeep)).content, { timeout: 5000 }).toContain('Baseline Keep text - local keep edits');
+    await expect
+      .poll(async () => (await read(owner, idKeep)).content, { timeout: 5000 })
+      .toContain('Baseline Keep text - local keep edits');
   } finally {
     await ctxKeep?.close();
   }
@@ -1599,8 +1958,12 @@ test('Conflict Recovery: Reload adopts server content and Keep mine writes local
   const idReload = await makeNote(owner, 'QA Conflict Reload Note', 'Baseline Reload text');
   let patchCountReload = 0;
 
-  const { context: ctxReload, page: pageReload, body: bodyReload } = await openNote(browser, owner, idReload, async ctx => {
-    await ctx.route(`**/api/notes/${idReload}`, async route => {
+  const {
+    context: ctxReload,
+    page: pageReload,
+    body: bodyReload,
+  } = await openNote(browser, owner, idReload, async (ctx) => {
+    await ctx.route(`**/api/notes/${idReload}`, async (route) => {
       const m = route.request().method();
       if (m === 'PUT' || m === 'PATCH') {
         patchCountReload++;
@@ -1646,7 +2009,9 @@ test('Conflict Recovery: Reload adopts server content and Keep mine writes local
   }
 });
 
-test('MAJOR on a phone, after a swipe-down, another card opens its note and Back does not bring the old one back', async ({ browser }) => {
+test('MAJOR on a phone, after a swipe-down, another card opens its note and Back does not bring the old one back', async ({
+  browser,
+}) => {
   const first = { id: await makeNote(owner, 'QA swipe first', 'One'), title: 'QA swipe first' };
   const second = { id: await makeNote(owner, 'QA swipe second', 'Two'), title: 'QA swipe second' };
   const { context, page } = await proMaxPhone(browser, owner);
@@ -1668,7 +2033,9 @@ test('MAJOR on a phone, after a swipe-down, another card opens its note and Back
   await context.close();
 });
 
-test('MAJOR on a phone, Back after a swipe-down does not reopen the note and its card still opens it', async ({ browser }) => {
+test('MAJOR on a phone, Back after a swipe-down does not reopen the note and its card still opens it', async ({
+  browser,
+}) => {
   const note = { id: await makeNote(owner, 'QA swipe back', 'Back'), title: 'QA swipe back' };
   const { context, page } = await proMaxPhone(browser, owner);
   // An entry in the app before the note's, so Back has somewhere to go in the app.

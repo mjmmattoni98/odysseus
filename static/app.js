@@ -21,7 +21,7 @@ import {
   revealApplicationShellAfterPaint,
   runDeferredRouteOpener,
   deferRouteOpener,
-  settleSessionHydration
+  settleSessionHydration,
 } from './js/startupShell.js';
 import markdownModule from './js/markdown.js';
 import chatRenderer from './js/chatRenderer.js?v=20261015noprofiles1';
@@ -86,35 +86,34 @@ function _submitChatFormDirect(form) {
 
 function _isForegroundChatBusy() {
   const sendBtn = document.querySelector('.send-btn');
-  return !!window.__odysseusChatBusy
-    || Date.now() < (window.__odysseusChatBusyUntil || 0)
-    || !!document.querySelector('.send-btn[data-mode="streaming"], .send-btn.send-pending')
-    || (sendBtn && (sendBtn.title || '').toLowerCase().includes('stop'));
+  return (
+    !!window.__odysseusChatBusy ||
+    Date.now() < (window.__odysseusChatBusyUntil || 0) ||
+    !!document.querySelector('.send-btn[data-mode="streaming"], .send-btn.send-pending') ||
+    (sendBtn && (sendBtn.title || '').toLowerCase().includes('stop'))
+  );
 }
 
 function _shouldQueueFromMobileEnter(e, input) {
-  return e.key === 'Enter'
-    && !e.shiftKey
-    && !e.ctrlKey
-    && !e.metaKey
-    && !e.altKey
-    && !e.isComposing
-    && _isMobileChatInput()
-    && _isForegroundChatBusy()
-    && !!(input && input.value && input.value.trim());
+  return (
+    e.key === 'Enter' &&
+    !e.shiftKey &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    !e.isComposing &&
+    _isMobileChatInput() &&
+    _isForegroundChatBusy() &&
+    !!(input && input.value && input.value.trim())
+  );
 }
 
 function _shouldQueueFromMobileLineBreak(input) {
-  return _isMobileChatInput()
-    && _isForegroundChatBusy()
-    && !!(input && input.value && input.value.trim());
+  return _isMobileChatInput() && _isForegroundChatBusy() && !!(input && input.value && input.value.trim());
 }
 
 function _isLineBreakInputEvent(e) {
-  return e
-    && (e.inputType === 'insertLineBreak'
-      || e.inputType === 'insertParagraph'
-      || e.data === '\n');
+  return e && (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph' || e.data === '\n');
 }
 
 function _submitMobileQueuedInput(input) {
@@ -134,7 +133,7 @@ function _submitMobileQueuedInput(input) {
 
 function _syncMobileEnterKeyHint(input) {
   if (!input) return;
-  input.setAttribute('enterkeyhint', (_isMobileChatInput() && _isForegroundChatBusy()) ? 'send' : 'enter');
+  input.setAttribute('enterkeyhint', _isMobileChatInput() && _isForegroundChatBusy() ? 'send' : 'enter');
 }
 
 function _countLineBreaks(s) {
@@ -168,7 +167,7 @@ function initForegroundActivityHeartbeat() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'hidden') send(true);
   });
-  ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(type => {
+  ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((type) => {
     window.addEventListener(type, () => send(false), { passive: true, capture: true });
   });
   setInterval(() => send(false), 15000);
@@ -196,20 +195,22 @@ function initRailHoverLabels() {
     'rail-theme': 'Theme',
     'rail-settings': 'Settings',
   };
-  document.querySelectorAll('#icon-rail .icon-rail-btn').forEach(btn => {
+  document.querySelectorAll('#icon-rail .icon-rail-btn').forEach((btn) => {
     if (btn.querySelector('.rail-hover-label')) return;
     const label = labels[btn.id] || btn.getAttribute('aria-label') || btn.getAttribute('title') || '';
     if (!label) return;
     const span = document.createElement('span');
     span.className = 'rail-hover-label';
-    span.textContent = String(label).replace(/\s*\([^)]*\)\s*/g, '').trim();
+    span.textContent = String(label)
+      .replace(/\s*\([^)]*\)\s*/g, '')
+      .trim();
     btn.appendChild(span);
   });
 }
 
 // Redirect to login on 401 from any fetch
 const _origFetch = window.fetch;
-window.fetch = async function(...args) {
+window.fetch = async function (...args) {
   const res = await _origFetch.apply(this, args);
   if (res.status === 401 && !String(args[0]).includes('/api/auth/')) {
     window.location.href = '/login';
@@ -218,7 +219,6 @@ window.fetch = async function(...args) {
 };
 
 // Search settings
-
 
 const el = uiModule.el;
 
@@ -256,28 +256,38 @@ async function _createDirectChatFromPreferredModel(opts = {}) {
 
   const pending = sessionModule.getPendingChat && sessionModule.getPendingChat();
   if (pending && pending.url && pending.modelId && pending.endpointId) {
-    sessionModule.createDirectChat(pending.url, pending.modelId, pending.endpointId, { source: pending.source || 'manual', keepDocument: !!opts.keepDocument });
+    sessionModule.createDirectChat(pending.url, pending.modelId, pending.endpointId, {
+      source: pending.source || 'manual',
+      keepDocument: !!opts.keepDocument,
+    });
     return true;
   }
 
   const sessions = sessionModule.getSessions();
   const currentId = sessionModule.getCurrentSessionId();
-  const current = sessions.find(s => s.id === currentId);
+  const current = sessions.find((s) => s.id === currentId);
   if (current && current.endpoint_url && current.model && current.endpoint_id) {
-    sessionModule.createDirectChat(current.endpoint_url, current.model, current.endpoint_id, { keepDocument: !!opts.keepDocument });
+    sessionModule.createDirectChat(current.endpoint_url, current.model, current.endpoint_id, {
+      keepDocument: !!opts.keepDocument,
+    });
     return true;
   }
 
   const dc = await _refreshDefaultChat();
   if (dc) {
-    sessionModule.createDirectChat(dc.endpoint_url, dc.model, dc.endpoint_id, { source: 'default', keepDocument: !!opts.keepDocument });
+    sessionModule.createDirectChat(dc.endpoint_url, dc.model, dc.endpoint_id, {
+      source: 'default',
+      keepDocument: !!opts.keepDocument,
+    });
     return true;
   }
 
-  const withModel = sessions.filter(s => s.endpoint_url && s.model);
+  const withModel = sessions.filter((s) => s.endpoint_url && s.model);
   if (withModel.length > 0) {
     const last = withModel[0]; // sessions are sorted by recent
-    sessionModule.createDirectChat(last.endpoint_url, last.model, last.endpoint_id, { keepDocument: !!opts.keepDocument });
+    sessionModule.createDirectChat(last.endpoint_url, last.model, last.endpoint_id, {
+      keepDocument: !!opts.keepDocument,
+    });
     return true;
   }
 
@@ -289,12 +299,12 @@ async function _createDirectChatFromPreferredModel(opts = {}) {
 // ============================================
 function initializeEventListeners() {
   // Chat form submission
-//  document.getElementById('chat-form').addEventListener('submit', chatModule.handleChatSubmit);
+  //  document.getElementById('chat-form').addEventListener('submit', chatModule.handleChatSubmit);
 
   // File attachments (inside overflow menu)
   const _overflowAttach = el('overflow-attach-btn');
   if (_overflowAttach) _overflowAttach.addEventListener('click', fileHandlerModule.openPicker);
-  el('file-input').addEventListener('change', async (e)=>{
+  el('file-input').addEventListener('change', async (e) => {
     await fileHandlerModule.addFiles(Array.from(e.target.files || []));
     e.target.value = '';
     // Refocus textarea after file picker closes (mobile keyboard)
@@ -303,14 +313,14 @@ function initializeEventListeners() {
   });
 
   // Paste handler
-  window.addEventListener('paste', async (e)=>{
+  window.addEventListener('paste', async (e) => {
     // Document editors own image paste. The global chat attachment listener
     // must not stage the same clipboard file a second time.
     if (e.defaultPrevented || e.target?.closest?.('#doc-editor-pane, [contenteditable="true"]')) return;
     if (!e.clipboardData) return;
     let changed = false;
-    for (const item of e.clipboardData.items){
-      if (item.kind === 'file'){
+    for (const item of e.clipboardData.items) {
+      if (item.kind === 'file') {
         const f = item.getAsFile();
         if (f) {
           await fileHandlerModule.addFiles([f]);
@@ -344,34 +354,49 @@ function initializeEventListeners() {
   }
 
   // Scrolling
-  el('chat-history').addEventListener('scroll', uiModule.debounce(() => {
-    const box = el('chat-history');
-    // scrollHistory() advances in several animation frames.  Its early frames
-    // are intentionally not at the bottom yet, so treating those events as a
-    // user scroll cancels the animation before a synthesis below a large tool
-    // trace can become visible.  Wheel/touch handlers still disable follow
-    // mode immediately for real user input.
-    if (uiModule.isAutoScrolling?.()) return;
-    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-    uiModule.setAutoScroll(atBottom);
-  }, 100));
+  el('chat-history').addEventListener(
+    'scroll',
+    uiModule.debounce(() => {
+      const box = el('chat-history');
+      // scrollHistory() advances in several animation frames.  Its early frames
+      // are intentionally not at the bottom yet, so treating those events as a
+      // user scroll cancels the animation before a synthesis below a large tool
+      // trace can become visible.  Wheel/touch handlers still disable follow
+      // mode immediately for real user input.
+      if (uiModule.isAutoScrolling?.()) return;
+      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      uiModule.setAutoScroll(atBottom);
+    }, 100),
+  );
   // Close all footer popups immediately on any scroll
-  el('chat-history').addEventListener('scroll', () => {
-    document.querySelectorAll('.ctx-popup, .memory-used-detail, .msg-overflow-menu').forEach(p => p.remove());
-    document.querySelectorAll('.memory-used-pill').forEach(p => { p._openDetail = null; });
-  }, { passive: true });
+  el('chat-history').addEventListener(
+    'scroll',
+    () => {
+      document.querySelectorAll('.ctx-popup, .memory-used-detail, .msg-overflow-menu').forEach((p) => p.remove());
+      document.querySelectorAll('.memory-used-pill').forEach((p) => {
+        p._openDetail = null;
+      });
+    },
+    { passive: true },
+  );
 
   el('chat-history').addEventListener('wheel', (e) => {
     // Only disable auto-scroll when user scrolls UP (deltaY < 0)
     if (e.deltaY < 0) uiModule.setAutoScroll(false);
   });
   let _touchThrottled = false;
-  el('chat-history').addEventListener('touchmove', () => {
-    if (_touchThrottled) return;
-    _touchThrottled = true;
-    uiModule.setAutoScroll(false);
-    requestAnimationFrame(() => { _touchThrottled = false; });
-  }, { passive: true });
+  el('chat-history').addEventListener(
+    'touchmove',
+    () => {
+      if (_touchThrottled) return;
+      _touchThrottled = true;
+      uiModule.setAutoScroll(false);
+      requestAnimationFrame(() => {
+        _touchThrottled = false;
+      });
+    },
+    { passive: true },
+  );
 
   // Internal #session-id links from AI search results
   el('chat-history').addEventListener('click', (e) => {
@@ -396,12 +421,20 @@ function initializeEventListeners() {
   // windows are deliberately NOT touched here — those close via their own
   // controls.
   window.closeAllPopups = function closeAllPopups(except) {
-    document.querySelectorAll(
-      '.export-dropdown-menu.open, .overflow-menu.open, .model-picker-menu.open, .doc-overflow-menu.open'
-    ).forEach(m => { if (m !== except) m.classList.remove('open'); });
-    document.querySelectorAll(
-      '.skill-kebab-menu, .note-reminder-menu, .task-dropdown, .doclib-card-dropdown, .email-card-dropdown, .msg-overflow-menu'
-    ).forEach(m => { if (m !== except) m.remove(); });
+    document
+      .querySelectorAll(
+        '.export-dropdown-menu.open, .overflow-menu.open, .model-picker-menu.open, .doc-overflow-menu.open',
+      )
+      .forEach((m) => {
+        if (m !== except) m.classList.remove('open');
+      });
+    document
+      .querySelectorAll(
+        '.skill-kebab-menu, .note-reminder-menu, .task-dropdown, .doclib-card-dropdown, .email-card-dropdown, .msg-overflow-menu',
+      )
+      .forEach((m) => {
+        if (m !== except) m.remove();
+      });
   };
   // Window-opening / nav controls (rail buttons, sidebar tool rows + session
   // rows, section headers) count as "other actions" — dismiss popups when one
@@ -423,15 +456,15 @@ function initializeEventListeners() {
       settingsItem.className = 'export-dropdown-item';
       settingsItem.id = 'export-settings-btn';
       settingsItem.classList.add('export-settings-text-only');
-      settingsItem.innerHTML = '<span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.3l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09A1.65 1.65 0 0 0 19.4 15z"></path></svg></span><span>Settings</span>';
+      settingsItem.innerHTML =
+        '<span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.3l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09A1.65 1.65 0 0 0 19.4 15z"></path></svg></span><span>Settings</span>';
       const deleteItem = exportMenu.querySelector('#export-delete-btn');
       if (deleteItem) exportMenu.insertBefore(settingsItem, deleteItem);
       else exportMenu.appendChild(settingsItem);
       settingsItem.addEventListener('click', async (e) => {
         e.stopPropagation();
         exportMenu.classList.remove('open');
-        if (window.chatModule?.openContextSettings
-            && await window.chatModule.openContextSettings()) return;
+        if (window.chatModule?.openContextSettings && (await window.chatModule.openContextSettings())) return;
         if (typeof settingsModule !== 'undefined' && settingsModule?.open) settingsModule.open();
         else if (typeof adminModule !== 'undefined' && adminModule?.open) adminModule.open();
         else if (window.settingsModule?.open) window.settingsModule.open();
@@ -445,13 +478,13 @@ function initializeEventListeners() {
         // Move menu to body so it's not affected by ancestor transforms
         if (exportMenu.parentElement !== document.body) document.body.appendChild(exportMenu);
         const rect = (anchorEl || exportDlBtn).getBoundingClientRect();
-        exportMenu.style.top = (rect.bottom + 4) + 'px';
+        exportMenu.style.top = rect.bottom + 4 + 'px';
         if (align === 'left') {
           exportMenu.style.left = Math.max(8, rect.left) + 'px';
           exportMenu.style.right = 'auto';
         } else {
           exportMenu.style.left = 'auto';
-          exportMenu.style.right = (window.innerWidth - rect.right) + 'px';
+          exportMenu.style.right = window.innerWidth - rect.right + 'px';
         }
         exportMenu.classList.add('open');
         if (align === 'left') {
@@ -569,9 +602,12 @@ function initializeEventListeners() {
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/api/session/${encodeURIComponent(sid)}/export?fmt=${encodeURIComponent(fmt)}`, {
-        credentials: 'same-origin',
-      });
+      const res = await fetch(
+        `${API_BASE}/api/session/${encodeURIComponent(sid)}/export?fmt=${encodeURIComponent(fmt)}`,
+        {
+          credentials: 'same-origin',
+        },
+      );
       if (!res.ok) throw new Error(`Export failed (HTTP ${res.status})`);
       const blob = await res.blob();
       const cd = res.headers.get('Content-Disposition') || '';
@@ -618,7 +654,10 @@ function initializeEventListeners() {
       const transcript = _serializeChatTranscript();
       // A new/empty chat has nothing to copy — don't write an empty string and
       // falsely report "Copied".
-      if (!transcript.trim()) { uiModule.showToast('Nothing to copy yet'); return; }
+      if (!transcript.trim()) {
+        uiModule.showToast('Nothing to copy yet');
+        return;
+      }
       await uiModule.copyToClipboard(transcript);
     });
   }
@@ -640,19 +679,19 @@ function initializeEventListeners() {
       } finally {
         preparingPdf = false;
       }
-      const meta = sessionModule.getSessions().find(s => s.id === sessionModule.getCurrentSessionId());
+      const meta = sessionModule.getSessions().find((s) => s.id === sessionModule.getCurrentSessionId());
       const sessionName = meta ? meta.name : 'Odysseus Chat';
       const originalTitle = document.title;
       document.title = sessionName;
       const chatHistory = document.getElementById('chat-history');
       if (chatHistory) chatHistory.dataset.printTitle = sessionName;
-      document.querySelectorAll('#chat-history details:not([open])').forEach(d => {
+      document.querySelectorAll('#chat-history details:not([open])').forEach((d) => {
         d.setAttribute('open', '');
         d.dataset.printOpened = '1';
       });
       window.print();
       document.title = originalTitle;
-      document.querySelectorAll('#chat-history details[data-print-opened]').forEach(d => {
+      document.querySelectorAll('#chat-history details[data-print-opened]').forEach((d) => {
         d.removeAttribute('open');
         d.removeAttribute('data-print-opened');
       });
@@ -682,7 +721,7 @@ function initializeEventListeners() {
       // a pending chat (we materialize it on commit so the name sticks).
       const hasPending = sessionModule.hasPendingChat && sessionModule.hasPendingChat();
       if (!sid && !hasPending) return;
-      const meta = sid ? sessionModule.getSessions().find(s => s.id === sid) : null;
+      const meta = sid ? sessionModule.getSessions().find((s) => s.id === sid) : null;
       const currentName = meta?.name || '';
       const metaEl = el('current-meta');
       if (!metaEl) return;
@@ -692,7 +731,8 @@ function initializeEventListeners() {
       input.type = 'text';
       input.value = currentName;
       input.className = 'session-rename-input';
-      input.style.cssText = 'font-size:inherit;background:transparent;border:none;border-bottom:1px solid var(--accent, var(--red));color:var(--fg);outline:none;width:100%;padding:0;';
+      input.style.cssText =
+        'font-size:inherit;background:transparent;border:none;border-bottom:1px solid var(--accent, var(--red));color:var(--fg);outline:none;width:100%;padding:0;';
       const origText = metaEl.textContent;
       metaEl.textContent = '';
       metaEl.appendChild(input);
@@ -704,13 +744,19 @@ function initializeEventListeners() {
         if (newName && newName !== currentName) {
           // Materialize a pending (new) chat first so it has an id to rename.
           if (!sid && sessionModule.materializePendingSession) {
-            try { await sessionModule.materializePendingSession(); sid = sessionModule.getCurrentSessionId(); } catch (_) {}
+            try {
+              await sessionModule.materializePendingSession();
+              sid = sessionModule.getCurrentSessionId();
+            } catch (_) {}
           }
-          if (!sid) { metaEl.textContent = newName; return; }
+          if (!sid) {
+            metaEl.textContent = newName;
+            return;
+          }
           const fd = new FormData();
           fd.append('name', newName);
           await fetch(`${API_BASE}/api/session/${sid}`, { method: 'PATCH', body: fd });
-          const _m = sessionModule.getSessions().find(s => s.id === sid);
+          const _m = sessionModule.getSessions().find((s) => s.id === sid);
           if (_m) _m.name = newName;
           metaEl.textContent = newName;
           uiModule.showToast('Renamed');
@@ -721,8 +767,14 @@ function initializeEventListeners() {
       };
       input.addEventListener('blur', commit);
       input.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
-        if (ev.key === 'Escape') { input.removeEventListener('blur', commit); metaEl.textContent = origText; }
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          input.blur();
+        }
+        if (ev.key === 'Escape') {
+          input.removeEventListener('blur', commit);
+          metaEl.textContent = origText;
+        }
       });
     });
   }
@@ -754,9 +806,6 @@ function initializeEventListeners() {
   }
 
   // Settings dropdown removed — items are now inline in sidebar section
-
-  
-
 
   // Close popups one by one with Escape key (topmost first)
   document.addEventListener('keydown', (e) => {
@@ -812,7 +861,11 @@ function initializeEventListeners() {
       // of falling through to unrelated page-level fallbacks like document
       // panel minimize.
       const calendarModal = document.getElementById('calendar-modal');
-      if (calendarModal && !calendarModal.classList.contains('hidden') && getComputedStyle(calendarModal).display !== 'none') {
+      if (
+        calendarModal &&
+        !calendarModal.classList.contains('hidden') &&
+        getComputedStyle(calendarModal).display !== 'none'
+      ) {
         return;
       }
 
@@ -834,23 +887,31 @@ function initializeEventListeners() {
       };
 
       // Dynamic modals (removed from DOM on close)
-      const dynamicModals = ['library-modal', 'archive-modal', 'doclib-modal', 'gallery-modal', 'tasks-modal', 'email-lib-modal'];
+      const dynamicModals = [
+        'library-modal',
+        'archive-modal',
+        'doclib-modal',
+        'gallery-modal',
+        'tasks-modal',
+        'email-lib-modal',
+      ];
       for (const id of dynamicModals) {
         const m = document.getElementById(id);
         if (id === 'gallery-modal') {
           const editor = document.getElementById('gallery-editor-container');
-          const editing = !!window.__galleryEditLive || !!(
-            editor &&
-            getComputedStyle(editor).display !== 'none' &&
-            editor.querySelector('.gallery-editor')
-          );
+          const editing =
+            !!window.__galleryEditLive ||
+            !!(editor && getComputedStyle(editor).display !== 'none' && editor.querySelector('.gallery-editor'));
           if (editing) {
             e.preventDefault();
             e.stopImmediatePropagation();
             return;
           }
         }
-        if (m) { dismissModal(m); return; }
+        if (m) {
+          dismissModal(m);
+          return;
+        }
       }
 
       for (const modalId of Object.keys(modalItemMap)) {
@@ -887,11 +948,9 @@ function initializeEventListeners() {
     if (!modal || modal.classList.contains('hidden')) return;
     if (modal.id === 'gallery-modal') {
       const editor = document.getElementById('gallery-editor-container');
-      const editing = !!window.__galleryEditLive || !!(
-        editor &&
-        getComputedStyle(editor).display !== 'none' &&
-        editor.querySelector('.gallery-editor')
-      );
+      const editing =
+        !!window.__galleryEditLive ||
+        !!(editor && getComputedStyle(editor).display !== 'none' && editor.querySelector('.gallery-editor'));
       if (editing) return;
     }
     const content = modal.querySelector('.modal-content') || modal.querySelector('#theme-popup');
@@ -900,19 +959,26 @@ function initializeEventListeners() {
       content.style.transform = '';
       content.style.transition = '';
       content.classList.add('modal-closing');
-      content.addEventListener('animationend', () => {
-        if (_dynamicModalIds.includes(modal.id)) {
-          modal.remove();
-        } else {
-          modal.classList.add('hidden');
-          content.classList.remove('modal-closing');
-        }
-      }, { once: true });
+      content.addEventListener(
+        'animationend',
+        () => {
+          if (_dynamicModalIds.includes(modal.id)) {
+            modal.remove();
+          } else {
+            modal.classList.add('hidden');
+            content.classList.remove('modal-closing');
+          }
+        },
+        { once: true },
+      );
       // Fallback in case animationend doesn't fire
       setTimeout(() => {
         if (modal.parentElement && !modal.classList.contains('hidden')) {
           if (_dynamicModalIds.includes(modal.id)) modal.remove();
-          else { modal.classList.add('hidden'); content.classList.remove('modal-closing'); }
+          else {
+            modal.classList.add('hidden');
+            content.classList.remove('modal-closing');
+          }
         }
       }, 250);
     } else {
@@ -957,7 +1023,10 @@ function initializeEventListeners() {
     if (typeof updatePlusDot === 'function') updatePlusDot();
     // Reset agent mode to Chat
     const modeToggle = el('agent-mode-toggle');
-    if (modeToggle && modeToggle.checked) { modeToggle.checked = false; modeToggle.dispatchEvent(new Event('change')); }
+    if (modeToggle && modeToggle.checked) {
+      modeToggle.checked = false;
+      modeToggle.dispatchEvent(new Event('change'));
+    }
     // Clear character/persona
     if (presetsModule && presetsModule.deactivateCharacter) presetsModule.deactivateCharacter();
   }
@@ -979,7 +1048,9 @@ function initializeEventListeners() {
     }
     if (toolBtn) toolBtn.classList.toggle('active', active);
     if (chk) chk.checked = active;
-    const s = loadToggleState(); s.research = active; saveToggleState(s);
+    const s = loadToggleState();
+    s.research = active;
+    saveToggleState(s);
     updatePlusDot();
     document.dispatchEvent(new CustomEvent('overflow-state-change'));
   }
@@ -1005,7 +1076,9 @@ function initializeEventListeners() {
     if (active) {
       _syncResearchIndicator(false);
     }
-    const s = loadToggleState(); s.group = active; saveToggleState(s);
+    const s = loadToggleState();
+    s.group = active;
+    saveToggleState(s);
     updatePlusDot();
     document.dispatchEvent(new CustomEvent('overflow-state-change'));
 
@@ -1014,7 +1087,8 @@ function initializeEventListeners() {
     const welcomeName = document.querySelector('.welcome-name');
     const welcomeSub = el('welcome-sub');
     const tipEl = el('welcome-tip');
-    const _resIco = '<svg class="welcome-boat" style="position:relative;top:0.5px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
+    const _resIco =
+      '<svg class="welcome-boat" style="position:relative;top:0.5px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
     if (active) {
       if (welcomeName) {
         if (!welcomeName.dataset.researchOrigHtml) welcomeName.dataset.researchOrigHtml = welcomeName.innerHTML;
@@ -1031,7 +1105,10 @@ function initializeEventListeners() {
       }
       // Hide Nobody toggle during research mode
       const _incBtn = el('incognito-btn');
-      if (_incBtn) { _incBtn.dataset.researchOrigDisplay = _incBtn.style.display; _incBtn.style.display = 'none'; }
+      if (_incBtn) {
+        _incBtn.dataset.researchOrigDisplay = _incBtn.style.display;
+        _incBtn.style.display = 'none';
+      }
       // Close document panel if open
       if (window.documentModule && window.documentModule.isPanelOpen()) {
         window.documentModule.closePanel();
@@ -1058,7 +1135,11 @@ function initializeEventListeners() {
         delete _incBtn2.dataset.researchOrigDisplay;
       }
     }
-    if (ws) { ws.style.animation = 'none'; ws.offsetHeight; ws.style.animation = 'welcome-enter 0.3s ease-out both'; }
+    if (ws) {
+      ws.style.animation = 'none';
+      ws.offsetHeight;
+      ws.style.animation = 'welcome-enter 0.3s ease-out both';
+    }
   }
 
   // ── Close compare if active (used by all tool/sidebar activations) ──
@@ -1144,12 +1225,11 @@ function initializeEventListeners() {
   // Tasks tool button
   const toolTasksBtn = el('tool-tasks-btn');
   if (toolTasksBtn) {
-  // Agents buttons (sidebar + rail)
-  const agentsBtns = [el("rail-agents"), el("tool-agents-btn")].filter(Boolean);
-  agentsBtns.forEach(btn => {
-    btn.addEventListener("click", () => {
+    // Agents buttons (sidebar + rail)
+    const agentsBtns = [el('rail-agents'), el('tool-agents-btn')].filter(Boolean);
+    agentsBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {});
     });
-  });
     toolTasksBtn.addEventListener('click', () => {
       if (tasksModule) {
         tasksModule.isTasksOpen() ? tasksModule.closeTasks() : tasksModule.openTasks();
@@ -1227,7 +1307,9 @@ function initializeEventListeners() {
     rail.classList.remove('rail-hidden');
     // syncRailSide() flips iconRail.style.display based on the classes
     // we just set. Exposed by sidebar-layout.js on window.
-    try { window.syncRailSide && window.syncRailSide(); } catch (_) {}
+    try {
+      window.syncRailSide && window.syncRailSide();
+    } catch (_) {}
   };
   // Paired restore: if the route opener collapsed the sidebar, re-expand
   // it when the fullscreen view closes. Only restores if the user didn't
@@ -1239,7 +1321,9 @@ function initializeEventListeners() {
     const sb = document.getElementById('sidebar');
     if (!sb) return;
     sb.classList.remove('hidden');
-    try { window.syncRailSide && window.syncRailSide(); } catch (_) {}
+    try {
+      window.syncRailSide && window.syncRailSide();
+    } catch (_) {}
   };
   // Expose so closeEmailLibrary / notes close can call this without
   // needing to import app.js directly.
@@ -1258,7 +1342,7 @@ function initializeEventListeners() {
     }
   }
   const _routeOpen = {
-    '/notes':    () => {
+    '/notes': () => {
       if (!notesModule) return;
       _collapseSidebarToRail();
       notesModule.openPanel();
@@ -1281,7 +1365,7 @@ function initializeEventListeners() {
     },
     '/calendar': () => calendarModule && calendarModule.openCalendar(),
     '/cookbook': () => document.getElementById('tool-cookbook-btn')?.click(),
-    '/email':    () => {
+    '/email': () => {
       // Collapse the wide sidebar → icon rail (48px) so the user keeps
       // navigation visible alongside the fullscreen email view.
       _collapseSidebarToRail();
@@ -1290,7 +1374,9 @@ function initializeEventListeners() {
       // onto whatever was last open. The rail button has the full
       // default-chat / fallback-model resolution logic baked in, so just
       // delegate to it.
-      try { document.getElementById('rail-new-session')?.click(); } catch (_) {}
+      try {
+        document.getElementById('rail-new-session')?.click();
+      } catch (_) {}
       // The email library is opened by clicking the email section's HEADER
       // row (.section-header-flex), not the title span. Trigger that, then
       // snap the modal to fullscreen on the next frame.
@@ -1314,11 +1400,11 @@ function initializeEventListeners() {
       setTimeout(_goFullscreen, 50);
       setTimeout(_goFullscreen, 200);
     },
-    '/memory':   () => document.getElementById('tool-memory-btn')?.click(),
-    '/skills':   () => document.getElementById('tool-skills-btn')?.click(),
-    '/gallery':  () => document.getElementById('tool-gallery-btn')?.click(),
-    '/tasks':    () => document.getElementById('tool-tasks-btn')?.click(),
-    '/library':  () => sessionModule && sessionModule.openLibrary && sessionModule.openLibrary(),
+    '/memory': () => document.getElementById('tool-memory-btn')?.click(),
+    '/skills': () => document.getElementById('tool-skills-btn')?.click(),
+    '/gallery': () => document.getElementById('tool-gallery-btn')?.click(),
+    '/tasks': () => document.getElementById('tool-tasks-btn')?.click(),
+    '/library': () => sessionModule && sessionModule.openLibrary && sessionModule.openLibrary(),
   };
   const _opener = _routeOpen[urlPath];
   // Defer the opener — at this point in init, the modules whose handlers we
@@ -1405,7 +1491,7 @@ function initializeEventListeners() {
 
   // Fetch auth status — populate user bar and show admin button if admin
   loadAuthStatus()
-    .then(d => {
+    .then((d) => {
       window._isAdmin = !!d.is_admin;
       // Whether this caller may change server-wide settings. Unlike
       // is_admin, this is true for the operator of an AUTH_ENABLED=false
@@ -1457,7 +1543,6 @@ function initializeEventListeners() {
           const resOverflow = document.getElementById('overflow-research-btn');
           if (resOverflow) resOverflow.style.display = 'none';
         }
-
       }
     })
     .catch(() => {});
@@ -1470,11 +1555,13 @@ function initializeEventListeners() {
       e.stopPropagation();
       sortDropdown.style.display = sortDropdown.style.display === 'block' ? 'none' : 'block';
     });
-    document.addEventListener('click', () => { sortDropdown.style.display = 'none'; });
+    document.addEventListener('click', () => {
+      sortDropdown.style.display = 'none';
+    });
     sortDropdown.addEventListener('click', (e) => e.stopPropagation());
 
     // Sort mode options (newest, oldest, last active) — toggleable
-    sortDropdown.querySelectorAll('.sort-option').forEach(opt => {
+    sortDropdown.querySelectorAll('.sort-option').forEach((opt) => {
       opt.addEventListener('click', () => {
         const mode = opt.dataset.sort;
         const current = sessionModule.getSortMode();
@@ -1495,10 +1582,12 @@ function initializeEventListeners() {
     // Sync checkmarks on sort options
     function _syncSortChecks() {
       const current = sessionModule.getSortMode();
-      sortDropdown.querySelectorAll('.sort-option').forEach(o => {
+      sortDropdown.querySelectorAll('.sort-option').forEach((o) => {
         const check = o.querySelector('.sort-check') || document.createElement('span');
         check.className = 'sort-check';
-        check.style.cssText = 'float:right;font-size:20px;line-height:1;position:relative;top:1px;color:var(--accent, var(--red));opacity:' + (o.dataset.sort === current ? '1' : '0');
+        check.style.cssText =
+          'float:right;font-size:20px;line-height:1;position:relative;top:1px;color:var(--accent, var(--red));opacity:' +
+          (o.dataset.sort === current ? '1' : '0');
         check.textContent = '\u2022';
         if (!o.querySelector('.sort-check')) o.appendChild(check);
       });
@@ -1533,7 +1622,9 @@ function initializeEventListeners() {
             // No-AI path: just report what got cleaned. No "unfiled
             // remaining" prompt because we never tried to file anything.
             const cleaned = (data.deleted_empty || 0) + (data.deleted_throwaway || 0);
-            uiModule.showToast(cleaned ? `Cleaned ${cleaned} empty/throwaway chat${cleaned === 1 ? '' : 's'}` : 'Already clean');
+            uiModule.showToast(
+              cleaned ? `Cleaned ${cleaned} empty/throwaway chat${cleaned === 1 ? '' : 's'}` : 'Already clean',
+            );
           } else {
             // Tidy now works in batches (15 most-recent unfiled per click)
             // so the user gets fast feedback and a manageable LLM call
@@ -1575,9 +1666,11 @@ function initializeEventListeners() {
       e.stopPropagation();
       modelSortDropdown.style.display = modelSortDropdown.style.display === 'block' ? 'none' : 'block';
     });
-    document.addEventListener('click', () => { modelSortDropdown.style.display = 'none'; });
+    document.addEventListener('click', () => {
+      modelSortDropdown.style.display = 'none';
+    });
     modelSortDropdown.addEventListener('click', (e) => e.stopPropagation());
-    modelSortDropdown.querySelectorAll('.sort-option').forEach(opt => {
+    modelSortDropdown.querySelectorAll('.sort-option').forEach((opt) => {
       opt.addEventListener('click', () => {
         const mode = opt.dataset.sort;
         Storage.set('odysseus-model-sort', mode);
@@ -1588,25 +1681,28 @@ function initializeEventListeners() {
     });
   }
 
-
-
   // Feature visibility — hide admin-disabled features
   // Use prefetched data from login page if available
   const _prefetchedFeatures = sessionStorage.getItem('ody-prefetch-features');
   sessionStorage.removeItem('ody-prefetch-features');
-  window._initFeaturesReady = (_prefetchedFeatures
-    ? Promise.resolve(JSON.parse(_prefetchedFeatures))
-    : fetch(`${API_BASE}/api/auth/features`, { credentials: 'same-origin' }).then(r => r.json())
-  ).then(features => {
+  window._initFeaturesReady = (
+    _prefetchedFeatures
+      ? Promise.resolve(JSON.parse(_prefetchedFeatures))
+      : fetch(`${API_BASE}/api/auth/features`, { credentials: 'same-origin' }).then((r) => r.json())
+  )
+    .then((features) => {
       const map = {
-        web_search:      ['web-toggle-btn'],
-        deep_research:   ['research-toggle-btn', 'tool-research-btn', 'overflow-research-btn', 'rail-research'],
+        web_search: ['web-toggle-btn'],
+        deep_research: ['research-toggle-btn', 'tool-research-btn', 'overflow-research-btn', 'rail-research'],
         document_editor: ['overflow-doc-btn', 'rail-documents'],
-        gallery:         ['tool-gallery-btn', 'rail-gallery'],
+        gallery: ['tool-gallery-btn', 'rail-gallery'],
       };
       Object.entries(map).forEach(([key, ids]) => {
         if (features[key] === false) {
-          ids.forEach(id => { const e = el(id); if (e) e.style.display = 'none'; });
+          ids.forEach((id) => {
+            const e = el(id);
+            if (e) e.style.display = 'none';
+          });
         }
       });
       // Re-apply the user's Appearance UI-vis preferences after the
@@ -1615,7 +1711,9 @@ function initializeEventListeners() {
       // user's "Show in sidebar" toggle is on. The user has to toggle
       // off then on to trigger applyUIVis a second time, which is the
       // bug they report as "deep research only shows after I toggle".
-      try { if (window.applyUIVis && window.loadUIVis) window.applyUIVis(window.loadUIVis()); } catch (_) {}
+      try {
+        if (window.applyUIVis && window.loadUIVis) window.applyUIVis(window.loadUIVis());
+      } catch (_) {}
     })
     .catch(() => {});
 
@@ -1623,7 +1721,7 @@ function initializeEventListeners() {
   // getSettings() consumes the login prefetch itself, so every other module
   // that asks for settings this load gets the same snapshot without a request.
   window._initSettingsReady = getSettings()
-    .then(settings => {
+    .then((settings) => {
       // NOTE: image_gen_enabled only governs *generating* images in chat — the
       // tool is blocked server-side (chat_routes / agent_loop). The Gallery
       // holds uploads and past images too, so it stays visible regardless;
@@ -1646,42 +1744,42 @@ function initializeEventListeners() {
   const cancelRenameAi = el('cancel-rename-ai');
   const saveAiName = el('save-ai-name');
   const aiNameInput = el('ai-name-input');
-  
+
   if (renameAiOption) {
     renameAiOption.addEventListener('click', () => {
       const currentName = aiNameInput.value;
       renameAiModal.classList.remove('hidden');
     });
   }
-  
+
   if (closeRenameAi) {
     closeRenameAi.addEventListener('click', () => {
       renameAiModal.classList.add('hidden');
     });
   }
-  
+
   if (cancelRenameAi) {
     cancelRenameAi.addEventListener('click', () => {
       renameAiModal.classList.add('hidden');
     });
   }
-  
+
   if (saveAiName) {
     saveAiName.addEventListener('click', async () => {
       const newName = aiNameInput.value.trim();
-      
+
       if (!newName) {
         uiModule.showError('Please enter a name for the AI');
         return;
       }
-      
+
       try {
         const response = await fetch(`${API_BASE}/api/ai/name`, {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ name: newName })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: newName }),
         });
-        
+
         const result = await response.json();
         if (result.success) {
           uiModule.showToast(`AI renamed to ${newName}`);
@@ -1712,50 +1810,51 @@ function initializeEventListeners() {
   const cancelRenameSession = el('cancel-rename-session');
   const saveSessionName = el('save-session-name');
   const sessionNameInput = el('session-name-input');
-  
+
   // Close handlers for rename session modal
   if (closeRenameSession) {
     closeRenameSession.addEventListener('click', () => {
       renameSessionModal.classList.add('hidden');
     });
   }
-  
+
   if (cancelRenameSession) {
     cancelRenameSession.addEventListener('click', () => {
       renameSessionModal.classList.add('hidden');
     });
   }
-  
+
   if (saveSessionName) {
     saveSessionName.addEventListener('click', async () => {
       const newName = sessionNameInput.value.trim();
-      
+
       if (!newName) {
         uiModule.showError('Please enter a name for the session');
         return;
       }
-      
+
       try {
         const response = await fetch(`${API_BASE}/api/session/${sessionModule.getCurrentSessionId()}`, {
           method: 'PATCH',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ name: newName })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: newName }),
         });
-        
+
         const result = await response.json();
         if (response.ok) {
           uiModule.showToast(`Session renamed to ${newName}`);
           renameSessionModal.classList.add('hidden');
           sessionNameInput.value = '';
           // Update the current session name in the UI
-          const meta = sessionModule.getSessions().find(s => s.id === sessionModule.getCurrentSessionId());
+          const meta = sessionModule.getSessions().find((s) => s.id === sessionModule.getCurrentSessionId());
           if (meta) {
             meta.name = newName;
             const ver = window._appVersion ? ` v${window._appVersion}` : '';
-            el('current-meta').textContent = `Session: ${meta.name}${meta.model ? ' ' + meta.model.split('/').pop() : ''}${meta.rag ? ' [RAG]' : ''}${ver}`;
+            el('current-meta').textContent =
+              `Session: ${meta.name}${meta.model ? ' ' + meta.model.split('/').pop() : ''}${meta.rag ? ' [RAG]' : ''}${ver}`;
           }
           // Refresh the sessions list
-        await sessionModule.loadSessions();
+          await sessionModule.loadSessions();
         } else {
           throw new Error(result.detail || 'Failed to rename session');
         }
@@ -1764,7 +1863,7 @@ function initializeEventListeners() {
       }
     });
   }
-  
+
   if (closeMemoryBtn) {
     closeMemoryBtn.addEventListener('click', () => {
       dismissModal(memoryModal);
@@ -1800,7 +1899,7 @@ function initializeEventListeners() {
   if (addMemBtn) {
     addMemBtn.addEventListener('click', memoryModule.addNewMemory);
   }
-  
+
   const memorySearchInput = el('memory-search');
   if (memorySearchInput) {
     memorySearchInput.addEventListener('input', () => {
@@ -1808,7 +1907,7 @@ function initializeEventListeners() {
       memoryModule.updateMemoryCount();
     });
   }
-  
+
   const newMemoryInput = el('new-memory-input');
   if (newMemoryInput) {
     // keydown, not the deprecated keypress: keypress is not guaranteed to
@@ -1826,7 +1925,7 @@ function initializeEventListeners() {
     newMemoryAddBtn.addEventListener('click', () => memoryModule.addNewMemory());
   }
 
-// Voice recording is handled by the dual-purpose send/mic button (see below)
+  // Voice recording is handled by the dual-purpose send/mic button (see below)
 
   // ── Toggle persistence — delegates to Storage module ──
   function loadToggleState() {
@@ -1851,9 +1950,7 @@ function initializeEventListeners() {
     if (btn) {
       btn.classList.toggle('active', !!active);
       btn.setAttribute('aria-pressed', String(!!active));
-      btn.title = active
-        ? 'Plan mode on - next message proposes a plan only'
-        : 'Plan mode';
+      btn.title = active ? 'Plan mode on - next message proposes a plan only' : 'Plan mode';
     }
   }
 
@@ -1887,8 +1984,8 @@ function initializeEventListeners() {
     btn.setAttribute('aria-pressed', String(chk.checked));
   }
 
-	  // ── Agent / Chat mode toggle ──
-	  (function initModeToggle() {
+  // ── Agent / Chat mode toggle ──
+  (function initModeToggle() {
     const agentBtn = el('mode-agent-btn');
     const chatBtn = el('mode-chat-btn');
     if (!agentBtn || !chatBtn) return;
@@ -1904,7 +2001,9 @@ function initializeEventListeners() {
       const toggle = agentBtn.closest('.mode-toggle');
       if (toggle) toggle.classList.toggle('mode-chat', mode === 'chat');
       // Workspace pill + overflow entry are agent-only - hide immediately (no flash).
-      try { workspaceModule.applyMode(mode); } catch (_) {}
+      try {
+        workspaceModule.applyMode(mode);
+      } catch (_) {}
       syncShellAccess();
     }
     window.__odysseusSetChatMode = setMode;
@@ -1915,8 +2014,8 @@ function initializeEventListeners() {
       setMode('agent');
     });
     chatBtn.addEventListener('click', () => setMode('chat'));
-	    setMode(loadToggleState().mode || 'chat');
-	  })();
+    setMode(loadToggleState().mode || 'chat');
+  })();
 
   (function initPlanToggle() {
     const btn = el('plan-toggle-btn');
@@ -1950,25 +2049,33 @@ function initializeEventListeners() {
       let touchStartX = 0;
       let touchStartY = 0;
       let touchStartAt = 0;
-      chatBar.addEventListener('touchstart', (e) => {
-        if (!e.touches || e.touches.length !== 1) return;
-        const t = e.touches[0];
-        touchStartX = t.clientX;
-        touchStartY = t.clientY;
-        touchStartAt = Date.now();
-      }, { passive: true });
-      chatBar.addEventListener('touchend', (e) => {
-        if (!touchStartAt || !e.changedTouches || e.changedTouches.length !== 1) return;
-        if (!window.matchMedia || !window.matchMedia('(max-width: 768px)').matches) return;
-        const t = e.changedTouches[0];
-        const dx = t.clientX - touchStartX;
-        const dy = t.clientY - touchStartY;
-        const dt = Date.now() - touchStartAt;
-        touchStartAt = 0;
-        if (dt > 700 || Math.abs(dx) < 56 || Math.abs(dy) > 28 || Math.abs(dx) < Math.abs(dy) * 2) return;
-        const st = loadToggleState();
-        setPlanMode(!st.plan_mode);
-      }, { passive: true });
+      chatBar.addEventListener(
+        'touchstart',
+        (e) => {
+          if (!e.touches || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          touchStartX = t.clientX;
+          touchStartY = t.clientY;
+          touchStartAt = Date.now();
+        },
+        { passive: true },
+      );
+      chatBar.addEventListener(
+        'touchend',
+        (e) => {
+          if (!touchStartAt || !e.changedTouches || e.changedTouches.length !== 1) return;
+          if (!window.matchMedia || !window.matchMedia('(max-width: 768px)').matches) return;
+          const t = e.changedTouches[0];
+          const dx = t.clientX - touchStartX;
+          const dy = t.clientY - touchStartY;
+          const dt = Date.now() - touchStartAt;
+          touchStartAt = 0;
+          if (dt > 700 || Math.abs(dx) < 56 || Math.abs(dy) > 28 || Math.abs(dx) < Math.abs(dy) * 2) return;
+          const st = loadToggleState();
+          setPlanMode(!st.plan_mode);
+        },
+        { passive: true },
+      );
     }
   })();
 
@@ -1976,10 +2083,22 @@ function initializeEventListeners() {
   const SPLASH_COUNT_KEY = 'odysseus-tool-splash-counts';
   const SPLASH_MAX = 2;
   const _toolSplashes = {
-    web: { role: 'Web Search', text: 'Searches the web for relevant information to include in the response. Results are fetched and summarized before the AI answers.' },
-    bash: { role: 'Shell Access', text: 'Gives the AI access to a sandboxed shell for running commands, installing packages, and executing scripts. Use with caution.' },
-    builder: { role: 'Tool Builder', text: 'Create custom mini-apps and tools the AI can use. Describe what you need and the AI will build a tool you can reuse across conversations.' },
-    research: { role: 'Deep Research', text: 'Multi-round web search with source analysis. Takes longer but produces comprehensive, well-sourced answers. Your next message will trigger a deep research cycle.' },
+    web: {
+      role: 'Web Search',
+      text: 'Searches the web for relevant information to include in the response. Results are fetched and summarized before the AI answers.',
+    },
+    bash: {
+      role: 'Shell Access',
+      text: 'Gives the AI access to a sandboxed shell for running commands, installing packages, and executing scripts. Use with caution.',
+    },
+    builder: {
+      role: 'Tool Builder',
+      text: 'Create custom mini-apps and tools the AI can use. Describe what you need and the AI will build a tool you can reuse across conversations.',
+    },
+    research: {
+      role: 'Deep Research',
+      text: 'Multi-round web search with source analysis. Takes longer but produces comprehensive, well-sourced answers. Your next message will trigger a deep research cycle.',
+    },
   };
   function _showToolSplash(key) {
     const splash = _toolSplashes[key];
@@ -1998,7 +2117,12 @@ function initializeEventListeners() {
     if (!chatBox) return;
     const div = document.createElement('div');
     div.className = 'msg msg-ai tool-splash';
-    div.innerHTML = '<div class="role">' + splash.role + '</div><div class="body" style="opacity:0.7;font-size:0.92em">' + splash.text + '</div>';
+    div.innerHTML =
+      '<div class="role">' +
+      splash.role +
+      '</div><div class="body" style="opacity:0.7;font-size:0.92em">' +
+      splash.text +
+      '</div>';
     chatBox.appendChild(div);
     if (uiModule) uiModule.scrollHistory();
   }
@@ -2017,7 +2141,9 @@ function initializeEventListeners() {
     uiModule?.showToast(`Shell ${on ? 'on' : 'off'}`, 1800);
     if (on) _showToolSplash('bash');
   });
-  try { workspaceModule.initWorkspace(); } catch (_) {}
+  try {
+    workspaceModule.initWorkspace();
+  } catch (_) {}
 
   // Document editor toggle (special: uses module panel, not a checkbox)
   function bringOpenDocumentToFrontOnMobile() {
@@ -2034,7 +2160,9 @@ function initializeEventListeners() {
     if (overflow) overflow.classList.add('active');
     const indicator = el('doc-indicator-btn');
     if (indicator) indicator.classList.add('active');
-    const st = loadToggleState(); st.doc = true; saveToggleState(st);
+    const st = loadToggleState();
+    st.doc = true;
+    saveToggleState(st);
     return true;
   }
 
@@ -2046,7 +2174,9 @@ function initializeEventListeners() {
       if (documentModule.isPanelOpen()) {
         documentModule.closePanel();
         overflowDocBtn.classList.remove('active');
-        const st = loadToggleState(); st.doc = false; saveToggleState(st);
+        const st = loadToggleState();
+        st.doc = false;
+        saveToggleState(st);
       } else {
         let sessionId = sessionModule.getCurrentSessionId();
         // If there's a pending "New Chat", materialize it first
@@ -2060,7 +2190,9 @@ function initializeEventListeners() {
           documentModule.ensureDocPanel();
         }
         overflowDocBtn.classList.add('active');
-        const st = loadToggleState(); st.doc = true; saveToggleState(st);
+        const st = loadToggleState();
+        st.doc = true;
+        saveToggleState(st);
       }
     });
   }
@@ -2085,7 +2217,9 @@ function initializeEventListeners() {
       indicator.classList.toggle('active', active);
     }
     if (overflow) overflow.classList.toggle('active', active);
-    const s = loadToggleState(); s.rag = active; saveToggleState(s);
+    const s = loadToggleState();
+    s.rag = active;
+    saveToggleState(s);
     updatePlusDot();
   }
   window._syncRagIndicator = _syncRagIndicator;
@@ -2107,7 +2241,9 @@ function initializeEventListeners() {
     const plusBtn = el('overflow-plus-btn');
     if (!plusBtn) return;
     const menu = el('overflow-menu');
-    const anyActive = menu ? Array.from(menu.querySelectorAll('.overflow-menu-item.active')).some(item => item.style.display !== 'none') : false;
+    const anyActive = menu
+      ? Array.from(menu.querySelectorAll('.overflow-menu-item.active')).some((item) => item.style.display !== 'none')
+      : false;
     plusBtn.classList.toggle('has-active', anyActive);
   }
   // External modules (compare) dispatch this when their overflow state changes
@@ -2149,7 +2285,15 @@ function initializeEventListeners() {
       }
     });
     // Clear flag if touch ends without causing blur
-    document.addEventListener('touchend', () => { setTimeout(() => { _refocusOnBlur = false; }, 50); }, { passive: true });
+    document.addEventListener(
+      'touchend',
+      () => {
+        setTimeout(() => {
+          _refocusOnBlur = false;
+        }, 50);
+      },
+      { passive: true },
+    );
   }
 
   (function initOverflowMenu() {
@@ -2174,21 +2318,24 @@ function initializeEventListeners() {
       menu.style.left = r.left + 'px';
       menu.style.right = 'auto';
       menu.style.bottom = 'auto';
-      menu.style.maxHeight = '';      // reset so we can measure the natural height
+      menu.style.maxHeight = ''; // reset so we can measure the natural height
       menu.style.overflowY = '';
-      const avail = r.top - 16;        // room above the chevron
+      const avail = r.top - 16; // room above the chevron
       const natural = menu.scrollHeight;
       const h = Math.min(natural, avail);
-      if (natural > avail) {           // only cap + scroll when it doesn't fit
+      if (natural > avail) {
+        // only cap + scroll when it doesn't fit
         menu.style.maxHeight = avail + 'px';
         menu.style.overflowY = 'auto';
       }
-      menu.style.top = (r.top - 8 - h) + 'px';
+      menu.style.top = r.top - 8 - h + 'px';
     }
     // Tapping the chevron must NOT steal focus from the message box, or the
     // mobile keyboard collapses. preventDefault on pointerdown keeps the
     // textarea focused (keyboard stays up) while click still opens the menu.
-    plusBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); });
+    plusBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+    });
     plusBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       // Closing path needs to play the fold-in animation, not just flip
@@ -2203,7 +2350,7 @@ function initializeEventListeners() {
       menu.classList.remove('closing');
       menu.classList.remove('hidden');
       plusBtn.classList.add('expanded');
-      document.body.appendChild(menu);  // escape the composer's container-type trap
+      document.body.appendChild(menu); // escape the composer's container-type trap
       // Hide pill bar label so it doesn't show through the menu
       if (pickerWrap) pickerWrap.style.visibility = 'hidden';
       // Keep the textarea focused so the keyboard stays up if it was open (the
@@ -2233,14 +2380,16 @@ function initializeEventListeners() {
       setTimeout(() => {
         menu.classList.add('hidden');
         menu.classList.remove('closing');
-        if (ownerWrap) ownerWrap.appendChild(menu);  // restore from <body> portal
+        if (ownerWrap) ownerWrap.appendChild(menu); // restore from <body> portal
       }, 100);
     }
     // Close menu when clicking any item inside it. preventDefault on pointerdown
     // so tapping an item (e.g. Attach files) doesn't steal focus from the message
     // box — keeps the mobile keyboard up.
-    menu.querySelectorAll('.overflow-menu-item').forEach(item => {
-      item.addEventListener('pointerdown', (e) => { e.preventDefault(); });
+    menu.querySelectorAll('.overflow-menu-item').forEach((item) => {
+      item.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+      });
       item.addEventListener('click', () => closeOverflowMenu());
     });
     document.addEventListener('click', (e) => {
@@ -2278,7 +2427,8 @@ function initializeEventListeners() {
           if (rs.mode === 'agent') {
             rs.mode = 'chat';
             saveToggleState(rs);
-            const ab = el('mode-agent-btn'), cb = el('mode-chat-btn');
+            const ab = el('mode-agent-btn'),
+              cb = el('mode-chat-btn');
             if (ab) ab.classList.remove('active');
             if (cb) cb.classList.add('active');
             syncShellAccess();
@@ -2299,7 +2449,7 @@ function initializeEventListeners() {
 
     // Buttons that can be collapsed (in reverse priority — last collapsed first)
     const collapsibleIds = ['bash-toggle-btn'];
-    const collapsibleBtns = collapsibleIds.map(id => el(id)).filter(Boolean);
+    const collapsibleBtns = collapsibleIds.map((id) => el(id)).filter(Boolean);
     // When that is not enough, the Web button shortens its label to its
     // mode, then to the icon; its title and menu still name the mode.
     const webBtn = el('web-toggle-btn');
@@ -2308,14 +2458,14 @@ function initializeEventListeners() {
     const overflowMirrors = new Map();
 
     // Create overflow mirror items for each collapsible button
-    collapsibleBtns.forEach(btn => {
+    collapsibleBtns.forEach((btn) => {
       const mirror = document.createElement('button');
       mirror.type = 'button';
       mirror.className = 'overflow-menu-item toolbar-overflow-mirror';
       mirror.dataset.mirrorOf = btn.id;
       const title = btn.title || btn.id.replace(/-/g, ' ');
-      mirror.innerHTML = btn.querySelector('svg').outerHTML + '<span>' + title + '</span>' +
-        '<span class="overflow-active-dot"></span>';
+      mirror.innerHTML =
+        btn.querySelector('svg').outerHTML + '<span>' + title + '</span>' + '<span class="overflow-active-dot"></span>';
       mirror.style.display = 'none';
       mirror.addEventListener('click', () => btn.click());
       // Insert at top of overflow menu (before existing items)
@@ -2335,13 +2485,12 @@ function initializeEventListeners() {
       const inputBottom = inputLeft.parentElement;
       if (!inputBottom) return;
       const rightEl = document.querySelector('.chat-input-right');
-      const available = inputBottom.clientWidth -
-        (rightEl ? rightEl.offsetWidth : 0) - 16;
+      const available = inputBottom.clientWidth - (rightEl ? rightEl.offsetWidth : 0) - 16;
 
       // Uncollapse all to measure natural widths
-      collapsibleBtns.forEach(btn => btn.classList.remove('toolbar-collapsed'));
+      collapsibleBtns.forEach((btn) => btn.classList.remove('toolbar-collapsed'));
       if (webBtn) webBtn.classList.remove(...webCompactSteps);
-      overflowMirrors.forEach(m => m.style.display = 'none');
+      overflowMirrors.forEach((m) => (m.style.display = 'none'));
 
       // Temporarily allow overflow for accurate measurement
       const prevOverflow = inputLeft.style.overflow;
@@ -2355,11 +2504,11 @@ function initializeEventListeners() {
       const wrapperWidth = overflowWrapper.offsetWidth + 4;
 
       // Measure each collapsible button's natural width
-      const btnWidths = collapsibleBtns.map(btn => btn.offsetWidth + 4);
+      const btnWidths = collapsibleBtns.map((btn) => btn.offsetWidth + 4);
 
       // Measure non-collapsible, non-wrapper children (tool indicators etc)
       let otherWidth = 0;
-      Array.from(inputLeft.children).forEach(c => {
+      Array.from(inputLeft.children).forEach((c) => {
         if (c === overflowWrapper) return;
         if (collapsibleBtns.includes(c)) return;
         if (c.offsetWidth) otherWidth += c.offsetWidth + 4;
@@ -2372,7 +2521,7 @@ function initializeEventListeners() {
       const _researchOn = _resChk && _resChk.checked;
       const _docViewOn = document.body.classList.contains('doc-view');
       if (_researchOn && _docViewOn) {
-        collapsibleBtns.forEach(btn => {
+        collapsibleBtns.forEach((btn) => {
           btn.classList.add('toolbar-collapsed');
           const mirror = overflowMirrors.get(btn.id);
           if (mirror) mirror.style.display = '';
@@ -2410,13 +2559,16 @@ function initializeEventListeners() {
 
     // Observe active class changes to sync mirror states
     const observer = new MutationObserver(() => syncMirrorStates());
-    collapsibleBtns.forEach(btn => {
+    collapsibleBtns.forEach((btn) => {
       observer.observe(btn, { attributes: true, attributeFilter: ['class'] });
     });
     // Off/Auto/Always differ in width, so a mode change re-checks the fit.
     if (webBtn) {
-      new MutationObserver(() => requestAnimationFrame(checkToolbarOverflow))
-        .observe(webBtn, { subtree: true, childList: true, characterData: true });
+      new MutationObserver(() => requestAnimationFrame(checkToolbarOverflow)).observe(webBtn, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      });
     }
 
     // Run on resize and on load
@@ -2424,17 +2576,20 @@ function initializeEventListeners() {
     // Run immediately (state is already restored by this point)
     checkToolbarOverflow();
     // Re-check when sidebar toggles (changes available width)
-    document.addEventListener('overflow-state-change', () =>
-      requestAnimationFrame(checkToolbarOverflow));
+    document.addEventListener('overflow-state-change', () => requestAnimationFrame(checkToolbarOverflow));
     // Also re-check when sidebar visibility changes
     const sidebarEl = el('sidebar');
     if (sidebarEl) {
-      new MutationObserver(() => requestAnimationFrame(checkToolbarOverflow))
-        .observe(sidebarEl, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(() => requestAnimationFrame(checkToolbarOverflow)).observe(sidebarEl, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
     }
     // Re-check when doc panel opens/closes (body.doc-view toggled)
-    new MutationObserver(() => requestAnimationFrame(checkToolbarOverflow))
-      .observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => requestAnimationFrame(checkToolbarOverflow)).observe(document.body, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
     // Re-check when input bar itself resizes (e.g. doc panel drag)
     const inputBottom = inputLeft.parentElement;
     if (inputBottom) {
@@ -2451,43 +2606,43 @@ function initializeEventListeners() {
     const PLACEHOLDER_COMPACT_WIDTH = 400;
     const PICKER_HIDE_WIDTH = 220;
     const TOOLBAR_HIDE_WIDTH = 160;
-	    const textarea = el('message');
-	    const inputBottom = document.querySelector('.chat-input-bottom');
-	    const _isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-	    let _placeholderHintOn = false;
+    const textarea = el('message');
+    const inputBottom = document.querySelector('.chat-input-bottom');
+    const _isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    let _placeholderHintOn = false;
 
-	    function setComposerPlaceholder(width) {
-	      if (!textarea) return;
-	      if (_isMobile && _placeholderHintOn) {
-	        textarea.setAttribute('placeholder', 'Swipe to toggle plan');
-	        return;
-	      }
-	      textarea.setAttribute('placeholder', width < PLACEHOLDER_COMPACT_WIDTH ? 'Message...' : 'Message Odysseus...');
-	    }
+    function setComposerPlaceholder(width) {
+      if (!textarea) return;
+      if (_isMobile && _placeholderHintOn) {
+        textarea.setAttribute('placeholder', 'Swipe to toggle plan');
+        return;
+      }
+      textarea.setAttribute('placeholder', width < PLACEHOLDER_COMPACT_WIDTH ? 'Message...' : 'Message Odysseus...');
+    }
 
-	    if (_isMobile && textarea && !textarea._odysseusPlanPlaceholderHint) {
-	      textarea._odysseusPlanPlaceholderHint = true;
-	      setInterval(() => {
-	        _placeholderHintOn = !_placeholderHintOn;
-	        setComposerPlaceholder(inputTop.clientWidth || window.innerWidth || 0);
-	      }, 5000);
-	    }
+    if (_isMobile && textarea && !textarea._odysseusPlanPlaceholderHint) {
+      textarea._odysseusPlanPlaceholderHint = true;
+      setInterval(() => {
+        _placeholderHintOn = !_placeholderHintOn;
+        setComposerPlaceholder(inputTop.clientWidth || window.innerWidth || 0);
+      }, 5000);
+    }
 
-		    function checkPickerOverflow() {
-		      const w = inputTop.clientWidth || window.innerWidth || 0;
-		      const hasText = !!(textarea && textarea.value && textarea.value.trim());
-		      if (_isMobile) {
-		        // Mobile has much less horizontal room: any typed text should get
-		        // the full composer row, matching plan-mode's collision behavior.
-		        pickerWrap.classList.toggle('picker-auto-hidden', hasText);
-		        setComposerPlaceholder(w);
-		        return;
-		      }
-		      // Hide model picker
-		      pickerWrap.classList.toggle('picker-auto-hidden', w < PICKER_HIDE_WIDTH);
-	      // Keep a prompt inside the composer even when the picker crowds the row.
-	      // A blank placeholder makes the mobile/compact empty state feel broken.
-	      setComposerPlaceholder(w);
+    function checkPickerOverflow() {
+      const w = inputTop.clientWidth || window.innerWidth || 0;
+      const hasText = !!(textarea && textarea.value && textarea.value.trim());
+      if (_isMobile) {
+        // Mobile has much less horizontal room: any typed text should get
+        // the full composer row, matching plan-mode's collision behavior.
+        pickerWrap.classList.toggle('picker-auto-hidden', hasText);
+        setComposerPlaceholder(w);
+        return;
+      }
+      // Hide model picker
+      pickerWrap.classList.toggle('picker-auto-hidden', w < PICKER_HIDE_WIDTH);
+      // Keep a prompt inside the composer even when the picker crowds the row.
+      // A blank placeholder makes the mobile/compact empty state feel broken.
+      setComposerPlaceholder(w);
       // Hide entire bottom toolbar (tools, mode toggle) — only send button remains
       if (inputBottom) {
         inputBottom.classList.toggle('toolbar-auto-hidden', w < TOOLBAR_HIDE_WIDTH);
@@ -2509,17 +2664,18 @@ function initializeEventListeners() {
         ttsBtn.classList.add('active');
         if (window.aiTTSManager) window.aiTTSManager.autoPlay = true;
       }
-    } catch(e) {}
+    } catch (e) {}
 
     ttsBtn.addEventListener('click', () => {
       const isActive = !ttsBtn.classList.contains('active');
       ttsBtn.classList.toggle('active', isActive);
       if (window.aiTTSManager) window.aiTTSManager.autoPlay = isActive;
-      const s = loadToggleState(); s.ttsMode = isActive; saveToggleState(s);
+      const s = loadToggleState();
+      s.ttsMode = isActive;
+      saveToggleState(s);
       updatePlusDot();
     });
   })();
-
 
   // ── Compare indicator (sidebar only, no overflow) ──
   const compareIndicatorBtn = el('compare-indicator-btn');
@@ -2563,7 +2719,8 @@ function initializeEventListeners() {
         if (rs2.mode === 'agent') {
           rs2.mode = 'chat';
           saveToggleState(rs2);
-          const ab2 = el('mode-agent-btn'), cb2 = el('mode-chat-btn');
+          const ab2 = el('mode-agent-btn'),
+            cb2 = el('mode-chat-btn');
           if (ab2) ab2.classList.remove('active');
           if (cb2) cb2.classList.add('active');
           syncShellAccess();
@@ -2581,13 +2738,13 @@ function initializeEventListeners() {
       if (turningOn) {
         const picked = await groupModule.showModelPicker();
         if (!picked || picked.length < 2) return;
-        groupModule.setActive(true);  // Set early so updateModelPicker sees it
+        groupModule.setActive(true); // Set early so updateModelPicker sees it
         _syncGroupIndicator(true);
         _startFreshChat();
         // Clear any leftover splash screens
         const _chatBox = document.getElementById('chat-history');
         if (_chatBox) {
-          _chatBox.querySelectorAll('.tool-splash').forEach(s => s.remove());
+          _chatBox.querySelectorAll('.tool-splash').forEach((s) => s.remove());
           // Also hide welcome screen
           if (chatModule && chatModule.hideWelcomeScreen) chatModule.hideWelcomeScreen();
         }
@@ -2625,10 +2782,14 @@ function initializeEventListeners() {
 
   // ── Incognito mode toggle (on welcome screen) ──
   const incognitoBtn = el('incognito-btn');
-  const INCOGNITO_EYE_OPEN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-  const INCOGNITO_EYE_CLOSED = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>';
-  const SESSION_ICON_CHAT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
-  const SESSION_ICON_INCOGNITO = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  const INCOGNITO_EYE_OPEN =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const INCOGNITO_EYE_CLOSED =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>';
+  const SESSION_ICON_CHAT =
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  const SESSION_ICON_INCOGNITO =
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 
   function _syncSessionIncognitoIcon(active) {
     const activeSession = document.querySelector('.list-item.active-session .session-icon');
@@ -2650,7 +2811,9 @@ function initializeEventListeners() {
       chk.checked = !chk.checked;
       incognitoBtn.classList.toggle('active', chk.checked);
       const tipEl = el('welcome-tip');
-      incognitoBtn.title = chk.checked ? 'Disable Nobody mode' : 'Enable Nobody mode — no memory or skill injection, no history saved';
+      incognitoBtn.title = chk.checked
+        ? 'Disable Nobody mode'
+        : 'Enable Nobody mode — no memory or skill injection, no history saved';
       const welcomeName = document.querySelector('.welcome-name');
       if (chk.checked) {
         try {
@@ -2661,13 +2824,18 @@ function initializeEventListeners() {
         incognitoBtn.innerHTML = INCOGNITO_EYE_CLOSED + '<span class="incognito-label">Nobody</span>';
         if (welcomeName) {
           welcomeName.dataset.originalHtml = welcomeName.innerHTML;
-          welcomeName.innerHTML = '<svg class="welcome-boat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>Nobody';
+          welcomeName.innerHTML =
+            '<svg class="welcome-boat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>Nobody';
           // Restart the L→R clip-wipe reveal on the new label
           welcomeName.style.animation = 'none';
           welcomeName.offsetHeight;
           welcomeName.style.animation = '';
         }
-        if (ws) { ws.style.animation = 'none'; ws.offsetHeight; ws.style.animation = 'welcome-enter 0.3s ease-out both'; }
+        if (ws) {
+          ws.style.animation = 'none';
+          ws.offsetHeight;
+          ws.style.animation = 'welcome-enter 0.3s ease-out both';
+        }
         const welcomeSub = el('welcome-sub');
         if (welcomeSub) {
           if (!welcomeSub.dataset.originalText) welcomeSub.dataset.originalText = welcomeSub.textContent;
@@ -2677,7 +2845,8 @@ function initializeEventListeners() {
         if (tipEl) {
           tipEl.dataset.originalTip = tipEl.textContent;
           tipEl.classList.add('nobody-session-note');
-          tipEl.innerHTML = '<span>No memory or skill activation.</span><span>Temporary session \u2014 won\u2019t be saved.</span>';
+          tipEl.innerHTML =
+            '<span>No memory or skill activation.</span><span>Temporary session \u2014 won\u2019t be saved.</span>';
           tipEl.style.opacity = '0.5';
           tipEl.style.marginTop = '16px';
         }
@@ -2690,7 +2859,8 @@ function initializeEventListeners() {
         if (typeof window.__odysseusSetChatMode === 'function') {
           window.__odysseusSetChatMode('chat');
         } else {
-          const _ab = el('mode-agent-btn'), _cb = el('mode-chat-btn');
+          const _ab = el('mode-agent-btn'),
+            _cb = el('mode-chat-btn');
           if (_ab) {
             _ab.classList.remove('active');
             _ab.setAttribute('aria-pressed', 'false');
@@ -2717,7 +2887,11 @@ function initializeEventListeners() {
           welcomeName.offsetHeight;
           welcomeName.style.animation = '';
         }
-        if (ws) { ws.style.animation = 'none'; ws.offsetHeight; ws.style.animation = 'welcome-enter 0.3s ease-out both'; }
+        if (ws) {
+          ws.style.animation = 'none';
+          ws.offsetHeight;
+          ws.style.animation = 'welcome-enter 0.3s ease-out both';
+        }
         const welcomeSub2 = el('welcome-sub');
         if (welcomeSub2) {
           if (welcomeSub2.dataset.originalText) {
@@ -2761,7 +2935,9 @@ function initializeEventListeners() {
       if (incognitoBtn) incognitoBtn.click();
       else {
         const chk = el('incognito-toggle');
-        if (chk) { chk.checked = false; }
+        if (chk) {
+          chk.checked = false;
+        }
         incognitoIndicator.style.display = 'none';
       }
     });
@@ -2793,14 +2969,14 @@ function initializeEventListeners() {
     // including the tools-section parent rule that hides every tool rail
     // launcher when Tools is off. Apply the result to the DOM here.
     for (const [selector, visible] of Object.entries(resolveVisibility(state))) {
-      document.querySelectorAll(selector).forEach(el => {
+      document.querySelectorAll(selector).forEach((el) => {
         el.style.display = visible ? '' : 'none';
       });
     }
     // Drag reorder: use body class so dynamically created handles are covered
     const dragEnabled = state['section-drag-reorder'] === true;
     document.body.classList.toggle('rearrange-mode', dragEnabled);
-    document.querySelectorAll('.section[draggable]').forEach(el => {
+    document.querySelectorAll('.section[draggable]').forEach((el) => {
       el.setAttribute('draggable', dragEnabled ? 'true' : 'false');
     });
     // Text-only emojis toggle. Default is OFF so model-emitted shortcodes
@@ -2815,11 +2991,11 @@ function initializeEventListeners() {
   // Rearrange toggles in session/model sort dropdowns
   function syncRearrangeChecks() {
     const on = loadUIVis()['section-drag-reorder'] === true;
-    document.querySelectorAll('.rearrange-toggle .rearrange-check').forEach(ch => {
+    document.querySelectorAll('.rearrange-toggle .rearrange-check').forEach((ch) => {
       ch.style.opacity = on ? '1' : '0';
     });
   }
-  document.querySelectorAll('.rearrange-toggle').forEach(toggle => {
+  document.querySelectorAll('.rearrange-toggle').forEach((toggle) => {
     toggle.addEventListener('click', () => {
       const state = loadUIVis();
       const wasOn = state['section-drag-reorder'] === true;
@@ -2838,18 +3014,22 @@ function initializeEventListeners() {
   // Esc exits rearrange mode (no matter where focus/mouse is) — matches the
   // global Esc-cancels-select pattern. Capture phase so a sort dropdown that
   // happens to be open doesn't swallow it first.
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    if (!document.body.classList.contains('rearrange-mode')) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const state = loadUIVis();
-    state['section-drag-reorder'] = false;
-    saveUIVis(state);
-    applyUIVis(state);
-    syncRearrangeChecks();
-    uiModule.showToast('Rearrange disabled');
-  }, true);
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape') return;
+      if (!document.body.classList.contains('rearrange-mode')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const state = loadUIVis();
+      state['section-drag-reorder'] = false;
+      saveUIVis(state);
+      applyUIVis(state);
+      syncRearrangeChecks();
+      uiModule.showToast('Rearrange disabled');
+    },
+    true,
+  );
   // Sync checkmarks when dropdowns open
   const _sessionSortBtn = el('session-sort-btn');
   const _modelSortBtn = el('model-sort-btn');
@@ -2859,105 +3039,433 @@ function initializeEventListeners() {
 
   // ── Text-only emoji conversion ──
   // Regex matching most emoji codepoints (Emoji_Presentation + common sequences)
-  const EMOJI_RE = /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic})(?:\uFE0F|\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}))*/gu;
+  const EMOJI_RE =
+    /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic})(?:\uFE0F|\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}))*/gu;
 
   // Common emoji → text description map
   const EMOJI_MAP = {
-    '😀':'grinning','😃':'smiley','😄':'smile','😁':'grin','😆':'laughing','😅':'sweat smile',
-    '🤣':'rofl','😂':'joy','🙂':'slightly smiling','🙃':'upside down','😉':'wink',
-    '😊':'blush','😇':'innocent','🥰':'smiling hearts','😍':'heart eyes','🤩':'star struck',
-    '😘':'kissing heart','😗':'kissing','😚':'kissing closed eyes','😙':'kissing smiling eyes',
-    '🥲':'smiling tear','😋':'yum','😛':'tongue','😜':'winking tongue','🤪':'zany',
-    '😝':'squinting tongue','🤑':'money mouth','🤗':'hugging','🤭':'hand over mouth',
-    '🤫':'shushing','🤔':'thinking','🫡':'saluting','🤐':'zipper mouth','🤨':'raised eyebrow',
-    '😐':'neutral','😑':'expressionless','😶':'no mouth','🫥':'dotted line face',
-    '😏':'smirk','😒':'unamused','🙄':'eye roll','😬':'grimacing','🤥':'lying',
-    '😌':'relieved','😔':'pensive','😪':'sleepy','🤤':'drooling','😴':'sleeping',
-    '😷':'mask','🤒':'thermometer','🤕':'head bandage','🤢':'nauseated','🤮':'vomiting',
-    '🥵':'hot','🥶':'cold','🥴':'woozy','😵':'dizzy','🤯':'exploding head',
-    '🤠':'cowboy','🥳':'party','🥸':'disguised','😎':'sunglasses','🤓':'nerd',
-    '🧐':'monocle','😕':'confused','🫤':'diagonal mouth','😟':'worried','🙁':'slightly frowning',
-    '😮':'open mouth','😯':'hushed','😲':'astonished','😳':'flushed','🥺':'pleading',
-    '🥹':'holding back tears','😦':'frowning open mouth','😧':'anguished','😨':'fearful',
-    '😰':'anxious sweat','😥':'sad relieved','😢':'crying','😭':'sobbing','😱':'screaming',
-    '😖':'confounded','😣':'persevering','😞':'disappointed','😓':'downcast sweat',
-    '😩':'weary','😫':'tired','🥱':'yawning','😤':'triumph','😡':'pouting',
-    '😠':'angry','🤬':'swearing','😈':'smiling devil','👿':'angry devil',
-    '💀':'skull','☠️':'skull crossbones','💩':'poop','🤡':'clown','👹':'ogre','👺':'goblin',
-    '👻':'ghost','👽':'alien','👾':'space invader','🤖':'robot',
-    '😺':'smiling cat','😸':'grinning cat','😹':'tears of joy cat','😻':'heart eyes cat',
-    '😼':'wry cat','😽':'kissing cat','🙀':'weary cat','😿':'crying cat','😾':'pouting cat',
-    '🙈':'see no evil','🙉':'hear no evil','🙊':'speak no evil',
-    '👋':'wave','🤚':'raised back of hand','🖐️':'hand with fingers splayed','✋':'raised hand',
-    '🖖':'vulcan salute','🫱':'rightward hand','🫲':'leftward hand',
-    '👌':'ok hand','🤌':'pinched fingers','🤏':'pinching hand','✌️':'victory',
-    '🤞':'crossed fingers','🫰':'hand with index finger and thumb crossed',
-    '🤟':'love you','🤘':'rock on','🤙':'call me','👈':'point left','👉':'point right',
-    '👆':'point up','🖕':'middle finger','👇':'point down','☝️':'index up',
-    '🫵':'point at viewer','👍':'thumbs up','👎':'thumbs down','✊':'raised fist',
-    '👊':'fist bump','🤛':'left fist','🤜':'right fist','👏':'clap','🙌':'raising hands',
-    '🫶':'heart hands','👐':'open hands','🤲':'palms up','🤝':'handshake','🙏':'pray',
-    '✍️':'writing','💅':'nail polish','🤳':'selfie','💪':'flexed biceps',
-    '❤️':'red heart','🧡':'orange heart','💛':'yellow heart','💚':'green heart',
-    '💙':'blue heart','💜':'purple heart','🖤':'black heart','🤍':'white heart',
-    '🩷':'pink heart','🩵':'light blue heart','🩶':'grey heart','🤎':'brown heart',
-    '💔':'broken heart','❤️‍🔥':'heart on fire','❤️‍🩹':'mending heart',
-    '💕':'two hearts','💞':'revolving hearts','💓':'heartbeat','💗':'growing heart',
-    '💖':'sparkling heart','💘':'heart with arrow','💝':'heart with ribbon',
-    '💟':'heart decoration','🔥':'fire','💯':'100','✨':'sparkles','⭐':'star',
-    '🌟':'glowing star','💫':'dizzy star','🎉':'party popper','🎊':'confetti ball',
-    '🎈':'balloon','🎁':'gift','🏆':'trophy','🥇':'1st place','🥈':'2nd place','🥉':'3rd place',
-    '⚡':'zap','💡':'light bulb','🔑':'key','🔒':'locked','🔓':'unlocked',
-    '🔔':'bell','🔕':'bell off','📢':'loudspeaker','📣':'megaphone',
-    '💬':'speech bubble','💭':'thought bubble','🗯️':'anger bubble',
-    '✅':'check mark','❌':'cross mark','❓':'question','❗':'exclamation',
-    '⚠️':'warning','🚫':'prohibited','⛔':'no entry','🔴':'red circle','🟢':'green circle',
-    '🔵':'blue circle','🟡':'yellow circle','⚪':'white circle','⚫':'black circle',
-    '🟠':'orange circle','🟣':'purple circle','🟤':'brown circle',
-    '📁':'folder','📂':'open folder','📄':'document','📝':'memo','📎':'paperclip',
-    '📌':'pin','📍':'round pin','🔗':'link','📊':'bar chart','📈':'chart up','📉':'chart down',
-    '🔍':'magnifying glass left','🔎':'magnifying glass right',
-    '🌐':'globe','🌍':'globe europe','🌎':'globe americas','🌏':'globe asia',
-    '🕐':'clock 1','🕑':'clock 2','🕒':'clock 3','🕓':'clock 4',
-    '⏰':'alarm clock','⏳':'hourglass flowing','⌛':'hourglass done',
-    '🚀':'rocket','✈️':'airplane','🚗':'car','🚂':'train','🚢':'ship',
-    '🏠':'house','🏢':'building','🏗️':'construction','🏭':'factory',
-    '🎵':'musical note','🎶':'musical notes','🎤':'microphone','🎧':'headphones',
-    '📷':'camera','📸':'camera flash','🎬':'clapperboard','📺':'television',
-    '💻':'laptop','🖥️':'desktop','📱':'mobile phone','☎️':'telephone',
-    '🔧':'wrench','🔨':'hammer','⚙️':'gear','🧲':'magnet','🧪':'test tube','🔬':'microscope',
-    '📚':'books','📖':'open book','✏️':'pencil','🖊️':'pen','🖋️':'fountain pen',
-    '🎯':'bullseye','♟️':'chess pawn','🎲':'game die','🧩':'puzzle piece',
-    '🍕':'pizza','🍔':'burger','🍟':'fries','🌮':'taco','🍣':'sushi','🍩':'donut',
-    '☕':'coffee','🍺':'beer','🍷':'wine','🥤':'cup with straw',
-    '🐶':'dog','🐱':'cat','🐭':'mouse','🐹':'hamster','🐰':'rabbit','🦊':'fox',
-    '🐻':'bear','🐼':'panda','🐨':'koala','🐯':'tiger','🦁':'lion','🐮':'cow',
-    '🐷':'pig','🐸':'frog','🐵':'monkey','🐔':'chicken','🐧':'penguin','🐦':'bird',
-    '🦅':'eagle','🦆':'duck','🦉':'owl','🐺':'wolf','🐗':'boar','🐴':'horse',
-    '🦄':'unicorn','🐝':'bee','🐛':'bug','🦋':'butterfly','🐌':'snail','🐞':'ladybug',
-    '🐍':'snake','🐢':'turtle','🐙':'octopus','🦀':'crab','🐠':'tropical fish',
-    '🐳':'whale','🐋':'whale','🦈':'shark','🐊':'crocodile','🦕':'sauropod','🦖':'t-rex',
-    '🌸':'cherry blossom','🌹':'rose','🌻':'sunflower','🌺':'hibiscus','🌷':'tulip',
-    '🌱':'seedling','🌲':'evergreen tree','🌳':'deciduous tree','🍀':'four leaf clover',
-    '🍎':'red apple','🍐':'pear','🍊':'tangerine','🍋':'lemon','🍌':'banana',
-    '🍉':'watermelon','🍇':'grapes','🍓':'strawberry','🫐':'blueberries','🍑':'peach',
-    '🌈':'rainbow','☀️':'sun','🌤️':'sun behind cloud','⛅':'sun behind cloud','☁️':'cloud',
-    '🌧️':'rain','⛈️':'thunder','❄️':'snowflake','🌊':'wave',
-    '👀':'eyes','👁️':'eye','👂':'ear','👃':'nose','👄':'mouth','👅':'tongue',
-    '🧠':'brain','🦴':'bone','🦷':'tooth','👶':'baby','🧒':'child','👦':'boy','👧':'girl',
-    '🧑':'person','👨':'man','👩':'woman','🧓':'older person',
-    '👮':'police officer','🧑‍💻':'technologist','👨‍💻':'man technologist',
-    '👩‍💻':'woman technologist',
-    '🎓':'graduation cap','🧢':'billed cap','👑':'crown','💎':'gem','👓':'glasses','🕶️':'sunglasses',
-    '🩸':'drop of blood','💊':'pill','🩹':'bandage','🧬':'dna','🦠':'microbe',
-    '☢️':'radioactive','☣️':'biohazard','♻️':'recycling',
-    '🏳️':'white flag','🏴':'black flag','🚩':'red flag','🏁':'checkered flag',
-    '➡️':'right arrow','⬅️':'left arrow','⬆️':'up arrow','⬇️':'down arrow',
-    '↗️':'upper right arrow','↘️':'lower right arrow','↙️':'lower left arrow','↖️':'upper left arrow',
-    '↩️':'left curve','↪️':'right curve','🔄':'counterclockwise','🔃':'clockwise',
-    '➕':'plus','➖':'minus','➗':'division','✖️':'multiply','♾️':'infinity',
-    '‼️':'double exclamation','⁉️':'exclamation question',
-    '©️':'copyright','®️':'registered','™️':'trademark',
+    '😀': 'grinning',
+    '😃': 'smiley',
+    '😄': 'smile',
+    '😁': 'grin',
+    '😆': 'laughing',
+    '😅': 'sweat smile',
+    '🤣': 'rofl',
+    '😂': 'joy',
+    '🙂': 'slightly smiling',
+    '🙃': 'upside down',
+    '😉': 'wink',
+    '😊': 'blush',
+    '😇': 'innocent',
+    '🥰': 'smiling hearts',
+    '😍': 'heart eyes',
+    '🤩': 'star struck',
+    '😘': 'kissing heart',
+    '😗': 'kissing',
+    '😚': 'kissing closed eyes',
+    '😙': 'kissing smiling eyes',
+    '🥲': 'smiling tear',
+    '😋': 'yum',
+    '😛': 'tongue',
+    '😜': 'winking tongue',
+    '🤪': 'zany',
+    '😝': 'squinting tongue',
+    '🤑': 'money mouth',
+    '🤗': 'hugging',
+    '🤭': 'hand over mouth',
+    '🤫': 'shushing',
+    '🤔': 'thinking',
+    '🫡': 'saluting',
+    '🤐': 'zipper mouth',
+    '🤨': 'raised eyebrow',
+    '😐': 'neutral',
+    '😑': 'expressionless',
+    '😶': 'no mouth',
+    '🫥': 'dotted line face',
+    '😏': 'smirk',
+    '😒': 'unamused',
+    '🙄': 'eye roll',
+    '😬': 'grimacing',
+    '🤥': 'lying',
+    '😌': 'relieved',
+    '😔': 'pensive',
+    '😪': 'sleepy',
+    '🤤': 'drooling',
+    '😴': 'sleeping',
+    '😷': 'mask',
+    '🤒': 'thermometer',
+    '🤕': 'head bandage',
+    '🤢': 'nauseated',
+    '🤮': 'vomiting',
+    '🥵': 'hot',
+    '🥶': 'cold',
+    '🥴': 'woozy',
+    '😵': 'dizzy',
+    '🤯': 'exploding head',
+    '🤠': 'cowboy',
+    '🥳': 'party',
+    '🥸': 'disguised',
+    '😎': 'sunglasses',
+    '🤓': 'nerd',
+    '🧐': 'monocle',
+    '😕': 'confused',
+    '🫤': 'diagonal mouth',
+    '😟': 'worried',
+    '🙁': 'slightly frowning',
+    '😮': 'open mouth',
+    '😯': 'hushed',
+    '😲': 'astonished',
+    '😳': 'flushed',
+    '🥺': 'pleading',
+    '🥹': 'holding back tears',
+    '😦': 'frowning open mouth',
+    '😧': 'anguished',
+    '😨': 'fearful',
+    '😰': 'anxious sweat',
+    '😥': 'sad relieved',
+    '😢': 'crying',
+    '😭': 'sobbing',
+    '😱': 'screaming',
+    '😖': 'confounded',
+    '😣': 'persevering',
+    '😞': 'disappointed',
+    '😓': 'downcast sweat',
+    '😩': 'weary',
+    '😫': 'tired',
+    '🥱': 'yawning',
+    '😤': 'triumph',
+    '😡': 'pouting',
+    '😠': 'angry',
+    '🤬': 'swearing',
+    '😈': 'smiling devil',
+    '👿': 'angry devil',
+    '💀': 'skull',
+    '☠️': 'skull crossbones',
+    '💩': 'poop',
+    '🤡': 'clown',
+    '👹': 'ogre',
+    '👺': 'goblin',
+    '👻': 'ghost',
+    '👽': 'alien',
+    '👾': 'space invader',
+    '🤖': 'robot',
+    '😺': 'smiling cat',
+    '😸': 'grinning cat',
+    '😹': 'tears of joy cat',
+    '😻': 'heart eyes cat',
+    '😼': 'wry cat',
+    '😽': 'kissing cat',
+    '🙀': 'weary cat',
+    '😿': 'crying cat',
+    '😾': 'pouting cat',
+    '🙈': 'see no evil',
+    '🙉': 'hear no evil',
+    '🙊': 'speak no evil',
+    '👋': 'wave',
+    '🤚': 'raised back of hand',
+    '🖐️': 'hand with fingers splayed',
+    '✋': 'raised hand',
+    '🖖': 'vulcan salute',
+    '🫱': 'rightward hand',
+    '🫲': 'leftward hand',
+    '👌': 'ok hand',
+    '🤌': 'pinched fingers',
+    '🤏': 'pinching hand',
+    '✌️': 'victory',
+    '🤞': 'crossed fingers',
+    '🫰': 'hand with index finger and thumb crossed',
+    '🤟': 'love you',
+    '🤘': 'rock on',
+    '🤙': 'call me',
+    '👈': 'point left',
+    '👉': 'point right',
+    '👆': 'point up',
+    '🖕': 'middle finger',
+    '👇': 'point down',
+    '☝️': 'index up',
+    '🫵': 'point at viewer',
+    '👍': 'thumbs up',
+    '👎': 'thumbs down',
+    '✊': 'raised fist',
+    '👊': 'fist bump',
+    '🤛': 'left fist',
+    '🤜': 'right fist',
+    '👏': 'clap',
+    '🙌': 'raising hands',
+    '🫶': 'heart hands',
+    '👐': 'open hands',
+    '🤲': 'palms up',
+    '🤝': 'handshake',
+    '🙏': 'pray',
+    '✍️': 'writing',
+    '💅': 'nail polish',
+    '🤳': 'selfie',
+    '💪': 'flexed biceps',
+    '❤️': 'red heart',
+    '🧡': 'orange heart',
+    '💛': 'yellow heart',
+    '💚': 'green heart',
+    '💙': 'blue heart',
+    '💜': 'purple heart',
+    '🖤': 'black heart',
+    '🤍': 'white heart',
+    '🩷': 'pink heart',
+    '🩵': 'light blue heart',
+    '🩶': 'grey heart',
+    '🤎': 'brown heart',
+    '💔': 'broken heart',
+    '❤️‍🔥': 'heart on fire',
+    '❤️‍🩹': 'mending heart',
+    '💕': 'two hearts',
+    '💞': 'revolving hearts',
+    '💓': 'heartbeat',
+    '💗': 'growing heart',
+    '💖': 'sparkling heart',
+    '💘': 'heart with arrow',
+    '💝': 'heart with ribbon',
+    '💟': 'heart decoration',
+    '🔥': 'fire',
+    '💯': '100',
+    '✨': 'sparkles',
+    '⭐': 'star',
+    '🌟': 'glowing star',
+    '💫': 'dizzy star',
+    '🎉': 'party popper',
+    '🎊': 'confetti ball',
+    '🎈': 'balloon',
+    '🎁': 'gift',
+    '🏆': 'trophy',
+    '🥇': '1st place',
+    '🥈': '2nd place',
+    '🥉': '3rd place',
+    '⚡': 'zap',
+    '💡': 'light bulb',
+    '🔑': 'key',
+    '🔒': 'locked',
+    '🔓': 'unlocked',
+    '🔔': 'bell',
+    '🔕': 'bell off',
+    '📢': 'loudspeaker',
+    '📣': 'megaphone',
+    '💬': 'speech bubble',
+    '💭': 'thought bubble',
+    '🗯️': 'anger bubble',
+    '✅': 'check mark',
+    '❌': 'cross mark',
+    '❓': 'question',
+    '❗': 'exclamation',
+    '⚠️': 'warning',
+    '🚫': 'prohibited',
+    '⛔': 'no entry',
+    '🔴': 'red circle',
+    '🟢': 'green circle',
+    '🔵': 'blue circle',
+    '🟡': 'yellow circle',
+    '⚪': 'white circle',
+    '⚫': 'black circle',
+    '🟠': 'orange circle',
+    '🟣': 'purple circle',
+    '🟤': 'brown circle',
+    '📁': 'folder',
+    '📂': 'open folder',
+    '📄': 'document',
+    '📝': 'memo',
+    '📎': 'paperclip',
+    '📌': 'pin',
+    '📍': 'round pin',
+    '🔗': 'link',
+    '📊': 'bar chart',
+    '📈': 'chart up',
+    '📉': 'chart down',
+    '🔍': 'magnifying glass left',
+    '🔎': 'magnifying glass right',
+    '🌐': 'globe',
+    '🌍': 'globe europe',
+    '🌎': 'globe americas',
+    '🌏': 'globe asia',
+    '🕐': 'clock 1',
+    '🕑': 'clock 2',
+    '🕒': 'clock 3',
+    '🕓': 'clock 4',
+    '⏰': 'alarm clock',
+    '⏳': 'hourglass flowing',
+    '⌛': 'hourglass done',
+    '🚀': 'rocket',
+    '✈️': 'airplane',
+    '🚗': 'car',
+    '🚂': 'train',
+    '🚢': 'ship',
+    '🏠': 'house',
+    '🏢': 'building',
+    '🏗️': 'construction',
+    '🏭': 'factory',
+    '🎵': 'musical note',
+    '🎶': 'musical notes',
+    '🎤': 'microphone',
+    '🎧': 'headphones',
+    '📷': 'camera',
+    '📸': 'camera flash',
+    '🎬': 'clapperboard',
+    '📺': 'television',
+    '💻': 'laptop',
+    '🖥️': 'desktop',
+    '📱': 'mobile phone',
+    '☎️': 'telephone',
+    '🔧': 'wrench',
+    '🔨': 'hammer',
+    '⚙️': 'gear',
+    '🧲': 'magnet',
+    '🧪': 'test tube',
+    '🔬': 'microscope',
+    '📚': 'books',
+    '📖': 'open book',
+    '✏️': 'pencil',
+    '🖊️': 'pen',
+    '🖋️': 'fountain pen',
+    '🎯': 'bullseye',
+    '♟️': 'chess pawn',
+    '🎲': 'game die',
+    '🧩': 'puzzle piece',
+    '🍕': 'pizza',
+    '🍔': 'burger',
+    '🍟': 'fries',
+    '🌮': 'taco',
+    '🍣': 'sushi',
+    '🍩': 'donut',
+    '☕': 'coffee',
+    '🍺': 'beer',
+    '🍷': 'wine',
+    '🥤': 'cup with straw',
+    '🐶': 'dog',
+    '🐱': 'cat',
+    '🐭': 'mouse',
+    '🐹': 'hamster',
+    '🐰': 'rabbit',
+    '🦊': 'fox',
+    '🐻': 'bear',
+    '🐼': 'panda',
+    '🐨': 'koala',
+    '🐯': 'tiger',
+    '🦁': 'lion',
+    '🐮': 'cow',
+    '🐷': 'pig',
+    '🐸': 'frog',
+    '🐵': 'monkey',
+    '🐔': 'chicken',
+    '🐧': 'penguin',
+    '🐦': 'bird',
+    '🦅': 'eagle',
+    '🦆': 'duck',
+    '🦉': 'owl',
+    '🐺': 'wolf',
+    '🐗': 'boar',
+    '🐴': 'horse',
+    '🦄': 'unicorn',
+    '🐝': 'bee',
+    '🐛': 'bug',
+    '🦋': 'butterfly',
+    '🐌': 'snail',
+    '🐞': 'ladybug',
+    '🐍': 'snake',
+    '🐢': 'turtle',
+    '🐙': 'octopus',
+    '🦀': 'crab',
+    '🐠': 'tropical fish',
+    '🐳': 'whale',
+    '🐋': 'whale',
+    '🦈': 'shark',
+    '🐊': 'crocodile',
+    '🦕': 'sauropod',
+    '🦖': 't-rex',
+    '🌸': 'cherry blossom',
+    '🌹': 'rose',
+    '🌻': 'sunflower',
+    '🌺': 'hibiscus',
+    '🌷': 'tulip',
+    '🌱': 'seedling',
+    '🌲': 'evergreen tree',
+    '🌳': 'deciduous tree',
+    '🍀': 'four leaf clover',
+    '🍎': 'red apple',
+    '🍐': 'pear',
+    '🍊': 'tangerine',
+    '🍋': 'lemon',
+    '🍌': 'banana',
+    '🍉': 'watermelon',
+    '🍇': 'grapes',
+    '🍓': 'strawberry',
+    '🫐': 'blueberries',
+    '🍑': 'peach',
+    '🌈': 'rainbow',
+    '☀️': 'sun',
+    '🌤️': 'sun behind cloud',
+    '⛅': 'sun behind cloud',
+    '☁️': 'cloud',
+    '🌧️': 'rain',
+    '⛈️': 'thunder',
+    '❄️': 'snowflake',
+    '🌊': 'wave',
+    '👀': 'eyes',
+    '👁️': 'eye',
+    '👂': 'ear',
+    '👃': 'nose',
+    '👄': 'mouth',
+    '👅': 'tongue',
+    '🧠': 'brain',
+    '🦴': 'bone',
+    '🦷': 'tooth',
+    '👶': 'baby',
+    '🧒': 'child',
+    '👦': 'boy',
+    '👧': 'girl',
+    '🧑': 'person',
+    '👨': 'man',
+    '👩': 'woman',
+    '🧓': 'older person',
+    '👮': 'police officer',
+    '🧑‍💻': 'technologist',
+    '👨‍💻': 'man technologist',
+    '👩‍💻': 'woman technologist',
+    '🎓': 'graduation cap',
+    '🧢': 'billed cap',
+    '👑': 'crown',
+    '💎': 'gem',
+    '👓': 'glasses',
+    '🕶️': 'sunglasses',
+    '🩸': 'drop of blood',
+    '💊': 'pill',
+    '🩹': 'bandage',
+    '🧬': 'dna',
+    '🦠': 'microbe',
+    '☢️': 'radioactive',
+    '☣️': 'biohazard',
+    '♻️': 'recycling',
+    '🏳️': 'white flag',
+    '🏴': 'black flag',
+    '🚩': 'red flag',
+    '🏁': 'checkered flag',
+    '➡️': 'right arrow',
+    '⬅️': 'left arrow',
+    '⬆️': 'up arrow',
+    '⬇️': 'down arrow',
+    '↗️': 'upper right arrow',
+    '↘️': 'lower right arrow',
+    '↙️': 'lower left arrow',
+    '↖️': 'upper left arrow',
+    '↩️': 'left curve',
+    '↪️': 'right curve',
+    '🔄': 'counterclockwise',
+    '🔃': 'clockwise',
+    '➕': 'plus',
+    '➖': 'minus',
+    '➗': 'division',
+    '✖️': 'multiply',
+    '♾️': 'infinity',
+    '‼️': 'double exclamation',
+    '⁉️': 'exclamation question',
+    '©️': 'copyright',
+    '®️': 'registered',
+    '™️': 'trademark',
   };
 
   function emojiToText(str) {
@@ -3054,7 +3562,8 @@ function initializeEventListeners() {
         const header = m.querySelector('.modal-header');
         if (!content || !header) return;
         makeWindowDraggable(m, {
-          content, header,
+          content,
+          header,
           skipSelector: '.close-btn',
           enableDock: false,
           enableResize: false,
@@ -3075,7 +3584,9 @@ function initializeEventListeners() {
           wasHidden = isHidden;
         }).observe(m, { attributes: true, attributeFilter: ['class'] });
       });
-    } catch (e) { console.error('Dialog drag init error:', e); }
+    } catch (e) {
+      console.error('Dialog drag init error:', e);
+    }
   })();
 
   // ── Modal minimize → dock ──
@@ -3105,9 +3616,7 @@ function initializeEventListeners() {
       let leftPx = 0;
       let rightPx = 0;
       const sidebarRight = sidebar && sidebar.classList.contains('right-side');
-      const sidebarVisible = sidebar &&
-        !sidebar.classList.contains('hidden') &&
-        sidebar.offsetWidth > 0;
+      const sidebarVisible = sidebar && !sidebar.classList.contains('hidden') && sidebar.offsetWidth > 0;
       const railVisible = iconRail && iconRail.offsetWidth > 0;
       const sidebarW = sidebarVisible ? sidebar.offsetWidth : 0;
       const railW = railVisible ? iconRail.offsetWidth : 0;
@@ -3131,12 +3640,14 @@ function initializeEventListeners() {
     window.addEventListener('resize', updateDockOffset);
     // Side-flip / collapse toggles class names on body or sidebar
     new MutationObserver(updateDockOffset).observe(document.body, {
-      attributes: true, attributeFilter: ['class'],
+      attributes: true,
+      attributeFilter: ['class'],
     });
     const sbEl = document.getElementById('sidebar');
     if (sbEl) {
       new MutationObserver(updateDockOffset).observe(sbEl, {
-        attributes: true, attributeFilter: ['class', 'style'],
+        attributes: true,
+        attributeFilter: ['class', 'style'],
       });
     }
 
@@ -3266,7 +3777,7 @@ function initializeEventListeners() {
       ragModule.addRagDirectory(uiModule.showToast, uiModule.showError);
     });
   }
-  
+
   const directoryInput = el('rag-directory');
   if (directoryInput) {
     directoryInput.addEventListener('keypress', (e) => {
@@ -3274,13 +3785,18 @@ function initializeEventListeners() {
         ragModule.addRagDirectory(uiModule.showToast, uiModule.showError);
       }
     });
-
   }
 
   // Sidebar layout (extracted to js/sidebar-layout.js)
   initSidebarLayout(Storage, {
-    documentModule, _closeCompareIfActive, _deactivateIncognito,
-    presetsModule, sessionModule, el, _defaultChat, _syncResearchIndicator
+    documentModule,
+    _closeCompareIfActive,
+    _deactivateIncognito,
+    presetsModule,
+    sessionModule,
+    el,
+    _defaultChat,
+    _syncResearchIndicator,
   });
 
   // Mobile: horizontal swipe on a tabbed window switches tabs. Works for any
@@ -3297,43 +3813,63 @@ function initializeEventListeners() {
       ['.memory-tabs', '.memory-tab'],
       ['.admin-tabs', '.admin-tab'],
     ];
-    const _IGNORE = '.chat-input-bar, input, textarea, select, [contenteditable="true"], .preset-range, ' +
+    const _IGNORE =
+      '.chat-input-bar, input, textarea, select, [contenteditable="true"], .preset-range, ' +
       '.note-cl-row, .minimized-dock-chip, canvas, .email-card-reader';
-    let sx = 0, sy = 0, tracking = false;
-
-    document.addEventListener('touchstart', (e) => {
-      if (window.innerWidth > 768 || e.touches.length !== 1) { tracking = false; return; }
-      if (e.target.closest && e.target.closest(_IGNORE)) { tracking = false; return; }
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true;
-    }, { passive: true });
-
-    document.addEventListener('touchend', (e) => {
-      if (!tracking) return;
+    let sx = 0,
+      sy = 0,
       tracking = false;
-      const t = e.changedTouches[0];
-      if (!t) return;
-      const dx = t.clientX - sx, dy = t.clientY - sy;
-      // Require a deliberate, mostly-horizontal swipe.
-      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      for (const [barSel, tabSel] of SYSTEMS) {
-        const bar = document.querySelector(barSel);
-        if (!bar || bar.offsetParent === null) continue;  // not the visible window
-        // Only act if the swipe happened inside this bar's window (not some
-        // other on-screen element).
-        const host = bar.closest('.modal, #notes-pane, .preset-modal-content, .admin-card') || bar.parentElement;
-        const startEl = document.elementFromPoint(sx, sy);
-        if (host && startEl && !host.contains(startEl)) continue;
-        const tabs = [...bar.querySelectorAll(tabSel)];
-        if (tabs.length < 2) continue;
-        let idx = tabs.findIndex(tb => tb.classList.contains('active'));
-        if (idx < 0) idx = 0;
-        // Swipe left (dx<0) → next tab; swipe right (dx>0) → previous.
-        const nextIdx = dx < 0 ? idx + 1 : idx - 1;
-        if (nextIdx < 0 || nextIdx >= tabs.length) return;  // at an edge
-        tabs[nextIdx].click();
-        return;
-      }
-    }, { passive: true });
+
+    document.addEventListener(
+      'touchstart',
+      (e) => {
+        if (window.innerWidth > 768 || e.touches.length !== 1) {
+          tracking = false;
+          return;
+        }
+        if (e.target.closest && e.target.closest(_IGNORE)) {
+          tracking = false;
+          return;
+        }
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        tracking = true;
+      },
+      { passive: true },
+    );
+
+    document.addEventListener(
+      'touchend',
+      (e) => {
+        if (!tracking) return;
+        tracking = false;
+        const t = e.changedTouches[0];
+        if (!t) return;
+        const dx = t.clientX - sx,
+          dy = t.clientY - sy;
+        // Require a deliberate, mostly-horizontal swipe.
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        for (const [barSel, tabSel] of SYSTEMS) {
+          const bar = document.querySelector(barSel);
+          if (!bar || bar.offsetParent === null) continue; // not the visible window
+          // Only act if the swipe happened inside this bar's window (not some
+          // other on-screen element).
+          const host = bar.closest('.modal, #notes-pane, .preset-modal-content, .admin-card') || bar.parentElement;
+          const startEl = document.elementFromPoint(sx, sy);
+          if (host && startEl && !host.contains(startEl)) continue;
+          const tabs = [...bar.querySelectorAll(tabSel)];
+          if (tabs.length < 2) continue;
+          let idx = tabs.findIndex((tb) => tb.classList.contains('active'));
+          if (idx < 0) idx = 0;
+          // Swipe left (dx<0) → next tab; swipe right (dx>0) → previous.
+          const nextIdx = dx < 0 ? idx + 1 : idx - 1;
+          if (nextIdx < 0 || nextIdx >= tabs.length) return; // at an edge
+          tabs[nextIdx].click();
+          return;
+        }
+      },
+      { passive: true },
+    );
   })();
 
   // Elastic overscroll (rubber-band bounce) — desktop wheel only, on chat-history not container
@@ -3344,78 +3880,92 @@ function initializeEventListeners() {
 
     let wheelPull = 0;
     let wheelTimer = null;
-    hist.addEventListener('wheel', (e) => {
-      const atTop = hist.scrollTop <= 0 && e.deltaY < 0;
-      const atBottom = hist.scrollTop + hist.clientHeight >= hist.scrollHeight - 1 && e.deltaY > 0;
-      if (!atTop && !atBottom) { wheelPull = 0; return; }
+    hist.addEventListener(
+      'wheel',
+      (e) => {
+        const atTop = hist.scrollTop <= 0 && e.deltaY < 0;
+        const atBottom = hist.scrollTop + hist.clientHeight >= hist.scrollHeight - 1 && e.deltaY > 0;
+        if (!atTop && !atBottom) {
+          wheelPull = 0;
+          return;
+        }
 
-      wheelPull += e.deltaY * -0.03;
-      wheelPull = Math.max(-7, Math.min(7, wheelPull));
-      hist.style.transition = 'none';
-      hist.style.transform = `translateY(${wheelPull}px)`;
+        wheelPull += e.deltaY * -0.03;
+        wheelPull = Math.max(-7, Math.min(7, wheelPull));
+        hist.style.transition = 'none';
+        hist.style.transform = `translateY(${wheelPull}px)`;
 
-      clearTimeout(wheelTimer);
-      wheelTimer = setTimeout(() => {
-        wheelPull = 0;
-        hist.style.transition = SNAP_BACK;
-        hist.style.transform = '';
-      }, 120);
-    }, { passive: true });
+        clearTimeout(wheelTimer);
+        wheelTimer = setTimeout(() => {
+          wheelPull = 0;
+          hist.style.transition = SNAP_BACK;
+          hist.style.transform = '';
+        }, 120);
+      },
+      { passive: true },
+    );
   })();
 
   async function _handleNewChatAction({ preferModel = true, focus = true } = {}) {
-      if (!sessionModule) return;
-      if (_closeCompareIfActive()) return;
-      const hasOpenDocument = !!(
-        documentModule
-        && documentModule.isPanelOpen
-        && documentModule.isPanelOpen()
-        && documentModule.getCurrentDocId
-        && documentModule.getCurrentDocId()
-      );
-      const shouldCarryDocument = hasOpenDocument && !!(
-        uiModule?.styledConfirm
-          ? await uiModule.styledConfirm('Bring open document to new chat?', {
-              title: 'New chat',
-              confirmText: 'Bring →',
-              cancelText: 'Drop',
-            })
-          : window.confirm('Bring open document to new chat?')
-      );
-      _deactivateIncognito();
-      // Clear character on new chat
-      if (presetsModule && presetsModule.deactivateCharacter) presetsModule.deactivateCharacter();
-      // Clear research mode if active
-      const _resChk = el('research-toggle');
-      if (_resChk && _resChk.checked) _syncResearchIndicator(false);
-      if (preferModel && await _createDirectChatFromPreferredModel({ keepDocument: shouldCarryDocument })) {
-        if (shouldCarryDocument) {
-          try {
-            await sessionModule.materializePendingSession();
-            await documentModule.moveActiveDocumentToCurrentChat?.({ quiet: true });
-          } catch (e) {
-            console.warn('Failed to carry document into new chat:', e);
-            uiModule?.showError?.('Could not bring document into the new chat');
-          }
+    if (!sessionModule) return;
+    if (_closeCompareIfActive()) return;
+    const hasOpenDocument = !!(
+      documentModule &&
+      documentModule.isPanelOpen &&
+      documentModule.isPanelOpen() &&
+      documentModule.getCurrentDocId &&
+      documentModule.getCurrentDocId()
+    );
+    const shouldCarryDocument =
+      hasOpenDocument &&
+      !!(uiModule?.styledConfirm
+        ? await uiModule.styledConfirm('Bring open document to new chat?', {
+            title: 'New chat',
+            confirmText: 'Bring →',
+            cancelText: 'Drop',
+          })
+        : window.confirm('Bring open document to new chat?'));
+    _deactivateIncognito();
+    // Clear character on new chat
+    if (presetsModule && presetsModule.deactivateCharacter) presetsModule.deactivateCharacter();
+    // Clear research mode if active
+    const _resChk = el('research-toggle');
+    if (_resChk && _resChk.checked) _syncResearchIndicator(false);
+    if (preferModel && (await _createDirectChatFromPreferredModel({ keepDocument: shouldCarryDocument }))) {
+      if (shouldCarryDocument) {
+        try {
+          await sessionModule.materializePendingSession();
+          await documentModule.moveActiveDocumentToCurrentChat?.({ quiet: true });
+        } catch (e) {
+          console.warn('Failed to carry document into new chat:', e);
+          uiModule?.showError?.('Could not bring document into the new chat');
         }
-        return;
       }
-      // No models at all — show welcome screen
-      _startFreshChat();
-      const docBtn3 = el('overflow-doc-btn');
-      if (docBtn3) docBtn3.classList.remove('active', 'has-docs');
-      document.querySelectorAll('.session-item.active').forEach(s => s.classList.remove('active'));
-      if (focus) {
-        const input = el('message');
-        if (input) { try { input.focus(); } catch (_) {} }
+      return;
+    }
+    // No models at all — show welcome screen
+    _startFreshChat();
+    const docBtn3 = el('overflow-doc-btn');
+    if (docBtn3) docBtn3.classList.remove('active', 'has-docs');
+    document.querySelectorAll('.session-item.active').forEach((s) => s.classList.remove('active'));
+    if (focus) {
+      const input = el('message');
+      if (input) {
+        try {
+          input.focus();
+        } catch (_) {}
       }
+    }
   }
 
   // New session button on icon rail
   const railNewSession = el('rail-new-session');
   if (railNewSession) {
     railNewSession.addEventListener('click', async (e) => {
-      if (e) { e.preventDefault(); e.stopPropagation(); }
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
       await _handleNewChatAction();
     });
   }
@@ -3435,7 +3985,10 @@ function initializeEventListeners() {
   const brandBtn = el('sidebar-brand-btn');
   if (brandBtn) {
     brandBtn.addEventListener('click', async (e) => {
-      if (e) { e.preventDefault(); e.stopPropagation(); }
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
       await _handleNewChatAction();
     });
   }
@@ -3443,7 +3996,10 @@ function initializeEventListeners() {
   const sidebarNewChatBtn = el('sidebar-new-chat-btn');
   if (sidebarNewChatBtn) {
     sidebarNewChatBtn.addEventListener('click', async (e) => {
-      if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
+      if (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
       if (window.innerWidth < 768) {
         el('sidebar')?.classList.add('hidden');
         el('sidebar-backdrop')?.classList.remove('visible');
@@ -3461,14 +4017,15 @@ function initializeEventListeners() {
       const currentId = sessionModule.getCurrentSessionId();
       if (!currentId) return;
       const sessions = sessionModule.getSessions();
-      const current = sessions.find(s => s.id === currentId);
+      const current = sessions.find((s) => s.id === currentId);
       const name = current ? current.name : 'this session';
-      if (!await uiModule.styledConfirm(`Delete "${name}"?`, { confirmText: 'Delete', danger: true })) return;
+      if (!(await uiModule.styledConfirm(`Delete "${name}"?`, { confirmText: 'Delete', danger: true }))) return;
       try {
         // Find the next session below the current one before deleting
-        const idx = sessions.findIndex(s => s.id === currentId);
-        const nextSession = sessions.filter(s => !s.archived && s.id !== currentId)[Math.max(0, idx)] ||
-                            sessions.find(s => !s.archived && s.id !== currentId);
+        const idx = sessions.findIndex((s) => s.id === currentId);
+        const nextSession =
+          sessions.filter((s) => !s.archived && s.id !== currentId)[Math.max(0, idx)] ||
+          sessions.find((s) => !s.archived && s.id !== currentId);
         const res = await fetch(`${API_BASE}/api/session/${currentId}`, { method: 'DELETE' });
         if (res.ok) {
           await sessionModule.loadSessions();
@@ -3501,8 +4058,8 @@ function initializeEventListeners() {
     });
     textarea.addEventListener('input', (e) => {
       const currentValue = textarea.value || '';
-      const insertedLineBreak = _isLineBreakInputEvent(e)
-        || _countLineBreaks(currentValue) > _countLineBreaks(previousTextareaValue);
+      const insertedLineBreak =
+        _isLineBreakInputEvent(e) || _countLineBreaks(currentValue) > _countLineBreaks(previousTextareaValue);
       if (insertedLineBreak && _shouldQueueFromMobileLineBreak(textarea)) {
         textarea.value = currentValue.replace(/\n+$/g, '');
         previousTextareaValue = textarea.value || '';
@@ -3519,7 +4076,10 @@ function initializeEventListeners() {
     textarea.addEventListener('keydown', (e) => {
       const isMobile = _isMobileChatInput();
 
-      if (_shouldQueueFromMobileEnter(e, textarea) || (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !isMobile)) {
+      if (
+        _shouldQueueFromMobileEnter(e, textarea) ||
+        (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !isMobile)
+      ) {
         // If ghost autocomplete is active, accept the suggestion instead of submitting
         if (window._ghostAutocomplete && window._ghostAutocomplete.isActive()) {
           e.preventDefault();
@@ -3550,11 +4110,11 @@ function initializeEventListeners() {
     const ghost = document.getElementById('message-ghost');
     if (!textarea || !ghost) return;
 
-    let modelCache = null;     // { models: [{ mid, url, endpointId, displayName }], ts }
-    let filtered = [];         // currently matching models
-    let cycleIdx = 0;          // index into filtered[]
-    let active = false;        // is ghost visible?
-    const CACHE_TTL = 60000;   // re-fetch after 60s
+    let modelCache = null; // { models: [{ mid, url, endpointId, displayName }], ts }
+    let filtered = []; // currently matching models
+    let cycleIdx = 0; // index into filtered[]
+    let active = false; // is ghost visible?
+    const CACHE_TTL = 60000; // re-fetch after 60s
     const CMD_RE = /^\/(new|create)\s/i;
 
     async function fetchModels() {
@@ -3563,7 +4123,7 @@ function initializeEventListeners() {
         const res = await fetch(`${API_BASE}/api/models`, { credentials: 'same-origin' });
         const data = await res.json();
         const models = [];
-        (data.items || []).forEach(ep => {
+        (data.items || []).forEach((ep) => {
           const displayNames = ep.models_display || ep.models || [];
           (ep.models || []).forEach((mid, i) => {
             models.push({
@@ -3616,19 +4176,26 @@ function initializeEventListeners() {
     async function update() {
       const val = textarea.value;
       const match = val.match(CMD_RE);
-      if (!match) { hide(); return; }
+      if (!match) {
+        hide();
+        return;
+      }
 
       const prefix = val.slice(match[0].length); // text after "/new " or "/create "
       const models = await fetchModels();
-      if (!models.length) { hide(); return; }
+      if (!models.length) {
+        hide();
+        return;
+      }
 
       // Filter models whose mid or displayName starts with the typed prefix (case-insensitive)
       const lp = prefix.toLowerCase();
-      filtered = models.filter(m =>
-        m.mid.toLowerCase().startsWith(lp) || m.displayName.toLowerCase().startsWith(lp)
-      );
+      filtered = models.filter((m) => m.mid.toLowerCase().startsWith(lp) || m.displayName.toLowerCase().startsWith(lp));
 
-      if (!filtered.length) { hide(); return; }
+      if (!filtered.length) {
+        hide();
+        return;
+      }
 
       // Clamp cycle index
       cycleIdx = cycleIdx % filtered.length;
@@ -3636,7 +4203,10 @@ function initializeEventListeners() {
       // Determine which name matched for completion
       const name = chosen.mid.toLowerCase().startsWith(lp) ? chosen.mid : chosen.displayName;
       const remainder = name.slice(prefix.length);
-      if (!remainder && filtered.length <= 1) { hide(); return; }
+      if (!remainder && filtered.length <= 1) {
+        hide();
+        return;
+      }
 
       syncSize();
       show(val, remainder);
@@ -3695,17 +4265,24 @@ function initializeEventListeners() {
     textarea.addEventListener('blur', hide);
 
     // Observe textarea resize (from autoResize) to keep ghost in sync
-    const ro = new ResizeObserver(() => { if (active) syncSize(); });
+    const ro = new ResizeObserver(() => {
+      if (active) syncSize();
+    });
     ro.observe(textarea);
 
     // Public API for the Enter handler above
     window._ghostAutocomplete = {
-      isActive() { return active && filtered.length > 0; },
+      isActive() {
+        return active && filtered.length > 0;
+      },
       accept() {
         if (!active || !filtered.length) return;
         const val = textarea.value;
         const match = val.match(CMD_RE);
-        if (!match) { hide(); return; }
+        if (!match) {
+          hide();
+          return;
+        }
         const prefix = val.slice(match[0].length);
         const chosen = filtered[cycleIdx % filtered.length];
         const lp = prefix.toLowerCase();
@@ -3719,17 +4296,24 @@ function initializeEventListeners() {
           const form = el('chat-form');
           _submitChatFormDirect(form);
         }, 0);
-      }
+      },
     };
   })();
 
   // Keyboard shortcuts (extracted to js/keyboard-shortcuts.js)
   initKeyboardShortcuts({
-    el, Storage, sessionModule, uiModule, chatModule,
-    adminModule, settingsModule, searchChatModule,
-    _closeCompareIfActive, _deactivateIncognito, API_BASE
+    el,
+    Storage,
+    sessionModule,
+    uiModule,
+    chatModule,
+    adminModule,
+    settingsModule,
+    searchChatModule,
+    _closeCompareIfActive,
+    _deactivateIncognito,
+    API_BASE,
   });
-  
 }
 
 // ============================================
@@ -3762,14 +4346,20 @@ function startOdysseusApp() {
           hist.style.scrollBehavior = 'smooth';
           hist.scrollTop = hist.scrollHeight;
           // Reset after animation
-          setTimeout(() => { hist.style.scrollBehavior = ''; }, 300);
+          setTimeout(() => {
+            hist.style.scrollBehavior = '';
+          }, 300);
         }
       }
     });
   }
 
   // Initialize all event listeners
-  try { initializeEventListeners(); } catch(e) { console.error('Event init error:', e); }
+  try {
+    initializeEventListeners();
+  } catch (e) {
+    console.error('Event init error:', e);
+  }
 
   // Reveal the toolbar now that all toggle/overflow state is resolved
   // (hidden via inline style="visibility:hidden" in HTML to prevent FOUC)
@@ -3783,8 +4373,11 @@ function startOdysseusApp() {
   searchModule.init();
   chatModule.init(API_BASE);
   chatModule.initListeners();
-  startBackgroundToolJobs({ getSessionId: () => sessionModule.getCurrentSessionId(),
-    addMessage: (...args) => chatRenderer.addMessage(...args), base: API_BASE });
+  startBackgroundToolJobs({
+    getSessionId: () => sessionModule.getCurrentSessionId(),
+    addMessage: (...args) => chatRenderer.addMessage(...args),
+    base: API_BASE,
+  });
   groupModule.init(API_BASE);
   // Initialize compare module
   if (compareModule) {
@@ -3799,7 +4392,7 @@ function startOdysseusApp() {
     if (_curSession && localStorage.getItem('odysseus-doc-open-' + _curSession) === '1') {
       documentModule.loadSessionDocs(_curSession);
     }
-  }  
+  }
   // Initialize search chat module
   if (searchChatModule) {
     searchChatModule.init(API_BASE);
@@ -3821,18 +4414,18 @@ function startOdysseusApp() {
 
   // Rail tool buttons — delegate to sidebar tool buttons
   const _railToolMap = {
-    'rail-calendar':  'tool-calendar-btn',
-    'rail-compare':   'tool-compare-btn',
-    'rail-cookbook':   'tool-cookbook-btn',
-    'rail-research':  'tool-research-btn',
-    'rail-gallery':   'tool-gallery-btn',
-    'rail-archive':   'tool-library-btn',
-    'rail-memory':    'tool-memory-btn',
-    'rail-notes':     'tool-notes-btn',
-    'rail-skills':    'tool-skills-btn',
-    'rail-tasks':     'tool-tasks-btn',
-    'rail-theme':     'tool-theme-btn',
-    'rail-email':     'email-section-title',
+    'rail-calendar': 'tool-calendar-btn',
+    'rail-compare': 'tool-compare-btn',
+    'rail-cookbook': 'tool-cookbook-btn',
+    'rail-research': 'tool-research-btn',
+    'rail-gallery': 'tool-gallery-btn',
+    'rail-archive': 'tool-library-btn',
+    'rail-memory': 'tool-memory-btn',
+    'rail-notes': 'tool-notes-btn',
+    'rail-skills': 'tool-skills-btn',
+    'rail-tasks': 'tool-tasks-btn',
+    'rail-theme': 'tool-theme-btn',
+    'rail-email': 'email-section-title',
   };
   Object.entries(_railToolMap).forEach(([railId, toolId]) => {
     const railBtn = el(railId);
@@ -3903,7 +4496,10 @@ function startOdysseusApp() {
     const docOpen = docPanelOpen || hasDocs;
     const hasChatNotif = el('rail-chats')?.classList.contains('rail-notify');
 
-    const _show = (id, visible) => { const b = el(id); if (b) b.style.display = visible ? '' : 'none'; };
+    const _show = (id, visible) => {
+      const b = el(id);
+      if (b) b.style.display = visible ? '' : 'none';
+    };
     _show('rail-documents', docOpen);
     _show('rail-chats', !!hasChatNotif);
   }
@@ -3936,7 +4532,9 @@ function startOdysseusApp() {
     if (_submitting) return;
     _submitting = true;
     // Release after a short delay (stream start sets its own isStreaming guard)
-    setTimeout(() => { _submitting = false; }, 300);
+    setTimeout(() => {
+      _submitting = false;
+    }, 300);
 
     // Compare mode: route submit to compare handler (same message to all panes)
     if (compareModule && compareModule.isActive()) {
@@ -3948,7 +4546,10 @@ function startOdysseusApp() {
       console.log('[group] Submit intercepted');
       const msgInput = document.getElementById('message');
       const msg = msgInput ? msgInput.value.trim() : '';
-      if (!msg) { console.log('[group] Empty message, skipping'); return; }
+      if (!msg) {
+        console.log('[group] Empty message, skipping');
+        return;
+      }
       console.log('[group] Sending:', msg);
       chatRenderer.hideWelcomeScreen();
       chatRenderer.addMessage('user', msg);
@@ -3973,10 +4574,14 @@ function startOdysseusApp() {
   // copy here: two capture-phase listeners on the same textarea meant the one
   // without the draft guard won and ate unsent multi-line prompts (#5862).
 
-  const _sendIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
-  const _micIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
-  const _stopIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
-  const _newChatIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+  const _sendIcon =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  const _micIcon =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+  const _stopIcon =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  const _newChatIcon =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 
   // Expose icons globally so chat.js updateSubmitButton can use them
   window._odysseusBtnIcons = { send: _sendIcon, mic: _micIcon, stop: _stopIcon, newChat: _newChatIcon };
@@ -4034,28 +4639,28 @@ function startOdysseusApp() {
         newMode = 'idle';
         sendBtn.classList.remove('mic-mode', 'newchat-mode', 'newchat-expanded');
       } else {
-      // Check if we're already on a fresh empty session (welcome screen visible)
-      const isEmptySession = document.getElementById('chat-container')?.classList.contains('welcome-active');
-      if (isEmptySession) {
-        // Already on new chat — show arrow in muted style (ready to type)
-        sendBtn.innerHTML = _sendIcon;
-        setActionLabel(sendBtn, 'Send message');
-        newMode = 'idle';
-        sendBtn.classList.add('newchat-mode'); // muted gray style
-        sendBtn.classList.remove('mic-mode', 'newchat-expanded');
-        clearTimeout(sendBtn._expandTimer);
-      } else {
-        sendBtn.innerHTML = _newChatIcon + '<span class="send-btn-label">+ New</span>';
-        setActionLabel(sendBtn, 'New chat');
-        newMode = 'newchat';
-        sendBtn.classList.add('newchat-mode');
-        sendBtn.classList.remove('mic-mode');
-        // The button stays a 32px compact icon (no auto-expand to label —
-        // the "+ New" label inside is for screen readers only; sighted users
-        // see the spinning + on hover + the title tooltip).
-        clearTimeout(sendBtn._expandTimer);
-        sendBtn.classList.remove('newchat-expanded');
-      }
+        // Check if we're already on a fresh empty session (welcome screen visible)
+        const isEmptySession = document.getElementById('chat-container')?.classList.contains('welcome-active');
+        if (isEmptySession) {
+          // Already on new chat — show arrow in muted style (ready to type)
+          sendBtn.innerHTML = _sendIcon;
+          setActionLabel(sendBtn, 'Send message');
+          newMode = 'idle';
+          sendBtn.classList.add('newchat-mode'); // muted gray style
+          sendBtn.classList.remove('mic-mode', 'newchat-expanded');
+          clearTimeout(sendBtn._expandTimer);
+        } else {
+          sendBtn.innerHTML = _newChatIcon + '<span class="send-btn-label">+ New</span>';
+          setActionLabel(sendBtn, 'New chat');
+          newMode = 'newchat';
+          sendBtn.classList.add('newchat-mode');
+          sendBtn.classList.remove('mic-mode');
+          // The button stays a 32px compact icon (no auto-expand to label —
+          // the "+ New" label inside is for screen readers only; sighted users
+          // see the spinning + on hover + the title tooltip).
+          clearTimeout(sendBtn._expandTimer);
+          sendBtn.classList.remove('newchat-expanded');
+        }
       } // close group-else
     } else {
       newMode = 'send';
@@ -4079,7 +4684,14 @@ function startOdysseusApp() {
       } else {
         sendBtn.innerHTML = _sendIcon;
         setActionLabel(sendBtn, 'Send message');
-        sendBtn.classList.remove('mic-mode', 'newchat-mode', 'newchat-expanded', 'anim-spin', 'anim-launch', 'anim-land');
+        sendBtn.classList.remove(
+          'mic-mode',
+          'newchat-mode',
+          'newchat-expanded',
+          'anim-spin',
+          'anim-launch',
+          'anim-land',
+        );
       }
     }
     // Animate icon spin — when switching TO newchat or mic (the + or mic
@@ -4117,18 +4729,18 @@ function startOdysseusApp() {
         return;
       }
 
-	      // New chat mode — empty input, no attachments, no STT
-	      if (!hasText && !hasFiles && sendBtn.dataset.mode === 'newchat') {
-	        const isAlreadyNewChat = document.getElementById('chat-container')?.classList.contains('welcome-active');
-	        if (isAlreadyNewChat) {
-	          if (messageInput) messageInput.focus();
-	          _updateSendBtnIcon();
-	          return;
-	        }
-	        if (sessionModule) {
-	          const sessions = sessionModule.getSessions();
-	          const currentId = sessionModule.getCurrentSessionId();
-	          const current = sessions.find(s => s.id === currentId);
+      // New chat mode — empty input, no attachments, no STT
+      if (!hasText && !hasFiles && sendBtn.dataset.mode === 'newchat') {
+        const isAlreadyNewChat = document.getElementById('chat-container')?.classList.contains('welcome-active');
+        if (isAlreadyNewChat) {
+          if (messageInput) messageInput.focus();
+          _updateSendBtnIcon();
+          return;
+        }
+        if (sessionModule) {
+          const sessions = sessionModule.getSessions();
+          const currentId = sessionModule.getCurrentSessionId();
+          const current = sessions.find((s) => s.id === currentId);
           if (current && current.endpoint_url && current.model) {
             sessionModule.createDirectChat(current.endpoint_url, current.model, current.endpoint_id);
           } else {
@@ -4149,7 +4761,7 @@ function startOdysseusApp() {
         voiceRecorderModule.startRecording(
           (audioFile) => fileHandlerModule.addFiles([audioFile]),
           uiModule.showToast,
-          uiModule.showError
+          uiModule.showError,
         );
         return;
       }
@@ -4165,22 +4777,27 @@ function startOdysseusApp() {
       if (e.defaultPrevented) return;
       const isMobile = _isMobileChatInput();
 
-      if (_shouldQueueFromMobileEnter(e, messageInput) || (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !isMobile)) {
+      if (
+        _shouldQueueFromMobileEnter(e, messageInput) ||
+        (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !isMobile)
+      ) {
         e.preventDefault();
         // Flush the debounced icon update so dataset.mode reflects the current
         // text state. Without this, a fast type-and-Enter would still see the
-	        // stale 'newchat' mode and open a new chat instead of sending.
-	        try { _updateSendBtnIcon(); } catch {}
-	        if (sendBtn && sendBtn.dataset.mode === 'newchat') {
-	          const isAlreadyNewChat = document.getElementById('chat-container')?.classList.contains('welcome-active');
-	          if (isAlreadyNewChat) {
-	            if (messageInput) messageInput.focus();
-	            return;
-	          }
-	          const railNew = el('rail-new-session');
-	          if (railNew) railNew.click();
-	          return;
-	        }
+        // stale 'newchat' mode and open a new chat instead of sending.
+        try {
+          _updateSendBtnIcon();
+        } catch {}
+        if (sendBtn && sendBtn.dataset.mode === 'newchat') {
+          const isAlreadyNewChat = document.getElementById('chat-container')?.classList.contains('welcome-active');
+          if (isAlreadyNewChat) {
+            if (messageInput) messageInput.focus();
+            return;
+          }
+          const railNew = el('rail-new-session');
+          if (railNew) railNew.click();
+          return;
+        }
         if (_isForegroundChatBusy() && messageInput.value && messageInput.value.trim()) {
           if (chatModule && chatModule.queueStreamingComposerRequest && chatModule.queueStreamingComposerRequest()) {
             return;
@@ -4195,38 +4812,47 @@ function startOdysseusApp() {
   // Toggle mic/send icon on input change + hide model picker after enough text
   if (messageInput) {
     const _debouncedUpdateIcon = uiModule.debounce(_updateSendBtnIcon, 50);
-		    const _MODEL_PICKER_HIDE_CHARS = 23;
-		    const _syncModelPickerAutohide = () => {
-		      const compactMobile = _isMobileChatInput() && !!(messageInput.value || '').trim();
-		      const hidePicker = compactMobile || (messageInput.value || '').replace(/\s/g, '').length >= _MODEL_PICKER_HIDE_CHARS;
-		      if (modelPickerWrap) {
-		        modelPickerWrap.classList.toggle('model-picker-autohide', hidePicker);
-		      }
-	      const planStatus = el('plan-mode-status');
-	      if (planStatus) {
-	        planStatus.classList.toggle('plan-mode-status-autohide', hidePicker);
-	      }
-	    };
+    const _MODEL_PICKER_HIDE_CHARS = 23;
+    const _syncModelPickerAutohide = () => {
+      const compactMobile = _isMobileChatInput() && !!(messageInput.value || '').trim();
+      const hidePicker =
+        compactMobile || (messageInput.value || '').replace(/\s/g, '').length >= _MODEL_PICKER_HIDE_CHARS;
+      if (modelPickerWrap) {
+        modelPickerWrap.classList.toggle('model-picker-autohide', hidePicker);
+      }
+      const planStatus = el('plan-mode-status');
+      if (planStatus) {
+        planStatus.classList.toggle('plan-mode-status-autohide', hidePicker);
+      }
+    };
     window._syncModelPickerAutohide = _syncModelPickerAutohide;
     _syncModelPickerAutohide();
-    messageInput.addEventListener('input', () => {
-      _syncModelPickerAutohide();
-      if (sendBtn && sendBtn.dataset.mode === 'streaming') {
-        _updateSendBtnIcon();
-      } else {
-        _debouncedUpdateIcon();
-      }
-    }, { passive: true });
+    messageInput.addEventListener(
+      'input',
+      () => {
+        _syncModelPickerAutohide();
+        if (sendBtn && sendBtn.dataset.mode === 'streaming') {
+          _updateSendBtnIcon();
+        } else {
+          _debouncedUpdateIcon();
+        }
+      },
+      { passive: true },
+    );
   }
 
   // Collapse "New Session" label on scroll
   const _chatScroll = document.getElementById('chat-container');
   if (_chatScroll && sendBtn) {
-    _chatScroll.addEventListener('scroll', () => {
-      if (sendBtn.classList.contains('newchat-expanded')) {
-        sendBtn.classList.remove('newchat-expanded');
-      }
-    }, { passive: true });
+    _chatScroll.addEventListener(
+      'scroll',
+      () => {
+        if (sendBtn.classList.contains('newchat-expanded')) {
+          sendBtn.classList.remove('newchat-expanded');
+        }
+      },
+      { passive: true },
+    );
   }
 
   // Expose globally so voiceRecorder can trigger update after async fetch
@@ -4286,7 +4912,7 @@ function startOdysseusApp() {
     e.preventDefault();
     _hideDropHighlight();
   });
-  
+
   // Make the attachment strip also a drop target
   const attachStrip = el('attach-strip');
   attachStrip.addEventListener('dragover', (e) => {
@@ -4294,19 +4920,18 @@ function startOdysseusApp() {
     attachStrip.style.backgroundColor = 'rgba(0, 170, 255, 0.1)';
     attachStrip.style.borderRadius = '4px';
   });
-  
+
   attachStrip.addEventListener('drop', async (e) => {
     e.preventDefault();
     attachStrip.style.backgroundColor = '';
-    
+
     const files = Array.from(e.dataTransfer.files);
     if (files.length === 0) return;
     await fileHandlerModule.addFiles(files);
 
     uiModule.showToast(`Added ${files.length} file${files.length > 1 ? 's' : ''} to chat`);
-
   });
-  
+
   attachStrip.addEventListener('dragleave', (e) => {
     e.preventDefault();
     attachStrip.style.backgroundColor = '';
@@ -4339,12 +4964,14 @@ function startOdysseusApp() {
       _cmpDropShield = document.createElement('div');
       _cmpDropShield.id = 'compare-drop-shield';
       _cmpDropShield.setAttribute('aria-hidden', 'true');
-      _cmpDropShield.style.cssText = 'position:fixed;inset:0;z-index:2147483646;' +
+      _cmpDropShield.style.cssText =
+        'position:fixed;inset:0;z-index:2147483646;' +
         'display:none;align-items:center;justify-content:center;' +
         'background:color-mix(in srgb, var(--accent, #0af) 16%, rgba(0,0,0,0.5));' +
         'backdrop-filter:blur(2px);';
       const _box = document.createElement('div');
-      _box.style.cssText = 'pointer-events:none;border:2px dashed rgba(255,255,255,0.9);' +
+      _box.style.cssText =
+        'pointer-events:none;border:2px dashed rgba(255,255,255,0.9);' +
         'border-radius:14px;padding:20px 28px;background:rgba(0,0,0,0.4);' +
         'font:600 16px/1.4 system-ui,sans-serif;color:#fff;';
       _box.textContent = 'Drop files to attach';
@@ -4353,31 +4980,49 @@ function startOdysseusApp() {
     }
     _cmpDropShield.style.display = 'flex';
   };
-  const _hideCmpShield = () => { if (_cmpDropShield) _cmpDropShield.style.display = 'none'; };
+  const _hideCmpShield = () => {
+    if (_cmpDropShield) _cmpDropShield.style.display = 'none';
+  };
   // Capture phase so we raise the shield before the pointer reaches an iframe.
-  window.addEventListener('dragenter', (e) => {
-    if (_isFileDrag(e) && _compareActive()) _showCmpShield();
-  }, true);
-  window.addEventListener('dragover', (e) => {
-    if (!_isFileDrag(e) || !_compareActive()) return;
-    e.preventDefault();                       // mark as a valid drop target
-    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-    _showCmpShield();
-  }, true);
-  window.addEventListener('dragleave', (e) => {
-    // Hide only when the drag actually leaves the window (no relatedTarget).
-    if (_compareActive() && !e.relatedTarget) _hideCmpShield();
-  }, true);
+  window.addEventListener(
+    'dragenter',
+    (e) => {
+      if (_isFileDrag(e) && _compareActive()) _showCmpShield();
+    },
+    true,
+  );
+  window.addEventListener(
+    'dragover',
+    (e) => {
+      if (!_isFileDrag(e) || !_compareActive()) return;
+      e.preventDefault(); // mark as a valid drop target
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      _showCmpShield();
+    },
+    true,
+  );
+  window.addEventListener(
+    'dragleave',
+    (e) => {
+      // Hide only when the drag actually leaves the window (no relatedTarget).
+      if (_compareActive() && !e.relatedTarget) _hideCmpShield();
+    },
+    true,
+  );
   window.addEventListener('dragend', _hideCmpShield, true);
-  window.addEventListener('drop', async (e) => {
-    if (!_isFileDrag(e) || !_compareActive()) return;
-    e.preventDefault();
-    _hideCmpShield();
-    const files = Array.from(e.dataTransfer.files || []);
-    if (!files.length) return;
-    await fileHandlerModule.addFiles(files);
-    uiModule.showToast(`Added ${files.length} file${files.length > 1 ? 's' : ''} to attach`);
-  }, true);
+  window.addEventListener(
+    'drop',
+    async (e) => {
+      if (!_isFileDrag(e) || !_compareActive()) return;
+      e.preventDefault();
+      _hideCmpShield();
+      const files = Array.from(e.dataTransfer.files || []);
+      if (!files.length) return;
+      await fileHandlerModule.addFiles(files);
+      uiModule.showToast(`Added ${files.length} file${files.length > 1 ? 's' : ''} to attach`);
+    },
+    true,
+  );
 
   // Load initial data
   presetsModule.loadPresets(uiModule.showError);
@@ -4394,7 +5039,7 @@ function startOdysseusApp() {
       showError: uiModule.showError,
       addMessage: chatModule.addMessage,
       renderContent: markdownModule.renderContent,
-      scrollHistory: uiModule.scrollHistoryInstant
+      scrollHistory: uiModule.scrollHistoryInstant,
     });
 
     // sessionModule is now wired, so every route opener has the modules it
@@ -4415,15 +5060,20 @@ function startOdysseusApp() {
   const runNonCriticalStartup = (fn, delay = 4000) => {
     let tries = 0;
     const run = () => {
-      const busy = !!window.__odysseusChatBusy
-        || Date.now() < (window.__odysseusChatBusyUntil || 0)
-        || !!document.querySelector('.send-btn[data-mode="streaming"], .send-btn.send-pending');
+      const busy =
+        !!window.__odysseusChatBusy ||
+        Date.now() < (window.__odysseusChatBusyUntil || 0) ||
+        !!document.querySelector('.send-btn[data-mode="streaming"], .send-btn.send-pending');
       if (busy && tries < 12) {
         tries += 1;
         setTimeout(run, 2500);
         return;
       }
-      try { fn(); } catch (e) { console.warn('non-critical startup task failed:', e); }
+      try {
+        fn();
+      } catch (e) {
+        console.warn('non-critical startup task failed:', e);
+      }
     };
     setTimeout(() => {
       if ('requestIdleCallback' in window) {
@@ -4437,120 +5087,142 @@ function startOdysseusApp() {
   // Non-critical startup work must not compete with first paint, chat send, or
   // chat switching. Panels load their own data when opened; these are only warmups.
   runNonCriticalStartup(() => {
-    modelsModule.refreshModels(false).then(() => {
-      try { sessionModule.updateModelPicker(); } catch (_) {}
-    }).catch(() => {});
+    modelsModule
+      .refreshModels(false)
+      .then(() => {
+        try {
+          sessionModule.updateModelPicker();
+        } catch (_) {}
+      })
+      .catch(() => {});
   }, 3500);
   runNonCriticalStartup(() => modelsModule.refreshProviders(), 6500);
   runNonCriticalStartup(() => ragModule.loadPersonalDocs(), 9000);
-	  runNonCriticalStartup(() => memoryModule.loadMemories(), 12000);
+  runNonCriticalStartup(() => memoryModule.loadMemories(), 12000);
 
-	  // Ensure proper initial state
-	  voiceRecorderModule.init();
-	  if (censorModule) censorModule.init();
+  // Ensure proper initial state
+  voiceRecorderModule.init();
+  if (censorModule) censorModule.init();
 
-	  // ── Mobile pull-to-refresh for the active chat ──
-	  (function initMobileChatPullRefresh() {
-	    const historyEl = document.getElementById('chat-history');
-	    const container = document.getElementById('chat-container');
-	    if (!historyEl || !container || !('ontouchstart' in window || navigator.maxTouchPoints > 0)) return;
+  // ── Mobile pull-to-refresh for the active chat ──
+  (function initMobileChatPullRefresh() {
+    const historyEl = document.getElementById('chat-history');
+    const container = document.getElementById('chat-container');
+    if (!historyEl || !container || !('ontouchstart' in window || navigator.maxTouchPoints > 0)) return;
 
-	    const THRESHOLD = 72;
-	    const MAX_PULL = 104;
-	    let startY = 0;
-	    let pullY = 0;
-	    let tracking = false;
-	    let refreshing = false;
-	    let spinner = null;
-	    const indicator = document.createElement('div');
-	    indicator.className = 'chat-pull-refresh';
-	    indicator.setAttribute('aria-hidden', 'true');
-	    indicator.innerHTML = '<div class="chat-pull-refresh-spinner"></div>';
-	    container.prepend(indicator);
-	    const spinnerMount = indicator.querySelector('.chat-pull-refresh-spinner');
-	    try {
-	      spinner = spinnerModule.createWhirlpool(18);
-	      spinnerMount.replaceChildren(spinner.element);
-	    } catch (_) {}
+    const THRESHOLD = 72;
+    const MAX_PULL = 104;
+    let startY = 0;
+    let pullY = 0;
+    let tracking = false;
+    let refreshing = false;
+    let spinner = null;
+    const indicator = document.createElement('div');
+    indicator.className = 'chat-pull-refresh';
+    indicator.setAttribute('aria-hidden', 'true');
+    indicator.innerHTML = '<div class="chat-pull-refresh-spinner"></div>';
+    container.prepend(indicator);
+    const spinnerMount = indicator.querySelector('.chat-pull-refresh-spinner');
+    try {
+      spinner = spinnerModule.createWhirlpool(18);
+      spinnerMount.replaceChildren(spinner.element);
+    } catch (_) {}
 
-	    function setPull(px, active = false) {
-	      pullY = Math.max(0, Math.min(MAX_PULL, px));
-	      const pct = Math.min(1, pullY / THRESHOLD);
-	      indicator.style.setProperty('--pull-refresh-y', `${pullY}px`);
-	      indicator.style.setProperty('--pull-refresh-progress', `${pct}`);
-	      indicator.classList.toggle('is-visible', active || refreshing || pullY > 2);
-	      indicator.classList.toggle('is-ready', pct >= 1 && !refreshing);
-	      indicator.classList.toggle('is-refreshing', refreshing);
-	    }
+    function setPull(px, active = false) {
+      pullY = Math.max(0, Math.min(MAX_PULL, px));
+      const pct = Math.min(1, pullY / THRESHOLD);
+      indicator.style.setProperty('--pull-refresh-y', `${pullY}px`);
+      indicator.style.setProperty('--pull-refresh-progress', `${pct}`);
+      indicator.classList.toggle('is-visible', active || refreshing || pullY > 2);
+      indicator.classList.toggle('is-ready', pct >= 1 && !refreshing);
+      indicator.classList.toggle('is-refreshing', refreshing);
+    }
 
-	    async function runRefresh() {
-	      if (refreshing) return;
-	      if (_isForegroundChatBusy()) {
-	        setPull(0, false);
-	        return;
-	      }
-	      refreshing = true;
-	      setPull(THRESHOLD, true);
-	      const safetyTimer = setTimeout(() => {
-	        refreshing = false;
-	        setPull(0, false);
-	      }, 8000);
-	      try {
-	        const sid = sessionModule && sessionModule.getCurrentSessionId && sessionModule.getCurrentSessionId();
-	        if (sid && sessionModule.selectSession) {
-	          await sessionModule.selectSession(sid, { keepSidebar: true, showLoading: false, immediateLoading: true });
-	        } else if (sessionModule && sessionModule.loadSessions) {
-	          await sessionModule.loadSessions();
-	        }
-	      } catch (err) {
-	        console.warn('pull refresh failed:', err);
-	      } finally {
-	        clearTimeout(safetyTimer);
-	        refreshing = false;
-	        setPull(0, false);
-	      }
-	    }
+    async function runRefresh() {
+      if (refreshing) return;
+      if (_isForegroundChatBusy()) {
+        setPull(0, false);
+        return;
+      }
+      refreshing = true;
+      setPull(THRESHOLD, true);
+      const safetyTimer = setTimeout(() => {
+        refreshing = false;
+        setPull(0, false);
+      }, 8000);
+      try {
+        const sid = sessionModule && sessionModule.getCurrentSessionId && sessionModule.getCurrentSessionId();
+        if (sid && sessionModule.selectSession) {
+          await sessionModule.selectSession(sid, { keepSidebar: true, showLoading: false, immediateLoading: true });
+        } else if (sessionModule && sessionModule.loadSessions) {
+          await sessionModule.loadSessions();
+        }
+      } catch (err) {
+        console.warn('pull refresh failed:', err);
+      } finally {
+        clearTimeout(safetyTimer);
+        refreshing = false;
+        setPull(0, false);
+      }
+    }
 
-	    historyEl.addEventListener('touchstart', (e) => {
-	      if (refreshing || window.innerWidth > 768) return;
-	      if (document.querySelector('.modal:not(.hidden)')) return;
-	      if (historyEl.scrollTop > 0) return;
-	      if (e.target && e.target.closest && e.target.closest('.chat-input-bar, textarea, input, button, select, a')) return;
-	      tracking = true;
-	      startY = e.touches[0].clientY;
-	      setPull(0, false);
-	    }, { passive: true });
+    historyEl.addEventListener(
+      'touchstart',
+      (e) => {
+        if (refreshing || window.innerWidth > 768) return;
+        if (document.querySelector('.modal:not(.hidden)')) return;
+        if (historyEl.scrollTop > 0) return;
+        if (e.target && e.target.closest && e.target.closest('.chat-input-bar, textarea, input, button, select, a'))
+          return;
+        tracking = true;
+        startY = e.touches[0].clientY;
+        setPull(0, false);
+      },
+      { passive: true },
+    );
 
-	    historyEl.addEventListener('touchmove', (e) => {
-	      if (!tracking || refreshing) return;
-	      const dy = e.touches[0].clientY - startY;
-	      if (dy <= 0) {
-	        setPull(0, false);
-	        return;
-	      }
-	      if (historyEl.scrollTop <= 0) {
-	        e.preventDefault();
-	        setPull(dy * 0.62, true);
-	      }
-	    }, { passive: false });
+    historyEl.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!tracking || refreshing) return;
+        const dy = e.touches[0].clientY - startY;
+        if (dy <= 0) {
+          setPull(0, false);
+          return;
+        }
+        if (historyEl.scrollTop <= 0) {
+          e.preventDefault();
+          setPull(dy * 0.62, true);
+        }
+      },
+      { passive: false },
+    );
 
-	    historyEl.addEventListener('touchend', () => {
-	      if (!tracking) return;
-	      tracking = false;
-	      if (pullY >= THRESHOLD) runRefresh();
-	      else setPull(0, false);
-	    }, { passive: true });
+    historyEl.addEventListener(
+      'touchend',
+      () => {
+        if (!tracking) return;
+        tracking = false;
+        if (pullY >= THRESHOLD) runRefresh();
+        else setPull(0, false);
+      },
+      { passive: true },
+    );
 
-	    historyEl.addEventListener('touchcancel', () => {
-	      tracking = false;
-	      if (!refreshing) setPull(0, false);
-	    }, { passive: true });
-	  })();
+    historyEl.addEventListener(
+      'touchcancel',
+      () => {
+        tracking = false;
+        if (!refreshing) setPull(0, false);
+      },
+      { passive: true },
+    );
+  })();
 
-	  // Auto-focus message input on load
-	  const msgEl = document.getElementById('message');
+  // Auto-focus message input on load
+  const msgEl = document.getElementById('message');
   if (msgEl) msgEl.focus();
-  
+
   // Initialize mouse-based drag for sidebar sections
   const sidebar = document.getElementById('sidebar');
   const sidebarInner = sidebar ? sidebar.querySelector('.sidebar-inner') : sidebar;
@@ -4560,25 +5232,32 @@ function startOdysseusApp() {
     const MAX_PULL = 8;
     let _overscroll = 0;
     let _resetTimer = null;
-    sidebarInner.addEventListener('wheel', (e) => {
-      const el = sidebarInner;
-      const atTop = el.scrollTop <= 0 && e.deltaY < 0;
-      const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && e.deltaY > 0;
-      if (!atTop && !atBottom) { _overscroll = 0; return; }
-      // Accumulate overscroll with diminishing returns
-      _overscroll += Math.abs(e.deltaY) * 0.15;
-      const pull = Math.min(_overscroll, MAX_PULL);
-      const dir = atTop ? 1 : -1;
-      el.style.transition = 'none';
-      el.style.transform = `translateY(${dir * pull}px)`;
-      // Reset after scrolling stops
-      clearTimeout(_resetTimer);
-      _resetTimer = setTimeout(() => {
-        el.style.transition = 'transform 0.3s cubic-bezier(0.25, 1, 0.5, 1)';
-        el.style.transform = '';
-        _overscroll = 0;
-      }, 120);
-    }, { passive: true });
+    sidebarInner.addEventListener(
+      'wheel',
+      (e) => {
+        const el = sidebarInner;
+        const atTop = el.scrollTop <= 0 && e.deltaY < 0;
+        const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && e.deltaY > 0;
+        if (!atTop && !atBottom) {
+          _overscroll = 0;
+          return;
+        }
+        // Accumulate overscroll with diminishing returns
+        _overscroll += Math.abs(e.deltaY) * 0.15;
+        const pull = Math.min(_overscroll, MAX_PULL);
+        const dir = atTop ? 1 : -1;
+        el.style.transition = 'none';
+        el.style.transform = `translateY(${dir * pull}px)`;
+        // Reset after scrolling stops
+        clearTimeout(_resetTimer);
+        _resetTimer = setTimeout(() => {
+          el.style.transition = 'transform 0.3s cubic-bezier(0.25, 1, 0.5, 1)';
+          el.style.transform = '';
+          _overscroll = 0;
+        }, 120);
+      },
+      { passive: true },
+    );
   }
 
   // ── Global touch-scroll guard for sidebar ──
@@ -4587,23 +5266,35 @@ function startOdysseusApp() {
   if (sidebarInner && 'ontouchstart' in window) {
     let _sidebarTouchMoved = false;
     let _sidebarTouchStartY = 0;
-    sidebarInner.addEventListener('touchstart', (e) => {
-      _sidebarTouchMoved = false;
-      _sidebarTouchStartY = e.touches[0].clientY;
-    }, { passive: true });
-    sidebarInner.addEventListener('touchmove', (e) => {
-      // Only flag as scroll if finger moved more than 8px vertically
-      if (Math.abs(e.touches[0].clientY - _sidebarTouchStartY) > 8) {
-        _sidebarTouchMoved = true;
-      }
-    }, { passive: true });
-    sidebarInner.addEventListener('click', (e) => {
-      if (_sidebarTouchMoved) {
-        e.stopPropagation();
-        e.preventDefault();
+    sidebarInner.addEventListener(
+      'touchstart',
+      (e) => {
         _sidebarTouchMoved = false;
-      }
-    }, true); // capture phase — intercepts before any child handlers
+        _sidebarTouchStartY = e.touches[0].clientY;
+      },
+      { passive: true },
+    );
+    sidebarInner.addEventListener(
+      'touchmove',
+      (e) => {
+        // Only flag as scroll if finger moved more than 8px vertically
+        if (Math.abs(e.touches[0].clientY - _sidebarTouchStartY) > 8) {
+          _sidebarTouchMoved = true;
+        }
+      },
+      { passive: true },
+    );
+    sidebarInner.addEventListener(
+      'click',
+      (e) => {
+        if (_sidebarTouchMoved) {
+          e.stopPropagation();
+          e.preventDefault();
+          _sidebarTouchMoved = false;
+        }
+      },
+      true,
+    ); // capture phase — intercepts before any child handlers
   }
 
   // Section collapse/expand + drag reorder (extracted to js/section-management.js)
@@ -4611,31 +5302,30 @@ function startOdysseusApp() {
   initSectionDrag(Storage, window.loadUIVis);
   // Everyday tools pinned first; the rest behind "More tools" (sidebar + rail)
   initToolPins(Storage);
-  
+
   // Handle drag over and out for individual sections
   const sections = document.querySelectorAll('.section[draggable="true"]');
-  sections.forEach(section => {
+  sections.forEach((section) => {
     section.addEventListener('dragover', (e) => {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
-      
+
       // Only show visual feedback if we're not dragging over the active element
       const activeId = e.dataTransfer.getData('text/plain');
       if (activeId && activeId !== section.id) {
         section.setAttribute('dnd-over', 'true');
       }
     });
-    
+
     section.addEventListener('dragleave', (e) => {
       // Check if we're actually leaving the element
       const rect = section.getBoundingClientRect();
-      if (e.clientY < rect.top || e.clientY > rect.bottom || 
-          e.clientX < rect.left || e.clientX > rect.right) {
+      if (e.clientY < rect.top || e.clientY > rect.bottom || e.clientX < rect.left || e.clientX > rect.right) {
         section.setAttribute('dnd-over', 'false');
       }
     });
   });
-  
+
   // Restore saved order on load
   const savedOrder = Storage.get(Storage.KEYS.SECTION_ORDER);
   if (savedOrder) {
@@ -4655,7 +5345,7 @@ function startOdysseusApp() {
       }
 
       // Append any remaining sections (in case new ones were added)
-      sections.forEach(section => {
+      sections.forEach((section) => {
         if (!order.includes(section.id)) {
           fragment.appendChild(section);
         }
@@ -4667,12 +5357,10 @@ function startOdysseusApp() {
       console.error('Failed to restore sidebar order:', e);
     }
   }
-  
-
 
   if (window.hljs) {
     console.log('Highlighting all code blocks on page load');
-    document.querySelectorAll('pre code:not(.hljs)').forEach(block => {
+    document.querySelectorAll('pre code:not(.hljs)').forEach((block) => {
       window.hljs.highlightElement(block);
     });
   }

@@ -7,6 +7,6 @@ services:
   odysseus:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-    group_add: ["${DOCKER_GID:-963}"]
+    group_add: ['${DOCKER_GID:-963}']
     environment:
       - ODYSSEUS_ENABLE_HOST_DOCKER=true

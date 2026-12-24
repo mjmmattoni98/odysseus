@@ -19,22 +19,59 @@ import { state } from '../state.js';
 // Per-tool option sources. Each value is a CSS selector for an existing
 // control inside the right panel; `null` means "no such control".
 const BRUSH_TOOLS = {
-  brush:   { size: '.ge-size-slider', opacity: '#ge-brush-opacity', flow: '#ge-brush-flow', softness: '#ge-brush-softness' },
-  smudge:  { size: '.ge-size-slider', opacity: '#ge-brush-opacity', flow: '#ge-brush-flow', softness: '#ge-brush-softness' },
-  dodge:   { size: '.ge-size-slider', opacity: '#ge-brush-opacity', flow: '#ge-brush-flow', softness: '#ge-brush-softness', intensity: '#ge-dodgeburn-intensity' },
-  burn:    { size: '.ge-size-slider', opacity: '#ge-brush-opacity', flow: '#ge-brush-flow', softness: '#ge-brush-softness', intensity: '#ge-dodgeburn-intensity' },
-  eraser:  { size: '.ge-size-slider', opacity: '#ge-eraser-opacity', flow: '#ge-eraser-flow', softness: '#ge-eraser-softness' },
-  clone:   { size: '.ge-size-slider', opacity: '#ge-clone-opacity', flow: '#ge-clone-flow', softness: '#ge-clone-softness' },
-  heal:    { size: '.ge-size-slider', opacity: '#ge-clone-opacity', flow: '#ge-clone-flow', softness: '#ge-clone-softness' },
+  brush: {
+    size: '.ge-size-slider',
+    opacity: '#ge-brush-opacity',
+    flow: '#ge-brush-flow',
+    softness: '#ge-brush-softness',
+  },
+  smudge: {
+    size: '.ge-size-slider',
+    opacity: '#ge-brush-opacity',
+    flow: '#ge-brush-flow',
+    softness: '#ge-brush-softness',
+  },
+  dodge: {
+    size: '.ge-size-slider',
+    opacity: '#ge-brush-opacity',
+    flow: '#ge-brush-flow',
+    softness: '#ge-brush-softness',
+    intensity: '#ge-dodgeburn-intensity',
+  },
+  burn: {
+    size: '.ge-size-slider',
+    opacity: '#ge-brush-opacity',
+    flow: '#ge-brush-flow',
+    softness: '#ge-brush-softness',
+    intensity: '#ge-dodgeburn-intensity',
+  },
+  eraser: {
+    size: '.ge-size-slider',
+    opacity: '#ge-eraser-opacity',
+    flow: '#ge-eraser-flow',
+    softness: '#ge-eraser-softness',
+  },
+  clone: {
+    size: '.ge-size-slider',
+    opacity: '#ge-clone-opacity',
+    flow: '#ge-clone-flow',
+    softness: '#ge-clone-softness',
+  },
+  heal: {
+    size: '.ge-size-slider',
+    opacity: '#ge-clone-opacity',
+    flow: '#ge-clone-flow',
+    softness: '#ge-clone-softness',
+  },
 };
 
 const SELECTION_TOOLS = {
   marquee: { modes: null, feather: null },
-  lasso:   { modes: null, feather: '#ge-lasso-feather' },
-  wand:    { modes: null, feather: '#ge-wand-feather' },
-  quickselect:  { modes: null, feather: null },
+  lasso: { modes: null, feather: '#ge-lasso-feather' },
+  wand: { modes: null, feather: '#ge-wand-feather' },
+  quickselect: { modes: null, feather: null },
   objectselect: { modes: null, feather: null },
-  sam:     { modes: null, feather: null },
+  sam: { modes: null, feather: null },
 };
 
 // Liquify is not a brush: it exposes its own mode plus dab size and strength.
@@ -42,14 +79,18 @@ const LIQUIFY_TOOLS = {
   liquify: { size: '#ge-liquify-size', strength: '#ge-liquify-strength' },
 };
 
-const INTERSECT_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:relative;top:2px"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg>';
-const MODE_LABELS = [['replace', 'New'], ['add', '+'], ['subtract', '−'], ['intersect', INTERSECT_ICON]];
+const INTERSECT_ICON =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:relative;top:2px"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg>';
+const MODE_LABELS = [
+  ['replace', 'New'],
+  ['add', '+'],
+  ['subtract', '−'],
+  ['intersect', INTERSECT_ICON],
+];
 
 function resolve(selector) {
   if (!selector) return null;
-  return selector.startsWith('#')
-    ? document.getElementById(selector.slice(1))
-    : document.querySelector(selector);
+  return selector.startsWith('#') ? document.getElementById(selector.slice(1)) : document.querySelector(selector);
 }
 
 function makeRange(label, sourceSelector, { suffix = '' } = {}) {
@@ -68,7 +109,7 @@ function makeRange(label, sourceSelector, { suffix = '' } = {}) {
 function makeSelect(label, sourceSelector) {
   const source = resolve(sourceSelector);
   const options = source
-    ? [...source.options].map(o => `<option value="${o.value}">${o.textContent}</option>`).join('')
+    ? [...source.options].map((o) => `<option value="${o.value}">${o.textContent}</option>`).join('')
     : '';
   const value = source ? source.value : '';
   return `
@@ -94,8 +135,9 @@ function makeAutoSelect() {
 }
 
 function makeModes(sectionSelector) {
-  const buttons = MODE_LABELS.map(([mode, text]) =>
-    `<button type="button" class="ge-opt-mode" data-opt-mode="${mode}" data-section="${sectionSelector}">${text}</button>`
+  const buttons = MODE_LABELS.map(
+    ([mode, text]) =>
+      `<button type="button" class="ge-opt-mode" data-opt-mode="${mode}" data-section="${sectionSelector}">${text}</button>`,
   ).join('');
   return `<div class="ge-opt" data-opt="modes"><span class="ge-opt-label">Mode</span><span class="ge-opt-modes">${buttons}</span></div>`;
 }
@@ -133,7 +175,9 @@ function valueLabelOf(source, value) {
   // Prefer the sibling label the right panel already maintains so the
   // two surfaces always show the same formatted number.
   const row = source?.closest?.('.ge-eraser-row, .ge-control-row');
-  const label = row?.querySelector('span[id$="-label"], span[id$="-opacity-label"], span[id$="-flow-label"], span[id$="-softness-label"]');
+  const label = row?.querySelector(
+    'span[id$="-label"], span[id$="-opacity-label"], span[id$="-flow-label"], span[id$="-softness-label"]',
+  );
   const text = label?.textContent?.trim();
   return text || (typeof value === 'string' ? value : String(value));
 }
@@ -141,17 +185,20 @@ function valueLabelOf(source, value) {
 /** Refresh every mirrored control inside `bar` from its source. */
 export function syncOptionsBar(bar) {
   if (!bar) return;
-  bar.querySelectorAll('[data-src]').forEach(el => {
+  bar.querySelectorAll('[data-src]').forEach((el) => {
     const source = resolve(el.dataset.src);
     if (!source) return;
-    if (el.tagName === 'SELECT') { el.value = source.value; return; }
+    if (el.tagName === 'SELECT') {
+      el.value = source.value;
+      return;
+    }
     el.value = source.value;
     const field = el.closest('.ge-opt');
     const out = field?.querySelector('[data-opt-value]');
     if (out) out.textContent = valueLabelOf(source, source.value);
   });
   // Selection mode buttons.
-  bar.querySelectorAll('[data-opt-mode]').forEach(btn => {
+  bar.querySelectorAll('[data-opt-mode]').forEach((btn) => {
     const source = resolve(`${btn.dataset.section} [data-wand-mode="${btn.dataset.optMode}"]`);
     btn.classList.toggle('active', !!source && source.classList.contains('active'));
   });
@@ -166,7 +213,13 @@ export function syncOptionsBar(bar) {
 export function renderOptionsBar(bar, toolId) {
   if (!bar) return;
   bar.dataset.optionsTool = toolId;
-  const hasControls = !!(BRUSH_TOOLS[toolId] || SELECTION_TOOLS[toolId] || LIQUIFY_TOOLS[toolId] || toolId === 'gradient' || toolId === 'move');
+  const hasControls = !!(
+    BRUSH_TOOLS[toolId] ||
+    SELECTION_TOOLS[toolId] ||
+    LIQUIFY_TOOLS[toolId] ||
+    toolId === 'gradient' ||
+    toolId === 'move'
+  );
   // Keep the strip mounted at a stable height for every tool. Hiding it
   // for tools without options reflows the centered canvas-area and makes
   // the canvas jump vertically when switching tools; an empty strip is
@@ -196,7 +249,7 @@ export function renderOptionsBar(bar, toolId) {
   if (body) body.innerHTML = buildToolControls(toolId);
 
   // Mirror right-panel changes back into the bar.
-  bar.querySelectorAll('[data-src]').forEach(el => {
+  bar.querySelectorAll('[data-src]').forEach((el) => {
     const source = resolve(el.dataset.src);
     if (!source || source.dataset.geOptMirror) return;
     source.dataset.geOptMirror = '1';
@@ -234,7 +287,7 @@ export function buildOptionsBar() {
   });
 
   // Delegation: ranges + selects write through to their real control.
-  bar.addEventListener('input', event => {
+  bar.addEventListener('input', (event) => {
     const el = event.target.closest('[data-opt-range]');
     if (!el) return;
     const source = resolve(el.dataset.src);
@@ -244,7 +297,7 @@ export function buildOptionsBar() {
     const out = el.closest('.ge-opt')?.querySelector('[data-opt-value]');
     if (out) out.textContent = valueLabelOf(source, source.value);
   });
-  bar.addEventListener('change', event => {
+  bar.addEventListener('change', (event) => {
     if (event.target.id === 'ge-auto-select-layer') {
       state.autoSelectLayer = event.target.checked;
       bar.dispatchEvent(new CustomEvent('ge-editor-prefs-change', { bubbles: true }));
@@ -262,7 +315,7 @@ export function buildOptionsBar() {
     source.value = el.value;
     source.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  bar.addEventListener('click', event => {
+  bar.addEventListener('click', (event) => {
     const btn = event.target.closest('[data-opt-mode]');
     if (!btn) return;
     const source = resolve(`${btn.dataset.section} [data-wand-mode="${btn.dataset.optMode}"]`);

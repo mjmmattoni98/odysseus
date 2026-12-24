@@ -6,15 +6,54 @@
 
 import { drawHistogram } from '../fx/histogram.js';
 import { applyCanvasPan } from '../canvas-navigation.js';
-import { attachColorPicker, getRecentColors, suggestColorsFor, recordRecentColor } from '../../colorPicker.js?v=20260910eyedropper1';
+import {
+  attachColorPicker,
+  getRecentColors,
+  suggestColorsFor,
+  recordRecentColor,
+} from '../../colorPicker.js?v=20260910eyedropper1';
 
 const SWATCHES = [
-  '#000000', '#404040', '#808080', '#c0c0c0', '#ffffff', '#ff0000', '#ff8000',
-  '#ffff00', '#80ff00', '#00ff00', '#00ff80', '#00ffff', '#0080ff', '#0000ff',
-  '#8000ff', '#ff00ff', '#ff0080', '#7f0000', '#7f4000', '#7f7f00', '#407f00',
-  '#007f00', '#007f40', '#007f7f', '#00407f', '#00007f', '#40007f', '#7f007f',
-  '#7f0040', '#ffcccc', '#ffd9b3', '#ffffcc', '#ccffcc', '#cce5ff', '#e5ccff',
-  '#ffcce5', '#8b4513', '#d2b48c', '#f5deb3', '#2f4f4f',
+  '#000000',
+  '#404040',
+  '#808080',
+  '#c0c0c0',
+  '#ffffff',
+  '#ff0000',
+  '#ff8000',
+  '#ffff00',
+  '#80ff00',
+  '#00ff00',
+  '#00ff80',
+  '#00ffff',
+  '#0080ff',
+  '#0000ff',
+  '#8000ff',
+  '#ff00ff',
+  '#ff0080',
+  '#7f0000',
+  '#7f4000',
+  '#7f7f00',
+  '#407f00',
+  '#007f00',
+  '#007f40',
+  '#007f7f',
+  '#00407f',
+  '#00007f',
+  '#40007f',
+  '#7f007f',
+  '#7f0040',
+  '#ffcccc',
+  '#ffd9b3',
+  '#ffffcc',
+  '#ccffcc',
+  '#cce5ff',
+  '#e5ccff',
+  '#ffcce5',
+  '#8b4513',
+  '#d2b48c',
+  '#f5deb3',
+  '#2f4f4f',
 ];
 
 const GRADIENTS = [
@@ -45,7 +84,9 @@ function panel(id, title, body) {
 
 function activeLayer(state) {
   if (!state || !Array.isArray(state.layers)) return null;
-  return state.layers.find((layer) => layer.id === state.activeLayerId) || state.layers[state.layers.length - 1] || null;
+  return (
+    state.layers.find((layer) => layer.id === state.activeLayerId) || state.layers[state.layers.length - 1] || null
+  );
 }
 
 // Minimal HSV <-> hex conversion for the inline Swatches picker. Kept local so
@@ -53,7 +94,9 @@ function activeLayer(state) {
 // harmony/recent helpers) and to avoid pulling the shared popover singleton
 // into the dock.
 function hexToHsv(hex) {
-  const m = String(hex || '').trim().match(/^#?([0-9a-f]{6})$/i);
+  const m = String(hex || '')
+    .trim()
+    .match(/^#?([0-9a-f]{6})$/i);
   const int = m ? parseInt(m[1], 16) : 0;
   const r = ((int >> 16) & 255) / 255;
   const g = ((int >> 8) & 255) / 255;
@@ -80,21 +123,41 @@ function hsvToHex(h, s, v) {
   const c = v * s;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   const m = v - c;
-  let r = 0, g = 0, b = 0;
-  if (h < 60) { r = c; g = x; }
-  else if (h < 120) { r = x; g = c; }
-  else if (h < 180) { g = c; b = x; }
-  else if (h < 240) { g = x; b = c; }
-  else if (h < 300) { r = x; b = c; }
-  else { r = c; b = x; }
-  const to = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+  let r = 0,
+    g = 0,
+    b = 0;
+  if (h < 60) {
+    r = c;
+    g = x;
+  } else if (h < 120) {
+    r = x;
+    g = c;
+  } else if (h < 180) {
+    g = c;
+    b = x;
+  } else if (h < 240) {
+    g = x;
+    b = c;
+  } else if (h < 300) {
+    r = x;
+    b = c;
+  } else {
+    r = c;
+    b = x;
+  }
+  const to = (n) =>
+    Math.round((n + m) * 255)
+      .toString(16)
+      .padStart(2, '0');
   return `#${to(r)}${to(g)}${to(b)}`;
 }
 
 export function createColorPanels({
   state,
   canvasArea = null,
-  setColor = (hex) => { if (state) state.color = hex; },
+  setColor = (hex) => {
+    if (state) state.color = hex;
+  },
   requestRender = () => {},
   zoomIn = null,
   zoomOut = null,
@@ -111,7 +174,7 @@ export function createColorPanels({
   const colorInput = document.createElement('input');
   colorInput.type = 'color';
   colorInput.className = 'ge-color-input';
-  colorInput.value = (state.color || '#000000');
+  colorInput.value = state.color || '#000000';
   colorInput.title = 'Pick a color';
   // colorInput is kept as an internal colour holder only (it is not appended);
   // the panel shows the inline picker, a hex field, Suggestions and Recent.
@@ -121,9 +184,12 @@ export function createColorPanels({
   const suggestRow = el('div', 'ge-swatch-row ge-swatch-suggest');
   const recentRow = el('div', 'ge-swatch-row ge-swatch-recent');
   const favRow = el('div', 'ge-swatch-row ge-swatch-fav');
-  const sugLabel = el('div', 'ge-swatch-row-label'); sugLabel.textContent = 'Suggestions';
-  const recLabel = el('div', 'ge-swatch-row-label'); recLabel.textContent = 'Recent';
-  const favLabel = el('div', 'ge-swatch-row-label'); favLabel.textContent = 'Favorites';
+  const sugLabel = el('div', 'ge-swatch-row-label');
+  sugLabel.textContent = 'Suggestions';
+  const recLabel = el('div', 'ge-swatch-row-label');
+  recLabel.textContent = 'Recent';
+  const favLabel = el('div', 'ge-swatch-row-label');
+  favLabel.textContent = 'Favorites';
   swatchCol.append(sugLabel, suggestRow, recLabel, recentRow, favLabel, favRow);
   swatchBody.appendChild(swatchCol);
   const FAV_KEY = 'ge-color-favorites';
@@ -131,10 +197,16 @@ export function createColorPanels({
     try {
       const v = JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
       return Array.isArray(v) ? v.filter((h) => /^#[0-9a-f]{6}$/i.test(h)) : [];
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   };
   const setFavoriteColors = (list) => {
-    try { localStorage.setItem(FAV_KEY, JSON.stringify(list.slice(0, 24))); } catch { /* storage unavailable */ }
+    try {
+      localStorage.setItem(FAV_KEY, JSON.stringify(list.slice(0, 24)));
+    } catch {
+      /* storage unavailable */
+    }
   };
   const isFavorite = (hex) => getFavoriteColors().some((h) => h.toLowerCase() === String(hex || '').toLowerCase());
   let hexFav = null;
@@ -143,22 +215,40 @@ export function createColorPanels({
     // Mirror the pick into the rail's foreground swatch so the whole editor
     // (brush/bucket colour, swap, footer) follows a click on a suggestion.
     const fg = document.getElementById('ge-fg-color');
-    if (fg) { fg.value = hex; try { fg.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {} }
+    if (fg) {
+      fg.value = hex;
+      try {
+        fg.dispatchEvent(new Event('input', { bubbles: true }));
+      } catch (_) {}
+    }
   };
   const renderInlineSwatches = () => {
     const cur = state.color || colorInput.value || '#000000';
     const sug = suggestColorsFor(cur);
-    suggestRow.innerHTML = sug.map(s =>
-      `<button type="button" class="ge-mini-swatch" title="${s.label}: ${s.hex}" data-hex="${s.hex}" style="background:${s.hex}"></button>`
-    ).join('');
+    suggestRow.innerHTML = sug
+      .map(
+        (s) =>
+          `<button type="button" class="ge-mini-swatch" title="${s.label}: ${s.hex}" data-hex="${s.hex}" style="background:${s.hex}"></button>`,
+      )
+      .join('');
     // Same number of Recent swatches as Suggestions, on a single row.
     const recs = getRecentColors().slice(0, sug.length);
     recentRow.innerHTML = recs.length
-      ? recs.map(h => `<button type="button" class="ge-mini-swatch" title="${h}" data-hex="${h}" style="background:${h}"></button>`).join('')
+      ? recs
+          .map(
+            (h) =>
+              `<button type="button" class="ge-mini-swatch" title="${h}" data-hex="${h}" style="background:${h}"></button>`,
+          )
+          .join('')
       : '<span class="ge-mini-empty">none yet</span>';
     const favs = getFavoriteColors();
     favRow.innerHTML = favs.length
-      ? favs.map(h => `<button type="button" class="ge-mini-swatch" title="${h}" data-hex="${h}" style="background:${h}"></button>`).join('')
+      ? favs
+          .map(
+            (h) =>
+              `<button type="button" class="ge-mini-swatch" title="${h}" data-hex="${h}" style="background:${h}"></button>`,
+          )
+          .join('')
       : '<span class="ge-mini-empty">star a colour to save it</span>';
     if (typeof hexFav !== 'undefined' && hexFav) hexFav.classList.toggle('active', isFavorite(cur));
   };
@@ -176,7 +266,8 @@ export function createColorPanels({
   swatchBody.appendChild(picker);
   // Hex code field (e.g. #e06c75) — type a value to set the colour.
   const hexRow = el('div', 'ge-hex-row');
-  const hexHash = el('span', 'ge-hex-hash'); hexHash.textContent = '#';
+  const hexHash = el('span', 'ge-hex-hash');
+  hexHash.textContent = '#';
   const hexInput = el('input', 'ge-hex-input');
   hexInput.type = 'text';
   hexInput.spellcheck = false;
@@ -187,7 +278,8 @@ export function createColorPanels({
   hexCopy.type = 'button';
   hexCopy.title = 'Copy hex colour';
   hexCopy.setAttribute('aria-label', 'Copy hex colour');
-  hexCopy.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+  hexCopy.innerHTML =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
   hexCopy.addEventListener('click', async () => {
     const hex = '#' + String(hexInput.value || state.color || '').replace(/^#/, '');
     try {
@@ -200,7 +292,11 @@ export function createColorPanels({
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); } catch { /* ignore */ }
+      try {
+        document.execCommand('copy');
+      } catch {
+        /* ignore */
+      }
       ta.remove();
     }
     hexCopy.classList.add('copied');
@@ -211,14 +307,16 @@ export function createColorPanels({
   hexFav.type = 'button';
   hexFav.title = 'Save to favorites';
   hexFav.setAttribute('aria-label', 'Save colour to favorites');
-  hexFav.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.86-4.25 4.14 1 5.86L12 17l-5.25 2.72 1-5.86L3.5 9.66l5.9-.86z"/></svg>';
+  hexFav.innerHTML =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.86-4.25 4.14 1 5.86L12 17l-5.25 2.72 1-5.86L3.5 9.66l5.9-.86z"/></svg>';
   hexFav.addEventListener('click', () => {
     const hex = '#' + String(hexInput.value || state.color || '').replace(/^#/, '');
     const h = hex.toLowerCase();
     if (!/^#[0-9a-f]{6}$/.test(h)) return;
     const list = getFavoriteColors().map((x) => x.toLowerCase());
     const i = list.indexOf(h);
-    if (i >= 0) list.splice(i, 1); else list.unshift(h);
+    if (i >= 0) list.splice(i, 1);
+    else list.unshift(h);
     setFavoriteColors(list);
     renderInlineSwatches();
   });
@@ -239,7 +337,10 @@ export function createColorPanels({
   });
   const slHandle = sl.querySelector('.cp-sl-handle');
   const hueHandle = hue.querySelector('.cp-hue-handle');
-  let ipH = 0, ipS = 0, ipV = 0, ipDrag = null;
+  let ipH = 0,
+    ipS = 0,
+    ipV = 0,
+    ipDrag = null;
   const paintPicker = () => {
     sl.style.backgroundColor = hsvToHex(ipH, 100, 100);
     slHandle.style.left = `${ipS}%`;
@@ -248,7 +349,9 @@ export function createColorPanels({
   };
   const setPickerFromColor = (hex) => {
     const { h, s, v } = hexToHsv(hex);
-    ipH = h; ipS = s; ipV = v;
+    ipH = h;
+    ipS = s;
+    ipV = v;
     paintPicker();
   };
   const commitPicker = () => {
@@ -275,14 +378,22 @@ export function createColorPanels({
   const startDrag = (kind, captureEl) => (event) => {
     event.preventDefault();
     ipDrag = kind;
-    try { captureEl.setPointerCapture(event.pointerId); } catch (_) {}
+    try {
+      captureEl.setPointerCapture(event.pointerId);
+    } catch (_) {}
     pickFromEvent(event);
   };
   sl.addEventListener('pointerdown', startDrag('sl', sl));
   hue.addEventListener('pointerdown', startDrag('hue', hue));
-  picker.addEventListener('pointermove', (event) => { if (ipDrag) pickFromEvent(event); });
-  picker.addEventListener('pointerup', () => { ipDrag = null; });
-  picker.addEventListener('pointercancel', () => { ipDrag = null; });
+  picker.addEventListener('pointermove', (event) => {
+    if (ipDrag) pickFromEvent(event);
+  });
+  picker.addEventListener('pointerup', () => {
+    ipDrag = null;
+  });
+  picker.addEventListener('pointercancel', () => {
+    ipDrag = null;
+  });
   setPickerFromColor(state.color || colorInput.value || '#000000');
 
   swatchBody.addEventListener('click', (e) => {
@@ -333,7 +444,10 @@ export function createColorPanels({
         end.value = stops[stops.length - 1];
         start.dispatchEvent(new Event('input', { bubbles: true }));
         end.dispatchEvent(new Event('input', { bubbles: true }));
-        if (type) { type.value = 'linear-gradient'; type.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (type) {
+          type.value = 'linear-gradient';
+          type.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         requestRender();
       }
       applyGradient?.();
@@ -352,30 +466,33 @@ export function createColorPanels({
       channelList.appendChild(el('p', 'ge-panel-empty', 'No layers yet.'));
       return;
     }
-    layers.slice().reverse().forEach((layer) => {
-      const row = el('div', 'ge-channel-row');
-      row.classList.toggle('active', layer.id === state.activeLayerId);
-      const eye = el('button', 'ge-channel-eye');
-      eye.type = 'button';
-      eye.setAttribute('aria-pressed', layer.visible === false ? 'false' : 'true');
-      eye.title = 'Toggle visibility';
-      eye.textContent = layer.visible === false ? '◌' : '◉';
-      eye.addEventListener('click', () => {
-        layer.visible = layer.visible === false;
-        requestRender();
-        renderChannels();
+    layers
+      .slice()
+      .reverse()
+      .forEach((layer) => {
+        const row = el('div', 'ge-channel-row');
+        row.classList.toggle('active', layer.id === state.activeLayerId);
+        const eye = el('button', 'ge-channel-eye');
+        eye.type = 'button';
+        eye.setAttribute('aria-pressed', layer.visible === false ? 'false' : 'true');
+        eye.title = 'Toggle visibility';
+        eye.textContent = layer.visible === false ? '◌' : '◉';
+        eye.addEventListener('click', () => {
+          layer.visible = layer.visible === false;
+          requestRender();
+          renderChannels();
+        });
+        const name = el('span', 'ge-channel-name', layer.name || 'Layer');
+        row.appendChild(eye);
+        row.appendChild(name);
+        row.addEventListener('click', (event) => {
+          if (event.target === eye) return;
+          state.activeLayerId = layer.id;
+          requestRender();
+          renderChannels();
+        });
+        channelList.appendChild(row);
       });
-      const name = el('span', 'ge-channel-name', layer.name || 'Layer');
-      row.appendChild(eye);
-      row.appendChild(name);
-      row.addEventListener('click', (event) => {
-        if (event.target === eye) return;
-        state.activeLayerId = layer.id;
-        requestRender();
-        renderChannels();
-      });
-      channelList.appendChild(row);
-    });
   };
 
   // ---- Histogram --------------------------------------------------------
@@ -405,7 +522,11 @@ export function createColorPanels({
       histCanvas.getContext('2d')?.clearRect(0, 0, histCanvas.width, histCanvas.height);
       return;
     }
-    try { drawHistogram(histCanvas, layer); } catch { /* not ready */ }
+    try {
+      drawHistogram(histCanvas, layer);
+    } catch {
+      /* not ready */
+    }
   };
 
   // ---- Info -------------------------------------------------------------
@@ -433,7 +554,7 @@ export function createColorPanels({
     infoSize.textContent = `${state.imgWidth || 0} × ${state.imgHeight || 0} px`;
     infoZoom.textContent = `${Math.round((state.zoom || 1) * 100)}%`;
     const layer = activeLayer(state);
-    infoLayer.textContent = layer ? (layer.name || 'Layer') : '—';
+    infoLayer.textContent = layer ? layer.name || 'Layer' : '—';
   };
   const sampleAt = (clientX, clientY) => {
     const canvas = state.mainCanvas;
@@ -441,15 +562,17 @@ export function createColorPanels({
     if (!canvas || !ctx) return;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const x = Math.round((clientX - rect.left) / rect.width * (canvas.width || 1));
-    const y = Math.round((clientY - rect.top) / rect.height * (canvas.height || 1));
+    const x = Math.round(((clientX - rect.left) / rect.width) * (canvas.width || 1));
+    const y = Math.round(((clientY - rect.top) / rect.height) * (canvas.height || 1));
     if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return;
     try {
       const data = ctx.getImageData(x, y, 1, 1).data;
       const hex = `#${[data[0], data[1], data[2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
       infoColor.style.background = hex;
       infoHex.textContent = hex.toUpperCase();
-    } catch { /* tainted/empty */ }
+    } catch {
+      /* tainted/empty */
+    }
   };
   if (canvasArea) {
     canvasArea.addEventListener('pointermove', (event) => sampleAt(event.clientX, event.clientY));
@@ -483,22 +606,24 @@ export function createColorPanels({
         const zoom = state.zoom || 1;
         const area = canvasArea?.getBoundingClientRect();
         if (area && area.width && area.height) {
-          const viewX = (-(state.panX || 0)) / zoom * s;
-          const viewY = (-(state.panY || 0)) / zoom * s;
-          const viewW = area.width / zoom * s;
-          const viewH = area.height / zoom * s;
+          const viewX = (-(state.panX || 0) / zoom) * s;
+          const viewY = (-(state.panY || 0) / zoom) * s;
+          const viewW = (area.width / zoom) * s;
+          const viewH = (area.height / zoom) * s;
           ctx.strokeStyle = '#ff5a5f';
           ctx.lineWidth = 1.5;
           ctx.strokeRect(viewX, viewY, viewW, viewH);
         }
-      } catch { /* not ready */ }
+      } catch {
+        /* not ready */
+      }
     }
   };
   const panFromNavigator = (event) => {
     const rect = navCanvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const mx = (event.clientX - rect.left) / rect.width * navCanvas.width;
-    const my = (event.clientY - rect.top) / rect.height * navCanvas.height;
+    const mx = ((event.clientX - rect.left) / rect.width) * navCanvas.width;
+    const my = ((event.clientY - rect.top) / rect.height) * navCanvas.height;
     const s = navScale();
     const docX = mx / s;
     const docY = my / s;
@@ -511,10 +636,21 @@ export function createColorPanels({
     drawNavigator();
   };
   let navDragging = false;
-  navCanvas.addEventListener('pointerdown', (event) => { navDragging = true; navCanvas.setPointerCapture?.(event.pointerId); panFromNavigator(event); });
-  navCanvas.addEventListener('pointermove', (event) => { if (navDragging) panFromNavigator(event); });
-  navCanvas.addEventListener('pointerup', (event) => { navDragging = false; navCanvas.releasePointerCapture?.(event.pointerId); });
-  navCanvas.addEventListener('pointerleave', () => { navDragging = false; });
+  navCanvas.addEventListener('pointerdown', (event) => {
+    navDragging = true;
+    navCanvas.setPointerCapture?.(event.pointerId);
+    panFromNavigator(event);
+  });
+  navCanvas.addEventListener('pointermove', (event) => {
+    if (navDragging) panFromNavigator(event);
+  });
+  navCanvas.addEventListener('pointerup', (event) => {
+    navDragging = false;
+    navCanvas.releasePointerCapture?.(event.pointerId);
+  });
+  navCanvas.addEventListener('pointerleave', () => {
+    navDragging = false;
+  });
 
   const refresh = () => {
     refreshSwatches();

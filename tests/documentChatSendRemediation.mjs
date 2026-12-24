@@ -12,12 +12,12 @@ try {
   const chatRequests = [];
   const documentSaves = [];
   const requestsInOrder = [];
-  page.on('pageerror', error => pageErrors.push(error.message));
-  page.on('console', message => {
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text());
   });
 
-  await page.route('**/api/document/chat-send-regression-doc', async route => {
+  await page.route('**/api/document/chat-send-regression-doc', async (route) => {
     documentSaves.push(JSON.parse(route.request().postData() || '{}'));
     requestsInOrder.push('document-save');
     await route.fulfill({
@@ -26,7 +26,7 @@ try {
       body: JSON.stringify({ id: 'chat-send-regression-doc', version_count: 2 }),
     });
   });
-  await page.route('**/api/chat_stream', async route => {
+  await page.route('**/api/chat_stream', async (route) => {
     const request = route.request();
     const form = await request.allHeaders();
     const postData = request.postDataBuffer();
@@ -41,7 +41,7 @@ try {
       body: 'data: [DONE]\n\n',
     });
   });
-  await page.route('**/api/client-perf', route => route.fulfill({ status: 204, body: '' }));
+  await page.route('**/api/client-perf', (route) => route.fulfill({ status: 204, body: '' }));
 
   await page.goto(`${origin}/static/js/storage.js`);
   await page.setContent(`<!doctype html><html><body>
@@ -84,13 +84,23 @@ try {
     };
   });
 
-  assert.equal(outcome.documentId, 'chat-send-regression-doc', 'the real editor should remain linked to the active chat');
+  assert.equal(
+    outcome.documentId,
+    'chat-send-regression-doc',
+    'the real editor should remain linked to the active chat',
+  );
   assert.equal(outcome.activeEmailContext, null, 'a markdown document has no active email composer context');
   assert.ok(documentSaves.length >= 1, 'chat submission should save the linked document before posting');
-  assert.ok(documentSaves.every(save => /This content should save before chat send\./.test(save.content)));
-  assert.equal(chatRequests.length, 1, `normal chat submission should reach /api/chat_stream; console errors: ${consoleErrors.join('; ')}`);
-  assert.ok(requestsInOrder.indexOf('document-save') < requestsInOrder.indexOf('chat-stream'),
-    'the linked document save should finish before the chat stream request');
+  assert.ok(documentSaves.every((save) => /This content should save before chat send\./.test(save.content)));
+  assert.equal(
+    chatRequests.length,
+    1,
+    `normal chat submission should reach /api/chat_stream; console errors: ${consoleErrors.join('; ')}`,
+  );
+  assert.ok(
+    requestsInOrder.indexOf('document-save') < requestsInOrder.indexOf('chat-stream'),
+    'the linked document save should finish before the chat stream request',
+  );
   assert.match(chatRequests[0].contentType, /^multipart\/form-data;/);
   assert.match(chatRequests[0].body, /Summarize the open document\./);
   assert.match(chatRequests[0].body, /chat-send-regression-doc/);

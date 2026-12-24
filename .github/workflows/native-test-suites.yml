@@ -134,7 +134,7 @@ jobs:
         with:
           version: '0.13.5'
           enable-cache: true
-          cache-dependency-glob: "requirements*.txt"
+          cache-dependency-glob: 'requirements*.txt'
           prune-cache: false
       - run: |
           uv pip install --system --require-hashes --only-binary=:all: --no-deps -r requirements-bootstrap.txt

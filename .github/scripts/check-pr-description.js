@@ -3,14 +3,12 @@
 
 /** @param {{ github: import('@octokit/rest').Octokit, context: import('@actions/github').context, core: import('@actions/core') }} */
 module.exports = async ({ github, context, core }) => {
-  const body   = context.payload.pull_request.body || '';
-  const prNum  = context.payload.pull_request.number;
+  const body = context.payload.pull_request.body || '';
+  const prNum = context.payload.pull_request.number;
   const MARKER = '<!-- pr-description-check-bot -->';
-  const owner  = context.repo.owner;
-  const repo   = context.repo.repo;
-  const isMaintainerPreview =
-    owner === 'pewdiepie-archdaemon'
-    && repo === 'odysseus-maintainer-preview';
+  const owner = context.repo.owner;
+  const repo = context.repo.repo;
+  const isMaintainerPreview = owner === 'pewdiepie-archdaemon' && repo === 'odysseus-maintainer-preview';
 
   function stripHtmlComments(text) {
     const source = String(text || '');
@@ -18,7 +16,10 @@ module.exports = async ({ github, context, core }) => {
     let cursor = 0;
     while (cursor < source.length) {
       const start = source.indexOf('<!--', cursor);
-      if (start < 0) { chunks.push(source.slice(cursor)); break; }
+      if (start < 0) {
+        chunks.push(source.slice(cursor));
+        break;
+      }
       chunks.push(source.slice(cursor, start));
       const end = source.indexOf('-->', start + 4);
       if (end < 0) break;
@@ -55,7 +56,7 @@ module.exports = async ({ github, context, core }) => {
         continue;
       }
       const fenceMark = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
-      if (fenceMark && (!fence || fenceMark[0] === fence[0] && fenceMark.length >= fence.length)) {
+      if (fenceMark && (!fence || (fenceMark[0] === fence[0] && fenceMark.length >= fence.length))) {
         fence = fence ? '' : fenceMark;
       } else if (!fence) {
         const h = line.match(/^ {0,3}(#+)\s/);
@@ -83,19 +84,18 @@ module.exports = async ({ github, context, core }) => {
   if (!linkedSection) {
     descriptionProblems.push(
       '**Linked Issue** — fill this section. Public PRs require an issue reference; ' +
-      'maintainer-preview PRs may use `N/A — maintainer integration work`.'
+        'maintainer-preview PRs may use `N/A — maintainer integration work`.',
     );
   } else if (isMaintainerPreview) {
     if (!hasIssueRef && !hasMaintainerNA) {
       descriptionProblems.push(
         '**Linked Issue** — use an issue reference or `N/A — maintainer integration work` ' +
-        'in the private maintainer-preview repository.'
+          'in the private maintainer-preview repository.',
       );
     }
   } else if (!hasIssueRef) {
     descriptionProblems.push(
-      '**Linked Issue** — add a reference like `Fixes #NNN`, a bare `#NNN`, ' +
-      'or a link to the issue.'
+      '**Linked Issue** — add a reference like `Fixes #NNN`, a bare `#NNN`, ' + 'or a link to the issue.',
     );
   }
 
@@ -107,7 +107,9 @@ module.exports = async ({ github, context, core }) => {
 
   // 4. Duplicate-search checklist item must be checked.
   if (!/- \[x\] I searched/i.test(body)) {
-    descriptionProblems.push('**Checklist** — check the duplicate-search box to confirm you searched existing issues and PRs.');
+    descriptionProblems.push(
+      '**Checklist** — check the duplicate-search box to confirm you searched existing issues and PRs.',
+    );
   }
 
   // 5. How to Test must contain enough real detail for a reviewer to act on.
@@ -115,36 +117,40 @@ module.exports = async ({ github, context, core }) => {
   //    code block — so we only require non-trivial content, not a specific shape.
   const howTo = section('How to Test');
   if (howTo.length < 30) {
-    descriptionProblems.push('**How to Test** — explain how a reviewer can verify this change. Numbered steps, the commands you ran, or a short code block all work — give a sentence or two of real detail (not just "tested locally").');
+    descriptionProblems.push(
+      '**How to Test** — explain how a reviewer can verify this change. Numbered steps, the commands you ran, or a short code block all work — give a sentence or two of real detail (not just "tested locally").',
+    );
   }
 
   // Classify paths from GitHub's API. This workflow runs in the privileged base
   // context, so it must never check out or execute code from the PR branch.
   const changedFiles = await github.paginate(github.rest.pulls.listFiles, {
-    owner, repo, pull_number: prNum, per_page: 100,
+    owner,
+    repo,
+    pull_number: prNum,
+    per_page: 100,
   });
-  const changedPaths = changedFiles.map(file => file.filename);
+  const changedPaths = changedFiles.map((file) => file.filename);
 
   function isUiSensitivePath(filename) {
     const path = filename.toLowerCase();
-    return path.startsWith('static/')
-      || path.startsWith('templates/')
-      || /\.(?:html?|css|svg)$/.test(path);
+    return path.startsWith('static/') || path.startsWith('templates/') || /\.(?:html?|css|svg)$/.test(path);
   }
 
   function isDocsOnlyPath(filename) {
     const path = filename.toLowerCase();
-    return /\.(?:md|mdx|rst|adoc|txt)$/.test(path)
-      || (path.startsWith('docs/') && !isUiSensitivePath(path));
+    return /\.(?:md|mdx|rst|adoc|txt)$/.test(path) || (path.startsWith('docs/') && !isUiSensitivePath(path));
   }
 
   function isRuntimeSensitivePath(filename) {
     const path = filename.toLowerCase();
     if (isUiSensitivePath(path)) return false;
     if (path.startsWith('tests/') || path.startsWith('.github/')) return false;
-    return /^(?:app\.py|routes\/|services\/|src\/|core\/|mcp_servers\/|scripts\/|docker\/)/.test(path)
-      || /^(?:dockerfile|docker-compose.*\.ya?ml|requirements(?:-optional)?\.txt|pyproject\.toml|setup\.py)$/.test(path)
-      || /\.(?:py|sh|ps1|bat)$/.test(path);
+    return (
+      /^(?:app\.py|routes\/|services\/|src\/|core\/|mcp_servers\/|scripts\/|docker\/)/.test(path) ||
+      /^(?:dockerfile|docker-compose.*\.ya?ml|requirements(?:-optional)?\.txt|pyproject\.toml|setup\.py)$/.test(path) ||
+      /\.(?:py|sh|ps1|bat)$/.test(path)
+    );
   }
 
   let classification = 'tooling';
@@ -164,7 +170,9 @@ module.exports = async ({ github, context, core }) => {
   // attestations above, which already ignore formatting.
   const screenshotChecked = /- \[x\]\s+[*_]{0,2}Screenshot or short clip[*_]{0,2}/i.test(body);
   const screenshotSection = section('Screenshots / clips');
-  const hasVisualEvidence = /!\[[^\]]*\]\([^)]+\)|<(?:img|video|source)\b[^>]*(?:src|href)=|https?:\/\/[^\s)]+/i.test(screenshotSection);
+  const hasVisualEvidence = /!\[[^\]]*\]\([^)]+\)|<(?:img|video|source)\b[^>]*(?:src|href)=|https?:\/\/[^\s)]+/i.test(
+    screenshotSection,
+  );
   const evidenceGaps = [];
   let needsRuntimeValidation = false;
   let needsVisualEvidence = false;
@@ -178,7 +186,9 @@ module.exports = async ({ github, context, core }) => {
       if (appNotRun) {
         evidenceGaps.push('The author explicitly reports that app/runtime validation was not performed.');
       } else {
-        evidenceGaps.push('App/runtime validation is not author-attested. Check the run box only after running it, or check the explicit not-run box and describe the gap.');
+        evidenceGaps.push(
+          'App/runtime validation is not author-attested. Check the run box only after running it, or check the explicit not-run box and describe the gap.',
+        );
       }
     }
   }
@@ -196,9 +206,12 @@ module.exports = async ({ github, context, core }) => {
 
   // ── Comment ──────────────────────────────────────────────────────────────
   const comments = await github.paginate(github.rest.issues.listComments, {
-    owner, repo, issue_number: prNum, per_page: 100,
+    owner,
+    repo,
+    issue_number: prNum,
+    per_page: 100,
   });
-  const existing = comments.find(c => (c.body ?? '').includes(MARKER));
+  const existing = comments.find((c) => (c.body ?? '').includes(MARKER));
 
   if (descriptionProblems.length === 0 && evidenceGaps.length === 0) {
     if (existing) {
@@ -212,7 +225,7 @@ module.exports = async ({ github, context, core }) => {
         '',
         'The following required sections are missing or incomplete. Please update the PR description to address them:',
         '',
-        descriptionProblems.map(problem => `- ${problem}`).join('\n'),
+        descriptionProblems.map((problem) => `- ${problem}`).join('\n'),
       );
     } else {
       commentLines.push(
@@ -226,16 +239,12 @@ module.exports = async ({ github, context, core }) => {
         '',
         '**Author-reported runtime / visual state**',
         '',
-        evidenceGaps.map(gap => `- ${gap}`).join('\n'),
+        evidenceGaps.map((gap) => `- ${gap}`).join('\n'),
         '',
         'Checkboxes are author attestations. GitHub Actions results remain the execution evidence for CI; this check does not prove that a local command ran.',
       );
     }
-    commentLines.push(
-      '',
-      '---',
-      '_This comment updates automatically when the description or changed files change._',
-    );
+    commentLines.push('', '---', '_This comment updates automatically when the description or changed files change._');
     const commentBody = commentLines.join('\n');
 
     if (existing) {
@@ -265,7 +274,7 @@ module.exports = async ({ github, context, core }) => {
   }
 
   async function setLabel(name, wanted) {
-    if (wanted && await labelExists(name)) {
+    if (wanted && (await labelExists(name))) {
       try {
         await github.rest.issues.addLabels({ owner, repo, issue_number: prNum, labels: [name] });
       } catch (e) {
@@ -288,10 +297,7 @@ module.exports = async ({ github, context, core }) => {
   const descriptionComplete = descriptionProblems.length === 0;
   const evidenceComplete = evidenceGaps.length === 0;
   const isDraft = Boolean(context.payload.pull_request.draft);
-  await setLabel(
-    'ready for review',
-    descriptionComplete && evidenceComplete && !isDraft,
-  );
+  await setLabel('ready for review', descriptionComplete && evidenceComplete && !isDraft);
   await setLabel('needs work', !descriptionComplete);
   await setLabel('needs runtime validation', needsRuntimeValidation);
   await setLabel('needs visual evidence', needsVisualEvidence);

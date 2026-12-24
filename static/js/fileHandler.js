@@ -82,10 +82,10 @@ async function _openMobileCropper(file) {
     function applyCrop() {
       const r = img.getBoundingClientRect();
       const pr = overlay.querySelector('.attach-crop-stage').getBoundingClientRect();
-      box.style.left = (r.left - pr.left + crop.x * r.width) + 'px';
-      box.style.top = (r.top - pr.top + crop.y * r.height) + 'px';
-      box.style.width = (crop.w * r.width) + 'px';
-      box.style.height = (crop.h * r.height) + 'px';
+      box.style.left = r.left - pr.left + crop.x * r.width + 'px';
+      box.style.top = r.top - pr.top + crop.y * r.height + 'px';
+      box.style.width = crop.w * r.width + 'px';
+      box.style.height = crop.h * r.height + 'px';
     }
     function clampCrop() {
       crop.w = Math.max(0.12, Math.min(1, crop.w));
@@ -128,8 +128,12 @@ async function _openMobileCropper(file) {
       clampCrop();
       applyCrop();
     });
-    box.addEventListener('pointerup', () => { drag = null; });
-    box.addEventListener('pointercancel', () => { drag = null; });
+    box.addEventListener('pointerup', () => {
+      drag = null;
+    });
+    box.addEventListener('pointercancel', () => {
+      drag = null;
+    });
 
     overlay.querySelector('[data-action="cancel"]').addEventListener('click', () => finish(null));
     overlay.querySelector('[data-action="original"]').addEventListener('click', () => finish(file));
@@ -144,7 +148,7 @@ async function _openMobileCropper(file) {
       const type = workingFile.type && workingFile.type !== 'image/bmp' ? workingFile.type : 'image/png';
       const blob = await _canvasToBlob(canvas, type, 0.92);
       if (!blob) return;
-      const ext = type.includes('jpeg') ? 'jpg' : (type.split('/')[1] || 'png');
+      const ext = type.includes('jpeg') ? 'jpg' : type.split('/')[1] || 'png';
       const base = (file.name || 'image').replace(/\.[^.]+$/, '');
       workingFile = new File([blob], `${base}-rotated.${ext}`, { type, lastModified: Date.now() });
       const nextUrl = URL.createObjectURL(workingFile);
@@ -169,8 +173,11 @@ async function _openMobileCropper(file) {
       ctx.drawImage(imgProbe, sx, sy, sw, sh, 0, 0, sw, sh);
       const type = workingFile.type && workingFile.type !== 'image/bmp' ? workingFile.type : 'image/png';
       const blob = await _canvasToBlob(canvas, type, 0.92);
-      if (!blob) { finish(file); return; }
-      const ext = type.includes('jpeg') ? 'jpg' : (type.split('/')[1] || 'png');
+      if (!blob) {
+        finish(file);
+        return;
+      }
+      const ext = type.includes('jpeg') ? 'jpg' : type.split('/')[1] || 'png';
       const base = (file.name || 'image').replace(/\.[^.]+$/, '');
       finish(new File([blob], `${base}-cropped.${ext}`, { type, lastModified: Date.now() }));
     });
@@ -190,7 +197,9 @@ function _getPreviewUrl(f) {
 function _revokePreviewUrl(f) {
   const url = _previewUrls.get(f);
   if (url) {
-    try { URL.revokeObjectURL(url); } catch (_) {}
+    try {
+      URL.revokeObjectURL(url);
+    } catch (_) {}
     _previewUrls.delete(f);
   }
 }
@@ -235,7 +244,7 @@ export function renderAttachStrip() {
     label.textContent = total + ' file' + (total > 1 ? 's' : '');
     label.className = 'thumb-collapsed-label';
     badge.appendChild(label);
-    badge.title = pendingFiles.map(f => f.name || 'pasted-image').join('\n');
+    badge.title = pendingFiles.map((f) => f.name || 'pasted-image').join('\n');
     badge.style.cursor = 'pointer';
     badge.addEventListener('click', (e) => {
       if (e.target.closest('.thumb-collapsed-x')) return;
@@ -246,7 +255,10 @@ export function renderAttachStrip() {
     x.className = 'thumb-collapsed-x';
     x.textContent = '\u00d7';
     x.title = 'Remove all';
-    x.addEventListener('click', (e) => { e.stopPropagation(); clearPending(); });
+    x.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearPending();
+    });
     badge.appendChild(x);
     strip.appendChild(badge);
   } else {
@@ -263,7 +275,7 @@ function _createChip(f, idx) {
   chip.className = 'thumb';
   const isImage = f.type?.startsWith('image/') || /\.(png|jpg|jpeg|gif|webp|svg|bmp)$/i.test(f.name || '');
   if (isImage) {
-    chip.classList.add('thumb-image');  // lets CSS overlay the remove-X on the corner (mobile)
+    chip.classList.add('thumb-image'); // lets CSS overlay the remove-X on the corner (mobile)
     const img = document.createElement('img');
     img.className = 'thumb-img';
     img.src = _getPreviewUrl(f);
@@ -291,7 +303,10 @@ function _createChip(f, idx) {
   const x = document.createElement('button');
   x.textContent = '\u00d7';
   x.setAttribute('aria-label', 'Remove attachment');
-  x.addEventListener('click', (e) => { e.stopPropagation(); removePending(idx); });
+  x.addEventListener('click', (e) => {
+    e.stopPropagation();
+    removePending(idx);
+  });
   chip.appendChild(x);
   return chip;
 }
@@ -321,7 +336,7 @@ export async function uploadPending(opts = {}) {
     strip.classList.add('attach-uploading');
     // Put a whirlpool ON each attachment chip (image/doc) so the spinner sits on
     // the thing being uploaded, not floating over the whole strip.
-    strip.querySelectorAll('.thumb').forEach(chip => {
+    strip.querySelectorAll('.thumb').forEach((chip) => {
       try {
         const sp = spinnerModule.create('', 'clean', 'whirlpool');
         const ov = document.createElement('span');
@@ -330,18 +345,22 @@ export async function uploadPending(opts = {}) {
         chip.appendChild(ov);
         sp.start();
         _uploadSpinners.push(sp);
-      } catch (_) { /* spinner is best-effort */ }
+      } catch (_) {
+        /* spinner is best-effort */
+      }
     });
   }
 
   const fd = new FormData();
-  pendingFiles.forEach(f => fd.append('files', f, f.name || 'paste.png'));
+  pendingFiles.forEach((f) => fd.append('files', f, f.name || 'paste.png'));
   if (opts.sessionId) fd.append('session_id', opts.sessionId);
   _uploadAbortCtrl = new AbortController();
   _uploading = true;
   const timeoutId = setTimeout(() => {
     if (_uploadAbortCtrl && !_uploadAbortCtrl.signal.aborted) {
-      try { _uploadAbortCtrl.abort(); } catch (_) {}
+      try {
+        _uploadAbortCtrl.abort();
+      } catch (_) {}
     }
   }, 120000);
 
@@ -358,22 +377,27 @@ export async function uploadPending(opts = {}) {
       // "didn't even see them" (issue #1346). Show the server's reason and keep
       // pendingFiles so the strip re-renders for a retry (see finally below).
       let detail = '';
-      try { const e = await res.json(); detail = e.detail || e.error || ''; } catch (_) {}
+      try {
+        const e = await res.json();
+        detail = e.detail || e.error || '';
+      } catch (_) {}
       _showToast('Upload failed' + (detail ? ': ' + detail : ` (HTTP ${res.status})`));
       return [];
     }
     const data = await res.json();
-    uploaded = (data.files || []);
-    if (uploaded.some(x => x && x.gallery_id)) {
-      try { localStorage.setItem('gallery-fresh-chat-upload', String(Date.now())); } catch (_) {}
+    uploaded = data.files || [];
+    if (uploaded.some((x) => x && x.gallery_id)) {
+      try {
+        localStorage.setItem('gallery-fresh-chat-upload', String(Date.now()));
+      } catch (_) {}
       window.dispatchEvent(new CustomEvent('gallery-refresh', { detail: { source: 'chat-upload' } }));
     }
-    pendingFiles = [];          // clear only on success
+    pendingFiles = []; // clear only on success
     // Stash the full meta (incl. width/height for images) on the module so
     // callers that want it can grab it via getLastUploadedMeta(). Keep the
     // returned shape as `ids` for backward-compatibility with existing call sites.
     _lastUploadedMeta = uploaded;
-    return uploaded.map(x => x.id);
+    return uploaded.map((x) => x.id);
   } catch (e) {
     if (e && e.name === 'AbortError') {
       _lastUploadCancelled = true;
@@ -386,7 +410,11 @@ export async function uploadPending(opts = {}) {
     clearTimeout(timeoutId);
     _uploading = false;
     _uploadAbortCtrl = null;
-    _uploadSpinners.forEach(sp => { try { sp.stop && sp.stop(); } catch (_) {} });
+    _uploadSpinners.forEach((sp) => {
+      try {
+        sp.stop && sp.stop();
+      } catch (_) {}
+    });
     _uploadSpinners = [];
     if (strip) strip.classList.remove('attach-uploading');
     // Re-render: empty on success (chips gone), or restored on error so the
@@ -428,19 +456,25 @@ export async function cropForMobileUpload(file) {
 }
 
 function _showToast(msg) {
-  if (window.showToast) { window.showToast(msg); return; }
+  if (window.showToast) {
+    window.showToast(msg);
+    return;
+  }
   // Fallback inline toast
   let t = document.getElementById('_attach-toast');
   if (!t) {
     t = document.createElement('div');
     t.id = '_attach-toast';
-    t.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--red);color:var(--red);padding:6px 14px;border-radius:6px;font-size:13px;z-index:9999;opacity:0;transition:opacity .3s';
+    t.style.cssText =
+      'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--red);color:var(--red);padding:6px 14px;border-radius:6px;font-size:13px;z-index:9999;opacity:0;transition:opacity .3s';
     document.body.appendChild(t);
   }
   t.textContent = msg;
   t.style.opacity = '1';
   clearTimeout(t._timer);
-  t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2500);
+  t._timer = setTimeout(() => {
+    t.style.opacity = '0';
+  }, 2500);
 }
 
 /**
@@ -461,7 +495,7 @@ export function getPendingRaw() {
  * Get pending file metadata (name, size, type) for display
  */
 export function getPendingInfo() {
-  return pendingFiles.map(f => {
+  return pendingFiles.map((f) => {
     const isImage = f.type?.startsWith('image/') || /\.(png|jpg|jpeg|gif|webp|svg|bmp)$/i.test(f.name || '');
     return {
       name: f.name || 'pasted-image',
@@ -498,7 +532,9 @@ export function wasLastUploadCancelled() {
 export function cancelUpload() {
   _lastUploadCancelled = true;
   if (_uploadAbortCtrl && !_uploadAbortCtrl.signal.aborted) {
-    try { _uploadAbortCtrl.abort(); } catch (_) {}
+    try {
+      _uploadAbortCtrl.abort();
+    } catch (_) {}
   }
 }
 

@@ -18,8 +18,10 @@ const _jobSynapses = new Map();
 // collapse choice outside the DOM so a user can inspect another job without
 // the next progress event reopening it.
 const _collapsedActiveJobIds = new Set();
-const _vizCollapseIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
-const _vizExpandIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+const _vizCollapseIcon =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+const _vizExpandIcon =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
 
 let _open = false;
 let _researchRailUnread = false;
@@ -42,7 +44,9 @@ let _researchPickerCleanup = [];
 const _SETTINGS_KEY = 'odysseus-research-settings';
 const _COLLAPSE_KEY = 'odysseus-research-settings-collapsed';
 
-try { _settingsCollapsed = localStorage.getItem(_COLLAPSE_KEY) === '1'; } catch {}
+try {
+  _settingsCollapsed = localStorage.getItem(_COLLAPSE_KEY) === '1';
+} catch {}
 
 function _playHistoryCascade() {
   const list = document.getElementById('research-past-list');
@@ -59,13 +63,16 @@ function _playHistoryCascade() {
 
 function _saveSettingsToStorage() {
   try {
-    localStorage.setItem(_SETTINGS_KEY, JSON.stringify({
-      max_rounds: document.getElementById('research-rounds')?.value || '0',
-      search_provider: document.getElementById('research-search-provider')?.value || '',
-      endpoint_id: document.getElementById('research-endpoint')?.value || '',
-      model: document.getElementById('research-model')?.value || '',
-      category: document.getElementById('research-category')?.value || '',
-    }));
+    localStorage.setItem(
+      _SETTINGS_KEY,
+      JSON.stringify({
+        max_rounds: document.getElementById('research-rounds')?.value || '0',
+        search_provider: document.getElementById('research-search-provider')?.value || '',
+        endpoint_id: document.getElementById('research-endpoint')?.value || '',
+        model: document.getElementById('research-model')?.value || '',
+        category: document.getElementById('research-category')?.value || '',
+      }),
+    );
   } catch {}
 }
 
@@ -73,7 +80,9 @@ function _loadSettingsFromStorage() {
   try {
     const raw = localStorage.getItem(_SETTINGS_KEY);
     return raw ? JSON.parse(raw) : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 function _showBadge() {
@@ -94,7 +103,9 @@ function _clearBadge() {
 // nothing running clears it. Panel-independent so it works with the
 // modal closed. Called from _renderJobs on every job-state change.
 function _syncResearchRail() {
-  let running = 0, errored = 0, runningJob = null;
+  let running = 0,
+    errored = 0,
+    runningJob = null;
   try {
     for (const j of jobs.getJobs()) {
       if (j.status === 'running' || j.status === 'queued') {
@@ -102,7 +113,9 @@ function _syncResearchRail() {
         if (j.status === 'running' && !runningJob) runningJob = j;
       } else if (j.status === 'error') errored++;
     }
-  } catch { return; }
+  } catch {
+    return;
+  }
   const railBtn = document.getElementById('rail-research');
   const toolBtn = document.getElementById('tool-research-btn');
   // Historical failures belong in Research history; they must not keep the
@@ -115,7 +128,11 @@ function _syncResearchRail() {
   if (railBtn) {
     railBtn.classList.remove('rail-notify', 'rail-notify-success', 'rail-notify-error', 'research-notif-active');
     if (active) {
-      railBtn.classList.add('rail-notify', errored && running > 0 ? 'rail-notify-error' : 'rail-notify-success', 'research-notif-active');
+      railBtn.classList.add(
+        'rail-notify',
+        errored && running > 0 ? 'rail-notify-error' : 'rail-notify-success',
+        'research-notif-active',
+      );
     }
   }
   if (toolBtn) {
@@ -144,7 +161,7 @@ function _syncResearchRail() {
   // (ambient). The rAF loop in _ensureOrbit drives --research-orbit-angle on
   // the pane element — CSS-only @property animation silently no-op'd in some
   // browsers, so JS drives it for universal compatibility.
-  _orbitSpeedDegPerSec = running > 0 ? 60 : 22;  // 6s/rev vs ~16s/rev
+  _orbitSpeedDegPerSec = running > 0 ? 60 : 22; // 6s/rev vs ~16s/rev
   _ensureOrbit();
   if (window._syncRailDynamic) window._syncRailDynamic();
 }
@@ -156,13 +173,16 @@ function _syncResearchRail() {
 let _orbitRAF = null;
 let _orbitAngle = 0;
 let _orbitLastTs = 0;
-let _orbitSpeedDegPerSec = 22;  // idle ambient default
+let _orbitSpeedDegPerSec = 22; // idle ambient default
 function _ensureOrbit() {
   if (_orbitRAF) return;
   _orbitLastTs = 0;
   const tick = (ts) => {
     const pane = document.getElementById('research-pane');
-    if (!pane) { _orbitRAF = null; return; }  // panel closed → stop loop
+    if (!pane) {
+      _orbitRAF = null;
+      return;
+    } // panel closed → stop loop
     if (_orbitLastTs) {
       const dt = (ts - _orbitLastTs) / 1000;
       _orbitAngle = (_orbitAngle + _orbitSpeedDegPerSec * dt) % 360;
@@ -187,22 +207,37 @@ async function _updateResearchCount() {
   } catch {}
 }
 
-const _searchIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
-const _magnifyIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
-const _researchIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h4v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>';
-const _closeIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
-const _playIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>';
+const _searchIcon =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
+const _magnifyIcon =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+const _researchIcon =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h4v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>';
+const _closeIcon =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+const _playIcon =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>';
 const _selectIcon = SELECT_MENU_ICON;
-const _cancelIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
-const _trashIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>';
-const _externalIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
-const _copyIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
-const _retryIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>';
-const _chevronIcon = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
-const _historyIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
-const _editIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
-const _chatIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
-const _moreIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+const _cancelIcon =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+const _trashIcon =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>';
+const _externalIcon =
+  '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+const _copyIcon =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+const _retryIcon =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>';
+const _chevronIcon =
+  '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+const _historyIcon =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
+const _editIcon =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+const _chatIcon =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+const _moreIcon =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
 
 export function init(apiBase, markdownMod, sessionMod) {
   _apiBase = apiBase;
@@ -219,7 +254,9 @@ export function init(apiBase, markdownMod, sessionMod) {
   });
 }
 
-export function isOpen() { return _open; }
+export function isOpen() {
+  return _open;
+}
 export function toggle() {
   if (_open) {
     // If minimized, restore instead of closing
@@ -272,9 +309,10 @@ export function openPanel(focusJobId) {
   // inside it. Desktop gets a definite height from the first paint. Leaving
   // this content-sized made endpoint/model hydration grow the pane after it
   // opened, which is especially jarring beside an already-open document.
-  pane.style.cssText = (window.innerWidth <= 768)
-    ? 'width:100vw;max-width:100vw;height:90dvh;max-height:90dvh;border-radius:14px 14px 0 0;background:var(--bg);'
-    : 'width:min(560px, 90vw);height:78vh;max-height:78vh;background:var(--bg);';
+  pane.style.cssText =
+    window.innerWidth <= 768
+      ? 'width:100vw;max-width:100vw;height:90dvh;max-height:90dvh;border-radius:14px 14px 0 0;background:var(--bg);'
+      : 'width:min(560px, 90vw);height:78vh;max-height:78vh;background:var(--bg);';
   pane.innerHTML = _buildPanelHTML();
 
   overlay.appendChild(pane);
@@ -313,7 +351,9 @@ export function openPanel(focusJobId) {
   jobs.refreshLibrary?.({ force: true });
 
   if ('Notification' in window && Notification.permission === 'default') {
-    try { Notification.requestPermission(); } catch {}
+    try {
+      Notification.requestPermission();
+    } catch {}
   }
 
   if (focusJobId) _focusJob(focusJobId);
@@ -351,7 +391,7 @@ export function closePanel() {
     _onDocKeydown = null;
   }
 
-  _researchPickerCleanup.forEach(cleanup => cleanup());
+  _researchPickerCleanup.forEach((cleanup) => cleanup());
   _researchPickerCleanup = [];
   _researchPickers.clear();
 
@@ -364,10 +404,20 @@ export function closePanel() {
 }
 
 function _buildPanelHTML() {
-  const searchProviders = ['', 'searxng', 'exa_mcp', 'bing_news_rss', 'hn_algolia', 'duckduckgo', 'tavily', 'brave', 'google', 'serper', 'you_com'];
-  const providerOpts = searchProviders.map(p =>
-    `<option value="${p}">${p || 'Default'}</option>`
-  ).join('');
+  const searchProviders = [
+    '',
+    'searxng',
+    'exa_mcp',
+    'bing_news_rss',
+    'hn_algolia',
+    'duckduckgo',
+    'tavily',
+    'brave',
+    'google',
+    'serper',
+    'you_com',
+  ];
+  const providerOpts = searchProviders.map((p) => `<option value="${p}">${p || 'Default'}</option>`).join('');
 
   let roundOpts = '<option value="0" selected>Auto</option>';
   for (let i = 1; i <= 20; i++) {
@@ -498,7 +548,10 @@ function _buildPanelHTML() {
 
 /** Fade/slide a card out, then run the removal — matches cookbook's smooth exit. */
 function _animateOutThenRemove(el, removeFn) {
-  if (!el || !el.style) { removeFn(); return; }
+  if (!el || !el.style) {
+    removeFn();
+    return;
+  }
   el.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
   el.style.opacity = '0';
   el.style.transform = 'translateX(-10px)';
@@ -515,7 +568,12 @@ function _dismissKeyboard(input) {
     tmp.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;';
     document.body.appendChild(tmp);
     tmp.focus();
-    setTimeout(() => { try { tmp.blur(); tmp.remove(); } catch {} }, 60);
+    setTimeout(() => {
+      try {
+        tmp.blur();
+        tmp.remove();
+      } catch {}
+    }, 60);
   } catch {}
 }
 
@@ -542,7 +600,10 @@ function _resetCategoryToAuto() {
 }
 
 function _splitDomains(text) {
-  return String(text || '').split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+  return String(text || '')
+    .split(/[\s,;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 function _rulesSummary(rules) {
@@ -579,8 +640,8 @@ function _wireEvents(pane) {
     _historySelectMode ? _exitHistorySelectMode() : _enterHistorySelectMode();
   });
   pane.querySelector('#research-history-select-all')?.addEventListener('change', (e) => {
-    if (e.currentTarget.checked) _visibleHistoryIds.forEach(id => _historySelectedIds.add(id));
-    else _visibleHistoryIds.forEach(id => _historySelectedIds.delete(id));
+    if (e.currentTarget.checked) _visibleHistoryIds.forEach((id) => _historySelectedIds.add(id));
+    else _visibleHistoryIds.forEach((id) => _historySelectedIds.delete(id));
     _updateHistoryBulkBar();
     _renderJobs();
   });
@@ -598,7 +659,9 @@ function _wireEvents(pane) {
     _settingsCollapsed = !_settingsCollapsed;
     body.style.display = _settingsCollapsed ? 'none' : '';
     btn.classList.toggle('collapsed', _settingsCollapsed);
-    try { localStorage.setItem('odysseus-research-settings-collapsed', _settingsCollapsed ? '1' : '0'); } catch {}
+    try {
+      localStorage.setItem('odysseus-research-settings-collapsed', _settingsCollapsed ? '1' : '0');
+    } catch {}
   });
 
   const queryInput = pane.querySelector('#research-query');
@@ -652,7 +715,7 @@ function _setResearchTab(tab) {
 }
 
 function _syncResearchTabs(allJobs) {
-  const active = allJobs.filter(j => j.status === 'queued' || j.status === 'running');
+  const active = allJobs.filter((j) => j.status === 'queued' || j.status === 'running');
   const history = allJobs.length - active.length;
   const activeTab = document.querySelector('[data-research-tab="active"]');
   const activeCount = document.getElementById('research-active-count');
@@ -690,14 +753,19 @@ function _readSettings() {
   }
   const modelSel = document.getElementById('research-model');
   if (modelSel && modelSel.value) settings._modelName = modelSel.value;
-  Object.keys(settings).forEach(k => { if (!settings[k]) delete settings[k]; });
+  Object.keys(settings).forEach((k) => {
+    if (!settings[k]) delete settings[k];
+  });
   return settings;
 }
 
 function _handleAdd() {
   const queryEl = document.getElementById('research-query');
   const query = (queryEl?.value || '').trim();
-  if (!query) { queryEl?.focus(); return; }
+  if (!query) {
+    queryEl?.focus();
+    return;
+  }
   _saveSettingsToStorage();
   jobs.addToQueue(query, _readSettings());
   _setResearchTab('active');
@@ -752,11 +820,11 @@ async function _handleStart() {
 
   // Start All mode is only for an empty compose field. A freshly typed query
   // always launches immediately, even when older queued jobs exist.
-  const queuedCount = jobs.getJobs().filter(j => j.status === 'queued').length;
+  const queuedCount = jobs.getJobs().filter((j) => j.status === 'queued').length;
   if (!query && queuedCount > 1) {
     _resetCategoryToAuto();
     if (window.innerWidth <= 768) _dismissKeyboard(queryEl);
-    const total = jobs.getJobs().filter(j => j.status === 'queued').length;
+    const total = jobs.getJobs().filter((j) => j.status === 'queued').length;
     _setResearchTab('active');
     _promptParallelOrSequential(total, startBtn);
     return;
@@ -808,27 +876,30 @@ async function _handleStart() {
   const startPromise = jobs.startJob(query, settings);
   _setResearchTab('active');
   // Mobile: drop the keyboard after sending; desktop: keep focus for fast follow-ups.
-  if (_mobile) _dismissKeyboard(queryEl); else queryEl.focus();
+  if (_mobile) _dismissKeyboard(queryEl);
+  else queryEl.focus();
   _resetCategoryToAuto();
-  startPromise.then((job) => {
-    // A rejected launch used to be rendered as a finished history item before
-    // the user could read why it failed. Keep immediate request failures in
-    // the compose view and preserve the query for a corrected retry.
-    if (job?.status !== 'error') return;
-    const detail = job.errorMsg || 'Unable to start research.';
-    jobs.removeJob(job.id);
-    queryEl.value = query;
-    _setResearchTab('research');
-    if (typeof uiModule !== 'undefined' && uiModule?.showError) {
-      uiModule.showError(`Research did not start: ${detail}`);
-    }
-  }).catch((e) => {
-    queryEl.value = query;
-    _setResearchTab('research');
-    if (typeof uiModule !== 'undefined' && uiModule?.showError) {
-      uiModule.showError(`Research did not start: ${e?.message || 'Unable to start research.'}`);
-    }
-  });
+  startPromise
+    .then((job) => {
+      // A rejected launch used to be rendered as a finished history item before
+      // the user could read why it failed. Keep immediate request failures in
+      // the compose view and preserve the query for a corrected retry.
+      if (job?.status !== 'error') return;
+      const detail = job.errorMsg || 'Unable to start research.';
+      jobs.removeJob(job.id);
+      queryEl.value = query;
+      _setResearchTab('research');
+      if (typeof uiModule !== 'undefined' && uiModule?.showError) {
+        uiModule.showError(`Research did not start: ${detail}`);
+      }
+    })
+    .catch((e) => {
+      queryEl.value = query;
+      _setResearchTab('research');
+      if (typeof uiModule !== 'undefined' && uiModule?.showError) {
+        uiModule.showError(`Research did not start: ${e?.message || 'Unable to start research.'}`);
+      }
+    });
 }
 
 async function _restoreSavedSettings() {
@@ -849,17 +920,19 @@ async function _restoreSavedSettings() {
   if (!saved.endpoint_id) {
     try {
       const response = await fetch(`${_apiBase}/api/auth/settings`, { credentials: 'same-origin' });
-      if (response.ok) configured = await response.json() || {};
-    } catch (_) { /* The endpoint list remains usable without this preference. */ }
+      if (response.ok) configured = (await response.json()) || {};
+    } catch (_) {
+      /* The endpoint list remains usable without this preference. */
+    }
   }
   const ep = document.getElementById('research-endpoint');
   const endpointId = saved.endpoint_id || configured.research_endpoint_id || '';
   const modelId = saved.model || configured.research_model || '';
-  if (ep && endpointId && Array.from(ep.options).some(option => option.value === endpointId)) {
+  if (ep && endpointId && Array.from(ep.options).some((option) => option.value === endpointId)) {
     ep.value = endpointId;
     _populateModels(endpointId);
     const model = document.getElementById('research-model');
-    if (model && modelId && Array.from(model.options).some(option => option.value === modelId)) {
+    if (model && modelId && Array.from(model.options).some((option) => option.value === modelId)) {
       model.value = modelId;
     }
   }
@@ -873,12 +946,14 @@ async function _loadEndpoints() {
     _endpoints = await res.json();
     const sel = document.getElementById('research-endpoint');
     if (!sel) return;
-    _endpoints.filter(e => e.is_enabled && String(e.model_type || 'llm').toLowerCase() === 'llm').forEach(ep => {
-      const opt = document.createElement('option');
-      opt.value = ep.id;
-      opt.textContent = ep.name || ep.base_url;
-      sel.appendChild(opt);
-    });
+    _endpoints
+      .filter((e) => e.is_enabled && String(e.model_type || 'llm').toLowerCase() === 'llm')
+      .forEach((ep) => {
+        const opt = document.createElement('option');
+        opt.value = ep.id;
+        opt.textContent = ep.name || ep.base_url;
+        sel.appendChild(opt);
+      });
     // Populate the model menu immediately. It should remain useful even when
     // the optional Settings default has not loaded yet.
     _populateModels();
@@ -895,12 +970,10 @@ function _populateModels(endpointId = '') {
   // LLM endpoint in one menu and annotate models with their API name. The
   // selected option stores its endpoint id, which the change handler above
   // applies before a research job starts.
-  const endpoints = _endpoints.filter(ep => (
-    ep.is_enabled && String(ep.model_type || 'llm').toLowerCase() === 'llm'
-  ));
+  const endpoints = _endpoints.filter((ep) => ep.is_enabled && String(ep.model_type || 'llm').toLowerCase() === 'llm');
   const seenModels = new Set();
-  endpoints.forEach(ep => {
-    sortModelIds(Array.isArray(ep.models) ? ep.models : []).forEach(model => {
+  endpoints.forEach((ep) => {
+    sortModelIds(Array.isArray(ep.models) ? ep.models : []).forEach((model) => {
       // The custom picker selects by option value. Keep that value unique so
       // duplicate model ids advertised by two APIs cannot pick the wrong API.
       if (seenModels.has(model)) return;
@@ -908,13 +981,11 @@ function _populateModels(endpointId = '') {
       const opt = document.createElement('option');
       opt.value = model;
       opt.dataset.endpointId = ep.id;
-      opt.textContent = endpoints.length > 1
-        ? `${model} · ${ep.name || ep.base_url}`
-        : model;
+      opt.textContent = endpoints.length > 1 ? `${model} · ${ep.name || ep.base_url}` : model;
       sel.appendChild(opt);
     });
   });
-  if (selectedModel && Array.from(sel.options).some(option => option.value === selectedModel)) {
+  if (selectedModel && Array.from(sel.options).some((option) => option.value === selectedModel)) {
     sel.value = selectedModel;
   }
   _refreshResearchPicker(sel.id);
@@ -940,15 +1011,16 @@ function _renderHistoryFilters(items) {
   const el = document.getElementById('research-history-filters');
   if (!el) return;
   const counts = new Map();
-  items.forEach(job => counts.set(_historyCategory(job), (counts.get(_historyCategory(job)) || 0) + 1));
+  items.forEach((job) => counts.set(_historyCategory(job), (counts.get(_historyCategory(job)) || 0) + 1));
   el.innerHTML = _HISTORY_FILTERS
     .filter(([value]) => value === 'all' || counts.has(value))
     .map(([value, label]) => {
       const active = _historyFilter === value ? ' active' : '';
-      const count = value === 'all' ? items.length : (counts.get(value) || 0);
+      const count = value === 'all' ? items.length : counts.get(value) || 0;
       return `<button type="button" class="skills-summary-chip${active}" data-research-filter="${_esc(value)}" title="Show ${_esc(label.toLowerCase())} research"><span>${_esc(label)}</span><strong>${count}</strong></button>`;
-    }).join('');
-  el.querySelectorAll('[data-research-filter]').forEach(button => {
+    })
+    .join('');
+  el.querySelectorAll('[data-research-filter]').forEach((button) => {
     button.addEventListener('click', () => {
       _historyFilter = button.dataset.researchFilter;
       _renderJobs();
@@ -958,16 +1030,22 @@ function _renderHistoryFilters(items) {
 
 function _getVisibleHistory(items) {
   const search = _historySearch.trim().toLowerCase();
-  let visible = items.filter(job => {
+  let visible = items.filter((job) => {
     if (_historyFilter !== 'all' && _historyCategory(job) !== _historyFilter) return false;
     if (!search) return true;
     const haystack = [job.query, job.category, _CAT_LABELS[job.category] || '', job.status]
-      .filter(Boolean).join(' ').toLowerCase();
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
     return haystack.includes(search);
   });
-  const time = job => Number(job.startedAt) || 0;
+  const time = (job) => Number(job.startedAt) || 0;
   if (_historySort === 'oldest') visible.sort((a, b) => time(a) - time(b));
-  else if (_historySort === 'sources') visible.sort((a, b) => (b.sources?.length ?? b.sourceCount ?? 0) - (a.sources?.length ?? a.sourceCount ?? 0) || time(b) - time(a));
+  else if (_historySort === 'sources')
+    visible.sort(
+      (a, b) =>
+        (b.sources?.length ?? b.sourceCount ?? 0) - (a.sources?.length ?? a.sourceCount ?? 0) || time(b) - time(a),
+    );
   else if (_historySort === 'alpha') visible.sort((a, b) => (a.query || '').localeCompare(b.query || ''));
   else visible.sort((a, b) => time(b) - time(a));
   return visible;
@@ -986,7 +1064,7 @@ function _updateHistoryBulkBar() {
   }
   if (count) count.textContent = `${_historySelectedIds.size} Selected`;
   if (deleteButton) deleteButton.disabled = _historySelectedIds.size === 0;
-  if (all) all.checked = _visibleHistoryIds.length > 0 && _visibleHistoryIds.every(id => _historySelectedIds.has(id));
+  if (all) all.checked = _visibleHistoryIds.length > 0 && _visibleHistoryIds.every((id) => _historySelectedIds.has(id));
 }
 
 function _enterHistorySelectMode() {
@@ -1016,17 +1094,19 @@ function _showDeleteFailure(count) {
 
 async function _deleteHistoryJobs(ids) {
   const selected = new Set(ids);
-  const selectedJobs = jobs.getJobs().filter(job => selected.has(job.id));
+  const selectedJobs = jobs.getJobs().filter((job) => selected.has(job.id));
   let failed = 0;
-  await Promise.all(selectedJobs.map(async job => {
-    try {
-      if (job.status === 'done') await _deleteResearchFromDisk(job.id);
-      _historySelectedIds.delete(job.id);
-      jobs.removeJob(job.id);
-    } catch {
-      failed++;
-    }
-  }));
+  await Promise.all(
+    selectedJobs.map(async (job) => {
+      try {
+        if (job.status === 'done') await _deleteResearchFromDisk(job.id);
+        _historySelectedIds.delete(job.id);
+        jobs.removeJob(job.id);
+      } catch {
+        failed++;
+      }
+    }),
+  );
   if (failed) _showDeleteFailure(failed);
   return failed === 0;
 }
@@ -1035,7 +1115,10 @@ async function _bulkDeleteHistory() {
   if (!_historySelectedIds.size) return;
   const ids = [..._historySelectedIds];
   if (window.styledConfirm) {
-    const ok = await window.styledConfirm(`Delete ${ids.length} research ${ids.length === 1 ? 'report' : 'reports'}?`, { confirmText: 'Delete', danger: true });
+    const ok = await window.styledConfirm(`Delete ${ids.length} research ${ids.length === 1 ? 'report' : 'reports'}?`, {
+      confirmText: 'Delete',
+      danger: true,
+    });
     if (!ok) return;
   }
   if (await _deleteHistoryJobs(ids)) _exitHistorySelectMode();
@@ -1043,13 +1126,16 @@ async function _bulkDeleteHistory() {
 }
 
 async function _clearHistory() {
-  const history = jobs.getJobs().filter(job => job.status !== 'queued' && job.status !== 'running');
+  const history = jobs.getJobs().filter((job) => job.status !== 'queued' && job.status !== 'running');
   if (!history.length) return;
   if (window.styledConfirm) {
-    const ok = await window.styledConfirm(`Clear ${history.length} research ${history.length === 1 ? 'report' : 'reports'} from history?`, { confirmText: 'Clear all', danger: true });
+    const ok = await window.styledConfirm(
+      `Clear ${history.length} research ${history.length === 1 ? 'report' : 'reports'} from history?`,
+      { confirmText: 'Clear all', danger: true },
+    );
     if (!ok) return;
   }
-  await _deleteHistoryJobs(history.map(job => job.id));
+  await _deleteHistoryJobs(history.map((job) => job.id));
 }
 
 function _renderJobs() {
@@ -1061,10 +1147,10 @@ function _renderJobs() {
   const pastList = document.getElementById('research-past-list');
   if (!activeList || !pastList) return;
 
-  const active = allJobs.filter(j => j.status === 'queued' || j.status === 'running');
-  const past = allJobs.filter(j => j.status !== 'queued' && j.status !== 'running').reverse();
+  const active = allJobs.filter((j) => j.status === 'queued' || j.status === 'running');
+  const past = allJobs.filter((j) => j.status !== 'queued' && j.status !== 'running').reverse();
   const visiblePast = _getVisibleHistory(past);
-  _visibleHistoryIds = visiblePast.map(job => job.id);
+  _visibleHistoryIds = visiblePast.map((job) => job.id);
   _renderHistoryFilters(past);
   _syncResearchTabs(allJobs);
 
@@ -1073,7 +1159,7 @@ function _renderJobs() {
   // the kebab appear to open and immediately close.
   const openActiveOverflowIds = new Set(
     [...activeList.querySelectorAll('.research-job-overflow.open')]
-      .map(overflow => overflow.closest('[data-job-id]')?.dataset.jobId)
+      .map((overflow) => overflow.closest('[data-job-id]')?.dataset.jobId)
       .filter(Boolean),
   );
   activeList.querySelectorAll('.research-job-overflow.open').forEach((overflow) => {
@@ -1089,33 +1175,37 @@ function _renderJobs() {
   }
   const historyHeadCount = document.getElementById('research-history-head-count');
   if (historyHeadCount) historyHeadCount.textContent = `${visiblePast.length} of ${past.length}`;
-  _historySelectedIds.forEach(id => {
-    if (!past.some(job => job.id === id)) _historySelectedIds.delete(id);
+  _historySelectedIds.forEach((id) => {
+    if (!past.some((job) => job.id === id)) _historySelectedIds.delete(id);
   });
   _updateHistoryBulkBar();
 
   // The main Start button doubles as "Start All (N)" when more than one job
   // is queued — clicking it then opens the parallel/sequential picker. No
   // separate queue-bar button (that was the redundant second button).
-  const queued = active.filter(j => j.status === 'queued');
+  const queued = active.filter((j) => j.status === 'queued');
   const startBtn = document.getElementById('research-start-btn');
   if (startBtn && !startBtn.classList.contains('research-start-busy')) {
-    startBtn.innerHTML = queued.length > 1
-      ? `${_playIcon} Start All (${queued.length})`
-      : `${_playIcon} Start`;
+    startBtn.innerHTML = queued.length > 1 ? `${_playIcon} Start All (${queued.length})` : `${_playIcon} Start`;
     startBtn.dataset._origHTML = startBtn.innerHTML;
   }
 
   // Clean up synapses for jobs that finished or disappeared. complete()
   // marks the SVG green for ~800ms before destroy removes it.
-  const liveIds = new Set(allJobs.filter(j => j.status === 'running').map(j => j.id));
+  const liveIds = new Set(allJobs.filter((j) => j.status === 'running').map((j) => j.id));
   for (const jobId of _collapsedActiveJobIds) {
     if (!liveIds.has(jobId)) _collapsedActiveJobIds.delete(jobId);
   }
   for (const [jobId, entry] of _jobSynapses) {
     if (liveIds.has(jobId)) continue;
-    try { entry.synapse.complete(); } catch {}
-    setTimeout(() => { try { entry.synapse.destroy(); } catch {} }, 800);
+    try {
+      entry.synapse.complete();
+    } catch {}
+    setTimeout(() => {
+      try {
+        entry.synapse.destroy();
+      } catch {}
+    }, 800);
     _jobSynapses.delete(jobId);
   }
 
@@ -1124,7 +1214,7 @@ function _renderJobs() {
       list.innerHTML = `<div class="research-empty">${emptyText}</div>`;
       return;
     }
-    items.forEach(job => list.appendChild(_buildJobCard(job)));
+    items.forEach((job) => list.appendChild(_buildJobCard(job)));
   };
   appendCards(activeList, active, 'No active research.');
   appendCards(pastList, visiblePast, past.length ? 'No research matches your filters.' : 'No research history yet.');
@@ -1140,7 +1230,10 @@ function _renderJobs() {
 function _promptParallelOrSequential(count, anchorBtn) {
   // Strip any prior instance so a second click closes-then-reopens cleanly.
   const existing = document.getElementById('research-run-mode-popover');
-  if (existing) { existing.remove(); return; }
+  if (existing) {
+    existing.remove();
+    return;
+  }
   if (!anchorBtn) return;
 
   const rect = anchorBtn.getBoundingClientRect();
@@ -1148,11 +1241,17 @@ function _promptParallelOrSequential(count, anchorBtn) {
   pop.id = 'research-run-mode-popover';
   pop.className = 'research-run-mode-popover';
   // Same parallel / sequential glyphs the model-comparison picker uses.
-  const ICON_PARALLEL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>';
-  const ICON_SEQUENTIAL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.5" fill="currentColor"/><circle cx="4" cy="12" r="1.5" fill="currentColor"/><circle cx="4" cy="18" r="1.5" fill="currentColor"/></svg>';
+  const ICON_PARALLEL =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>';
+  const ICON_SEQUENTIAL =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.5" fill="currentColor"/><circle cx="4" cy="12" r="1.5" fill="currentColor"/><circle cx="4" cy="18" r="1.5" fill="currentColor"/></svg>';
   pop.innerHTML =
-    '<button class="research-run-mode-row" data-mode="parallel">' + ICON_PARALLEL + '<span class="rrm-title">Parallel</span></button>'
-    + '<button class="research-run-mode-row" data-mode="sequential">' + ICON_SEQUENTIAL + '<span class="rrm-title">Sequential</span></button>';
+    '<button class="research-run-mode-row" data-mode="parallel">' +
+    ICON_PARALLEL +
+    '<span class="rrm-title">Parallel</span></button>' +
+    '<button class="research-run-mode-row" data-mode="sequential">' +
+    ICON_SEQUENTIAL +
+    '<span class="rrm-title">Sequential</span></button>';
   document.body.appendChild(pop);
 
   // Position: prefer dropping down from the button's bottom-right corner.
@@ -1161,7 +1260,7 @@ function _promptParallelOrSequential(count, anchorBtn) {
   const margin = 6;
   const spaceBelow = window.innerHeight - rect.bottom;
   const goUp = spaceBelow < popHeight + margin && rect.top > popHeight + margin;
-  const top = goUp ? (rect.top - popHeight - margin) : (rect.bottom + margin);
+  const top = goUp ? rect.top - popHeight - margin : rect.bottom + margin;
   // Right-align to the button so the menu doesn't extend off-screen on the right
   const right = Math.max(8, window.innerWidth - rect.right);
   pop.style.top = `${Math.round(top)}px`;
@@ -1174,9 +1273,9 @@ function _promptParallelOrSequential(count, anchorBtn) {
     unregister();
     unregister = () => {};
   };
-  unregister = bindMenuDismiss(pop, close, e => !(pop.contains(e.target) || e.target === anchorBtn));
+  unregister = bindMenuDismiss(pop, close, (e) => !(pop.contains(e.target) || e.target === anchorBtn));
 
-  pop.querySelectorAll('.research-run-mode-row').forEach(b => {
+  pop.querySelectorAll('.research-run-mode-row').forEach((b) => {
     b.addEventListener('click', () => {
       const mode = b.dataset.mode;
       close();
@@ -1195,16 +1294,19 @@ function _buildJobCard(job) {
   if (job.category) card.dataset.category = job.category;
 
   const elapsed = jobs.formatElapsed(job.elapsed || 0);
-  const modelTag = (job.modelName || job.settings?._modelName)
-    ? `<span class="research-job-model">${_esc(job.modelName || job.settings._modelName)}</span>` : '';
+  const modelTag =
+    job.modelName || job.settings?._modelName
+      ? `<span class="research-job-model">${_esc(job.modelName || job.settings._modelName)}</span>`
+      : '';
 
   if (job.status === 'queued') {
     const rounds = job.settings?.max_rounds;
-    const roundsLabel = rounds === -1 ? 'Explain only' : (!rounds ? 'Auto rounds' : `${rounds} rounds`);
+    const roundsLabel = rounds === -1 ? 'Explain only' : !rounds ? 'Auto rounds' : `${rounds} rounds`;
     const epName = job.settings?._endpointName || '';
     const mName = job.settings?._modelName || '';
     const lengthLabel = job.settings?.report_length
-      ? `${job.settings.report_length[0].toUpperCase()}${job.settings.report_length.slice(1)} report` : '';
+      ? `${job.settings.report_length[0].toUpperCase()}${job.settings.report_length.slice(1)} report`
+      : '';
     const rulesLabel = _rulesSummary(job.settings);
     const meta = [mName, epName, roundsLabel, lengthLabel, rulesLabel].filter(Boolean).join(' -- ');
     card.innerHTML = `
@@ -1220,20 +1322,23 @@ function _buildJobCard(job) {
     `;
     const overflow = _wireJobOverflow(card);
     card.querySelector('[data-action="start"]').addEventListener('click', (e) => {
-      e.stopPropagation(); jobs.startQueued(job.id);
+      e.stopPropagation();
+      jobs.startQueued(job.id);
     });
     card.querySelector('[data-action="edit"]').addEventListener('click', (e) => {
-      e.stopPropagation(); _editJob(job);
+      e.stopPropagation();
+      _editJob(job);
     });
     card.querySelector('[data-menu-action="remove"]').addEventListener('click', (e) => {
-      e.stopPropagation(); overflow.close(); jobs.removeJob(job.id);
+      e.stopPropagation();
+      overflow.close();
+      jobs.removeJob(job.id);
     });
-
   } else if (job.status === 'running') {
     // Auto mode (max_rounds=0/undefined) — show round number without total,
     // and base the progress bar on a heuristic cap of 8 rounds.
     const userMaxR = job.settings?.max_rounds || 0;
-    const phaseMaxR = userMaxR || 0;  // 0 = formatPhase shows "Round X" without total
+    const phaseMaxR = userMaxR || 0; // 0 = formatPhase shows "Round X" without total
     const phase = jobs.formatPhase(job.progress, phaseMaxR);
     const round = job.progress?.round || 0;
     const barCap = userMaxR || 8;
@@ -1241,9 +1346,10 @@ function _buildJobCard(job) {
     const pct = explainOnly ? 68 : Math.min(100, Math.round((round / barCap) * 100));
     const hasLiveNavigationTrace = Array.isArray(job.navigation_trace) && job.navigation_trace.length;
     const hasLiveActionTrace = Array.isArray(job.action_trace) && job.action_trace.length;
-    const liveTrace = hasLiveNavigationTrace || hasLiveActionTrace
-      ? `<div class="research-navigation-trace research-navigation-trace-live">${_renderNavigationTrace(job.navigation_trace, job.action_trace)}</div>`
-      : '';
+    const liveTrace =
+      hasLiveNavigationTrace || hasLiveActionTrace
+        ? `<div class="research-navigation-trace research-navigation-trace-live">${_renderNavigationTrace(job.navigation_trace, job.action_trace)}</div>`
+        : '';
     const expanded = !_collapsedActiveJobIds.has(job.id);
     card.classList.toggle('research-active-expanded', expanded);
     card.innerHTML = `
@@ -1263,7 +1369,9 @@ function _buildJobCard(job) {
     `;
     const overflow = _wireJobOverflow(card);
     card.querySelector('[data-menu-action="cancel"]').addEventListener('click', (e) => {
-      e.stopPropagation(); overflow.close(); jobs.cancelJob(job.id);
+      e.stopPropagation();
+      overflow.close();
+      jobs.cancelJob(job.id);
     });
     const header = card.querySelector('.research-active-card-header');
     const toggleDetail = () => {
@@ -1275,7 +1383,9 @@ function _buildJobCard(job) {
       detail.hidden = !shouldExpand;
       header.setAttribute('aria-expanded', shouldExpand ? 'true' : 'false');
       header.setAttribute('title', shouldExpand ? 'Hide live research' : 'Show live research');
-      header.querySelector('.research-active-card-chevron').innerHTML = shouldExpand ? _vizCollapseIcon : _vizExpandIcon;
+      header.querySelector('.research-active-card-chevron').innerHTML = shouldExpand
+        ? _vizCollapseIcon
+        : _vizExpandIcon;
     };
     header.addEventListener('click', (e) => {
       if (e.target.closest('button, .research-job-menu')) return;
@@ -1294,7 +1404,7 @@ function _buildJobCard(job) {
     if (!entry) {
       const synapse = createResearchSynapse(host, {
         query: job.query || '',
-        startedAt: job.startedAt || (Date.now() - (job.elapsed || 0) * 1000),
+        startedAt: job.startedAt || Date.now() - (job.elapsed || 0) * 1000,
         compact: true,
       });
       entry = { synapse, status: 'running' };
@@ -1309,7 +1419,6 @@ function _buildJobCard(job) {
       if (typeof job.progress.round === 'number') entry.synapse.setRound(job.progress.round);
       if (typeof job.progress.total_sources === 'number') entry.synapse.setSourceCount(job.progress.total_sources);
     }
-
   } else if (job.status === 'done') {
     // Library-loaded jobs have sources=null but pre-set sourceCount; fresh jobs
     // populate sources directly. Prefer the pre-set count if present.
@@ -1325,7 +1434,7 @@ function _buildJobCard(job) {
     const failNote = failed
       ? `<div class="research-job-failnote">Couldn't extract, try again or change Settings.</div>`
       : '';
-    const thumbSource = (job.sources || []).find(s => s && (s.image || s.og_image));
+    const thumbSource = (job.sources || []).find((s) => s && (s.image || s.og_image));
     const thumbUrl = job.thumbnail || thumbSource?.image || thumbSource?.og_image || '';
     const thumbnail = thumbUrl
       ? `<span class="research-job-thumb-frame"><img class="research-job-thumb" src="${_esc(thumbUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`
@@ -1387,7 +1496,10 @@ function _buildJobCard(job) {
     card.querySelector('[data-menu-action="delete"]').addEventListener('click', async (e) => {
       e.stopPropagation();
       if (window.styledConfirm) {
-        const ok = await window.styledConfirm('Delete this research? This permanently removes it from disk.', { confirmText: 'Delete', danger: true });
+        const ok = await window.styledConfirm('Delete this research? This permanently removes it from disk.', {
+          confirmText: 'Delete',
+          danger: true,
+        });
         if (!ok) return;
       }
       try {
@@ -1404,9 +1516,10 @@ function _buildJobCard(job) {
       overflow.close();
       _animateOutThenRemove(card, () => jobs.removeJob(job.id));
     });
-
   } else {
-    const errMsg = job.errorMsg ? `<span class="research-job-error research-job-title-error" title="${_esc(job.errorMsg)}">${_esc(job.errorMsg)}</span>` : '';
+    const errMsg = job.errorMsg
+      ? `<span class="research-job-error research-job-title-error" title="${_esc(job.errorMsg)}">${_esc(job.errorMsg)}</span>`
+      : '';
     card.innerHTML = `
       <div class="research-job-header">
         <span class="research-job-query">${_esc(job.query)}</span>
@@ -1423,10 +1536,13 @@ function _buildJobCard(job) {
       _setResearchTab('active');
     });
     card.querySelector('[data-action="edit"]').addEventListener('click', (e) => {
-      e.stopPropagation(); _editJob(job);
+      e.stopPropagation();
+      _editJob(job);
     });
     card.querySelector('[data-menu-action="dismiss"]').addEventListener('click', (e) => {
-      e.stopPropagation(); overflow.close(); jobs.removeJob(job.id);
+      e.stopPropagation();
+      overflow.close();
+      jobs.removeJob(job.id);
     });
   }
 
@@ -1439,7 +1555,7 @@ function _buildJobCard(job) {
       label.innerHTML = `<input type="checkbox" class="memory-select-cb research-history-select-cb" ${_historySelectedIds.has(job.id) ? 'checked' : ''} aria-label="Select research">`;
       // Card-level handlers must never consume an individual selection click.
       const stopCardInteraction = (e) => e.stopPropagation();
-      ['pointerdown', 'mousedown', 'click'].forEach(type => label.addEventListener(type, stopCardInteraction));
+      ['pointerdown', 'mousedown', 'click'].forEach((type) => label.addEventListener(type, stopCardInteraction));
       const checkbox = label.querySelector('input');
       checkbox.addEventListener('click', stopCardInteraction);
       checkbox.addEventListener('change', (e) => {
@@ -1461,11 +1577,16 @@ function _buildJobCard(job) {
 }
 
 const _CAT_ICONS = {
-  product:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M7 8V5a5 5 0 0 1 10 0v3"/></svg>',
-  comparison: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v18"/><path d="M16 3v18"/><path d="M3 8h5"/><path d="M16 16h5"/></svg>',
-  howto:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
-  landscape:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
-  factcheck:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
+  product:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M7 8V5a5 5 0 0 1 10 0v3"/></svg>',
+  comparison:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v18"/><path d="M16 3v18"/><path d="M3 8h5"/><path d="M16 16h5"/></svg>',
+  howto:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  landscape:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+  factcheck:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
 };
 
 const _CAT_LABELS = {
@@ -1476,11 +1597,17 @@ const _CAT_LABELS = {
   factcheck: 'Fact-check',
 };
 
-const _STANDARD_CAT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/><path d="M11 8v6M8 11h6"/></svg>';
+const _STANDARD_CAT_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/><path d="M11 8v6M8 11h6"/></svg>';
 
 function _jobOverflowHTML(items) {
   const orderedItems = orderActionMenuItems(items);
-  const menuItems = orderedItems.map((item, index) => `${index > 0 && actionMenuRank(item) >= 700 && actionMenuRank(orderedItems[index - 1]) < 700 ? '<div class="dropdown-divider"></div>' : ''}<button type="button" role="menuitem" data-menu-action="${item.action}" class="dropdown-item-compact${item.danger ? ' dropdown-item-danger' : ''}">${item.icon}<span>${item.label}</span></button>`).join('');
+  const menuItems = orderedItems
+    .map(
+      (item, index) =>
+        `${index > 0 && actionMenuRank(item) >= 700 && actionMenuRank(orderedItems[index - 1]) < 700 ? '<div class="dropdown-divider"></div>' : ''}<button type="button" role="menuitem" data-menu-action="${item.action}" class="dropdown-item-compact${item.danger ? ' dropdown-item-danger' : ''}">${item.icon}<span>${item.label}</span></button>`,
+    )
+    .join('');
   return `
     <div class="research-job-overflow">
       <button type="button" class="research-job-action research-job-more" data-action="more" title="More actions" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">${_moreIcon}</button>
@@ -1505,27 +1632,34 @@ function _wireJobOverflow(card) {
     unregister = () => {};
   };
   const open = () => {
-    document.querySelectorAll('.research-job-overflow.open').forEach(other => {
+    document.querySelectorAll('.research-job-overflow.open').forEach((other) => {
       if (other !== wrap) other.querySelector('.research-job-more')?.click();
     });
     menu.hidden = false;
     menu.style.display = 'block';
     wrap.classList.add('open');
     button.setAttribute('aria-expanded', 'true');
-    unregister = bindMenuDismiss(menu, () => { close(); button.focus(); }, e => !wrap.contains(e.target));
+    unregister = bindMenuDismiss(
+      menu,
+      () => {
+        close();
+        button.focus();
+      },
+      (e) => !wrap.contains(e.target),
+    );
     menu.querySelector('button')?.focus();
   };
-  button.addEventListener('click', e => {
+  button.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
     menu.hidden ? open() : close();
   });
-  menu.addEventListener('click', e => e.stopPropagation());
+  menu.addEventListener('click', (e) => e.stopPropagation());
   return { close };
 }
 
 function _researchPickerIcon(selectId, value) {
-  if (selectId === 'research-category') return value ? (_CAT_ICONS[value] || '') : _STANDARD_CAT_ICON;
+  if (selectId === 'research-category') return value ? _CAT_ICONS[value] || '' : _STANDARD_CAT_ICON;
   if (selectId === 'research-search-provider') return value ? searchProviderLogo(value) : _searchIcon;
   return '';
 }
@@ -1541,7 +1675,7 @@ function _refreshResearchPicker(selectId) {
 }
 
 function _syncAllResearchPickers() {
-  _researchPickers.forEach(picker => picker.refresh());
+  _researchPickers.forEach((picker) => picker.refresh());
 }
 
 function _setupResearchPickers(pane) {
@@ -1553,7 +1687,7 @@ function _setupResearchPickers(pane) {
     'research-endpoint',
     'research-model',
   ];
-  ids.forEach(id => {
+  ids.forEach((id) => {
     const select = pane.querySelector(`#${id}`);
     if (!select || select.dataset.researchPickerBound === '1') return;
     select.dataset.researchPickerBound = '1';
@@ -1593,7 +1727,7 @@ function _setupResearchPickers(pane) {
       menu.hidden = false;
       picker.classList.add('open');
       button.setAttribute('aria-expanded', 'true');
-      unregister = bindMenuDismiss(menu, close, e => picker.contains(e.target));
+      unregister = bindMenuDismiss(menu, close, (e) => picker.contains(e.target));
       menu.querySelector('.active')?.focus();
     };
     const selectValue = (value) => {
@@ -1610,34 +1744,48 @@ function _setupResearchPickers(pane) {
       if (!selected) return;
       const icon = _researchPickerIcon(id, selected.value);
       current.innerHTML = `${icon ? `<span class="research-picker-icon">${icon}</span>` : ''}<span class="research-picker-label">${_esc(selected.textContent)}</span>`;
-      menu.innerHTML = Array.from(select.options).map(option => {
-        const optionIcon = _researchPickerIcon(id, option.value);
-        const active = option.value === select.value ? ' active' : '';
-        const safeValue = _esc(option.value).replace(/"/g, '&quot;');
-        return `<button type="button" class="research-picker-option${active}" role="option" aria-selected="${option.value === select.value}" data-value="${safeValue}">${optionIcon ? `<span class="research-picker-icon">${optionIcon}</span>` : ''}<span>${_esc(option.textContent)}</span><span class="research-picker-check">&#10003;</span></button>`;
-      }).join('');
-      menu.querySelectorAll('.research-picker-option').forEach(optionButton => {
-        optionButton.addEventListener('click', e => {
+      menu.innerHTML = Array.from(select.options)
+        .map((option) => {
+          const optionIcon = _researchPickerIcon(id, option.value);
+          const active = option.value === select.value ? ' active' : '';
+          const safeValue = _esc(option.value).replace(/"/g, '&quot;');
+          return `<button type="button" class="research-picker-option${active}" role="option" aria-selected="${option.value === select.value}" data-value="${safeValue}">${optionIcon ? `<span class="research-picker-icon">${optionIcon}</span>` : ''}<span>${_esc(option.textContent)}</span><span class="research-picker-check">&#10003;</span></button>`;
+        })
+        .join('');
+      menu.querySelectorAll('.research-picker-option').forEach((optionButton) => {
+        optionButton.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
           selectValue(optionButton.dataset.value || '');
         });
-        optionButton.addEventListener('keydown', e => {
-          if (e.key === 'ArrowDown') { e.preventDefault(); focusItem(1); }
-          else if (e.key === 'ArrowUp') { e.preventDefault(); focusItem(-1); }
-          else if (e.key === 'Home') { e.preventDefault(); menu.querySelector('.research-picker-option')?.focus(); }
-          else if (e.key === 'End') { e.preventDefault(); Array.from(menu.querySelectorAll('.research-picker-option')).pop()?.focus(); }
-          else if (e.key === 'Escape') { e.preventDefault(); close(); button.focus(); }
+        optionButton.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            focusItem(1);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            focusItem(-1);
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            menu.querySelector('.research-picker-option')?.focus();
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            Array.from(menu.querySelectorAll('.research-picker-option')).pop()?.focus();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            close();
+            button.focus();
+          }
         });
       });
     };
 
-    button.addEventListener('click', e => {
+    button.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       menu.hidden ? open() : close();
     });
-    button.addEventListener('keydown', e => {
+    button.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         open();
@@ -1657,9 +1805,7 @@ function _versionMeta(job) {
   const version = Number(job.version) || 1;
   if (version <= 1) return '';
   const counts = job.changeCounts || {};
-  const changed = ['added', 'removed', 'changed']
-    .map(key => Number(counts[key]) || 0)
-    .reduce((a, b) => a + b, 0);
+  const changed = ['added', 'removed', 'changed'].map((key) => Number(counts[key]) || 0).reduce((a, b) => a + b, 0);
   return ` · v${version}${changed ? ` · ${changed} evidence change${changed === 1 ? '' : 's'}` : ''}`;
 }
 
@@ -1743,7 +1889,8 @@ async function _ensureResult(job) {
   if (job.result) return;
   try {
     const res = await fetch(`${_apiBase}/api/research/result-peek/${job.id}`, {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
     });
     if (!res.ok) return;
     const d = await res.json();
@@ -1759,41 +1906,48 @@ async function _ensureResult(job) {
 }
 
 function _renderActionTrace(trace) {
-  const rows = (Array.isArray(trace) ? trace : []).slice(-8).map((item) => {
-    const round = Number.isFinite(Number(item.round)) ? `Round ${Number(item.round)}` : 'Plan';
-    const tool = _esc(item.tool || 'tool');
-    const target = _esc(item.query || item.url || '');
-    const skipped = item.status === 'skipped';
-    const label = skipped ? `${tool}: ${target}` : `${tool}: ${target}`;
-    const requestedMeta = item.requested_by && item.requested_by !== item.tool
-      ? `via ${_esc(item.requested_by)}`
-      : '';
-    const meta = skipped
-      ? `<span class="research-nav-meta">skipped${item.reason ? ` · ${_esc(item.reason)}` : ''}</span>`
-      : (item.source ? `<span class="research-nav-meta">${_esc(item.source)}${requestedMeta ? ` · ${requestedMeta}` : ''}</span>` : (requestedMeta ? `<span class="research-nav-meta">${requestedMeta}</span>` : ''));
-    return `<div class="research-nav-row research-action-row${skipped ? ' research-action-skipped' : ''}"><span class="research-nav-tool">${round}</span><span class="research-nav-target">${label}</span>${meta}</div>`;
-  }).join('');
+  const rows = (Array.isArray(trace) ? trace : [])
+    .slice(-8)
+    .map((item) => {
+      const round = Number.isFinite(Number(item.round)) ? `Round ${Number(item.round)}` : 'Plan';
+      const tool = _esc(item.tool || 'tool');
+      const target = _esc(item.query || item.url || '');
+      const skipped = item.status === 'skipped';
+      const label = skipped ? `${tool}: ${target}` : `${tool}: ${target}`;
+      const requestedMeta =
+        item.requested_by && item.requested_by !== item.tool ? `via ${_esc(item.requested_by)}` : '';
+      const meta = skipped
+        ? `<span class="research-nav-meta">skipped${item.reason ? ` · ${_esc(item.reason)}` : ''}</span>`
+        : item.source
+          ? `<span class="research-nav-meta">${_esc(item.source)}${requestedMeta ? ` · ${requestedMeta}` : ''}</span>`
+          : requestedMeta
+            ? `<span class="research-nav-meta">${requestedMeta}</span>`
+            : '';
+      return `<div class="research-nav-row research-action-row${skipped ? ' research-action-skipped' : ''}"><span class="research-nav-tool">${round}</span><span class="research-nav-target">${label}</span>${meta}</div>`;
+    })
+    .join('');
   return rows;
 }
 
 function _renderNavigationTrace(trace, actionTrace = []) {
   const plan = _renderActionTrace(actionTrace);
   const navigation = Array.isArray(trace) ? trace : [];
-  const rows = navigation.slice(-8).map((item) => {
-    const tool = _esc(item.tool || 'tool');
-    const status = _esc(item.status || 'unknown');
-    const target = _esc(item.query || item.title || item.url || '');
-    const meta = [];
-    if (Number.isFinite(Number(item.results))) meta.push(`${Number(item.results)} results`);
-    if (item.source_kind) meta.push(_esc(item.source_kind));
-    if (Number.isFinite(Number(item.source_score))) meta.push(`${Number(item.source_score)}/100`);
-    if (item.retrieval && item.retrieval !== 'fetch') meta.push(_esc(item.retrieval));
-    const metaHtml = meta.length ? `<span class="research-nav-meta">${meta.join(' · ')}</span>` : '';
-    return `<div class="research-nav-row"><span class="research-nav-tool">${tool}</span><span class="research-nav-target">${target}</span><span class="research-nav-status">${status}</span>${metaHtml}</div>`;
-  }).join('');
-  const navigationHtml = rows
-    ? `<div class="research-nav-title">Navigation</div>${rows}`
-    : '';
+  const rows = navigation
+    .slice(-8)
+    .map((item) => {
+      const tool = _esc(item.tool || 'tool');
+      const status = _esc(item.status || 'unknown');
+      const target = _esc(item.query || item.title || item.url || '');
+      const meta = [];
+      if (Number.isFinite(Number(item.results))) meta.push(`${Number(item.results)} results`);
+      if (item.source_kind) meta.push(_esc(item.source_kind));
+      if (Number.isFinite(Number(item.source_score))) meta.push(`${Number(item.source_score)}/100`);
+      if (item.retrieval && item.retrieval !== 'fetch') meta.push(_esc(item.retrieval));
+      const metaHtml = meta.length ? `<span class="research-nav-meta">${meta.join(' · ')}</span>` : '';
+      return `<div class="research-nav-row"><span class="research-nav-tool">${tool}</span><span class="research-nav-target">${target}</span><span class="research-nav-status">${status}</span>${metaHtml}</div>`;
+    })
+    .join('');
+  const navigationHtml = rows ? `<div class="research-nav-title">Navigation</div>${rows}` : '';
   return `${plan}${plan && navigationHtml ? '<div class="research-nav-spacer"></div>' : ''}${navigationHtml}`;
 }
 
@@ -1807,7 +1961,7 @@ async function _copyResult(job, btn) {
     }
   }
   if (job.sources?.length) {
-    const srcList = job.sources.map(s => `- [${s.title || s.url}](${s.url})`).join('\n');
+    const srcList = job.sources.map((s) => `- [${s.title || s.url}](${s.url})`).join('\n');
     text += `\n\n---\n## Sources\n${srcList}`;
   }
   let ok = false;
@@ -1829,7 +1983,9 @@ async function _copyResult(job, btn) {
     document.body.appendChild(ta);
     ta.focus();
     ta.select();
-    try { ta.setSelectionRange(0, text.length); } catch {}
+    try {
+      ta.setSelectionRange(0, text.length);
+    } catch {}
     try {
       const sel = window.getSelection();
       if (sel && (!sel.rangeCount || sel.isCollapsed)) {
@@ -1840,7 +1996,9 @@ async function _copyResult(job, btn) {
         ta.setSelectionRange(0, text.length);
       }
     } catch {}
-    try { ok = document.execCommand('copy'); } catch {}
+    try {
+      ok = document.execCommand('copy');
+    } catch {}
     ta.remove();
   }
   if (btn) {
@@ -1848,10 +2006,15 @@ async function _copyResult(job, btn) {
     if (ok) {
       btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
       btn.classList.add('research-job-action-copied');
-      setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('research-job-action-copied'); }, 2000);
+      setTimeout(() => {
+        btn.innerHTML = orig;
+        btn.classList.remove('research-job-action-copied');
+      }, 2000);
     } else {
       btn.innerHTML = `${_cancelIcon} Failed`;
-      setTimeout(() => { btn.innerHTML = orig; }, 2000);
+      setTimeout(() => {
+        btn.innerHTML = orig;
+      }, 2000);
     }
   }
 }
@@ -1876,11 +2039,14 @@ async function _chatAboutResearch(researchId, btn) {
   }
   try {
     const res = await fetch(`${_apiBase}/api/research/spinoff/${researchId}`, {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
     });
     if (!res.ok) {
       let detail = '';
-      try { detail = (await res.json()).detail || ''; } catch {}
+      try {
+        detail = (await res.json()).detail || '';
+      } catch {}
       throw new Error(detail || `HTTP ${res.status}`);
     }
     const payload = await res.json();
@@ -1898,7 +2064,11 @@ async function _chatAboutResearch(researchId, btn) {
     }
   } catch (e) {
     if (whirlpool) whirlpool.destroy();
-    if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.innerHTML = origLabel; }
+    if (btn) {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.innerHTML = origLabel;
+    }
     alert('Could not start follow-up chat: ' + e.message);
   }
 }
@@ -1924,6 +2094,7 @@ function _researchSourceBadges(source) {
   const score = Number(source?.source_score);
   if (kind) badges.push(`<span class="research-source-badge">${_esc(kind)}</span>`);
   if (retrieval && retrieval !== 'fetch') badges.push(`<span class="research-source-badge">${_esc(retrieval)}</span>`);
-  if (Number.isFinite(score)) badges.push(`<span class="research-source-badge">${Math.max(0, Math.min(100, Math.round(score)))}</span>`);
+  if (Number.isFinite(score))
+    badges.push(`<span class="research-source-badge">${Math.max(0, Math.min(100, Math.round(score)))}</span>`);
   return badges.length ? `<span class="research-source-badges">${badges.join('')}</span>` : '';
 }

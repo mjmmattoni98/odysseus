@@ -8,7 +8,7 @@ test('channel and path panels display hostile layer metadata as text', async ({ 
     const { createColorPanels } = await import('/static/js/editor/panels/panels.js');
     const { createStudioPanels } = await import('/static/js/editor/panels/studio-panels.js');
     const attack = '<img src=x onerror="window.__panelXss=true">';
-    const layer = state.layers.find(item => item.id === state.activeLayerId);
+    const layer = state.layers.find((item) => item.id === state.activeLayerId);
     layer.name = attack;
     layer.kind = 'shape';
     layer.shape = { type: attack };
@@ -34,9 +34,9 @@ test('channel and path panels display hostile layer metadata as text', async ({ 
 test('unknown effect types cannot inject markup into the layer panel', async ({ page }) => {
   await openBlankEditor(page, { width: 64, height: 64 });
   const attack = '<img src=x onerror="window.__effectXss=true">';
-  const id = await page.evaluate(async value => {
+  const id = await page.evaluate(async (value) => {
     const { state } = await import('/static/js/editor/state.js');
-    const layer = state.layers.find(item => item.id === state.activeLayerId);
+    const layer = state.layers.find((item) => item.id === state.activeLayerId);
     layer.effects = [{ id: 'effect-test', type: value, visible: true, params: {} }];
     return layer.id;
   }, attack);
@@ -50,10 +50,11 @@ test('unknown effect types cannot inject markup into the layer panel', async ({ 
 
 test('saved brush preset names remain literal text in the flyout', async ({ page }) => {
   const attack = '<img src=x onerror="window.__brushXss=true">';
-  await page.addInitScript(value => {
-    localStorage.setItem('odysseus.editor.brush-presets.v1', JSON.stringify([
-      { id: 'hostile-preset', name: value, size: 8, opacity: 100, flow: 100, softness: 20 },
-    ]));
+  await page.addInitScript((value) => {
+    localStorage.setItem(
+      'odysseus.editor.brush-presets.v1',
+      JSON.stringify([{ id: 'hostile-preset', name: value, size: 8, opacity: 100, flow: 100, softness: 20 }]),
+    );
   }, attack);
   await openBlankEditor(page, { width: 64, height: 64 });
   const preset = page.locator('.ge-tool-flyout-preset[data-brush-preset="hostile-preset"]');
@@ -66,7 +67,12 @@ test('imported adjustment parameters cannot inject markup into the adjustment po
   await openBlankEditor(page, { width: 64, height: 64 });
   const attack = '"><img src=x onerror="window.__adjXss=true">';
   const cases = [
-    { type: 'color-lookup', params: { cube: { size: attack, data: [0, 0, 0] }, strength: attack }, text: '.ge-adj-lut-name', expected: 'Loaded LUT · 0³' },
+    {
+      type: 'color-lookup',
+      params: { cube: { size: attack, data: [0, 0, 0] }, strength: attack },
+      text: '.ge-adj-lut-name',
+      expected: 'Loaded LUT · 0³',
+    },
     { type: 'gradient-map', params: { shadows: attack, highlights: attack } },
     { type: 'levels', params: { inBlack: attack, outWhite: attack } },
   ];
@@ -80,7 +86,7 @@ test('imported adjustment parameters cannot inject markup into the adjustment po
     await page.evaluate(async ({ type, params }) => {
       const { state } = await import('/static/js/editor/state.js');
       const { normalizeAdjustmentData } = await import('/static/js/editor/adjustment-layer.js');
-      const layer = state.layers.find(entry => entry.id === state.activeLayerId);
+      const layer = state.layers.find((entry) => entry.id === state.activeLayerId);
       layer.adjustment = normalizeAdjustmentData({ type, params });
     }, item);
     await page.locator('.ge-layer-controls:visible .ge-layer-fx-btn').click();
@@ -88,7 +94,7 @@ test('imported adjustment parameters cannot inject markup into the adjustment po
     await expect(popup).toBeVisible();
     await expect(popup.locator('img')).toHaveCount(0);
     if (item.text) await expect(popup.locator(item.text)).toHaveText(item.expected);
-    expect(await popup.evaluate(node => node.innerHTML.includes('onerror'))).toBe(false);
+    expect(await popup.evaluate((node) => node.innerHTML.includes('onerror'))).toBe(false);
     await popup.locator('[data-adj-action="cancel"]').click();
   }
   expect(await page.evaluate(() => !!window.__adjXss)).toBe(false);

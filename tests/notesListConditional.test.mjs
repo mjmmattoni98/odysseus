@@ -6,7 +6,13 @@ import { createNotesApi } from '../frontend/src/features/notes/infrastructure/ht
 // costs a 304 with no body; any other read of the list stays unconditional.
 test('listNotes sends If-None-Match only when given the last tag', async () => {
   const sent = [];
-  const api = createNotesApi({ origin: '', request: async (url, init) => { sent.push([url, init]); return { ok: true, status: 200 }; } });
+  const api = createNotesApi({
+    origin: '',
+    request: async (url, init) => {
+      sent.push([url, init]);
+      return { ok: true, status: 200 };
+    },
+  });
   await api.listNotes(false, { etag: '"abc"' });
   await api.listNotes(true, { etag: '"def"' });
   await api.listNotes(false);

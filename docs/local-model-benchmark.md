@@ -28,14 +28,14 @@ A llama.cpp server can keep its model loaded after the run. On a shared GPU, run
 
 ## What it measures
 
-| Area | Checks |
-| --- | --- |
-| Chat | Exact JSON and arithmetic, follow-up recall, and no agent tool calls |
-| Attachments and vision | CSV aggregation with a cancelled row and visual reading of a synthetic chart |
-| Notes, documents, workspace | Retrieve a private fixture, create a note, and verify exact edits in the stored document and file |
-| Calendar, tasks, memory | Retrieve fixture details, distinguish a paused task, and verify a remembered fact was saved |
-| Email | Extract two values from a synthetic inbox and write a two-sentence draft |
-| Web and Deep Research | Verify answer facts, citations to returned sources, and a recommendation consistent with the sources |
+| Area                        | Checks                                                                                               |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Chat                        | Exact JSON and arithmetic, follow-up recall, and no agent tool calls                                 |
+| Attachments and vision      | CSV aggregation with a cancelled row and visual reading of a synthetic chart                         |
+| Notes, documents, workspace | Retrieve a private fixture, create a note, and verify exact edits in the stored document and file    |
+| Calendar, tasks, memory     | Retrieve fixture details, distinguish a paused task, and verify a remembered fact was saved          |
+| Email                       | Extract two values from a synthetic inbox and write a two-sentence draft                             |
+| Web and Deep Research       | Verify answer facts, citations to returned sources, and a recommendation consistent with the sources |
 
 The workflow score is one pass per case when every check passes. The comparison marks unsupported features and execution errors explicitly. It also reports scores on the cases supported by every compared model. The JSON contains prompts, final answers, checks, tool results, approval continuations, source evidence, and available Odysseus timing and model attribution.
 

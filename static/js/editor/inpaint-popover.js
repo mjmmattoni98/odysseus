@@ -107,7 +107,9 @@ function _wireInpaintPopoverWindow() {
       _inpaintPanelPosition = { left: nx, top: ny };
     };
     const onUp = () => {
-      try { head.releasePointerCapture(e.pointerId); } catch {}
+      try {
+        head.releasePointerCapture(e.pointerId);
+      } catch {}
       head.style.cursor = '';
       head.removeEventListener('pointermove', onMove);
       head.removeEventListener('pointerup', onUp);

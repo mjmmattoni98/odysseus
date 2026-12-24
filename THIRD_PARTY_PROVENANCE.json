@@ -294,9 +294,7 @@
           "version": "1.0.0",
           "url": "https://registry.npmjs.org/isarray/-/isarray-1.0.0.tgz",
           "sha256": "e23c76f14f5222e07e39d89858b61e8e33f96956de9e0df3659cbdf8db950c87",
-          "evidence_files": [
-            "external_sources/isarray_1.0.0_package_package.json"
-          ]
+          "evidence_files": ["external_sources/isarray_1.0.0_package_package.json"]
         },
         {
           "key": "jszip_3.10.1",
@@ -685,9 +683,7 @@
           "version": "1.0.1",
           "url": "https://registry.npmjs.org/dingbat-to-unicode/-/dingbat-to-unicode-1.0.1.tgz",
           "sha256": "e3360a80e59952789ca59b499dd443796a43a698c3b45d5ae3a3dfb2bef9560a",
-          "evidence_files": [
-            "external_sources/dingbat-to-unicode_1.0.1_package_package.json"
-          ]
+          "evidence_files": ["external_sources/dingbat-to-unicode_1.0.1_package_package.json"]
         },
         {
           "key": "duck_0.1.12",
@@ -750,9 +746,7 @@
           "version": "1.0.0",
           "url": "https://registry.npmjs.org/isarray/-/isarray-1.0.0.tgz",
           "sha256": "e23c76f14f5222e07e39d89858b61e8e33f96956de9e0df3659cbdf8db950c87",
-          "evidence_files": [
-            "external_sources/isarray_1.0.0_package_package.json"
-          ]
+          "evidence_files": ["external_sources/isarray_1.0.0_package_package.json"]
         },
         {
           "key": "jszip_3.7.1",
@@ -860,9 +854,7 @@
           "version": "1.0.1",
           "url": "https://registry.npmjs.org/set-immediate-shim/-/set-immediate-shim-1.0.1.tgz",
           "sha256": "d72d78d5fa9944408bdf30d59140c0298a5673ff30b4ec8597fe2e6bf694d696",
-          "evidence_files": [
-            "external_sources/set-immediate-shim_1.0.1_package_package.json"
-          ]
+          "evidence_files": ["external_sources/set-immediate-shim_1.0.1_package_package.json"]
         },
         {
           "key": "string_decoder_1.1.1",

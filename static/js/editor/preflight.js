@@ -7,11 +7,7 @@
  * the user tick a step the detector cannot see. State is persisted in
  * localStorage so the checklist doesn't nag once dismissed.
  */
-import {
-  resolveQuickEditModel,
-  resolveQuickEditAgentModel,
-  getAIModelsStatus,
-} from './ai-models.js';
+import { resolveQuickEditModel, resolveQuickEditAgentModel, getAIModelsStatus } from './ai-models.js';
 import { escapeHtmlDoubleQuoted } from '../shared/domain/html.js';
 
 const DISMISS_KEY = 'ge-preflight-dismissed';
@@ -21,24 +17,25 @@ export const PREFLIGHT_STEPS = [
   {
     id: 'provider',
     title: 'Image server / AI provider reachable',
-    hint: 'The editor sends edits and generations to your enabled image model (local Qwen). '
-      + 'This loads automatically — click Retry if it is stale.',
+    hint:
+      'The editor sends edits and generations to your enabled image model (local Qwen). ' +
+      'This loads automatically — click Retry if it is stale.',
     action: 'retry',
     actionLabel: 'Retry',
   },
   {
     id: 'editModel',
     title: 'Image edit model set',
-    hint: 'Open AI settings and pick the image edit model. “Auto” uses the local '
-      + 'Qwen-Image-Edit model.',
+    hint: 'Open AI settings and pick the image edit model. “Auto” uses the local ' + 'Qwen-Image-Edit model.',
     action: 'model',
     actionLabel: 'Open settings',
   },
   {
     id: 'agentModel',
     title: 'AI agent (vision) model set',
-    hint: 'Optional but recommended. Open AI settings and pick the vision agent — it '
-      + 'plans edits and can double-check them when “Double-check AI edits” is on.',
+    hint:
+      'Optional but recommended. Open AI settings and pick the vision agent — it ' +
+      'plans edits and can double-check them when “Double-check AI edits” is on.',
     action: 'agent',
     actionLabel: 'Open settings',
     optional: true,
@@ -46,8 +43,9 @@ export const PREFLIGHT_STEPS = [
   {
     id: 'bgRemover',
     title: 'Background remover available',
-    hint: 'Removes the background via the image server. Use Quick Edit (“remove the '
-      + 'background”) or the toolbar remove-background tool.',
+    hint:
+      'Removes the background via the image server. Use Quick Edit (“remove the ' +
+      'background”) or the toolbar remove-background tool.',
     action: 'retry',
     actionLabel: 'Retry',
   },
@@ -61,11 +59,15 @@ function readOverride() {
   try {
     const raw = JSON.parse(localStorage.getItem(OVERRIDE_KEY) || '[]');
     return new Set(Array.isArray(raw) ? raw : []);
-  } catch (_) { return new Set(); }
+  } catch (_) {
+    return new Set();
+  }
 }
 
 function writeOverride(set) {
-  try { localStorage.setItem(OVERRIDE_KEY, JSON.stringify([...set])); } catch (_) {}
+  try {
+    localStorage.setItem(OVERRIDE_KEY, JSON.stringify([...set]));
+  } catch (_) {}
 }
 
 export function createPreflight({ canvasArea }) {
@@ -96,17 +98,17 @@ export function createPreflight({ canvasArea }) {
         done: provider,
         detail: provider
           ? `${usable.length} image model${usable.length === 1 ? '' : 's'} online`
-          : (s.error ? `Not reachable — ${s.error}` : 'No image models loaded'),
+          : s.error
+            ? `Not reachable — ${s.error}`
+            : 'No image models loaded',
       },
       editModel: {
         done: editModel,
-        detail: editModel ? (edit.label || edit.model) : 'No edit model resolved',
+        detail: editModel ? edit.label || edit.model : 'No edit model resolved',
       },
       agentModel: {
         done: agentModel,
-        detail: agentModel
-          ? ((resolveQuickEditAgentModel() || {}).label || 'Server default')
-          : 'No agent model selected',
+        detail: agentModel ? (resolveQuickEditAgentModel() || {}).label || 'Server default' : 'No agent model selected',
       },
       bgRemover: {
         done: bgRemover,
@@ -125,12 +127,17 @@ export function createPreflight({ canvasArea }) {
       const manual = override.has(step.id);
       const done = info.done || manual;
       const optional = !!step.optional;
-      if (!optional) { requiredCount += 1; if (done) doneRequired += 1; }
-      const stateClass = done ? 'is-done' : (optional ? 'is-optional' : 'is-todo');
-      const badge = done ? '✓' : (optional ? '○' : '✕');
+      if (!optional) {
+        requiredCount += 1;
+        if (done) doneRequired += 1;
+      }
+      const stateClass = done ? 'is-done' : optional ? 'is-optional' : 'is-todo';
+      const badge = done ? '✓' : optional ? '○' : '✕';
       // Only offer an action / manual tick while the step is still missing —
       // otherwise a ✓ row would still say “Retry”, which is confusing.
-      const actions = done ? '' : `<div class="ge-preflight-actions">
+      const actions = done
+        ? ''
+        : `<div class="ge-preflight-actions">
           <button type="button" class="ge-preflight-act" data-action="${step.action}">${esc(step.actionLabel)}</button>
           <label class="ge-preflight-manual" title="Mark this step done myself">
             <input type="checkbox" data-manual="${step.id}" ${manual ? 'checked' : ''}>
@@ -172,7 +179,9 @@ export function createPreflight({ canvasArea }) {
     const dontShow = el.querySelector('[data-preflight-dontshow]');
     if (dontShow) {
       let dismissed = false;
-      try { dismissed = localStorage.getItem(DISMISS_KEY) === '1'; } catch (_) {}
+      try {
+        dismissed = localStorage.getItem(DISMISS_KEY) === '1';
+      } catch (_) {}
       dontShow.checked = dismissed;
     }
   }
@@ -181,11 +190,15 @@ export function createPreflight({ canvasArea }) {
     render();
     el.hidden = false;
   }
-  function close() { el.hidden = true; }
+  function close() {
+    el.hidden = true;
+  }
 
   function maybeOpen() {
     let dismissed = false;
-    try { dismissed = localStorage.getItem(DISMISS_KEY) === '1'; } catch (_) {}
+    try {
+      dismissed = localStorage.getItem(DISMISS_KEY) === '1';
+    } catch (_) {}
     if (!dismissed) open();
   }
 
@@ -197,12 +210,18 @@ export function createPreflight({ canvasArea }) {
     } else if (name === 'agent') {
       window.geEditorAiSettings?.open('ge-ai-command-agent-model');
     }
-    setTimeout(() => { if (!el.hidden) render(); }, 80);
+    setTimeout(() => {
+      if (!el.hidden) render();
+    }, 80);
   };
 
   el.addEventListener('click', (e) => {
     const act = e.target.closest('[data-action]');
-    if (act) { e.preventDefault(); runAction(act.dataset.action); return; }
+    if (act) {
+      e.preventDefault();
+      runAction(act.dataset.action);
+      return;
+    }
     if (e.target.closest('[data-preflight-close]') || e.target.closest('[data-preflight-start]')) {
       e.preventDefault();
       close();
@@ -232,7 +251,9 @@ export function createPreflight({ canvasArea }) {
   });
 
   // Re-render when model data changes or a model picker changes.
-  const refresh = () => { if (!el.hidden) render(); };
+  const refresh = () => {
+    if (!el.hidden) render();
+  };
   const onChange = (e) => {
     const sel = e.target.closest('#ge-ai-inpaint, #ge-ai-command-model, #ge-ai-command-agent-model');
     if (sel) refresh();

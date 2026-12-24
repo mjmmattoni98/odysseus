@@ -17,8 +17,10 @@ const UPLOAD_TILE_HTML = `
       </div>
     </div>`;
 
-const EMPTY_LIBRARY_HTML = '<div class="gallery-empty">No photos yet. Click Upload or drag-and-drop to get started!</div>';
-const EMPTY_FILTERED_HTML = '<div class="gallery-empty gallery-empty-filtered">No photos match the current filters.</div>';
+const EMPTY_LIBRARY_HTML =
+  '<div class="gallery-empty">No photos yet. Click Upload or drag-and-drop to get started!</div>';
+const EMPTY_FILTERED_HTML =
+  '<div class="gallery-empty gallery-empty-filtered">No photos match the current filters.</div>';
 
 // Shimmer placeholder tiles shown while the FIRST page loads, so the grid
 // doesn't pop from empty to full.
@@ -36,10 +38,11 @@ export function renderGallerySkeletons(grid, loadMore, n) {
 // the "No photos yet" or filtered-empty messages.
 export function renderGalleryLoadError(grid, loadMore, onRetry) {
   if (!grid) return;
-  grid.innerHTML = '<div class="gallery-load-error" role="alert" style="grid-column:1/-1;text-align:center;padding:32px 16px;font-size:12px;">'
-    + '<div>Couldn\'t load your gallery.</div>'
-    + '<button type="button" class="gallery-load-more gallery-retry-btn">Retry</button>'
-    + '</div>';
+  grid.innerHTML =
+    '<div class="gallery-load-error" role="alert" style="grid-column:1/-1;text-align:center;padding:32px 16px;font-size:12px;">' +
+    "<div>Couldn't load your gallery.</div>" +
+    '<button type="button" class="gallery-load-more gallery-retry-btn">Retry</button>' +
+    '</div>';
   grid.querySelector('.gallery-retry-btn')?.addEventListener('click', onRetry);
   if (loadMore) loadMore.style.display = 'none';
 }
@@ -47,7 +50,9 @@ export function renderGalleryLoadError(grid, loadMore, onRetry) {
 export function buildPhotoCardHtml(img) {
   const date = img.taken_at
     ? new Date(img.taken_at).toLocaleDateString()
-    : (img.created_at ? new Date(img.created_at).toLocaleDateString() : '');
+    : img.created_at
+      ? new Date(img.created_at).toLocaleDateString()
+      : '';
   // Card label: prefer the prompt (which doubles as the user-editable
   // name for uploaded photos). Fall back to a cleaned filename so
   // imported photos with empty prompts still show something useful
@@ -56,14 +61,16 @@ export function buildPhotoCardHtml(img) {
   const labelText = (img.caption || '').trim() || (img.prompt || '').trim() || fallbackName || 'Photo';
   const promptPreview = labelText.length > 60 ? labelText.substring(0, 58) + '...' : labelText;
   const favCls = img.favorite ? ' gallery-fav-active' : '';
-  const sourceLabel = img.model === 'imported' ? 'Imported' : (img.model || 'Image');
+  const sourceLabel = img.model === 'imported' ? 'Imported' : img.model || 'Image';
   const video = isVideoUrl(img.url);
   const badges = [
     img.favorite ? '<span class="gallery-card-badge gallery-card-badge-fav">&#9829;</span>' : '',
     img.album_id ? '<span class="gallery-card-badge">Album</span>' : '',
     img.ai_tags ? '<span class="gallery-card-badge">AI tags</span>' : '',
     video ? '<span class="gallery-card-badge">Video</span>' : '',
-  ].filter(Boolean).join('');
+  ]
+    .filter(Boolean)
+    .join('');
   return `
       <div class="gallery-card" data-id="${escapeHtml(img.id)}">
         <span class="gallery-select-dot" style="display:none;"></span>
@@ -71,12 +78,14 @@ export function buildPhotoCardHtml(img) {
         <button class="gallery-dl-btn" data-id="${escapeHtml(img.id)}" data-url="${escapeHtml(img.url)}" data-filename="${escapeHtml(img.filename || '')}" title="Download">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>
-        ${video
-          ? `<video src="${escapeHtml(img.url)}" preload="metadata" muted playsinline></video>
+        ${
+          video
+            ? `<video src="${escapeHtml(img.url)}" preload="metadata" muted playsinline></video>
              <span class="gallery-card-play" aria-hidden="true">
                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
              </span>`
-          : `<img src="${escapeHtml(img.url)}" alt="${escapeHtml(img.prompt)}" loading="lazy" />`}
+            : `<img src="${escapeHtml(img.url)}" alt="${escapeHtml(img.prompt)}" loading="lazy" />`
+        }
         <div class="gallery-card-overlay" aria-hidden="true">
           ${badges ? `<span class="gallery-card-badges">${badges}</span>` : ''}
         </div>
@@ -99,7 +108,15 @@ export function buildPhotoCardHtml(img) {
  * upload flow to the freshly rendered upload tile.
  */
 export function renderGalleryGrid({
-  grid, loadMore, items, total, hasActiveFilters = false, onWireUploadTile, onOpenPhoto, onDownload, onToggleFavorite,
+  grid,
+  loadMore,
+  items,
+  total,
+  hasActiveFilters = false,
+  onWireUploadTile,
+  onOpenPhoto,
+  onDownload,
+  onToggleFavorite,
 }) {
   if (!grid) return;
 
@@ -118,9 +135,9 @@ export function renderGalleryGrid({
   }
 
   // Card click opens the detail (the upload tile has its own handler).
-  grid.querySelectorAll('.gallery-card[data-id]').forEach(card => {
+  grid.querySelectorAll('.gallery-card[data-id]').forEach((card) => {
     const open = () => {
-      const img = items.find(i => i.id === card.dataset.id);
+      const img = items.find((i) => i.id === card.dataset.id);
       if (img) onOpenPhoto(img);
     };
     card.addEventListener('click', (e) => {
@@ -135,14 +152,14 @@ export function renderGalleryGrid({
     });
   });
 
-  grid.querySelectorAll('.gallery-dl-btn').forEach(btn => {
+  grid.querySelectorAll('.gallery-dl-btn').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       onDownload(btn);
     });
   });
 
-  grid.querySelectorAll('.gallery-fav-btn').forEach(btn => {
+  grid.querySelectorAll('.gallery-fav-btn').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       onToggleFavorite(btn);

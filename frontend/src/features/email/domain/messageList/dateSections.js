@@ -25,14 +25,17 @@ export function _emailDateBucketLabel(value, clock) {
   if (diff >= 180) return '6 months ago';
   if (diff >= 30) return `${Math.floor(diff / 30) * 30} days ago`;
   const sameYear = d.getFullYear() === now.getFullYear();
-  return d.toLocaleDateString([], sameYear ? { month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString(
+    [],
+    sameYear ? { month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' },
+  );
 }
 
 // Add breathing room only for an unexpected hole in an otherwise dense
 // timeline. A uniformly sparse archive should remain compact, even when its
 // dates are months apart.
 export function _emailTimelineGapThreshold(items) {
-  const dates = items.map(em => new Date(em?.date).getTime()).filter(Number.isFinite);
+  const dates = items.map((em) => new Date(em?.date).getTime()).filter(Number.isFinite);
   const gaps = [];
   for (let i = 1; i < dates.length; i++) {
     const gap = Math.abs(dates[i - 1] - dates[i]) / 86400000;
@@ -55,9 +58,12 @@ export function _dateGroupEmailsWithPinned(items, mode = 'recent', clock) {
   };
   const flushGroup = () => {
     if (!groupItems.length) return;
-    ordered.push(...groupItems.map((em, idx) => ({ em, idx }))
-      .sort((a, b) => priority(b.em) - priority(a.em) || a.idx - b.idx)
-      .map(item => item.em));
+    ordered.push(
+      ...groupItems
+        .map((em, idx) => ({ em, idx }))
+        .sort((a, b) => priority(b.em) - priority(a.em) || a.idx - b.idx)
+        .map((item) => item.em),
+    );
     groupItems = [];
   };
   for (const em of items) {

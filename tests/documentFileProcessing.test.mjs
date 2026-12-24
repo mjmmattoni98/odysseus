@@ -38,7 +38,13 @@ async function loadModule(globals = {}) {
   const ctx = createContext({
     window: globals.window || {},
     document: globals.document || {},
-    DOMParser: globals.DOMParser || class { parseFromString() { return { body: { childNodes: [] } }; } },
+    DOMParser:
+      globals.DOMParser ||
+      class {
+        parseFromString() {
+          return { body: { childNodes: [] } };
+        }
+      },
     FileReader: globals.FileReader || class {},
     // Node builtins that browser globals implicitly use:
     setTimeout,
@@ -53,7 +59,9 @@ async function loadModule(globals = {}) {
   });
   const url = pathToFileURL(SOURCE).href;
   const mod = new SourceTextModule(sourceText, { identifier: url, context: ctx });
-  await mod.link(() => { throw new Error('No static imports expected in fileProcessing.js'); });
+  await mod.link(() => {
+    throw new Error('No static imports expected in fileProcessing.js');
+  });
   await mod.evaluate();
   return mod.namespace;
 }
@@ -79,12 +87,24 @@ function makeScriptDom() {
   let lastSrc = '';
 
   const scriptEl = {
-    get onload() { return _onload; },
-    set onload(fn) { _onload = fn; },
-    get onerror() { return _onerror; },
-    set onerror(fn) { _onerror = fn; },
-    get src() { return lastSrc; },
-    set src(v) { lastSrc = v; },
+    get onload() {
+      return _onload;
+    },
+    set onload(fn) {
+      _onload = fn;
+    },
+    get onerror() {
+      return _onerror;
+    },
+    set onerror(fn) {
+      _onerror = fn;
+    },
+    get src() {
+      return lastSrc;
+    },
+    set src(v) {
+      lastSrc = v;
+    },
   };
 
   const doc = {
@@ -103,10 +123,18 @@ function makeScriptDom() {
   return {
     doc,
     scriptEl,
-    getAppendCount() { return appendCount; },
-    getLastSrc() { return lastSrc; },
-    triggerLoad() { if (_onload) _onload(); },
-    triggerError() { if (_onerror) _onerror(); },
+    getAppendCount() {
+      return appendCount;
+    },
+    getLastSrc() {
+      return lastSrc;
+    },
+    triggerLoad() {
+      if (_onload) _onload();
+    },
+    triggerError() {
+      if (_onerror) _onerror();
+    },
   };
 }
 
@@ -142,7 +170,7 @@ function makeElement(tag, attrs, children) {
     src: attrs.src || '',
     alt: attrs.alt || '',
     get textContent() {
-      return children.map(c => c.nodeType === 3 ? c.textContent : c.textContent).join('');
+      return children.map((c) => (c.nodeType === 3 ? c.textContent : c.textContent)).join('');
     },
     parentElement: null,
     querySelectorAll(sel) {
@@ -150,7 +178,9 @@ function makeElement(tag, attrs, children) {
       if (sel === 'th, td') return flatFind(children, 'th', 'td');
       return [];
     },
-    get children() { return children.filter(c => c.nodeType === 1); },
+    get children() {
+      return children.filter((c) => c.nodeType === 1);
+    },
   };
   for (const child of children) {
     if (child && child.nodeType === 1) child.parentElement = el;
@@ -181,10 +211,7 @@ function decodeHtmlEntities(str) {
     '&#39;': "'",
   };
 
-  return str.replace(
-    /&(?:amp|lt|gt|quot|#39);/g,
-    entity => entities[entity],
-  );
+  return str.replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => entities[entity]);
 }
 
 function parseAttrs(str) {
@@ -325,7 +352,9 @@ describe('htmlToMarkdown', () => {
   });
 
   it('renders a simple table with header separator', () => {
-    const result = api.htmlToMarkdown('<table><tr><th>Name</th><th>Age</th></tr><tr><td>Alice</td><td>30</td></tr></table>');
+    const result = api.htmlToMarkdown(
+      '<table><tr><th>Name</th><th>Age</th></tr><tr><td>Alice</td><td>30</td></tr></table>',
+    );
     assert.ok(result.includes('| Name | Age |'), `table header missing: ${result}`);
     assert.ok(result.includes('| --- | --- |'), `table separator missing: ${result}`);
     assert.ok(result.includes('| Alice | 30 |'), `table row missing: ${result}`);
@@ -344,7 +373,9 @@ describe('htmlToMarkdown', () => {
 
 describe('EXT_TO_LANG and DEVICE_IMPORT_EXT_TO_LANG', () => {
   let api;
-  before(async () => { api = await loadModule({}); });
+  before(async () => {
+    api = await loadModule({});
+  });
 
   it('maps common source extensions in both mappings', () => {
     for (const mapping of [api.EXT_TO_LANG, api.DEVICE_IMPORT_EXT_TO_LANG]) {
@@ -364,10 +395,26 @@ describe('EXT_TO_LANG and DEVICE_IMPORT_EXT_TO_LANG', () => {
     // These extensions were never classified in importFromDevice.js and must remain unclassified (undefined)
     // so that importFromDevice treats them as language=null / plain text.
     const unclassifiedInDevice = [
-      '.cfg', '.conf', '.env', '.vue', '.svelte', '.scss', '.sass', '.less', '.doc', '.docx', '.xlsx', '.xls', '.ods'
+      '.cfg',
+      '.conf',
+      '.env',
+      '.vue',
+      '.svelte',
+      '.scss',
+      '.sass',
+      '.less',
+      '.doc',
+      '.docx',
+      '.xlsx',
+      '.xls',
+      '.ods',
     ];
     for (const ext of unclassifiedInDevice) {
-      assert.equal(api.DEVICE_IMPORT_EXT_TO_LANG[ext], undefined, `Expected ${ext} to be undefined in DEVICE_IMPORT_EXT_TO_LANG`);
+      assert.equal(
+        api.DEVICE_IMPORT_EXT_TO_LANG[ext],
+        undefined,
+        `Expected ${ext} to be undefined in DEVICE_IMPORT_EXT_TO_LANG`,
+      );
     }
   });
 
@@ -401,7 +448,9 @@ describe('EXT_TO_LANG and DEVICE_IMPORT_EXT_TO_LANG', () => {
 
 describe('SPREADSHEET_EXTENSIONS', () => {
   let api;
-  before(async () => { api = await loadModule({}); });
+  before(async () => {
+    api = await loadModule({});
+  });
 
   it('contains xlsx, xls, ods', () => {
     assert.ok(api.SPREADSHEET_EXTENSIONS.includes('.xlsx'));
@@ -499,7 +548,9 @@ describe('readFileContent', () => {
     const mockFileReader = class {
       readAsText(file) {
         this.result = file._content;
-        Promise.resolve().then(() => { if (this.onload) this.onload(); });
+        Promise.resolve().then(() => {
+          if (this.onload) this.onload();
+        });
       }
     };
     const api = await loadModule({ window: {}, FileReader: mockFileReader });
@@ -511,7 +562,9 @@ describe('readFileContent', () => {
     const mockFileReader = class {
       readAsText(file) {
         this.result = file._content;
-        Promise.resolve().then(() => { if (this.onload) this.onload(); });
+        Promise.resolve().then(() => {
+          if (this.onload) this.onload();
+        });
       }
     };
     const api = await loadModule({ window: {}, FileReader: mockFileReader });
@@ -527,7 +580,11 @@ describe('readFileContent', () => {
           Sheets: { Sheet1: { _csv: 'col1,col2\n1,2' } },
         };
       },
-      utils: { sheet_to_csv(sheet) { return sheet._csv; } },
+      utils: {
+        sheet_to_csv(sheet) {
+          return sheet._csv;
+        },
+      },
     };
     const api = await loadModule({ window: { XLSX: mockXLSX } });
     const result = await api.readFileContent(makeFile('data.xlsx', ''));
@@ -541,11 +598,15 @@ describe('readFileContent', () => {
           SheetNames: ['Alpha', 'Beta'],
           Sheets: {
             Alpha: { _csv: 'a,b\n1,2' },
-            Beta:  { _csv: 'x,y\n3,4' },
+            Beta: { _csv: 'x,y\n3,4' },
           },
         };
       },
-      utils: { sheet_to_csv(sheet) { return sheet._csv; } },
+      utils: {
+        sheet_to_csv(sheet) {
+          return sheet._csv;
+        },
+      },
     };
     const api = await loadModule({ window: { XLSX: mockXLSX } });
     const result = await api.readFileContent(makeFile('report.xlsx', ''));
@@ -560,7 +621,11 @@ describe('readFileContent', () => {
       read() {
         return { SheetNames: ['Data'], Sheets: { Data: { _csv: 'a,b' } } };
       },
-      utils: { sheet_to_csv(sheet) { return sheet._csv; } },
+      utils: {
+        sheet_to_csv(sheet) {
+          return sheet._csv;
+        },
+      },
     };
     const api = await loadModule({ window: { XLSX: mockXLSX } });
     const result = await api.readFileContent(makeFile('table.xls', ''));
@@ -584,14 +649,13 @@ describe('readFileContent', () => {
     const mockFileReader = class {
       readAsText() {
         this.error = new Error('disk error');
-        Promise.resolve().then(() => { if (this.onerror) this.onerror(); });
+        Promise.resolve().then(() => {
+          if (this.onerror) this.onerror();
+        });
       }
     };
     const api = await loadModule({ window: {}, FileReader: mockFileReader });
-    await assert.rejects(
-      () => api.readFileContent(makeFile('broken.txt', '')),
-      /disk error/,
-    );
+    await assert.rejects(() => api.readFileContent(makeFile('broken.txt', '')), /disk error/);
   });
 
   it('propagates XLSX library load failure', async () => {
@@ -614,7 +678,9 @@ describe('readFileContent', () => {
     const mockFileReader = class {
       readAsText(file) {
         this.result = file._content;
-        Promise.resolve().then(() => { if (this.onload) this.onload(); });
+        Promise.resolve().then(() => {
+          if (this.onload) this.onload();
+        });
       }
     };
     const api = await loadModule({ window: {}, FileReader: mockFileReader });
@@ -634,7 +700,7 @@ describe('importFromDevice submission regression', () => {
       FileReader: globals.FileReader || class {},
       FormData: globals.FormData || globalThis.FormData,
       fetch: globals.fetch || (async () => ({ ok: true, json: async () => ({}) })),
-      requestAnimationFrame: globals.requestAnimationFrame || (fn => setTimeout(fn, 0)),
+      requestAnimationFrame: globals.requestAnimationFrame || ((fn) => setTimeout(fn, 0)),
       setTimeout,
       clearTimeout,
       URL: globalThis.URL,
@@ -648,7 +714,9 @@ describe('importFromDevice submission regression', () => {
 
     const fpUrl = pathToFileURL(SOURCE).href;
     const fpMod = new SourceTextModule(sourceText, { identifier: fpUrl, context: ctx });
-    await fpMod.link(() => { throw new Error('No static imports in fileProcessing.js'); });
+    await fpMod.link(() => {
+      throw new Error('No static imports in fileProcessing.js');
+    });
     await fpMod.evaluate();
 
     const devUrl = pathToFileURL(importDevicePath).href;

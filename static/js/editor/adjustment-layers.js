@@ -50,18 +50,18 @@ export function createAdjustmentLayers({
     composite,
     saveState: _saveState,
     renderLayerPanel: () => _renderLayerPanel(),
-    getAdjustmentSource: layer => _adjustmentSourceCanvas(layer),
+    getAdjustmentSource: (layer) => _adjustmentSourceCanvas(layer),
     schedulePersist: () => _schedulePersist(),
   });
-  const _closeFxPopup                     = _adjPopupSystem.closeFxPopup;
-  const _ensureAdjustments                = _adjPopupSystem.ensureAdjustments;
-  const _ensureFxDock                     = _adjPopupSystem.ensureFxDock;
-  const _closeFxMenu                      = _adjPopupSystem.closeFxMenu;
-  const _openFxPopup                      = _adjPopupSystem.openFxPopup;
-  const _openAdjPopup                     = _adjPopupSystem.openAdjPopup;
-  const _editAdjLayer                     = _adjPopupSystem.editAdjLayer;
-  const _closeAdjPopup                    = _adjPopupSystem.closeAdjPopup;
-  const _minimiseAdjPopup                 = _adjPopupSystem.minimiseAdjPopup;
+  const _closeFxPopup = _adjPopupSystem.closeFxPopup;
+  const _ensureAdjustments = _adjPopupSystem.ensureAdjustments;
+  const _ensureFxDock = _adjPopupSystem.ensureFxDock;
+  const _closeFxMenu = _adjPopupSystem.closeFxMenu;
+  const _openFxPopup = _adjPopupSystem.openFxPopup;
+  const _openAdjPopup = _adjPopupSystem.openAdjPopup;
+  const _editAdjLayer = _adjPopupSystem.editAdjLayer;
+  const _closeAdjPopup = _adjPopupSystem.closeAdjPopup;
+  const _minimiseAdjPopup = _adjPopupSystem.minimiseAdjPopup;
   const _syncFxPanelToActiveLayerIfPresent = _adjPopupSystem.syncFxPanelToActiveLayerIfPresent;
 
   function _addAdjustmentLayer(type, anchorEl) {
@@ -73,10 +73,10 @@ export function createAdjustmentLayers({
     layer.locks = { pixels: true, transparency: true, position: true };
     layer._newAdjustmentLayer = true;
     layer._newAdjustmentUndoLength = undoLength;
-    const activeIndex = state.layers.findIndex(item => item.id === state.activeLayerId);
+    const activeIndex = state.layers.findIndex((item) => item.id === state.activeLayerId);
     const insertIndex = activeIndex >= 0 ? activeIndex + 1 : state.layers.length;
     state.layers.splice(insertIndex, 0, layer);
-    const activeGroup = (state.layerGroups || []).find(group => (group.layerIds || []).includes(state.activeLayerId));
+    const activeGroup = (state.layerGroups || []).find((group) => (group.layerIds || []).includes(state.activeLayerId));
     if (activeGroup) activeGroup.layerIds.push(layer.id);
     state.activeLayerId = layer.id;
     state.selectedLayerIds = [layer.id];
@@ -90,27 +90,24 @@ export function createAdjustmentLayers({
     const canvas = document.createElement('canvas');
     canvas.width = state.imgWidth;
     canvas.height = state.imgHeight;
-    const index = state.layers.findIndex(item => item.id === layer?.id);
+    const index = state.layers.findIndex((item) => item.id === layer?.id);
     if (index <= 0) return canvas;
     const layers = state.layers.slice(0, index);
-    const validIds = new Set(layers.map(item => item.id));
+    const validIds = new Set(layers.map((item) => item.id));
     const view = {
       ...state,
       layers,
-      layerGroups: (state.layerGroups || []).map(group => ({
+      layerGroups: (state.layerGroups || []).map((group) => ({
         ...group,
-        layerIds: (group.layerIds || []).filter(id => validIds.has(id)),
+        layerIds: (group.layerIds || []).filter((id) => validIds.has(id)),
         masks: [...(group.masks || [])],
       })),
       clippingCompositeCanvas: null,
       groupCompositeCanvases: new Map(),
     };
-    const renderLayer = item => _renderLayerOutput(item);
-    _drawGroupedLayers(
-      canvas.getContext('2d'),
-      view,
-      renderLayer,
-      (target, item, base) => _drawAdjustmentLayer(target, view, item, base, renderLayer),
+    const renderLayer = (item) => _renderLayerOutput(item);
+    _drawGroupedLayers(canvas.getContext('2d'), view, renderLayer, (target, item, base) =>
+      _drawAdjustmentLayer(target, view, item, base, renderLayer),
     );
     return canvas;
   }

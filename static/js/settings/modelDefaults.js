@@ -28,8 +28,7 @@ export const MODEL_DEFAULT_KEYS = Object.freeze([
 ]);
 
 function isUnset(value) {
-  return value === undefined || value === null || value === ''
-    || (Array.isArray(value) && value.length === 0);
+  return value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
 }
 
 function pickModelDefaults(source) {

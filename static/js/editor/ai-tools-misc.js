@@ -34,9 +34,19 @@ import { state } from './state.js';
 import { beginAIOperation, decodeAIImage } from './ai-operation.js';
 
 export function wireAIToolsMisc({
-  apiBase, buildLayerBodyMask, buildSeamMask, applyImageTool,
-  flatten, saveState, fitZoom, composite, createLayer, renderLayerPanel,
-  spinnerModule, uiModule, openAdjustmentLayer,
+  apiBase,
+  buildLayerBodyMask,
+  buildSeamMask,
+  applyImageTool,
+  flatten,
+  saveState,
+  fitZoom,
+  composite,
+  createLayer,
+  renderLayerPanel,
+  spinnerModule,
+  uiModule,
+  openAdjustmentLayer,
 }) {
   // ── Harmonize sliders — Color match + Seam fix ──
   const harmColorPrev = document.getElementById('ge-harmonize-color-preview');
@@ -54,9 +64,11 @@ export function wireAIToolsMisc({
   //   1) Reinhard color transfer on body mask (no AI redraw)
   //   2) Optional narrow inpaint on seam mask (if seam_fix > 0)
   document.getElementById('ge-harmonize-run')?.addEventListener('click', () => {
-    const prompt = document.getElementById('ge-harmonize-prompt')?.value?.trim() || 'photorealistic, natural lighting, seamless blend';
-    const color_match = (parseInt(document.getElementById('ge-harmonize-color')?.value || '65')) / 100;
-    const seam_fix = (parseInt(document.getElementById('ge-harmonize-seam')?.value || '0')) / 100;
+    const prompt =
+      document.getElementById('ge-harmonize-prompt')?.value?.trim() ||
+      'photorealistic, natural lighting, seamless blend';
+    const color_match = parseInt(document.getElementById('ge-harmonize-color')?.value || '65') / 100;
+    const seam_fix = parseInt(document.getElementById('ge-harmonize-seam')?.value || '0') / 100;
     const bodyFeather = Math.max(6, Math.round(Math.min(state.imgWidth, state.imgHeight) * 0.012));
     const seamFeather = Math.max(8, Math.round(Math.min(state.imgWidth, state.imgHeight) * 0.015));
     const body_mask = buildLayerBodyMask(bodyFeather);
@@ -66,7 +78,11 @@ export function wireAIToolsMisc({
     // whole-image img2img — i.e. regenerate the whole photo. Block
     // that and tell the user what's missing.
     if (!body_mask) {
-      if (uiModule) uiModule.showToast('Harmonize needs a second layer pasted/imported over the base photo — nothing to color-match against.', 6000);
+      if (uiModule)
+        uiModule.showToast(
+          'Harmonize needs a second layer pasted/imported over the base photo — nothing to color-match against.',
+          6000,
+        );
       return;
     }
     const payload = { prompt, color_match, seam_fix, body_mask };
@@ -79,19 +95,26 @@ export function wireAIToolsMisc({
     saveState(`Upscale ${factor}×`);
     const newW = state.imgWidth * factor;
     const newH = state.imgHeight * factor;
-    state.layers.forEach(l => {
+    state.layers.forEach((l) => {
       const tmp = document.createElement('canvas');
-      tmp.width = newW; tmp.height = newH;
+      tmp.width = newW;
+      tmp.height = newH;
       const tCtx = tmp.getContext('2d');
       tCtx.imageSmoothingEnabled = true;
       tCtx.imageSmoothingQuality = 'high';
       tCtx.drawImage(l.canvas, 0, 0, newW, newH);
-      l.canvas.width = newW; l.canvas.height = newH;
+      l.canvas.width = newW;
+      l.canvas.height = newH;
       l.ctx.drawImage(tmp, 0, 0);
     });
-    if (state.maskCanvas) { state.maskCanvas.width = newW; state.maskCanvas.height = newH; }
-    state.imgWidth = newW; state.imgHeight = newH;
-    state.mainCanvas.width = newW; state.mainCanvas.height = newH;
+    if (state.maskCanvas) {
+      state.maskCanvas.width = newW;
+      state.maskCanvas.height = newH;
+    }
+    state.imgWidth = newW;
+    state.imgHeight = newH;
+    state.mainCanvas.width = newW;
+    state.mainCanvas.height = newH;
     const sizeLabel = document.getElementById('ge-canvas-size');
     if (sizeLabel) sizeLabel.textContent = `${newW}×${newH}`;
     fitZoom();
@@ -109,19 +132,23 @@ export function wireAIToolsMisc({
     let upWp = null;
     try {
       upWp = spinnerModule.createWhirlpool(14);
-      upWp.element.style.cssText = 'display:inline-block;vertical-align:middle;position:relative;top:1px;margin-right:6px;width:14px;height:14px;';
+      upWp.element.style.cssText =
+        'display:inline-block;vertical-align:middle;position:relative;top:1px;margin-right:6px;width:14px;height:14px;';
       btn.innerHTML = '';
       btn.appendChild(upWp.element);
       const lbl = document.createElement('span');
       lbl.textContent = 'Upscaling…';
       btn.appendChild(lbl);
-    } catch (_) { btn.textContent = 'Upscaling…'; }
+    } catch (_) {
+      btn.textContent = 'Upscaling…';
+    }
     try {
       const flat = flatten();
       const imageB64 = flat.toDataURL('image/png').split(',')[1];
       const res = await fetch('/api/image/upscale-local', {
         signal: operation.signal,
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image: imageB64, scale: 2 }),
       });
@@ -133,14 +160,20 @@ export function wireAIToolsMisc({
         {
           if (!state.editorOpen) return;
           saveState();
-          const newW = img.width, newH = img.height;
+          const newW = img.width,
+            newH = img.height;
           const layer = createLayer('AI Upscaled', newW, newH);
           layer.ctx.drawImage(img, 0, 0);
           state.layers.push(layer);
           state.activeLayerId = layer.id;
-          state.imgWidth = newW; state.imgHeight = newH;
-          state.mainCanvas.width = newW; state.mainCanvas.height = newH;
-          if (state.maskCanvas) { state.maskCanvas.width = newW; state.maskCanvas.height = newH; }
+          state.imgWidth = newW;
+          state.imgHeight = newH;
+          state.mainCanvas.width = newW;
+          state.mainCanvas.height = newH;
+          if (state.maskCanvas) {
+            state.maskCanvas.width = newW;
+            state.maskCanvas.height = newH;
+          }
           const sizeLabel = document.getElementById('ge-canvas-size');
           if (sizeLabel) sizeLabel.textContent = `${newW}×${newH}`;
           fitZoom();
@@ -155,7 +188,9 @@ export function wireAIToolsMisc({
       if (!operation.signal.aborted) uiModule.showToast('AI upscale failed: ' + e.message);
     } finally {
       operation.finish();
-      try { upWp?.destroy(); } catch (_) {}
+      try {
+        upWp?.destroy();
+      } catch (_) {}
       btn.disabled = false;
       btn.innerHTML = origHTML;
     }
@@ -168,19 +203,27 @@ export function wireAIToolsMisc({
   document.getElementById('ge-style-run')?.addEventListener('click', async () => {
     const btn = document.getElementById('ge-style-run');
     const prompt = document.getElementById('ge-style-prompt').value.trim();
-    if (!prompt) { uiModule.showToast('Enter a style prompt'); return; }
+    if (!prompt) {
+      uiModule.showToast('Enter a style prompt');
+      return;
+    }
     const strength = parseInt(document.getElementById('ge-style-strength').value) / 100;
     const originalHTML = btn.innerHTML;
     const operation = beginAIOperation(btn, () => uiModule?.showToast('Style transfer cancelled'));
     btn.textContent = 'Applying...';
     try {
       const flat = flatten();
-      const blob = await new Promise(r => flat.toBlob(r, 'image/png'));
+      const blob = await new Promise((r) => flat.toBlob(r, 'image/png'));
       const fd = new FormData();
       fd.append('image', blob, 'style.png');
       fd.append('prompt', prompt);
       fd.append('strength', String(strength));
-      const res = await fetch(`${apiBase}/api/gallery/style-transfer`, { method: 'POST', credentials: 'same-origin', body: fd, signal: operation.signal });
+      const res = await fetch(`${apiBase}/api/gallery/style-transfer`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: fd,
+        signal: operation.signal,
+      });
       if (!res.ok) throw new Error('Server returned ' + res.status);
       const data = await res.json();
       if (data.image) {
@@ -216,7 +259,7 @@ export function wireAIToolsMisc({
     saveState('Add layer');
     const layer = createLayer('Layer ' + state.layers.length, state.imgWidth, state.imgHeight);
     // Photoshop inserts the new layer directly above the selected one.
-    const activeIndex = state.layers.findIndex(item => item.id === state.activeLayerId);
+    const activeIndex = state.layers.findIndex((item) => item.id === state.activeLayerId);
     const insertIndex = activeIndex >= 0 ? activeIndex + 1 : state.layers.length;
     state.layers.splice(insertIndex, 0, layer);
     state.activeLayerId = layer.id;
@@ -257,11 +300,11 @@ export function wireAIToolsMisc({
       menu.remove();
       document.removeEventListener('pointerdown', away, true);
     };
-    const away = pointerEvent => {
+    const away = (pointerEvent) => {
       if (!menu.contains(pointerEvent.target) && pointerEvent.target !== anchor) close();
     };
     requestAnimationFrame(() => document.addEventListener('pointerdown', away, true));
-    menu.addEventListener('click', clickEvent => {
+    menu.addEventListener('click', (clickEvent) => {
       const button = clickEvent.target.closest('button');
       if (!button) return;
       clickEvent.preventDefault();
@@ -273,7 +316,7 @@ export function wireAIToolsMisc({
 
   // "+" adds a plain pixel layer directly.
   const addButton = document.getElementById('ge-add-layer');
-  addButton?.addEventListener('click', event => {
+  addButton?.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
     document.querySelector('.ge-add-layer-menu')?.remove();
@@ -282,7 +325,7 @@ export function wireAIToolsMisc({
 
   // "fx" opens the adjustment-layer chooser.
   const addFxButton = document.getElementById('ge-add-fx');
-  addFxButton?.addEventListener('click', event => {
+  addFxButton?.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
     buildFxMenu(addFxButton);

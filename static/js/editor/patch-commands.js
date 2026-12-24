@@ -8,10 +8,7 @@ import { activeLayer } from './layer-model.js';
 import { isLayerPixelLocked as _isLayerPixelLocked } from './layer-groups.js';
 import { patchRegion as _patchRegion, contentAwareMove as _contentAwareMove } from './patch-ops.js';
 
-export function createPatchCommands({
-  _saveState,
-  composite,
-}) {
+export function createPatchCommands({ _saveState, composite }) {
   function _patchCreateCanvas(w, h) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(w));

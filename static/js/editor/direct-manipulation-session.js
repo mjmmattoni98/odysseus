@@ -9,14 +9,16 @@ export function createDirectManipulationSession({
   let active = null;
   let nextId = 1;
 
-  const pointerMatches = event => {
+  const pointerMatches = (event) => {
     if (!active || active.pointerId == null || event?.pointerId == null) return true;
     return active.pointerId === event.pointerId;
   };
 
-  const releaseCapture = session => {
+  const releaseCapture = (session) => {
     if (!session?.captureTarget || session.pointerId == null) return;
-    try { session.captureTarget.releasePointerCapture(session.pointerId); } catch {}
+    try {
+      session.captureTarget.releasePointerCapture(session.pointerId);
+    } catch {}
   };
 
   const contextIsCurrent = () => active && isContextCurrent(active.context, active.data);
@@ -34,7 +36,9 @@ export function createDirectManipulationSession({
       data,
     };
     if (captureTarget && pointerId != null) {
-      try { captureTarget.setPointerCapture(pointerId); } catch {}
+      try {
+        captureTarget.setPointerCapture(pointerId);
+      } catch {}
     }
     return active;
   }
@@ -76,6 +80,8 @@ export function createDirectManipulationSession({
     update,
     commit,
     cancel,
-    get active() { return active; },
+    get active() {
+      return active;
+    },
   };
 }

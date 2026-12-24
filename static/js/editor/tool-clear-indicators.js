@@ -17,13 +17,13 @@ export function createToolClearIndicators({ _renderSavedSelectionsMenu }) {
     //       Edge stroke) on the lasso / wand panels.
     //   (3) the topbar Fill button — visible whenever lasso/wand/active
     //       mask gives us a region to fill.
-    const lassoHasSel = (state.lassoPoints.length >= 3 && !state.lassoActive)
-      || (!!state.wandMask && state.selectionSource === 'lasso');
+    const lassoHasSel =
+      (state.lassoPoints.length >= 3 && !state.lassoActive) || (!!state.wandMask && state.selectionSource === 'lasso');
     const wandHasSel = !!state.wandMask;
     const hasMaskTarget = !!_getActiveMaskLayer();
     const hasSel = lassoHasSel || wandHasSel;
     _renderSavedSelectionsMenu?.();
-    document.querySelectorAll('.ge-layer-mask-btn').forEach(b => {
+    document.querySelectorAll('.ge-layer-mask-btn').forEach((b) => {
       b.classList.toggle('from-selection', hasSel);
     });
     // Fill action now lives in the Image menu — enable when there's
@@ -49,26 +49,33 @@ export function createToolClearIndicators({ _renderSavedSelectionsMenu }) {
     if (!state.container) return;
     // Flyout-only tools (lasso / sam / quickselect / objectselect) carry
     // data-tool-option instead of data-tool, so match either attribute.
-    const toolBtn = (id) => state.container.querySelector(
-      `.ge-tool-btn[data-tool="${id}"], .ge-tool-btn[data-tool-option="${id}"]`);
+    const toolBtn = (id) =>
+      state.container.querySelector(`.ge-tool-btn[data-tool="${id}"], .ge-tool-btn[data-tool-option="${id}"]`);
     const marqueeBtn = toolBtn('marquee');
     const lassoBtn = toolBtn('lasso');
-    const wandBtn  = toolBtn('wand');
-    const samBtn   = toolBtn('sam');
+    const wandBtn = toolBtn('wand');
+    const samBtn = toolBtn('sam');
     const quickSelectBtn = toolBtn('quickselect');
     const objectSelectBtn = toolBtn('objectselect');
     const inpaintBtn = toolBtn('inpaint');
-    if (marqueeBtn) marqueeBtn.classList.toggle('has-selection', !!state.wandMask && state.selectionSource === 'marquee');
+    if (marqueeBtn)
+      marqueeBtn.classList.toggle('has-selection', !!state.wandMask && state.selectionSource === 'marquee');
     if (lassoBtn) lassoBtn.classList.toggle('has-selection', lassoHasSel);
-    if (wandBtn)  wandBtn.classList.toggle('has-selection', !!state.wandMask && state.selectionSource === 'wand');
-    if (samBtn)   samBtn.classList.toggle('has-selection', !!state.wandMask && state.selectionSource === 'sam');
-    if (quickSelectBtn) quickSelectBtn.classList.toggle('has-selection', !!state.wandMask && state.selectionSource === 'wand');
-    if (objectSelectBtn) objectSelectBtn.classList.toggle('has-selection', !!state.wandMask && state.selectionSource === 'sam');
+    if (wandBtn) wandBtn.classList.toggle('has-selection', !!state.wandMask && state.selectionSource === 'wand');
+    if (samBtn) samBtn.classList.toggle('has-selection', !!state.wandMask && state.selectionSource === 'sam');
+    if (quickSelectBtn)
+      quickSelectBtn.classList.toggle('has-selection', !!state.wandMask && state.selectionSource === 'wand');
+    if (objectSelectBtn)
+      objectSelectBtn.classList.toggle('has-selection', !!state.wandMask && state.selectionSource === 'sam');
     // The Clear ✕ in the marquee / wand action rows lights up (accent) while a
     // selection is active, matching the tool-button badges above.
-      state.container.querySelectorAll('#ge-marquee-clear, #ge-wand-clear, #ge-lasso-clear, #ge-sam-clear, #ge-quickselect-clear, #ge-objectselect-clear').forEach((btn) => {
-      btn.classList.toggle('has-selection', !!state.wandMask);
-    });
+    state.container
+      .querySelectorAll(
+        '#ge-marquee-clear, #ge-wand-clear, #ge-lasso-clear, #ge-sam-clear, #ge-quickselect-clear, #ge-objectselect-clear',
+      )
+      .forEach((btn) => {
+        btn.classList.toggle('has-selection', !!state.wandMask);
+      });
     // Inpaint no longer carries a clear-X badge; masks live as sub-layers
     // in the layer panel and are deleted from there.
     if (inpaintBtn) inpaintBtn.classList.remove('has-selection');

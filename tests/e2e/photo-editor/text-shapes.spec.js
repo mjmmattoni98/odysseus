@@ -1,6 +1,13 @@
 const { test, expect } = require('@playwright/test');
 const { selectTool } = require('./helpers.js');
-const { dragOnCanvas, editorState, openBlankEditor, openOptionsMore, reopenDraft, waitForDraft } = require('./helpers.js');
+const {
+  dragOnCanvas,
+  editorState,
+  openBlankEditor,
+  openOptionsMore,
+  reopenDraft,
+  waitForDraft,
+} = require('./helpers.js');
 
 test('text edits directly on canvas and remains retained after reopen', async ({ page }) => {
   await openBlankEditor(page);
@@ -26,7 +33,7 @@ test('text edits directly on canvas and remains retained after reopen', async ({
   await page.locator('#ge-text-frame-height').fill('180');
   await page.locator('#ge-text-vertical-align').selectOption('bottom');
   const before = await editorState(page);
-  const textLayer = before.layers.find(layer => layer.kind === 'text');
+  const textLayer = before.layers.find((layer) => layer.kind === 'text');
   expect(textLayer.text).toMatchObject({
     content: 'Editable canvas title',
     fontFamily: 'Georgia',
@@ -40,7 +47,7 @@ test('text edits directly on canvas and remains retained after reopen', async ({
   const draftId = await waitForDraft(page);
   await reopenDraft(page, draftId);
   const reopened = await editorState(page);
-  expect(reopened.layers.find(layer => layer.kind === 'text').text).toEqual(textLayer.text);
+  expect(reopened.layers.find((layer) => layer.kind === 'text').text).toEqual(textLayer.text);
 });
 
 test('text paragraph controls remain usable in a narrow phone viewport', async ({ page }) => {
@@ -49,14 +56,16 @@ test('text paragraph controls remain usable in a narrow phone viewport', async (
   await selectTool(page, 'text');
   const section = page.locator('#ge-text-section');
   await expect(section).toBeVisible();
-  expect(await section.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  expect(await section.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await openOptionsMore(page, 'text');
   await expect(page.locator('#ge-text-frame-height')).toBeVisible();
   await expect(page.locator('#ge-text-vertical-align')).toBeVisible();
-  expect(await page.locator('#ge-text-more').evaluate(el => {
-    const box = el.getBoundingClientRect();
-    return box.left >= 0 && box.right <= innerWidth + 1;
-  })).toBe(true);
+  expect(
+    await page.locator('#ge-text-more').evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth + 1;
+    }),
+  ).toBe(true);
 });
 
 test('rectangle ellipse line and polygon remain editable shape layers', async ({ page }) => {
@@ -69,22 +78,18 @@ test('rectangle ellipse line and polygon remain editable shape layers', async ({
     const type = types[index];
     await page.locator('.ge-layer-item').filter({ hasText: 'Edit' }).first().click();
     await page.locator(`[data-shape-type="${type}"]`).click();
-    await dragOnCanvas(
-      page,
-      { x: 0.12 + index * 0.18, y: 0.2 },
-      { x: 0.25 + index * 0.18, y: 0.42 },
-    );
+    await dragOnCanvas(page, { x: 0.12 + index * 0.18, y: 0.2 }, { x: 0.25 + index * 0.18, y: 0.42 });
   }
 
   let current = await editorState(page);
-  const shapes = current.layers.filter(layer => layer.kind === 'shape');
-  expect(shapes.map(layer => layer.shape.type)).toEqual(types);
+  const shapes = current.layers.filter((layer) => layer.kind === 'shape');
+  expect(shapes.map((layer) => layer.shape.type)).toEqual(types);
   await openOptionsMore(page, 'shape');
   await page.locator('#ge-shape-sides').fill('7');
   await page.locator('#ge-shape-stroke-width').fill('6');
   await page.locator('#ge-shape-radius').fill('14');
   current = await editorState(page);
-  const polygon = current.layers.find(layer => layer.kind === 'shape' && layer.shape.type === 'polygon');
+  const polygon = current.layers.find((layer) => layer.kind === 'shape' && layer.shape.type === 'polygon');
   expect(polygon.shape).toMatchObject({ sides: 7, strokeWidth: 6, cornerRadius: 14 });
 
   await selectTool(page, 'transform');
@@ -92,14 +97,14 @@ test('rectangle ellipse line and polygon remain editable shape layers', async ({
   await page.locator('#ge-transform-w').fill(String(originalWidth + 40));
   await page.locator('#ge-transform-apply').click();
   current = await editorState(page);
-  const transformed = current.layers.find(layer => layer.id === polygon.id);
+  const transformed = current.layers.find((layer) => layer.id === polygon.id);
   expect(transformed.kind).toBe('shape');
   expect(transformed.shape.transform.scaleX).toBeGreaterThan(1);
 
   const draftId = await waitForDraft(page);
   await reopenDraft(page, draftId);
   current = await editorState(page);
-  expect(current.layers.filter(layer => layer.kind === 'shape').map(layer => layer.shape.type)).toEqual(types);
+  expect(current.layers.filter((layer) => layer.kind === 'shape').map((layer) => layer.shape.type)).toEqual(types);
 });
 
 test('gradient shape fill remains editable after reopening the project', async ({ page }) => {
@@ -124,7 +129,7 @@ test('gradient shape fill remains editable after reopening the project', async (
   await expect(page.locator('#ge-shape-gradient-add-stop')).toBeVisible();
 
   const before = await editorState(page);
-  const shape = before.layers.find(layer => layer.kind === 'shape');
+  const shape = before.layers.find((layer) => layer.kind === 'shape');
   expect(shape.shape).toMatchObject({
     fillType: 'linear-gradient',
     gradientStart: '#ff0000',
@@ -135,19 +140,21 @@ test('gradient shape fill remains editable after reopening the project', async (
     gradientAngle: 35,
   });
   expect(page.locator('.ge-layer-inline-thumb')).toHaveCount(before.layers.length);
-  const thumbnailColorRange = await page.locator('.ge-layer-inline-thumb').evaluateAll((canvases) => canvases.map(canvas => {
-    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-    return {
-      red: Math.max(...Array.from(pixels).filter((_, index) => index % 4 === 0)),
-      blue: Math.max(...Array.from(pixels).filter((_, index) => index % 4 === 2)),
-    };
-  }));
+  const thumbnailColorRange = await page.locator('.ge-layer-inline-thumb').evaluateAll((canvases) =>
+    canvases.map((canvas) => {
+      const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      return {
+        red: Math.max(...Array.from(pixels).filter((_, index) => index % 4 === 0)),
+        blue: Math.max(...Array.from(pixels).filter((_, index) => index % 4 === 2)),
+      };
+    }),
+  );
   expect(thumbnailColorRange.some(({ red, blue }) => red > 180 && blue > 180)).toBe(true);
 
   const draftId = await waitForDraft(page);
   await reopenDraft(page, draftId);
   const reopened = await editorState(page);
-  expect(reopened.layers.find(layer => layer.id === shape.id).shape).toMatchObject(shape.shape);
+  expect(reopened.layers.find((layer) => layer.id === shape.id).shape).toMatchObject(shape.shape);
 });
 
 test('shape gradients retain added stops through editing and reopen', async ({ page }) => {
@@ -157,7 +164,10 @@ test('shape gradients retain added stops through editing and reopen', async ({ p
   await openOptionsMore(page, 'shape');
   await page.locator('#ge-shape-fill-type').selectOption('linear-gradient');
   await page.evaluate(() => {
-    for (const [id, value] of [['ge-shape-gradient-start', '#ff0000'], ['ge-shape-gradient-end', '#0000ff']]) {
+    for (const [id, value] of [
+      ['ge-shape-gradient-start', '#ff0000'],
+      ['ge-shape-gradient-end', '#0000ff'],
+    ]) {
       const input = document.getElementById(id);
       input.value = value;
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -190,7 +200,7 @@ test('shape gradients retain added stops through editing and reopen', async ({ p
   });
 
   let current = await editorState(page);
-  const shape = current.layers.find(layer => layer.kind === 'shape');
+  const shape = current.layers.find((layer) => layer.kind === 'shape');
   expect(shape.shape.gradientStops).toEqual([
     { position: 0, color: '#ff0000' },
     { position: 50, color: '#00ff00' },
@@ -200,7 +210,7 @@ test('shape gradients retain added stops through editing and reopen', async ({ p
 
   await page.locator('[data-gradient-extra-stop]').first().locator('[data-gradient-stop-remove]').click();
   current = await editorState(page);
-  expect(current.layers.find(layer => layer.id === shape.id).shape.gradientStops).toEqual([
+  expect(current.layers.find((layer) => layer.id === shape.id).shape.gradientStops).toEqual([
     { position: 0, color: '#ff0000' },
     { position: 75, color: '#ffff00' },
     { position: 100, color: '#0000ff' },
@@ -209,7 +219,7 @@ test('shape gradients retain added stops through editing and reopen', async ({ p
   const draftId = await waitForDraft(page);
   await reopenDraft(page, draftId);
   const reopened = await editorState(page);
-  expect(reopened.layers.find(layer => layer.id === shape.id).shape.gradientStops).toEqual([
+  expect(reopened.layers.find((layer) => layer.id === shape.id).shape.gradientStops).toEqual([
     { position: 0, color: '#ff0000' },
     { position: 75, color: '#ffff00' },
     { position: 100, color: '#0000ff' },
@@ -220,10 +230,12 @@ test('shape gradient stop normalization keeps imported endpoints bounded', async
   await openBlankEditor(page, { width: 240, height: 180 }, 'Gradient stop bounds E2E');
   const result = await page.evaluate(async () => {
     const { MAX_GRADIENT_STOPS, normalizeGradientStops } = await import('/static/js/editor/gradient-stops.js');
-    const stops = normalizeGradientStops(Array.from({ length: 30 }, (_, index) => ({
-      position: index * 3,
-      color: `#${String(index).padStart(6, '0')}`,
-    })));
+    const stops = normalizeGradientStops(
+      Array.from({ length: 30 }, (_, index) => ({
+        position: index * 3,
+        color: `#${String(index).padStart(6, '0')}`,
+      })),
+    );
     return { max: MAX_GRADIENT_STOPS, stops };
   });
   expect(result.stops).toHaveLength(result.max);
@@ -237,7 +249,10 @@ test('gradient tool paints a reversible drag on the active layer', async ({ page
   await expect(page.locator('#ge-gradient-section')).toBeVisible();
 
   await page.evaluate(() => {
-    for (const [id, value] of [['ge-gradient-start', '#ff0000'], ['ge-gradient-end', '#0000ff']]) {
+    for (const [id, value] of [
+      ['ge-gradient-start', '#ff0000'],
+      ['ge-gradient-end', '#0000ff'],
+    ]) {
       const input = document.getElementById(id);
       input.value = value;
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -271,7 +286,7 @@ test('gradient tool paints a reversible drag on the active layer', async ({ page
 
   const samples = await page.evaluate(async () => {
     const { state } = await import('/static/js/editor/state.js');
-    const layer = state.layers.find(item => item.id === state.activeLayerId);
+    const layer = state.layers.find((item) => item.id === state.activeLayerId);
     const rendered = state.documentCompositeCanvas;
     const ctx = rendered.getContext('2d');
     const y = Math.floor(rendered.height / 2);
@@ -292,9 +307,11 @@ test('gradient tool paints a reversible drag on the active layer', async ({ page
   const draftId = await waitForDraft(page);
   await reopenDraft(page, draftId);
   const reopened = await editorState(page);
-  const reopenedGradient = reopened.layers.find(layer => layer.effects?.some(effect => effect.type === 'linear-gradient'));
+  const reopenedGradient = reopened.layers.find((layer) =>
+    layer.effects?.some((effect) => effect.type === 'linear-gradient'),
+  );
   expect(reopenedGradient).toBeTruthy();
-  expect(reopenedGradient.effects.find(effect => effect.type === 'linear-gradient').params.stops).toEqual([
+  expect(reopenedGradient.effects.find((effect) => effect.type === 'linear-gradient').params.stops).toEqual([
     { position: 0, color: '#ff0000', alpha: 1 },
     { position: 25, color: '#ffff00', alpha: 1 },
     { position: 50, color: '#00ff00', alpha: 1 },
@@ -310,8 +327,8 @@ test('gradient tool paints a reversible drag on the active layer', async ({ page
   await page.locator('.ge-filter-row input[data-key="stopPosition0"]').fill('30');
   await page.locator('.ge-filter-modal [data-action="apply"]').click();
   const edited = (await editorState(page)).layers
-    .flatMap(layer => layer.effects || [])
-    .find(effect => effect.type === 'linear-gradient');
+    .flatMap((layer) => layer.effects || [])
+    .find((effect) => effect.type === 'linear-gradient');
   expect(edited.params.stops).toEqual([
     { position: 0, color: '#ff0000', alpha: 1 },
     { position: 30, color: '#ffff00', alpha: 1 },
@@ -334,7 +351,9 @@ test('radial gradient remains retained and survives reopen', async ({ page }) =>
   });
   await dragOnCanvas(page, { x: 0.5, y: 0.5 }, { x: 0.85, y: 0.5 });
   let current = await editorState(page);
-  const gradient = current.layers.flatMap(layer => layer.effects || []).find(effect => effect.type === 'radial-gradient');
+  const gradient = current.layers
+    .flatMap((layer) => layer.effects || [])
+    .find((effect) => effect.type === 'radial-gradient');
   expect(gradient).toBeTruthy();
   expect(gradient.params.stops).toEqual([
     { position: 0, color: '#ffffff', alpha: 1 },
@@ -343,5 +362,7 @@ test('radial gradient remains retained and survives reopen', async ({ page }) =>
   const draftId = await waitForDraft(page);
   await reopenDraft(page, draftId);
   current = await editorState(page);
-  expect(current.layers.flatMap(layer => layer.effects || []).some(effect => effect.type === 'radial-gradient')).toBe(true);
+  expect(
+    current.layers.flatMap((layer) => layer.effects || []).some((effect) => effect.type === 'radial-gradient'),
+  ).toBe(true);
 });

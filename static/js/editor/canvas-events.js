@@ -45,17 +45,25 @@
  */
 import { state } from './state.js';
 import { invalidateCanvasCoordsCache } from './canvas-coords.js';
-import {
-  applyCanvasPan,
-  isDirectPanIntent,
-  nextPanOffset,
-  syncPanCursor,
-} from './canvas-navigation.js';
+import { applyCanvasPan, isDirectPanIntent, nextPanOffset, syncPanCursor } from './canvas-navigation.js';
 import { wireCanvasContextMenu } from './canvas-context-menu.js';
 
 let canvasWindowBindings;
 
-export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw, cancelDraw, updateBrushCursor, updateEyedropperPreview, syncZoomControls, onViewportChange, onTwoFingerTap, onThreeFingerTap, signal: sessionSignal }) {
+export function wireCanvasEvents({
+  canvasArea,
+  beginDraw,
+  continueDraw,
+  endDraw,
+  cancelDraw,
+  updateBrushCursor,
+  updateEyedropperPreview,
+  syncZoomControls,
+  onViewportChange,
+  onTwoFingerTap,
+  onThreeFingerTap,
+  signal: sessionSignal,
+}) {
   canvasWindowBindings?.abort();
   const bindings = new AbortController();
   canvasWindowBindings = bindings;
@@ -77,18 +85,23 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
   // move/resize gestures DO keep tracking over chrome — overshooting the
   // canvas edge is normal for those and was the reason for the window
   // binding.
-  const UI_CHROME_SELECTOR = '.ge-topbar, .ge-toolbar, .ge-controls, .ge-right-panel, '
-    + '.ge-dock, .ge-options-bar, .ge-canvas-toolbar, button, input, select, textarea';
-  const isUiChrome = e => !!e.target?.closest?.(UI_CHROME_SELECTOR);
+  const UI_CHROME_SELECTOR =
+    '.ge-topbar, .ge-toolbar, .ge-controls, .ge-right-panel, ' +
+    '.ge-dock, .ge-options-bar, .ge-canvas-toolbar, button, input, select, textarea';
+  const isUiChrome = (e) => !!e.target?.closest?.(UI_CHROME_SELECTOR);
   const canStartOutside = () => ['marquee', 'lasso', 'crop'].includes(state.tool);
   // Only in-progress selection/crop drags are affected by the chrome
   // guard. A committed cropRect/selection is a resting state — clicking
   // its Apply button must not be treated as "strayed onto chrome".
-  const directGestureActive = () => !!(
-    state.selectionMoving || state.marqueeActive ||
-    state.lassoActive || (state.lassoPoints && state.lassoPoints.length) ||
-    state.cropping || state.cropMoving
-  );
+  const directGestureActive = () =>
+    !!(
+      state.selectionMoving ||
+      state.marqueeActive ||
+      state.lassoActive ||
+      (state.lassoPoints && state.lassoPoints.length) ||
+      state.cropping ||
+      state.cropMoving
+    );
   // Mouse — mousedown stays on the canvas; mousemove/up are bound to
   // the WINDOW so a drag can continue (and end) past the canvas edge.
   // Critical for the Resize tool where users overshoot.
@@ -97,27 +110,39 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
     if (isDirectPanIntent(state.tool, state.spacePanActive, e.button)) return;
     beginDraw(e);
   });
-  window.addEventListener('mousemove', (e) => {
-    if (Date.now() < suppressMouseUntil) return;
-    // Only shield the raw-coordinate selection/crop rects from chrome.
-    if (directGestureActive() && isUiChrome(e)) return;
-    continueDraw(e);
-  }, { signal });
-  window.addEventListener('mouseup', (e) => {
-    if (Date.now() < suppressMouseUntil) return;
-    // Releasing over chrome commits the gesture; the marquee/crop end
-    // paths clamp the rect to the document, so an overshoot onto a panel
-    // is kept (Photoshop behaviour), not discarded.
-    endDraw(e);
-  }, { signal });
+  window.addEventListener(
+    'mousemove',
+    (e) => {
+      if (Date.now() < suppressMouseUntil) return;
+      // Only shield the raw-coordinate selection/crop rects from chrome.
+      if (directGestureActive() && isUiChrome(e)) return;
+      continueDraw(e);
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'mouseup',
+    (e) => {
+      if (Date.now() < suppressMouseUntil) return;
+      // Releasing over chrome commits the gesture; the marquee/crop end
+      // paths clamp the rect to the document, so an overshoot onto a panel
+      // is kept (Photoshop behaviour), not discarded.
+      endDraw(e);
+    },
+    { signal },
+  );
   // A tool switch happens on the tool button, before the release. Cancel
   // any in-progress direct gesture first so its move is reverted rather
   // than committed by the subsequent chrome mouseup. Explicit tool
   // switches are the only place we abandon a selection/crop gesture.
-  window.addEventListener('mousedown', (e) => {
-    if (!directGestureActive()) return;
-    if (e.target?.closest?.('.ge-tool-btn')) cancelDraw?.();
-  }, { capture: true, signal });
+  window.addEventListener(
+    'mousedown',
+    (e) => {
+      if (!directGestureActive()) return;
+      if (e.target?.closest?.('.ge-tool-btn')) cancelDraw?.();
+    },
+    { capture: true, signal },
+  );
   // Preserve pressure and browser-coalesced samples for pen input.
   // Compatibility mouse events are briefly suppressed to avoid a
   // duplicate stroke after pointerup.
@@ -126,7 +151,9 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
     if (e.pointerType !== 'pen') return;
     suppressMouseUntil = Date.now() + 500;
     activePenId = e.pointerId;
-    try { state.mainCanvas.setPointerCapture(activePenId); } catch {}
+    try {
+      state.mainCanvas.setPointerCapture(activePenId);
+    } catch {}
     beginDraw(e);
     e.preventDefault();
   });
@@ -139,7 +166,9 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
     if (e.pointerType !== 'pen' || e.pointerId !== activePenId) return;
     if (e.type === 'pointercancel') cancelDraw?.();
     else endDraw(e);
-    try { state.mainCanvas.releasePointerCapture(activePenId); } catch {}
+    try {
+      state.mainCanvas.releasePointerCapture(activePenId);
+    } catch {}
     activePenId = null;
     suppressMouseUntil = Date.now() + 500;
     e.preventDefault();
@@ -155,12 +184,19 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
     if (e.target === state.mainCanvas) return; // already handled
     // Ignore presses on editor chrome inside the area (the crop Apply panel,
     // popups, buttons) so clicking Apply does not start a fresh crop.
-    if (isUiChrome(e) || e.target.closest?.('.ge-crop-apply, .ge-adj-popup, .ge-transform-popup, .ge-fx-popup, .ge-inpaint-popup, .ge-fx-menu')) return;
+    if (
+      isUiChrome(e) ||
+      e.target.closest?.(
+        '.ge-crop-apply, .ge-adj-popup, .ge-transform-popup, .ge-fx-popup, .ge-inpaint-popup, .ge-fx-menu',
+      )
+    )
+      return;
     beginDraw(e);
   });
   state.mainCanvas.addEventListener('mouseenter', (e) => {
     if (state.tool === 'eyedropper') updateEyedropperPreview?.(e);
-    if (['brush', 'eraser', 'inpaint', 'lasso', 'clone', 'heal', 'smudge', 'dodge', 'burn'].includes(state.tool)) updateBrushCursor(e);
+    if (['brush', 'eraser', 'inpaint', 'lasso', 'clone', 'heal', 'smudge', 'dodge', 'burn'].includes(state.tool))
+      updateBrushCursor(e);
   });
   state.mainCanvas.addEventListener('mouseleave', () => {
     // Only hide the brush-cursor overlay on leave — DO NOT end the
@@ -194,7 +230,8 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
   let gestureStartCenter = null;
   let gestureMoved = false;
   const touchInfo = (e) => {
-    const t1 = e.touches[0], t2 = e.touches[1];
+    const t1 = e.touches[0],
+      t2 = e.touches[1];
     const cx = (t1.clientX + t2.clientX) / 2;
     const cy = (t1.clientY + t2.clientY) / 2;
     const dx = t2.clientX - t1.clientX;
@@ -203,77 +240,89 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
   };
   const touchCenter = (e) => {
     if (!e.touches || !e.touches.length) return null;
-    let x = 0, y = 0;
-    for (const t of e.touches) { x += t.clientX; y += t.clientY; }
+    let x = 0,
+      y = 0;
+    for (const t of e.touches) {
+      x += t.clientX;
+      y += t.clientY;
+    }
     return { x: x / e.touches.length, y: y / e.touches.length };
   };
   const applyCanvasOffset = (x, y) => applyCanvasPan(state, canvasArea, x, y);
-  state.mainCanvas.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    if (gesturePeakTouches === 0) {
-      // First contact of a fresh gesture (finger counts are read from
-      // e.touches so simultaneous touches are handled too).
-      gesturePeakTouches = Math.max(1, e.touches.length);
-      gestureStartAt = Date.now();
-      gestureStartCenter = touchCenter(e);
-      gestureMoved = false;
-    } else if (e.touches.length > gesturePeakTouches) {
-      gesturePeakTouches = e.touches.length;
-    }
-    if (e.touches.length >= 2) {
-      // Revert the accidental single-finger stroke the first finger
-      // began, then switch to pinch/pan so multi-finger input never
-      // leaves a stray dab behind.
-      if (!multiActive) cancelDraw?.();
-      multiActive = true;
-      const info = touchInfo(e);
-      multiStartDist = info.dist;
-      multiStartZoom = state.zoom;
-      multiStartCenter = { x: info.cx, y: info.cy };
-      multiStartPan = { x: state.panX || 0, y: state.panY || 0 };
-      return;
-    }
-    if (multiActive) return;
-    if (state.tool === 'hand') return;
-    beginDraw(e);
-  }, { passive: false });
-  state.mainCanvas.addEventListener('touchmove', (e) => {
-    e.preventDefault();
-    if (!gestureMoved && gestureStartCenter) {
-      const c = touchCenter(e);
-      if (c && Math.hypot(c.x - gestureStartCenter.x, c.y - gestureStartCenter.y) > TAP_MAX_MOVE) {
-        gestureMoved = true;
+  state.mainCanvas.addEventListener(
+    'touchstart',
+    (e) => {
+      e.preventDefault();
+      if (gesturePeakTouches === 0) {
+        // First contact of a fresh gesture (finger counts are read from
+        // e.touches so simultaneous touches are handled too).
+        gesturePeakTouches = Math.max(1, e.touches.length);
+        gestureStartAt = Date.now();
+        gestureStartCenter = touchCenter(e);
+        gestureMoved = false;
+      } else if (e.touches.length > gesturePeakTouches) {
+        gesturePeakTouches = e.touches.length;
       }
-    }
-    if (multiActive && e.touches.length >= 2) {
-      const info = touchInfo(e);
-      const ratio = info.dist / Math.max(1, multiStartDist);
-      const newZoom = Math.max(0.1, Math.min(5, multiStartZoom * ratio));
-      if (Math.abs(newZoom - state.zoom) > 0.001) {
-        state.zoom = newZoom;
-        // A pinch is an explicit zoom; layout refits must not undo it.
-        state.zoomViewMode = 'scale';
-        state.mainCanvas.style.width = (state.imgWidth * state.zoom) + 'px';
-        state.mainCanvas.style.height = (state.imgHeight * state.zoom) + 'px';
-        const label = state.container.querySelector('.ge-zoom-label');
-        if (label) label.textContent = Math.round(state.zoom * 100) + '%';
-        syncZoomControls?.();
-        invalidateCanvasCoordsCache();
+      if (e.touches.length >= 2) {
+        // Revert the accidental single-finger stroke the first finger
+        // began, then switch to pinch/pan so multi-finger input never
+        // leaves a stray dab behind.
+        if (!multiActive) cancelDraw?.();
+        multiActive = true;
+        const info = touchInfo(e);
+        multiStartDist = info.dist;
+        multiStartZoom = state.zoom;
+        multiStartCenter = { x: info.cx, y: info.cy };
+        multiStartPan = { x: state.panX || 0, y: state.panY || 0 };
+        return;
+      }
+      if (multiActive) return;
+      if (state.tool === 'hand') return;
+      beginDraw(e);
+    },
+    { passive: false },
+  );
+  state.mainCanvas.addEventListener(
+    'touchmove',
+    (e) => {
+      e.preventDefault();
+      if (!gestureMoved && gestureStartCenter) {
+        const c = touchCenter(e);
+        if (c && Math.hypot(c.x - gestureStartCenter.x, c.y - gestureStartCenter.y) > TAP_MAX_MOVE) {
+          gestureMoved = true;
+        }
+      }
+      if (multiActive && e.touches.length >= 2) {
+        const info = touchInfo(e);
+        const ratio = info.dist / Math.max(1, multiStartDist);
+        const newZoom = Math.max(0.1, Math.min(5, multiStartZoom * ratio));
+        if (Math.abs(newZoom - state.zoom) > 0.001) {
+          state.zoom = newZoom;
+          // A pinch is an explicit zoom; layout refits must not undo it.
+          state.zoomViewMode = 'scale';
+          state.mainCanvas.style.width = state.imgWidth * state.zoom + 'px';
+          state.mainCanvas.style.height = state.imgHeight * state.zoom + 'px';
+          const label = state.container.querySelector('.ge-zoom-label');
+          if (label) label.textContent = Math.round(state.zoom * 100) + '%';
+          syncZoomControls?.();
+          invalidateCanvasCoordsCache();
+          onViewportChange?.();
+        }
+        const dx = info.cx - multiStartCenter.x;
+        const dy = info.cy - multiStartCenter.y;
+        applyCanvasOffset(multiStartPan.x + dx, multiStartPan.y + dy);
         onViewportChange?.();
+        return;
       }
-      const dx = info.cx - multiStartCenter.x;
-      const dy = info.cy - multiStartCenter.y;
-      applyCanvasOffset(multiStartPan.x + dx, multiStartPan.y + dy);
-      onViewportChange?.();
-      return;
-    }
-    if (multiActive) return;
-    continueDraw(e);
-  }, { passive: false });
+      if (multiActive) return;
+      continueDraw(e);
+    },
+    { passive: false },
+  );
   state.mainCanvas.addEventListener('touchend', (e) => {
     // Decide the gesture only once every finger has lifted.
     if (e.touches.length === 0 && gesturePeakTouches >= 2) {
-      const quick = !gestureMoved && (Date.now() - gestureStartAt) <= TAP_MAX_MS;
+      const quick = !gestureMoved && Date.now() - gestureStartAt <= TAP_MAX_MS;
       const peak = gesturePeakTouches;
       gesturePeakTouches = 0;
       gestureStartCenter = null;
@@ -310,8 +359,10 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
   let pid = null;
   let transformPointerId = null;
   let outsideDrawPointerId = null;
-  let startX = 0, startY = 0;
-  let startPanX = 0, startPanY = 0;
+  let startX = 0,
+    startY = 0;
+  let startPanX = 0,
+    startPanY = 0;
   const getOffset = () => ({ x: state.panX || 0, y: state.panY || 0 });
   const applyOffset = (x, y) => {
     const result = applyCanvasPan(state, canvasArea, x, y);
@@ -324,20 +375,33 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
     // rather than panning — so the crop can be pulled out past the image.
     // Space-held / middle-mouse (directPan) still pans.
     if (canStartOutside() && !directPan) {
-      if (e.target === state.mainCanvas || isUiChrome(e) ||
-          e.target.closest?.('.ge-crop-apply, .ge-adj-popup, .ge-transform-popup, .ge-fx-popup, .ge-inpaint-popup, .ge-fx-menu')) return;
+      if (
+        e.target === state.mainCanvas ||
+        isUiChrome(e) ||
+        e.target.closest?.(
+          '.ge-crop-apply, .ge-adj-popup, .ge-transform-popup, .ge-fx-popup, .ge-inpaint-popup, .ge-fx-menu',
+        )
+      )
+        return;
       // Mouse starts through mousedown; pen/touch need their own captured path.
       if (e.pointerType === 'pen' || e.pointerType === 'touch') {
         if (outsideDrawPointerId !== null || e.button !== 0) return;
         outsideDrawPointerId = e.pointerId;
         suppressMouseUntil = Date.now() + 500;
-        try { canvasArea.setPointerCapture(e.pointerId); } catch {}
+        try {
+          canvasArea.setPointerCapture(e.pointerId);
+        } catch {}
         beginDraw(e);
         e.preventDefault();
       }
       return;
     }
-    if (e.target.closest('button, input, .ge-adj-popup, .ge-transform-popup, .ge-fx-popup, .ge-inpaint-popup, .ge-controls, .ge-right-panel, .ge-fx-menu')) return;
+    if (
+      e.target.closest(
+        'button, input, .ge-adj-popup, .ge-transform-popup, .ge-fx-popup, .ge-inpaint-popup, .ge-controls, .ge-right-panel, .ge-fx-menu',
+      )
+    )
+      return;
     const onImage = e.target === state.mainCanvas || e.target === state.transformOverlay;
     if (onImage && !directPan) return;
     // During an active transform the corner/rotation handles render
@@ -356,7 +420,9 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
         // session survives leaving the editor surface.
         if (e.pointerType && e.pointerType !== 'mouse') {
           transformPointerId = e.pointerId;
-          try { canvasArea.setPointerCapture(transformPointerId); } catch {}
+          try {
+            canvasArea.setPointerCapture(transformPointerId);
+          } catch {}
           e.preventDefault();
         }
         return;
@@ -369,7 +435,9 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
     startY = e.clientY;
     startPanX = off.x;
     startPanY = off.y;
-    try { canvasArea.setPointerCapture(pid); } catch {}
+    try {
+      canvasArea.setPointerCapture(pid);
+    } catch {}
     state.navigationPanning = true;
     syncPanCursor(state, canvasArea, true);
     e.preventDefault();
@@ -400,18 +468,24 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
       suppressMouseUntil = Date.now() + 500;
       if (e?.type === 'pointercancel') cancelDraw?.();
       else if (e) endDraw(e);
-      try { canvasArea.releasePointerCapture(capturedId); } catch {}
+      try {
+        canvasArea.releasePointerCapture(capturedId);
+      } catch {}
     }
     if (transformPointerId !== null && (!e || e.pointerId === transformPointerId)) {
       const capturedId = transformPointerId;
       transformPointerId = null;
       if (e?.type === 'pointercancel') cancelDraw?.();
       else endDraw(e);
-      try { canvasArea.releasePointerCapture(capturedId); } catch {}
+      try {
+        canvasArea.releasePointerCapture(capturedId);
+      } catch {}
     }
     if (!panning) return;
     panning = false;
-    try { canvasArea.releasePointerCapture(pid); } catch {}
+    try {
+      canvasArea.releasePointerCapture(pid);
+    } catch {}
     pid = null;
     state.navigationPanning = false;
     syncPanCursor(state, canvasArea, false);
@@ -420,19 +494,25 @@ export function wireCanvasEvents({ canvasArea, beginDraw, continueDraw, endDraw,
   canvasArea.addEventListener('pointercancel', endPan);
   // Treat focus loss as release: preserve the work already drawn, but never
   // resume the gesture when the user returns without a fresh pointer press.
-  window.addEventListener('blur', () => {
-    if (!state.editorOpen || !canvasArea.contains(state.mainCanvas)) return;
-    endDraw();
-    if (activePenId !== null) {
-      try { state.mainCanvas.releasePointerCapture(activePenId); } catch {}
-      activePenId = null;
-    }
-    multiActive = false;
-    endPan();
-    state.spacePanActive = false;
-    syncPanCursor(state, canvasArea, false);
-    if (state.cursorEl) state.cursorEl.style.display = 'none';
-  }, { signal });
+  window.addEventListener(
+    'blur',
+    () => {
+      if (!state.editorOpen || !canvasArea.contains(state.mainCanvas)) return;
+      endDraw();
+      if (activePenId !== null) {
+        try {
+          state.mainCanvas.releasePointerCapture(activePenId);
+        } catch {}
+        activePenId = null;
+      }
+      multiActive = false;
+      endPan();
+      state.spacePanActive = false;
+      syncPanCursor(state, canvasArea, false);
+      if (state.cursorEl) state.cursorEl.style.display = 'none';
+    },
+    { signal },
+  );
   // Reset offset whenever zoom/fit changes the canvas size.
   canvasArea._resetPan = () => applyOffset(0, 0);
   const navigation = {

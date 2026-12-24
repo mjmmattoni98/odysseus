@@ -22,7 +22,7 @@ export function _hasActiveReminder(n, clock) {
 
 export function _isNoteFullyDone(note) {
   if (_hasItems(note) && Array.isArray(note.items) && note.items.length > 0) {
-    return note.items.every(it => it.done);
+    return note.items.every((it) => it.done);
   }
   return false;
 }
@@ -33,7 +33,7 @@ export function _hasItems(note) {
 
 export function _goalProgress(note) {
   if (!Array.isArray(note?.items) || note.items.length === 0) return '';
-  const done = note.items.filter(it => it.done).length;
+  const done = note.items.filter((it) => it.done).length;
   return ` ${done}/${note.items.length}`;
 }
 
@@ -49,11 +49,11 @@ export function _noteTags(n) {
   const tags = [];
   if (n?.label) tags.push(...n.label.trim().split(/\s+/).filter(Boolean));
   if (n?.due_date && _hasTimeComponent(n.due_date)) tags.push('reminder');
-  return [...new Set(tags.map(t => t.replace(/^#+/, '').trim()).filter(Boolean))];
+  return [...new Set(tags.map((t) => t.replace(/^#+/, '').trim()).filter(Boolean))];
 }
 
 export function _visibleNoteTags(n) {
-  return _noteTags(n).filter(t => t !== 'reminder');
+  return _noteTags(n).filter((t) => t !== 'reminder');
 }
 
 export function _isPastReminder(n, clock) {
@@ -86,7 +86,8 @@ export const EDIT_SCOPE_NOTICE = 'You may edit the attached note (and only it); 
 // Worded to leave routing alone: "show" or "search" here would add the UI or
 // web family to every note run, and "list" made the stalled-notes fallback
 // replace the model's own view or update with a list of every note.
-export const SHOW_RESULTS_NOTICE = 'If you read anything for this, give the results in your answer, not just that you did it.';
+export const SHOW_RESULTS_NOTICE =
+  'If you read anything for this, give the results in your answer, not just that you did it.';
 const ATTACHED_NOTE = 'The note is attached as the selected note.';
 const FOCUS_ITEM = 'The item is the focus todo of the attached note.';
 const NOTICES = `${SHOW_RESULTS_NOTICE}\n\n${EDIT_SCOPE_NOTICE}`;
@@ -109,10 +110,13 @@ export function noteRunDisplayText(text) {
   const source = String(text || '');
   let shown = source.replace(/\r\n/g, '\n');
   for (const notice of NOTE_RUN_NOTICES) shown = shown.split(notice).join('');
-  shown = shown.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  shown = shown
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
   return shown || source;
 }
-const hasBody = note => !!((note?.title || '').trim() || (note?.content || '').trim());
+const hasBody = (note) => !!((note?.title || '').trim() || (note?.content || '').trim());
 
 /** The whole note. Empty when the note has nothing to work on. */
 export function _noteToAgentPrompt(note) {
@@ -121,15 +125,29 @@ export function _noteToAgentPrompt(note) {
 
 /** One checklist item. The item itself travels as the run's focus todo, next to the note. */
 export function taskAgentPrompt(note, text) {
-  return String(text || '').trim() ? `Help me with the focus todo of the attached note. ${ATTACHED_NOTE}\n\n${NOTICES}` : '';
+  return String(text || '').trim()
+    ? `Help me with the focus todo of the attached note. ${ATTACHED_NOTE}\n\n${NOTICES}`
+    : '';
 }
 
 // `itemRequest` is the same preset asked about one checklist item.
 export const NOTE_ASK_PRESETS = [
-  { label: 'Rewrite more clearly', request: 'Rewrite this note more clearly.', itemRequest: 'Rewrite this item more clearly.' },
+  {
+    label: 'Rewrite more clearly',
+    request: 'Rewrite this note more clearly.',
+    itemRequest: 'Rewrite this item more clearly.',
+  },
   { label: 'Summarize', request: 'Summarize this note.', itemRequest: 'Summarize this item.' },
-  { label: 'Fix spelling and grammar', request: 'Fix the spelling and grammar in this note.', itemRequest: 'Fix the spelling and grammar in this item.' },
-  { label: 'Search the web about this', request: 'Search the web about the subject of this note and tell me what you find.', itemRequest: 'Search the web about this item and tell me what you find.' },
+  {
+    label: 'Fix spelling and grammar',
+    request: 'Fix the spelling and grammar in this note.',
+    itemRequest: 'Fix the spelling and grammar in this item.',
+  },
+  {
+    label: 'Search the web about this',
+    request: 'Search the web about the subject of this note and tell me what you find.',
+    itemRequest: 'Search the web about this item and tell me what you find.',
+  },
 ];
 
 /** A free-text or preset request about the whole note. */
@@ -166,7 +184,7 @@ export function _standardVisualVariant(note) {
 /** The sort order that puts an edited or new note at the top of the unpinned notes. */
 export function topSortOrder(notes, exceptId = null) {
   const lowest = (notes || [])
-    .filter(n => !n.pinned && n.id !== exceptId && n.is_owner !== false)
+    .filter((n) => !n.pinned && n.id !== exceptId && n.is_owner !== false)
     .reduce((min, n) => Math.min(min, n.sort_order || 0), 0);
   return lowest - 1;
 }
@@ -210,12 +228,21 @@ const firstChars = (text, n) => Array.from(text).slice(0, n).join('');
 /** `text` as plain words for a reminder: no image markdown, links as their text. */
 export function reminderText(text) {
   let inFence = false;
-  const lines = String(text || '').split('\n').map(line => {
-    if (REMINDER_FENCE_RE.test(line)) inFence = !inFence;
-    else if (!inFence) line = line.replace(REMINDER_IMAGE_RE, '').replace(REMINDER_LINK_RE, (_m, label) => label).replace(REMINDER_LINE_MARK_RE, '');
-    return line.trimEnd();
-  });
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const lines = String(text || '')
+    .split('\n')
+    .map((line) => {
+      if (REMINDER_FENCE_RE.test(line)) inFence = !inFence;
+      else if (!inFence)
+        line = line
+          .replace(REMINDER_IMAGE_RE, '')
+          .replace(REMINDER_LINK_RE, (_m, label) => label)
+          .replace(REMINDER_LINE_MARK_RE, '');
+      return line.trimEnd();
+    });
+  return lines
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 /** What a reminder for this note content says. */
@@ -223,9 +250,15 @@ export function reminderBody(content) {
   const tasks = parseTaskLines(content);
   if (!tasks.length) return firstChars(reminderText(content), REMINDER_TEXT_LIMIT).trim();
   const prose = firstChars(reminderText(stripTaskLines(content)), REMINDER_TEXT_LIMIT).trim();
-  const pending = tasks.filter(task => !task.done).map(task => reminderText(task.text)).filter(Boolean);
+  const pending = tasks
+    .filter((task) => !task.done)
+    .map((task) => reminderText(task.text))
+    .filter(Boolean);
   if (!pending.length) return prose || `${tasks.length} item${tasks.length === 1 ? '' : 's'}`;
-  const shown = pending.slice(0, REMINDER_TASK_LIMIT).map(text => `- ${text}`).join('\n');
+  const shown = pending
+    .slice(0, REMINDER_TASK_LIMIT)
+    .map((text) => `- ${text}`)
+    .join('\n');
   const extra = pending.length > REMINDER_TASK_LIMIT ? `\n...and ${pending.length - REMINDER_TASK_LIMIT} more` : '';
   const summary = `Pending (${pending.length}):\n${shown}${extra}`;
   return prose ? `${prose}\n\n${summary}` : summary;

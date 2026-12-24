@@ -95,7 +95,10 @@ export function contentAwareMove(createCanvas, layerCanvas, maskCanvas, offset, 
   let bh = 0;
   try {
     const md = localMask.getContext('2d').getImageData(0, 0, w, h).data;
-    let minX = w, minY = h, maxX = -1, maxY = -1;
+    let minX = w,
+      minY = h,
+      maxX = -1,
+      maxY = -1;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         if (md[(y * w + x) * 4 + 3] > 128) {
@@ -106,8 +109,13 @@ export function contentAwareMove(createCanvas, layerCanvas, maskCanvas, offset, 
         }
       }
     }
-    if (maxX >= 0) { bw = maxX - minX + 1; bh = maxY - minY + 1; }
-  } catch (_) { /* no getImageData — use the requested pass count */ }
+    if (maxX >= 0) {
+      bw = maxX - minX + 1;
+      bh = maxY - minY + 1;
+    }
+  } catch (_) {
+    /* no getImageData — use the requested pass count */
+  }
   const radius = Math.ceil(Math.max(bw, bh) / 2);
   const passes = Math.max(0, Math.min(256, Math.max(Math.round(iterations) || 0, radius + 2)));
   fctx.globalCompositeOperation = 'destination-over';

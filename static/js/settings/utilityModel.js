@@ -26,7 +26,7 @@ export async function initUtilityModel({ catalog, cards }) {
   if (epSel && epSel.options[0]) epSel.options[0].textContent = 'Same as chat';
   if (modelSel && modelSel.options[0]) modelSel.options[0].textContent = 'Same as chat';
 
-  var utilitySource = cards.createSource('utility model', function(endpoints) {
+  var utilitySource = cards.createSource('utility model', function (endpoints) {
     _endpoints = endpoints;
     _fillEndpointSelect(epSel, _endpoints, epSel.value, true);
   });
@@ -38,12 +38,14 @@ export async function initUtilityModel({ catalog, cards }) {
       var r = await fetch('/api/models', { credentials: 'same-origin' });
       if (!r.ok) return;
       var data = await r.json();
-      var items = Array.isArray(data) ? data : (data.models || data.items || []);
+      var items = Array.isArray(data) ? data : data.models || data.items || [];
       _levelsByEndpoint = {};
-      items.forEach(function(item) {
+      items.forEach(function (item) {
         if (item && item.endpoint_id) _levelsByEndpoint[item.endpoint_id] = item.models_metadata || {};
       });
-    } catch (e) { console.warn('Failed to load reasoning levels for utility model', e); }
+    } catch (e) {
+      console.warn('Failed to load reasoning levels for utility model', e);
+    }
   }
 
   function refreshEffort(selected) {
@@ -61,13 +63,13 @@ export async function initUtilityModel({ catalog, cards }) {
     var isInherited = !epSel.value;
     if (isInherited && levels.length === 0) {
       var allLevels = {};
-      Object.keys(_levelsByEndpoint).forEach(function(epId) {
+      Object.keys(_levelsByEndpoint).forEach(function (epId) {
         var models = _levelsByEndpoint[epId] || {};
-        Object.keys(models).forEach(function(mId) {
+        Object.keys(models).forEach(function (mId) {
           var mLevels = (models[mId] || {}).supported_reasoning_levels;
           if (Array.isArray(mLevels)) {
-            mLevels.forEach(function(lvl) {
-              var val = typeof lvl === 'string' ? lvl : (lvl && lvl.effort);
+            mLevels.forEach(function (lvl) {
+              var val = typeof lvl === 'string' ? lvl : lvl && lvl.effort;
               if (val) allLevels[val.toLowerCase()] = true;
             });
           }
@@ -90,7 +92,7 @@ export async function initUtilityModel({ catalog, cards }) {
       offOpt.textContent = 'Provider default';
       effortSel.appendChild(offOpt);
     }
-    levels.forEach(function(level) {
+    levels.forEach(function (level) {
       var opt = document.createElement('option');
       opt.value = level;
       opt.textContent = level;
@@ -105,7 +107,9 @@ export async function initUtilityModel({ catalog, cards }) {
 
   function refreshModels(selectedModel) {
     var epId = epSel.value;
-    var ep = _endpoints.find(function(e) { return e.id === epId; });
+    var ep = _endpoints.find(function (e) {
+      return e.id === epId;
+    });
     _fillModelSelect(modelSel, ep ? ep.models : [], selectedModel, true);
   }
 
@@ -121,7 +125,7 @@ export async function initUtilityModel({ catalog, cards }) {
 
   function bindUtilityFallbacks(settings) {
     var initial = Array.isArray(settings.utility_model_fallbacks)
-      ? settings.utility_model_fallbacks.map(function(f) {
+      ? settings.utility_model_fallbacks.map(function (f) {
           return {
             endpoint_id: (f && f.endpoint_id) || '',
             model: (f && f.model) || '',
@@ -136,20 +140,22 @@ export async function initUtilityModel({ catalog, cards }) {
     fallbackWidget = _bindFallbackWidget({
       containerId: 'set-utilityFallbacks',
       addBtnId: 'set-utilityAddFallback',
-      endpoints: function() { return _endpoints; },
+      endpoints: function () {
+        return _endpoints;
+      },
       settingKey: 'utility_model_fallbacks',
-      saveList: function(list) {
+      saveList: function (list) {
         return utilitySource.store().save({ utility_model_fallbacks: list });
       },
-      onError: async function(error) {
+      onError: async function (error) {
         console.warn('Failed to save utility fallbacks', error);
         // Show the stored list again rather than the change that was not
         // saved; if that reload fails too, the card turns read-only.
-        var restored = (error && error.serverSaved) ? true : await utilityLoader.run();
+        var restored = error && error.serverSaved ? true : await utilityLoader.run();
         if (restored) cards.showMessage(msg, modelDefaultSaveError(error), true);
       },
       supportsEffort: true,
-      getEffortLevels: function(epId, modelId) {
+      getEffortLevels: function (epId, modelId) {
         var meta = (_levelsByEndpoint[epId] || {})[modelId] || {};
         return Array.isArray(meta.supported_reasoning_levels) ? meta.supported_reasoning_levels : [];
       },
@@ -159,13 +165,15 @@ export async function initUtilityModel({ catalog, cards }) {
 
   var utilityLoader = cards.createLoader({
     label: 'utility model',
-    controls: function() { return [epSel, modelSel, effortSel, el('set-utilityAddFallback')]; },
-    onDisabledChange: function(disabled) {
+    controls: function () {
+      return [epSel, modelSel, effortSel, el('set-utilityAddFallback')];
+    },
+    onDisabledChange: function (disabled) {
       if (fallbackWidget) fallbackWidget.setDisabled(disabled);
     },
     msgEl: msg,
     load: utilitySource.load,
-    apply: function(settings) {
+    apply: function (settings) {
       applyStoredUtility(settings);
       bindUtilityFallbacks(settings);
     },
@@ -180,28 +188,41 @@ export async function initUtilityModel({ catalog, cards }) {
       await utilitySource.store().save({
         utility_endpoint_id: epSel.value || '',
         utility_model: modelSel.value || '',
-        utility_reasoning_effort: effortSel ? (effortSel.value || '') : ''
+        utility_reasoning_effort: effortSel ? effortSel.value || '' : '',
       });
       cards.showMessage(msg, 'Saved', false);
     } catch (e) {
-      var restored = (e && e.serverSaved) ? true : await utilityLoader.run();
+      var restored = e && e.serverSaved ? true : await utilityLoader.run();
       if (restored) cards.showMessage(msg, modelDefaultSaveError(e), true);
     }
   }
 
   // A new endpoint/model may not advertise the saved effort; refreshEffort
   // resets it to the provider default, and saveUtility persists that.
-  epSel.addEventListener('change', function() { refreshModels(''); refreshEffort(''); saveUtility(); });
-  modelSel.addEventListener('change', function() { refreshEffort(effortSel ? effortSel.value : ''); saveUtility(); });
+  epSel.addEventListener('change', function () {
+    refreshModels('');
+    refreshEffort('');
+    saveUtility();
+  });
+  modelSel.addEventListener('change', function () {
+    refreshEffort(effortSel ? effortSel.value : '');
+    saveUtility();
+  });
   if (effortSel) effortSel.addEventListener('change', saveUtility);
   var defEp = el('set-defaultEpSelect');
   var defModel = el('set-defaultModelSelect');
-  if (defEp) defEp.addEventListener('change', function() { if (!epSel.value) refreshEffort(effortSel ? effortSel.value : ''); });
-  if (defModel) defModel.addEventListener('change', function() { if (!epSel.value) refreshEffort(effortSel ? effortSel.value : ''); });
+  if (defEp)
+    defEp.addEventListener('change', function () {
+      if (!epSel.value) refreshEffort(effortSel ? effortSel.value : '');
+    });
+  if (defModel)
+    defModel.addEventListener('change', function () {
+      if (!epSel.value) refreshEffort(effortSel ? effortSel.value : '');
+    });
 
   await utilityLoader.run();
 
-  catalog.registerAiEndpointRefresh(async function(endpoints) {
+  catalog.registerAiEndpointRefresh(async function (endpoints) {
     _endpoints = endpoints;
     _fillEndpointSelect(epSel, _endpoints, epSel.value, true);
     refreshModels(modelSel.value);

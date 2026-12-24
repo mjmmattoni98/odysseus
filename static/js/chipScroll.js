@@ -102,12 +102,16 @@ function initChipStrip(strip) {
   };
   strip.addEventListener('pointerup', stopDragging);
   strip.addEventListener('pointercancel', stopDragging);
-  strip.addEventListener('click', (event) => {
-    if (!suppressClick) return;
-    event.preventDefault();
-    event.stopPropagation();
-    suppressClick = false;
-  }, true);
+  strip.addEventListener(
+    'click',
+    (event) => {
+      if (!suppressClick) return;
+      event.preventDefault();
+      event.stopPropagation();
+      suppressClick = false;
+    },
+    true,
+  );
 
   if (typeof ResizeObserver === 'function') new ResizeObserver(sync).observe(strip);
   new MutationObserver(sync).observe(strip, {
@@ -128,17 +132,21 @@ export function initChipScrollRows() {
   if (window._chipScrollRowsBound) return;
   window._chipScrollRowsBound = true;
 
-  ['touchstart', 'touchmove'].forEach(type => {
-    document.addEventListener(type, event => {
-      if (event.target.closest?.('.chip-scroll-strip')) event.stopPropagation();
-    }, true);
+  ['touchstart', 'touchmove'].forEach((type) => {
+    document.addEventListener(
+      type,
+      (event) => {
+        if (event.target.closest?.('.chip-scroll-strip')) event.stopPropagation();
+      },
+      true,
+    );
   });
 
   const start = () => {
     scanChipStrips();
-    new MutationObserver(records => {
+    new MutationObserver((records) => {
       for (const record of records) {
-        record.addedNodes.forEach(node => {
+        record.addedNodes.forEach((node) => {
           if (node.nodeType === Node.ELEMENT_NODE) scanChipStrips(node);
         });
       }

@@ -35,13 +35,26 @@ const HEADER_CLOSE = ['cal-close', 'close-memory-modal', 'gallery-close', 'close
 async function measure(page, width) {
   await page.setViewportSize({ width, height: 800 });
   // Sheets scale in on open; measure the settled geometry.
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished)));
-  return page.evaluate((ids) => Object.fromEntries(ids.map(id => {
-    const el = document.getElementById(id);
-    const r = el.getBoundingClientRect();
-    return [id, { shown: getComputedStyle(el).display !== 'none' && r.width > 0,
-      width: r.width, height: r.height, label: el.getAttribute('aria-label') }];
-  })), [...HEADER_CLOSE, 'nested-close']);
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  return page.evaluate(
+    (ids) =>
+      Object.fromEntries(
+        ids.map((id) => {
+          const el = document.getElementById(id);
+          const r = el.getBoundingClientRect();
+          return [
+            id,
+            {
+              shown: getComputedStyle(el).display !== 'none' && r.width > 0,
+              width: r.width,
+              height: r.height,
+              label: el.getAttribute('aria-label'),
+            },
+          ];
+        }),
+      ),
+    [...HEADER_CLOSE, 'nested-close'],
+  );
 }
 
 test('every mobile sheet header shows a labelled Close with a 44px touch target', async () => {
@@ -55,8 +68,10 @@ test('every mobile sheet header shows a labelled Close with a 44px touch target'
     const phone = await measure(page, 375);
     for (const id of HEADER_CLOSE) {
       assert.ok(phone[id].shown, `${id} must be visible on a 375px sheet`);
-      assert.ok(phone[id].width >= 44 && phone[id].height >= 44,
-        `${id} touch target ${phone[id].width}x${phone[id].height} is below 44px`);
+      assert.ok(
+        phone[id].width >= 44 && phone[id].height >= 44,
+        `${id} touch target ${phone[id].width}x${phone[id].height} is below 44px`,
+      );
       assert.match(phone[id].label, /^Close\b/, `${id} needs a Close accessible name`);
     }
     assert.equal(phone['nested-close'].shown, false, 'close buttons inside a sheet body stay hidden on mobile');
@@ -65,5 +80,7 @@ test('every mobile sheet header shows a labelled Close with a 44px touch target'
     const desktop = await measure(page, 1280);
     assert.equal(desktop['cal-close'].shown, true);
     assert.equal(desktop['cal-close'].width, 24);
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
 });

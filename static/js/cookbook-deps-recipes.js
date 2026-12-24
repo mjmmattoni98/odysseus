@@ -23,7 +23,7 @@ const _RECIPES = [
     label: 'MiniMax M2 / M2.7',
     match: (m) => /minimax[-_]?m\s?2(\.7)?/i.test(m || ''),
     variants: {
-      pip:    { commands: ['uv pip install -U vllm --torch-backend auto'] },
+      pip: { commands: ['uv pip install -U vllm --torch-backend auto'] },
       docker: { commands: ['docker pull vllm/vllm-openai:latest'] },
     },
   },
@@ -33,7 +33,7 @@ const _RECIPES = [
     label: 'Any vLLM model',
     match: () => true,
     variants: {
-      pip:    { commands: ['uv pip install -U vllm --torch-backend auto'] },
+      pip: { commands: ['uv pip install -U vllm --torch-backend auto'] },
       docker: { commands: ['docker pull vllm/vllm-openai:latest'] },
     },
   },
@@ -44,7 +44,7 @@ const _RECIPES = [
     label: 'Any SGLang model',
     match: () => true,
     variants: {
-      pip:    { commands: ['uv pip install -U "sglang[all]" --torch-backend auto'] },
+      pip: { commands: ['uv pip install -U "sglang[all]" --torch-backend auto'] },
       docker: { commands: ['docker pull lmsysorg/sglang:latest'] },
     },
   },
@@ -55,7 +55,7 @@ const _RECIPES = [
     label: 'Any MLX model',
     match: () => true,
     variants: {
-      pip:    { commands: ['python -m pip install -U mlx-lm'] },
+      pip: { commands: ['python -m pip install -U mlx-lm'] },
     },
   },
   {
@@ -63,7 +63,7 @@ const _RECIPES = [
     label: 'mflux-compatible MLX image models',
     match: () => true,
     variants: {
-      pip:    { commands: ['python -m pip install -U mflux fastapi uvicorn python-multipart'] },
+      pip: { commands: ['python -m pip install -U mflux fastapi uvicorn python-multipart'] },
     },
   },
   {
@@ -71,7 +71,11 @@ const _RECIPES = [
     label: 'MLX image models (Boogu)',
     match: () => true,
     variants: {
-      pip:    { commands: ['python -m pip install -U git+https://github.com/xocialize/boogu-image-mlx.git fastapi uvicorn python-multipart pillow'] },
+      pip: {
+        commands: [
+          'python -m pip install -U git+https://github.com/xocialize/boogu-image-mlx.git fastapi uvicorn python-multipart pillow',
+        ],
+      },
     },
   },
   {
@@ -79,7 +83,11 @@ const _RECIPES = [
     label: 'MLX image models (HiDream)',
     match: () => true,
     variants: {
-      pip:    { commands: ['python -m pip install -U fastapi uvicorn python-multipart mlx mlx-vlm "transformers>=4.57.0,<6.0" huggingface_hub safetensors numpy pillow tqdm sentencepiece hf_transfer'] },
+      pip: {
+        commands: [
+          'python -m pip install -U fastapi uvicorn python-multipart mlx mlx-vlm "transformers>=4.57.0,<6.0" huggingface_hub safetensors numpy pillow tqdm sentencepiece hf_transfer',
+        ],
+      },
     },
   },
   {
@@ -121,7 +129,7 @@ const _RECIPES = [
     label: 'Any Diffusers image model',
     match: () => true,
     variants: {
-      pip:    { commands: ['python -m pip install -U "diffusers[torch]" torchvision accelerate scipy python-multipart'] },
+      pip: { commands: ['python -m pip install -U "diffusers[torch]" torchvision accelerate scipy python-multipart'] },
     },
   },
   {
@@ -129,7 +137,11 @@ const _RECIPES = [
     label: 'Latest Diffusers from Git',
     match: () => true,
     variants: {
-      pip:    { commands: ['python -m pip install -U git+https://github.com/huggingface/diffusers.git torchvision accelerate scipy python-multipart'] },
+      pip: {
+        commands: [
+          'python -m pip install -U git+https://github.com/huggingface/diffusers.git torchvision accelerate scipy python-multipart',
+        ],
+      },
     },
   },
   {
@@ -137,7 +149,7 @@ const _RECIPES = [
     label: 'SAM object mask tools',
     match: () => true,
     variants: {
-      pip:    { commands: ['python -m pip install -U torch torchvision transformers accelerate pillow'] },
+      pip: { commands: ['python -m pip install -U torch torchvision transformers accelerate pillow'] },
     },
   },
 
@@ -147,7 +159,7 @@ const _RECIPES = [
     label: 'Any GGUF model',
     match: () => true,
     variants: {
-      pip:    { commands: ['CMAKE_ARGS="-DGGML_CUDA=on" uv pip install -U "llama-cpp-python[server]"'] },
+      pip: { commands: ['CMAKE_ARGS="-DGGML_CUDA=on" uv pip install -U "llama-cpp-python[server]"'] },
       docker: { commands: ['docker pull ghcr.io/ggml-org/llama.cpp:server-cuda'] },
     },
   },
@@ -167,7 +179,20 @@ export function recipeCommands(recipe, variant) {
 // Backends we surface a recipe panel for. Other rows in the Dependencies
 // list keep the existing flat Install/Reinstall button without an expand
 // affordance.
-export const RECIPE_BACKENDS = new Set(['vllm', 'sglang', 'mlx_lm', 'mflux', 'boogu_image_mlx', 'mlx_vlm', 'mlx_lama_swift', 'mlx_ddcolor_swift', 'diffusers', 'krea_diffusers', 'sam_mask', 'llama_cpp']);
+export const RECIPE_BACKENDS = new Set([
+  'vllm',
+  'sglang',
+  'mlx_lm',
+  'mflux',
+  'boogu_image_mlx',
+  'mlx_vlm',
+  'mlx_lama_swift',
+  'mlx_ddcolor_swift',
+  'diffusers',
+  'krea_diffusers',
+  'sam_mask',
+  'llama_cpp',
+]);
 
 // All recipe entries for a given backend, in catalog order. The first one
 // is the model-specific match (when present); the last is always the
@@ -183,7 +208,9 @@ export function pickRecipe(backend, modelId) {
   const candidates = recipesForBackend(backend);
   if (!candidates.length) return null;
   for (const r of candidates) {
-    try { if (r.match(modelId)) return r; } catch (_) {}
+    try {
+      if (r.match(modelId)) return r;
+    } catch (_) {}
   }
   return candidates[candidates.length - 1] || null;
 }

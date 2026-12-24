@@ -21,16 +21,28 @@ const PATTERNS = [
   // Emails
   { re: /\b[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b/g, label: 'email' },
   // API key prefixes (common services)
-  { re: /\b(sk-[a-zA-Z0-9]{20,}|pk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{36,}|gho_[a-zA-Z0-9]{36,}|glpat-[a-zA-Z0-9\-_]{20,}|xox[bpras]-[a-zA-Z0-9\-]{10,}|npm_[a-zA-Z0-9]{36,}|AKIA[A-Z0-9]{12,})\b/g, label: 'api-key' },
+  {
+    re: /\b(sk-[a-zA-Z0-9]{20,}|pk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{36,}|gho_[a-zA-Z0-9]{36,}|glpat-[a-zA-Z0-9\-_]{20,}|xox[bpras]-[a-zA-Z0-9\-]{10,}|npm_[a-zA-Z0-9]{36,}|AKIA[A-Z0-9]{12,})\b/g,
+    label: 'api-key',
+  },
   // Bearer tokens
   { re: /Bearer\s+[A-Za-z0-9._\-]{20,}/g, label: 'token' },
   // Generic tokens/secrets in key=value or key: value patterns
   // Credentials with delimiters (key: value, key=value, key  value)
-  { re: /(?:password|passwd|secret|api[_\-]?key|access[_\-]?token|auth[_\-]?token|private[_\-]?key|client[_\-]?secret)[\s]*[:=]\s*["']?[^\s"'<]{4,}["']?/gi, label: 'credential' },
+  {
+    re: /(?:password|passwd|secret|api[_\-]?key|access[_\-]?token|auth[_\-]?token|private[_\-]?key|client[_\-]?secret)[\s]*[:=]\s*["']?[^\s"'<]{4,}["']?/gi,
+    label: 'credential',
+  },
   // Credentials in tabular/label-value format (Password    xyzABC123)
-  { re: /(?:password|passwd|secret|api[_\-]?key|access[_\-]?token|auth[_\-]?token|private[_\-]?key|client[_\-]?secret)\s{2,}[^\s<]{4,}/gi, label: 'credential' },
+  {
+    re: /(?:password|passwd|secret|api[_\-]?key|access[_\-]?token|auth[_\-]?token|private[_\-]?key|client[_\-]?secret)\s{2,}[^\s<]{4,}/gi,
+    label: 'credential',
+  },
   // Value after a line starting with password-like label
-  { re: /(?:^|\n)\s*(?:password|passwd|secret|api[_\-]?key|token|private[_\-]?key)[\t ]*\n\s*([^\s<]{4,})/gim, label: 'credential' },
+  {
+    re: /(?:^|\n)\s*(?:password|passwd|secret|api[_\-]?key|token|private[_\-]?key)[\t ]*\n\s*([^\s<]{4,})/gim,
+    label: 'credential',
+  },
   // SSH / PEM private keys (inline)
   { re: /-----BEGIN\s[\w\s]*PRIVATE KEY-----[\s\S]*?-----END\s[\w\s]*PRIVATE KEY-----/g, label: 'private-key' },
   // Long hex strings (32+ chars) that look like hashes/tokens
@@ -60,8 +72,8 @@ export function init() {
 function _loadState() {
   // Check admin feature flag
   fetch('/api/auth/features', { credentials: 'same-origin' })
-    .then(r => r.json())
-    .then(features => {
+    .then((r) => r.json())
+    .then((features) => {
       _enabled = features.sensitive_filter !== false && _prefEnabled();
       // Start observer after loading state
       _startObserver();
@@ -87,7 +99,7 @@ function _startObserver() {
         if (node.classList && node.classList.contains('body')) {
           _scheduleProcess(node);
         } else if (node.firstElementChild && node.querySelectorAll) {
-          node.querySelectorAll('.msg .body, .msg-ai .body').forEach(b => _scheduleProcess(b));
+          node.querySelectorAll('.msg .body, .msg-ai .body').forEach((b) => _scheduleProcess(b));
         }
       }
     }
@@ -154,7 +166,9 @@ function _scheduleProcess(el) {
         interval = null;
       }
       if (ownerObs) {
-        try { ownerObs.disconnect(); } catch (_) {}
+        try {
+          ownerObs.disconnect();
+        } catch (_) {}
         ownerObs = null;
       }
       if (runFinalPass && el.isConnected) {
@@ -212,7 +226,8 @@ function _scheduleProcess(el) {
 }
 
 // Labels that indicate the NEXT value should be censored
-const SENSITIVE_LABELS = /^(?:password|passwd|secret|api[_\-]?key|access[_\-]?token|auth[_\-]?token|private[_\-]?key|client[_\-]?secret|token|credentials?)$/i;
+const SENSITIVE_LABELS =
+  /^(?:password|passwd|secret|api[_\-]?key|access[_\-]?token|auth[_\-]?token|private[_\-]?key|client[_\-]?secret|token|credentials?)$/i;
 
 function _processElement(el) {
   if (!_enabled || !el) return;
@@ -295,7 +310,8 @@ function _contextCensor(el) {
     // A) Next text sibling node (e.g. <strong>Password</strong> value123)
     let sibling = elem.nextSibling;
     while (sibling && !censored) {
-      if (sibling.nodeType === 3) { // text node
+      if (sibling.nodeType === 3) {
+        // text node
         const val = sibling.textContent.trim();
         if (val.length >= 4 && !SENSITIVE_LABELS.test(val)) {
           const span = document.createElement('span');
@@ -338,7 +354,10 @@ function _contextCensor(el) {
       let found = false;
       for (let c = 0; c < parent.childNodes.length; c++) {
         const child = parent.childNodes[c];
-        if (child === elem) { found = true; continue; }
+        if (child === elem) {
+          found = true;
+          continue;
+        }
         if (!found) continue;
         if (child.nodeType === 3 && child.textContent.trim().length >= 4) {
           const val = child.textContent.trim();
@@ -359,7 +378,8 @@ function _contextCensor(el) {
   // Strategy 2: Full-text scan for label-value patterns across lines
   // Get the full text, find patterns like "Password\n  value" or "Password: value"
   const fullText = el.textContent || '';
-  const labelValueRe = /(?:password|passwd|secret|api[_\-]?key|access[_\-]?token|private[_\-]?key|client[_\-]?secret|token|auth[_\-]?token)\s*[:\s]\s*(\S{4,})/gi;
+  const labelValueRe =
+    /(?:password|passwd|secret|api[_\-]?key|access[_\-]?token|private[_\-]?key|client[_\-]?secret|token|auth[_\-]?token)\s*[:\s]\s*(\S{4,})/gi;
   let m;
   while ((m = labelValueRe.exec(fullText)) !== null) {
     const value = m[1];
@@ -426,9 +446,9 @@ export function setEnabled(enabled) {
   _enabled = enabled;
   if (!enabled) {
     // Reveal all currently censored items
-    document.querySelectorAll('.censored-item').forEach(el => el.classList.add('revealed'));
+    document.querySelectorAll('.censored-item').forEach((el) => el.classList.add('revealed'));
   } else {
-    document.querySelectorAll('.censored-item').forEach(el => el.classList.remove('revealed'));
+    document.querySelectorAll('.censored-item').forEach((el) => el.classList.remove('revealed'));
   }
 }
 

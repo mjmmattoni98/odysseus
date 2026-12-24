@@ -16,11 +16,11 @@ stage that decides which complete tool families the model is allowed to see.
 
 ## Results
 
-| Router | Dev family supplied | Blind family supplied | Blind exact | Blind wrong-family |
-|---|---:|---:|---:|---:|
-| Previous exact rules | 63.64% | 65.69% | — | — |
-| Conservative fuzzy fallback r4 | 96.31% | 98.31% | 96.62% | 0.00% |
-| Final router + safe-read repair | 98.31% | 98.73% | 97.05% | 0.00% |
+| Router                          | Dev family supplied | Blind family supplied | Blind exact | Blind wrong-family |
+| ------------------------------- | ------------------: | --------------------: | ----------: | -----------------: |
+| Previous exact rules            |              63.64% |                65.69% |           — |                  — |
+| Conservative fuzzy fallback r4  |              96.31% |                98.31% |      96.62% |              0.00% |
+| Final router + safe-read repair |              98.31% |                98.73% |      97.05% |              0.00% |
 
 The fallback runs only for action/lookup-shaped requests, resolves exactly one
 nearby family term, and abstains on ambiguity. Conceptual questions remain

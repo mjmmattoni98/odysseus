@@ -14,37 +14,94 @@ const DEFAULT_SESSION_URL = '/api/default-chat';
 
 // Compact op catalog handed to the model so it can plan with real ops.
 export const OP_CATALOG = [
-  'document.info', 'layers.list', 'layers.select {id|index|name}', 'layers.addRaster',
-  'layers.duplicate', 'layers.delete', 'layers.setOpacity {opacity 0-1}',
-  'layers.setBlend {blendMode}', 'layers.group', 'layers.ungroup',
-  'layers.placeImage {dataUrl,masked,blend,opacity,x,y,w,h}', 'layers.addMaskFromSelection {invert}',
-  'layers.removeMask', 'layers.applyMask', 'mask.invert', 'mask.feather {radius}',
-  'layers.getImage {id|index|name}', 'layers.getBounds {id|index|name}',
-  'ai.removeBackground', 'ai.generativeFill {prompt}', 'ai.removeObject {prompt}',
-  'ai.harmonize {strength}', 'ai.generativeUpscale {scale}', 'ai.generateImage {prompt,width,height}',
+  'document.info',
+  'layers.list',
+  'layers.select {id|index|name}',
+  'layers.addRaster',
+  'layers.duplicate',
+  'layers.delete',
+  'layers.setOpacity {opacity 0-1}',
+  'layers.setBlend {blendMode}',
+  'layers.group',
+  'layers.ungroup',
+  'layers.placeImage {dataUrl,masked,blend,opacity,x,y,w,h}',
+  'layers.addMaskFromSelection {invert}',
+  'layers.removeMask',
+  'layers.applyMask',
+  'mask.invert',
+  'mask.feather {radius}',
+  'layers.getImage {id|index|name}',
+  'layers.getBounds {id|index|name}',
+  'ai.removeBackground',
+  'ai.generativeFill {prompt}',
+  'ai.removeObject {prompt}',
+  'ai.harmonize {strength}',
+  'ai.generativeUpscale {scale}',
+  'ai.generateImage {prompt,width,height}',
   'ai.generativeExpand {width,height,anchor,prompt}',
-  'selection.selectAll', 'selection.deselect', 'selection.invert', 'selection.rectangle {x,y,w,h}',
-  'selection.ellipse {x,y,w,h}', 'selection.subject {label}', 'selection.face', 'selection.sky', 'selection.background', 'selection.samText {text}',
-  'selection.colorRange {color,fuzziness}', 'selection.hasMask',
-  'adjustments.apply {type,params}', 'adjustments.applyMasked {brightness,contrast,saturation,warmth,invert}',
-  'photo.autoTone', 'retouch.skin {smooth,opacity,blemish}', 'retouch.blemish {radius,threshold}', 'retouch.teeth {desat,bright}',
-  'filters.apply {id}', 'filters.applyMasked {id,radius,amount,invert}',
-  'transform.start', 'transform.apply', 'transform.cancel', 'text.add {text,x,y,color,size}', 'text.layout {anchor,sizePct,marginPct}',
-  'layers.rename {name}', 'layers.setVisibility {visible}', 'layers.reorder {direction:up|down|top|bottom}',
-  'layers.rasterize', 'layers.mergeDown', 'layers.flatten', 'layers.align {mode:left|center|right|top|middle|bottom|distribute-h|distribute-v}',
+  'selection.selectAll',
+  'selection.deselect',
+  'selection.invert',
+  'selection.rectangle {x,y,w,h}',
+  'selection.ellipse {x,y,w,h}',
+  'selection.subject {label}',
+  'selection.face',
+  'selection.sky',
+  'selection.background',
+  'selection.samText {text}',
+  'selection.colorRange {color,fuzziness}',
+  'selection.hasMask',
+  'adjustments.apply {type,params}',
+  'adjustments.applyMasked {brightness,contrast,saturation,warmth,invert}',
+  'photo.autoTone',
+  'retouch.skin {smooth,opacity,blemish}',
+  'retouch.blemish {radius,threshold}',
+  'retouch.teeth {desat,bright}',
+  'filters.apply {id}',
+  'filters.applyMasked {id,radius,amount,invert}',
+  'transform.start',
+  'transform.apply',
+  'transform.cancel',
+  'text.add {text,x,y,color,size}',
+  'text.layout {anchor,sizePct,marginPct}',
+  'layers.rename {name}',
+  'layers.setVisibility {visible}',
+  'layers.reorder {direction:up|down|top|bottom}',
+  'layers.rasterize',
+  'layers.mergeDown',
+  'layers.flatten',
+  'layers.align {mode:left|center|right|top|middle|bottom|distribute-h|distribute-v}',
   'layers.addStyle {type,params}',
-  'selection.polygon {points}', 'selection.fill {color}', 'fill.flood {x,y,color,tolerance}', 'selection.delete', 'selection.copy {cut}',
-  'selection.paste', 'selection.feather {radius}', 'selection.expand {amount}', 'selection.contract {amount}',
+  'selection.polygon {points}',
+  'selection.fill {color}',
+  'fill.flood {x,y,color,tolerance}',
+  'selection.delete',
+  'selection.copy {cut}',
+  'selection.paste',
+  'selection.feather {radius}',
+  'selection.expand {amount}',
+  'selection.contract {amount}',
   'text.edit {content,font,size,color,align,tracking,lineHeight}',
-  'layer.flip {axis:h|v,id|index|name}', 'layer.rotate {degrees:90|180|270,id|index|name}',
-  'document.rotate {degrees:90|180|270}', 'document.flip {axis:h|v}',
-  'document.crop {x,y,width,height}', 'document.extend {width,height,anchor}', 'document.savePsd', 'document.exportLayers',
-  'document.list', 'document.duplicate {name}', 'document.create {width,height,name}', 'document.switch {id}', 'document.openPsd {dataUrl,name}',
+  'layer.flip {axis:h|v,id|index|name}',
+  'layer.rotate {degrees:90|180|270,id|index|name}',
+  'document.rotate {degrees:90|180|270}',
+  'document.flip {axis:h|v}',
+  'document.crop {x,y,width,height}',
+  'document.extend {width,height,anchor}',
+  'document.savePsd',
+  'document.exportLayers',
+  'document.list',
+  'document.duplicate {name}',
+  'document.create {width,height,name}',
+  'document.switch {id}',
+  'document.openPsd {dataUrl,name}',
   'run_editor_script {steps}',
-  'export.png', 'export.gallery',
+  'export.png',
+  'export.gallery',
 ];
 
-export const SYSTEM_INSTRUCTION = [  'You are a photo-editing planner that controls an image editor through a fixed',
+export const SYSTEM_INSTRUCTION = [
+  'You are a photo-editing planner that controls an image editor through a fixed',
   'operation API. Convert the user request into a JSON object',
   '{"reply": string, "steps": [{"op": string, "params": object}]}.',
   'Use ONLY these ops:',
@@ -152,9 +209,11 @@ export function setStyleGuide(guide) {
   _STYLE_GUIDE = guide && typeof guide === 'object' ? guide : null;
   return _STYLE_GUIDE;
 }
-export function getStyleGuide() { return _STYLE_GUIDE; }
+export function getStyleGuide() {
+  return _STYLE_GUIDE;
+}
 export function activeGuidance() {
-  return (_STYLE_GUIDE && typeof _STYLE_GUIDE.guidance === 'string' && _STYLE_GUIDE.guidance)
+  return _STYLE_GUIDE && typeof _STYLE_GUIDE.guidance === 'string' && _STYLE_GUIDE.guidance
     ? _STYLE_GUIDE.guidance
     : SYSTEM_INSTRUCTION;
 }
@@ -166,7 +225,9 @@ export async function fetchStyleGuide(url = '/api/editor/style-guide', fetchImpl
     if (!res || !res.ok) return null;
     const data = await res.json();
     return setStyleGuide(data);
-  } catch (_) { return null; }
+  } catch (_) {
+    return null;
+  }
 }
 function _matchGuideIntent(prompt) {
   if (!_STYLE_GUIDE || !Array.isArray(_STYLE_GUIDE.intents)) return null;
@@ -175,8 +236,18 @@ function _matchGuideIntent(prompt) {
     const kws = Array.isArray(intent.keywords) ? intent.keywords : [];
     for (const kw of kws) {
       let hit = false;
-      try { hit = kw instanceof RegExp ? kw.test(p) : (kw && p.includes(String(kw).toLowerCase())); } catch (_) { hit = false; }
-      if (hit) return { reply: intent.reply || '', steps: JSON.parse(JSON.stringify(intent.steps || [])), planner: 'local', matched: intent.id };
+      try {
+        hit = kw instanceof RegExp ? kw.test(p) : kw && p.includes(String(kw).toLowerCase());
+      } catch (_) {
+        hit = false;
+      }
+      if (hit)
+        return {
+          reply: intent.reply || '',
+          steps: JSON.parse(JSON.stringify(intent.steps || [])),
+          planner: 'local',
+          matched: intent.id,
+        };
     }
   }
   return null;
@@ -185,12 +256,18 @@ function _matchGuideIntent(prompt) {
 export function buildPlannerMessage(prompt, state = {}, extra = {}) {
   const lines = [`Document: ${JSON.stringify(state)}`];
   if (extra.mode === 'check') {
-    lines.push('This is a self-check step. You are shown the BEFORE image and the AFTER image of the last attempt, plus the original intent. Judge whether the current result matches the intent and is NOT over-processed (no blown highlights, no clipped/over-saturated colour, no brighter-when-it-should-be-darker mistake). If it matches, reply {"reply": string, "done": true, "steps": []}. If it does not match, reply with a FULL corrected plan {"reply": string, "steps": [...]} that achieves the intent from the original image, with corrected parameters (we will REVERT the previous attempt and apply your corrected plan, so do not describe a delta). Prefer lower/more conservative amounts on the retry.');
+    lines.push(
+      'This is a self-check step. You are shown the BEFORE image and the AFTER image of the last attempt, plus the original intent. Judge whether the current result matches the intent and is NOT over-processed (no blown highlights, no clipped/over-saturated colour, no brighter-when-it-should-be-darker mistake). If it matches, reply {"reply": string, "done": true, "steps": []}. If it does not match, reply with a FULL corrected plan {"reply": string, "steps": [...]} that achieves the intent from the original image, with corrected parameters (we will REVERT the previous attempt and apply your corrected plan, so do not describe a delta). Prefer lower/more conservative amounts on the retry.',
+    );
     if (Array.isArray(extra.applied) && extra.applied.length) {
-      lines.push(`Previous attempt (will be reverted and replaced by your corrected plan): ${JSON.stringify(extra.applied)}`);
+      lines.push(
+        `Previous attempt (will be reverted and replaced by your corrected plan): ${JSON.stringify(extra.applied)}`,
+      );
     }
     if (extra.faceLuminance && (extra.faceLuminance.before != null || extra.faceLuminance.after != null)) {
-      lines.push(`Face-region mean luminance (0-255): before=${extra.faceLuminance.before}, after=${extra.faceLuminance.after}. A face-brighten is only done when the after value is clearly higher (roughly +8 or more); otherwise return a corrected plan with a larger masked brightness.`);
+      lines.push(
+        `Face-region mean luminance (0-255): before=${extra.faceLuminance.before}, after=${extra.faceLuminance.after}. A face-brighten is only done when the after value is clearly higher (roughly +8 or more); otherwise return a corrected plan with a larger masked brightness.`,
+      );
     }
   }
   lines.push(`User request: ${prompt}`);
@@ -198,17 +275,32 @@ export function buildPlannerMessage(prompt, state = {}, extra = {}) {
 }
 
 export function isGenericIntent(prompt = '') {
-  const p = String(prompt || '').toLowerCase().trim();
+  const p = String(prompt || '')
+    .toLowerCase()
+    .trim();
   if (!p) return false;
-  return /^(edit this|edit the|make it (pretty|pop|look |nice|better|good|professional|amazing)|make the (colou?rs?|tones?|image|photo|picture) (nicer|better|pop|warmer|cooler|more vivid|more dramatic)|colou?rs? nicer|clean (this|it) up|fix (this|it|the (lighting|colors|colours|photo|picture))|improve (this|it|the)|enhance (this|it|the|photo)|touch (this|it) up|it'?s too (dark|bright|flat|dull)|(a ?bit )?(darker|brighter|more vivid|prettier))/.test(p);
+  return /^(edit this|edit the|make it (pretty|pop|look |nice|better|good|professional|amazing)|make the (colou?rs?|tones?|image|photo|picture) (nicer|better|pop|warmer|cooler|more vivid|more dramatic)|colou?rs? nicer|clean (this|it) up|fix (this|it|the (lighting|colors|colours|photo|picture))|improve (this|it|the)|enhance (this|it|the|photo)|touch (this|it) up|it'?s too (dark|bright|flat|dull)|(a ?bit )?(darker|brighter|more vivid|prettier))/.test(
+    p,
+  );
 }
 
 // Named-colour resolver for fill/flood prompts.
 const NAMED_COLORS = {
-  red: '#ff0000', blue: '#0000ff', green: '#00a000', yellow: '#ffff00',
-  orange: '#ff8000', purple: '#8000ff', pink: '#ff69b4', black: '#000000',
-  white: '#ffffff', grey: '#808080', gray: '#808080', cyan: '#00ffff',
-  magenta: '#ff00ff', brown: '#8b4513', teal: '#008080',
+  red: '#ff0000',
+  blue: '#0000ff',
+  green: '#00a000',
+  yellow: '#ffff00',
+  orange: '#ff8000',
+  purple: '#8000ff',
+  pink: '#ff69b4',
+  black: '#000000',
+  white: '#ffffff',
+  grey: '#808080',
+  gray: '#808080',
+  cyan: '#00ffff',
+  magenta: '#ff00ff',
+  brown: '#8b4513',
+  teal: '#008080',
 };
 export function colorForName(name = '') {
   const n = String(name).toLowerCase().trim();
@@ -266,8 +358,10 @@ export function localPlan(prompt, state = {}) {
     else steps.push({ op: 'adjustments.apply', params: { type: 'vibrance', params: { vibrance: 40 } } });
   }
   if (/\bblur\b|\bdepth\s*of\s*field\b|\bbokeh\b/.test(p)) {
-    const radius = /\b(?:slight(?:ly)?|subtle|gently|gentle|a\s+little)\b/.test(p) ? 4
-      : /\b(?:bokeh|depth\s*of\s*field|strong(?:ly)?|heavy|blur\s+the\s+background)\b/.test(p) ? 18
+    const radius = /\b(?:slight(?:ly)?|subtle|gently|gentle|a\s+little)\b/.test(p)
+      ? 4
+      : /\b(?:bokeh|depth\s*of\s*field|strong(?:ly)?|heavy|blur\s+the\s+background)\b/.test(p)
+        ? 18
         : 10;
     if (hasRegion) steps.push({ op: 'filters.applyMasked', params: { id: 'blur-gaussian', radius, invert: false } });
     else steps.push({ op: 'filters.applyMasked', params: { id: 'blur-gaussian', radius, invert: true, full: true } });
@@ -280,9 +374,10 @@ export function localPlan(prompt, state = {}) {
     if (hasRegion) steps.push({ op: 'filters.applyMasked', params: { id: 'sharpen', amount: 65 } });
     else steps.push({ op: 'filters.apply', params: { id: 'sharpen' } });
   }
-  const wantsAddText = /\b(?:add|create|write|put|insert)\b[^.]*\b(?:title|caption|label|text|word|subtitle)\b/i.test(prompt)
-    || /\bwith\s+the\s+(?:text|title|word|caption|label)\b/i.test(prompt)
-    || /["'][^"']{1,40}["']/.test(prompt);
+  const wantsAddText =
+    /\b(?:add|create|write|put|insert)\b[^.]*\b(?:title|caption|label|text|word|subtitle)\b/i.test(prompt) ||
+    /\bwith\s+the\s+(?:text|title|word|caption|label)\b/i.test(prompt) ||
+    /["'][^"']{1,40}["']/.test(prompt);
   // "add a stroke to the text" applies an effect to EXISTING text — do not
   // create a new text layer for it.
   const existingText = /\b(?:to|on|for|of)\s+the\s+(?:text|title|caption|label|layer|word)\b/i.test(prompt);
@@ -290,9 +385,22 @@ export function localPlan(prompt, state = {}) {
     const qm = prompt.match(/["']([^"']{1,40})["']/);
     const capsM = prompt.match(/\b([A-Z][A-Z0-9]*(?:\s+[A-Z0-9]+){0,3})\b/);
     const afterM = prompt.match(/\b(?:title|caption|label|word|text)\s*[:\-]?\s+([A-Za-z0-9][\w'-]*)/i);
-    const afterOk = afterM && !/^(?:and|the|to|at|in|on|for|with|under|over|it|is|text|title|caption|label|word)\b/i.test(afterM[1]);
-    let text = qm ? qm[1] : (capsM ? capsM[1] : (afterOk ? afterM[1] : (/\bsubtitle\b/i.test(prompt) ? 'Subtitle' : 'Title')));
-    text = String(text).trim().replace(/\s+(?:and|the|to|at|in|on|for|with|under|over|align|then|add)\b.*$/i, '').trim().replace(/[."]+$/, '');
+    const afterOk =
+      afterM && !/^(?:and|the|to|at|in|on|for|with|under|over|it|is|text|title|caption|label|word)\b/i.test(afterM[1]);
+    let text = qm
+      ? qm[1]
+      : capsM
+        ? capsM[1]
+        : afterOk
+          ? afterM[1]
+          : /\bsubtitle\b/i.test(prompt)
+            ? 'Subtitle'
+            : 'Title';
+    text = String(text)
+      .trim()
+      .replace(/\s+(?:and|the|to|at|in|on|for|with|under|over|align|then|add)\b.*$/i, '')
+      .trim()
+      .replace(/[."]+$/, '');
     if (!text) text = /\bsubtitle\b/i.test(prompt) ? 'Subtitle' : 'Title';
     steps.push({ op: 'text.add', params: { text, x: 0, y: 0, color: '#ffffff', size: 64 } });
     steps.push({ op: 'text.layout', params: { anchor: 'top-center', sizePct: 0.13, marginPct: 0.05 } });
@@ -300,8 +408,9 @@ export function localPlan(prompt, state = {}) {
 
   // Flip / rotate — active layer by default, whole document when the prompt
   // names the whole image/canvas/photo (Photoshop parity).
-  const wholeImage = /\b(?:whole|entire|full)\s+(?:image|canvas|photo|picture|document)\b/.test(p)
-    || (/\b(?:canvas|document)\b/.test(p) && /\b(?:rotate|flip|mirror|turn)\b/.test(p));
+  const wholeImage =
+    /\b(?:whole|entire|full)\s+(?:image|canvas|photo|picture|document)\b/.test(p) ||
+    (/\b(?:canvas|document)\b/.test(p) && /\b(?:rotate|flip|mirror|turn)\b/.test(p));
   const flipM = prompt.match(/\b(?:flip|mirror)\b/i);
   if (flipM) {
     const axis = /\bvertical(ly)?\b/i.test(p) ? 'v' : 'h';
@@ -310,13 +419,17 @@ export function localPlan(prompt, state = {}) {
   const rotM = prompt.match(/\b(?:rotate|turn)\b[^\d]*?\b(90|180|270)\b/i);
   if (rotM) {
     const degrees = Number(rotM[1]);
-    steps.push(wholeImage ? { op: 'document.rotate', params: { degrees } } : { op: 'layer.rotate', params: { degrees } });
+    steps.push(
+      wholeImage ? { op: 'document.rotate', params: { degrees } } : { op: 'layer.rotate', params: { degrees } },
+    );
   }
 
   // Fill a region with a colour (selection fill / paint bucket).
-  const FILL_COLORS = 'red|blue|green|yellow|orange|purple|pink|black|white|grey|gray|cyan|magenta|brown|teal|#[0-9a-f]{3,6}';
-  const fillM = prompt.match(new RegExp(`\\bfill\\b[^.]*?\\bwith\\s+(${FILL_COLORS})\\b`, 'i'))
-    || prompt.match(new RegExp(`\\bfill\\b[^.]*?\\b(${FILL_COLORS})\\b`, 'i'));
+  const FILL_COLORS =
+    'red|blue|green|yellow|orange|purple|pink|black|white|grey|gray|cyan|magenta|brown|teal|#[0-9a-f]{3,6}';
+  const fillM =
+    prompt.match(new RegExp(`\\bfill\\b[^.]*?\\bwith\\s+(${FILL_COLORS})\\b`, 'i')) ||
+    prompt.match(new RegExp(`\\bfill\\b[^.]*?\\b(${FILL_COLORS})\\b`, 'i'));
   if (fillM) {
     const color = colorForName(fillM[1]);
     if (color) {
@@ -330,7 +443,9 @@ export function localPlan(prompt, state = {}) {
     const reuse = {};
     if (/\b(bigger|larger|increase)\b/.test(p)) reuse.size = 96;
     else if (/\b(smaller|reduce|decrease)\b/.test(p)) reuse.size = 28;
-    const cm = prompt.match(/\b(?:to|in|make it)\s+(red|blue|green|yellow|orange|purple|pink|black|white|grey|gray|#(?:[0-9a-f]{3,6}))\b/i);
+    const cm = prompt.match(
+      /\b(?:to|in|make it)\s+(red|blue|green|yellow|orange|purple|pink|black|white|grey|gray|#(?:[0-9a-f]{3,6}))\b/i,
+    );
     if (cm) reuse.color = colorForName(cm[1]);
     if (Object.keys(reuse).length) steps.push({ op: 'text.edit', params: reuse });
   }
@@ -338,14 +453,24 @@ export function localPlan(prompt, state = {}) {
   // Align a layer / the logo / the selection.
   const alignM = prompt.match(/\balign\b[^.]*?\b(centre|center|left|right|top|middle|bottom)\b/i);
   if (alignM) {
-    const map = { centre: 'center', center: 'center', left: 'left', right: 'right', top: 'top', middle: 'middle', bottom: 'bottom' };
+    const map = {
+      centre: 'center',
+      center: 'center',
+      left: 'left',
+      right: 'right',
+      top: 'top',
+      middle: 'middle',
+      bottom: 'bottom',
+    };
     steps.push({ op: 'layers.align', params: { mode: map[alignM[1].toLowerCase()] || 'center' } });
   }
 
   // Layer styles (effects).
   if (/\bdrop\s*shadow\b/.test(p)) steps.push({ op: 'layers.addStyle', params: { type: 'drop-shadow', params: {} } });
-  else if (/\bstroke\b|\boutline\b/.test(p)) steps.push({ op: 'layers.addStyle', params: { type: 'stroke', params: {} } });
-  else if (/\bcolo?ur?\s*overlay\b/.test(p)) steps.push({ op: 'layers.addStyle', params: { type: 'color-overlay', params: {} } });
+  else if (/\bstroke\b|\boutline\b/.test(p))
+    steps.push({ op: 'layers.addStyle', params: { type: 'stroke', params: {} } });
+  else if (/\bcolo?ur?\s*overlay\b/.test(p))
+    steps.push({ op: 'layers.addStyle', params: { type: 'color-overlay', params: {} } });
 
   // Copy / paste the selection.
   if (/\bcopy\b/.test(p) && /\bselection\b|\bselected\b/.test(p)) steps.push({ op: 'selection.copy', params: {} });
@@ -356,16 +481,22 @@ export function localPlan(prompt, state = {}) {
   if (/\bextend\b/.test(p) && extM) {
     const parts = extM[1].split(':').map(Number);
     const ratio = parts[0] / parts[1];
-    const w = Number(state.width) || 0, h = Number(state.height) || 0;
+    const w = Number(state.width) || 0,
+      h = Number(state.height) || 0;
     if (w && h) {
-      let tw = w, th = h;
-      if (w / h < ratio) tw = Math.round(h * ratio); else th = Math.round(w / ratio);
+      let tw = w,
+        th = h;
+      if (w / h < ratio) tw = Math.round(h * ratio);
+      else th = Math.round(w / ratio);
       steps.push({ op: 'document.extend', params: { width: tw, height: th, anchor: 'center' } });
     }
   }
 
   if (!steps.length) {
-    steps.push({ op: 'adjustments.apply', params: { type: 'brightness-contrast', params: { brightness: 12, contrast: 12 } } });
+    steps.push({
+      op: 'adjustments.apply',
+      params: { type: 'brightness-contrast', params: { brightness: 12, contrast: 12 } },
+    });
     return { reply: `No deterministic match for: ${prompt}`, steps, planner: 'local', fallback: true };
   }
   const reply = `Planned ${steps.length} editor step${steps.length === 1 ? '' : 's'} for: ${prompt}`;
@@ -374,7 +505,15 @@ export function localPlan(prompt, state = {}) {
 
 // Ops the model sometimes emits that have no editing effect (or cause side
 // effects like saving a gallery copy). They are stripped from planner output.
-const NOOP_OPS = new Set(['document.info', 'layers.list', 'history.mark', 'history.undo', 'history.redo', 'export.png', 'export.gallery']);
+const NOOP_OPS = new Set([
+  'document.info',
+  'layers.list',
+  'history.mark',
+  'history.undo',
+  'history.redo',
+  'export.png',
+  'export.gallery',
+]);
 
 // Normalize a model plan before it runs: drop no-op/export steps, and if a
 // masked op is emitted with no selection.* before it, insert the region
@@ -391,7 +530,7 @@ export function sanitizeSteps(steps, prompt = '') {
         : { op: 'selection.subject', params: { label: 'person' } };
   const out = [];
   let hasSelection = false;
-  for (const s of (Array.isArray(steps) ? steps : [])) {
+  for (const s of Array.isArray(steps) ? steps : []) {
     if (!s || !s.op || NOOP_OPS.has(s.op)) continue;
     if (String(s.op).startsWith('selection.')) hasSelection = true;
     if (!hasSelection && (s.op === 'adjustments.applyMasked' || s.op === 'filters.applyMasked')) {
@@ -408,20 +547,27 @@ export function sanitizeSteps(steps, prompt = '') {
 // the target aspect ratio (models frequently describe the crop but forget the op).
 export function formatCropRect(prompt = '', width = 0, height = 0) {
   const p = String(prompt || '').toLowerCase();
-  const w = Number(width) || 0, h = Number(height) || 0;
+  const w = Number(width) || 0,
+    h = Number(height) || 0;
   if (!w || !h) return null;
   let ratio = null;
   const dim = p.match(/(\d{2,5})\s*[x×*]\s*(\d{2,5})/);
   if (dim) ratio = Number(dim[1]) / Number(dim[2]);
   if (!ratio && /instagram|insta|square|profile|avatar|\b1:1\b/.test(p)) ratio = 1;
   else if (!ratio && /story|reel|\b9:16\b/.test(p)) ratio = 9 / 16;
-  else if (!ratio && (/\b4:5\b|1080x1350/.test(p))) ratio = 4 / 5;
-  else if (!ratio && (/\b16:9\b|widescreen|youtube/.test(p))) ratio = 16 / 9;
+  else if (!ratio && /\b4:5\b|1080x1350/.test(p)) ratio = 4 / 5;
+  else if (!ratio && /\b16:9\b|widescreen|youtube/.test(p)) ratio = 16 / 9;
   if (!ratio) return null;
   let cw, ch;
-  if (w / h > ratio) { ch = h; cw = Math.round(h * ratio); }
-  else { cw = w; ch = Math.round(w / ratio); }
-  const x = Math.round((w - cw) / 2), y = Math.round((h - ch) / 2);
+  if (w / h > ratio) {
+    ch = h;
+    cw = Math.round(h * ratio);
+  } else {
+    cw = w;
+    ch = Math.round(w / ratio);
+  }
+  const x = Math.round((w - cw) / 2),
+    y = Math.round((h - ch) / 2);
   return { x, y, width: cw, height: ch };
 }
 
@@ -440,28 +586,48 @@ export function ensureGenericAutoTone(steps, prompt = '') {
   return [{ op: 'photo.autoTone', params: {} }, ...list];
 }
 
-export function extractJson(text) {  if (!text) return null;
+export function extractJson(text) {
+  if (!text) return null;
   const fenced = String(text).match(/```(?:json)?\s*([\s\S]*?)```/i);
   const raw = fenced ? fenced[1] : String(text);
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
   if (start < 0 || end <= start) return null;
-  try { return JSON.parse(raw.slice(start, end + 1)); } catch (_) { return null; }
+  try {
+    return JSON.parse(raw.slice(start, end + 1));
+  } catch (_) {
+    return null;
+  }
 }
 
-export function createNaturalLanguageEditor({ control, planUrl = DEFAULT_PLAN_URL, chatUrl = DEFAULT_CHAT_URL, sessionUrl = DEFAULT_SESSION_URL, styleGuideUrl = '/api/editor/style-guide', fetchImpl = null, onStep = null } = {}) {
-  if (!control || typeof control.invoke !== 'function') throw new Error('createNaturalLanguageEditor requires a control with invoke()');
+export function createNaturalLanguageEditor({
+  control,
+  planUrl = DEFAULT_PLAN_URL,
+  chatUrl = DEFAULT_CHAT_URL,
+  sessionUrl = DEFAULT_SESSION_URL,
+  styleGuideUrl = '/api/editor/style-guide',
+  fetchImpl = null,
+  onStep = null,
+} = {}) {
+  if (!control || typeof control.invoke !== 'function')
+    throw new Error('createNaturalLanguageEditor requires a control with invoke()');
   const doFetch = fetchImpl || (typeof fetch !== 'undefined' ? fetch : null);
   let cachedSession = null;
   let guideLoaded = false;
   async function ensureGuide() {
     if (guideLoaded) return;
     guideLoaded = true;
-    try { await fetchStyleGuide(styleGuideUrl, doFetch); } catch (_) {}
+    try {
+      await fetchStyleGuide(styleGuideUrl, doFetch);
+    } catch (_) {}
   }
 
   async function postJson(url, body) {
-    const res = await doFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await doFetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
     if (!res || !res.ok) return null;
     return res.json().catch(() => null);
   }
@@ -476,7 +642,8 @@ export function createNaturalLanguageEditor({ control, planUrl = DEFAULT_PLAN_UR
       const guidance = extra.mode === 'check' ? `${activeGuidance()} ${CHECK_INSTRUCTION}` : activeGuidance();
       const data = await postJson(planUrl, { prompt, state: { ...state, planner_guidance: guidance }, ...extra });
       if (!data) return null;
-      if (Array.isArray(data.steps)) return { reply: data.reply || '', steps: data.steps, planner: data.planner || 'llm', done: !!data.done };
+      if (Array.isArray(data.steps))
+        return { reply: data.reply || '', steps: data.steps, planner: data.planner || 'llm', done: !!data.done };
       if (data.done) return { reply: data.reply || 'Looks done.', steps: [], planner: 'llm', done: true };
       return null;
     } catch (_) {
@@ -494,7 +661,7 @@ export function createNaturalLanguageEditor({ control, planUrl = DEFAULT_PLAN_UR
         const r = await doFetch(sessionUrl);
         if (r && r.ok) {
           const d = await r.json().catch(() => null);
-          cachedSession = d && (d.session?.id || d.session_id || d.id || d.sessionId) || null;
+          cachedSession = (d && (d.session?.id || d.session_id || d.id || d.sessionId)) || null;
         }
       }
       if (!cachedSession) return null;
@@ -511,7 +678,10 @@ export function createNaturalLanguageEditor({ control, planUrl = DEFAULT_PLAN_UR
 
   async function requestPlan(prompt, state, extra = {}) {
     if (!doFetch) return null;
-    return (await requestPlanEndpoint(prompt, state, extra)) || (extra.mode ? null : await requestViaChat(prompt, state, extra));
+    return (
+      (await requestPlanEndpoint(prompt, state, extra)) ||
+      (extra.mode ? null : await requestViaChat(prompt, state, extra))
+    );
   }
 
   async function execute(prompt, { useServer = true, maxIterations = 3, onStep: stepCb = null } = {}) {
@@ -519,17 +689,33 @@ export function createNaturalLanguageEditor({ control, planUrl = DEFAULT_PLAN_UR
     if (!prompt || !String(prompt).trim()) throw new Error('empty prompt');
     await ensureGuide();
     let docState = {};
-    try { docState = (await control.invoke('document.info')).result || {}; } catch (_) {}
+    try {
+      docState = (await control.invoke('document.info')).result || {};
+    } catch (_) {}
     let beforeShot = null;
-    try { beforeShot = (await control.invoke('screenshot')).result; } catch (_) {}
+    try {
+      beforeShot = (await control.invoke('screenshot')).result;
+    } catch (_) {}
 
-    let plan = useServer ? await requestPlan(prompt, docState, beforeShot && beforeShot.dataUrl ? { screenshot: beforeShot.dataUrl } : {}) : null;
+    let plan = useServer
+      ? await requestPlan(prompt, docState, beforeShot && beforeShot.dataUrl ? { screenshot: beforeShot.dataUrl } : {})
+      : null;
     const usedServer = !!plan;
     if (!plan) plan = localPlan(prompt, docState);
-    plan = { ...plan, steps: ensureFormatCrop(ensureGenericAutoTone(sanitizeSteps(plan.steps, prompt), prompt), prompt, docState.width, docState.height) };
+    plan = {
+      ...plan,
+      steps: ensureFormatCrop(
+        ensureGenericAutoTone(sanitizeSteps(plan.steps, prompt), prompt),
+        prompt,
+        docState.width,
+        docState.height,
+      ),
+    };
 
     let mark = 0;
-    try { mark = (await control.invoke('history.mark')).result; } catch (_) {}
+    try {
+      mark = (await control.invoke('history.mark')).result;
+    } catch (_) {}
     const trace = [];
     let failed = null;
     let reply = plan.reply;
@@ -545,20 +731,40 @@ export function createNaturalLanguageEditor({ control, planUrl = DEFAULT_PLAN_UR
         const started = Date.now();
         const result = await control.invoke(step.op, step.params || {});
         let shot = null;
-        try { shot = (await control.invoke('screenshot')).result; } catch (_) {}
-        const entry = { op: step.op, params: step.params || {}, ok: !!(result && result.ok), error: result && result.error ? result.error : null, ms: Date.now() - started, screenshot: shot && shot.dataUrl ? shot.dataUrl : null };
+        try {
+          shot = (await control.invoke('screenshot')).result;
+        } catch (_) {}
+        const entry = {
+          op: step.op,
+          params: step.params || {},
+          ok: !!(result && result.ok),
+          error: result && result.error ? result.error : null,
+          ms: Date.now() - started,
+          screenshot: shot && shot.dataUrl ? shot.dataUrl : null,
+        };
         trace.push(entry);
-        if (emitStep) { try { emitStep(entry, trace.length, steps.length); } catch (_) {} }
-        if (!entry.ok) { failed = entry; return false; }
+        if (emitStep) {
+          try {
+            emitStep(entry, trace.length, steps.length);
+          } catch (_) {}
+        }
+        if (!entry.ok) {
+          failed = entry;
+          return false;
+        }
         // Face-brighten check: capture face-region luminance right after the face
         // selection and again after the first masked edit on that selection.
-        if (entry.ok && (step.op === 'selection.face' || step.op === 'adjustments.applyMasked' || step.op === 'filters.applyMasked')) {
+        if (
+          entry.ok &&
+          (step.op === 'selection.face' || step.op === 'adjustments.applyMasked' || step.op === 'filters.applyMasked')
+        ) {
           try {
             const lum = (await control.invoke('selection.regionLuminance')).result;
             const value = lum && lum.luminance != null ? lum.luminance : null;
             if (value != null) {
               if (step.op === 'selection.face' && faceLumBefore == null) faceLumBefore = value;
-              else if (step.op !== 'selection.face' && faceLumBefore != null && faceLumAfter == null) faceLumAfter = value;
+              else if (step.op !== 'selection.face' && faceLumBefore != null && faceLumAfter == null)
+                faceLumAfter = value;
             }
           } catch (_) {}
         }
@@ -577,13 +783,18 @@ export function createNaturalLanguageEditor({ control, planUrl = DEFAULT_PLAN_UR
       let roundMark = mark;
       for (let i = 0; i < maxIterations; i++) {
         let shot = null;
-        try { shot = (await control.invoke('screenshot')).result; } catch (_) {}
+        try {
+          shot = (await control.invoke('screenshot')).result;
+        } catch (_) {}
         if (!shot || !shot.dataUrl) break;
         let check = null;
         const checkExtra = { mode: 'check', screenshot: shot.dataUrl, applied };
         if (beforeShot && beforeShot.dataUrl) checkExtra.before = beforeShot.dataUrl;
-        if (faceLumBefore != null || faceLumAfter != null) checkExtra.faceLuminance = { before: faceLumBefore, after: faceLumAfter };
-        try { check = await requestPlan(prompt, { ...docState, iteration: i + 1 }, checkExtra); } catch (_) {}
+        if (faceLumBefore != null || faceLumAfter != null)
+          checkExtra.faceLuminance = { before: faceLumBefore, after: faceLumAfter };
+        try {
+          check = await requestPlan(prompt, { ...docState, iteration: i + 1 }, checkExtra);
+        } catch (_) {}
         if (!check || check.done || !Array.isArray(check.steps) || !check.steps.length) break;
         const next = ensureFormatCrop(sanitizeSteps(check.steps, prompt), prompt, docState.width, docState.height);
         // If the correction would run nothing (only no-op/export steps), keep
@@ -592,17 +803,36 @@ export function createNaturalLanguageEditor({ control, planUrl = DEFAULT_PLAN_UR
         if (check.reply) reply = check.reply;
         // Revert the attempt that produced this after image.
         let nowMark = 0;
-        try { nowMark = (await control.invoke('history.mark')).result; } catch (_) {}
+        try {
+          nowMark = (await control.invoke('history.mark')).result;
+        } catch (_) {}
         const entries = Math.max(0, (Number(nowMark) || 0) - (Number(roundMark) || 0));
-        for (let k = 0; k < entries; k++) { try { await control.invoke('history.undo'); } catch (_) {} }
-        try { roundMark = (await control.invoke('history.mark')).result; } catch (_) {}
+        for (let k = 0; k < entries; k++) {
+          try {
+            await control.invoke('history.undo');
+          } catch (_) {}
+        }
+        try {
+          roundMark = (await control.invoke('history.mark')).result;
+        } catch (_) {}
         const ok = await runSteps(next);
         if (!ok) break;
       }
     }
 
-    try { await control.invoke('history.collapse', { mark, label: `AI edit: ${String(prompt).slice(0, 60)}` }); } catch (_) {}
-    return { ok: !failed, prompt, reply, planner: plan.planner, basicMode: plan.planner !== 'llm', steps: plan.steps, trace, failed };
+    try {
+      await control.invoke('history.collapse', { mark, label: `AI edit: ${String(prompt).slice(0, 60)}` });
+    } catch (_) {}
+    return {
+      ok: !failed,
+      prompt,
+      reply,
+      planner: plan.planner,
+      basicMode: plan.planner !== 'llm',
+      steps: plan.steps,
+      trace,
+      failed,
+    };
   }
 
   return { planUrl, chatUrl, localPlan, requestPlan, requestViaChat, execute };

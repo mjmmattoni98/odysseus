@@ -14,18 +14,32 @@ for (const width of [390, 767, 768, 1280]) {
     let calls = 0;
     let syncs = 0;
     let finish;
-    const pending = new Promise(resolve => { finish = resolve; });
+    const pending = new Promise((resolve) => {
+      finish = resolve;
+    });
     const sidebar = new Set();
     const backdrop = new Set(['visible']);
     const nodes = {
-      'sidebar-new-chat-btn': { addEventListener: (event, handler) => { click = handler; } },
-      sidebar: { classList: { add: value => sidebar.add(value) } },
-      'sidebar-backdrop': { classList: { remove: value => backdrop.delete(value) } },
+      'sidebar-new-chat-btn': {
+        addEventListener: (event, handler) => {
+          click = handler;
+        },
+      },
+      sidebar: { classList: { add: (value) => sidebar.add(value) } },
+      'sidebar-backdrop': { classList: { remove: (value) => backdrop.delete(value) } },
     };
     runInNewContext(source.slice(start, end), {
-      el: id => nodes[id],
-      window: { innerWidth: width, syncRailSide: () => { syncs++; } },
-      _handleNewChatAction: () => { calls++; return pending; },
+      el: (id) => nodes[id],
+      window: {
+        innerWidth: width,
+        syncRailSide: () => {
+          syncs++;
+        },
+      },
+      _handleNewChatAction: () => {
+        calls++;
+        return pending;
+      },
     });
     const result = click({ preventDefault() {}, stopImmediatePropagation() {} });
     // Drawer closes before asynchronous model/session setup finishes.

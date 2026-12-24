@@ -8,9 +8,9 @@ const DAY = 24 * HOUR;
 const DIFF_MAX_CELLS = 250000;
 
 // Server timestamps are naive UTC.
-export const asDate = iso => new Date(/([zZ]|[+-]\d\d:?\d\d)$/.test(iso) ? iso : `${iso}Z`);
+export const asDate = (iso) => new Date(/([zZ]|[+-]\d\d:?\d\d)$/.test(iso) ? iso : `${iso}Z`);
 
-const startOfDay = date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 const daysBetween = (date, now) => Math.round((startOfDay(now) - startOfDay(date)) / DAY);
 const clock = (date, locale) => date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
@@ -24,7 +24,10 @@ export function shortTime(iso, now, locale = []) {
   if (days === 1) return `yesterday ${clock(date, locale)}`;
   if (days > 1 && days < 7) return `${date.toLocaleDateString(locale, { weekday: 'short' })} ${clock(date, locale)}`;
   const sameYear = date.getFullYear() === now.getFullYear();
-  const day = date.toLocaleDateString(locale, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+  const day = date.toLocaleDateString(
+    locale,
+    sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' },
+  );
   return `${day} ${clock(date, locale)}`;
 }
 
@@ -48,7 +51,10 @@ export function dayLabel(iso, now, locale = []) {
   if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
   const sameYear = date.getFullYear() === now.getFullYear();
-  return date.toLocaleDateString(locale, sameYear ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' });
+  return date.toLocaleDateString(
+    locale,
+    sameYear ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' },
+  );
 }
 
 /** Consecutive rows under one heading each: [{ label, rows }]. Rows stay in their order (newest first). */
@@ -71,7 +77,11 @@ export function groupByDay(rows, now, locale = []) {
 export function changeAuthor(version, me) {
   if (version?.source === 'agent') {
     const chatLink = !!(version.session_id && version.chat_exists);
-    return { who: 'Agent', chat: chatLink ? (version.chat_title || 'a chat') : (version.session_id ? 'a deleted chat' : null), chatLink };
+    return {
+      who: 'Agent',
+      chat: chatLink ? version.chat_title || 'a chat' : version.session_id ? 'a deleted chat' : null,
+      chatLink,
+    };
   }
   if (version?.source === 'restore') return { who: 'Restore', chat: null, chatLink: false };
   const author = version?.author || '';
@@ -86,7 +96,7 @@ export function changeSentence(version, me) {
   return chat ? `${who} in ${chat} ${summary}` : `${who} ${summary}`;
 }
 
-const splitLines = text => {
+const splitLines = (text) => {
   const value = String(text ?? '');
   return value ? value.replace(/\r\n?/g, '\n').split('\n') : [];
 };
@@ -102,13 +112,21 @@ export function lineDiff(from, to) {
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
   let endA = a.length;
   let endB = b.length;
-  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) { endA--; endB--; }
-  const head = a.slice(0, start).map(text => ({ op: 'same', text }));
-  const tail = a.slice(endA).map(text => ({ op: 'same', text }));
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+    endA--;
+    endB--;
+  }
+  const head = a.slice(0, start).map((text) => ({ op: 'same', text }));
+  const tail = a.slice(endA).map((text) => ({ op: 'same', text }));
   const midA = a.slice(start, endA);
   const midB = b.slice(start, endB);
   if (midA.length * midB.length > DIFF_MAX_CELLS) {
-    return [...head, ...midA.map(text => ({ op: 'del', text })), ...midB.map(text => ({ op: 'add', text })), ...tail];
+    return [
+      ...head,
+      ...midA.map((text) => ({ op: 'del', text })),
+      ...midB.map((text) => ({ op: 'add', text })),
+      ...tail,
+    ];
   }
   // Longest common subsequence over the differing middle.
   const n = midA.length;
@@ -123,8 +141,11 @@ export function lineDiff(from, to) {
   let i = 0;
   let j = 0;
   while (i < n && j < m) {
-    if (midA[i] === midB[j]) { middle.push({ op: 'same', text: midA[i] }); i++; j++; }
-    else if (lcs[i + 1][j] >= lcs[i][j + 1]) middle.push({ op: 'del', text: midA[i++] });
+    if (midA[i] === midB[j]) {
+      middle.push({ op: 'same', text: midA[i] });
+      i++;
+      j++;
+    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) middle.push({ op: 'del', text: midA[i++] });
     else middle.push({ op: 'add', text: midB[j++] });
   }
   while (i < n) middle.push({ op: 'del', text: midA[i++] });
@@ -156,10 +177,11 @@ export function noteDiff(from, to) {
   for (const [field, name] of FIELD_NAMES) {
     const a = field === 'pinned' ? !!from?.[field] : (from?.[field] ?? '');
     const b = field === 'pinned' ? !!to?.[field] : (to?.[field] ?? '');
-    if (String(a).trim() !== String(b).trim()) fields.push({ name, from: shown(field, from?.[field]), to: shown(field, to?.[field]) });
+    if (String(a).trim() !== String(b).trim())
+      fields.push({ name, from: shown(field, from?.[field]), to: shown(field, to?.[field]) });
   }
   const lines = lineDiff(from?.content || '', to?.content || '');
-  const same = !fields.length && lines.every(line => line.op === 'same');
+  const same = !fields.length && lines.every((line) => line.op === 'same');
   return { fields, lines, same };
 }
 
@@ -168,23 +190,27 @@ export function noteDiff(from, to) {
  * before it) to `version.after` (the note as it left it, from the server).
  * Added lines are the change's own, removed lines are what it took out.
  */
-export const changeDiff = version => noteDiff(version, version?.after);
+export const changeDiff = (version) => noteDiff(version, version?.after);
 
 /** What restoring `version` would do to `now` (the note as it is): from now to the version. */
 export const restoreDiff = (now, version) => noteDiff(now, version);
 
 /** The diff trimmed for reading: changed lines with `context` unchanged lines around them, the rest folded to { op: 'gap', count }. */
 export function foldDiff(lines, context = 2) {
-  const keep = lines.map(line => line.op !== 'same');
+  const keep = lines.map((line) => line.op !== 'same');
   const near = keep.map((_, index) => {
-    for (let k = Math.max(0, index - context); k <= Math.min(lines.length - 1, index + context); k++) if (keep[k]) return true;
+    for (let k = Math.max(0, index - context); k <= Math.min(lines.length - 1, index + context); k++)
+      if (keep[k]) return true;
     return false;
   });
   const out = [];
   let gap = 0;
   lines.forEach((line, index) => {
     if (near[index]) {
-      if (gap) { out.push({ op: 'gap', count: gap }); gap = 0; }
+      if (gap) {
+        out.push({ op: 'gap', count: gap });
+        gap = 0;
+      }
       out.push(line);
     } else gap++;
   });

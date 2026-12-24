@@ -5,8 +5,15 @@ import { _persistSelections } from './models.js';
 import { buildVoteBar, syncVoteControls } from './vote.js?v=20260828resendcaldrag1';
 import { PANE_FAILED, PANE_PENDING, searchResponseState } from './streamOutcome.js';
 import {
-  ICON_REROLL, ICON_COPY, ICON_EXPAND, ICON_COLLAPSE, ICON_CLOSE,
-  ICON_PLAY, ICON_CODE, SEND_SVG, ICON_DICE,
+  ICON_REROLL,
+  ICON_COPY,
+  ICON_EXPAND,
+  ICON_COLLAPSE,
+  ICON_CLOSE,
+  ICON_PLAY,
+  ICON_CODE,
+  SEND_SVG,
+  ICON_DICE,
 } from './icons.js?v=20260908compareprompts1';
 import { _clearProbeWaves } from './probe.js';
 import Storage from '../storage.js';
@@ -33,7 +40,9 @@ function registerPaneActions({ setSendBtn, deactivate, streamToPane, renderSearc
 }
 
 /** Slot label: A/B/C in parallel mode, 1/2/3 in sequential. */
-function _slotChar(i) { return state._parallel ? String.fromCharCode(65 + i) : String(i + 1); }
+function _slotChar(i) {
+  return state._parallel ? String.fromCharCode(65 + i) : String(i + 1);
+}
 
 /** Keep Shuffle compact until a larger comparison makes it useful as a
  * direct action. It returns to the kebab after being used. */
@@ -53,23 +62,38 @@ function syncShuffleButtonPlacement(showDirect = state._selectedModels.length > 
 function _paneModeBadgeHtml(paneIdx) {
   const mode = String(state._compareMode || 'chat');
   if (mode !== 'search') return '';
-  const label = ({ agent: 'Agent', search: 'Search', research: 'Research' }[mode] || 'Chat');
-  const detail = ({ agent: 'tools', search: 'web', research: 'sources' }[mode] || 'plain');
-  return '<span class="pane-mode-badge pane-mode-' + escapeHtml(mode) + '" title="' + escapeHtml(label + ' mode') + '">' +
+  const label = { agent: 'Agent', search: 'Search', research: 'Research' }[mode] || 'Chat';
+  const detail = { agent: 'tools', search: 'web', research: 'sources' }[mode] || 'plain';
+  return (
+    '<span class="pane-mode-badge pane-mode-' +
+    escapeHtml(mode) +
+    '" title="' +
+    escapeHtml(label + ' mode') +
+    '">' +
     '<span class="pane-mode-dot" aria-hidden="true"></span>' +
-    '<span class="pane-mode-label">' + escapeHtml(label) + '</span>' +
+    '<span class="pane-mode-label">' +
+    escapeHtml(label) +
+    '</span>' +
     (mode === 'agent' ? '' : '<span class="pane-mode-detail">' + escapeHtml(detail) + '</span>') +
-    '</span>';
+    '</span>'
+  );
 }
 
-const PANE_SETTINGS_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.3l.06.06A1.65 1.65 0 0 0 8.92 4a1.65 1.65 0 0 0 1-1.51V2a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>';
+const PANE_SETTINGS_ICON =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.3l.06.06A1.65 1.65 0 0 0 8.92 4a1.65 1.65 0 0 0 1-1.51V2a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>';
 
 function paneSettingsButtonHtml(paneIdx) {
-  return '<button type="button" class="pane-action-btn pane-settings-btn" data-action="settings" data-pane="' + Number(paneIdx) + '" title="Inference settings" aria-label="Inference settings" aria-haspopup="dialog" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>';
+  return (
+    '<button type="button" class="pane-action-btn pane-settings-btn" data-action="settings" data-pane="' +
+    Number(paneIdx) +
+    '" title="Inference settings" aria-label="Inference settings" aria-haspopup="dialog" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>'
+  );
 }
 
 function _paneModelRequiresThinking(paneIdx) {
-  const modelId = String(state._selectedModels[paneIdx]?.model || '').toLowerCase().split(':', 1)[0];
+  const modelId = String(state._selectedModels[paneIdx]?.model || '')
+    .toLowerCase()
+    .split(':', 1)[0];
   return modelId === 'x-ai/grok-4.5' || modelId === 'grok-4.5';
 }
 
@@ -91,7 +115,7 @@ async function _savePaneGenerationSettings(paneIdx, change) {
       body: JSON.stringify(next),
     });
     if (!res.ok) throw new Error(await res.text());
-    state._paneGenerationSettings[paneIdx] = { ...next, ...await res.json() };
+    state._paneGenerationSettings[paneIdx] = { ...next, ...(await res.json()) };
     return true;
   } catch (err) {
     uiModule.showError(`Could not save pane settings: ${err.message || err}`);
@@ -103,11 +127,14 @@ function togglePaneSettings(paneIdx, anchorBtn) {
   const existing = document.querySelector('.compare-pane-settings-popup');
   if (existing) {
     const same = existing.dataset.pane === String(paneIdx);
-    if (typeof existing._dismiss === 'function') existing._dismiss(); else existing.remove();
+    if (typeof existing._dismiss === 'function') existing._dismiss();
+    else existing.remove();
     if (same) return;
   }
   const settings = state._paneGenerationSettings[paneIdx] || {
-    thinking_mode: '', temperature_override: null, max_tokens_override: null,
+    thinking_mode: '',
+    temperature_override: null,
+    max_tokens_override: null,
   };
   const popup = document.createElement('div');
   popup.className = 'chat-context-popup compare-pane-settings-popup';
@@ -120,7 +147,10 @@ function togglePaneSettings(paneIdx, anchorBtn) {
   const thinkingOn = thinkingRequired || settings.thinking_mode === 'on';
   const thinkingRow = document.createElement('div');
   thinkingRow.className = 'chat-context-toggle-row';
-  thinkingRow.innerHTML = '<div class="chat-context-toggle-copy"><span>Thinking</span><span class="chat-context-toggle-state">' + (thinkingRequired ? 'Required' : (thinkingOn ? 'On' : 'Off')) + '</span></div>';
+  thinkingRow.innerHTML =
+    '<div class="chat-context-toggle-copy"><span>Thinking</span><span class="chat-context-toggle-state">' +
+    (thinkingRequired ? 'Required' : thinkingOn ? 'On' : 'Off') +
+    '</span></div>';
   const thinkingToggle = document.createElement('button');
   thinkingToggle.type = 'button';
   thinkingToggle.className = `chat-context-toggle${thinkingOn ? ' active' : ''}`;
@@ -145,10 +175,20 @@ function togglePaneSettings(paneIdx, anchorBtn) {
   const addSlider = (label, value, min, max, step, formatter, key, normalize) => {
     const row = document.createElement('div');
     row.className = 'chat-context-threshold-row';
-    row.innerHTML = '<div class="chat-context-threshold-top"><span>' + label + '</span><span>' + formatter(value) + '</span></div>';
+    row.innerHTML =
+      '<div class="chat-context-threshold-top"><span>' + label + '</span><span>' + formatter(value) + '</span></div>';
     const input = document.createElement('input');
-    Object.assign(input, { type: 'range', min: String(min), max: String(max), step: String(step), value: String(value), className: 'chat-context-threshold-slider preset-range' });
-    input.addEventListener('input', () => { row.querySelector('.chat-context-threshold-top span:last-child').textContent = formatter(Number(input.value)); });
+    Object.assign(input, {
+      type: 'range',
+      min: String(min),
+      max: String(max),
+      step: String(step),
+      value: String(value),
+      className: 'chat-context-threshold-slider preset-range',
+    });
+    input.addEventListener('input', () => {
+      row.querySelector('.chat-context-threshold-top span:last-child').textContent = formatter(Number(input.value));
+    });
     input.addEventListener('change', async () => {
       input.disabled = true;
       await _savePaneGenerationSettings(paneIdx, { [key]: normalize(Number(input.value)) });
@@ -158,24 +198,44 @@ function togglePaneSettings(paneIdx, anchorBtn) {
     popup.appendChild(row);
     return input;
   };
-  const temperatureInput = addSlider('Temperature', effectiveTemperature(settings), 0, 2, 0.1, value => Number(value).toFixed(1), 'temperature_override', value => value);
-  addSlider('Max tokens', settings.max_tokens_override ?? 8448, 256, 8448, 256, value => value > 8192 ? 'No limit' : Number(value).toLocaleString(), 'max_tokens_override', value => value > 8192 ? null : value);
+  const temperatureInput = addSlider(
+    'Temperature',
+    effectiveTemperature(settings),
+    0,
+    2,
+    0.1,
+    (value) => Number(value).toFixed(1),
+    'temperature_override',
+    (value) => value,
+  );
+  addSlider(
+    'Max tokens',
+    settings.max_tokens_override ?? 8448,
+    256,
+    8448,
+    256,
+    (value) => (value > 8192 ? 'No limit' : Number(value).toLocaleString()),
+    'max_tokens_override',
+    (value) => (value > 8192 ? null : value),
+  );
   const paneSessionId = state._paneSessionIds[paneIdx];
   if (paneSessionId) {
-    loadSessionTemperature(fetch, state.API_BASE, paneSessionId).then((info) => {
-      if (!info) return;
-      if (settings.temperature_override == null) {
-        temperatureInput.value = String(info.value);
-        const top = temperatureInput.parentElement.querySelector('.chat-context-threshold-top span:last-child');
-        if (top) top.textContent = Number(info.value).toFixed(1);
-      }
-      if (info.hint) {
-        const hint = document.createElement('div');
-        hint.style.cssText = 'font-size:11px;opacity:0.65;margin-top:2px;';
-        hint.textContent = info.hint;
-        popup.appendChild(hint);
-      }
-    }).catch(() => {});
+    loadSessionTemperature(fetch, state.API_BASE, paneSessionId)
+      .then((info) => {
+        if (!info) return;
+        if (settings.temperature_override == null) {
+          temperatureInput.value = String(info.value);
+          const top = temperatureInput.parentElement.querySelector('.chat-context-threshold-top span:last-child');
+          if (top) top.textContent = Number(info.value).toFixed(1);
+        }
+        if (info.hint) {
+          const hint = document.createElement('div');
+          hint.style.cssText = 'font-size:11px;opacity:0.65;margin-top:2px;';
+          hint.textContent = info.hint;
+          popup.appendChild(hint);
+        }
+      })
+      .catch(() => {});
   }
 
   document.body.appendChild(popup);
@@ -185,10 +245,14 @@ function togglePaneSettings(paneIdx, anchorBtn) {
   popup.style.left = Math.max(margin, Math.min(rect.left, window.innerWidth - popupRect.width - margin)) + 'px';
   popup.style.top = Math.max(margin, Math.min(rect.bottom + 5, window.innerHeight - popupRect.height - margin)) + 'px';
   anchorBtn.setAttribute('aria-expanded', 'true');
-  bindMenuDismiss(popup, () => {
-    popup.remove();
-    anchorBtn.setAttribute('aria-expanded', 'false');
-  }, event => !popup.contains(event.target) && event.target !== anchorBtn);
+  bindMenuDismiss(
+    popup,
+    () => {
+      popup.remove();
+      anchorBtn.setAttribute('aria-expanded', 'false');
+    },
+    (event) => !popup.contains(event.target) && event.target !== anchorBtn,
+  );
 }
 
 function _isMobileCompare() {
@@ -227,7 +291,8 @@ function refreshMobilePaneTabs(preferredIndex = state._activeMobilePane) {
       tab.type = 'button';
       tab.className = 'compare-mobile-tab';
       tab.setAttribute('role', 'tab');
-      tab.innerHTML = '<span class="compare-mobile-tab-slot"></span><span class="compare-mobile-tab-label"></span><span class="compare-mobile-tab-state" aria-hidden="true"></span>';
+      tab.innerHTML =
+        '<span class="compare-mobile-tab-slot"></span><span class="compare-mobile-tab-label"></span><span class="compare-mobile-tab-state" aria-hidden="true"></span>';
     }
     retained.add(tab);
     tab.id = tabId;
@@ -242,7 +307,7 @@ function refreshMobilePaneTabs(preferredIndex = state._activeMobilePane) {
     tabs.appendChild(tab);
   });
 
-  tabs.querySelectorAll('.compare-mobile-tab').forEach(tab => {
+  tabs.querySelectorAll('.compare-mobile-tab').forEach((tab) => {
     if (!retained.has(tab)) tab.remove();
   });
 
@@ -345,9 +410,7 @@ function mountMobilePaneTabs(container, grid, onAddPane) {
     swipeStart = null;
     if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
     const last = Math.max(0, state._selectedModels.length - 1);
-    const next = dx < 0
-      ? Math.min(last, state._activeMobilePane + 1)
-      : Math.max(0, state._activeMobilePane - 1);
+    const next = dx < 0 ? Math.min(last, state._activeMobilePane + 1) : Math.max(0, state._activeMobilePane - 1);
     if (next !== state._activeMobilePane) activateMobilePane(next);
   };
   grid.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -379,7 +442,8 @@ function _showShuffleNotice() {
   notice.className = 'compare-shuffle-notice';
   notice.setAttribute('role', 'status');
   notice.setAttribute('aria-live', 'polite');
-  notice.innerHTML = '<span class="compare-shuffle-notice-icon" aria-hidden="true">' + ICON_DICE + '</span><span>Shuffling</span>';
+  notice.innerHTML =
+    '<span class="compare-shuffle-notice-icon" aria-hidden="true">' + ICON_DICE + '</span><span>Shuffling</span>';
   grid.appendChild(notice);
   requestAnimationFrame(() => notice.classList.add('show'));
   setTimeout(() => {
@@ -392,15 +456,19 @@ function _showShuffleNotice() {
 // ── Stop / reroll ──
 
 function stopAll() {
-  state._abortControllers.forEach(ac => { if (ac) ac.abort(); });
+  state._abortControllers.forEach((ac) => {
+    if (ac) ac.abort();
+  });
   state._abortControllers = [];
   state._streaming = false;
   if (_setSendBtn) _setSendBtn('send');
   // Re-enable header buttons
-  document.querySelectorAll('#compare-shuffle-btn, #compare-check-btn, #compare-add-btn').forEach(b => {
-    b.disabled = false; b.style.opacity = '0.7'; b.style.pointerEvents = '';
+  document.querySelectorAll('#compare-shuffle-btn, #compare-check-btn, #compare-add-btn').forEach((b) => {
+    b.disabled = false;
+    b.style.opacity = '0.7';
+    b.style.pointerEvents = '';
   });
-  document.querySelectorAll('.compare-pane').forEach(pane => {
+  document.querySelectorAll('.compare-pane').forEach((pane) => {
     pane.classList.remove('is-streaming', 'is-awaiting-input');
   });
 }
@@ -418,13 +486,16 @@ function stopPane(paneIdx) {
     pane.classList.add('is-failed');
     const stopBtn = pane.querySelector('.pane-stop-btn');
     if (stopBtn) stopBtn.style.display = 'none';
-    pane.querySelectorAll('.pane-needs-response').forEach(b => b.style.display = '');
+    pane.querySelectorAll('.pane-needs-response').forEach((b) => (b.style.display = ''));
   }
   // Remove spinner if present
   const hist = document.getElementById('cmp-history-' + paneIdx);
   if (hist) {
     const lastAi = hist.querySelector('.msg-ai:last-child');
-    if (lastAi && lastAi._spinner) { lastAi._spinner.destroy(); lastAi._spinner = null; }
+    if (lastAi && lastAi._spinner) {
+      lastAi._spinner.destroy();
+      lastAi._spinner = null;
+    }
     const body = lastAi && lastAi.querySelector('.body');
     if (body && !body.textContent.trim()) {
       body.innerHTML = '<span style="opacity:0.4;font-style:italic;">Stopped</span>';
@@ -438,9 +509,16 @@ async function rerollPane(paneIdx, overrideTimeout) {
   const hist = document.getElementById('cmp-history-' + paneIdx);
   // Reset preview state
   const _ri = document.getElementById('cmp-iframe-' + paneIdx);
-  if (_ri) { _ri.srcdoc = ''; _ri.style.display = 'none'; _ri._htmlCode = null; }
+  if (_ri) {
+    _ri.srcdoc = '';
+    _ri.style.display = 'none';
+    _ri._htmlCode = null;
+  }
   const _rp = document.getElementById('cmp-preview-' + paneIdx);
-  if (_rp) { _rp.style.display = 'none'; _rp.classList.remove('active'); }
+  if (_rp) {
+    _rp.style.display = 'none';
+    _rp.classList.remove('active');
+  }
   if (hist) hist.style.display = '';
   if (!hist) return;
   const userBodies = hist.querySelectorAll('.msg-user .body');
@@ -456,11 +534,17 @@ async function rerollPane(paneIdx, overrideTimeout) {
 
   // Reset badge and timer
   const badge = document.getElementById('cmp-badge-' + paneIdx);
-  if (badge) { badge.textContent = ''; badge.style.color = ''; }
+  if (badge) {
+    badge.textContent = '';
+    badge.style.color = '';
+  }
   const timer = document.getElementById('cmp-timer-' + paneIdx);
   if (timer) timer.textContent = '';
   const summary = document.getElementById('cmp-summary-' + paneIdx);
-  if (summary) { summary.textContent = ''; summary.title = ''; }
+  if (summary) {
+    summary.textContent = '';
+    summary.title = '';
+  }
 
   // Search mode: re-query the search provider
   if (state._compareMode === 'search') {
@@ -494,9 +578,11 @@ async function rerollPane(paneIdx, overrideTimeout) {
       aiMsg.dataset.responseState = searchResponseState(data);
       aiBody.innerHTML = '';
       if (data.error) {
-        aiBody.innerHTML = '<div style="color:var(--color-error);font-size:0.85em;">Error: ' + escapeHtml(data.error) + '</div>';
+        aiBody.innerHTML =
+          '<div style="color:var(--color-error);font-size:0.85em;">Error: ' + escapeHtml(data.error) + '</div>';
       } else if (!data.results || data.results.length === 0) {
-        aiBody.innerHTML = '<div style="color:color-mix(in srgb, var(--fg) 50%, transparent);font-size:0.85em;font-style:italic;">No results found</div>';
+        aiBody.innerHTML =
+          '<div style="color:color-mix(in srgb, var(--fg) 50%, transparent);font-size:0.85em;font-style:italic;">No results found</div>';
       } else {
         aiBody.appendChild(_renderSearchResults(data));
       }
@@ -512,7 +598,8 @@ async function rerollPane(paneIdx, overrideTimeout) {
       aiMsg.appendChild(footer);
     } catch (err) {
       aiMsg.dataset.responseState = searchResponseState(null);
-      aiBody.innerHTML = '<div style="color:var(--color-error);font-size:0.85em;">Error: ' + escapeHtml(err.message) + '</div>';
+      aiBody.innerHTML =
+        '<div style="color:var(--color-error);font-size:0.85em;">Error: ' + escapeHtml(err.message) + '</div>';
     }
     state._abortControllers[paneIdx] = null;
     hist.scrollTop = hist.scrollHeight;
@@ -551,11 +638,15 @@ function toggleExpandPane(paneIdx, btn) {
 
   if (target.classList.contains('expanded')) {
     target.classList.remove('expanded');
-    panes.forEach(p => { p.style.display = ''; });
+    panes.forEach((p) => {
+      p.style.display = '';
+    });
     if (btn) btn.innerHTML = ICON_EXPAND;
   } else {
     target.classList.add('expanded');
-    panes.forEach((p, i) => { if (i !== paneIdx) p.style.display = 'none'; });
+    panes.forEach((p, i) => {
+      if (i !== paneIdx) p.style.display = 'none';
+    });
     if (btn) btn.innerHTML = ICON_COLLAPSE;
   }
 }
@@ -618,8 +709,7 @@ function _extractHtmlFromText(text) {
     if (/<!doctype\s+html|<html[\s>]/i.test(code)) return code;
   }
   // 2. Bare HTML
-  const bare = text.match(/(<!doctype\s+html[\s\S]*<\/html>)/i)
-    || text.match(/(<html[\s>][\s\S]*<\/html>)/i);
+  const bare = text.match(/(<!doctype\s+html[\s\S]*<\/html>)/i) || text.match(/(<html[\s>][\s\S]*<\/html>)/i);
   if (bare) return bare[1].trim();
   return null;
 }
@@ -631,12 +721,16 @@ async function copyPaneResponse(paneIdx) {
   if (aiMsgs.length === 0) return;
   const lastAi = aiMsgs[aiMsgs.length - 1];
   // For image panes, copy the prompt text
-  const text = lastAi._imageData ? (lastAi._imageData.prompt || '') : (lastAi.querySelector('.body')?.textContent || '');
-  try { await navigator.clipboard.writeText(text); }
-  catch (e) {
+  const text = lastAi._imageData ? lastAi._imageData.prompt || '' : lastAi.querySelector('.body')?.textContent || '';
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
     const ta = document.createElement('textarea');
-    ta.value = text; document.body.appendChild(ta); ta.select();
-    document.execCommand('copy'); ta.remove();
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
   }
   if (uiModule) uiModule.showToast(lastAi._imageData ? 'Prompt copied!' : 'Copied!');
 }
@@ -646,13 +740,18 @@ async function copyPaneResponse(paneIdx) {
 /** Show a model picker dropdown anchored to the "+" button in the pane header. */
 async function _addPane(anchorBtn) {
   if (state._streaming) return;
-  const _effectiveType = (state._compareMode === 'agent' || state._compareMode === 'research') ? 'chat' : state._compareMode;
-  const filtered = state._cachedModels.filter(m => m.type === _effectiveType);
+  const _effectiveType =
+    state._compareMode === 'agent' || state._compareMode === 'research' ? 'chat' : state._compareMode;
+  const filtered = state._cachedModels.filter((m) => m.type === _effectiveType);
   if (!filtered.length) return;
 
   // Toggle existing dropdown
   const existing = document.querySelector('.add-pane-dropdown');
-  if (existing) { if (typeof existing._dismiss === 'function') existing._dismiss(); else existing.remove(); return; }
+  if (existing) {
+    if (typeof existing._dismiss === 'function') existing._dismiss();
+    else existing.remove();
+    return;
+  }
 
   const dropdown = document.createElement('div');
   dropdown.className = 'add-pane-dropdown';
@@ -666,7 +765,7 @@ async function _addPane(anchorBtn) {
     searchInput.className = 'add-pane-search';
     searchInput.addEventListener('input', () => {
       const q = searchInput.value.toLowerCase().trim();
-      dropdown.querySelectorAll('.pane-model-item').forEach(item => {
+      dropdown.querySelectorAll('.pane-model-item').forEach((item) => {
         item.style.display = item.textContent.toLowerCase().includes(q) ? '' : 'none';
       });
     });
@@ -686,13 +785,13 @@ async function _addPane(anchorBtn) {
     if (window.innerWidth > 768) setTimeout(() => searchInput.focus(), 0);
   }
 
-  filtered.forEach(m => {
+  filtered.forEach((m) => {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'pane-model-item';
     const label = m.endpointName ? m.name + ' (' + m.endpointName + ')' : m.name;
     item.textContent = label;
-    const alreadyUsed = state._selectedModels.some(s => s.model === m.id && s.endpointId === m.endpointId);
+    const alreadyUsed = state._selectedModels.some((s) => s.model === m.id && s.endpointId === m.endpointId);
     if (alreadyUsed) item.classList.add('current');
 
     item.addEventListener('click', async (e) => {
@@ -718,7 +817,7 @@ async function _addPane(anchorBtn) {
   // the dropdown off the screen edge, and lift z-index above the panes.
   dropdown.style.left = '-9999px';
   dropdown.style.top = '0';
-  dropdown.style.maxWidth = (vw - margin * 2) + 'px';
+  dropdown.style.maxWidth = vw - margin * 2 + 'px';
   dropdown.style.zIndex = '100000';
   document.body.appendChild(dropdown);
   const ddRect = dropdown.getBoundingClientRect();
@@ -747,11 +846,16 @@ async function _addPane(anchorBtn) {
   dropdown.style.maxHeight = Math.min(ddH, vh - margin * 2) + 'px';
 
   // Close on outside click or Escape (the latter via the registry).
-  closeMenu = bindMenuDismiss(dropdown, () => dropdown.remove(), (e) => !dropdown.contains(e.target) && e.target !== anchorBtn);}
+  closeMenu = bindMenuDismiss(
+    dropdown,
+    () => dropdown.remove(),
+    (e) => !dropdown.contains(e.target) && e.target !== anchorBtn,
+  );
+}
 
 /** Create a new pane for the given model and append it to the compare grid. */
 async function _createAndAppendPane(m) {
-  const i = state._selectedModels.length;  // New index
+  const i = state._selectedModels.length; // New index
 
   // Create session
   const fd = new FormData();
@@ -768,7 +872,13 @@ async function _createAndAppendPane(m) {
   const data = await res.json();
 
   // Update arrays
-  state._selectedModels.push({ model: m.id, endpoint: m.url, endpointId: m.endpointId, name: m.name, endpointName: m.endpointName || '' });
+  state._selectedModels.push({
+    model: m.id,
+    endpoint: m.url,
+    endpointId: m.endpointId,
+    name: m.name,
+    endpointName: m.endpointName || '',
+  });
   state._paneSessionIds.push(data.id);
   state._paneGenerationSettings.push({ thinking_mode: '', temperature_override: null, max_tokens_override: null });
   state._paneMetrics.push(null);
@@ -783,25 +893,68 @@ async function _createAndAppendPane(m) {
   pane.dataset.pane = String(i);
   pane.innerHTML =
     '<div class="pane-header">' +
-      '<div class="pane-header-row pane-header-primary"><button class="pane-title pane-title-btn" id="cmp-title-' + i + '" data-pane="' + i + '" type="button">' + escapeHtml(label) + ' <span class="pane-title-caret">&#x25BE;</span></button><div class="pane-primary-actions">' +
-        '<button class="pane-action-btn" data-action="expand" data-pane="' + i + '" title="Expand">' + ICON_EXPAND + '</button>' +
-        paneSettingsButtonHtml(i) +
-        '<button class="close-btn pane-close-btn" data-action="close" data-pane="' + i + '" title="Remove pane"></button></div></div>' +
-      '<div class="pane-header-row pane-header-secondary"><div class="pane-stats">' + _paneModeBadgeHtml(i) +
-        '<span class="pane-timer" id="cmp-timer-' + i + '"></span><span class="pane-summary" id="cmp-summary-' + i + '" role="button" tabindex="0" aria-label="Show response metrics"></span><span class="pane-finish-badge" id="cmp-badge-' + i + '"></span></div>' +
-      '<div class="pane-actions">' +
-        '<button class="pane-action-btn pane-stop-btn" data-action="stop" data-pane="' + i + '" title="Stop" style="display:none;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>' +
-        '<button class="pane-action-btn pane-preview-btn" data-action="preview" data-pane="' + i + '" id="cmp-preview-' + i + '" title="Run preview" style="display:none;">' + ICON_PLAY + '</button>' +
-        '<button class="pane-action-btn pane-needs-response" data-action="reroll" data-pane="' + i + '" title="Re-roll" style="display:none;">' + ICON_REROLL + '</button>' +
-        '<button class="pane-action-btn pane-needs-response" data-action="copy" data-pane="' + i + '" title="Copy" style="display:none;">' + ICON_COPY + '</button></div></div>' +
+    '<div class="pane-header-row pane-header-primary"><button class="pane-title pane-title-btn" id="cmp-title-' +
+    i +
+    '" data-pane="' +
+    i +
+    '" type="button">' +
+    escapeHtml(label) +
+    ' <span class="pane-title-caret">&#x25BE;</span></button><div class="pane-primary-actions">' +
+    '<button class="pane-action-btn" data-action="expand" data-pane="' +
+    i +
+    '" title="Expand">' +
+    ICON_EXPAND +
+    '</button>' +
+    paneSettingsButtonHtml(i) +
+    '<button class="close-btn pane-close-btn" data-action="close" data-pane="' +
+    i +
+    '" title="Remove pane"></button></div></div>' +
+    '<div class="pane-header-row pane-header-secondary"><div class="pane-stats">' +
+    _paneModeBadgeHtml(i) +
+    '<span class="pane-timer" id="cmp-timer-' +
+    i +
+    '"></span><span class="pane-summary" id="cmp-summary-' +
+    i +
+    '" role="button" tabindex="0" aria-label="Show response metrics"></span><span class="pane-finish-badge" id="cmp-badge-' +
+    i +
+    '"></span></div>' +
+    '<div class="pane-actions">' +
+    '<button class="pane-action-btn pane-stop-btn" data-action="stop" data-pane="' +
+    i +
+    '" title="Stop" style="display:none;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>' +
+    '<button class="pane-action-btn pane-preview-btn" data-action="preview" data-pane="' +
+    i +
+    '" id="cmp-preview-' +
+    i +
+    '" title="Run preview" style="display:none;">' +
+    ICON_PLAY +
+    '</button>' +
+    '<button class="pane-action-btn pane-needs-response" data-action="reroll" data-pane="' +
+    i +
+    '" title="Re-roll" style="display:none;">' +
+    ICON_REROLL +
+    '</button>' +
+    '<button class="pane-action-btn pane-needs-response" data-action="copy" data-pane="' +
+    i +
+    '" title="Copy" style="display:none;">' +
+    ICON_COPY +
+    '</button></div></div>' +
     '</div>' +
-    '<div class="chat-history" id="cmp-history-' + i + '"></div>' +
-    '<iframe class="compare-pane-iframe" id="cmp-iframe-' + i + '" sandbox="allow-scripts" style="display:none;"></iframe>' +
+    '<div class="chat-history" id="cmp-history-' +
+    i +
+    '"></div>' +
+    '<iframe class="compare-pane-iframe" id="cmp-iframe-' +
+    i +
+    '" sandbox="allow-scripts" style="display:none;"></iframe>' +
     '<div class="pane-vote-footer">' +
-      '<button class="pane-vote-btn" data-pane="' + i + '" type="button" disabled style="opacity:0.4;">' +
-        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-2px;"><polyline points="20 6 9 17 4 12"/></svg>' +
-        '<span class="pane-vote-label">Vote ' + escapeHtml(label) + '</span>' +
-      '</button>' +
+    '<button class="pane-vote-btn" data-pane="' +
+    i +
+    '" type="button" disabled style="opacity:0.4;">' +
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-2px;"><polyline points="20 6 9 17 4 12"/></svg>' +
+    '<span class="pane-vote-label">Vote ' +
+    escapeHtml(label) +
+    '</span>' +
+    '</button>' +
     '</div>';
 
   // Append to grid
@@ -816,21 +969,23 @@ async function _createAndAppendPane(m) {
   if (_isMobileCompare()) {
     activateMobilePane(i);
     requestAnimationFrame(() => {
-      document.querySelector('.compare-mobile-add')?.scrollIntoView({ block: 'nearest', inline: 'end', behavior: 'smooth' });
+      document
+        .querySelector('.compare-mobile-add')
+        ?.scrollIntoView({ block: 'nearest', inline: 'end', behavior: 'smooth' });
     });
   }
 
   // Update header label
   const headerSpan = document.querySelector('.compare-active > div:first-child span');
   if (headerSpan) {
-    const modeLabel = ({ search: ' search providers', agent: ' agents', research: ' research models' }[state._compareMode] || ' models');
-    headerSpan.textContent = 'Comparing' + modeLabel +
-      (state._blindMode ? ' (blind)' : '') + ' \u00b7 ' + state._timeout + 's timeout';
+    const modeLabel =
+      { search: ' search providers', agent: ' agents', research: ' research models' }[state._compareMode] || ' models';
+    headerSpan.textContent =
+      'Comparing' + modeLabel + (state._blindMode ? ' (blind)' : '') + ' \u00b7 ' + state._timeout + 's timeout';
   }
 
   // Rebuild vote bar
   buildVoteBar(n);
-
 }
 
 /** Remove a pane from the compare grid. If only 1 remains, exit compare mode. */
@@ -863,7 +1018,7 @@ function _removePane(paneIdx) {
 
   // Rebuild pane DOM — re-index all panes so IDs stay consistent
   const grid = document.querySelector('.compare-grid');
-  grid.querySelectorAll('.compare-pane').forEach(p => p.remove());
+  grid.querySelectorAll('.compare-pane').forEach((p) => p.remove());
 
   const n = state._selectedModels.length;
   syncShuffleButtonPlacement(n > 2);
@@ -874,25 +1029,68 @@ function _removePane(paneIdx) {
     pane.dataset.pane = String(i);
     pane.innerHTML =
       '<div class="pane-header">' +
-        '<div class="pane-header-row pane-header-primary"><button class="pane-title pane-title-btn" id="cmp-title-' + i + '" data-pane="' + i + '" type="button">' + escapeHtml(label) + ' <span class="pane-title-caret">&#x25BE;</span></button><div class="pane-primary-actions">' +
-          '<button class="pane-action-btn" data-action="expand" data-pane="' + i + '" title="Expand">' + ICON_EXPAND + '</button>' +
-          paneSettingsButtonHtml(i) +
-          '<button class="close-btn pane-close-btn" data-action="close" data-pane="' + i + '" title="Remove pane"></button></div></div>' +
-        '<div class="pane-header-row pane-header-secondary"><div class="pane-stats">' + _paneModeBadgeHtml(i) +
-          '<span class="pane-timer" id="cmp-timer-' + i + '"></span><span class="pane-summary" id="cmp-summary-' + i + '" role="button" tabindex="0" aria-label="Show response metrics"></span><span class="pane-finish-badge" id="cmp-badge-' + i + '"></span></div>' +
-        '<div class="pane-actions">' +
-          '<button class="pane-action-btn pane-stop-btn" data-action="stop" data-pane="' + i + '" title="Stop" style="display:none;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>' +
-          '<button class="pane-action-btn pane-preview-btn" data-action="preview" data-pane="' + i + '" id="cmp-preview-' + i + '" title="Run preview" style="display:none;">' + ICON_PLAY + '</button>' +
-          '<button class="pane-action-btn pane-needs-response" data-action="reroll" data-pane="' + i + '" title="Re-roll" style="display:none;">' + ICON_REROLL + '</button>' +
-          '<button class="pane-action-btn pane-needs-response" data-action="copy" data-pane="' + i + '" title="Copy" style="display:none;">' + ICON_COPY + '</button></div></div>' +
+      '<div class="pane-header-row pane-header-primary"><button class="pane-title pane-title-btn" id="cmp-title-' +
+      i +
+      '" data-pane="' +
+      i +
+      '" type="button">' +
+      escapeHtml(label) +
+      ' <span class="pane-title-caret">&#x25BE;</span></button><div class="pane-primary-actions">' +
+      '<button class="pane-action-btn" data-action="expand" data-pane="' +
+      i +
+      '" title="Expand">' +
+      ICON_EXPAND +
+      '</button>' +
+      paneSettingsButtonHtml(i) +
+      '<button class="close-btn pane-close-btn" data-action="close" data-pane="' +
+      i +
+      '" title="Remove pane"></button></div></div>' +
+      '<div class="pane-header-row pane-header-secondary"><div class="pane-stats">' +
+      _paneModeBadgeHtml(i) +
+      '<span class="pane-timer" id="cmp-timer-' +
+      i +
+      '"></span><span class="pane-summary" id="cmp-summary-' +
+      i +
+      '" role="button" tabindex="0" aria-label="Show response metrics"></span><span class="pane-finish-badge" id="cmp-badge-' +
+      i +
+      '"></span></div>' +
+      '<div class="pane-actions">' +
+      '<button class="pane-action-btn pane-stop-btn" data-action="stop" data-pane="' +
+      i +
+      '" title="Stop" style="display:none;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>' +
+      '<button class="pane-action-btn pane-preview-btn" data-action="preview" data-pane="' +
+      i +
+      '" id="cmp-preview-' +
+      i +
+      '" title="Run preview" style="display:none;">' +
+      ICON_PLAY +
+      '</button>' +
+      '<button class="pane-action-btn pane-needs-response" data-action="reroll" data-pane="' +
+      i +
+      '" title="Re-roll" style="display:none;">' +
+      ICON_REROLL +
+      '</button>' +
+      '<button class="pane-action-btn pane-needs-response" data-action="copy" data-pane="' +
+      i +
+      '" title="Copy" style="display:none;">' +
+      ICON_COPY +
+      '</button></div></div>' +
       '</div>' +
-      '<div class="chat-history" id="cmp-history-' + i + '"></div>' +
-      '<iframe class="compare-pane-iframe" id="cmp-iframe-' + i + '" sandbox="allow-scripts" style="display:none;"></iframe>' +
+      '<div class="chat-history" id="cmp-history-' +
+      i +
+      '"></div>' +
+      '<iframe class="compare-pane-iframe" id="cmp-iframe-' +
+      i +
+      '" sandbox="allow-scripts" style="display:none;"></iframe>' +
       '<div class="pane-vote-footer">' +
-        '<button class="pane-vote-btn" data-pane="' + i + '" type="button" disabled style="opacity:0.4;">' +
-          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-2px;"><polyline points="20 6 9 17 4 12"/></svg>' +
-          '<span class="pane-vote-label">Vote ' + escapeHtml(label) + '</span>' +
-        '</button>' +
+      '<button class="pane-vote-btn" data-pane="' +
+      i +
+      '" type="button" disabled style="opacity:0.4;">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-2px;"><polyline points="20 6 9 17 4 12"/></svg>' +
+      '<span class="pane-vote-label">Vote ' +
+      escapeHtml(label) +
+      '</span>' +
+      '</button>' +
       '</div>';
     grid.appendChild(pane);
   }
@@ -903,9 +1101,10 @@ function _removePane(paneIdx) {
   // Update header label
   const headerSpan = document.querySelector('.compare-active > div:first-child span');
   if (headerSpan) {
-    const modeLabel = ({ search: ' search providers', agent: ' agents', research: ' research models' }[state._compareMode] || ' models');
-    headerSpan.textContent = 'Comparing' + modeLabel +
-      (state._blindMode ? ' (blind)' : '') + ' \u00b7 ' + state._timeout + 's timeout';
+    const modeLabel =
+      { search: ' search providers', agent: ' agents', research: ' research models' }[state._compareMode] || ' models';
+    headerSpan.textContent =
+      'Comparing' + modeLabel + (state._blindMode ? ' (blind)' : '') + ' \u00b7 ' + state._timeout + 's timeout';
   }
 
   // Rebuild vote bar
@@ -923,25 +1122,33 @@ function _showModelSwapDropdown(paneIdx, titleBtn) {
 
   // Remove any existing dropdown
   const existing = document.querySelector('.pane-model-dropdown');
-  if (existing) { if (typeof existing._dismiss === 'function') existing._dismiss(); else existing.remove(); return; }
+  if (existing) {
+    if (typeof existing._dismiss === 'function') existing._dismiss();
+    else existing.remove();
+    return;
+  }
 
-  const _effectiveType = (state._compareMode === 'agent' || state._compareMode === 'research') ? 'chat' : state._compareMode;
-  const filtered = state._cachedModels.filter(m => m.type === _effectiveType);
+  const _effectiveType =
+    state._compareMode === 'agent' || state._compareMode === 'research' ? 'chat' : state._compareMode;
+  const filtered = state._cachedModels.filter((m) => m.type === _effectiveType);
   if (filtered.length === 0) return;
 
   const dropdown = document.createElement('div');
   dropdown.className = 'pane-model-dropdown';
   let closeMenu = () => dropdown.remove();
 
-  filtered.forEach(m => {
+  filtered.forEach((m) => {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'pane-model-item';
     const label = m.endpointName ? m.name + ' (' + m.endpointName + ')' : m.name;
     item.textContent = label;
     // Highlight current model
-    if (state._selectedModels[paneIdx] && state._selectedModels[paneIdx].model === m.id
-        && state._selectedModels[paneIdx].endpointId === m.endpointId) {
+    if (
+      state._selectedModels[paneIdx] &&
+      state._selectedModels[paneIdx].model === m.id &&
+      state._selectedModels[paneIdx].endpointId === m.endpointId
+    ) {
       item.classList.add('current');
     }
     item.addEventListener('click', async (e) => {
@@ -972,7 +1179,10 @@ function _showModelSwapDropdown(paneIdx, titleBtn) {
 
       const oldSid = state._paneSessionIds[paneIdx];
       state._selectedModels[paneIdx] = {
-        model: m.id, endpoint: m.url, endpointId: m.endpointId, name: m.name,
+        model: m.id,
+        endpoint: m.url,
+        endpointId: m.endpointId,
+        name: m.name,
       };
       state._paneSessionIds[paneIdx] = newSessionId;
       await _savePaneGenerationSettings(paneIdx, {});
@@ -985,9 +1195,7 @@ function _showModelSwapDropdown(paneIdx, titleBtn) {
       // Update title display
       const titleEl = document.getElementById('cmp-title-' + paneIdx);
       if (titleEl) {
-        const displayName = state._blindMode
-          ? 'Model ' + _slotChar(paneIdx)
-          : m.name;
+        const displayName = state._blindMode ? 'Model ' + _slotChar(paneIdx) : m.name;
         titleEl.innerHTML = escapeHtml(displayName) + ' <span class="pane-title-caret">&#x25BE;</span>';
       }
 
@@ -997,19 +1205,36 @@ function _showModelSwapDropdown(paneIdx, titleBtn) {
       const swappedPane = document.querySelector(`.compare-pane[data-pane="${paneIdx}"]`);
       const replies = hist ? hist.querySelectorAll('.msg-ai') : [];
       const lastFailed = replies.length > 0 && replies[replies.length - 1].dataset.responseState === PANE_FAILED;
-      const rerunPrompt = (swappedPane?.dataset.rerunOnSwap === '1' && lastFailed)
-        ? (hist.querySelector('.msg-user .body')?.textContent || '')
-        : '';
+      const rerunPrompt =
+        swappedPane?.dataset.rerunOnSwap === '1' && lastFailed
+          ? hist.querySelector('.msg-user .body')?.textContent || ''
+          : '';
       if (swappedPane) delete swappedPane.dataset.rerunOnSwap;
-      if (hist) { hist.innerHTML = ''; hist.style.display = ''; }
+      if (hist) {
+        hist.innerHTML = '';
+        hist.style.display = '';
+      }
       const iframe = document.getElementById('cmp-iframe-' + paneIdx);
-      if (iframe) { iframe.srcdoc = ''; iframe.style.display = 'none'; iframe._htmlCode = null; }
+      if (iframe) {
+        iframe.srcdoc = '';
+        iframe.style.display = 'none';
+        iframe._htmlCode = null;
+      }
       const previewBtn = document.getElementById('cmp-preview-' + paneIdx);
-      if (previewBtn) { previewBtn.style.display = 'none'; previewBtn.classList.remove('active'); }
+      if (previewBtn) {
+        previewBtn.style.display = 'none';
+        previewBtn.classList.remove('active');
+      }
       const badge = document.getElementById('cmp-badge-' + paneIdx);
-      if (badge) { badge.textContent = ''; badge.style.color = ''; }
+      if (badge) {
+        badge.textContent = '';
+        badge.style.color = '';
+      }
       const summary = document.getElementById('cmp-summary-' + paneIdx);
-      if (summary) { summary.textContent = ''; summary.title = ''; }
+      if (summary) {
+        summary.textContent = '';
+        summary.title = '';
+      }
       refreshMobilePaneTabs(paneIdx);
       // The cleared pane has no answer to vote for any more.
       syncVoteControls();
@@ -1030,20 +1255,24 @@ function _showModelSwapDropdown(paneIdx, titleBtn) {
   // the dropdown can't be clipped by the narrow pane's overflow or run off the
   // screen edge on mobile (matches the "+" add-pane picker behaviour).
   const rect = titleBtn.getBoundingClientRect();
-  const vw = window.innerWidth, vh = window.innerHeight, margin = 8;
+  const vw = window.innerWidth,
+    vh = window.innerHeight,
+    margin = 8;
   dropdown.style.position = 'fixed';
   dropdown.style.zIndex = '100000';
-  dropdown.style.maxWidth = (vw - margin * 2) + 'px';
+  dropdown.style.maxWidth = vw - margin * 2 + 'px';
   dropdown.style.overflowY = 'auto';
   dropdown.style.left = '-9999px';
   dropdown.style.top = '0';
   document.body.appendChild(dropdown);
   const ddRect = dropdown.getBoundingClientRect();
-  const ddW = ddRect.width, ddH = ddRect.height;
+  const ddW = ddRect.width,
+    ddH = ddRect.height;
   let left = rect.left;
   if (left + ddW > vw - margin) left = vw - margin - ddW;
   if (left < margin) left = margin;
-  const spaceBelow = vh - rect.bottom, spaceAbove = rect.top;
+  const spaceBelow = vh - rect.bottom,
+    spaceAbove = rect.top;
   let top;
   if (spaceBelow >= ddH + margin || spaceBelow >= spaceAbove) {
     top = Math.min(rect.bottom + 4, vh - margin - Math.min(ddH, vh - margin * 2));
@@ -1055,7 +1284,12 @@ function _showModelSwapDropdown(paneIdx, titleBtn) {
   dropdown.style.maxHeight = Math.min(ddH, vh - margin * 2) + 'px';
 
   // Close on outside click or Escape (the latter via the registry).
-  closeMenu = bindMenuDismiss(dropdown, () => dropdown.remove(), (e) => !dropdown.contains(e.target) && e.target !== titleBtn);}
+  closeMenu = bindMenuDismiss(
+    dropdown,
+    () => dropdown.remove(),
+    (e) => !dropdown.contains(e.target) && e.target !== titleBtn,
+  );
+}
 
 // ── Shuffle / reset ──
 
@@ -1063,7 +1297,10 @@ function shufflePanePositions() {
   if (state._streaming) return;
   // Remove shuffle prompt bubble if present
   const shuffleBtn = document.getElementById('compare-shuffle-btn');
-  if (shuffleBtn) { const b = shuffleBtn.querySelector('div'); if (b) b.remove(); }
+  if (shuffleBtn) {
+    const b = shuffleBtn.querySelector('div');
+    if (b) b.remove();
+  }
   const n = state._selectedModels.length;
   if (n < 2) return;
   _showShuffleNotice();
@@ -1076,10 +1313,10 @@ function shufflePanePositions() {
   }
 
   // Reorder internal state
-  const newModels = indices.map(i => state._selectedModels[i]);
-  const newSessionIds = indices.map(i => state._paneSessionIds[i]);
-  const newGenerationSettings = indices.map(i => state._paneGenerationSettings[i]);
-  const newMetrics = indices.map(i => state._paneMetrics[i]);
+  const newModels = indices.map((i) => state._selectedModels[i]);
+  const newSessionIds = indices.map((i) => state._paneSessionIds[i]);
+  const newGenerationSettings = indices.map((i) => state._paneGenerationSettings[i]);
+  const newMetrics = indices.map((i) => state._paneMetrics[i]);
 
   // Collect pane contents (HTML) before swapping
   const paneContents = [];
@@ -1088,7 +1325,9 @@ function shufflePanePositions() {
     const hist = document.getElementById('cmp-history-' + i);
     paneContents.push(hist ? hist.innerHTML : '');
     const pane = document.querySelector(`.compare-pane[data-pane="${i}"]`);
-    paneClasses.push(pane ? { winner: pane.classList.contains('winner'), loser: pane.classList.contains('loser') } : {});
+    paneClasses.push(
+      pane ? { winner: pane.classList.contains('winner'), loser: pane.classList.contains('loser') } : {},
+    );
   }
 
   // Apply shuffled state
@@ -1104,7 +1343,10 @@ function shufflePanePositions() {
     if (diceSvg) {
       diceSvg.style.transition = 'transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
       diceSvg.style.transform = 'rotate(360deg)';
-      setTimeout(() => { diceSvg.style.transition = ''; diceSvg.style.transform = ''; }, 400);
+      setTimeout(() => {
+        diceSvg.style.transition = '';
+        diceSvg.style.transform = '';
+      }, 400);
     }
   }
 
@@ -1113,7 +1355,13 @@ function shufflePanePositions() {
     const pane = document.querySelector(`.compare-pane[data-pane="${i}"]`);
     if (pane) {
       pane.style.animation = 'pane-shake 0.3s ease';
-      pane.addEventListener('animationend', () => { pane.style.animation = ''; }, { once: true });
+      pane.addEventListener(
+        'animationend',
+        () => {
+          pane.style.animation = '';
+        },
+        { once: true },
+      );
     }
     const titleEl = document.getElementById('cmp-title-' + i);
     if (titleEl) {
@@ -1145,7 +1393,10 @@ function shufflePanePositions() {
         titleEl.style.opacity = '1';
         titleEl.style.transform = 'scale(1)';
       }
-      if (badge) { badge.textContent = ''; badge.style.color = ''; }
+      if (badge) {
+        badge.textContent = '';
+        badge.style.color = '';
+      }
       if (pane) {
         pane.classList.toggle('winner', !!paneClasses[src].winner);
         pane.classList.toggle('loser', !!paneClasses[src].loser);
@@ -1187,9 +1438,15 @@ function resetCompare() {
   const panes = document.querySelectorAll('.compare-pane');
   for (let i = 0; i < n; i++) {
     const badge = document.getElementById('cmp-badge-' + i);
-    if (badge) { badge.textContent = ''; badge.style.color = ''; }
+    if (badge) {
+      badge.textContent = '';
+      badge.style.color = '';
+    }
     const summary = document.getElementById('cmp-summary-' + i);
-    if (summary) { summary.textContent = ''; summary.title = ''; }
+    if (summary) {
+      summary.textContent = '';
+      summary.title = '';
+    }
     const titleEl = document.getElementById('cmp-title-' + i);
     if (titleEl) {
       const lbl = state._blindMode ? 'Model ' + _slotChar(i) : state._selectedModels[i].name;
@@ -1201,13 +1458,23 @@ function resetCompare() {
 
     // Clear all messages from pane history
     const hist = document.getElementById('cmp-history-' + i);
-    if (hist) { hist.innerHTML = ''; hist.style.display = ''; }
+    if (hist) {
+      hist.innerHTML = '';
+      hist.style.display = '';
+    }
 
     // Reset iframe preview
     const iframe = document.getElementById('cmp-iframe-' + i);
-    if (iframe) { iframe.srcdoc = ''; iframe.style.display = 'none'; iframe._htmlCode = null; }
+    if (iframe) {
+      iframe.srcdoc = '';
+      iframe.style.display = 'none';
+      iframe._htmlCode = null;
+    }
     const previewBtn = document.getElementById('cmp-preview-' + i);
-    if (previewBtn) { previewBtn.style.display = 'none'; previewBtn.classList.remove('active'); }
+    if (previewBtn) {
+      previewBtn.style.display = 'none';
+      previewBtn.classList.remove('active');
+    }
   }
 
   // Re-enable vote bar

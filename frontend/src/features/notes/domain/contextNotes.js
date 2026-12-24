@@ -41,9 +41,12 @@ export function noteExcerpt(note, lines = EXCERPT_LINES) {
   const content = String(note?.content || '');
   if (isChecklist(note)) {
     const tasks = parseTaskLines(content);
-    const open = tasks.filter(task => !task.done && task.text);
+    const open = tasks.filter((task) => !task.done && task.text);
     if (!open.length) return tasks.length ? 'All done' : '';
-    return open.slice(0, lines).map(task => `- [ ] ${task.text}`).join('\n');
+    return open
+      .slice(0, lines)
+      .map((task) => `- [ ] ${task.text}`)
+      .join('\n');
   }
   const kept = [];
   for (const [, raw] of linesOutsideFences(content)) {
@@ -57,5 +60,5 @@ export function noteExcerpt(note, lines = EXCERPT_LINES) {
 
 /** What a sent message records of its context notes: id and title, as the server stores them. */
 export function contextNoteRecord(notes) {
-  return (notes || []).filter(n => n && n.id).map(n => ({ id: String(n.id), title: String(n.title || '') }));
+  return (notes || []).filter((n) => n && n.id).map((n) => ({ id: String(n.id), title: String(n.title || '') }));
 }

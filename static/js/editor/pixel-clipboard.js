@@ -60,9 +60,9 @@ export function createPixelClipboard({
     if (!surface?.canvas) return null;
     const parentOffset = state.layerOffsets.get(parent?.id) || { x: 0, y: 0 };
     const offset = mask
-      ? (mask.mode === 'layer' && mask.space !== 'document'
+      ? mask.mode === 'layer' && mask.space !== 'document'
         ? { x: parentOffset.x + (mask.offset?.x || 0), y: parentOffset.y + (mask.offset?.y || 0) }
-        : { x: 0, y: 0 })
+        : { x: 0, y: 0 }
       : parentOffset;
     return { parent, mask, canvas: surface.canvas, ctx: surface.ctx || surface.canvas.getContext('2d'), offset };
   }
@@ -70,18 +70,24 @@ export function createPixelClipboard({
   async function _preparePixelTarget(action, { erase = false } = {}) {
     const parent = activeLayer();
     const mask = _getActiveMaskLayer();
-    const group = (state.layerGroups || []).find(item => item.id === state.activeGroupId);
-    const ownerLocked = group && mask?.mode === 'group'
-      ? group.locked || _groupAncestors(state, group).some(item => item.locked)
-      : _isLayerEffectivelyLocked(state, parent);
-    if (!parent && !mask) { uiModule?.showToast('Select a layer or mask first'); return null; }
+    const group = (state.layerGroups || []).find((item) => item.id === state.activeGroupId);
+    const ownerLocked =
+      group && mask?.mode === 'group'
+        ? group.locked || _groupAncestors(state, group).some((item) => item.locked)
+        : _isLayerEffectivelyLocked(state, parent);
+    if (!parent && !mask) {
+      uiModule?.showToast('Select a layer or mask first');
+      return null;
+    }
     if (ownerLocked || mask?.locked || (!mask && _isLayerPixelLocked(state, parent))) {
-      uiModule?.showToast('Unlock the selected layer or mask first'); return null;
+      uiModule?.showToast('Unlock the selected layer or mask first');
+      return null;
     }
     if (!mask && erase && _isLayerTransparencyLocked(state, parent)) {
-      uiModule?.showToast('Unlock transparent pixels before erasing'); return null;
+      uiModule?.showToast('Unlock transparent pixels before erasing');
+      return null;
     }
-    if (!mask && !await _canMutateLayerPixels(parent, action)) return null;
+    if (!mask && !(await _canMutateLayerPixels(parent, action))) return null;
     if (activeLayer() !== parent || _getActiveMaskLayer() !== mask) return null;
     return _readPixelTarget();
   }
@@ -115,9 +121,10 @@ export function createPixelClipboard({
         _renderLayerPanel();
       }
     }
-    canvas.toBlob(blob => {
+    canvas.toBlob((blob) => {
       if (blob && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
-        navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+        navigator.clipboard
+          .write([new ClipboardItem({ 'image/png': blob })])
           .then(() => uiModule?.showToast(cut ? 'Cut to clipboard' : 'Copied to clipboard'))
           .catch(() => uiModule?.showToast(cut ? 'Cut (editor only)' : 'Copied (editor only)'));
       } else uiModule?.showToast(cut ? 'Cut (editor only)' : 'Copied (editor only)');
@@ -156,7 +163,7 @@ export function createPixelClipboard({
     const newLayer = createLayer(name, src.canvas.width, src.canvas.height);
     newLayer.ctx.drawImage(tmp, 0, 0);
     state.layerOffsets.set(newLayer.id, { ...src.offset });
-    const idx = state.layers.findIndex(l => l.id === src.parent?.id);
+    const idx = state.layers.findIndex((l) => l.id === src.parent?.id);
     state.layers.splice(idx + 1, 0, newLayer);
     if (activate) {
       state.activeLayerId = newLayer.id;

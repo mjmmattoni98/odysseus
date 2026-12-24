@@ -7,76 +7,173 @@ import { chromium } from 'playwright';
 // adapters. These are behavioral DOM tests, not assertions about source text.
 const renderer = await readFile(new URL('../static/js/chatRenderer.js', import.meta.url), 'utf8');
 const chat = await readFile(new URL('../static/js/chat.js', import.meta.url), 'utf8');
-const cards = renderer.slice(renderer.indexOf('export function removeAskUserCards('),
-  renderer.indexOf('export function addMessage(')).replaceAll('export function', 'function');
-const addMessage = renderer.slice(renderer.indexOf('export function addMessage('), renderer.indexOf('\nconst chatRenderer =')).replace('export ', '');
-const resume = chat.slice(chat.indexOf('export async function resumeStream('), chat.indexOf('\n  /**\n   * Check for background streams')).replace('export ', '');
-const evidence = renderer.slice(renderer.indexOf('export function updateSearchStatus('), renderer.indexOf('\n/**\n * Build the RAG')).replace('export ', '');
+const cards = renderer
+  .slice(renderer.indexOf('export function removeAskUserCards('), renderer.indexOf('export function addMessage('))
+  .replaceAll('export function', 'function');
+const addMessage = renderer
+  .slice(renderer.indexOf('export function addMessage('), renderer.indexOf('\nconst chatRenderer ='))
+  .replace('export ', '');
+const resume = chat
+  .slice(
+    chat.indexOf('export async function resumeStream('),
+    chat.indexOf('\n  /**\n   * Check for background streams'),
+  )
+  .replace('export ', '');
+const evidence = renderer
+  .slice(renderer.indexOf('export function updateSearchStatus('), renderer.indexOf('\n/**\n * Build the RAG'))
+  .replace('export ', '');
 let browser;
-before(async () => { browser = await chromium.launch({ headless: true }); });
-after(async () => { await browser?.close(); });
+before(async () => {
+  browser = await chromium.launch({ headless: true });
+});
+after(async () => {
+  await browser?.close();
+});
 
 async function setup() {
   const page = await browser.newPage();
-  await page.route('http://render.test/**', async route => {
+  await page.route('http://render.test/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<main id="chat-history"></main><button class="send-btn">Send</button>' });
-    if (path === '/static/js/ui.js') return route.fulfill({ contentType: 'text/javascript', body: 'export default window.uiModule;' });
+    if (path === '/')
+      return route.fulfill({
+        contentType: 'text/html',
+        body: '<main id="chat-history"></main><button class="send-btn">Send</button>',
+      });
+    if (path === '/static/js/ui.js')
+      return route.fulfill({ contentType: 'text/javascript', body: 'export default window.uiModule;' });
     if (!path.startsWith('/static/')) return route.abort();
     const source = await readFile(new URL('..' + path, import.meta.url), 'utf8');
     return route.fulfill({ contentType: 'text/javascript', body: source });
   });
   await page.goto('http://render.test/');
-  await page.evaluate(async ({ addMessage, resume, evidence, cards }) => {
-    const noop = () => {};
-    const esc = value => { const node = document.createElement('div'); node.textContent = String(value ?? ''); return node.innerHTML; };
-    Object.assign(window, {
-      uiModule: { esc, scrollHistory: noop, showToast: value => window.toasts.push(value), showError: error => { throw Error(error); }, el: id => document.getElementById(id), captureHistoryScroll: () => ({ y: scrollY }), restoreHistoryScroll: s => scrollTo(0, s.y) },
-      hideWelcomeScreen: noop, resolveDocumentPlaceholderLinks: x => x,
-      stripToolBlocks: x => x, _renderAssistantBody: x => window.markdownModule.mdToHtml(x),
-      replyModelPair: () => ({ actualModel: 'test', requestedModel: 'test' }),
-      modelRouteLabel: () => 'test', sameModelName: () => true, applyModelColor: noop,
-      roleTimestamp: () => document.createElement('span'),
-      createMsgFooter: () => { const node = document.createElement('div'); node.className = 'msg-footer'; node.textContent = 'Copy'; return node; },
-      displayMetrics: (node, metrics) => { node.dataset.metricsOwner = metrics.render_owner || ''; },
-      _suppressRawToolOutput: () => false, safeToolScreenshotSrc: () => '', _isPrivateBrowserTool: () => false,
-      _toolDisplayInfo: () => ({}), renderToolIcon: () => '',
-      buildSourcesBox: () => '<div class="sources-section">Sources</div>',
-      buildFindingsBox: () => '<div class="sources-section">Findings</div>',
-      buildRagSourcesBox: () => '<details class="rag-sources"><summary>Documents</summary></details>',
-      API_BASE: '', hasActiveStream: () => false,
-      _streamRunIds: new Map(), _resumingStreams: new Set(), _backgroundStreams: new Map(),
-      updateSubmitButton: noop, _shortModel: x => x, _applyModelColor: noop,
-      _streamDisplayText: x => x, createTerminalStreamError: x => Error(x.message || 'Stream error'),
-      _finishDocumentWritingStatus: noop,
-      spinnerModule: { create: () => { const node = document.createElement('span'); return { createElement: () => node, start: noop, destroy: () => node.remove() }; } },
-      reloads: 0, currentSession: 's', savedHistory: [], labels: [], toasts: [],
-      _setRoleModelLabel: (role, requested, actual) => { window.labels.push({ requested, actual }); role.textContent = requested + ' -> ' + actual; },
-      _metricsCostRecordId: () => 'test-run',
-      sessionModule: { getCurrentSessionId: () => window.currentSession, getSessions: () => [{ id: 's', model: 'test' }], markStreaming: noop, clearStreaming: noop, selectSession: () => { window.reloads++; }, loadSessions: () => { window.reloads++; } },
-    });
-    window.markdownModule = (await import('/static/js/markdown.js')).default;
-    markdownModule.renderMermaid = undefined;
-    window.createTurnRendering = (await import('/static/js/turnRendering.js')).createTurnRendering;
-    window.startsContinuationRound = (await import('/static/js/turnRendering.js')).startsContinuationRound;
-    window.applyModelRouteEventState = (await import('/static/js/chatModelProvenance.js')).applyModelRouteEventState;
-    window.createTerminalStreamError = (await import('/static/js/chatStreamErrors.js')).createTerminalStreamError;
-    window.generatedImageResult = (await import('/static/js/generatedImageResult.js')).generatedImageResult;
-    window.svgifyEmoji = text => text;
-    (0, eval)(cards);
-    Object.assign(window, await import('/static/js/searchEvidence.js'));
-    window.updateSearchStatus = (0, eval)('(' + evidence + ')');
-    window.addMessage = (0, eval)('(' + addMessage + ')');
-    window.resumeStream = (0, eval)('(' + resume + ')');
-    window.chatRenderer = { toolPresentation, renderAskUserCard, addMessage: window.addMessage, recordSessionMetricsCost: noop, buildSourcesBox, buildFindingsBox, buildRagSourcesBox, updateSearchStatus };
-    let controller;
-    const stream = new ReadableStream({ start(value) { controller = value; } });
-    window.send = event => controller.enqueue(new TextEncoder().encode('data: ' + (typeof event === 'string' ? event : JSON.stringify(event)) + '\n\n'));
-    window.sendError = event => controller.enqueue(new TextEncoder().encode('event: error\ndata: ' + JSON.stringify(event) + '\n\n'));
-    window.fetch = async url => String(url).includes('/api/chat/resume/')
-      ? new Response(stream, { headers: { 'X-Odysseus-Run-Id': 'run-1' } })
-      : new Response(JSON.stringify({ history: window.savedHistory }));
-  }, { addMessage, resume, evidence, cards });
+  await page.evaluate(
+    async ({ addMessage, resume, evidence, cards }) => {
+      const noop = () => {};
+      const esc = (value) => {
+        const node = document.createElement('div');
+        node.textContent = String(value ?? '');
+        return node.innerHTML;
+      };
+      Object.assign(window, {
+        uiModule: {
+          esc,
+          scrollHistory: noop,
+          showToast: (value) => window.toasts.push(value),
+          showError: (error) => {
+            throw Error(error);
+          },
+          el: (id) => document.getElementById(id),
+          captureHistoryScroll: () => ({ y: scrollY }),
+          restoreHistoryScroll: (s) => scrollTo(0, s.y),
+        },
+        hideWelcomeScreen: noop,
+        resolveDocumentPlaceholderLinks: (x) => x,
+        stripToolBlocks: (x) => x,
+        _renderAssistantBody: (x) => window.markdownModule.mdToHtml(x),
+        replyModelPair: () => ({ actualModel: 'test', requestedModel: 'test' }),
+        modelRouteLabel: () => 'test',
+        sameModelName: () => true,
+        applyModelColor: noop,
+        roleTimestamp: () => document.createElement('span'),
+        createMsgFooter: () => {
+          const node = document.createElement('div');
+          node.className = 'msg-footer';
+          node.textContent = 'Copy';
+          return node;
+        },
+        displayMetrics: (node, metrics) => {
+          node.dataset.metricsOwner = metrics.render_owner || '';
+        },
+        _suppressRawToolOutput: () => false,
+        safeToolScreenshotSrc: () => '',
+        _isPrivateBrowserTool: () => false,
+        _toolDisplayInfo: () => ({}),
+        renderToolIcon: () => '',
+        buildSourcesBox: () => '<div class="sources-section">Sources</div>',
+        buildFindingsBox: () => '<div class="sources-section">Findings</div>',
+        buildRagSourcesBox: () => '<details class="rag-sources"><summary>Documents</summary></details>',
+        API_BASE: '',
+        hasActiveStream: () => false,
+        _streamRunIds: new Map(),
+        _resumingStreams: new Set(),
+        _backgroundStreams: new Map(),
+        updateSubmitButton: noop,
+        _shortModel: (x) => x,
+        _applyModelColor: noop,
+        _streamDisplayText: (x) => x,
+        createTerminalStreamError: (x) => Error(x.message || 'Stream error'),
+        _finishDocumentWritingStatus: noop,
+        spinnerModule: {
+          create: () => {
+            const node = document.createElement('span');
+            return { createElement: () => node, start: noop, destroy: () => node.remove() };
+          },
+        },
+        reloads: 0,
+        currentSession: 's',
+        savedHistory: [],
+        labels: [],
+        toasts: [],
+        _setRoleModelLabel: (role, requested, actual) => {
+          window.labels.push({ requested, actual });
+          role.textContent = requested + ' -> ' + actual;
+        },
+        _metricsCostRecordId: () => 'test-run',
+        sessionModule: {
+          getCurrentSessionId: () => window.currentSession,
+          getSessions: () => [{ id: 's', model: 'test' }],
+          markStreaming: noop,
+          clearStreaming: noop,
+          selectSession: () => {
+            window.reloads++;
+          },
+          loadSessions: () => {
+            window.reloads++;
+          },
+        },
+      });
+      window.markdownModule = (await import('/static/js/markdown.js')).default;
+      markdownModule.renderMermaid = undefined;
+      window.createTurnRendering = (await import('/static/js/turnRendering.js')).createTurnRendering;
+      window.startsContinuationRound = (await import('/static/js/turnRendering.js')).startsContinuationRound;
+      window.applyModelRouteEventState = (await import('/static/js/chatModelProvenance.js')).applyModelRouteEventState;
+      window.createTerminalStreamError = (await import('/static/js/chatStreamErrors.js')).createTerminalStreamError;
+      window.generatedImageResult = (await import('/static/js/generatedImageResult.js')).generatedImageResult;
+      window.svgifyEmoji = (text) => text;
+      (0, eval)(cards);
+      Object.assign(window, await import('/static/js/searchEvidence.js'));
+      window.updateSearchStatus = (0, eval)('(' + evidence + ')');
+      window.addMessage = (0, eval)('(' + addMessage + ')');
+      window.resumeStream = (0, eval)('(' + resume + ')');
+      window.chatRenderer = {
+        toolPresentation,
+        renderAskUserCard,
+        addMessage: window.addMessage,
+        recordSessionMetricsCost: noop,
+        buildSourcesBox,
+        buildFindingsBox,
+        buildRagSourcesBox,
+        updateSearchStatus,
+      };
+      let controller;
+      const stream = new ReadableStream({
+        start(value) {
+          controller = value;
+        },
+      });
+      window.send = (event) =>
+        controller.enqueue(
+          new TextEncoder().encode('data: ' + (typeof event === 'string' ? event : JSON.stringify(event)) + '\n\n'),
+        );
+      window.sendError = (event) =>
+        controller.enqueue(new TextEncoder().encode('event: error\ndata: ' + JSON.stringify(event) + '\n\n'));
+      window.fetch = async (url) =>
+        String(url).includes('/api/chat/resume/')
+          ? new Response(stream, { headers: { 'X-Odysseus-Run-Id': 'run-1' } })
+          : new Response(JSON.stringify({ history: window.savedHistory }));
+    },
+    { addMessage, resume, evidence, cards },
+  );
   return page;
 }
 
@@ -84,13 +181,26 @@ test('history scoped ownership omits drafts for both owners, retains reasoning a
   const page = await setup();
   try {
     for (const render_owner of ['structured', 'streamed']) {
-      const result = await page.evaluate(render_owner => {
+      const result = await page.evaluate((render_owner) => {
         document.querySelector('#chat-history').replaceChildren();
-        const metadata = { _fromHistory: true, _db_id: 42, render_owner, replacement_scope: 'turn', round_texts: ['<think>Lookup reasoning</think>Draft notes', 'Outdated answer'], tool_events: [{ round: 1, tool: 'manage_notes', output: 'Tool evidence', exit_code: 0 }] };
+        const metadata = {
+          _fromHistory: true,
+          _db_id: 42,
+          render_owner,
+          replacement_scope: 'turn',
+          round_texts: ['<think>Lookup reasoning</think>Draft notes', 'Outdated answer'],
+          tool_events: [{ round: 1, tool: 'manage_notes', output: 'Tool evidence', exit_code: 0 }],
+        };
         const original = JSON.stringify(metadata);
         addMessage('assistant', '[Canonical note](#note-42)', 'test', metadata);
         const root = document.querySelector('#chat-history');
-        return { text: root.textContent, link: root.querySelector('.body a')?.getAttribute('href'), unchanged: original === JSON.stringify(metadata), order: [...root.children].map(x => x.className), finalRaw: root.lastElementChild.dataset.raw };
+        return {
+          text: root.textContent,
+          link: root.querySelector('.body a')?.getAttribute('href'),
+          unchanged: original === JSON.stringify(metadata),
+          order: [...root.children].map((x) => x.className),
+          finalRaw: root.lastElementChild.dataset.raw,
+        };
       }, render_owner);
       assert.doesNotMatch(result.text, /Draft notes|Outdated answer/);
       assert.match(result.text, /Lookup reasoning[\s\S]*Tool evidence[\s\S]*Canonical note/);
@@ -99,46 +209,81 @@ test('history scoped ownership omits drafts for both owners, retains reasoning a
       assert.match(result.order.at(-1), /msg-ai/);
       assert.equal(result.finalRaw, '[Canonical note](#note-42)');
     }
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 test('legacy history keeps round prose without explicit replacement scope', async () => {
   const page = await setup();
   try {
     const text = await page.evaluate(() => {
-      addMessage('assistant', 'Canonical', 'test', { _fromHistory: true, round_texts: ['Preamble', 'Old answer'], tool_events: [{ round: 1, tool: 'manage_notes' }] });
+      addMessage('assistant', 'Canonical', 'test', {
+        _fromHistory: true,
+        round_texts: ['Preamble', 'Old answer'],
+        tool_events: [{ round: 1, tool: 'manage_notes' }],
+      });
       return document.querySelector('#chat-history').textContent;
     });
     assert.match(text, /Preamble[\s\S]*Canonical/);
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 test('saved search sources are visible beneath the answer and survive body replacement', async () => {
   const page = await setup();
   try {
     for (const rounds of [false, true]) {
-      const result = await page.evaluate(rounds => {
+      const result = await page.evaluate((rounds) => {
         document.querySelector('#chat-history').replaceChildren();
         const sources = [
-          { url: 'https://example.com/article?a=1&b=2', title: 'News <img src=x onerror=alert(1)>', citation: 4, read_status: 'read' },
-          { url: 'https://blocked.example/news', title: 'Blocked news', citation: 5, read_status: 'failed', snippet_available: true },
+          {
+            url: 'https://example.com/article?a=1&b=2',
+            title: 'News <img src=x onerror=alert(1)>',
+            citation: 4,
+            read_status: 'read',
+          },
+          {
+            url: 'https://blocked.example/news',
+            title: 'Blocked news',
+            citation: 5,
+            read_status: 'failed',
+            snippet_available: true,
+          },
           { url: 'javascript:alert(1)', title: 'Unsafe source' },
         ];
-        const metadata = { _fromHistory: true, web_sources: sources, search_reports: [{ state: 'ok', results: 2, pages_read: 1 }] };
-        if (rounds) Object.assign(metadata, { round_texts: ['Draft', 'Answer'], tool_events: [{ round: 1, tool: 'web_search', exit_code: 0 }] });
+        const metadata = {
+          _fromHistory: true,
+          web_sources: sources,
+          search_reports: [{ state: 'ok', results: 2, pages_read: 1 }],
+        };
+        if (rounds)
+          Object.assign(metadata, {
+            round_texts: ['Draft', 'Answer'],
+            tool_events: [{ round: 1, tool: 'web_search', exit_code: 0 }],
+          });
         addMessage('assistant', 'Answer', 'test', metadata);
         const root = document.querySelector('#chat-history');
         const holder = root.querySelector('.web-source-list').closest('.msg-ai');
         holder.querySelector('.body').textContent = 'Final replacement';
         updateSearchStatus(holder, [{ state: 'ok', results: 2, pages_read: 1 }]);
-        return { links: [...holder.querySelectorAll('.web-source-link')].map(x => ({ href: x.href, target: x.target, rel: x.rel })),
-          outside: !holder.querySelector('.body .web-source-list'), count: holder.querySelectorAll('.web-source-list').length,
-          text: holder.innerText, injected: !!holder.querySelector('.search-status img'),
-          citations: [...holder.querySelectorAll('.web-source-list li')].map(x => x.value) };
+        return {
+          links: [...holder.querySelectorAll('.web-source-link')].map((x) => ({
+            href: x.href,
+            target: x.target,
+            rel: x.rel,
+          })),
+          outside: !holder.querySelector('.body .web-source-list'),
+          count: holder.querySelectorAll('.web-source-list').length,
+          text: holder.innerText,
+          injected: !!holder.querySelector('.search-status img'),
+          citations: [...holder.querySelectorAll('.web-source-list li')].map((x) => x.value),
+        };
       }, rounds);
       assert.equal(result.links.length, 2);
       assert.equal(result.links[0].href, 'https://example.com/article?a=1&b=2');
-      assert.ok(result.links.every(x => x.target === '_blank' && x.rel.includes('noopener')));
+      assert.ok(result.links.every((x) => x.target === '_blank' && x.rel.includes('noopener')));
       assert.equal(result.outside, true);
       assert.equal(result.count, 1);
       assert.equal(result.injected, false);
@@ -146,11 +291,15 @@ test('saved search sources are visible beneath the answer and survive body repla
       assert.match(result.text, /Final replacement[\s\S]*Sources \(2\)/);
       assert.match(result.text, /snippet/i);
     }
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 async function startReplay(page) {
-  await page.evaluate(() => { window.running = resumeStream('s'); });
+  await page.evaluate(() => {
+    window.running = resumeStream('s');
+  });
   await page.waitForSelector('.msg-ai');
 }
 
@@ -160,20 +309,29 @@ test('resumed live sources survive metrics and final answer replacement without 
     await startReplay(page);
     const result = await page.evaluate(async () => {
       send({ type: 'search_status', data: { state: 'ok', results: 1, pages_read: 1 } });
-      send({ type: 'web_sources', data: [{ url: 'https://example.com/live', title: 'Live evidence', read_status: 'read' }] });
+      send({
+        type: 'web_sources',
+        data: [{ url: 'https://example.com/live', title: 'Live evidence', read_status: 'read' }],
+      });
       send({ delta: 'Draft' });
       send({ type: 'final_response', content: 'Final answer', render_owner: 'structured', replacement_scope: 'turn' });
       send({ type: 'metrics', data: { output_tokens: 12 } });
       send('[DONE]');
       await running;
       const root = document.querySelector('#chat-history');
-      return { text: root.innerText, links: [...root.querySelectorAll('.web-source-link')].map(x => x.href), count: root.querySelectorAll('.web-source-list').length };
+      return {
+        text: root.innerText,
+        links: [...root.querySelectorAll('.web-source-link')].map((x) => x.href),
+        count: root.querySelectorAll('.web-source-list').length,
+      };
     });
     assert.deepEqual(result.links, ['https://example.com/live']);
     assert.equal(result.count, 1);
     assert.match(result.text, /Final answer[\s\S]*Live evidence/);
     assert.doesNotMatch(result.text, /Draft/);
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 test('resume tool-only final is visible, scoped, and keeps the open timeline at completion', async () => {
@@ -188,20 +346,50 @@ test('resume tool-only final is visible, scoped, and keeps the open timeline at 
     await page.evaluate(() => {
       window.thread = document.querySelector('.agent-thread');
       thread.querySelector('.agent-thread-node').classList.add('open');
-      send({ type: 'final_response', content: '[Canonical](#note-42)', render_owner: 'structured', replacement_scope: 'turn' });
+      send({
+        type: 'final_response',
+        content: '[Canonical](#note-42)',
+        render_owner: 'structured',
+        replacement_scope: 'turn',
+      });
     });
     await page.waitForSelector('.body a[href="#note-42"]', { state: 'visible' });
     const result = await page.evaluate(async () => {
       window.link = document.querySelector('.body a');
-      window.savedHistory = [{ role: 'assistant', content: '[Canonical](#note-42)', metadata: { _db_id: 42, render_owner: 'structured', replacement_scope: 'turn', round_texts: ['Stale draft', 'Canonical'], tool_events: [{ tool: 'manage_notes' }] } }];
+      window.savedHistory = [
+        {
+          role: 'assistant',
+          content: '[Canonical](#note-42)',
+          metadata: {
+            _db_id: 42,
+            render_owner: 'structured',
+            replacement_scope: 'turn',
+            round_texts: ['Stale draft', 'Canonical'],
+            tool_events: [{ tool: 'manage_notes' }],
+          },
+        },
+      ];
       send({ type: 'message_saved', id: 42, render_owner: 'structured' });
       send('[DONE]');
       await running;
-      return { sameThread: thread === document.querySelector('.agent-thread'), sameLink: link === document.querySelector('.body a'), open: thread.querySelector('.agent-thread-node').classList.contains('open'), reloads, count: document.querySelectorAll('.body a').length, id: link.closest('.msg-ai').dataset.dbId, text: document.querySelector('#chat-history').innerText };
+      return {
+        sameThread: thread === document.querySelector('.agent-thread'),
+        sameLink: link === document.querySelector('.body a'),
+        open: thread.querySelector('.agent-thread-node').classList.contains('open'),
+        reloads,
+        count: document.querySelectorAll('.body a').length,
+        id: link.closest('.msg-ai').dataset.dbId,
+        text: document.querySelector('#chat-history').innerText,
+      };
     });
-    assert.deepEqual({ ...result, text: undefined }, { sameThread: true, sameLink: true, open: true, reloads: 0, count: 1, id: '42', text: undefined });
+    assert.deepEqual(
+      { ...result, text: undefined },
+      { sameThread: true, sameLink: true, open: true, reloads: 0, count: 1, id: '42', text: undefined },
+    );
     assert.doesNotMatch(result.text, /Stale draft/);
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 test('resume preserves legitimate scoped synthesis and rejects unscoped conflicting prose', async () => {
@@ -211,7 +399,12 @@ test('resume preserves legitimate scoped synthesis and rejects unscoped conflict
     const result = await page.evaluate(async () => {
       send({ delta: 'Earlier draft', render_owner: 'streamed' });
       send({ type: 'agent_step', round: 2 });
-      send({ type: 'final_response', content: 'Intermediate notes', render_owner: 'structured', replacement_scope: 'turn' });
+      send({
+        type: 'final_response',
+        content: 'Intermediate notes',
+        render_owner: 'structured',
+        replacement_scope: 'turn',
+      });
       send({ delta: 'Unscoped conflict', render_owner: 'streamed' });
       send({ delta: 'Reasoning', thinking: true, render_owner: 'structured' });
       send({ delta: 'Legitimate ', render_owner: 'streamed', replacement_scope: 'turn' });
@@ -223,7 +416,9 @@ test('resume preserves legitimate scoped synthesis and rejects unscoped conflict
     assert.match(result.text, /Legitimate synthesis/);
     assert.doesNotMatch(result.text, /Earlier draft|Intermediate notes|Unscoped conflict|Reasoning/);
     assert.equal(result.reloads, 0);
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 test('resume fallback and provider alias remain visible without a history reload', async () => {
@@ -236,15 +431,27 @@ test('resume fallback and provider alias remain visible without a history reload
       send({ delta: 'hello' });
       send('[DONE]');
       await running;
-      return { labels, toasts, reloads, holders: document.querySelectorAll('.msg-ai').length, role: document.querySelector('.role').textContent, text: document.querySelector('.body').innerText };
+      return {
+        labels,
+        toasts,
+        reloads,
+        holders: document.querySelectorAll('.msg-ai').length,
+        role: document.querySelector('.role').textContent,
+        text: document.querySelector('.body').innerText,
+      };
     });
-    assert.deepEqual(result.labels, [{ requested: 'selected-model', actual: 'fallback-model' }, { requested: 'selected-model', actual: 'provider/fallback-alias' }]);
+    assert.deepEqual(result.labels, [
+      { requested: 'selected-model', actual: 'fallback-model' },
+      { requested: 'selected-model', actual: 'provider/fallback-alias' },
+    ]);
     assert.deepEqual(result.toasts, ['Fallback: selected-model failed — answered by fallback-model']);
     assert.equal(result.reloads, 0);
     assert.equal(result.holders, 1);
     assert.equal(result.text, 'hello');
     assert.match(result.role, /provider\/fallback-alias/);
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 test('resume preoutput provider error stays visible as escaped text without reload', async () => {
@@ -255,10 +462,16 @@ test('resume preoutput provider error stays visible as escaped text without relo
       sendError({ status: 401, error: 'invalid key <img src=x>' });
       send('[DONE]');
       await running;
-      return { text: document.querySelector('.body').innerText, images: document.querySelectorAll('img').length, reloads };
+      return {
+        text: document.querySelector('.body').innerText,
+        images: document.querySelectorAll('img').length,
+        reloads,
+      };
     });
     assert.deepEqual(result, { text: '[Error: invalid key <img src=x>]', images: 0, reloads: 0 });
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 test('resume terminal failure reconciles exact saved partial without reloading tool timeline', async () => {
@@ -267,7 +480,11 @@ test('resume terminal failure reconciles exact saved partial without reloading t
     await startReplay(page);
     const result = await page.evaluate(async () => {
       window.savedHistory = [
-        { role: 'assistant', content: 'Correct partial [Agent stopped]', metadata: { _db_id: 42, render_owner: 'structured', replacement_scope: 'turn' } },
+        {
+          role: 'assistant',
+          content: 'Correct partial [Agent stopped]',
+          metadata: { _db_id: 42, render_owner: 'structured', replacement_scope: 'turn' },
+        },
         { role: 'assistant', content: 'Wrong later answer', metadata: { _db_id: 43 } },
       ];
       send({ delta: 'Partial' });
@@ -276,10 +493,16 @@ test('resume terminal failure reconciles exact saved partial without reloading t
       sendError({ status: 429, error: 'Rate limited' });
       send('[DONE]');
       await running;
-      return { text: document.querySelector('.body').innerText, id: document.querySelector('.msg-ai').dataset.dbId, reloads };
+      return {
+        text: document.querySelector('.body').innerText,
+        id: document.querySelector('.msg-ai').dataset.dbId,
+        reloads,
+      };
     });
     assert.deepEqual(result, { text: 'Correct partial [Agent stopped]', id: '42', reloads: 0 });
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 test('resume stable and complete events clear all round markers while preserving streamed prose and tools', async () => {
@@ -293,7 +516,9 @@ test('resume stable and complete events clear all round markers while preserving
       send({ type: 'agent_step', round: 2 });
       send({ delta: 'Final streamed round' });
     });
-    await page.waitForFunction(() => document.querySelector('#chat-history').innerText.includes('Final streamed round'));
+    await page.waitForFunction(() =>
+      document.querySelector('#chat-history').innerText.includes('Final streamed round'),
+    );
     await page.evaluate(() => {
       window.prose = [...document.querySelectorAll('.body p')];
       window.thread = document.querySelector('.agent-thread');
@@ -305,10 +530,17 @@ test('resume stable and complete events clear all round markers while preserving
       send({ type: 'complete' });
       send('[DONE]');
       await running;
-      return { sameProse: prose.every(p => p.isConnected), sameThread: thread === document.querySelector('.agent-thread'), markers: document.querySelectorAll('#chat-history .streaming').length, reloads };
+      return {
+        sameProse: prose.every((p) => p.isConnected),
+        sameThread: thread === document.querySelector('.agent-thread'),
+        markers: document.querySelectorAll('#chat-history .streaming').length,
+        reloads,
+      };
     });
     assert.deepEqual(result, { sameProse: true, sameThread: true, markers: 0, reloads: 0 });
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 test('resume structured final and completion remove all transient round bubbles and streaming markers', async () => {
@@ -319,7 +551,12 @@ test('resume structured final and completion remove all transient round bubbles 
       send({ delta: 'Transient draft' });
       send({ type: 'agent_step', round: 2 });
       send({ delta: 'Another transient draft' });
-      send({ type: 'final_response', content: '[Canonical](#note-42)', render_owner: 'structured', replacement_scope: 'turn' });
+      send({
+        type: 'final_response',
+        content: '[Canonical](#note-42)',
+        render_owner: 'structured',
+        replacement_scope: 'turn',
+      });
     });
     await page.waitForSelector('.body a[href="#note-42"]', { state: 'visible' });
     const result = await page.evaluate(async () => {
@@ -327,14 +564,22 @@ test('resume structured final and completion remove all transient round bubbles 
       const link = document.querySelector('.body a');
       send('[DONE]');
       await running;
-      return { stableMarkers, markers: document.querySelectorAll('#chat-history .streaming').length, bodies: document.querySelectorAll('.msg-ai .body').length, same: link === document.querySelector('.body a'), text: document.querySelector('#chat-history').innerText };
+      return {
+        stableMarkers,
+        markers: document.querySelectorAll('#chat-history .streaming').length,
+        bodies: document.querySelectorAll('.msg-ai .body').length,
+        same: link === document.querySelector('.body a'),
+        text: document.querySelector('#chat-history').innerText,
+      };
     });
     assert.equal(result.stableMarkers, 0);
     assert.equal(result.markers, 0);
     assert.equal(result.bodies, 1);
     assert.equal(result.same, true);
     assert.doesNotMatch(result.text, /Transient|transient/);
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 test('resume error clears earlier and current streaming markers without dropping partial prose', async () => {
@@ -348,12 +593,18 @@ test('resume error clears earlier and current streaming markers without dropping
       sendError({ status: 500, error: 'Provider failure' });
       send('[DONE]');
       await running;
-      return { markers: document.querySelectorAll('#chat-history .streaming').length, text: document.querySelector('#chat-history').innerText, reloads };
+      return {
+        markers: document.querySelectorAll('#chat-history .streaming').length,
+        text: document.querySelector('#chat-history').innerText,
+        reloads,
+      };
     });
     assert.equal(result.markers, 0);
     assert.equal(result.reloads, 0);
     assert.match(result.text, /First partial[\s\S]*Second partial[\s\S]*Provider failure/);
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
 });
 
 test('resume keeps the same initial bubble through preparation and round-one status', async () => {
@@ -362,9 +613,9 @@ test('resume keeps the same initial bubble through preparation and round-one sta
     await startReplay(page);
     await page.evaluate(() => {
       window.initialBubble = document.querySelector('.msg-ai');
-      send({type: 'agent_step', stage: 'email_task_scope'});
-      send({type: 'agent_step', round: 1});
-      send({delta: 'Hello'});
+      send({ type: 'agent_step', stage: 'email_task_scope' });
+      send({ type: 'agent_step', round: 1 });
+      send({ delta: 'Hello' });
     });
     await page.waitForFunction(() => document.querySelector('#chat-history').textContent.includes('Hello'));
     const result = await page.evaluate(async () => {
@@ -372,10 +623,12 @@ test('resume keeps the same initial bubble through preparation and round-one sta
       const count = document.querySelectorAll('.msg-ai').length;
       send('[DONE]');
       await running;
-      return {same, count};
+      return { same, count };
     });
-    assert.deepEqual(result, {same: true, count: 1});
-  } finally { await page.close(); }
+    assert.deepEqual(result, { same: true, count: 1 });
+  } finally {
+    await page.close();
+  }
 });
 
 test('canonical history places a sealed decision between proposal and execution', async () => {
@@ -383,19 +636,40 @@ test('canonical history places a sealed decision between proposal and execution'
   try {
     const history = await page.evaluate(() => {
       const question = 'Allow this exact operation?';
-      const card = { question, kind: 'tool_approval', approval_id: 'p', resolved: 'approve_task',
+      const card = {
+        question,
+        kind: 'tool_approval',
+        approval_id: 'p',
+        resolved: 'approve_task',
         action: { tool: 'manage_notes', digest: 'abc' },
-        options: [{ label: 'Allow once', value: 'approve_task' }, { label: 'Deny', value: 'deny' }] };
+        options: [
+          { label: 'Allow once', value: 'approve_task' },
+          { label: 'Deny', value: 'deny' },
+        ],
+      };
       const meta = { _fromHistory: true, canonical_engine_candidate: true };
-      addMessage('assistant', question, 'test', { ...meta, round_texts: [question],
-        tool_events: [{ round: 1, tool: 'manage_notes', ask_user: card, exit_code: 0 }] });
-      addMessage('assistant', 'Saved', 'test', { ...meta, round_texts: ['Saved'],
-        tool_events: [{ round: 1, tool: 'manage_notes', operation_succeeded: true }] });
-      return [...document.querySelector('#chat-history').children].map(el => [
-        el.classList[0], el.querySelector('.agent-thread-status, .ask-user-answer-value, .body')?.innerText.trim(),
+      addMessage('assistant', question, 'test', {
+        ...meta,
+        round_texts: [question],
+        tool_events: [{ round: 1, tool: 'manage_notes', ask_user: card, exit_code: 0 }],
+      });
+      addMessage('assistant', 'Saved', 'test', {
+        ...meta,
+        round_texts: ['Saved'],
+        tool_events: [{ round: 1, tool: 'manage_notes', operation_succeeded: true }],
+      });
+      return [...document.querySelector('#chat-history').children].map((el) => [
+        el.classList[0],
+        el.querySelector('.agent-thread-status, .ask-user-answer-value, .body')?.innerText.trim(),
       ]);
     });
-    assert.deepEqual(history, [['agent-thread', 'approval requested'], ['ask-user-card', 'Allow once'],
-      ['agent-thread', 'done'], ['msg', 'Saved']]);
-  } finally { await page.close(); }
+    assert.deepEqual(history, [
+      ['agent-thread', 'approval requested'],
+      ['ask-user-card', 'Allow once'],
+      ['agent-thread', 'done'],
+      ['msg', 'Saved'],
+    ]);
+  } finally {
+    await page.close();
+  }
 });

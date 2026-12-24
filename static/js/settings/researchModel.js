@@ -34,7 +34,9 @@ export async function initResearchSettings({ catalog, cards }) {
         presetSel.value = info.configured || 'auto';
         presetSel.dataset.loaded = '1';
       }
-      var row = (info.presets || []).find(function(p) { return p.name === presetSel.value; });
+      var row = (info.presets || []).find(function (p) {
+        return p.name === presetSel.value;
+      });
       var text = row ? row.description : '';
       if (presetSel.value === 'auto' && info.resolved) {
         text += ' Now: ' + info.reason + (info.model ? ' (' + info.model.split('/').pop() + ')' : '') + '.';
@@ -48,14 +50,16 @@ export async function initResearchSettings({ catalog, cards }) {
   }
 
   var endpoints = [];
-  var researchSource = cards.createSource('research', function(nextEndpoints) {
+  var researchSource = cards.createSource('research', function (nextEndpoints) {
     endpoints = nextEndpoints;
     _fillEndpointSelect(epSel, endpoints, epSel.value, true);
   });
 
   function refreshModels(selectedModel) {
     var epId = epSel.value;
-    var ep = endpoints.find(function(e) { return e.id === epId; });
+    var ep = endpoints.find(function (e) {
+      return e.id === epId;
+    });
     _fillModelSelect(modelSel, ep ? ep.models : [], selectedModel, true);
   }
 
@@ -68,7 +72,9 @@ export async function initResearchSettings({ catalog, cards }) {
 
   var researchLoader = cards.createLoader({
     label: 'research model',
-    controls: function() { return [epSel, modelSel]; },
+    controls: function () {
+      return [epSel, modelSel];
+    },
     msgEl: msg,
     load: researchSource.load,
     apply: applyStoredResearchModel,
@@ -117,20 +123,24 @@ export async function initResearchSettings({ catalog, cards }) {
         research_endpoint_id: epSel.value,
         research_model: modelSel.value,
       });
-      msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
+      msg.textContent = 'Saved';
+      msg.style.color = 'var(--fg)';
       setTimeout(showStatus, 2000);
     } catch (e) {
-      var restored = (e && e.serverSaved) ? true : await researchLoader.run();
-      if (restored) { msg.textContent = modelDefaultSaveError(e); msg.style.color = 'var(--red)'; }
+      var restored = e && e.serverSaved ? true : await researchLoader.run();
+      if (restored) {
+        msg.textContent = modelDefaultSaveError(e);
+        msg.style.color = 'var(--red)';
+      }
     }
   }
 
-  epSel.addEventListener('change', async function() {
+  epSel.addEventListener('change', async function () {
     refreshModels('');
     await saveResearchModel();
     refreshPresetHint();
   });
-  modelSel.addEventListener('change', async function() {
+  modelSel.addEventListener('change', async function () {
     await saveResearchModel();
     refreshPresetHint();
   });
@@ -143,12 +153,16 @@ export async function initResearchSettings({ catalog, cards }) {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     var settings = await res.json();
     if (settings.research_max_tokens) tokensInput.value = settings.research_max_tokens;
-    if (settings.research_extraction_timeout_seconds) extractTimeoutInput.value = settings.research_extraction_timeout_seconds;
-    if (settings.research_extraction_concurrency) extractConcurrencyInput.value = settings.research_extraction_concurrency;
+    if (settings.research_extraction_timeout_seconds)
+      extractTimeoutInput.value = settings.research_extraction_timeout_seconds;
+    if (settings.research_extraction_concurrency)
+      extractConcurrencyInput.value = settings.research_extraction_concurrency;
     if (settings.research_run_timeout_seconds !== undefined && settings.research_run_timeout_seconds !== null) {
       runTimeoutInput.value = settings.research_run_timeout_seconds;
     }
-  } catch (e) { console.warn('Failed to load research settings', e); }
+  } catch (e) {
+    console.warn('Failed to load research settings', e);
+  }
 
   showStatus();
 
@@ -170,9 +184,13 @@ export async function initResearchSettings({ catalog, cards }) {
     if (!Object.keys(payload).length) return;
     try {
       await _postSettings(payload);
-      msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
+      msg.textContent = 'Saved';
+      msg.style.color = 'var(--fg)';
       setTimeout(showStatus, 2000);
-    } catch (e) { msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save'; msg.style.color = 'var(--red)'; }
+    } catch (e) {
+      msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save';
+      msg.style.color = 'var(--red)';
+    }
   }
 
   tokensInput.addEventListener('change', saveResearch);
@@ -181,17 +199,21 @@ export async function initResearchSettings({ catalog, cards }) {
   runTimeoutInput.addEventListener('change', saveResearch);
 
   if (presetSel) {
-    presetSel.addEventListener('change', async function() {
+    presetSel.addEventListener('change', async function () {
       try {
         await _postSettings({ research_preset: presetSel.value });
-        msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
+        msg.textContent = 'Saved';
+        msg.style.color = 'var(--fg)';
         setTimeout(showStatus, 2000);
-      } catch (e) { msg.textContent = 'Failed to save'; msg.style.color = 'var(--red)'; }
+      } catch (e) {
+        msg.textContent = 'Failed to save';
+        msg.style.color = 'var(--red)';
+      }
       refreshPresetHint();
     });
     refreshPresetHint();
   }
-  catalog.registerAiEndpointRefresh(function(nextEndpoints) {
+  catalog.registerAiEndpointRefresh(function (nextEndpoints) {
     endpoints = nextEndpoints;
     _fillEndpointSelect(epSel, endpoints, epSel.value, true);
     refreshModels(modelSel.value);

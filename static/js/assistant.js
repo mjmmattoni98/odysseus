@@ -11,7 +11,7 @@ import { sortModelIds } from './modelSort.js';
 
 const API = '/api/assistant';
 
-let _cachedSettings = null;   // most recent GET /api/assistant/settings payload
+let _cachedSettings = null; // most recent GET /api/assistant/settings payload
 let _modalEl = null;
 
 async function _fetchJSON(url, opts = {}) {
@@ -113,37 +113,71 @@ function _ensureModalEl() {
 }
 
 function _esc(s) {
-  return (s || '').replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[c]));
+  return (s || '').replace(
+    /[&<>"']/g,
+    (c) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[c],
+  );
 }
 
 // Tool groups for the tool selector UI
 const TOOL_GROUPS = {
-  'Email': ['list_emails', 'read_email', 'download_attachment', 'send_email', 'reply_to_email', 'archive_email', 'delete_email', 'mark_email_read'],
+  Email: [
+    'list_emails',
+    'read_email',
+    'download_attachment',
+    'send_email',
+    'reply_to_email',
+    'archive_email',
+    'delete_email',
+    'mark_email_read',
+  ],
   'Calendar & Notes': ['manage_calendar', 'manage_notes', 'manage_tasks'],
-  'Knowledge': ['web_search', 'read_file', 'manage_memory', 'manage_rag', 'search_chats'],
-  'Code': ['bash', 'python', 'write_file'],
-  'Documents': ['create_document', 'edit_document', 'update_document', 'suggest_document'],
+  Knowledge: ['web_search', 'read_file', 'manage_memory', 'manage_rag', 'search_chats'],
+  Code: ['bash', 'python', 'write_file'],
+  Documents: ['create_document', 'edit_document', 'update_document', 'suggest_document'],
   'AI & Models': ['chat_with_model', 'ask_teacher', 'pipeline', 'list_models', 'generate_image'],
-  'System': ['manage_session', 'manage_endpoints', 'manage_mcp', 'manage_settings', 'manage_skills', 'manage_webhooks', 'manage_tokens', 'manage_documents', 'create_session', 'list_sessions', 'send_to_session', 'ui_control'],
+  System: [
+    'manage_session',
+    'manage_endpoints',
+    'manage_mcp',
+    'manage_settings',
+    'manage_skills',
+    'manage_webhooks',
+    'manage_tokens',
+    'manage_documents',
+    'create_session',
+    'list_sessions',
+    'send_to_session',
+    'ui_control',
+  ],
 };
 
 async function _fetchEndpoints() {
   try {
     const eps = await _fetchJSON('/api/model-endpoints');
     return Array.isArray(eps) ? eps : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 function _renderSettingsBody(body, data, tzList) {
   const crew = data.crew || {};
   const checkIns = data.check_ins || [];
   const enabledTools = new Set(crew.enabled_tools || []);
-  const tzOptions = tzList.map((z) =>
-    `<option value="${_esc(z)}"${z === crew.timezone ? ' selected' : ''}>${_esc(z)}</option>`
-  ).join('');
-  const checkInsHTML = checkIns.map((c) => `
+  const tzOptions = tzList
+    .map((z) => `<option value="${_esc(z)}"${z === crew.timezone ? ' selected' : ''}>${_esc(z)}</option>`)
+    .join('');
+  const checkInsHTML = checkIns
+    .map(
+      (c) => `
     <div class="assistant-checkin-row" data-task-id="${_esc(c.id)}">
       <div class="assistant-checkin-head">
         <input type="checkbox" class="assistant-checkin-enabled" ${c.enabled ? 'checked' : ''} title="Enable this check-in" />
@@ -157,7 +191,9 @@ function _renderSettingsBody(body, data, tzList) {
         ${c.last_run ? ` · last run: ${_esc(c.last_run)}` : ''}
         ${typeof c.run_count === 'number' ? ` · ${c.run_count} runs` : ''}
       </div>
-    </div>`).join('');
+    </div>`,
+    )
+    .join('');
 
   // Tool selector grouped by category
   let toolsHTML = '';
@@ -231,33 +267,41 @@ function _renderSettingsBody(body, data, tzList) {
   // ── Populate model/endpoint dropdowns ──
   const epSelect = body.querySelector('#assistant-endpoint');
   const modelSelect = body.querySelector('#assistant-model');
-  _fetchEndpoints().then(endpoints => {
+  _fetchEndpoints().then((endpoints) => {
     let epHTML = '<option value="">(use session default)</option>';
     for (const ep of endpoints) {
       if (!ep.is_enabled) continue;
       const url = ep.base_url || '';
       const name = ep.name || url;
-      const sel = (crew.endpoint_url && url.includes(crew.endpoint_url.replace('/v1', '').replace(/\/$/, ''))) ? ' selected' : '';
+      const sel =
+        crew.endpoint_url && url.includes(crew.endpoint_url.replace('/v1', '').replace(/\/$/, '')) ? ' selected' : '';
       epHTML += `<option value="${_esc(url)}"${sel}>${_esc(name)}</option>`;
     }
     epSelect.innerHTML = epHTML;
     // When endpoint changes, load its models
     epSelect.addEventListener('change', async () => {
       const url = epSelect.value;
-      if (!url) { modelSelect.innerHTML = '<option value="">(default)</option>'; return; }
-      const ep = endpoints.find(e => e.base_url === url);
+      if (!url) {
+        modelSelect.innerHTML = '<option value="">(default)</option>';
+        return;
+      }
+      const ep = endpoints.find((e) => e.base_url === url);
       if (!ep) return;
       modelSelect.innerHTML = '<option value="">loading...</option>';
       try {
         const models = await _fetchJSON(`/api/model-endpoints/${ep.id}/models`);
         let mHTML = '';
-        const modelIds = (models.models || models || []).map(m => typeof m === 'string' ? m : (m.id || m.name || '')).filter(Boolean);
+        const modelIds = (models.models || models || [])
+          .map((m) => (typeof m === 'string' ? m : m.id || m.name || ''))
+          .filter(Boolean);
         for (const mid of sortModelIds(modelIds)) {
           const sel = mid === crew.model ? ' selected' : '';
           mHTML += `<option value="${_esc(mid)}"${sel}>${_esc(mid.split('/').pop())}</option>`;
         }
         modelSelect.innerHTML = mHTML || '<option value="">(no models)</option>';
-      } catch { modelSelect.innerHTML = '<option value="">(failed)</option>'; }
+      } catch {
+        modelSelect.innerHTML = '<option value="">(failed)</option>';
+      }
     });
     // Trigger initial model load if endpoint is pre-selected
     if (epSelect.value) epSelect.dispatchEvent(new Event('change'));
@@ -265,10 +309,14 @@ function _renderSettingsBody(body, data, tzList) {
 
   // ── Tool toggle buttons ──
   body.querySelector('#assistant-tools-all')?.addEventListener('click', () => {
-    body.querySelectorAll('.assistant-tool-cb').forEach(cb => { cb.checked = true; });
+    body.querySelectorAll('.assistant-tool-cb').forEach((cb) => {
+      cb.checked = true;
+    });
   });
   body.querySelector('#assistant-tools-none')?.addEventListener('click', () => {
-    body.querySelectorAll('.assistant-tool-cb').forEach(cb => { cb.checked = false; });
+    body.querySelectorAll('.assistant-tool-cb').forEach((cb) => {
+      cb.checked = false;
+    });
   });
 
   // ── Character picker — populate from presets + templates ──
@@ -324,11 +372,17 @@ function _renderSettingsBody(body, data, tzList) {
       let prompt = '';
       let name = '';
       if (type === 'preset') {
-        const p = (charPick._presets || []).find(x => (x._key || x.name || x.id) === id);
-        if (p) { prompt = p.system_prompt || p.personality || ''; name = p.character_name || p.name || p._key || ''; }
+        const p = (charPick._presets || []).find((x) => (x._key || x.name || x.id) === id);
+        if (p) {
+          prompt = p.system_prompt || p.personality || '';
+          name = p.character_name || p.name || p._key || '';
+        }
       } else if (type === 'template') {
-        const t = (charPick._templates || []).find(x => (x.id || x.name) === id);
-        if (t) { prompt = t.system_prompt || t.personality || ''; name = t.character_name || t.name || ''; }
+        const t = (charPick._templates || []).find((x) => (x.id || x.name) === id);
+        if (t) {
+          prompt = t.system_prompt || t.personality || '';
+          name = t.character_name || t.name || '';
+        }
       }
       if (prompt) personalityEl.value = prompt;
       const nameEl = body.querySelector('#assistant-name');
@@ -341,7 +395,7 @@ function _renderSettingsBody(body, data, tzList) {
   body.querySelector('#assistant-settings-cancel').addEventListener('click', _closeModal);
   body.querySelector('#assistant-settings-save').addEventListener('click', async () => {
     const selectedTools = [];
-    body.querySelectorAll('.assistant-tool-cb:checked').forEach(cb => selectedTools.push(cb.value));
+    body.querySelectorAll('.assistant-tool-cb:checked').forEach((cb) => selectedTools.push(cb.value));
     const payload = {
       name: body.querySelector('#assistant-name').value.trim(),
       personality: body.querySelector('#assistant-personality').value,
@@ -450,9 +504,8 @@ function _watchForAssistantActivation() {
   let retries = 0;
   const interval = setInterval(async () => {
     retries += 1;
-    const activeSessionId = window.sessionModule?.getActiveSession?.()?.id
-      || document.body.dataset.activeSessionId
-      || null;
+    const activeSessionId =
+      window.sessionModule?.getActiveSession?.()?.id || document.body.dataset.activeSessionId || null;
     if (activeSessionId) {
       await _ensureHeaderAffordances(activeSessionId);
     }

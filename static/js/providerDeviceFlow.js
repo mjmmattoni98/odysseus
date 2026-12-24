@@ -63,7 +63,7 @@ async function _fetchJson(fetchImpl, url, options, fallback) {
 }
 
 function _defaultSleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function _callCallback(fn, payload) {
@@ -77,20 +77,27 @@ export async function runProviderDeviceFlow(provider, options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch?.bind(globalThis);
   if (!fetchImpl) throw new Error('Fetch API is unavailable');
 
-  const openWindow = options.openWindow || ((url) => {
-    if (globalThis.window && typeof globalThis.window.open === 'function') {
-      globalThis.window.open(url, '_blank', 'noopener');
-    }
-  });
+  const openWindow =
+    options.openWindow ||
+    ((url) => {
+      if (globalThis.window && typeof globalThis.window.open === 'function') {
+        globalThis.window.open(url, '_blank', 'noopener');
+      }
+    });
   const sleep = options.sleep || _defaultSleep;
   const now = options.now || (() => Date.now());
   const formData = options.formData || _formData();
 
-  const start = await _fetchJson(fetchImpl, cfg.startUrl, {
-    method: 'POST',
-    body: formData,
-    credentials: 'same-origin',
-  }, `Failed to start ${cfg.label} sign-in`);
+  const start = await _fetchJson(
+    fetchImpl,
+    cfg.startUrl,
+    {
+      method: 'POST',
+      body: formData,
+      credentials: 'same-origin',
+    },
+    `Failed to start ${cfg.label} sign-in`,
+  );
 
   if (!start.poll_id) throw new Error(`${cfg.label} sign-in did not return a poll id`);
   const authUrl = cfg.authUrl(start);
@@ -108,11 +115,16 @@ export async function runProviderDeviceFlow(provider, options = {}) {
 
     const fd = _formData();
     fd.append('poll_id', start.poll_id);
-    const poll = await _fetchJson(fetchImpl, cfg.pollUrl, {
-      method: 'POST',
-      body: fd,
-      credentials: 'same-origin',
-    }, `${cfg.label} sign-in poll failed`);
+    const poll = await _fetchJson(
+      fetchImpl,
+      cfg.pollUrl,
+      {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin',
+      },
+      `${cfg.label} sign-in poll failed`,
+    );
     await _callCallback(options.onPoll, { provider, config: cfg, start, poll });
 
     if (poll.status === 'authorized') {

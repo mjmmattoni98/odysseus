@@ -26,18 +26,26 @@
  * @returns {{ handleImportedImage: (img: HTMLImageElement) => void }}
  */
 import { state } from './state.js';
-import {
-  createPlacedData,
-  initialPlacedMatrix,
-  renderPlacedLayer,
-} from './placed-layer.js';
+import { createPlacedData, initialPlacedMatrix, renderPlacedLayer } from './placed-layer.js';
 import { parsePsd, decodeLayeredPsd } from './psd.js';
 
 const PSD_TO_EDITOR_BLEND = {
-  norm: 'source-over', mul: 'multiply', scrn: 'screen', over: 'overlay',
-  dark: 'darken', lite: 'lighten', div: 'color-dodge', idiv: 'color-burn',
-  hLit: 'hard-light', sLit: 'soft-light', diff: 'difference', smud: 'exclusion',
-  hue: 'hue', sat: 'saturation', colr: 'color', lum: 'luminosity',
+  norm: 'source-over',
+  mul: 'multiply',
+  scrn: 'screen',
+  over: 'overlay',
+  dark: 'darken',
+  lite: 'lighten',
+  div: 'color-dodge',
+  idiv: 'color-burn',
+  hLit: 'hard-light',
+  sLit: 'soft-light',
+  diff: 'difference',
+  smud: 'exclusion',
+  hue: 'hue',
+  sat: 'saturation',
+  colr: 'color',
+  lum: 'luminosity',
 };
 
 function editorBlendForPsd(key) {
@@ -85,7 +93,7 @@ export function wireImport({ container, saveState, createLayer, composite, rende
     // repositionable.
     state.tool = 'move';
     const tb = container.querySelector('.ge-toolbar');
-    if (tb) tb.querySelectorAll('.ge-tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === 'move'));
+    if (tb) tb.querySelectorAll('.ge-tool-btn').forEach((b) => b.classList.toggle('active', b.dataset.tool === 'move'));
     // Hide the import section now that the import is done.
     const importSec = document.getElementById('ge-import-section');
     if (importSec) importSec.style.display = 'none';
@@ -95,10 +103,22 @@ export function wireImport({ container, saveState, createLayer, composite, rende
   }
 
   const PSD_BLEND = {
-    norm: 'source-over', 'mul ': 'multiply', scrn: 'screen', over: 'overlay',
-    dark: 'darken', lite: 'lighten', 'div ': 'color-dodge', idiv: 'color-burn',
-    hLit: 'hard-light', sLit: 'soft-light', diff: 'difference', smud: 'exclusion',
-    'hue ': 'hue', 'sat ': 'saturation', colr: 'color', 'lum ': 'luminosity',
+    norm: 'source-over',
+    'mul ': 'multiply',
+    scrn: 'screen',
+    over: 'overlay',
+    dark: 'darken',
+    lite: 'lighten',
+    'div ': 'color-dodge',
+    idiv: 'color-burn',
+    hLit: 'hard-light',
+    sLit: 'soft-light',
+    diff: 'difference',
+    smud: 'exclusion',
+    'hue ': 'hue',
+    'sat ': 'saturation',
+    colr: 'color',
+    'lum ': 'luminosity',
   };
 
   function handleImportedLayers(decoded, sourceName = 'Imported PSD') {
@@ -133,7 +153,8 @@ export function wireImport({ container, saveState, createLayer, composite, rende
     if (importSec) importSec.style.display = 'none';
     composite();
     renderLayerPanel();
-    if (uiModule) uiModule.showToast(`Imported ${created.length} PSD layer${created.length === 1 ? '' : 's'} from ${sourceName}`);
+    if (uiModule)
+      uiModule.showToast(`Imported ${created.length} PSD layer${created.length === 1 ? '' : 's'} from ${sourceName}`);
   }
 
   importFileInput.addEventListener('change', (e) => {
@@ -177,14 +198,26 @@ export function wireImport({ container, saveState, createLayer, composite, rende
       const clipItems = await navigator.clipboard.read();
       let blob = null;
       for (const item of clipItems) {
-        const imgType = item.types.find(t => t.startsWith('image/'));
-        if (imgType) { blob = await item.getType(imgType); break; }
+        const imgType = item.types.find((t) => t.startsWith('image/'));
+        if (imgType) {
+          blob = await item.getType(imgType);
+          break;
+        }
       }
-      if (!blob) { if (uiModule) uiModule.showToast('No image found in clipboard'); return; }
+      if (!blob) {
+        if (uiModule) uiModule.showToast('No image found in clipboard');
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const img = new Image();
-      img.onload = () => { handleImportedImage(img); URL.revokeObjectURL(url); };
-      img.onerror = () => { URL.revokeObjectURL(url); if (uiModule) uiModule.showToast('Failed to load clipboard image'); };
+      img.onload = () => {
+        handleImportedImage(img);
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        if (uiModule) uiModule.showToast('Failed to load clipboard image');
+      };
       img.src = url;
     } catch (e) {
       pasteFromKeyboard();
@@ -198,28 +231,41 @@ export function wireImport({ container, saveState, createLayer, composite, rende
       const res = await fetch('/api/gallery/library?limit=50', { credentials: 'same-origin' });
       const data = await res.json();
       const items = data.items || [];
-      if (!items.length) { if (uiModule) uiModule.showToast('No images in gallery'); return; }
+      if (!items.length) {
+        if (uiModule) uiModule.showToast('No images in gallery');
+        return;
+      }
 
       // Picker overlay.
       const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;';
+      overlay.style.cssText =
+        'position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;';
       const panel = document.createElement('div');
-      panel.style.cssText = 'background:var(--panel,#1e1e1e);border-radius:12px;padding:16px;max-width:500px;max-height:70vh;overflow-y:auto;width:90%;';
-      panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-size:13px;font-weight:600;">Pick from Gallery</span><button id="ge-gallery-close" style="background:none;border:none;color:var(--fg);cursor:pointer;font-size:18px;">✕</button></div>';
+      panel.style.cssText =
+        'background:var(--panel,#1e1e1e);border-radius:12px;padding:16px;max-width:500px;max-height:70vh;overflow-y:auto;width:90%;';
+      panel.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-size:13px;font-weight:600;">Pick from Gallery</span><button id="ge-gallery-close" style="background:none;border:none;color:var(--fg);cursor:pointer;font-size:18px;">✕</button></div>';
       const grid = document.createElement('div');
       grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;';
       for (const item of items) {
         const thumb = document.createElement('img');
         thumb.src = item.url;
-        thumb.style.cssText = 'width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:border-color 0.15s;';
-        thumb.addEventListener('mouseenter', () => { thumb.style.borderColor = 'var(--accent,#61afef)'; });
-        thumb.addEventListener('mouseleave', () => { thumb.style.borderColor = 'transparent'; });
+        thumb.style.cssText =
+          'width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:border-color 0.15s;';
+        thumb.addEventListener('mouseenter', () => {
+          thumb.style.borderColor = 'var(--accent,#61afef)';
+        });
+        thumb.addEventListener('mouseleave', () => {
+          thumb.style.borderColor = 'transparent';
+        });
         thumb.addEventListener('click', () => {
           overlay.remove();
           const img = new Image();
           img.crossOrigin = 'anonymous';
           img.onload = () => handleImportedImage(img, item.name || item.filename || 'Gallery image');
-          img.onerror = () => { if (uiModule) uiModule.showToast('Failed to load gallery image'); };
+          img.onerror = () => {
+            if (uiModule) uiModule.showToast('Failed to load gallery image');
+          };
           img.src = item.url;
         });
         grid.appendChild(thumb);
@@ -227,7 +273,9 @@ export function wireImport({ container, saveState, createLayer, composite, rende
       panel.appendChild(grid);
       overlay.appendChild(panel);
       document.body.appendChild(overlay);
-      overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.remove();
+      });
       panel.querySelector('#ge-gallery-close').addEventListener('click', () => overlay.remove());
     } catch (e) {
       if (uiModule) uiModule.showToast('Failed to load gallery: ' + e.message);

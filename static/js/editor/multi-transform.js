@@ -45,15 +45,20 @@ export function transformedLayerGeometry(snapshot, sourceBounds, target) {
   const skewY = target.skewY || 0;
   const perspectiveX = target.perspectiveX || 0;
   const perspectiveY = target.perspectiveY || 0;
-  const skewPadX = Math.abs(Math.tan(skewX * Math.PI / 180)) * scaledHeight;
-  const skewPadY = Math.abs(Math.tan(skewY * Math.PI / 180)) * scaledWidth;
+  const skewPadX = Math.abs(Math.tan((skewX * Math.PI) / 180)) * scaledHeight;
+  const skewPadY = Math.abs(Math.tan((skewY * Math.PI) / 180)) * scaledWidth;
 
   // Free distort (Ctrl/Cmd+drag): the four corners as a quad in the layer's
   // local (unrotated) space, plus its axis-aligned bounds.
   const distort = target.distort || null;
   let quad = null;
   if (distort) {
-    const corners = [['tl', -0.5, -0.5], ['tr', 0.5, -0.5], ['br', 0.5, 0.5], ['bl', -0.5, 0.5]];
+    const corners = [
+      ['tl', -0.5, -0.5],
+      ['tr', 0.5, -0.5],
+      ['br', 0.5, 0.5],
+      ['bl', -0.5, 0.5],
+    ];
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -138,10 +143,15 @@ export function planLayerTransform(editorState, snapshots, sourceBounds, target,
   const maxDimension = Number(limits?.maxDimension) || 32768;
   const maxSurfacePixels = Number(limits?.maxSurfacePixels) || 300_000_000;
   const numericTarget = [
-    target?.width, target?.height, target?.rotation,
-    target?.centerX, target?.centerY,
-    target?.skewX ?? 0, target?.skewY ?? 0,
-    target?.perspectiveX ?? 0, target?.perspectiveY ?? 0,
+    target?.width,
+    target?.height,
+    target?.rotation,
+    target?.centerX,
+    target?.centerY,
+    target?.skewX ?? 0,
+    target?.skewY ?? 0,
+    target?.perspectiveX ?? 0,
+    target?.perspectiveY ?? 0,
   ].every(Number.isFinite);
   if (!numericTarget || target.width < 1 || target.height < 1) {
     return { ok: false, reason: 'Transform values must be finite positive numbers.' };
@@ -166,7 +176,7 @@ export function planLayerTransform(editorState, snapshots, sourceBounds, target,
   }
 
   let surfacePixels = 0;
-  const addPixels = pixels => {
+  const addPixels = (pixels) => {
     surfacePixels += pixels;
     return surfacePixels <= maxSurfacePixels;
   };
@@ -179,10 +189,8 @@ export function planLayerTransform(editorState, snapshots, sourceBounds, target,
       return { ok: false, reason: 'Transform would exceed the 300 megapixel surface budget.' };
     }
     for (const mask of layer.masks || []) {
-      const maskSnapshot = item?.snapshot.masks?.find(candidate => candidate.mask === mask);
-      const pixels = maskSnapshot?.linked
-        ? item.geometry.width * item.geometry.height
-        : canvasPixels(mask.canvas);
+      const maskSnapshot = item?.snapshot.masks?.find((candidate) => candidate.mask === mask);
+      const pixels = maskSnapshot?.linked ? item.geometry.width * item.geometry.height : canvasPixels(mask.canvas);
       if (!addPixels(pixels)) {
         return { ok: false, reason: 'Transform would exceed the 300 megapixel surface budget.' };
       }

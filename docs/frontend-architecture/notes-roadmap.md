@@ -26,17 +26,17 @@ The module is `static/js/notes.js`, about 5,470 lines, with browser identity
 the app import, HTML, SW and lazy consumers until a separately reviewed migration
 changes the contract everywhere.
 
-| Responsibility | Current evidence | Intended owner after its reviewed slice |
-| --- | --- | --- |
-| State and CRUD | `_notes`, selection/filter/editing/loading variables, `_undoStack`, `_fetchNotes`, `_saveNote`, `_patchNote`, `_archiveNoteById` | One application state owner and workflow operations; no second reminder/UI copy |
-| Dates and recurrence | `_normalizeRepeat`, `_advanceRecurring`, `_nthWeekdayOfMonth`, `_lastWeekdayOfMonth`, `_toLocalDatetimeStr`, repeat formatting helpers | Pure domain calculations with explicit clock inputs |
-| Network and persistence | Notes CRUD/reorder, upload, reminder firing, draft and reminder localStorage keys | Infrastructure adapters preserving request payloads, credentials and error contracts |
-| Reminders | `_checkReminders`, `_startReminderLoop`, `_initReminders`, notification permission/display and due/fired badge calculations | Application reminder workflow plus injected clock/storage/notification/API ports |
-| Draft autosave | `_draftKey`, `_collectFormDraft`, `_wireDraftAutosave`, `_applyDraftToNote`, `_commitOpenInPlaceEditor` | Draft workflow with editor view/persistence ports and serialized saves |
-| UI | `openPanel`, `closePanel`, `_renderNotes`, forms/cards/checklists, masonry, color/photo/drawing, mobile swipe/reorder | Scoped UI modules with explicit mount/dispose and application operations |
-| Agent context | `#notes-send-agent` handler, selected IDs, `odysseus:notes-context-selected` | Preserve event payload and synchronous acknowledgement; Chat owns attachment/session state |
-| Agent solve action | `_agentSolveNote`: default-chat lookup, session creation and chat stream | Separate existing workflow; do not conflate with selected-note attachment |
-| Compatibility coordinator | Default controller, named aliases, `window.notesModule`, delayed reminder startup | Stable legacy facade/composition bridge until consumers safely migrate |
+| Responsibility            | Current evidence                                                                                                                       | Intended owner after its reviewed slice                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| State and CRUD            | `_notes`, selection/filter/editing/loading variables, `_undoStack`, `_fetchNotes`, `_saveNote`, `_patchNote`, `_archiveNoteById`       | One application state owner and workflow operations; no second reminder/UI copy            |
+| Dates and recurrence      | `_normalizeRepeat`, `_advanceRecurring`, `_nthWeekdayOfMonth`, `_lastWeekdayOfMonth`, `_toLocalDatetimeStr`, repeat formatting helpers | Pure domain calculations with explicit clock inputs                                        |
+| Network and persistence   | Notes CRUD/reorder, upload, reminder firing, draft and reminder localStorage keys                                                      | Infrastructure adapters preserving request payloads, credentials and error contracts       |
+| Reminders                 | `_checkReminders`, `_startReminderLoop`, `_initReminders`, notification permission/display and due/fired badge calculations            | Application reminder workflow plus injected clock/storage/notification/API ports           |
+| Draft autosave            | `_draftKey`, `_collectFormDraft`, `_wireDraftAutosave`, `_applyDraftToNote`, `_commitOpenInPlaceEditor`                                | Draft workflow with editor view/persistence ports and serialized saves                     |
+| UI                        | `openPanel`, `closePanel`, `_renderNotes`, forms/cards/checklists, masonry, color/photo/drawing, mobile swipe/reorder                  | Scoped UI modules with explicit mount/dispose and application operations                   |
+| Agent context             | `#notes-send-agent` handler, selected IDs, `odysseus:notes-context-selected`                                                           | Preserve event payload and synchronous acknowledgement; Chat owns attachment/session state |
+| Agent solve action        | `_agentSolveNote`: default-chat lookup, session creation and chat stream                                                               | Separate existing workflow; do not conflate with selected-note attachment                  |
+| Compatibility coordinator | Default controller, named aliases, `window.notesModule`, delayed reminder startup                                                      | Stable legacy facade/composition bridge until consumers safely migrate                     |
 
 The default API currently includes `openPanel`, `closePanel`, `togglePanel`,
 `isPanelOpen`, `openNote`, `newNote`, `openNotes`, `closeNotes`, `isNotesOpen` and
@@ -95,15 +95,15 @@ checkpoint or a UI substage. Maintain one draft PR targeting official `dev`, wit
 checkpoint evidence linked from its description. Keep it a draft until the
 complete decomposition passes all acceptance gates below.
 
-| Checkpoint | Responsibility | Deliverable and exit evidence |
-| --- | --- | --- |
-| N0 | Characterization | Public API/consumer, responsibility, state, lifecycle and network map; deterministic behavior tests; PR-overlap refresh; no extraction |
-| N1 | Recurrence domain | Only pure date/recurrence rules to `features/notes/domain/recurrence.js`; preserve old wrapper call contracts, time-read position and returned strings; new offline dependency registered |
-| N2 | Infrastructure | HTTP and storage adapters with exact request/error/key contracts; retain state ownership and backend authorization |
-| N3 | Application | Single state owner and CRUD/optimistic/undo workflows; UI/reminders call operations; no competing arrays or stores |
-| N4 | Reminders | Timer/notification/reminder orchestration through explicit ports; characterize startup, catch-up, deduplication, badge and background behavior |
-| N5 | UI substages | Bounded card/panel, editor/draft, checklist, drawing and mobile reviews within the same PR; explicit listener/observer disposal and the same application operations |
-| N6 | Compatibility and reference case study | Reduce coordinator; full API/consumer/lifecycle/offline comparison; retain legacy facade unless removal is proven safe; complete the final reference case study in the same PR |
+| Checkpoint | Responsibility                         | Deliverable and exit evidence                                                                                                                                                             |
+| ---------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| N0         | Characterization                       | Public API/consumer, responsibility, state, lifecycle and network map; deterministic behavior tests; PR-overlap refresh; no extraction                                                    |
+| N1         | Recurrence domain                      | Only pure date/recurrence rules to `features/notes/domain/recurrence.js`; preserve old wrapper call contracts, time-read position and returned strings; new offline dependency registered |
+| N2         | Infrastructure                         | HTTP and storage adapters with exact request/error/key contracts; retain state ownership and backend authorization                                                                        |
+| N3         | Application                            | Single state owner and CRUD/optimistic/undo workflows; UI/reminders call operations; no competing arrays or stores                                                                        |
+| N4         | Reminders                              | Timer/notification/reminder orchestration through explicit ports; characterize startup, catch-up, deduplication, badge and background behavior                                            |
+| N5         | UI substages                           | Bounded card/panel, editor/draft, checklist, drawing and mobile reviews within the same PR; explicit listener/observer disposal and the same application operations                       |
+| N6         | Compatibility and reference case study | Reduce coordinator; full API/consumer/lifecycle/offline comparison; retain legacy facade unless removal is proven safe; complete the final reference case study in the same PR            |
 
 Do not create the Notes worktree, branch or PR during F1. N5 remains several
 bounded internal reviews rather than a second monolith move. Every checkpoint

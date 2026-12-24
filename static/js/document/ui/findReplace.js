@@ -56,7 +56,11 @@ function _replaceRange(ta, from, to, text) {
   ta.selectionEnd = to;
   const before = ta.value;
   let ok = false;
-  try { ok = document.execCommand('insertText', false, text); } catch (_) { ok = false; }
+  try {
+    ok = document.execCommand('insertText', false, text);
+  } catch (_) {
+    ok = false;
+  }
   if (!ok && ta.value === before) {
     ta.value = before.slice(0, from) + text + before.slice(to);
     ta.selectionStart = ta.selectionEnd = from + text.length;
@@ -70,7 +74,9 @@ export function _clearRichFindHighlights() {
     CSS.highlights?.delete(_richFindCurrentName);
   } catch (_) {}
   if (_richFindFallbackSelection) {
-    try { window.getSelection()?.removeAllRanges(); } catch (_) {}
+    try {
+      window.getSelection()?.removeAllRanges();
+    } catch (_) {}
     _richFindFallbackSelection = false;
   }
   _richFindRanges = [];
@@ -114,8 +120,8 @@ export function _buildRichFindRanges(rich, query) {
     const hit = lowerText.indexOf(lowerQuery, from);
     if (hit < 0) break;
     const end = hit + query.length;
-    const startPart = nodes.find(part => hit >= part.start && hit < part.end);
-    const endPart = nodes.find(part => end > part.start && end <= part.end);
+    const startPart = nodes.find((part) => hit >= part.start && hit < part.end);
+    const endPart = nodes.find((part) => end > part.start && end <= part.end);
     if (startPart && endPart) {
       const range = document.createRange();
       range.setStart(startPart.node, hit - startPart.start);
@@ -155,7 +161,7 @@ export function _renderRichFindRanges(rich, ranges, currentIdx) {
   const rect = current.getBoundingClientRect();
   const hostRect = rich.getBoundingClientRect();
   if (rect.top < hostRect.top + 24 || rect.bottom > hostRect.bottom - 24) {
-    rich.scrollTop += rect.top - hostRect.top - (hostRect.height / 2) + (rect.height / 2);
+    rich.scrollTop += rect.top - hostRect.top - hostRect.height / 2 + rect.height / 2;
   }
 }
 
@@ -255,7 +261,10 @@ export function _replaceFindCurrent() {
   const ta = _getTextarea();
   if (rich) {
     const ranges = _buildRichFindRanges(rich, query);
-    if (!ranges.length) { _doFind('refresh', false); return; }
+    if (!ranges.length) {
+      _doFind('refresh', false);
+      return;
+    }
     const index = Math.max(0, Math.min(_findIdx, ranges.length - 1));
     const range = ranges[index];
     _clearRichFindHighlights();
@@ -296,7 +305,7 @@ export function _replaceFindAll() {
       // block's formatting (for example a heading) into every following block;
       // per-match insertion keeps every block intact and stays on the native
       // undo stack (one step per replacement).
-      [...ranges].reverse().forEach(range => {
+      [...ranges].reverse().forEach((range) => {
         selection.removeAllRanges();
         selection.addRange(range);
         document.execCommand('insertText', false, replacement);
@@ -324,10 +333,17 @@ export function _doFind(dir, focusTextarea) {
   const rich = _emailRichbodyActive();
   const ta = _getTextarea();
   if (!q) {
-    _findMatches = []; _findMatchRanges = []; _findMatchQuery = ''; _findIdx = -1;
+    _findMatches = [];
+    _findMatchRanges = [];
+    _findMatchQuery = '';
+    _findIdx = -1;
     _clearRichFindHighlights();
     if (cnt) cnt.textContent = '';
-    if (codeEl) { delete codeEl.dataset.findQuery; delete codeEl.dataset.findCurrent; applyFindMarks(codeEl); }
+    if (codeEl) {
+      delete codeEl.dataset.findQuery;
+      delete codeEl.dataset.findCurrent;
+      applyFindMarks(codeEl);
+    }
     renderFindRects([], -1);
     return;
   }
@@ -370,7 +386,11 @@ export function _doFind(dir, focusTextarea) {
     _findMatchQuery = q;
     _findIdx = -1;
     if (cnt) cnt.textContent = '0 results';
-    if (codeEl) { codeEl.dataset.findQuery = q; delete codeEl.dataset.findCurrent; applyFindMarks(codeEl); }
+    if (codeEl) {
+      codeEl.dataset.findQuery = q;
+      delete codeEl.dataset.findCurrent;
+      applyFindMarks(codeEl);
+    }
     renderFindRects([], -1);
     return;
   }
@@ -395,7 +415,7 @@ export function _doFind(dir, focusTextarea) {
     applyFindMarks(codeEl);
   }
   _findMatchQuery = q;
-  _findMatchRanges = _findMatches.map(s => [s, s + q.length]);
+  _findMatchRanges = _findMatches.map((s) => [s, s + q.length]);
   renderFindRects(_findMatchRanges, _findIdx);
   if (focusTextarea) ta.focus();
 }
@@ -405,7 +425,7 @@ export function _doFind(dir, focusTextarea) {
  * syntax tokens are skipped (rare for user searches). */
 export function applyFindMarks(codeEl) {
   if (!codeEl) return;
-  codeEl.querySelectorAll('mark.doc-find-mark').forEach(m => {
+  codeEl.querySelectorAll('mark.doc-find-mark').forEach((m) => {
     const parent = m.parentNode;
     while (m.firstChild) parent.insertBefore(m.firstChild, m);
     parent.removeChild(m);
@@ -428,7 +448,10 @@ export function applyFindMarks(codeEl) {
     let i = 0;
     while (i < val.length) {
       const hit = lv.indexOf(lq, i);
-      if (hit < 0) { frag.appendChild(document.createTextNode(val.slice(i))); break; }
+      if (hit < 0) {
+        frag.appendChild(document.createTextNode(val.slice(i)));
+        break;
+      }
       if (hit > i) frag.appendChild(document.createTextNode(val.slice(i, hit)));
       const mark = document.createElement('mark');
       mark.className = 'doc-find-mark' + (occurrence === currentIdx ? ' current' : '');
@@ -460,7 +483,7 @@ export function renderFindRects(matches, currentIdx) {
   const wrap = _getWrap();
   if (!wrap) return;
   const clearExistingRects = () => {
-    wrap.querySelectorAll('.doc-find-rect').forEach(el => el.remove());
+    wrap.querySelectorAll('.doc-find-rect').forEach((el) => el.remove());
     const existingMirror = document.getElementById('doc-find-rect-mirror');
     if (existingMirror) existingMirror._findCache = null;
   };
@@ -478,7 +501,7 @@ export function renderFindRects(matches, currentIdx) {
   const style = getComputedStyle(textarea);
   const paddingTop = parseFloat(style.paddingTop) || 10;
   const paddingLeft = parseFloat(style.paddingLeft) || 48;
-  const lineHeight = parseFloat(style.lineHeight) || (parseFloat(style.fontSize) * 1.45);
+  const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.45;
   const wrapMode = textarea.wrap === 'off' ? 'off' : 'soft';
 
   let mirror = document.getElementById('doc-find-rect-mirror');
@@ -556,7 +579,7 @@ export function renderFindRects(matches, currentIdx) {
       range.setEnd(textNode, eClamped);
       const r = range.getBoundingClientRect();
 
-      const visualRowStart = Math.max(0, Math.floor((r.top - mirrorTop + (lineHeight * 0.25)) / lineHeight));
+      const visualRowStart = Math.max(0, Math.floor((r.top - mirrorTop + lineHeight * 0.25) / lineHeight));
       const visualRowEnd = Math.max(visualRowStart, Math.floor((r.bottom - mirrorTop - 1) / lineHeight));
       const rowCount = Math.max(1, visualRowEnd - visualRowStart + 1);
       rowData[i] = [visualRowStart, rowCount];
@@ -602,7 +625,7 @@ export function renderFindRects(matches, currentIdx) {
       }
     }
   } else {
-    wrap.querySelectorAll('.doc-find-rect').forEach(el => el.remove());
+    wrap.querySelectorAll('.doc-find-rect').forEach((el) => el.remove());
     const frag = document.createDocumentFragment();
     for (let i = 0; i < rowData.length; i++) {
       const [rowStart, count] = rowData[i];
@@ -626,7 +649,7 @@ export function onFindTextareaScroll() {
     if (!_q) return;
     if (_findMatchQuery !== _q || _findMatchRanges.length !== _findMatches.length) {
       _findMatchQuery = _q;
-      _findMatchRanges = _findMatches.map(s => [s, s + _q.length]);
+      _findMatchRanges = _findMatches.map((s) => [s, s + _q.length]);
     }
     renderFindRects(_findMatchRanges, _findIdx);
   }
@@ -678,11 +701,21 @@ export function initFindReplace(options = {}) {
   document.getElementById('doc-replace-all')?.addEventListener('click', _replaceFindAll);
   document.getElementById('doc-find-input')?.addEventListener('input', () => _doFind('first', false));
   document.getElementById('doc-find-input')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); _closeFindBar(); }
-    else if (e.key === 'Enter') { e.preventDefault(); _doFind(e.shiftKey ? 'prev' : 'next', false); }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      _closeFindBar();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      _doFind(e.shiftKey ? 'prev' : 'next', false);
+    }
   });
   document.getElementById('doc-replace-input')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); _closeFindBar(); }
-    else if (e.key === 'Enter') { e.preventDefault(); e.shiftKey ? _replaceFindAll() : _replaceFindCurrent(); }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      _closeFindBar();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      e.shiftKey ? _replaceFindAll() : _replaceFindCurrent();
+    }
   });
 }

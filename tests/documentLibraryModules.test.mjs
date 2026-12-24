@@ -45,7 +45,9 @@ function makeFakeElement(tag = 'div') {
     value: '',
     textContent: '',
     _innerHTML: '',
-    get innerHTML() { return this._innerHTML; },
+    get innerHTML() {
+      return this._innerHTML;
+    },
     set innerHTML(v) {
       this._innerHTML = String(v);
       this.children = [];
@@ -58,27 +60,45 @@ function makeFakeElement(tag = 'div') {
       }
     },
     classList: {
-      add: (...cs) => cs.forEach(c => classes.add(c)),
-      remove: (...cs) => cs.forEach(c => classes.delete(c)),
+      add: (...cs) => cs.forEach((c) => classes.add(c)),
+      remove: (...cs) => cs.forEach((c) => classes.delete(c)),
       toggle: (c, force) => {
         const next = force === undefined ? !classes.has(c) : Boolean(force);
-        if (next) classes.add(c); else classes.delete(c);
+        if (next) classes.add(c);
+        else classes.delete(c);
         return next;
       },
       contains: (c) => classes.has(c),
     },
-    get className() { return [...classes].join(' '); },
-    set className(v) { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach(c => classes.add(c)); },
-    setAttribute(k, v) { attrs.set(k, String(v)); },
-    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    get className() {
+      return [...classes].join(' ');
+    },
+    set className(v) {
+      classes.clear();
+      String(v)
+        .split(/\s+/)
+        .filter(Boolean)
+        .forEach((c) => classes.add(c));
+    },
+    setAttribute(k, v) {
+      attrs.set(k, String(v));
+    },
+    getAttribute(k) {
+      return attrs.has(k) ? attrs.get(k) : null;
+    },
     appendChild(child) {
       child.parentNode = el;
       child.parentElement = el;
       el.children.push(child);
       return child;
     },
-    append(...nodes) { nodes.forEach(n => el.appendChild(n)); },
-    replaceChildren(...nodes) { el.children = []; nodes.forEach(n => el.appendChild(n)); },
+    append(...nodes) {
+      nodes.forEach((n) => el.appendChild(n));
+    },
+    replaceChildren(...nodes) {
+      el.children = [];
+      nodes.forEach((n) => el.appendChild(n));
+    },
     insertBefore(child, ref) {
       child.parentNode = el;
       child.parentElement = el;
@@ -89,7 +109,7 @@ function makeFakeElement(tag = 'div') {
     },
     remove() {
       if (el.parentElement) {
-        el.parentElement.children = el.parentElement.children.filter(c => c !== el);
+        el.parentElement.children = el.parentElement.children.filter((c) => c !== el);
         el.parentElement = null;
         el.parentNode = null;
       }
@@ -100,15 +120,22 @@ function makeFakeElement(tag = 'div') {
     },
     removeEventListener(type, fn) {
       if (!listeners.has(type)) return;
-      listeners.set(type, listeners.get(type).filter(f => f !== fn));
+      listeners.set(
+        type,
+        listeners.get(type).filter((f) => f !== fn),
+      );
     },
     dispatchEvent(evt) {
       const fns = listeners.get(evt.type) || [];
-      fns.forEach(fn => fn({ ...evt, target: el, currentTarget: el, stopPropagation() {}, preventDefault() {} }));
+      fns.forEach((fn) => fn({ ...evt, target: el, currentTarget: el, stopPropagation() {}, preventDefault() {} }));
       return true;
     },
-    click() { el.dispatchEvent({ type: 'click' }); },
-    querySelector(sel) { return el.querySelectorAll(sel)[0] || null; },
+    click() {
+      el.dispatchEvent({ type: 'click' });
+    },
+    querySelector(sel) {
+      return el.querySelectorAll(sel)[0] || null;
+    },
     querySelectorAll(sel) {
       const cls = sel.startsWith('.') ? sel.slice(1) : null;
       const out = [];
@@ -121,8 +148,12 @@ function makeFakeElement(tag = 'div') {
       walk(el);
       return out;
     },
-    closest() { return null; },
-    getBoundingClientRect() { return { top: 20, bottom: 40, left: 20, right: 120, height: 20, width: 100 }; },
+    closest() {
+      return null;
+    },
+    getBoundingClientRect() {
+      return { top: 20, bottom: 40, left: 20, right: 120, height: 20, width: 100 };
+    },
   };
   return el;
 }
@@ -140,7 +171,11 @@ async function loadLibraryModule(relFile, { globals = {}, stubs = {} } = {}) {
     querySelectorAll: () => [],
     addEventListener: () => {},
     removeEventListener: () => {},
-    _register(id, el) { el.id = id; byId.set(id, el); return el; },
+    _register(id, el) {
+      el.id = id;
+      byId.set(id, el);
+      return el;
+    },
   };
 
   const ctxObj = {
@@ -155,15 +190,32 @@ async function loadLibraryModule(relFile, { globals = {}, stubs = {} } = {}) {
     URLSearchParams,
     Blob,
     FormData,
-    Event: class FakeEvent { constructor(type, opts = {}) { this.type = type; Object.assign(this, opts); } },
+    Event: class FakeEvent {
+      constructor(type, opts = {}) {
+        this.type = type;
+        Object.assign(this, opts);
+      }
+    },
     CSS: { escape: (v) => String(v) },
     navigator: { clipboard: { writeText: async () => {} } },
     console: { log() {}, warn() {}, error() {} },
-    setTimeout: (fn) => { fn(); return 1; },
+    setTimeout: (fn) => {
+      fn();
+      return 1;
+    },
     clearTimeout: () => {},
-    requestAnimationFrame: (fn) => { fn(); return 1; },
+    requestAnimationFrame: (fn) => {
+      fn();
+      return 1;
+    },
     confirm: () => true,
-    fetch: async () => ({ ok: true, status: 200, json: async () => ({}), text: async () => '', blob: async () => new Blob(['']) }),
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+      text: async () => '',
+      blob: async () => new Blob(['']),
+    }),
     ...globals,
   };
   ctxObj.globalThis = ctxObj;
@@ -181,9 +233,13 @@ async function loadLibraryModule(relFile, { globals = {}, stubs = {} } = {}) {
     await mod.link(async (specifier) => {
       if (stubs[specifier]) {
         const exportsObj = stubs[specifier];
-        const synth = new SyntheticModule(Object.keys(exportsObj), function () {
-          for (const [k, v] of Object.entries(exportsObj)) this.setExport(k, v);
-        }, { context, identifier: `stub:${specifier}` });
+        const synth = new SyntheticModule(
+          Object.keys(exportsObj),
+          function () {
+            for (const [k, v] of Object.entries(exportsObj)) this.setExport(k, v);
+          },
+          { context, identifier: `stub:${specifier}` },
+        );
         return synth;
       }
       if (specifier.startsWith('.')) {
@@ -206,7 +262,7 @@ describe('sortPicker', () => {
   it('provides distinct icons for all six sort modes and falls back to recent', async () => {
     const { exports: mod } = await loadLibraryModule('sortPicker.js');
     const keys = ['recent', 'oldest', 'most-messages', 'most-sources', 'edits', 'alpha'];
-    const icons = keys.map(k => mod.librarySortIcon(k));
+    const icons = keys.map((k) => mod.librarySortIcon(k));
     assert.equal(new Set(icons).size, keys.length);
     assert.equal(mod.librarySortIcon('unknown-sort'), mod.LIBRARY_SORT_ICONS.recent);
   });
@@ -224,7 +280,9 @@ describe('sortPicker', () => {
     container.appendChild(select);
 
     let changes = 0;
-    select.addEventListener('change', () => { changes += 1; });
+    select.addEventListener('change', () => {
+      changes += 1;
+    });
 
     mod.enhanceLibrarySortSelect(select);
     mod.enhanceLibrarySortSelect(select); // idempotent second call
@@ -293,7 +351,11 @@ describe('documentActions', () => {
     assert.equal(md.type, 'text/markdown;charset=utf-8');
     assert.ok(md.content.includes('\n---\n'));
 
-    const txt = mod.documentExport({ title: 'notes.txt', language: 'python', current_content: 'x=1' }, mod.DOCUMENT_EXPORT_EXT_MAP, 'text');
+    const txt = mod.documentExport(
+      { title: 'notes.txt', language: 'python', current_content: 'x=1' },
+      mod.DOCUMENT_EXPORT_EXT_MAP,
+      'text',
+    );
     assert.equal(txt.filename, 'notes.txt');
     assert.equal(txt.type, 'text/plain;charset=utf-8');
   });
@@ -305,16 +367,26 @@ describe('documentActions', () => {
       getApiBase: () => '',
       getDocs: () => new Map(),
       isOpen: () => false,
-      loadDocument: async (id) => { events.push(['load', id]); },
-      prepareDocumentOpen: (sid) => { events.push(['prepare', sid]); },
+      loadDocument: async (id) => {
+        events.push(['load', id]);
+      },
+      prepareDocumentOpen: (sid) => {
+        events.push(['prepare', sid]);
+      },
       switchToDoc: () => {},
       openPanel: () => {},
       addDocToTabs: () => {},
-      syncDocIndicator: () => { events.push(['sync']); },
-      closeLibrary: () => { events.push(['close']); },
+      syncDocIndicator: () => {
+        events.push(['sync']);
+      },
+      closeLibrary: () => {
+        events.push(['close']);
+      },
       sessionModule: {
         getCurrentSessionId: () => 'sess-a',
-        selectSession: async (sid) => { events.push(['select', sid]); },
+        selectSession: async (sid) => {
+          events.push(['select', sid]);
+        },
       },
       uiModule: { showToast() {}, showError() {} },
     });
@@ -324,13 +396,7 @@ describe('documentActions', () => {
 
     events.length = 0;
     await actions.openInSession({ id: 'linked-2', session_id: 'sess-b' });
-    assert.deepEqual(events, [
-      ['prepare', 'sess-b'],
-      ['close'],
-      ['select', 'sess-b'],
-      ['load', 'linked-2'],
-      ['sync'],
-    ]);
+    assert.deepEqual(events, [['prepare', 'sess-b'], ['close'], ['select', 'sess-b'], ['load', 'linked-2'], ['sync']]);
   });
 
   it('propagates delete errors without removing document from state', async () => {
@@ -359,7 +425,9 @@ describe('documentActions', () => {
         showError: (m) => errors.push(m),
       },
     });
-    await actions.deleteSingle('doc-9', null, () => { removed += 1; });
+    await actions.deleteSingle('doc-9', null, () => {
+      removed += 1;
+    });
     assert.equal(removed, 0);
     assert.deepEqual(errors, ['Failed to delete document: Forbidden']);
   });
@@ -413,7 +481,9 @@ describe('documentActions', () => {
       prepareDocumentOpen: () => {},
       switchToDoc: () => {},
       openPanel: () => {},
-      addDocToTabs: (created, sid) => { tabsAdded.push({ created, sid }); },
+      addDocToTabs: (created, sid) => {
+        tabsAdded.push({ created, sid });
+      },
       syncDocIndicator: () => {},
       closeLibrary: () => {},
       sessionModule: {
@@ -424,7 +494,7 @@ describe('documentActions', () => {
 
     await actions.importDocument({ id: 'doc-src-1', title: 'Fallback Title', language: 'markdown' });
 
-    const postReq = requests.find(r => r.url === '/api/document' && r.method === 'POST');
+    const postReq = requests.find((r) => r.url === '/api/document' && r.method === 'POST');
     assert.ok(postReq, 'expected POST /api/document request');
     assert.deepEqual(postReq.body, {
       session_id: 'sess-a',
@@ -473,7 +543,7 @@ describe('documentsSelection', () => {
     assert.equal(posted[0].body.ids.length, 6);
     assert.equal(downloads.length, 1);
     assert.equal(downloads[0].filename, 'documents.zip');
-    assert.ok(toasts.some(t => t.includes('Exported 6 documents (zip)')));
+    assert.ok(toasts.some((t) => t.includes('Exported 6 documents (zip)')));
   });
 });
 
@@ -495,17 +565,22 @@ describe('chatsView transcript copy', () => {
       globals: {
         fetch: async () => ({
           ok: true,
-          json: async () => ([
+          json: async () => [
             { role: 'system', content: 'hidden' },
             { role: 'user', content: 'Hello there' },
             { role: 'assistant', content: '<think>secret reasoning</think>Final answer.' },
-          ]),
+          ],
         }),
       },
     });
     await mod.copyChatById('sess-42', {
       getApiBase: () => '',
-      uiModule: { copyToClipboard: async (txt) => { copied = txt; }, showError() {} },
+      uiModule: {
+        copyToClipboard: async (txt) => {
+          copied = txt;
+        },
+        showError() {},
+      },
     });
     assert.equal(copied, 'User: Hello there\n\nAssistant: Final answer.');
   });

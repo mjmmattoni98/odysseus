@@ -22,7 +22,7 @@ local model repositories, model-bundled Python scripts, or `.pth` checkpoints.
    closed unless an operator pins their verified 64-character SHA-256 digest.
    Checkpoints are stored in a private `0o700` directory under
    `data/model_cache/` and loaded inside a thread-safe `torch.load(...,
-   weights_only=True)` guard.
+weights_only=True)` guard.
 
 ## Checkpoint Provenance and Fail-Closed Policy (S1 / M-14)
 
@@ -64,9 +64,7 @@ Place the policy file at `data/model_trust_policy.json` (or specify
   "enforce_allowlist": false,
   "offline": false,
   "allow_pickle_weights": false,
-  "allowed_local_roots": [
-    "/mnt/models"
-  ],
+  "allowed_local_roots": ["/mnt/models"],
   "models": [
     {
       "path": "/mnt/models/hidream-o1-mlx",

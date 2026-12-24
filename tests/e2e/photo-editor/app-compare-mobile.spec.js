@@ -11,7 +11,6 @@ async function addAppStyles(page) {
   }
 }
 
-
 test('mobile compare uses tabs to show one mounted pane at a time', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/login');
@@ -20,17 +19,14 @@ test('mobile compare uses tabs to show one mounted pane at a time', async ({ pag
   await page.evaluate(async () => {
     const { default: state } = await import('/static/js/compare/state.js');
     const { mountMobilePaneTabs } = await import('/static/js/compare/panes.js?v=20260903comparemodeicons1');
-    document.body.innerHTML = '<main id="compare-test-host" class="chat-container compare-active"><div class="compare-grid" data-cols="3"></div></main>';
+    document.body.innerHTML =
+      '<main id="compare-test-host" class="chat-container compare-active"><div class="compare-grid" data-cols="3"></div></main>';
     const host = document.getElementById('compare-test-host');
     host.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;padding-top:12px;';
     const grid = host.querySelector('.compare-grid');
     state._blindMode = false;
     state._parallel = true;
-    state._selectedModels = [
-      { name: 'Alpha model' },
-      { name: 'Beta model' },
-      { name: 'Gamma model' },
-    ];
+    state._selectedModels = [{ name: 'Alpha model' }, { name: 'Beta model' }, { name: 'Gamma model' }];
     state._activeMobilePane = 0;
     state._selectedModels.forEach((model, index) => {
       const pane = document.createElement('section');
@@ -59,12 +55,13 @@ test('mobile compare uses tabs to show one mounted pane at a time', async ({ pag
   const geometry = await page.evaluate(() => ({
     grid: document.querySelector('.compare-grid').getBoundingClientRect().toJSON(),
     pane: document.querySelector('.compare-pane-mobile-active').getBoundingClientRect().toJSON(),
-    visiblePaneCount: Array.from(document.querySelectorAll('.compare-pane')).filter((pane) => getComputedStyle(pane).display !== 'none').length,
+    visiblePaneCount: Array.from(document.querySelectorAll('.compare-pane')).filter(
+      (pane) => getComputedStyle(pane).display !== 'none',
+    ).length,
   }));
   expect(geometry.visiblePaneCount).toBe(1);
-  expect(Math.abs((geometry.grid.width - 16) - geometry.pane.width)).toBeLessThan(2);
+  expect(Math.abs(geometry.grid.width - 16 - geometry.pane.width)).toBeLessThan(2);
 });
-
 
 test('mobile compare probe keeps feedback below models and actions split', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

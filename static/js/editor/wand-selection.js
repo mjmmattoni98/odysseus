@@ -29,7 +29,9 @@ import { floodFillMask as _floodFillMask } from './tools/flood-fill.js';
 // whenever the active layer changes or the editor closes.
 // Pristine snapshot of the last Bg-Removed cutout so the Edge cleanup
 // sliders can live-rebuild the alpha without re-running the model.
-function _invalidateWandCache() { state.wandSrcCache = null; }
+function _invalidateWandCache() {
+  state.wandSrcCache = null;
+}
 
 function _commitSelectionMask(mask, layer, mode = 'replace', source = 'wand', sourceOffset = null) {
   if (!mask || !layer) return;
@@ -37,17 +39,16 @@ function _commitSelectionMask(mask, layer, mode = 'replace', source = 'wand', so
   const documentSized = mask.width === state.imgWidth && mask.height === state.imgHeight;
   // A document-sized mask already sitting at offset 0 (the pen builds exactly
   // that) needs no copy at all; only layer-space masks with an offset do.
-  const incoming = documentSized && incomingOffset.x === 0 && incomingOffset.y === 0
-    ? mask
-    : _selectionMaskToDocument(mask, 'layer', incomingOffset, state.imgWidth, state.imgHeight);
+  const incoming =
+    documentSized && incomingOffset.x === 0 && incomingOffset.y === 0
+      ? mask
+      : _selectionMaskToDocument(mask, 'layer', incomingOffset, state.imgWidth, state.imgHeight);
   let result = incoming;
   // Replace mode throws the previous selection away, so converting its mask
   // into a full-image canvas first was pure waste on every new selection.
   if (mode !== 'replace' && state.wandMask) {
-    const previousLayer = state.layers.find(candidate => candidate.id === state.wandLayerId);
-    const previousOffset = previousLayer
-      ? (state.layerOffsets.get(previousLayer.id) || { x: 0, y: 0 })
-      : { x: 0, y: 0 };
+    const previousLayer = state.layers.find((candidate) => candidate.id === state.wandLayerId);
+    const previousOffset = previousLayer ? state.layerOffsets.get(previousLayer.id) || { x: 0, y: 0 } : { x: 0, y: 0 };
     const current = _selectionMaskToDocument(
       state.wandMask,
       state.wandMaskSpace || 'layer',
@@ -64,14 +65,20 @@ function _commitSelectionMask(mask, layer, mode = 'replace', source = 'wand', so
 }
 
 function _getWandSource(layer) {
-  if (state.wandSrcCache && state.wandSrcCache.layerId === layer.id
-      && state.wandSrcCache.w === layer.canvas.width
-      && state.wandSrcCache.h === layer.canvas.height) {
+  if (
+    state.wandSrcCache &&
+    state.wandSrcCache.layerId === layer.id &&
+    state.wandSrcCache.w === layer.canvas.width &&
+    state.wandSrcCache.h === layer.canvas.height
+  ) {
     return state.wandSrcCache;
   }
-  const w = layer.canvas.width, h = layer.canvas.height;
+  const w = layer.canvas.width,
+    h = layer.canvas.height;
   state.wandSrcCache = {
-    layerId: layer.id, w, h,
+    layerId: layer.id,
+    w,
+    h,
     data: layer.ctx.getImageData(0, 0, w, h).data,
   };
   return state.wandSrcCache;
@@ -82,7 +89,7 @@ function _getWandSource(layer) {
 // handler to make a second click "in the selection" toggle it off.
 function _wandHits(cx, cy) {
   if (!state.wandMask || !state.wandLayerId) return false;
-  const layer = state.layers.find(l => l.id === state.wandLayerId);
+  const layer = state.layers.find((l) => l.id === state.wandLayerId);
   if (!layer) return false;
   const off = state.layerOffsets.get(layer.id) || { x: 0, y: 0 };
   const documentSpace = state.wandMaskSpace === 'document';
@@ -92,7 +99,9 @@ function _wandHits(cx, cy) {
   try {
     const px = state.wandMask.getContext('2d').getImageData(lx, ly, 1, 1).data;
     return px[3] > 128;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 function _showWandLoading() {
@@ -110,7 +119,9 @@ function _showWandLoading() {
   }
   area.appendChild(overlay);
   return () => {
-    try { spinner?.destroy?.(); } catch {}
+    try {
+      spinner?.destroy?.();
+    } catch {}
     overlay.remove();
   };
 }
@@ -119,11 +130,9 @@ function _showWandLoading() {
 // inpaint-mask visual so users know what's selected.
 function _drawWandOverlay() {
   if (!state.wandMask || !state.mainCtx) return;
-  const layer = state.layers.find(l => l.id === state.wandLayerId);
+  const layer = state.layers.find((l) => l.id === state.wandLayerId);
   if (!layer) return;
-  const off = state.wandMaskSpace === 'document'
-    ? { x: 0, y: 0 }
-    : (state.layerOffsets.get(layer.id) || { x: 0, y: 0 });
+  const off = state.wandMaskSpace === 'document' ? { x: 0, y: 0 } : state.layerOffsets.get(layer.id) || { x: 0, y: 0 };
   // Tint the white mask red, draw at the layer's offset on the main canvas.
   const tint = document.createElement('canvas');
   tint.width = state.wandMask.width;
@@ -140,11 +149,7 @@ function _drawWandOverlay() {
   state.mainCtx.restore();
 }
 
-export function createWandSelection({
-  _saveState,
-  composite,
-  _syncToolClearIndicators,
-}) {
+export function createWandSelection({ _saveState, composite, _syncToolClearIndicators }) {
   function _runMagicWand(cx, cy, mode = 'replace', opts = {}) {
     if (!opts.retune && !opts.deferred) {
       const cleanup = _showWandLoading();
@@ -176,22 +181,22 @@ export function createWandSelection({
     // Remember the seed so the tolerance slider can re-run the wand live.
     state.wandLastSeed = { x: cx, y: cy, mode };
     const layerOffset = state.layerOffsets.get(layer.id) || { x: 0, y: 0 };
-    const off = !activeMask || activeMask.mode === 'layer'
-      ? {
-          x: layerOffset.x + (activeMask?.offset?.x || 0),
-          y: layerOffset.y + (activeMask?.offset?.y || 0),
-        }
-      : { x: 0, y: 0 };
+    const off =
+      !activeMask || activeMask.mode === 'layer'
+        ? {
+            x: layerOffset.x + (activeMask?.offset?.x || 0),
+            y: layerOffset.y + (activeMask?.offset?.y || 0),
+          }
+        : { x: 0, y: 0 };
     const lx = Math.floor(cx - off.x);
     const ly = Math.floor(cy - off.y);
-    const w = sourceCanvas.width, h = sourceCanvas.height;
+    const w = sourceCanvas.width,
+      h = sourceCanvas.height;
     if (lx < 0 || ly < 0 || lx >= w || ly >= h) return;
     // Read pixels from the chosen source. Bypass the cache when sourcing
     // from a mask — masks change frequently and the cache is keyed by
     // parent layer id, not by mask id.
-    const src = activeMask
-      ? sourceCtx.getImageData(0, 0, w, h).data
-      : _getWandSource(layer).data;
+    const src = activeMask ? sourceCtx.getImageData(0, 0, w, h).data : _getWandSource(layer).data;
     // Pixel-level flood fill lives in editor/tools/flood-fill.js.
     // Returns a mask canvas at (w × h) with white where the fill landed.
     const mask = _floodFillMask(src, w, h, lx, ly, state.wandTolerance);

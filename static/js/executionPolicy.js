@@ -22,19 +22,26 @@ let busy = false;
 let loadedSession = '';
 
 function sessionId() {
-  try { return getCurrentSessionId() || ''; } catch (_) { return ''; }
+  try {
+    return getCurrentSessionId() || '';
+  } catch (_) {
+    return '';
+  }
 }
 
 async function call(method, path, body) {
   const sid = sessionId();
   if (!sid) throw new Error('Start the chat first');
   const res = await fetch(`/api/sessions/${encodeURIComponent(sid)}/execution-policy${path || ''}`, {
-    method, credentials: 'same-origin',
+    method,
+    credentials: 'same-origin',
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
   });
   let data = {};
-  try { data = await res.json(); } catch (_) {}
+  try {
+    data = await res.json();
+  } catch (_) {}
   if (!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
   return data;
 }
@@ -85,13 +92,22 @@ function render() {
   if (grant) {
     status.textContent = [
       `${label} · ${grant.permissions.join(', ')} · ${remaining(grant)}`,
-      grant.workspace || 'No workspace', grant.project_id && `Project ${grant.project_id}`,
+      grant.workspace || 'No workspace',
+      grant.project_id && `Project ${grant.project_id}`,
       grant.objective,
-    ].filter(Boolean).join('\n');
+    ]
+      .filter(Boolean)
+      .join('\n');
   } else {
-    status.textContent = !sessionId() ? 'Start a chat to change policy'
-      : !ready ? (busy ? 'Loading policy' : 'Policy unavailable')
-      : current.mode === 'plan' ? 'Investigate and propose only' : 'Approve gated actions';
+    status.textContent = !sessionId()
+      ? 'Start a chat to change policy'
+      : !ready
+        ? busy
+          ? 'Loading policy'
+          : 'Policy unavailable'
+        : current.mode === 'plan'
+          ? 'Investigate and propose only'
+          : 'Approve gated actions';
   }
   toggle().title = status.textContent;
   window.__odysseusSetPlanMode?.(current.mode === 'plan');
@@ -154,9 +170,10 @@ function choose(mode) {
   const workspace = getWorkspace() || null;
   draft = { mode, workspace, session: loadedSession };
   const form = el('execution-policy-form');
-  el('execution-policy-form-title').textContent = mode === 'yolo'
-    ? 'Allow routine actions within this scope. Deletion, sending and commands still need approval.'
-    : 'Allow workspace changes and isolated commands. Outside content can require approval.';
+  el('execution-policy-form-title').textContent =
+    mode === 'yolo'
+      ? 'Allow routine actions within this scope. Deletion, sending and commands still need approval.'
+      : 'Allow workspace changes and isolated commands. Outside content can require approval.';
   el('execution-policy-yolo-perms').hidden = mode !== 'yolo';
   el('execution-policy-workspace').textContent = workspace || '(the chat’s saved workspace)';
   const previous = current.mode === mode ? current.grant : null;
@@ -180,9 +197,10 @@ function confirmGrant() {
     panel().hidePopover();
     return;
   }
-  const permissions = mode === 'yolo'
-    ? Array.from(panel().querySelectorAll('input[name="ep-perm"]:checked'), input => input.value)
-    : ['workspace'];
+  const permissions =
+    mode === 'yolo'
+      ? Array.from(panel().querySelectorAll('input[name="ep-perm"]:checked'), (input) => input.value)
+      : ['workspace'];
   if (!permissions.length) return uiModule.showToast('Choose at least one permission.');
   const objective = el('execution-policy-objective').value.trim();
   const lifetime_minutes = Number(el('execution-policy-lifetime').value);
@@ -217,7 +235,7 @@ export async function initExecutionPolicy() {
   el('execution-policy-change').addEventListener('click', () => choose(current.mode));
   el('execution-policy-cancel').addEventListener('click', () => panel().hidePopover());
   el('execution-policy-confirm').addEventListener('click', confirmGrant);
-  el('execution-policy-objective').addEventListener('keydown', event => {
+  el('execution-policy-objective').addEventListener('keydown', (event) => {
     if (event.key === 'Enter') event.preventDefault();
   });
   el('execution-policy-revoke').addEventListener('click', () => update('DELETE'));

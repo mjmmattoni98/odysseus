@@ -1,23 +1,38 @@
 /** The note window: the one place a note is read and edited, on desktop and mobile. One at a time; opening another note flushes this one and rebuilds. */
 import { bindTap, toolbarHtml } from './richBody.js';
 import { parseTags } from './noteTags.js';
-import { isOwnNote, canEditNote, isSharedNote, canRunNoteAgent, showsTaskAgent, sizeRefusal } from '../domain/noteRules.js';
+import {
+  isOwnNote,
+  canEditNote,
+  isSharedNote,
+  canRunNoteAgent,
+  showsTaskAgent,
+  sizeRefusal,
+} from '../domain/noteRules.js';
 import { AGENT_ICON, AGENT_CHAT_ICON, TASK_AGENT_CLASS, decorateTaskRows, taskRowText } from './noteAgent.js';
 import { mountHistoryPanel } from './historyPanel.js';
 import { taskFlips } from '../application/noteSession.js';
 
 const NOTE_WINDOW_ID = 'note-window-modal';
-const NOTE_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
-const BELL_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
-const ARCHIVE_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
-const UNARCHIVE_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-5-5 5-5"/><path d="M4 9h11a5 5 0 0 1 5 5v0a5 5 0 0 1-5 5H9"/></svg>';
-const SHARE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>';
-const LEAVE_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
-const HISTORY_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg>';
-const TRASH_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+const NOTE_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
+const BELL_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+const ARCHIVE_ICON =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
+const UNARCHIVE_ICON =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-5-5 5-5"/><path d="M4 9h11a5 5 0 0 1 5 5v0a5 5 0 0 1-5 5H9"/></svg>';
+const SHARE_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>';
+const LEAVE_ICON =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+const HISTORY_ICON =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg>';
+const TRASH_ICON =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
 
 // Server timestamps are naive UTC.
-const asDate = iso => new Date(/([zZ]|[+-]\d\d:?\d\d)$/.test(iso) ? iso : `${iso}Z`);
+const asDate = (iso) => new Date(/([zZ]|[+-]\d\d:?\d\d)$/.test(iso) ? iso : `${iso}Z`);
 function stamp(iso) {
   if (!iso) return '';
   const date = asDate(iso);
@@ -27,9 +42,33 @@ export function chipLabel(title) {
   const label = `Note: ${(title || '').trim() || 'Untitled'}`;
   return label.length > 28 ? `${label.slice(0, 27)}…` : label;
 }
-const SERVER_FIELDS = ['title', 'content', 'items', 'note_type', 'image_url', 'body_revision', 'updated_at', 'created_at', 'color', 'label', 'due_date', 'repeat', 'sort_order', 'archived', 'pinned', 'agent_edit', 'version_count',
-  'is_owner', 'shared_by', 'my_permission', 'can_edit', 'is_shared', 'shared_with'];
-const serverFields = note => Object.fromEntries(SERVER_FIELDS.filter(key => note && key in note).map(key => [key, note[key]]));
+const SERVER_FIELDS = [
+  'title',
+  'content',
+  'items',
+  'note_type',
+  'image_url',
+  'body_revision',
+  'updated_at',
+  'created_at',
+  'color',
+  'label',
+  'due_date',
+  'repeat',
+  'sort_order',
+  'archived',
+  'pinned',
+  'agent_edit',
+  'version_count',
+  'is_owner',
+  'shared_by',
+  'my_permission',
+  'can_edit',
+  'is_shared',
+  'shared_with',
+];
+const serverFields = (note) =>
+  Object.fromEntries(SERVER_FIELDS.filter((key) => note && key in note).map((key) => [key, note[key]]));
 
 export function createNoteWindow({
   app,
@@ -62,8 +101,8 @@ export function createNoteWindow({
   // Set while a close must leave the history alone: Back did it, or another note replaces this one.
   let keepEntry = false;
 
-  const ring = color => (!color || _isBgImage(color) ? 'transparent' : (COLOR_HEX[color] || 'transparent'));
-  const stateNote = id => (id ? state.notes.find(n => n.id === id) : null);
+  const ring = (color) => (!color || _isBgImage(color) ? 'transparent' : COLOR_HEX[color] || 'transparent');
+  const stateNote = (id) => (id ? state.notes.find((n) => n.id === id) : null);
 
   function build() {
     const modal = document.createElement('div');
@@ -97,7 +136,7 @@ export function createNoteWindow({
       <div class="note-window-sketch hidden" role="dialog" aria-label="Sketch"></div>
       <div class="note-window-history hidden" role="region" aria-label="Note history"></div>
       <div class="note-window-footer">
-        <div class="note-window-colors">${COLORS.map(c => `<span class="note-color-dot" data-color="${c.value}" title="${c.name || 'default'}" role="button" tabindex="0" aria-label="Color ${c.name || 'default'}"></span>`).join('')}</div>
+        <div class="note-window-colors">${COLORS.map((c) => `<span class="note-color-dot" data-color="${c.value}" title="${c.name || 'default'}" role="button" tabindex="0" aria-label="Color ${c.name || 'default'}"></span>`).join('')}</div>
         <div class="note-window-tags"></div>
         <span class="note-window-spacer"></span>
         <button type="button" class="note-window-icon-btn note-window-act note-window-agent-chat hidden" data-act="agent-chat" title="Open agent chat" aria-label="Open agent chat">${AGENT_CHAT_ICON}<span>Agent chat</span></button>
@@ -108,15 +147,32 @@ export function createNoteWindow({
         <button type="button" class="note-window-icon-btn note-window-act note-window-act-danger note-window-leave hidden" data-act="leave" title="Leave note" aria-label="Leave note">${LEAVE_ICON}</button>
       </div>`;
     modal.appendChild(content);
-    const q = selector => content.querySelector(selector);
+    const q = (selector) => content.querySelector(selector);
     return {
-      modal, content,
-      title: q('.note-window-title'), remind: q('.note-window-remind'), share: q('.note-window-share'), shareCount: q('.note-window-share-count'), due: q('.note-form-due'), repeat: q('.note-form-repeat'),
-      close: q('.modal-close'), banner: q('.note-window-banner'), toolbar: q('.note-window-toolbar'),
-      body: q('.note-window-body'), source: q('.note-window-source'), sketch: q('.note-window-sketch'), meta: q('.note-window-meta'),
-      colors: q('.note-window-colors'), tags: q('.note-window-tags'), archive: q('[data-act="archive"]'), remove: q('[data-act="delete"]'), leave: q('[data-act="leave"]'),
-      ask: q('[data-act="ask"]'), agentChat: q('[data-act="agent-chat"]'),
-      history: q('[data-act="history"]'), historyPanel: q('.note-window-history'),
+      modal,
+      content,
+      title: q('.note-window-title'),
+      remind: q('.note-window-remind'),
+      share: q('.note-window-share'),
+      shareCount: q('.note-window-share-count'),
+      due: q('.note-form-due'),
+      repeat: q('.note-form-repeat'),
+      close: q('.modal-close'),
+      banner: q('.note-window-banner'),
+      toolbar: q('.note-window-toolbar'),
+      body: q('.note-window-body'),
+      source: q('.note-window-source'),
+      sketch: q('.note-window-sketch'),
+      meta: q('.note-window-meta'),
+      colors: q('.note-window-colors'),
+      tags: q('.note-window-tags'),
+      archive: q('[data-act="archive"]'),
+      remove: q('[data-act="delete"]'),
+      leave: q('[data-act="leave"]'),
+      ask: q('[data-act="ask"]'),
+      agentChat: q('[data-act="agent-chat"]'),
+      history: q('[data-act="history"]'),
+      historyPanel: q('.note-window-history'),
     };
   }
 
@@ -125,7 +181,7 @@ export function createNoteWindow({
     // The colour ring is the owner's; a collaborator's window has none.
     const own = isOwnNote(stateNote(ctx.session?.id) || ctx.note);
     ctx.els.content.style.setProperty('--note-ring', own ? ring(ctx.color) : 'transparent');
-    ctx.els.colors.querySelectorAll('.note-color-dot').forEach(dot => {
+    ctx.els.colors.querySelectorAll('.note-color-dot').forEach((dot) => {
       dot.classList.toggle('active', _dotIsActive(dot.dataset.color, ctx.color));
       dot.style.background = _dotBg(dot.dataset.color, ctx.color);
     });
@@ -187,7 +243,8 @@ export function createNoteWindow({
     // Re-setting contenteditable, even to the same value, makes the browser
     // re-evaluate the whole body: on a long note that cost 200 ms per call.
     const editableAttr = editable ? 'true' : 'false';
-    if (els.body.getAttribute('contenteditable') !== editableAttr) els.body.setAttribute('contenteditable', editableAttr);
+    if (els.body.getAttribute('contenteditable') !== editableAttr)
+      els.body.setAttribute('contenteditable', editableAttr);
     els.title.readOnly = !editable;
     els.source.readOnly = !editable;
     if (!editable && ctx.editor?.mode === 'source') ctx.editor.setMode('rich');
@@ -205,7 +262,7 @@ export function createNoteWindow({
   }
 
   /** Owner only, on a saved note: Ask, "Agent chat" once a run is linked, and the per-task buttons (outside select mode). */
-  const agentNote = ctx => {
+  const agentNote = (ctx) => {
     const note = stateNote(ctx.session?.id);
     return note && canRunNoteAgent(note) ? note : null;
   };
@@ -225,7 +282,9 @@ export function createNoteWindow({
     const id = ctx.session?.id;
     if (!id || ctx.historyOpen || !isOwnNote(stateNote(id))) return;
     ctx.historyOpen = true;
-    try { await ctx.session.flush(); } catch {}
+    try {
+      await ctx.session.flush();
+    } catch {}
     if (current !== ctx || !ctx.historyOpen) return;
     ctx.els.historyPanel.classList.remove('hidden');
     ctx.els.content.classList.add('note-window-browsing');
@@ -236,7 +295,7 @@ export function createNoteWindow({
       currentNote: () => stateNote(id),
       esc,
       stamp,
-      openChat: sid => agentActions.openChat(sid),
+      openChat: (sid) => agentActions.openChat(sid),
       onClose: () => closeHistory(ctx),
       focus,
     }).ready.then(() => ctx.els.historyPanel.querySelector('button')?.focus({ preventScroll: true }));
@@ -261,19 +320,34 @@ export function createNoteWindow({
   }
 
   function register(ctx) {
-    Modals.register(NOTE_WINDOW_ID, { restoreFn: () => { sync(); }, closeFn: () => { if (current === ctx) close(); }, label: ctx.label, icon: NOTE_ICON });
+    Modals.register(NOTE_WINDOW_ID, {
+      restoreFn: () => {
+        sync();
+      },
+      closeFn: () => {
+        if (current === ctx) close();
+      },
+      label: ctx.label,
+      icon: NOTE_ICON,
+    });
   }
 
   function banner(ctx, message, actions = []) {
     const el = ctx.els.banner;
-    if (!message) { el.classList.add('hidden'); el.replaceChildren(); return; }
+    if (!message) {
+      el.classList.add('hidden');
+      el.replaceChildren();
+      return;
+    }
     el.innerHTML = `<span>${esc(message)}</span>${actions.map((a, i) => `<button type="button" class="memory-toolbar-btn" data-i="${i}">${esc(a.label)}</button>`).join('')}`;
     el.classList.remove('hidden');
-    el.querySelectorAll('[data-i]').forEach(button => button.addEventListener('click', () => actions[Number(button.dataset.i)].run()));
+    el.querySelectorAll('[data-i]').forEach((button) =>
+      button.addEventListener('click', () => actions[Number(button.dataset.i)].run()),
+    );
   }
 
   // A save changes one note: redraw its card, not the grid.
-  const renderNote = id => (effects.renderNote ? effects.renderNote(id) : effects.render());
+  const renderNote = (id) => (effects.renderNote ? effects.renderNote(id) : effects.render());
 
   function mergeIntoState(ctx, note) {
     const existing = stateNote(note?.id);
@@ -284,16 +358,31 @@ export function createNoteWindow({
 
   function setMeta(ctx, patch) {
     const existing = stateNote(ctx.session.id);
-    const before = existing ? Object.fromEntries(Object.keys(patch).map(key => [key, existing[key]])) : null;
+    const before = existing ? Object.fromEntries(Object.keys(patch).map((key) => [key, existing[key]])) : null;
     ctx.metaWrites = (ctx.metaWrites || 0) + 1;
-    if (existing) { app.mergeNote(existing, patch); renderNote(existing.id); }
-    return ctx.session.patchMeta(patch).then(result => {
-      if (result && existing) { app.mergeNote(existing, { updated_at: ctx.session.base, body_revision: ctx.session.revision }); showMeta(ctx); }
-      return result;
-    }).catch(() => {
-      if (existing && before) { app.mergeNote(existing, before); renderNote(existing.id); }
-      effects.showError('Failed to save note');
-    }).finally(() => { ctx.metaWrites -= 1; });
+    if (existing) {
+      app.mergeNote(existing, patch);
+      renderNote(existing.id);
+    }
+    return ctx.session
+      .patchMeta(patch)
+      .then((result) => {
+        if (result && existing) {
+          app.mergeNote(existing, { updated_at: ctx.session.base, body_revision: ctx.session.revision });
+          showMeta(ctx);
+        }
+        return result;
+      })
+      .catch(() => {
+        if (existing && before) {
+          app.mergeNote(existing, before);
+          renderNote(existing.id);
+        }
+        effects.showError('Failed to save note');
+      })
+      .finally(() => {
+        ctx.metaWrites -= 1;
+      });
   }
 
   /** Tags and the reminder follow the list's copy of the note, so the next tag or reminder edit starts from it rather than from what the window first showed. Skipped while one of this window's own writes is in flight or a reminder menu is open. */
@@ -311,7 +400,11 @@ export function createNoteWindow({
 
   async function toggle(ctx, li) {
     if (!li || current !== ctx || !ctx.editable) return;
-    if (!ctx.session.id) { ctx.editor.flipTask(li); ctx.session.markDirty(); return; }
+    if (!ctx.session.id) {
+      ctx.editor.flipTask(li);
+      ctx.session.markDirty();
+      return;
+    }
     const position = ctx.editor.taskItems().indexOf(li);
     let target = null;
     let done = false;
@@ -331,7 +424,10 @@ export function createNoteWindow({
           if (target) ctx.editor.flipTask(target);
           return;
         }
-        if (!target) { ctx.editor.flipTask(li); ctx.session.markDirty(); }
+        if (!target) {
+          ctx.editor.flipTask(li);
+          ctx.session.markDirty();
+        }
         return;
       }
       mergeIntoState(ctx, result.note);
@@ -339,9 +435,10 @@ export function createNoteWindow({
       // A held edit (see `unsaved`) is only in the window and the draft, and
       // text typed while the tick was out is not saved yet: a redraw would drop
       // either. The window already shows the tick; the next save sends both.
-      if (!ctx.holding && !ctx.session.dirty && ctx.editor.getMarkdown() !== ctx.session.saved.content) ctx.editor.setContent(ctx.session.saved.content);
+      if (!ctx.holding && !ctx.session.dirty && ctx.editor.getMarkdown() !== ctx.session.saved.content)
+        ctx.editor.setContent(ctx.session.saved.content);
       const items = result.items || result.note?.items || [];
-      if (done && items.length && items.every(item => item.done)) effects.celebrate(target.getBoundingClientRect());
+      if (done && items.length && items.every((item) => item.done)) effects.celebrate(target.getBoundingClientRect());
     } catch {
       // A 409 does not land here: the session holds it as a conflict (the
       // tick is taken back above and the window offers Reload or Keep mine).
@@ -359,29 +456,38 @@ export function createNoteWindow({
     panel.classList.remove('hidden');
     ctx.els.content.classList.add('note-window-sketching');
     drawing._wireCanvas(panel, null);
-    const done = () => { panel.classList.add('hidden'); panel.replaceChildren(); ctx.els.content.classList.remove('note-window-sketching'); };
+    const done = () => {
+      panel.classList.add('hidden');
+      panel.replaceChildren();
+      ctx.els.content.classList.remove('note-window-sketching');
+    };
     panel.querySelector('[data-act="cancel"]').addEventListener('click', done);
-    panel.querySelector('[data-act="insert"]').addEventListener('click', async event => {
+    panel.querySelector('[data-act="insert"]').addEventListener('click', async (event) => {
       const button = event.currentTarget;
       if (button.disabled) return;
       button.disabled = true;
       const upload = await drawing._uploadCanvasAsPng(panel.querySelector('.note-form-canvas'));
       button.disabled = false;
-      if (!upload?.url) { effects.showError('Failed to save sketch'); return; }
+      if (!upload?.url) {
+        effects.showError('Failed to save sketch');
+        return;
+      }
       done();
       insert(effects.uploadPath(upload.url));
     });
   }
 
   // A card's title is its keyboard handle (see cardInteractions).
-  const cardHandle = id => (id ? document.querySelector(`#notes-pane .note-card[data-note-id="${CSS.escape(id)}"] .note-card-title`) : null);
+  const cardHandle = (id) =>
+    id ? document.querySelector(`#notes-pane .note-card[data-note-id="${CSS.escape(id)}"] .note-card-title`) : null;
 
   /** Focus goes back where the window was opened from, or to that note's card, unless the user already moved it somewhere else. A phone never gets a text field focused for it (that opens the keyboard). */
   function restoreFocus(ctx, fallbackId = null) {
     const active = document.activeElement;
     if (active && active !== document.body && active.isConnected) return;
-    const target = [ctx.opener, cardHandle(ctx.openerCard), cardHandle(ctx.session?.id), cardHandle(fallbackId)]
-      .find(el => el?.isConnected && !el.closest(`#${NOTE_WINDOW_ID}`));
+    const target = [ctx.opener, cardHandle(ctx.openerCard), cardHandle(ctx.session?.id), cardHandle(fallbackId)].find(
+      (el) => el?.isConnected && !el.closest(`#${NOTE_WINDOW_ID}`),
+    );
     if (!target || (isMobile() && target.matches('input, textarea, [contenteditable="true"]'))) return;
     target.focus({ preventScroll: true });
   }
@@ -398,7 +504,8 @@ export function createNoteWindow({
       if (!selection.rangeCount || !els.body.contains(selection.focusNode)) return;
       const range = selection.getRangeAt(0).cloneRange();
       range.collapse(false);
-      const node = selection.focusNode.nodeType === Node.ELEMENT_NODE ? selection.focusNode : selection.focusNode.parentElement;
+      const node =
+        selection.focusNode.nodeType === Node.ELEMENT_NODE ? selection.focusNode : selection.focusNode.parentElement;
       // A collapsed range at the end of a text node can measure as all zeros: use its line then.
       const rect = range.getClientRects()[0];
       const caret = rect && (rect.top || rect.bottom) ? rect : node.getBoundingClientRect();
@@ -420,11 +527,17 @@ export function createNoteWindow({
       return wire(ctx, options);
     } catch (error) {
       console.error('notes: the note window could not be opened', error);
-      try { ctx.editor?.destroy(); } catch {}
-      try { ctx.tags?.destroy(); } catch {}
+      try {
+        ctx.editor?.destroy();
+      } catch {}
+      try {
+        ctx.tags?.destroy();
+      } catch {}
       els.modal.remove();
       if (current === ctx) current = null;
-      try { Modals.unregister(NOTE_WINDOW_ID); } catch {}
+      try {
+        Modals.unregister(NOTE_WINDOW_ID);
+      } catch {}
       effects.showError('This note could not be opened.');
       return null;
     }
@@ -439,12 +552,15 @@ export function createNoteWindow({
     els.repeat.value = note?.repeat || 'none';
     els.remind.classList.toggle('has-date', !!note?.due_date);
     ctx.editor = richBody.attach({
-      body: els.body, toolbar: els.toolbar, source: els.source,
+      body: els.body,
+      toolbar: els.toolbar,
+      source: els.source,
       onEdit: () => ctx.session.markDirty(),
-      onToggle: li => toggle(ctx, li),
+      onToggle: (li) => toggle(ctx, li),
       onEscape: () => close(),
       onFlush: () => ctx.session.flush(),
-      decorate: body => decorateTaskRows(body, !!ctx.session && showsTaskAgent(agentNote(ctx), { selectMode: state.selectMode })),
+      decorate: (body) =>
+        decorateTaskRows(body, !!ctx.session && showsTaskAgent(agentNote(ctx), { selectMode: state.selectMode })),
       onRenderError: () => banner(ctx, 'This note cannot be shown formatted, so it is open in Markdown source.'),
       mediaNote: () => {
         const id = ctx.session?.id || note?.id;
@@ -459,8 +575,14 @@ export function createNoteWindow({
       readOnly: () => ctx.editable === false,
       effects: {
         // Tasks typed since the last render get their agent button now.
-        saved: saved => { mergeIntoState(ctx, saved); showMeta(ctx); relabel(ctx); synced(ctx); ctx.editor.decorate(); },
-        created: created => {
+        saved: (saved) => {
+          mergeIntoState(ctx, saved);
+          showMeta(ctx);
+          relabel(ctx);
+          synced(ctx);
+          ctx.editor.decorate();
+        },
+        created: (created) => {
           if (!stateNote(created.id)) app.prependNote(created);
           els.modal.dataset.noteId = created.id;
           if (current === ctx) navigation.created(created.id);
@@ -470,11 +592,18 @@ export function createNoteWindow({
           synced(ctx);
           effects.render();
         },
-        conflict: () => banner(ctx, 'This note changed elsewhere.', [
-          { label: 'Reload', run: () => ctx.session.resolveConflict('reload') },
-          { label: 'Keep mine', run: () => { banner(ctx, null); ctx.session.resolveConflict('keep'); } },
-        ]),
-        reloaded: server => {
+        conflict: () =>
+          banner(ctx, 'This note changed elsewhere.', [
+            { label: 'Reload', run: () => ctx.session.resolveConflict('reload') },
+            {
+              label: 'Keep mine',
+              run: () => {
+                banner(ctx, null);
+                ctx.session.resolveConflict('keep');
+              },
+            },
+          ]),
+        reloaded: (server) => {
           banner(ctx, null);
           if (!server) return;
           els.title.value = server.title || '';
@@ -484,18 +613,32 @@ export function createNoteWindow({
         },
         // An edit the editor could not write: the rest of the note saves, this
         // part is kept on this device and can be fixed in the source.
-        unsaved: held => {
-          if (!held) { if (ctx.holding) banner(ctx, null); ctx.holding = false; return; }
+        unsaved: (held) => {
+          if (!held) {
+            if (ctx.holding) banner(ctx, null);
+            ctx.holding = false;
+            return;
+          }
           ctx.holding = true;
           banner(ctx, 'Part of this edit is not saved: the editor cannot write it. It is kept on this device.', [
-            { label: 'Markdown source', run: () => { banner(ctx, null); ctx.editor.setMode('source'); } },
+            {
+              label: 'Markdown source',
+              run: () => {
+                banner(ctx, null);
+                ctx.editor.setMode('source');
+              },
+            },
           ]);
         },
         // Too long to save: retrying can't help, so the window says why and
         // keeps saying it until an edit brings the note back under the limit.
-        failed: error => {
+        failed: (error) => {
           const tooLong = sizeRefusal(error);
-          if (tooLong) { ctx.tooLong = true; banner(ctx, `${tooLong} Shorten it to save. Your edits are kept on this device.`); return; }
+          if (tooLong) {
+            ctx.tooLong = true;
+            banner(ctx, `${tooLong} Shorten it to save. Your edits are kept on this device.`);
+            return;
+          }
           if (!ctx.failed) effects.showError('Note not synced. Your edits are kept on this device.');
           ctx.failed = true;
         },
@@ -512,7 +655,7 @@ export function createNoteWindow({
         // Deleted, its owner's account removed, or no longer shared with me.
         // The card goes now; the window stays so the text can still be copied.
         gone: () => {
-          const index = state.notes.findIndex(n => n.id === ctx.session.id);
+          const index = state.notes.findIndex((n) => n.id === ctx.session.id);
           if (index >= 0) app.removeNoteAt(index);
           // Render either way: the reminder start-up read can replace the
           // list without redrawing it, leaving the card on screen.
@@ -521,7 +664,10 @@ export function createNoteWindow({
             { label: 'Close', run: () => close() },
           ]);
         },
-        backupUnavailable: () => { if (!ctx.warned) effects.showError('Draft backup unavailable. Keep this note open until it is saved.'); ctx.warned = true; },
+        backupUnavailable: () => {
+          if (!ctx.warned) effects.showError('Draft backup unavailable. Keep this note open until it is saved.');
+          ctx.warned = true;
+        },
       },
     });
     if (note) els.modal.dataset.noteId = note.id;
@@ -532,37 +678,110 @@ export function createNoteWindow({
     const draft = ctx.editable ? ctx.session.storedDraft() : null;
     // Restore saves the draft against the version it was typed on
     // (restoreDraft), so a newer copy meets the conflict choice.
-    const restore = () => { banner(ctx, null); ctx.session.restoreDraft(); els.title.value = draft.title; ctx.editor.setContent(draft.content); ctx.session.markDirty(); };
+    const restore = () => {
+      banner(ctx, null);
+      ctx.session.restoreDraft();
+      els.title.value = draft.title;
+      ctx.editor.setContent(draft.content);
+      ctx.session.markDirty();
+    };
     if (draft && !typed && draft.content !== null && !draft.stale && !draft.recovered.length) {
       if (draft.foreign) {
         banner(ctx, 'This note has unsaved changes from another session on this device.', [
           { label: 'Restore', run: restore },
-          { label: 'Dismiss', run: () => { ctx.session.dismissDraft?.(); banner(ctx, null); } },
-          { label: 'Discard draft', run: () => { banner(ctx, null); ctx.session.discardDraft({ includeForeign: true }); } },
+          {
+            label: 'Dismiss',
+            run: () => {
+              ctx.session.dismissDraft?.();
+              banner(ctx, null);
+            },
+          },
+          {
+            label: 'Discard draft',
+            run: () => {
+              banner(ctx, null);
+              ctx.session.discardDraft({ includeForeign: true });
+            },
+          },
         ]);
       } else {
-        banner(ctx, note ? 'This note has unsaved changes from earlier on this device.' : 'You have an unsaved note from earlier on this device.', [
-          { label: 'Restore', run: restore },
-          { label: 'Discard', run: () => { banner(ctx, null); ctx.session.discardDraft(); } },
-        ]);
+        banner(
+          ctx,
+          note
+            ? 'This note has unsaved changes from earlier on this device.'
+            : 'You have an unsaved note from earlier on this device.',
+          [
+            { label: 'Restore', run: restore },
+            {
+              label: 'Discard',
+              run: () => {
+                banner(ctx, null);
+                ctx.session.discardDraft();
+              },
+            },
+          ],
+        );
       }
     } else if (draft && !typed) {
       // The note changed after the draft was typed (or another tab left one):
       // restoring would write over that change, so the draft is offered to
       // copy from instead, and kept until it is discarded.
-      const texts = [...(draft.content !== null ? [draft] : []), ...draft.recovered]
-        .map(entry => [entry.title, entry.content].filter(Boolean).join('\n\n'));
+      const texts = [...(draft.content !== null ? [draft] : []), ...draft.recovered].map((entry) =>
+        [entry.title, entry.content].filter(Boolean).join('\n\n'),
+      );
       if (draft.foreign || draft.recovered.length) {
-        banner(ctx, 'This note changed after an unsaved draft on this device was written. Copy what you want to keep into the note.', [
-          { label: 'Copy draft', run: () => { navigator.clipboard?.writeText(texts.join('\n\n')).then(() => effects.showToast?.('Draft copied'), () => effects.showError('Copy failed')); } },
-          { label: 'Dismiss', run: () => { ctx.session.dismissDraft?.(); banner(ctx, null); } },
-          { label: 'Discard drafts', run: () => { banner(ctx, null); ctx.session.discardDraft({ includeForeign: true }); } },
-        ]);
+        banner(
+          ctx,
+          'This note changed after an unsaved draft on this device was written. Copy what you want to keep into the note.',
+          [
+            {
+              label: 'Copy draft',
+              run: () => {
+                navigator.clipboard?.writeText(texts.join('\n\n')).then(
+                  () => effects.showToast?.('Draft copied'),
+                  () => effects.showError('Copy failed'),
+                );
+              },
+            },
+            {
+              label: 'Dismiss',
+              run: () => {
+                ctx.session.dismissDraft?.();
+                banner(ctx, null);
+              },
+            },
+            {
+              label: 'Discard drafts',
+              run: () => {
+                banner(ctx, null);
+                ctx.session.discardDraft({ includeForeign: true });
+              },
+            },
+          ],
+        );
       } else {
-        banner(ctx, 'This note changed after your unsaved draft on this device was written. Copy what you want to keep into the note.', [
-          { label: 'Copy draft', run: () => { navigator.clipboard?.writeText(texts.join('\n\n')).then(() => effects.showToast?.('Draft copied'), () => effects.showError('Copy failed')); } },
-          { label: 'Discard', run: () => { banner(ctx, null); ctx.session.discardDraft(); } },
-        ]);
+        banner(
+          ctx,
+          'This note changed after your unsaved draft on this device was written. Copy what you want to keep into the note.',
+          [
+            {
+              label: 'Copy draft',
+              run: () => {
+                navigator.clipboard?.writeText(texts.join('\n\n')).then(
+                  () => effects.showToast?.('Draft copied'),
+                  () => effects.showError('Copy failed'),
+                );
+              },
+            },
+            {
+              label: 'Discard',
+              run: () => {
+                banner(ctx, null);
+                ctx.session.discardDraft();
+              },
+            },
+          ],
+        );
       }
     } else if (!note && typed) {
       ctx.session.markDirty();
@@ -573,17 +792,28 @@ export function createNoteWindow({
     makeWindowDraggable(els.modal, { content: els.content, header: els.content.querySelector('.modal-header') });
 
     els.close.addEventListener('click', () => close());
-    els.title.addEventListener('mousedown', event => event.stopPropagation());
+    els.title.addEventListener('mousedown', (event) => event.stopPropagation());
     els.title.addEventListener('input', () => ctx.session.markDirty());
-    els.title.addEventListener('keydown', event => {
+    els.title.addEventListener('keydown', (event) => {
       event.stopPropagation();
-      if (event.key === 'Enter') { event.preventDefault(); ctx.editor.focusEnd(); }
-      else if (event.key === 'Escape') { event.preventDefault(); close(); }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        ctx.editor.focusEnd();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
     });
     // Blur flushes; it never writes on its own (the session saves only after a real edit).
-    els.body.addEventListener('blur', () => { ctx.session.flush().then(() => sync()); });
-    els.source.addEventListener('blur', () => { ctx.session.flush().then(() => sync()); });
-    els.title.addEventListener('blur', () => { ctx.session.flush().then(() => sync()); });
+    els.body.addEventListener('blur', () => {
+      ctx.session.flush().then(() => sync());
+    });
+    els.source.addEventListener('blur', () => {
+      ctx.session.flush().then(() => sync());
+    });
+    els.title.addEventListener('blur', () => {
+      ctx.session.flush().then(() => sync());
+    });
     els.modal.addEventListener('focusout', () => {
       setTimeout(() => {
         if (current === ctx && !els.modal?.contains?.(document.activeElement)) {
@@ -601,7 +831,7 @@ export function createNoteWindow({
         if (ctx.session.id && previous !== due) effects.reminderChanged(ctx.session.id);
       },
     });
-    const pickColor = async dot => {
+    const pickColor = async (dot) => {
       let color = dot.dataset.color;
       if (color === 'custom') {
         const url = await _pickCustomBgImage();
@@ -611,33 +841,42 @@ export function createNoteWindow({
       showColor(ctx, color);
       setMeta(ctx, { color });
     };
-    els.colors.addEventListener('click', event => { const dot = event.target.closest('.note-color-dot'); if (dot) pickColor(dot); });
-    els.colors.addEventListener('keydown', event => {
+    els.colors.addEventListener('click', (event) => {
       const dot = event.target.closest('.note-color-dot');
-      if (dot && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); pickColor(dot); }
+      if (dot) pickColor(dot);
+    });
+    els.colors.addEventListener('keydown', (event) => {
+      const dot = event.target.closest('.note-color-dot');
+      if (dot && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        pickColor(dot);
+      }
     });
     ctx.tags = noteTags.mount(els.tags, {
       label: note?.label || '',
-      knownTags: () => state.notes.filter(n => n.id !== ctx.session.id).flatMap(n => parseTags(n.label)),
-      onChange: label => setMeta(ctx, { label }),
+      knownTags: () => state.notes.filter((n) => n.id !== ctx.session.id).flatMap((n) => parseTags(n.label)),
+      onChange: (label) => setMeta(ctx, { label }),
       onEscape: () => close(),
     });
     els.share.addEventListener('click', () => {
       const id = ctx.session.id;
       if (!id || !ctx.own) return;
       sharePopover.open(els.share, id, {
-        onChange: roster => {
+        onChange: (roster) => {
           const existing = stateNote(id);
-          if (existing) { app.mergeNote(existing, { shared_with: roster, is_shared: roster.length > 0 }); effects.render(); }
+          if (existing) {
+            app.mergeNote(existing, { shared_with: roster, is_shared: roster.length > 0 });
+            effects.render();
+          }
           if (current === ctx) applyAccess(ctx);
         },
-        onError: error => effects.showError(error?.body?.detail || 'Failed to update sharing'),
+        onError: (error) => effects.showError(error?.body?.detail || 'Failed to update sharing'),
       });
     });
     // A task's agent button reads the row's text as shown, at click time, and
     // asks about that item first: a run costs money, so one stray tap never
     // starts one. The run reads the saved note, so pending typing is saved first.
-    const askRowAgent = button => {
+    const askRowAgent = (button) => {
       const id = ctx.session.id;
       const text = taskRowText(button.closest('li.md-task'));
       if (!id || !text || !agentNote(ctx)) return;
@@ -648,7 +887,7 @@ export function createNoteWindow({
       });
     };
     bindTap(els.body, `.${TASK_AGENT_CLASS}`, askRowAgent);
-    els.body.addEventListener('click', event => {
+    els.body.addEventListener('click', (event) => {
       const button = event.target.closest(`.${TASK_AGENT_CLASS}`);
       if (!button) return;
       event.preventDefault();
@@ -663,18 +902,28 @@ export function createNoteWindow({
         before: () => Promise.resolve(ctx.session.flush()).catch(() => {}),
       });
     });
-    els.agentChat.addEventListener('click', () => { if (ctx.session.id) agentActions.openAgentChat(ctx.session.id); });
+    els.agentChat.addEventListener('click', () => {
+      if (ctx.session.id) agentActions.openAgentChat(ctx.session.id);
+    });
     els.history.addEventListener('click', () => (ctx.historyOpen ? closeHistory(ctx) : openHistory(ctx)));
-    els.historyPanel.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); closeHistory(ctx); } });
+    els.historyPanel.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeHistory(ctx);
+      }
+    });
     els.archive.addEventListener('click', () => archive(ctx));
     els.remove.addEventListener('click', () => remove(ctx));
     els.leave.addEventListener('click', () => leave(ctx));
     // Key presses inside the window are the window's, not the panel's shortcuts.
-    els.content.addEventListener('keydown', event => event.stopPropagation());
+    els.content.addEventListener('keydown', (event) => event.stopPropagation());
 
     current = ctx;
     if (focus === 'body') ctx.editor.focusEnd();
-    else if (focus === 'title') { els.title.focus(); els.title.setSelectionRange(els.title.value.length, els.title.value.length); }
+    else if (focus === 'title') {
+      els.title.focus();
+      els.title.setSelectionRange(els.title.value.length, els.title.value.length);
+    }
     return ctx;
   }
 
@@ -687,7 +936,9 @@ export function createNoteWindow({
     document.querySelectorAll('.note-reminder-menu').forEach(dismissOrRemove);
     ctx.els.modal.remove();
     if (current === ctx) current = null;
-    try { Modals.unregister(NOTE_WINDOW_ID); } catch {}
+    try {
+      Modals.unregister(NOTE_WINDOW_ID);
+    } catch {}
     if (!keepEntry) navigation.closed();
   }
 
@@ -695,7 +946,10 @@ export function createNoteWindow({
   function synced(ctx) {
     if (ctx.failed) effects.showToast('Note synced');
     ctx.failed = false;
-    if (ctx.tooLong) { ctx.tooLong = false; banner(ctx, null); }
+    if (ctx.tooLong) {
+      ctx.tooLong = false;
+      banner(ctx, null);
+    }
   }
 
   // Windows closed while their last save had failed. Their session is kept
@@ -704,12 +958,16 @@ export function createNoteWindow({
   // note is opened again (its new window offers the draft).
   const unsent = new Set();
   const closing = new Set();
-  const settled = ctx => !ctx.session.dirty || !!ctx.session.conflict || ctx.session.gone;
+  const settled = (ctx) => !ctx.session.dirty || !!ctx.session.conflict || ctx.session.gone;
 
   /** The connection is back: send what failed to save, in the open window and in the closed ones. */
   function retry() {
     for (const ctx of unsent) {
-      Promise.resolve(ctx.session.flush()).catch(() => {}).then(() => { if (settled(ctx)) unsent.delete(ctx); });
+      Promise.resolve(ctx.session.flush())
+        .catch(() => {})
+        .then(() => {
+          if (settled(ctx)) unsent.delete(ctx);
+        });
     }
     return current?.session.flush();
   }
@@ -720,22 +978,29 @@ export function createNoteWindow({
     if (!ctx) return Promise.resolve();
     closing.add(ctx);
     teardown(ctx);
-    return ctx.session.close().then(() => {
-      closing.delete(ctx);
-      if (!settled(ctx)) unsent.add(ctx);
-      effects.render();
-      restoreFocus(ctx);
-    }).catch(err => {
-      closing.delete(ctx);
-      if (!settled(ctx)) unsent.add(ctx);
-      throw err;
-    });
+    return ctx.session
+      .close()
+      .then(() => {
+        closing.delete(ctx);
+        if (!settled(ctx)) unsent.add(ctx);
+        effects.render();
+        restoreFocus(ctx);
+      })
+      .catch((err) => {
+        closing.delete(ctx);
+        if (!settled(ctx)) unsent.add(ctx);
+        throw err;
+      });
   }
 
   /** Close without leaving history: Back or another note's window. */
   function closeKeepingEntry() {
     keepEntry = true;
-    try { return close(); } finally { keepEntry = false; }
+    try {
+      return close();
+    } finally {
+      keepEntry = false;
+    }
   }
 
   async function archive(ctx) {
@@ -750,7 +1015,7 @@ export function createNoteWindow({
   /** The card after `id` in the list (or before it, at the end): where focus goes once that note's card is gone. */
   function neighbourId(id) {
     const cards = Array.from(document.querySelectorAll('#notes-pane .note-card[data-note-id]'));
-    const at = cards.findIndex(card => card.dataset.noteId === id);
+    const at = cards.findIndex((card) => card.dataset.noteId === id);
     return at < 0 ? null : (cards[at + 1] || cards[at - 1])?.dataset.noteId || null;
   }
 
@@ -777,7 +1042,7 @@ export function createNoteWindow({
 
   /** Open a saved note. Returns false when it is not loaded. */
   function open(id, { focus } = {}) {
-    const note = stateNote(id) || (id ? state.notes.find(n => n.id.startsWith(String(id).slice(0, 8))) : null);
+    const note = stateNote(id) || (id ? state.notes.find((n) => n.id.startsWith(String(id).slice(0, 8))) : null);
     if (!note) return false;
     if (current && current.session.id === note.id) {
       // Already open, maybe under the panel (a page loaded on #note-<id>
@@ -790,7 +1055,8 @@ export function createNoteWindow({
     const opener = document.activeElement;
     closeKeepingEntry();
     for (const ctx of unsent) if (ctx.session.id === note.id) unsent.delete(ctx);
-    if (mount(note, { focus: focus === undefined ? (isMobile() ? null : 'body') : focus, opener })) navigation.opened(note.id);
+    if (mount(note, { focus: focus === undefined ? (isMobile() ? null : 'body') : focus, opener }))
+      navigation.opened(note.id);
     else navigation.closed();
     return true;
   }
@@ -821,7 +1087,7 @@ export function createNoteWindow({
       ctx.session.conflict ||
       ctx.holding ||
       (titleVal !== undefined && titleVal !== saved.title) ||
-      (editorEdited && markdown !== null && markdown !== saved.content)
+      (editorEdited && markdown !== null && markdown !== saved.content),
     );
   }
 
@@ -829,7 +1095,10 @@ export function createNoteWindow({
   function followServer(note) {
     const ctx = current;
     if (!ctx || !note || ctx.session.id !== note.id) return;
-    if (hasUnsaved(ctx)) { showMeta(ctx); return; }
+    if (hasUnsaved(ctx)) {
+      showMeta(ctx);
+      return;
+    }
     ctx.session.replace(note);
     ctx.els.title.value = note.title || '';
     ctx.editor.setContent(note.content || '');
@@ -855,9 +1124,9 @@ export function createNoteWindow({
   function flipInPlace(ctx, before, after) {
     const flips = ctx.editor.mode === 'rich' ? taskFlips(before, after) : null;
     if (!flips) return false;
-    const rows = new Map(ctx.editor.taskItems().map(li => [Number(li.dataset.taskIndex), li]));
-    if (!flips.every(index => rows.has(index))) return false;
-    flips.forEach(index => ctx.editor.flipTask(rows.get(index)));
+    const rows = new Map(ctx.editor.taskItems().map((li) => [Number(li.dataset.taskIndex), li]));
+    if (!flips.every((index) => rows.has(index))) return false;
+    flips.forEach((index) => ctx.editor.flipTask(rows.get(index)));
     return ctx.editor.getMarkdown() === after;
   }
 
@@ -873,7 +1142,8 @@ export function createNoteWindow({
     // body_revision names the body; a note from a server without one falls back to updated_at.
     if (note.body_revision && note.body_revision === ctx.session.revision) {
       // Same body, other fields moved on (a tag, a colour): only the base follows.
-      if (note.updated_at && note.updated_at !== ctx.session.base && !ctx.session.saving) ctx.session.follow(note, { title: ctx.els.title.value, content: ctx.editor.getMarkdown() });
+      if (note.updated_at && note.updated_at !== ctx.session.base && !ctx.session.saving)
+        ctx.session.follow(note, { title: ctx.els.title.value, content: ctx.editor.getMarkdown() });
       return;
     }
     if (!note.body_revision && (!note.updated_at || note.updated_at === ctx.session.base)) return;
@@ -897,7 +1167,10 @@ export function createNoteWindow({
     }
     ctx.pendingSync = false;
     const focused = !!active && ctx.els.content.contains(active);
-    if (focused && local) { followLocal(ctx, note); return; }
+    if (focused && local) {
+      followLocal(ctx, note);
+      return;
+    }
     ctx.session.replace(note);
     ctx.els.title.value = note.title || '';
     // The caret stays where it was, not at the start of the note.
@@ -923,7 +1196,7 @@ export function createNoteWindow({
     showHistory,
     close,
     /** A swipe down on the phone sheet hid the window (ui.js, `modal-dismissed`): close it as the close button does. */
-    dismissed: id => (id === NOTE_WINDOW_ID && current ? close() : undefined),
+    dismissed: (id) => (id === NOTE_WINDOW_ID && current ? close() : undefined),
     /** Back left the window's entry: close it, the history is already right. */
     closeFromHistory: closeKeepingEntry,
     sync,
@@ -934,11 +1207,12 @@ export function createNoteWindow({
     /** The page is being hidden or unloaded: keep the open note's draft. */
     flushDraft: () => current?.session.flushBackup(),
     /** Before a card writes to the open note: its pending save, if any, goes first. */
-    settle: async id => {
-      const target = (current && current.session?.id === id)
-        ? current
-        : (Array.from(closing).find(c => c && c.session && c.session.id === id)
-           || Array.from(unsent).find(c => c && c.session && c.session.id === id));
+    settle: async (id) => {
+      const target =
+        current && current.session?.id === id
+          ? current
+          : Array.from(closing).find((c) => c && c.session && c.session.id === id) ||
+            Array.from(unsent).find((c) => c && c.session && c.session.id === id);
       if (!target) return { ok: true };
       await target.session.flush();
       if (target.session.conflict) {
@@ -953,7 +1227,7 @@ export function createNoteWindow({
       }
       return { ok: true };
     },
-    isOpenOn: id => !!current && current.session.id === id,
+    isOpenOn: (id) => !!current && current.session.id === id,
     isOpen: () => !!current,
     /** Open and on screen (not minimised to its dock chip). */
     isShowing: () => !!current && !Modals.isMinimized(NOTE_WINDOW_ID),

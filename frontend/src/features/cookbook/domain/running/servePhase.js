@@ -12,7 +12,9 @@ export function _parseServePhase(snapshot) {
   const fetchingMatches = [...flat.matchAll(/Fetching.*?(\d+)%/g)];
   const dlMatches = downloadingMatches.length ? downloadingMatches : fetchingMatches;
   // "Avg generation throughput: X tokens/s, Running: N reqs"
-  const tpsMatches = [...flat.matchAll(/(?:Avg )?generation throughput:\s*([\d.]+)\s*tokens\/s.*?Running:\s*(\d+)\s*reqs/g)];
+  const tpsMatches = [
+    ...flat.matchAll(/(?:Avg )?generation throughput:\s*([\d.]+)\s*tokens\/s.*?Running:\s*(\d+)\s*reqs/g),
+  ];
 
   // Throughput FIRST — its log line contains "GPU KV cache usage" which would
   // otherwise false-match the warmup check
@@ -45,7 +47,11 @@ export function _parseServePhase(snapshot) {
     if (/Configuring incomplete|CMake Error/i.test(flat)) {
       return {};
     }
-    if (/CMAKE_BUILD_TYPE|Detecting CXX|Found Threads|Including CPU backend|CUDA nvcc found|building llama-server/i.test(flat)) {
+    if (
+      /CMAKE_BUILD_TYPE|Detecting CXX|Found Threads|Including CPU backend|CUDA nvcc found|building llama-server/i.test(
+        flat,
+      )
+    ) {
       return { phase: 'configuring llama.cpp', status: 'running' };
     }
     return { phase: 'building llama.cpp', status: 'running' };

@@ -26,9 +26,10 @@ export async function copyText(text) {
     }
   }
 
-  return withClipboardTextarea(value,
+  return withClipboardTextarea(
+    value,
     'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;z-index:-1;',
-    field => {
+    (field) => {
       field.focus();
       field.select();
       field.setSelectionRange(0, value.length);

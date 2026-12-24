@@ -4,11 +4,23 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
 import {
-  _repoLooksAwqLike, _repoLooksGgufLike, _modelSizeGb, _parseParamsB, _knownModelContextMax,
-  _isMiniMaxM3Model, _isMiniMaxM2Model, _modelContextMaxForServe, _sortCachedModels, _classifyCachedModel,
+  _repoLooksAwqLike,
+  _repoLooksGgufLike,
+  _modelSizeGb,
+  _parseParamsB,
+  _knownModelContextMax,
+  _isMiniMaxM3Model,
+  _isMiniMaxM2Model,
+  _modelContextMaxForServe,
+  _sortCachedModels,
+  _classifyCachedModel,
 } from '../static/js/cookbook/domain/serve/modelMetadata.js';
 import {
-  _ggufFilesForModel, _runnableGgufFiles, _selectedGgufSizeGb, _projectorGgufFiles, _ggufFileLabel,
+  _ggufFilesForModel,
+  _runnableGgufFiles,
+  _selectedGgufSizeGb,
+  _projectorGgufFiles,
+  _ggufFileLabel,
   _serveTaskDisplayName,
 } from '../static/js/cookbook/domain/serve/ggufFiles.js';
 
@@ -16,21 +28,39 @@ const read = (rel) => fs.readFileSync(fileURLToPath(new URL(rel, import.meta.url
 
 test('quantization hints keep AWQ and GGUF detection, including malformed records', () => {
   const awq = [
-    [{ quant: 'AWQ' }, '', true], [{ quant: 'awq-int4' }, '', true], [{ quant: 'GPTQ-Int8' }, '', true],
-    [{ quant: 'fp8' }, '', true], [{}, 'Org/Model-AWQ', true], [{ path: '/models/foo-fp8' }, '', true],
-    [{}, 'org/gptq_model', false], [{ quant: 'BF16' }, 'org/model', false], [undefined, undefined, false],
-    [null, 5, false], ['string', '', false], [{ quant: 5 }, '', false],
+    [{ quant: 'AWQ' }, '', true],
+    [{ quant: 'awq-int4' }, '', true],
+    [{ quant: 'GPTQ-Int8' }, '', true],
+    [{ quant: 'fp8' }, '', true],
+    [{}, 'Org/Model-AWQ', true],
+    [{ path: '/models/foo-fp8' }, '', true],
+    [{}, 'org/gptq_model', false],
+    [{ quant: 'BF16' }, 'org/model', false],
+    [undefined, undefined, false],
+    [null, 5, false],
+    ['string', '', false],
+    [{ quant: 5 }, '', false],
   ];
-  for (const [model, repo, expected] of awq) assert.equal(_repoLooksAwqLike(model, repo), expected, JSON.stringify([model, repo]));
+  for (const [model, repo, expected] of awq)
+    assert.equal(_repoLooksAwqLike(model, repo), expected, JSON.stringify([model, repo]));
   const gguf = [
-    [{ is_gguf: true }, '', true], [{ is_gguf: 0 }, '', false], [{ quant: 'Q4_K_M' }, '', true],
-    [{ quant: 'q8_0' }, '', true], [{ quant: 'Q1_0' }, '', false], [{ quant: 'IQ2_XXS' }, '', true],
-    [{ quant: 'gguf' }, '', true], [{}, 'org/model-GGUF', true],
-    [{ gguf_files: [{ rel_path: 'a.GGUF' }] }, '', true], [{ gguf_files: [{ rel_path: 'a.bin' }] }, '', false],
-    [{ gguf_files: [null, 1, { rel_path: 5 }] }, '', false], [{ gguf_files: 'x' }, '', false],
-    [null, undefined, false], [[], '', false],
+    [{ is_gguf: true }, '', true],
+    [{ is_gguf: 0 }, '', false],
+    [{ quant: 'Q4_K_M' }, '', true],
+    [{ quant: 'q8_0' }, '', true],
+    [{ quant: 'Q1_0' }, '', false],
+    [{ quant: 'IQ2_XXS' }, '', true],
+    [{ quant: 'gguf' }, '', true],
+    [{}, 'org/model-GGUF', true],
+    [{ gguf_files: [{ rel_path: 'a.GGUF' }] }, '', true],
+    [{ gguf_files: [{ rel_path: 'a.bin' }] }, '', false],
+    [{ gguf_files: [null, 1, { rel_path: 5 }] }, '', false],
+    [{ gguf_files: 'x' }, '', false],
+    [null, undefined, false],
+    [[], '', false],
   ];
-  for (const [model, repo, expected] of gguf) assert.equal(_repoLooksGgufLike(model, repo), expected, JSON.stringify([model, repo]));
+  for (const [model, repo, expected] of gguf)
+    assert.equal(_repoLooksGgufLike(model, repo), expected, JSON.stringify([model, repo]));
 });
 
 test('weight size, parameter count and context limits keep their precedence and fallbacks', () => {
@@ -45,8 +75,20 @@ test('weight size, parameter count and context limits keep their precedence and 
   assert.equal(_modelSizeGb(null, 'x'), 0);
 
   const params = [
-    ['7B', 7], ['7b', 7], ['1.5B', 1.5], ['350M', 0.35], ['1T', 1000], ['8x7B', 7], ['Qwen3-30B-A3B', 30],
-    ['70 B', 70], ['7Bit', 0], ['0B', 0], ['abc', 0], [undefined, 0], [null, 0], [12, 0],
+    ['7B', 7],
+    ['7b', 7],
+    ['1.5B', 1.5],
+    ['350M', 0.35],
+    ['1T', 1000],
+    ['8x7B', 7],
+    ['Qwen3-30B-A3B', 30],
+    ['70 B', 70],
+    ['7Bit', 0],
+    ['0B', 0],
+    ['abc', 0],
+    [undefined, 0],
+    [null, 0],
+    [12, 0],
   ];
   for (const [text, expected] of params) assert.equal(_parseParamsB(text), expected, String(text));
 
@@ -63,19 +105,36 @@ test('weight size, parameter count and context limits keep their precedence and 
 
 test('MiniMax identity matching distinguishes M3 and M2 across identity fields', () => {
   const m3 = [
-    [{ repo_id: 'MiniMaxAI/MiniMax-M3' }, true], [{ repo_id: 'minimax m3' }, true], [{ served_model_name: 'MINIMAX M3' }, true],
-    [{ model_path: '/x/models--cyankiwi--minimax-m3-awq-int4/snap' }, true], [{ format: 'minimax-m3' }, true],
-    [{ repo_id: 'minimaxm3' }, false], [{ repo_id: 'MiniMax-M2.5' }, false], [{}, false], [null, false],
+    [{ repo_id: 'MiniMaxAI/MiniMax-M3' }, true],
+    [{ repo_id: 'minimax m3' }, true],
+    [{ served_model_name: 'MINIMAX M3' }, true],
+    [{ model_path: '/x/models--cyankiwi--minimax-m3-awq-int4/snap' }, true],
+    [{ format: 'minimax-m3' }, true],
+    [{ repo_id: 'minimaxm3' }, false],
+    [{ repo_id: 'MiniMax-M2.5' }, false],
+    [{}, false],
+    [null, false],
   ];
   for (const [model, expected] of m3) assert.equal(_isMiniMaxM3Model(model), expected, JSON.stringify(model));
   const m2 = [
-    [{ name: 'MiniMax-M2.5' }, true], [{ repo_id: 'MiniMaxAI/MiniMax-M2' }, true], [{ repo_id: 'minimax m2.1.2' }, true],
-    [{ repo_id: 'minimax-m21' }, false], [{ repo_id: 'MiniMax-M3' }, false], [undefined, false],
+    [{ name: 'MiniMax-M2.5' }, true],
+    [{ repo_id: 'MiniMaxAI/MiniMax-M2' }, true],
+    [{ repo_id: 'minimax m2.1.2' }, true],
+    [{ repo_id: 'minimax-m21' }, false],
+    [{ repo_id: 'MiniMax-M3' }, false],
+    [undefined, false],
   ];
   for (const [model, expected] of m2) assert.equal(_isMiniMaxM2Model(model), expected, JSON.stringify(model));
 });
 
-const mainFile = { rel_path: 'Q4_K_M/model-Q4_K_M-00001-of-00003.gguf', name: 'model-Q4_K_M-00001-of-00003.gguf', size_bytes: 5.5 * 1024 ** 3, quant: 'Q4_K_M', parts: 3, role: 'model' };
+const mainFile = {
+  rel_path: 'Q4_K_M/model-Q4_K_M-00001-of-00003.gguf',
+  name: 'model-Q4_K_M-00001-of-00003.gguf',
+  size_bytes: 5.5 * 1024 ** 3,
+  quant: 'Q4_K_M',
+  parts: 3,
+  role: 'model',
+};
 const nestedProjector = { rel_path: 'sub/mmproj-f16.gguf', size_bytes: 1023, role: 'projector' };
 const namedProjector = { rel_path: 'MMPROJ-model.gguf', size_bytes: 1024 };
 const draftFile = { rel_path: 'draft.gguf', size_bytes: -1, role: 'draft', parts: 1 };
@@ -88,7 +147,10 @@ test('GGUF files separate runnable variants from vision projectors without copyi
   assert.equal(runnable.length, 2);
   assert.equal(runnable[0], mainFile);
   assert.equal(runnable[1], namedProjector);
-  assert.deepEqual(_projectorGgufFiles(model).map(f => f.rel_path), ['MMPROJ-model.gguf', 'sub/mmproj-f16.gguf']);
+  assert.deepEqual(
+    _projectorGgufFiles(model).map((f) => f.rel_path),
+    ['MMPROJ-model.gguf', 'sub/mmproj-f16.gguf'],
+  );
   assert.equal(model.gguf_files, files);
   assert.equal(files[3], nestedProjector);
 
@@ -111,10 +173,16 @@ test('GGUF files separate runnable variants from vision projectors without copyi
 test('GGUF picker labels keep quant, size units, split parts and role suffixes', () => {
   const cases = [
     [mainFile, 'Q4_K_M model-Q4_K_M-00001-of-00003.gguf (5.5 GB, 3 parts)'],
-    [{ rel_path: 'model-UD-IQ2_XXS.gguf', size_bytes: 1048576, quant: 'ud-iq2_xxs' }, 'ud-iq2_xxs model-UD-IQ2_XXS.gguf (1 MB)'],
+    [
+      { rel_path: 'model-UD-IQ2_XXS.gguf', size_bytes: 1048576, quant: 'ud-iq2_xxs' },
+      'ud-iq2_xxs model-UD-IQ2_XXS.gguf (1 MB)',
+    ],
     [nestedProjector, 'mmproj-f16.gguf (1 KB) projector'],
     [{ rel_path: 'zeta/mmproj.GGUF', role: 'projector', size_bytes: 1048575 }, 'mmproj.GGUF (1024 KB) projector'],
-    [{ rel_path: 'custom-00001-of-00002.gguf', size_bytes: '123', parts: '2', role: '' }, 'custom-00001-of-00002.gguf (1 KB, 2 parts)'],
+    [
+      { rel_path: 'custom-00001-of-00002.gguf', size_bytes: '123', parts: '2', role: '' },
+      'custom-00001-of-00002.gguf (1 KB, 2 parts)',
+    ],
     [draftFile, 'draft.gguf draft'],
     [{ name: 'only-name.gguf', size_bytes: 1073741823 }, 'only-name.gguf (1024 MB)'],
     [{ rel_path: 'big.gguf', size_bytes: 1073741824, parts: 0 }, 'big.gguf (1.0 GB)'],
@@ -160,7 +228,7 @@ test('cached-list ordering sorts in place, parses size units and floats favorite
   const order = (sortVal, favorites = new Set()) => {
     const list = fixtures();
     assert.equal(_sortCachedModels(list, sortVal, favorites), list);
-    return list.map(m => m.repo_id).join('');
+    return list.map((m) => m.repo_id).join('');
   };
   assert.equal(order('name'), 'abcde');
   assert.equal(order('size-desc'), 'badce');
@@ -207,37 +275,75 @@ test('Cookbook Serve binds the extracted rules without redefining them or changi
   const serve = read('../static/js/cookbookServe.js');
   const ast = parse(serve, { ecmaVersion: 'latest', sourceType: 'module' });
   const imported = new Map();
-  for (const node of ast.body.filter(n => n.type === 'ImportDeclaration')) {
+  for (const node of ast.body.filter((n) => n.type === 'ImportDeclaration')) {
     for (const spec of node.specifiers) imported.set(spec.local.name, [node.source.value, spec.imported?.name]);
   }
   const moved = {
-    './cookbook/domain/serve/modelMetadata.js': ['_repoLooksAwqLike', '_repoLooksGgufLike', '_modelSizeGb', '_parseParamsB',
-      '_knownModelContextMax', '_isMiniMaxM3Model', '_isMiniMaxM2Model', '_modelContextMaxForServe', '_sortCachedModels', '_classifyCachedModel'],
-    './cookbook/domain/serve/ggufFiles.js': ['_ggufFilesForModel', '_runnableGgufFiles', '_selectedGgufSizeGb',
-      '_projectorGgufFiles', '_ggufFileLabel', '_serveTaskDisplayName'],
+    './cookbook/domain/serve/modelMetadata.js': [
+      '_repoLooksAwqLike',
+      '_repoLooksGgufLike',
+      '_modelSizeGb',
+      '_parseParamsB',
+      '_knownModelContextMax',
+      '_isMiniMaxM3Model',
+      '_isMiniMaxM2Model',
+      '_modelContextMaxForServe',
+      '_sortCachedModels',
+      '_classifyCachedModel',
+    ],
+    './cookbook/domain/serve/ggufFiles.js': [
+      '_ggufFilesForModel',
+      '_runnableGgufFiles',
+      '_selectedGgufSizeGb',
+      '_projectorGgufFiles',
+      '_ggufFileLabel',
+      '_serveTaskDisplayName',
+    ],
   };
-  const declared = new Set(ast.body.filter(n => n.type === 'FunctionDeclaration').map(n => n.id.name));
+  const declared = new Set(ast.body.filter((n) => n.type === 'FunctionDeclaration').map((n) => n.id.name));
   for (const [specifier, names] of Object.entries(moved)) {
     for (const name of names) {
       assert.deepEqual(imported.get(name), [specifier, name], name);
       assert.equal(declared.has(name), false, `${name} must not be redefined`);
-      assert.ok(new RegExp(`\\b${name}\\(`).test(serve.slice(serve.indexOf('// Shared state/functions injected by init()'))), `${name} is called`);
+      assert.ok(
+        new RegExp(`\\b${name}\\(`).test(serve.slice(serve.indexOf('// Shared state/functions injected by init()'))),
+        `${name} is called`,
+      );
     }
   }
   for (const name of ['_modelIdentityText', '_formatGgufSize', '_ggufTaskDisplayPart', '_families', '_parseSize']) {
     assert.equal(new RegExp(`\\b${name}\\b`).test(serve), false, `${name} stays private to its domain module`);
   }
 
-  const exported = ast.body.flatMap(n => n.type !== 'ExportNamedDeclaration' ? []
-    : n.declaration ? [n.declaration.id.name] : n.specifiers.map(s => s.exported.name)).sort();
-  assert.deepEqual(exported, ['_cachedAllModels', '_cancelCachedModelScan', '_deleteCachedModel', '_fetchCachedModels',
-    '_filterCachedList', '_rerenderCachedModels', 'initServe', 'openServePanelForRepo']);
+  const exported = ast.body
+    .flatMap((n) =>
+      n.type !== 'ExportNamedDeclaration'
+        ? []
+        : n.declaration
+          ? [n.declaration.id.name]
+          : n.specifiers.map((s) => s.exported.name),
+    )
+    .sort();
+  assert.deepEqual(exported, [
+    '_cachedAllModels',
+    '_cancelCachedModelScan',
+    '_deleteCachedModel',
+    '_fetchCachedModels',
+    '_filterCachedList',
+    '_rerenderCachedModels',
+    'initServe',
+    'openServePanelForRepo',
+  ]);
   assert.match(serve, /^let _cachedAllModels = \[\];$/m);
   assert.match(serve, /^  _cachedAllModels = allModels;$/m);
 
   for (const module of ['modelMetadata.js', 'ggufFiles.js']) {
     const source = read(`../static/js/cookbook/domain/serve/${module}`);
     const body = parse(source, { ecmaVersion: 'latest', sourceType: 'module' }).body;
-    assert.equal(body.some(n => n.type === 'ImportDeclaration'), false, `${module} is a dependency-free leaf`);
+    assert.equal(
+      body.some((n) => n.type === 'ImportDeclaration'),
+      false,
+      `${module} is a dependency-free leaf`,
+    );
   }
 });

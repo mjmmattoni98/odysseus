@@ -12,37 +12,37 @@ version: 2
 updates:
   # Python dependencies (requirements.txt + requirements-optional.txt).
   - package-ecosystem: pip
-    directory: "/"
+    directory: '/'
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
       python:
-        patterns: ["*"]
+        patterns: ['*']
 
   # Frontend / tooling npm packages (package.json and bun.lock).
   - package-ecosystem: bun
-    directory: "/"
+    directory: '/'
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
       npm:
-        patterns: ["*"]
+        patterns: ['*']
 
   # The pinned action SHAs used across .github/workflows.
   - package-ecosystem: github-actions
-    directory: "/"
+    directory: '/'
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
       actions:
-        patterns: ["*"]
+        patterns: ['*']
 
   # The Docker base image in the Dockerfile.
   - package-ecosystem: docker
-    directory: "/"
+    directory: '/'
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

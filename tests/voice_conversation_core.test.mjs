@@ -39,13 +39,13 @@ test('speech then silence yields speech_start and a speech_end after the silence
   const vad = createVad({ threshold: 0.02, silenceMs: 1200 });
   let t = 0;
   let ev;
-  [ev, t] = feed(vad, t, 500, 0.001);       // room noise
+  [ev, t] = feed(vad, t, 500, 0.001); // room noise
   assert.deepEqual(ev, []);
-  [ev, t] = feed(vad, t, 1000, 0.1);        // talking
+  [ev, t] = feed(vad, t, 1000, 0.1); // talking
   assert.equal(ev.length, 1);
   assert.equal(ev[0].type, 'speech_start');
   assert.equal(ev[0].at, 500);
-  [ev, t] = feed(vad, t, 1100, 0.001);      // pause shorter than the timeout
+  [ev, t] = feed(vad, t, 1100, 0.001); // pause shorter than the timeout
   assert.deepEqual(ev, []);
   [ev, t] = feed(vad, t, 200, 0.001);
   assert.equal(ev.length, 1);
@@ -59,8 +59,8 @@ test('a pause inside an utterance does not end it', () => {
   let t = 0;
   let ev;
   [ev, t] = feed(vad, t, 400, 0.1);
-  [ev, t] = feed(vad, t, 800, 0.0);         // thinking pause
-  [ev, t] = feed(vad, t, 400, 0.1);         // keeps talking
+  [ev, t] = feed(vad, t, 800, 0.0); // thinking pause
+  [ev, t] = feed(vad, t, 400, 0.1); // keeps talking
   assert.deepEqual(ev, []);
   assert.equal(vad.inSpeech, true);
 });
@@ -71,9 +71,9 @@ test('short clicks below minSpeechMs never start an utterance', () => {
   let events = [];
   for (let i = 0; i < 10; i++) {
     let ev;
-    [ev, t] = feed(vad, t, 50, 0.3);        // 1 loud frame
+    [ev, t] = feed(vad, t, 50, 0.3); // 1 loud frame
     events = events.concat(ev);
-    [ev, t] = feed(vad, t, 600, 0.0);       // then quiet
+    [ev, t] = feed(vad, t, 600, 0.0); // then quiet
     events = events.concat(ev);
   }
   assert.deepEqual(events, []);
@@ -82,21 +82,33 @@ test('short clicks below minSpeechMs never start an utterance', () => {
 test('max utterance length forces an end', () => {
   const vad = createVad({ threshold: 0.02, maxUtteranceMs: 2000 });
   const [ev] = feed(vad, 0, 2200, 0.2);
-  assert.deepEqual(ev.map((e) => e.type), ['speech_start', 'max_length']);
+  assert.deepEqual(
+    ev.map((e) => e.type),
+    ['speech_start', 'max_length'],
+  );
   assert.ok(ev[1].durationMs >= 2000);
 });
 
 test('barge-in threshold ignores quieter speaker echo', () => {
   const vad = createVad({ threshold: 0.015 });
   vad.setThreshold(VAD_DEFAULTS.bargeInThreshold);
-  let [ev, t] = feed(vad, 0, 1000, 0.03);   // echo of TTS through the mic
+  let [ev, t] = feed(vad, 0, 1000, 0.03); // echo of TTS through the mic
   assert.deepEqual(ev, []);
-  [ev, t] = feed(vad, t, 500, 0.2);         // the user talks over it
+  [ev, t] = feed(vad, t, 500, 0.2); // the user talks over it
   assert.equal(ev[0].type, 'speech_start');
 });
 
 test('transcript gating drops empty, tiny and silence-hallucination transcripts', () => {
-  for (const text of ['', '   ', '.', 'a', '¿?', 'Thank you.', ' you ', 'Subtítulos realizados por la comunidad de Amara.org']) {
+  for (const text of [
+    '',
+    '   ',
+    '.',
+    'a',
+    '¿?',
+    'Thank you.',
+    ' you ',
+    'Subtítulos realizados por la comunidad de Amara.org',
+  ]) {
     assert.equal(shouldSendTranscript(text), false, JSON.stringify(text));
   }
   for (const text of ['sí', 'Hola, ¿qué tiempo hace hoy?', 'Thank you for the summary', 'ok']) {
@@ -145,18 +157,15 @@ test('very short utterances are discarded without transcription', () => {
 });
 
 test('empty or too-short transcripts are not sent', () => {
-  assert.deepEqual(run([{ type: 'transcript', text: '' }], 'transcribing'),
-    [['listening', ['notify_ignored', 'arm']]]);
-  assert.deepEqual(run([{ type: 'transcript', text: 'Thank you.' }], 'transcribing'),
-    [['listening', ['notify_ignored', 'arm']]]);
+  assert.deepEqual(run([{ type: 'transcript', text: '' }], 'transcribing'), [['listening', ['notify_ignored', 'arm']]]);
+  assert.deepEqual(run([{ type: 'transcript', text: 'Thank you.' }], 'transcribing'), [
+    ['listening', ['notify_ignored', 'arm']],
+  ]);
   assert.deepEqual(run([{ type: 'error' }], 'transcribing'), [['listening', ['arm']]]);
 });
 
 test('barge-in: speech during playback stops it and captures the user', () => {
-  const log = run([
-    { type: 'speech_start' },
-    { type: 'speech_end', durationMs: 900 },
-  ], 'speaking');
+  const log = run([{ type: 'speech_start' }, { type: 'speech_end', durationMs: 900 }], 'speaking');
   assert.deepEqual(log, [
     ['recording', ['stop_playback', 'begin_capture']],
     ['transcribing', ['end_capture']],
@@ -168,18 +177,23 @@ test('playback that starts while listening pauses the mic (no echo capture)', ()
 });
 
 test('max length sends what was heard even if long', () => {
-  assert.deepEqual(run([{ type: 'max_length', durationMs: 30000 }], 'recording'),
-    [['transcribing', ['end_capture']]]);
+  assert.deepEqual(run([{ type: 'max_length', durationMs: 30000 }], 'recording'), [['transcribing', ['end_capture']]]);
 });
 
 test('disable exits from any state and releases the mic; unrelated events are ignored', () => {
   for (const state of ['listening', 'recording', 'transcribing', 'thinking', 'speaking']) {
-    assert.deepEqual(conversationStep(state, { type: 'disable' }), { state: 'off', actions: ['stop_playback', 'teardown'] });
+    assert.deepEqual(conversationStep(state, { type: 'disable' }), {
+      state: 'off',
+      actions: ['stop_playback', 'teardown'],
+    });
   }
   assert.deepEqual(conversationStep('off', { type: 'disable' }), { state: 'off', actions: [] });
   assert.deepEqual(conversationStep('off', { type: 'speech_start' }), { state: 'off', actions: [] });
   assert.deepEqual(conversationStep('thinking', { type: 'speech_start' }), { state: 'thinking', actions: [] });
-  assert.deepEqual(conversationStep('transcribing', { type: 'speech_end', durationMs: 900 }), { state: 'transcribing', actions: [] });
+  assert.deepEqual(conversationStep('transcribing', { type: 'speech_end', durationMs: 900 }), {
+    state: 'transcribing',
+    actions: [],
+  });
 });
 
 test('turn tracker waits for stream end and playback drain plus grace', () => {

@@ -8,7 +8,7 @@ const { mdToHtml } = await loadMarkdown();
 const input = [
   '> ```html',
   '> <script>',
-  '>   newWindow.addEventListener(\'click\', () => {',
+  ">   newWindow.addEventListener('click', () => {",
   '>     desktop.appendChild(newWindow);',
   '>   });',
   '> </script>',

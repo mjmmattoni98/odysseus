@@ -84,21 +84,36 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
     { key: 'calendar:write', label: 'Calendar write', detail: 'Create and update calendar events' },
     { key: 'memory:read', label: 'Memory', detail: 'Read memory when enabled' },
     { key: 'memory:write', label: 'Memory write', detail: 'Write memory when enabled' },
-    { key: 'cookbook:read', label: 'Cookbook', detail: 'List cookbook tasks + tail their tmux output (debug a model serve from outside the UI)' },
-    { key: 'cookbook:launch', label: 'Cookbook launch', detail: 'Launch and stop cookbook serve tasks. Powerful: runs SSH commands on your configured servers, bounded by the same allowlist the UI uses (vllm/python3/sglang/llama-server/...)' },
+    {
+      key: 'cookbook:read',
+      label: 'Cookbook',
+      detail: 'List cookbook tasks + tail their tmux output (debug a model serve from outside the UI)',
+    },
+    {
+      key: 'cookbook:launch',
+      label: 'Cookbook launch',
+      detail:
+        'Launch and stop cookbook serve tasks. Powerful: runs SSH commands on your configured servers, bounded by the same allowlist the UI uses (vllm/python3/sglang/llama-server/...)',
+    },
   ];
   // Strict name-prefix match keeps Codex and Claude tokens in their own forms.
-  const agentTokens = (Array.isArray(tokens) ? tokens : []).filter(tok =>
-    (tok.name || '').toLowerCase().startsWith(cfg.namePrefix)
+  const agentTokens = (Array.isArray(tokens) ? tokens : []).filter((tok) =>
+    (tok.name || '').toLowerCase().startsWith(cfg.namePrefix),
   );
-  const current = agentTokens.find(t => String(t.id) === String(editId));
+  const current = agentTokens.find((t) => String(t.id) === String(editId));
   const _scopeIcons = {
-    todos: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
-    documents: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
-    email: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2 6 12 13 22 6"/></svg>',
-    calendar: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
-    memory: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0-2.5 2.5A2.5 2.5 0 0 0 2 9.5v3A2.5 2.5 0 0 0 4.5 15a2.5 2.5 0 0 0 2.5 2.5A2.5 2.5 0 0 0 9.5 20H10V2z"/><path d="M14.5 2a2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1 2.5 2.5A2.5 2.5 0 0 1 22 9.5v3A2.5 2.5 0 0 1 19.5 15a2.5 2.5 0 0 1-2.5 2.5A2.5 2.5 0 0 1 14.5 20H14V2z"/></svg>',
-    cookbook: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    todos:
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+    documents:
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+    email:
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2 6 12 13 22 6"/></svg>',
+    calendar:
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    memory:
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0-2.5 2.5A2.5 2.5 0 0 0 2 9.5v3A2.5 2.5 0 0 0 4.5 15a2.5 2.5 0 0 0 2.5 2.5A2.5 2.5 0 0 0 9.5 20H10V2z"/><path d="M14.5 2a2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1 2.5 2.5A2.5 2.5 0 0 1 22 9.5v3A2.5 2.5 0 0 1 19.5 15a2.5 2.5 0 0 1-2.5 2.5A2.5 2.5 0 0 1 14.5 20H14V2z"/></svg>',
+    cookbook:
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
   };
   const _scopeNiceLabel = (label) => label.replace(/\s+(write|drafts?|send)$/i, '');
   const _scopeAction = (key) => (key.split(':')[1] || '').toLowerCase();
@@ -108,12 +123,13 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
   };
   const scopeToggles = (t) => {
     const scopes = new Set(t.scopes || []);
-    return toolScopes.map(scope => {
-      const tool = scope.key.split(':')[0];
-      const action = _scopeAction(scope.key);
-      const icon = _scopeIcons[tool] || '';
-      const niceLabel = _scopeNiceLabel(scope.label);
-      return `
+    return toolScopes
+      .map((scope) => {
+        const tool = scope.key.split(':')[0];
+        const action = _scopeAction(scope.key);
+        const icon = _scopeIcons[tool] || '';
+        const niceLabel = _scopeNiceLabel(scope.label);
+        return `
         <label class="settings-row" style="align-items:center;gap:8px;display:flex;min-height:30px;padding:2px 0;">
           <span style="opacity:0.7;display:inline-flex;align-items:center;justify-content:center;width:16px;flex-shrink:0;">${icon}</span>
           <span class="settings-label" style="width:75px;flex-shrink:0;padding:0;">${esc(niceLabel)}</span>
@@ -121,7 +137,8 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
           <span style="font-size:11px;line-height:1.35;opacity:0.62;flex:1;min-width:0;">${esc(scope.detail)}</span>
           <label class="admin-switch" style="margin-left:auto;flex-shrink:0;"><input type="checkbox" class="uf-codex-scope" data-token-id="${esc(t.id)}" data-scope="${esc(scope.key)}" ${scopes.has(scope.key) ? 'checked' : ''}><span class="admin-slider"></span></label>
         </label>`;
-    }).join('');
+      })
+      .join('');
   };
   const origin = window.location.origin || '';
   const setupForToken = (token) => cfg.buildSetup(origin, token);
@@ -130,7 +147,8 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
   // Shows the rename input, the prefix/last-used, and scope toggles that
   // PATCH /api/tokens/{id} on change. The integration row's trash button
   // handles revoke, so no Revoke button in here.
-  const editExistingHtml = current ? `
+  const editExistingHtml = current
+    ? `
       <div style="border:1px solid var(--border);border-radius:6px;padding:9px 10px;margin-bottom:8px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
           <input type="text" id="uf-codex-existing-rename" data-token-id="${esc(current.id)}" value="${esc(current.name || cfg.defaultName)}" style="font-size:12px;font-weight:600;padding:3px 6px;flex:1;background:transparent;border:1px solid transparent;border-radius:4px;" title="Click to rename" aria-label="Rename agent token">
@@ -139,7 +157,8 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
         <div style="font-size:11px;font-weight:600;opacity:0.62;margin-bottom:4px;">Permissions</div>
         ${scopeToggles(current)}
         <div id="uf-codex-existing-msg" role="status" aria-live="polite" style="font-size:11px;min-height:14px;margin-top:4px;"></div>
-      </div>` : '';
+      </div>`
+    : '';
 
   formEl.innerHTML = `
       <div class="admin-card" style="margin-top:8px">
@@ -219,36 +238,54 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
         if (!name || name === original) return;
         try {
           const r = await fetch(`/api/tokens/${renameInput.dataset.tokenId}`, {
-            method: 'PATCH', credentials: 'same-origin',
+            method: 'PATCH',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name }),
           });
           if (!r.ok) throw new Error('Save failed');
           notifyIntegrationsChanged();
-        } catch (_) { renameInput.value = original; }
+        } catch (_) {
+          renameInput.value = original;
+        }
       };
       renameInput.addEventListener('blur', commit);
-      renameInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); renameInput.blur(); } });
+      renameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          renameInput.blur();
+        }
+      });
     }
-    formEl.querySelectorAll('.uf-codex-scope').forEach(cb => {
+    formEl.querySelectorAll('.uf-codex-scope').forEach((cb) => {
       cb.addEventListener('change', async () => {
         const msg = el('uf-codex-existing-msg');
         const scopes = ['chat'].concat(
-          Array.from(formEl.querySelectorAll('.uf-codex-scope:checked')).map(input => input.dataset.scope)
+          Array.from(formEl.querySelectorAll('.uf-codex-scope:checked')).map((input) => input.dataset.scope),
         );
         try {
           const r = await fetch(`/api/tokens/${cb.dataset.tokenId}`, {
-            method: 'PATCH', credentials: 'same-origin',
+            method: 'PATCH',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ scopes }),
           });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(d.detail || 'Failed');
-          if (msg) { msg.textContent = 'Saved'; msg.style.color = 'var(--green, #50fa7b)'; setTimeout(() => { msg.textContent = ''; }, 1200); }
+          if (msg) {
+            msg.textContent = 'Saved';
+            msg.style.color = 'var(--green, #50fa7b)';
+            setTimeout(() => {
+              msg.textContent = '';
+            }, 1200);
+          }
           notifyIntegrationsChanged();
         } catch (err) {
           cb.checked = !cb.checked;
-          if (msg) { msg.textContent = (err && err.message) || 'Failed'; msg.style.color = 'var(--red)'; }
+          if (msg) {
+            msg.textContent = (err && err.message) || 'Failed';
+            msg.style.color = 'var(--red)';
+          }
         }
       });
     });
@@ -256,7 +293,10 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
 
   el('uf-codex-cancel')?.addEventListener('click', () => {
     if (typeof closeForm === 'function') closeForm();
-    else { formEl.style.display = 'none'; formEl.innerHTML = ''; }
+    else {
+      formEl.style.display = 'none';
+      formEl.innerHTML = '';
+    }
   });
 
   // Configure access — collapsed by default so the reveal panel doesn't
@@ -275,24 +315,37 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
   el('uf-codex-save')?.addEventListener('click', async () => {
     const msg = el('uf-codex-msg');
     const tokenId = formEl.dataset.createdTokenId;
-    if (!tokenId) { formEl.style.display = 'none'; return; }
+    if (!tokenId) {
+      formEl.style.display = 'none';
+      return;
+    }
     const scopes = ['chat'].concat(
-      Array.from(formEl.querySelectorAll('#uf-codex-inline-scopes .uf-codex-scope:checked'))
-        .map(input => input.dataset.scope)
+      Array.from(formEl.querySelectorAll('#uf-codex-inline-scopes .uf-codex-scope:checked')).map(
+        (input) => input.dataset.scope,
+      ),
     );
     try {
       const r = await fetch(`/api/tokens/${tokenId}`, {
-        method: 'PATCH', credentials: 'same-origin',
+        method: 'PATCH',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ scopes }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.detail || 'Failed');
-      if (msg) { msg.textContent = 'Saved'; msg.style.color = 'var(--green, #50fa7b)'; }
+      if (msg) {
+        msg.textContent = 'Saved';
+        msg.style.color = 'var(--green, #50fa7b)';
+      }
       await renderList();
-      setTimeout(() => { formEl.style.display = 'none'; }, 350);
+      setTimeout(() => {
+        formEl.style.display = 'none';
+      }, 350);
     } catch (err) {
-      if (msg) { msg.textContent = err?.message || 'Save failed'; msg.style.color = 'var(--red)'; }
+      if (msg) {
+        msg.textContent = err?.message || 'Save failed';
+        msg.style.color = 'var(--red)';
+      }
     }
   });
 
@@ -302,18 +355,29 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
     const tokenId = formEl.dataset.createdTokenId;
     if (!tokenId) return;
     const ok = window.styledConfirm
-      ? await window.styledConfirm(`Revoke this ${cfg.word} agent token? Integrations using it will lose access.`, { confirmText: 'Revoke', danger: true })
+      ? await window.styledConfirm(`Revoke this ${cfg.word} agent token? Integrations using it will lose access.`, {
+          confirmText: 'Revoke',
+          danger: true,
+        })
       : confirm(`Revoke this ${cfg.word} agent token? Integrations using it will lose access.`);
     if (!ok) return;
     const msg = el('uf-codex-msg');
     try {
       const r = await fetch(`/api/tokens/${tokenId}`, { method: 'DELETE', credentials: 'same-origin' });
       if (!r.ok) throw new Error('Revoke failed');
-      if (msg) { msg.textContent = 'Revoked'; msg.style.color = 'var(--color-error)'; }
+      if (msg) {
+        msg.textContent = 'Revoked';
+        msg.style.color = 'var(--color-error)';
+      }
       await renderList();
-      setTimeout(() => { formEl.style.display = 'none'; }, 350);
+      setTimeout(() => {
+        formEl.style.display = 'none';
+      }, 350);
     } catch (err) {
-      if (msg) { msg.textContent = err?.message || 'Revoke failed'; msg.style.color = 'var(--red)'; }
+      if (msg) {
+        msg.textContent = err?.message || 'Revoke failed';
+        msg.style.color = 'var(--red)';
+      }
     }
   });
 
@@ -339,15 +403,17 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
         pending.textContent = 'Creating token…';
       }
     }
-    const existingNames = new Set(agentTokens.map(t => (t.name || '').trim()));
+    const existingNames = new Set(agentTokens.map((t) => (t.name || '').trim()));
     const nameInput = el('uf-codex-name-input');
     // User-typed name wins. Empty / whitespace falls back to the default,
     // auto-suffixed with " 2", " 3"… so two tokens never collide.
-    let name = (nameInput && nameInput.value || '').trim() || cfg.defaultName;
+    let name = ((nameInput && nameInput.value) || '').trim() || cfg.defaultName;
     if (existingNames.has(name)) {
       let n = 2;
       const base = name;
-      while (existingNames.has(name)) { name = `${base} ${n++}`; }
+      while (existingNames.has(name)) {
+        name = `${base} ${n++}`;
+      }
     }
     // Minimum scope on creation so the token isn't effectively saved
     // with everything granted before the user has clicked Save. The
@@ -360,7 +426,11 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
       const r = await fetch('/api/tokens', { method: 'POST', credentials: 'same-origin', body: fd });
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail || 'Failed');
-      if (_wp) { try { _wp.destroy(); } catch (_) {} }
+      if (_wp) {
+        try {
+          _wp.destroy();
+        } catch (_) {}
+      }
       if (pending) pending.style.display = 'none';
       el('uf-codex-token').textContent = d.token || '';
       el('uf-codex-reveal').style.display = '';
@@ -371,7 +441,7 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
       // Populate inline scope toggles for the just-created token with
       // ALL scopes pre-checked as a UI preview — the underlying token
       // still only has 'chat' until the user clicks Save below.
-      const uiToken = { id: d.id, scopes: ['chat'].concat(toolScopes.map(s => s.key)) };
+      const uiToken = { id: d.id, scopes: ['chat'].concat(toolScopes.map((s) => s.key)) };
       const inlineEl = el('uf-codex-inline-scopes');
       if (inlineEl) {
         inlineEl.innerHTML = `
@@ -392,7 +462,11 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
       }
       await renderList();
     } catch (err) {
-      if (_wp) { try { _wp.destroy(); } catch (_) {} }
+      if (_wp) {
+        try {
+          _wp.destroy();
+        } catch (_) {}
+      }
       if (pending) pending.style.display = 'none';
       if (msg) {
         msg.textContent = err?.message || 'Failed';
@@ -401,7 +475,9 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
     }
   };
   // Bind the explicit Create button; no auto-creation.
-  el('uf-codex-create-btn')?.addEventListener('click', () => { _autoCreateCodex(); });
+  el('uf-codex-create-btn')?.addEventListener('click', () => {
+    _autoCreateCodex();
+  });
   const _selectTextFallback = (text, containerId) => {
     const code = document.createElement('pre');
     code.textContent = text;
@@ -413,8 +489,10 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
     selection.removeAllRanges();
     selection.addRange(range);
   };
-  const COPY_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-  const CHECK_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  const COPY_ICON =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const CHECK_ICON =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
   el('uf-codex-copy-setup')?.addEventListener('click', async () => {
     const token = el('uf-codex-copy-setup')?.dataset.token || '';
     const btn = el('uf-codex-copy-setup');
@@ -431,7 +509,11 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
     }
     setTimeout(() => {
       const latest = el('uf-codex-copy-setup');
-      if (latest) { latest.innerHTML = COPY_ICON; latest.style.color = ''; latest.style.opacity = '0.7'; }
+      if (latest) {
+        latest.innerHTML = COPY_ICON;
+        latest.style.color = '';
+        latest.style.opacity = '0.7';
+      }
     }, 1600);
   });
   el('uf-codex-copy-token')?.addEventListener('click', async () => {
@@ -448,7 +530,11 @@ export async function showAgentForm({ formEl, renderList, closeForm }, kind, edi
     }
     setTimeout(() => {
       const latest = el('uf-codex-copy-token');
-      if (latest) { latest.innerHTML = COPY_ICON; latest.style.color = ''; latest.style.opacity = '0.7'; }
+      if (latest) {
+        latest.innerHTML = COPY_ICON;
+        latest.style.color = '';
+        latest.style.opacity = '0.7';
+      }
     }, 1600);
   });
   // Existing-token changes patch immediately. Scopes on a new token are saved

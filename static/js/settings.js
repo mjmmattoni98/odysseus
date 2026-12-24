@@ -16,11 +16,7 @@ import { getSettingsRegistryIssues } from './settings/registry.js';
 import { bindSettingsSearch } from './settings/search.js';
 import { bindSettingsSidebar } from './settings/sidebar.js';
 import { bindSettingsNavigation } from './settings/navigation.js';
-import {
-  bindSettingsDrag,
-  bindSettingsClose,
-  bindOpenPromptModalLink,
-} from './settings/lifecycle.js';
+import { bindSettingsDrag, bindSettingsClose, bindOpenPromptModalLink } from './settings/lifecycle.js';
 import { bindSettingsPeekToggle } from './settings/peek.js';
 import { handleSettingsOauthReturn } from './settings/oauthReturn.js';
 import { initThinkingEffortSettings, initLocalModelResidency } from './settings/localModelControls.js';
@@ -64,7 +60,7 @@ const _access = createSettingsAccess({
   onResolved(access) {
     _applySettingsAccess(access);
     // A list built while the lookup was failing is filled in once, now.
-    refreshIntegrationsForAccess().catch(function(error) {
+    refreshIntegrationsForAccess().catch(function (error) {
       console.warn('Could not refresh integrations after access resolved', error);
     });
   },
@@ -81,7 +77,7 @@ const _shell = createSettingsShell({
   ensureInitialized: () => {
     if (!initialized) initAll();
     // Reopening Settings asks again after a failed status lookup.
-    else if (!_access.isResolved()) _access.resolve().catch(function() {});
+    else if (!_access.isResolved()) _access.resolve().catch(function () {});
   },
   syncAppearanceCheckboxes: () => syncAppearanceCheckboxes(modalEl),
   refreshAiModelEndpoints: () => refreshAiModelEndpoints(),
@@ -98,7 +94,7 @@ function initAll() {
   // model-default cards stay read-only; their Retry (or reopening Settings)
   // asks again. Access may already be known (an endpoint refresh can run
   // before Settings is first opened), so apply it here as well.
-  _access.resolve().then(_applySettingsAccess, function(error) {
+  _access.resolve().then(_applySettingsAccess, function (error) {
     console.warn('Settings access is unknown until /api/auth/status answers', error);
   });
 
@@ -164,18 +160,33 @@ function initAll() {
 /* ═══════════════════════════════════════════
    PUBLIC API
    ═══════════════════════════════════════════ */
-export function open(tab, options) { _shell.open(tab, options); }
-export function close() { _shell.close(); }
-export function refreshAiModelEndpoints() { return _catalog.refresh(); }
+export function open(tab, options) {
+  _shell.open(tab, options);
+}
+export function close() {
+  _shell.close();
+}
+export function refreshAiModelEndpoints() {
+  return _catalog.refresh();
+}
 // The integrations entry points keep their no-argument contract; the unified
 // panel is handed open() so it never imports this module back.
 function initUnifiedIntegrations() {
   return _initUnifiedIntegrations({ openSettings: open, restricted: _access.restricted, accessKnown: _access.known });
 }
-function syncAdminVisibility() { _shell.syncAdminVisibility(); }
+function syncAdminVisibility() {
+  _shell.syncAdminVisibility();
+}
 
 handleSettingsOauthReturn({ openSettings: open });
 
-const settingsModule = { open, close, initIntegrations, initUnifiedIntegrations, syncAdminVisibility, refreshAiModelEndpoints };
+const settingsModule = {
+  open,
+  close,
+  initIntegrations,
+  initUnifiedIntegrations,
+  syncAdminVisibility,
+  refreshAiModelEndpoints,
+};
 
 export default settingsModule;

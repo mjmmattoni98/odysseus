@@ -11,11 +11,16 @@ import { orderActionMenuItems, actionMenuRank, SELECT_MENU_ICON } from '/static/
 
 export const LIB_DD_ICONS = Object.freeze({
   open: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
-  archive: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
-  restore: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9"/><polyline points="3 4 3 9 8 9"/></svg>',
-  delete: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
-  export: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
-  clone: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  archive:
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
+  restore:
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9"/><polyline points="3 4 3 9 8 9"/></svg>',
+  delete:
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+  export:
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  clone:
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
   copy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
 });
 
@@ -39,7 +44,7 @@ export function createTabCascadeTracker() {
 
 export function appendInlineLoadMore(grid, totalCount, currentLimit, onClick) {
   if (!grid || !grid.parentElement) return;
-  grid.parentElement.querySelectorAll(':scope > .doclib-inline-load-more').forEach(b => b.remove());
+  grid.parentElement.querySelectorAll(':scope > .doclib-inline-load-more').forEach((b) => b.remove());
   if (totalCount <= currentLimit) return;
   const btn = document.createElement('button');
   btn.className = 'doclib-load-more doclib-inline-load-more';
@@ -75,7 +80,10 @@ export function attachLongPressMenu(card, menuSelector) {
   let hold = null;
   let start = null;
   const cancel = () => {
-    if (hold) { clearTimeout(hold); hold = null; }
+    if (hold) {
+      clearTimeout(hold);
+      hold = null;
+    }
     start = null;
   };
   card.addEventListener('pointerdown', (e) => {
@@ -84,11 +92,17 @@ export function attachLongPressMenu(card, menuSelector) {
     hold = setTimeout(() => {
       hold = null;
       card._suppressNextClick = true;
-      setTimeout(() => { card._suppressNextClick = false; }, 400);
-      if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
+      setTimeout(() => {
+        card._suppressNextClick = false;
+      }, 400);
+      if (navigator.vibrate)
+        try {
+          navigator.vibrate(15);
+        } catch {}
       if (window.innerWidth <= 768 && ('ontouchstart' in window || navigator.maxTouchPoints > 0)) {
-        const selectBtn = [...document.querySelectorAll('[id$="-select-btn"]')]
-          .find(btn => btn.offsetParent !== null);
+        const selectBtn = [...document.querySelectorAll('[id$="-select-btn"]')].find(
+          (btn) => btn.offsetParent !== null,
+        );
         if (selectBtn) {
           if (!selectBtn.classList.contains('active')) selectBtn.click();
           setTimeout(() => card.querySelector('.memory-select-cb')?.click(), 40);
@@ -112,8 +126,7 @@ export function attachLongPressMenu(card, menuSelector) {
  */
 export function showLibDropdown(anchor, items, opts) {
   opts = opts || {};
-  const openForAnchor = [...document.querySelectorAll('._lib-dd')]
-    .find(menu => menu._anchor === anchor);
+  const openForAnchor = [...document.querySelectorAll('._lib-dd')].find((menu) => menu._anchor === anchor);
   if (openForAnchor) {
     if (typeof openForAnchor._dismiss === 'function') openForAnchor._dismiss();
     else openForAnchor.remove();
@@ -133,13 +146,16 @@ export function showLibDropdown(anchor, items, opts) {
     menuOrder: 1000,
     cancel: true,
     action: opts.onCancel,
-    iconSvg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    iconSvg:
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
   });
 
   const orderedItems = orderActionMenuItems(menuItems);
   let addedActionDivider = false;
   let _unreg = () => {};
-  const close = (e) => { if (!dd.contains(e.target)) teardown(); };
+  const close = (e) => {
+    if (!dd.contains(e.target)) teardown();
+  };
   const teardown = () => {
     _unreg();
     _unreg = () => {};
@@ -155,10 +171,14 @@ export function showLibDropdown(anchor, items, opts) {
       addedActionDivider = true;
     }
     const row = document.createElement('div');
-    row.className = 'dropdown-item-compact' + (item.danger ? ' dropdown-item-danger' : '') + (item.cancel ? ' dropdown-cancel-mobile' : '');
+    row.className =
+      'dropdown-item-compact' +
+      (item.danger ? ' dropdown-item-danger' : '') +
+      (item.cancel ? ' dropdown-cancel-mobile' : '');
     const iconKey = item.icon || item.label.toLowerCase();
     const iconSvg = item.iconSvg || LIB_DD_ICONS[iconKey] || '';
-    row.innerHTML = (iconSvg ? '<span class="dropdown-icon">' + iconSvg + '</span>' : '') + '<span>' + item.label + '</span>';
+    row.innerHTML =
+      (iconSvg ? '<span class="dropdown-icon">' + iconSvg + '</span>' : '') + '<span>' + item.label + '</span>';
     row.addEventListener('click', (e) => {
       e.stopPropagation();
       teardown();
@@ -169,16 +189,19 @@ export function showLibDropdown(anchor, items, opts) {
 
   document.body.appendChild(dd);
   const rect = anchor.getBoundingClientRect();
-  dd.style.right = (window.innerWidth - rect.right) + 'px';
-  dd.style.top = (rect.bottom + 4) + 'px';
+  dd.style.right = window.innerWidth - rect.right + 'px';
+  dd.style.top = rect.bottom + 4 + 'px';
   dd.style.display = 'block';
   dd.style.zIndex = String(topPortalZ());
   requestAnimationFrame(() => {
     const mr = dd.getBoundingClientRect();
     if (mr.bottom > window.innerHeight - 8) {
-      dd.style.top = (rect.top - mr.height - 2) + 'px';
+      dd.style.top = rect.top - mr.height - 2 + 'px';
     }
-    if (mr.left < 8) { dd.style.left = '8px'; dd.style.right = 'auto'; }
+    if (mr.left < 8) {
+      dd.style.left = '8px';
+      dd.style.right = 'auto';
+    }
   });
 
   setTimeout(() => document.addEventListener('click', close), 0);
@@ -187,23 +210,34 @@ export function showLibDropdown(anchor, items, opts) {
 
   let _swipeStart = null;
   let _swipeDy = 0;
-  dd.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1) return;
-    _swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    _swipeDy = 0;
-    dd.style.transition = '';
-  }, { passive: true });
-  dd.addEventListener('touchmove', (e) => {
-    if (!_swipeStart || e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - _swipeStart.x;
-    const dy = e.touches[0].clientY - _swipeStart.y;
-    if (Math.abs(dy) < Math.abs(dx)) { _swipeStart = null; return; }
-    if (dy > 0) {
-      _swipeDy = dy;
-      dd.style.transform = 'translateY(' + dy + 'px)';
-      dd.style.opacity = String(Math.max(0.3, 1 - dy / 240));
-    }
-  }, { passive: true });
+  dd.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) return;
+      _swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      _swipeDy = 0;
+      dd.style.transition = '';
+    },
+    { passive: true },
+  );
+  dd.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!_swipeStart || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - _swipeStart.x;
+      const dy = e.touches[0].clientY - _swipeStart.y;
+      if (Math.abs(dy) < Math.abs(dx)) {
+        _swipeStart = null;
+        return;
+      }
+      if (dy > 0) {
+        _swipeDy = dy;
+        dd.style.transform = 'translateY(' + dy + 'px)';
+        dd.style.opacity = String(Math.max(0.3, 1 - dy / 240));
+      }
+    },
+    { passive: true },
+  );
   dd.addEventListener('touchend', () => {
     if (!_swipeStart) return;
     _swipeStart = null;

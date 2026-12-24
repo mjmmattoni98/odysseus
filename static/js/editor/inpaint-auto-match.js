@@ -9,14 +9,9 @@
  */
 import { state } from './state.js';
 
-export function createInpaintAutoMatch({
-  _saveState,
-  composite,
-  _renderLayerPanel,
-  uiModule,
-}) {
+export function createInpaintAutoMatch({ _saveState, composite, _renderLayerPanel, uiModule }) {
   function _autoMatchLastInpaintLayer() {
-    const layer = state.layers.find(l => l.id === state.lastInpaintLayerId);
+    const layer = state.layers.find((l) => l.id === state.lastInpaintLayerId);
     const src = layer?.inpaintSource;
     if (!layer || !src?.base || !src?.mask) {
       if (uiModule) uiModule.showToast('Run inpaint first');
@@ -39,8 +34,12 @@ export function createInpaintAutoMatch({
     const step = Math.max(1, Math.round(Math.max(w, h) / 900));
     const radius = Math.max(2, Math.round(Math.min(w, h) * 0.006));
     const sample = (bucket, data, idx) => {
-      const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-      bucket.r += r; bucket.g += g; bucket.b += b;
+      const r = data[idx],
+        g = data[idx + 1],
+        b = data[idx + 2];
+      bucket.r += r;
+      bucket.g += g;
+      bucket.b += b;
       bucket.y += 0.2126 * r + 0.7152 * g + 0.0722 * b;
       bucket.n++;
     };
@@ -72,7 +71,10 @@ export function createInpaintAutoMatch({
       return;
     }
     for (const b of [inside, outside]) {
-      b.r /= b.n; b.g /= b.n; b.b /= b.n; b.y /= b.n;
+      b.r /= b.n;
+      b.g /= b.n;
+      b.b /= b.n;
+      b.y /= b.n;
     }
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const dr = clamp((outside.r - inside.r) * 0.55, -55, 55);
@@ -80,12 +82,12 @@ export function createInpaintAutoMatch({
     const db = clamp((outside.b - inside.b) * 0.55, -55, 55);
     const dy = clamp((outside.y - inside.y) * 0.35, -35, 35);
     if (!layer.adjLayers) layer.adjLayers = [];
-    layer.adjLayers = layer.adjLayers.filter(a => a.id !== 'auto-match-color' && a.id !== 'auto-match-light');
+    layer.adjLayers = layer.adjLayers.filter((a) => a.id !== 'auto-match-color' && a.id !== 'auto-match-light');
     layer.adjLayers.push({
       id: 'auto-match-light',
       type: 'brightness-contrast',
       params: {
-        brightness: clamp(1 + (dy / 255), 0.75, 1.25),
+        brightness: clamp(1 + dy / 255, 0.75, 1.25),
         contrast: 1,
       },
       opacity: 0.7,

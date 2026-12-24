@@ -4,10 +4,23 @@ export const AUTO_DETECT_MIN_RELEVANCE = 8;
 export const AUTO_DETECT_SAMPLE_SIZE = 2000;
 
 export const HLJS_TO_DROPDOWN = {
-  python: 'python', javascript: 'javascript', typescript: 'typescript',
-  xml: 'html', html: 'html', css: 'css', markdown: 'markdown',
-  json: 'json', yaml: 'yaml', bash: 'bash', shell: 'bash',
-  sql: 'sql', rust: 'rust', go: 'go', java: 'java', c: 'c', cpp: 'cpp',
+  python: 'python',
+  javascript: 'javascript',
+  typescript: 'typescript',
+  xml: 'html',
+  html: 'html',
+  css: 'css',
+  markdown: 'markdown',
+  json: 'json',
+  yaml: 'yaml',
+  bash: 'bash',
+  shell: 'bash',
+  sql: 'sql',
+  rust: 'rust',
+  go: 'go',
+  java: 'java',
+  c: 'c',
+  cpp: 'cpp',
   csv: 'csv',
 };
 
@@ -36,11 +49,13 @@ export function _buildDiffSummary(oldText, newText) {
   if (!oldText && !newText) return '';
   const oldLines = (oldText || '').split('\n');
   const newLines = (newText || '').split('\n');
-  const added = [], removed = [];
+  const added = [],
+    removed = [];
   // Simple line diff - collect changed lines
   const maxCheck = Math.max(oldLines.length, newLines.length);
   for (let i = 0; i < maxCheck; i++) {
-    const ol = oldLines[i], nl = newLines[i];
+    const ol = oldLines[i],
+      nl = newLines[i];
     if (ol === nl) continue;
     if (ol !== undefined && (nl === undefined || ol !== nl)) removed.push(ol.trim());
     if (nl !== undefined && (ol === undefined || ol !== nl)) added.push(nl.trim());
@@ -53,7 +68,7 @@ export function _buildDiffSummary(oldText, newText) {
   for (const line of added.slice(0, 2)) {
     if (line) parts.push(`<span class="diff-add">${_escHtml(line.slice(0, 60))}</span>`);
   }
-  const extra = (added.length + removed.length) - 4;
+  const extra = added.length + removed.length - 4;
   if (extra > 0) parts.push(`<span>+${extra} more changes</span>`);
   return parts.join('<br>');
 }
@@ -66,13 +81,36 @@ export const _isDocxLang = (l) => (l || '').toLowerCase() === 'docx';
 
 export const _hasViewToggle = (l) => {
   const lang = (l || '').toLowerCase();
-  return [
-    'csv', 'python', 'javascript', 'typescript', 'bash', 'sh', 'shell',
-    'php', 'ruby', 'sql', 'java', 'go', 'rust',
-    'c', 'cpp', 'c++', 'csharp', 'c#',
-    'yaml', 'json', 'css',
-    'ini', 'toml',
-  ].includes(lang) || _isRenderLang(lang) || _isDocxLang(lang) || _isRichTextLang(lang);
+  return (
+    [
+      'csv',
+      'python',
+      'javascript',
+      'typescript',
+      'bash',
+      'sh',
+      'shell',
+      'php',
+      'ruby',
+      'sql',
+      'java',
+      'go',
+      'rust',
+      'c',
+      'cpp',
+      'c++',
+      'csharp',
+      'c#',
+      'yaml',
+      'json',
+      'css',
+      'ini',
+      'toml',
+    ].includes(lang) ||
+    _isRenderLang(lang) ||
+    _isDocxLang(lang) ||
+    _isRichTextLang(lang)
+  );
 };
 
 export function _isMarkdownImageFile(file) {
@@ -82,40 +120,158 @@ export function _isMarkdownImageFile(file) {
 }
 
 export function _markdownImageAlt(name) {
-  const base = String(name || 'image').replace(/\.[^.]+$/, '').trim() || 'image';
-  return base.replace(/[\[\]\n\r]/g, ' ').replace(/\s+/g, ' ').trim() || 'image';
+  const base =
+    String(name || 'image')
+      .replace(/\.[^.]+$/, '')
+      .trim() || 'image';
+  return (
+    base
+      .replace(/[\[\]\n\r]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() || 'image'
+  );
 }
 
 export function _looksLikeMarkdown(text) {
   const lines = text.slice(0, 2000).split('\n');
   let score = 0;
   for (const line of lines) {
-    if (/^#{1,6}\s/.test(line)) score += 3;         // headings
-    else if (/^\s*[-*+]\s/.test(line)) score += 1;  // list items
-    else if (/^\s*\d+\.\s/.test(line)) score += 1;  // ordered list
-    else if (/^\s*>/.test(line)) score += 1;         // blockquote
-    else if (/\[.+\]\(.+\)/.test(line)) score += 2; // links
-    else if (/^```/.test(line)) score += 2;          // fenced code
-    else if (/\*\*.+\*\*/.test(line)) score += 1;   // bold
-    else if (/^---\s*$/.test(line)) score += 1;      // horizontal rule
+    if (/^#{1,6}\s/.test(line))
+      score += 3; // headings
+    else if (/^\s*[-*+]\s/.test(line))
+      score += 1; // list items
+    else if (/^\s*\d+\.\s/.test(line))
+      score += 1; // ordered list
+    else if (/^\s*>/.test(line))
+      score += 1; // blockquote
+    else if (/\[.+\]\(.+\)/.test(line))
+      score += 2; // links
+    else if (/^```/.test(line))
+      score += 2; // fenced code
+    else if (/\*\*.+\*\*/.test(line))
+      score += 1; // bold
+    else if (/^---\s*$/.test(line)) score += 1; // horizontal rule
   }
   return score >= 3;
 }
 
 export const HTML_TAGS = new Set([
-  'a', 'abbr', 'address', 'area', 'article', 'aside', 'audio', 'b', 'base', 'bdi',
-  'bdo', 'blockquote', 'body', 'br', 'button', 'canvas', 'caption', 'cite', 'code',
-  'col', 'colgroup', 'data', 'datalist', 'dd', 'del', 'details', 'dfn', 'dialog',
-  'div', 'dl', 'dt', 'em', 'embed', 'fieldset', 'figcaption', 'figure', 'footer',
-  'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'header', 'hgroup', 'hr',
-  'html', 'i', 'iframe', 'img', 'input', 'ins', 'kbd', 'label', 'legend', 'li',
-  'link', 'main', 'map', 'mark', 'menu', 'meta', 'meter', 'nav', 'noscript',
-  'object', 'ol', 'optgroup', 'option', 'output', 'p', 'picture', 'pre', 'progress',
-  'q', 'rp', 'rt', 'ruby', 's', 'samp', 'script', 'section', 'select', 'slot',
-  'small', 'source', 'span', 'strong', 'style', 'sub', 'summary', 'sup', 'table',
-  'tbody', 'td', 'template', 'textarea', 'tfoot', 'th', 'thead', 'time', 'title',
-  'tr', 'track', 'u', 'ul', 'var', 'video', 'wbr',
-  'font', 'center', 'strike', 'big', 'tt'
+  'a',
+  'abbr',
+  'address',
+  'area',
+  'article',
+  'aside',
+  'audio',
+  'b',
+  'base',
+  'bdi',
+  'bdo',
+  'blockquote',
+  'body',
+  'br',
+  'button',
+  'canvas',
+  'caption',
+  'cite',
+  'code',
+  'col',
+  'colgroup',
+  'data',
+  'datalist',
+  'dd',
+  'del',
+  'details',
+  'dfn',
+  'dialog',
+  'div',
+  'dl',
+  'dt',
+  'em',
+  'embed',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'head',
+  'header',
+  'hgroup',
+  'hr',
+  'html',
+  'i',
+  'iframe',
+  'img',
+  'input',
+  'ins',
+  'kbd',
+  'label',
+  'legend',
+  'li',
+  'link',
+  'main',
+  'map',
+  'mark',
+  'menu',
+  'meta',
+  'meter',
+  'nav',
+  'noscript',
+  'object',
+  'ol',
+  'optgroup',
+  'option',
+  'output',
+  'p',
+  'picture',
+  'pre',
+  'progress',
+  'q',
+  'rp',
+  'rt',
+  'ruby',
+  's',
+  'samp',
+  'script',
+  'section',
+  'select',
+  'slot',
+  'small',
+  'source',
+  'span',
+  'strong',
+  'style',
+  'sub',
+  'summary',
+  'sup',
+  'table',
+  'tbody',
+  'td',
+  'template',
+  'textarea',
+  'tfoot',
+  'th',
+  'thead',
+  'time',
+  'title',
+  'tr',
+  'track',
+  'u',
+  'ul',
+  'var',
+  'video',
+  'wbr',
+  'font',
+  'center',
+  'strike',
+  'big',
+  'tt',
 ]);
 
 export function _looksLikeHtml(text) {
@@ -129,49 +285,184 @@ export function _looksLikeHtml(text) {
 
 function _inspectHtmlText(input) {
   if (input == null) return { text: '', hasRichElement: false };
-  const source = typeof input === 'string'
-    ? input
-    : (typeof input === 'number' || typeof input === 'boolean' ? String(input) : '');
+  const source =
+    typeof input === 'string' ? input : typeof input === 'number' || typeof input === 'boolean' ? String(input) : '';
   if (!source) return { text: '', hasRichElement: false };
 
   const richTags = new Set(['img', 'video', 'audio', 'iframe', 'table']);
   const rawTextTags = new Set(['script', 'style', 'noscript']);
   const namedEntities = {
-    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0',
-    ndash: '\u2013', mdash: '\u2014', hellip: '\u2026', lsquo: '\u2018', rsquo: '\u2019',
-    sbquo: '\u201a', ldquo: '\u201c', rdquo: '\u201d', bdquo: '\u201e', dagger: '\u2020',
-    Dagger: '\u2021', permil: '\u2030', lsaquo: '\u2039', rsaquo: '\u203a', bull: '\u2022',
-    prime: '\u2032', Prime: '\u2033', oline: '\u203e', frasl: '\u2044',
-    euro: '\u20ac', cent: '\u00a2', pound: '\u00a3', curren: '\u00a4', yen: '\u00a5',
-    copy: '\u00a9', reg: '\u00ae', trade: '\u2122', sect: '\u00a7', deg: '\u00b0',
-    plusmn: '\u00b1', sup1: '\u00b9', sup2: '\u00b2', sup3: '\u00b3', acute: '\u00b4',
-    micro: '\u00b5', para: '\u00b6', middot: '\u00b7', cedil: '\u00b8', ordm: '\u00ba',
-    ordf: '\u00aa', laquo: '\u00ab', raquo: '\u00bb', not: '\u00ac', shy: '\u00ad',
-    macr: '\u00af', brvbar: '\u00a6', uml: '\u00a8', iquest: '\u00bf', iexcl: '\u00a1',
-    times: '\u00d7', divide: '\u00f7', frac14: '\u00bc', frac12: '\u00bd', frac34: '\u00be',
-    Agrave: '\u00c0', Aacute: '\u00c1', Acirc: '\u00c2', Atilde: '\u00c3', Auml: '\u00c4',
-    Aring: '\u00c5', AElig: '\u00c6', Ccedil: '\u00c7', Egrave: '\u00c8', Eacute: '\u00c9',
-    Ecirc: '\u00ca', Euml: '\u00cb', Igrave: '\u00cc', Iacute: '\u00cd', Icirc: '\u00ce',
-    Iuml: '\u00cf', ETH: '\u00d0', Ntilde: '\u00d1', Ograve: '\u00d2', Oacute: '\u00d3',
-    Ocirc: '\u00d4', Otilde: '\u00d5', Ouml: '\u00d6', Oslash: '\u00d8', Ugrave: '\u00d9',
-    Uacute: '\u00da', Ucirc: '\u00db', Uuml: '\u00dc', Yacute: '\u00dd', THORN: '\u00de',
-    szlig: '\u00df', agrave: '\u00e0', aacute: '\u00e1', acirc: '\u00e2', atilde: '\u00e3',
-    auml: '\u00e4', aring: '\u00e5', aelig: '\u00e6', ccedil: '\u00e7', egrave: '\u00e8',
-    eacute: '\u00e9', ecirc: '\u00ea', euml: '\u00eb', igrave: '\u00ec', iacute: '\u00ed',
-    icirc: '\u00ee', iuml: '\u00ef', eth: '\u00f0', ntilde: '\u00f1', ograve: '\u00f2',
-    oacute: '\u00f3', ocirc: '\u00f4', otilde: '\u00f5', ouml: '\u00f6', oslash: '\u00f8',
-    ugrave: '\u00f9', uacute: '\u00fa', ucirc: '\u00fb', uuml: '\u00fc', yacute: '\u00fd',
-    thorn: '\u00fe', yuml: '\u00ff',
-    larr: '\u2190', uarr: '\u2191', rarr: '\u2192', darr: '\u2193', harr: '\u2194',
-    crarr: '\u21b5', lArr: '\u21d0', uArr: '\u21d1', rArr: '\u21d2', dArr: '\u21d3',
-    hArr: '\u21d4', forall: '\u2200', part: '\u2202', exist: '\u2203', empty: '\u2205',
-    nabla: '\u2207', isin: '\u2208', notin: '\u2209', ni: '\u220b', prod: '\u220f',
-    sum: '\u2211', minus: '\u2212', lowast: '\u2217', radic: '\u221a', prop: '\u221d',
-    infin: '\u221e', ang: '\u2220', and: '\u2227', or: '\u2228', cap: '\u2229',
-    cup: '\u222a', int: '\u222b', there4: '\u2234', sim: '\u223c', cong: '\u2245',
-    asymp: '\u2248', ne: '\u2260', equiv: '\u2261', le: '\u2264', ge: '\u2265',
-    sub: '\u2282', sup: '\u2283', nsub: '\u2284', sube: '\u2286', supe: '\u2287',
-    oplus: '\u2295', otimes: '\u2297', perp: '\u22a5', sdot: '\u22c5',
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
+    nbsp: '\u00a0',
+    ndash: '\u2013',
+    mdash: '\u2014',
+    hellip: '\u2026',
+    lsquo: '\u2018',
+    rsquo: '\u2019',
+    sbquo: '\u201a',
+    ldquo: '\u201c',
+    rdquo: '\u201d',
+    bdquo: '\u201e',
+    dagger: '\u2020',
+    Dagger: '\u2021',
+    permil: '\u2030',
+    lsaquo: '\u2039',
+    rsaquo: '\u203a',
+    bull: '\u2022',
+    prime: '\u2032',
+    Prime: '\u2033',
+    oline: '\u203e',
+    frasl: '\u2044',
+    euro: '\u20ac',
+    cent: '\u00a2',
+    pound: '\u00a3',
+    curren: '\u00a4',
+    yen: '\u00a5',
+    copy: '\u00a9',
+    reg: '\u00ae',
+    trade: '\u2122',
+    sect: '\u00a7',
+    deg: '\u00b0',
+    plusmn: '\u00b1',
+    sup1: '\u00b9',
+    sup2: '\u00b2',
+    sup3: '\u00b3',
+    acute: '\u00b4',
+    micro: '\u00b5',
+    para: '\u00b6',
+    middot: '\u00b7',
+    cedil: '\u00b8',
+    ordm: '\u00ba',
+    ordf: '\u00aa',
+    laquo: '\u00ab',
+    raquo: '\u00bb',
+    not: '\u00ac',
+    shy: '\u00ad',
+    macr: '\u00af',
+    brvbar: '\u00a6',
+    uml: '\u00a8',
+    iquest: '\u00bf',
+    iexcl: '\u00a1',
+    times: '\u00d7',
+    divide: '\u00f7',
+    frac14: '\u00bc',
+    frac12: '\u00bd',
+    frac34: '\u00be',
+    Agrave: '\u00c0',
+    Aacute: '\u00c1',
+    Acirc: '\u00c2',
+    Atilde: '\u00c3',
+    Auml: '\u00c4',
+    Aring: '\u00c5',
+    AElig: '\u00c6',
+    Ccedil: '\u00c7',
+    Egrave: '\u00c8',
+    Eacute: '\u00c9',
+    Ecirc: '\u00ca',
+    Euml: '\u00cb',
+    Igrave: '\u00cc',
+    Iacute: '\u00cd',
+    Icirc: '\u00ce',
+    Iuml: '\u00cf',
+    ETH: '\u00d0',
+    Ntilde: '\u00d1',
+    Ograve: '\u00d2',
+    Oacute: '\u00d3',
+    Ocirc: '\u00d4',
+    Otilde: '\u00d5',
+    Ouml: '\u00d6',
+    Oslash: '\u00d8',
+    Ugrave: '\u00d9',
+    Uacute: '\u00da',
+    Ucirc: '\u00db',
+    Uuml: '\u00dc',
+    Yacute: '\u00dd',
+    THORN: '\u00de',
+    szlig: '\u00df',
+    agrave: '\u00e0',
+    aacute: '\u00e1',
+    acirc: '\u00e2',
+    atilde: '\u00e3',
+    auml: '\u00e4',
+    aring: '\u00e5',
+    aelig: '\u00e6',
+    ccedil: '\u00e7',
+    egrave: '\u00e8',
+    eacute: '\u00e9',
+    ecirc: '\u00ea',
+    euml: '\u00eb',
+    igrave: '\u00ec',
+    iacute: '\u00ed',
+    icirc: '\u00ee',
+    iuml: '\u00ef',
+    eth: '\u00f0',
+    ntilde: '\u00f1',
+    ograve: '\u00f2',
+    oacute: '\u00f3',
+    ocirc: '\u00f4',
+    otilde: '\u00f5',
+    ouml: '\u00f6',
+    oslash: '\u00f8',
+    ugrave: '\u00f9',
+    uacute: '\u00fa',
+    ucirc: '\u00fb',
+    uuml: '\u00fc',
+    yacute: '\u00fd',
+    thorn: '\u00fe',
+    yuml: '\u00ff',
+    larr: '\u2190',
+    uarr: '\u2191',
+    rarr: '\u2192',
+    darr: '\u2193',
+    harr: '\u2194',
+    crarr: '\u21b5',
+    lArr: '\u21d0',
+    uArr: '\u21d1',
+    rArr: '\u21d2',
+    dArr: '\u21d3',
+    hArr: '\u21d4',
+    forall: '\u2200',
+    part: '\u2202',
+    exist: '\u2203',
+    empty: '\u2205',
+    nabla: '\u2207',
+    isin: '\u2208',
+    notin: '\u2209',
+    ni: '\u220b',
+    prod: '\u220f',
+    sum: '\u2211',
+    minus: '\u2212',
+    lowast: '\u2217',
+    radic: '\u221a',
+    prop: '\u221d',
+    infin: '\u221e',
+    ang: '\u2220',
+    and: '\u2227',
+    or: '\u2228',
+    cap: '\u2229',
+    cup: '\u222a',
+    int: '\u222b',
+    there4: '\u2234',
+    sim: '\u223c',
+    cong: '\u2245',
+    asymp: '\u2248',
+    ne: '\u2260',
+    equiv: '\u2261',
+    le: '\u2264',
+    ge: '\u2265',
+    sub: '\u2282',
+    sup: '\u2283',
+    nsub: '\u2284',
+    sube: '\u2286',
+    supe: '\u2287',
+    oplus: '\u2295',
+    otimes: '\u2297',
+    perp: '\u22a5',
+    sdot: '\u22c5',
   };
 
   let _domParser = null;
@@ -244,7 +535,10 @@ function _inspectHtmlText(input) {
       for (let j = c.length - 1; j >= 0; j--) {
         if (c[j] === '\n') trailing += 1;
         else if (c[j] === ' ' || c[j] === '\t' || c[j] === '\r') continue;
-        else { k = -1; break; }
+        else {
+          k = -1;
+          break;
+        }
       }
     }
     const needed = Math.min(2, newlines) - trailing;
@@ -270,8 +564,14 @@ function _inspectHtmlText(input) {
     const next = source[i + 1];
     if (next === '!') {
       if (source.startsWith('<!--', i)) {
-        if (source.startsWith('<!-->', i)) { i += 5; continue; }
-        if (source.startsWith('<!--->', i)) { i += 6; continue; }
+        if (source.startsWith('<!-->', i)) {
+          i += 5;
+          continue;
+        }
+        if (source.startsWith('<!--->', i)) {
+          i += 6;
+          continue;
+        }
         const endComment = source.indexOf('-->', i + 4);
         if (endComment === -1) {
           chunks.push('<');
@@ -370,13 +670,13 @@ function _inspectHtmlText(input) {
           }
           const afterCh = source[afterPos];
           if (
-            afterCh === '>'
-            || afterCh === '/'
-            || afterCh === ' '
-            || afterCh === '\t'
-            || afterCh === '\n'
-            || afterCh === '\r'
-            || afterCh === '\f'
+            afterCh === '>' ||
+            afterCh === '/' ||
+            afterCh === ' ' ||
+            afterCh === '\t' ||
+            afterCh === '\n' ||
+            afterCh === '\r' ||
+            afterCh === '\f'
           ) {
             const closeEnd = source.indexOf('>', afterPos);
             i = closeEnd === -1 ? len : closeEnd + 1;

@@ -67,8 +67,11 @@ export function isBlank(line) {
 export function isTableSeparatorLine(line) {
   const content = lineContent(line).trim();
   if (!content.includes('|') && !/^:?-{3,}:?$/.test(content)) return false;
-  const cells = content.split('|').map(c => c.trim()).filter(Boolean);
-  return cells.length > 0 && cells.every(c => /^:?-+:?$/.test(c));
+  const cells = content
+    .split('|')
+    .map((c) => c.trim())
+    .filter(Boolean);
+  return cells.length > 0 && cells.every((c) => /^:?-+:?$/.test(c));
 }
 
 /**
@@ -100,7 +103,12 @@ export function parseListItemLine(line) {
  */
 export function interruptsParagraph(line, nextLine = null) {
   const content = lineContent(line);
-  if (ATX_HEADING_RE.test(content) || HR_RE.test(content) || FENCE_OPEN_RE.test(content) || BLOCKQUOTE_RE.test(content)) {
+  if (
+    ATX_HEADING_RE.test(content) ||
+    HR_RE.test(content) ||
+    FENCE_OPEN_RE.test(content) ||
+    BLOCKQUOTE_RE.test(content)
+  ) {
     return true;
   }
   if (parseListItemLine(line)) return true;
@@ -322,8 +330,8 @@ export function segmentMarkdown(source) {
     // paragraph or nested content); the codec rejects those documents.
     if (parseListItemLine(startLine)) {
       const firstItem = parseListItemLine(startLine);
-      const listKind = item => item[3] !== undefined ? 'ordered'
-        : /^\[[ xX]\](?:[ \t]|$)/.test(item[5] || '') ? 'task' : 'unordered';
+      const listKind = (item) =>
+        item[3] !== undefined ? 'ordered' : /^\[[ xX]\](?:[ \t]|$)/.test(item[5] || '') ? 'task' : 'unordered';
       let blockLines = [trimmed];
       let lastEnding = lineEnding(startLine);
       i++;
@@ -462,7 +470,7 @@ export function joinSegments(segments) {
  */
 export function extractBlockSegments(segments) {
   if (!Array.isArray(segments)) return [];
-  return segments.filter(seg => seg.type === 'block');
+  return segments.filter((seg) => seg.type === 'block');
 }
 
 /**

@@ -90,12 +90,7 @@ export async function runBenchmark() {
 
   const results = await page.evaluate(async () => {
     const mod = await import('/static/js/document/ui/findReplace.js');
-    const {
-      initFindReplace,
-      renderFindRects,
-      onFindTextareaScroll,
-      getFindMatches,
-    } = mod;
+    const { initFindReplace, renderFindRects, onFindTextareaScroll, getFindMatches } = mod;
 
     const textarea = document.getElementById('doc-editor-textarea');
     const wrap = document.getElementById('doc-editor-wrap');
@@ -110,7 +105,9 @@ export async function runBenchmark() {
     let matchCount = 0;
     for (let i = 0; i < 400; i++) {
       if (matchCount < 100 && i % 4 === 0) {
-        lines.push(`Line ${i}: FINDME start of line. This is a very long line designed to wrap across multiple visual rows in a 700px container with padding so that another FINDME appears on a soft-wrapped visual row.`);
+        lines.push(
+          `Line ${i}: FINDME start of line. This is a very long line designed to wrap across multiple visual rows in a 700px container with padding so that another FINDME appears on a soft-wrapped visual row.`,
+        );
         matchCount += 2;
       } else {
         lines.push(`Line ${i}: Normal content without search target to provide realistic buffer distance.`);
@@ -128,18 +125,19 @@ export async function runBenchmark() {
 
     // 1. Pre-optimization unbatched mirror.scrollHeight measurement baseline
     function renderFindRectsBaseline(targetMatches, currentIdx) {
-      wrap.querySelectorAll('.doc-find-rect').forEach(el => el.remove());
+      wrap.querySelectorAll('.doc-find-rect').forEach((el) => el.remove());
       if (!targetMatches || targetMatches.length === 0) return;
       const style = getComputedStyle(textarea);
       const paddingTop = parseFloat(style.paddingTop) || 10;
       const paddingLeft = parseFloat(style.paddingLeft) || 48;
-      const lineHeight = parseFloat(style.lineHeight) || (parseFloat(style.fontSize) * 1.45);
+      const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.45;
 
       let mirror = document.getElementById('doc-find-rect-mirror');
       if (!mirror) {
         mirror = document.createElement('div');
         mirror.id = 'doc-find-rect-mirror';
-        mirror.style.cssText = 'position:absolute;top:0;left:0;right:0;visibility:hidden;pointer-events:none;' +
+        mirror.style.cssText =
+          'position:absolute;top:0;left:0;right:0;visibility:hidden;pointer-events:none;' +
           'white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;overflow:hidden;box-sizing:border-box;';
         wrap.appendChild(mirror);
       }
@@ -182,7 +180,7 @@ export async function runBenchmark() {
 
     // Clean baseline artifacts before exercising the deployed implementation
     document.getElementById('doc-find-rect-mirror')?.remove();
-    wrap.querySelectorAll('.doc-find-rect').forEach(el => el.remove());
+    wrap.querySelectorAll('.doc-find-rect').forEach((el) => el.remove());
 
     // 2. Deployed Find initial render via real input event on #doc-find-input
     findInput.value = 'FINDME';
@@ -243,7 +241,7 @@ export async function runBenchmark() {
       recomputesBeforeCachedScroll,
       recomputesAfterCachedScroll,
       recomputesAfterNav,
-      cachedScrollDeltaError: Math.abs((firstRectBeforeScroll - firstRectAfterScroll) - expectedScrollDelta),
+      cachedScrollDeltaError: Math.abs(firstRectBeforeScroll - firstRectAfterScroll - expectedScrollDelta),
       optimizedInitialMs: deployedInitialMs,
       optimizedCount: deployedCount,
       baselineMs: baselineInitialMs,
@@ -258,17 +256,25 @@ export async function runBenchmark() {
 }
 
 if (process.argv[1]?.endsWith('benchmark_document_find_replace.mjs')) {
-  runBenchmark().then(res => {
-    console.log('\n=== Find & Replace Deployed Benchmark ===');
-    console.log(`Matches tested:             ${res.matches}`);
-    console.log(`Baseline Unbatched Render:  ${res.baselineInitialMs.toFixed(2)} ms (${res.baselineCount} rects)`);
-    console.log(`Deployed Initial Render:    ${res.deployedInitialMs.toFixed(2)} ms (${res.deployedCount} rects, ${res.initialRenderRatio}x)`);
-    console.log(`Uncached Scroll Recompute:  ${res.avgUncachedScrollMs.toFixed(3)} ms`);
-    console.log(`Deployed Cached Scroll:     ${res.avgCachedScrollMs.toFixed(3)} ms (${res.scrollCacheRatio}x, recomputes delta=${res.recomputesAfterCachedScroll - res.recomputesBeforeCachedScroll})`);
-    console.log(`Match Navigation (avg):     ${res.avgNavMs.toFixed(3)} ms (recomputes delta=${res.recomputesAfterNav - res.recomputesAfterCachedScroll})`);
-    console.log('=========================================\n');
-  }).catch(err => {
-    console.error(err);
-    process.exit(1);
-  });
+  runBenchmark()
+    .then((res) => {
+      console.log('\n=== Find & Replace Deployed Benchmark ===');
+      console.log(`Matches tested:             ${res.matches}`);
+      console.log(`Baseline Unbatched Render:  ${res.baselineInitialMs.toFixed(2)} ms (${res.baselineCount} rects)`);
+      console.log(
+        `Deployed Initial Render:    ${res.deployedInitialMs.toFixed(2)} ms (${res.deployedCount} rects, ${res.initialRenderRatio}x)`,
+      );
+      console.log(`Uncached Scroll Recompute:  ${res.avgUncachedScrollMs.toFixed(3)} ms`);
+      console.log(
+        `Deployed Cached Scroll:     ${res.avgCachedScrollMs.toFixed(3)} ms (${res.scrollCacheRatio}x, recomputes delta=${res.recomputesAfterCachedScroll - res.recomputesBeforeCachedScroll})`,
+      );
+      console.log(
+        `Match Navigation (avg):     ${res.avgNavMs.toFixed(3)} ms (recomputes delta=${res.recomputesAfterNav - res.recomputesAfterCachedScroll})`,
+      );
+      console.log('=========================================\n');
+    })
+    .catch((err) => {
+      console.error(err);
+      process.exit(1);
+    });
 }

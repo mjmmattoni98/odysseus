@@ -1,9 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  formatBytes, formatContext, aggregatePullProgress, parseSseEvents, vramInfo, formatExpiresIn,
-  capabilityBadges, kvCacheBytes, modelKvBytes, allocatedContext, installedFootprintGb, findInstalled,
-  sameOllamaRoot, validPresetName, suggestPresetName, parseStopSequences,
+  formatBytes,
+  formatContext,
+  aggregatePullProgress,
+  parseSseEvents,
+  vramInfo,
+  formatExpiresIn,
+  capabilityBadges,
+  kvCacheBytes,
+  modelKvBytes,
+  allocatedContext,
+  installedFootprintGb,
+  findInstalled,
+  sameOllamaRoot,
+  validPresetName,
+  suggestPresetName,
+  parseStopSequences,
 } from '../static/js/cookbookOllamaFormat.js';
 
 test('bytes use decimal units like `ollama list`', () => {
@@ -19,12 +32,21 @@ test('bytes use decimal units like `ollama list`', () => {
 test('pull progress sums bytes across layers and never goes backwards', () => {
   let s = aggregatePullProgress(null, { event: 'progress', data: { status: 'pulling manifest' } });
   assert.equal(s.percent, null);
-  s = aggregatePullProgress(s, { event: 'progress', data: { status: 'pulling a', digest: 'a', total: 300, completed: 150 } });
-  s = aggregatePullProgress(s, { event: 'progress', data: { status: 'pulling b', digest: 'b', total: 100, completed: 50 } });
+  s = aggregatePullProgress(s, {
+    event: 'progress',
+    data: { status: 'pulling a', digest: 'a', total: 300, completed: 150 },
+  });
+  s = aggregatePullProgress(s, {
+    event: 'progress',
+    data: { status: 'pulling b', digest: 'b', total: 100, completed: 50 },
+  });
   assert.equal(s.totalBytes, 400);
   assert.equal(s.completedBytes, 200);
   assert.equal(s.percent, 50);
-  s = aggregatePullProgress(s, { event: 'progress', data: { status: 'pulling a', digest: 'a', total: 300, completed: 10 } });
+  s = aggregatePullProgress(s, {
+    event: 'progress',
+    data: { status: 'pulling a', digest: 'a', total: 300, completed: 10 },
+  });
   assert.equal(s.layers.a.completed, 150, 'a stale/retried frame must not shrink progress');
   s = aggregatePullProgress(s, { event: 'done', data: { status: 'success' } });
   assert.equal(s.done, true);
@@ -34,7 +56,9 @@ test('pull progress sums bytes across layers and never goes backwards', () => {
 });
 
 test('SSE parser returns complete events and keeps the partial tail', () => {
-  const { events, rest } = parseSseEvents('event: progress\ndata: {"status":"x","total":1}\n\nevent: done\ndata: {"sta');
+  const { events, rest } = parseSseEvents(
+    'event: progress\ndata: {"status":"x","total":1}\n\nevent: done\ndata: {"sta',
+  );
   assert.deepEqual(events, [{ event: 'progress', data: { status: 'x', total: 1 } }]);
   assert.equal(rest, 'event: done\ndata: {"sta');
   const again = parseSseEvents(rest + 'tus":"success"}\n\n');
@@ -59,13 +83,24 @@ test('expires-in formatting', () => {
 });
 
 test('capability badges keep a stable order and ignore completion', () => {
-  assert.deepEqual(capabilityBadges(['completion', 'thinking', 'vision', 'tools']).map(b => b.key), ['tools', 'vision', 'thinking']);
-  assert.deepEqual(capabilityBadges(['embedding']).map(b => b.key), ['embedding']);
+  assert.deepEqual(
+    capabilityBadges(['completion', 'thinking', 'vision', 'tools']).map((b) => b.key),
+    ['tools', 'vision', 'thinking'],
+  );
+  assert.deepEqual(
+    capabilityBadges(['embedding']).map((b) => b.key),
+    ['embedding'],
+  );
   assert.deepEqual(capabilityBadges(null), []);
 });
 
 test('installed footprint = real size + KV estimate for the allocated context', () => {
-  const model = { size: 18 * 1024 ** 3, kv_bytes_per_token: 69632, context_length: 262144, parameters: { num_ctx: 65536 } };
+  const model = {
+    size: 18 * 1024 ** 3,
+    kv_bytes_per_token: 69632,
+    context_length: 262144,
+    parameters: { num_ctx: 65536 },
+  };
   assert.equal(allocatedContext(model, 32768), 65536);
   assert.equal(allocatedContext({ context_length: 8192 }, 32768), 8192, 'clamped to the model max');
   assert.equal(allocatedContext({}, 32768), 32768);

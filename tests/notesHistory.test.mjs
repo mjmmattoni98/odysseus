@@ -2,7 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createNotesState } from '../frontend/src/features/notes/application/state.js';
 import { createNoteHistory } from '../frontend/src/features/notes/application/noteHistory.js';
-import { changeDiff, changeSentence, dayLabel, foldDiff, groupByDay, lineDiff, relativeTime, restoreDiff, shortTime } from '../frontend/src/features/notes/domain/historyText.js';
+import {
+  changeDiff,
+  changeSentence,
+  dayLabel,
+  foldDiff,
+  groupByDay,
+  lineDiff,
+  relativeTime,
+  restoreDiff,
+  shortTime,
+} from '../frontend/src/features/notes/domain/historyText.js';
 import { setupWindowTest } from './notesWindowSync.test.mjs';
 
 const NOW = { title: 'Trip', content: 'typed just now', updated_at: 't5' };
@@ -12,31 +22,54 @@ const CLOCK_AT = new Date(2026, 10, 12, 12, 0, 0);
 
 function harness({ restoreError = null, undoId = 12 } = {}) {
   const app = createNotesState();
-  app.replaceNotes([{ id: 'n1', ...NOW }, { id: 'n2', title: 'Other', content: 'x', updated_at: 't0' }]);
+  app.replaceNotes([
+    { id: 'n1', ...NOW },
+    { id: 'n2', title: 'Other', content: 'x', updated_at: 't0' },
+  ]);
   const calls = [];
   const effects = { toasts: [], errors: [], rendered: [] };
   const api = {
-    listVersions: async id => { calls.push(['list', id]); return { versions: [{ id: 7, source: 'agent' }, { id: 3, source: 'user' }] }; },
-    getVersion: async (id, vid) => { calls.push(['get', id, vid]); return { id: vid, content: OLD.content }; },
+    listVersions: async (id) => {
+      calls.push(['list', id]);
+      return {
+        versions: [
+          { id: 7, source: 'agent' },
+          { id: 3, source: 'user' },
+        ],
+      };
+    },
+    getVersion: async (id, vid) => {
+      calls.push(['get', id, vid]);
+      return { id: vid, content: OLD.content };
+    },
     restoreVersion: async (id, vid, base) => {
       calls.push(['restore', id, vid, base]);
       if (restoreError) throw restoreError;
       // The restore's own version undoes it; restoring that one brings back what was typed.
-      return vid === undoId ? { id, ...NOW, updated_at: 't7', undo_version_id: 13 } : { id, ...OLD, undo_version_id: undoId };
+      return vid === undoId
+        ? { id, ...NOW, updated_at: 't7', undo_version_id: 13 }
+        : { id, ...OLD, undo_version_id: undoId };
     },
   };
   const followed = [];
   const noteWindow = {
     // The open window saves what was typed: the note's version moves on.
-    settle: async id => { calls.push(['settle', id]); app.mergeNote(app.state.notes[0], { updated_at: 't5b' }); },
-    followServer: note => followed.push({ ...note }),
+    settle: async (id) => {
+      calls.push(['settle', id]);
+      app.mergeNote(app.state.notes[0], { updated_at: 't5b' });
+    },
+    followServer: (note) => followed.push({ ...note }),
   };
   const history = createNoteHistory({
-    api, app, state: app.state, noteWindow, clock: { now: () => CLOCK_AT.getTime() },
+    api,
+    app,
+    state: app.state,
+    noteWindow,
+    clock: { now: () => CLOCK_AT.getTime() },
     effects: {
-      renderNote: id => effects.rendered.push(id),
+      renderNote: (id) => effects.rendered.push(id),
       showToast: (message, options) => effects.toasts.push(options ? { message, ...options } : message),
-      showError: message => effects.errors.push(message),
+      showError: (message) => effects.errors.push(message),
     },
   });
   return { app, history, calls, effects, followed };
@@ -44,15 +77,24 @@ function harness({ restoreError = null, undoId = 12 } = {}) {
 
 test('the list and one version come from the owner routes', async () => {
   const { history, calls } = harness();
-  assert.deepEqual((await history.list('n1')).map(v => v.id), [7, 3]);
+  assert.deepEqual(
+    (await history.list('n1')).map((v) => v.id),
+    [7, 3],
+  );
   assert.equal((await history.read('n1', 3)).content, OLD.content);
-  assert.deepEqual(calls, [['list', 'n1'], ['get', 'n1', 3]]);
+  assert.deepEqual(calls, [
+    ['list', 'n1'],
+    ['get', 'n1', 3],
+  ]);
 });
 
 test('Restore saves pending typing first, then restores onto that version and shows it everywhere', async () => {
   const { app, history, calls, effects, followed } = harness();
   assert.equal(await history.restore('n1', 3), true);
-  assert.deepEqual(calls, [['settle', 'n1'], ['restore', 'n1', 3, 't5b']]);
+  assert.deepEqual(calls, [
+    ['settle', 'n1'],
+    ['restore', 'n1', 3, 't5b'],
+  ]);
   assert.equal(app.state.notes[0].content, OLD.content, 'the exact bytes in the list');
   assert.deepEqual(effects.rendered, ['n1']);
   assert.equal(followed.at(-1).content, OLD.content, 'the open window shows the restored note');
@@ -71,8 +113,12 @@ test('the restore toast names the version and its Undo restores what the restore
   assert.equal(toast.message, `Restored the version from ${shortTime(at, CLOCK_AT)}`);
   assert.match(toast.message, /from yesterday /, 'said against the injected clock, not the wall clock');
   toast.onAction();
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.deepEqual(calls.at(-1), ['restore', 'n1', 12, 't6'], "against the restore's own version, not the note as it is by then");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(
+    calls.at(-1),
+    ['restore', 'n1', 12, 't6'],
+    "against the restore's own version, not the note as it is by then",
+  );
   assert.equal(app.state.notes[0].content, NOW.content, 'back to the note before the restore');
   assert.deepEqual(effects.toasts.at(-1), 'Restore undone', 'undoing a restore offers no further Undo');
 });
@@ -83,7 +129,7 @@ test("Undo after a newer edit sends the restore's version, so the server refuses
   // A collaborator's edit (or a save of what was typed) lands after the restore.
   app.mergeNote(app.state.notes[0], { content: 'newer text', updated_at: 't8' });
   effects.toasts[0].onAction();
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(calls.at(-1), ['restore', 'n1', 12, 't6']);
 });
 
@@ -95,7 +141,10 @@ test('a restore that kept nothing offers no Undo', async () => {
 
 test('a note that changed meanwhile restores nothing and shows the note as it is', async () => {
   const later = { id: 'n1', title: 'Trip', content: 'from another tab', updated_at: 't9' };
-  const error = Object.assign(new Error('409'), { status: 409, body: { detail: { message: 'Note changed elsewhere', note: later } } });
+  const error = Object.assign(new Error('409'), {
+    status: 409,
+    body: { detail: { message: 'Note changed elsewhere', note: later } },
+  });
   const { app, history, effects } = harness({ restoreError: error });
   assert.equal(await history.restore('n1', 3), false);
   assert.equal(app.state.notes[0].content, 'from another tab');
@@ -104,7 +153,10 @@ test('a note that changed meanwhile restores nothing and shows the note as it is
 });
 
 test('a version whose image was deleted says so', async () => {
-  const error = Object.assign(new Error('409'), { status: 409, body: { detail: 'Referenced upload is no longer available: abc.png' } });
+  const error = Object.assign(new Error('409'), {
+    status: 409,
+    body: { detail: 'Referenced upload is no longer available: abc.png' },
+  });
   const { app, history, effects } = harness({ restoreError: error });
   assert.equal(await history.restore('n1', 3), false);
   assert.equal(app.state.notes[0].content, NOW.content);
@@ -126,67 +178,149 @@ test('times read as a person says them', () => {
   assert.equal(shortTime(new Date(2026, 9, 2, 8, 30).toISOString(), NOON, EN), '2 Oct 08:30');
   assert.equal(shortTime(new Date(2025, 9, 2, 8, 30).toISOString(), NOON, EN), '2 Oct 2025 08:30');
   // Server timestamps are naive UTC.
-  assert.equal(relativeTime(new Date(NOON.getTime() - 5 * 60000).toISOString().replace('Z', ''), NOON, EN), '5 min ago');
+  assert.equal(
+    relativeTime(new Date(NOON.getTime() - 5 * 60000).toISOString().replace('Z', ''), NOON, EN),
+    '5 min ago',
+  );
 });
 
 test('rows are grouped by day, newest first', () => {
-  const rows = [{ id: 3, created_at: at(NOON, 5) }, { id: 2, created_at: at(NOON, 10) }, { id: 1, created_at: new Date(2026, 10, 11, 18, 4).toISOString() }];
-  assert.deepEqual(groupByDay(rows, NOON, EN).map(g => [g.label, g.rows.map(r => r.id)]), [['Today', [3, 2]], ['Yesterday', [1]]]);
+  const rows = [
+    { id: 3, created_at: at(NOON, 5) },
+    { id: 2, created_at: at(NOON, 10) },
+    { id: 1, created_at: new Date(2026, 10, 11, 18, 4).toISOString() },
+  ];
+  assert.deepEqual(
+    groupByDay(rows, NOON, EN).map((g) => [g.label, g.rows.map((r) => r.id)]),
+    [
+      ['Today', [3, 2]],
+      ['Yesterday', [1]],
+    ],
+  );
   assert.equal(dayLabel(new Date(2026, 10, 9, 8).toISOString(), NOON, EN), 'Monday 9 November');
 });
 
 test('each row says who changed what, and where', () => {
-  const agent = { source: 'agent', session_id: 's1', chat_title: 'Agent: Trip', chat_exists: true, summary: 'ticked \u201cbook the cabin\u201d' };
+  const agent = {
+    source: 'agent',
+    session_id: 's1',
+    chat_title: 'Agent: Trip',
+    chat_exists: true,
+    summary: 'ticked \u201cbook the cabin\u201d',
+  };
   assert.equal(changeSentence(agent, 'alice'), 'Agent in Agent: Trip ticked \u201cbook the cabin\u201d');
-  assert.equal(changeSentence({ ...agent, chat_title: '' }, 'alice'), 'Agent in a chat ticked \u201cbook the cabin\u201d', 'an unnamed chat');
-  assert.equal(changeSentence({ ...agent, chat_title: null, chat_exists: false }, 'alice'), 'Agent in a deleted chat ticked \u201cbook the cabin\u201d');
-  assert.equal(changeSentence({ source: 'user', author: 'alice', summary: 'renamed the note' }, 'alice'), 'You renamed the note');
-  assert.equal(changeSentence({ source: 'user', author: null, summary: 'added 1 line' }, null), 'You added 1 line', 'single-user mode has no names');
-  assert.equal(changeSentence({ source: 'user', author: 'bob', summary: 'edited the text' }, 'alice'), 'bob edited the text', 'a collaborator is named');
-  assert.equal(changeSentence({ source: 'restore', author: 'alice', summary: 'removed 1 line' }, 'alice'), 'Restored a version: removed 1 line');
+  assert.equal(
+    changeSentence({ ...agent, chat_title: '' }, 'alice'),
+    'Agent in a chat ticked \u201cbook the cabin\u201d',
+    'an unnamed chat',
+  );
+  assert.equal(
+    changeSentence({ ...agent, chat_title: null, chat_exists: false }, 'alice'),
+    'Agent in a deleted chat ticked \u201cbook the cabin\u201d',
+  );
+  assert.equal(
+    changeSentence({ source: 'user', author: 'alice', summary: 'renamed the note' }, 'alice'),
+    'You renamed the note',
+  );
+  assert.equal(
+    changeSentence({ source: 'user', author: null, summary: 'added 1 line' }, null),
+    'You added 1 line',
+    'single-user mode has no names',
+  );
+  assert.equal(
+    changeSentence({ source: 'user', author: 'bob', summary: 'edited the text' }, 'alice'),
+    'bob edited the text',
+    'a collaborator is named',
+  );
+  assert.equal(
+    changeSentence({ source: 'restore', author: 'alice', summary: 'removed 1 line' }, 'alice'),
+    'Restored a version: removed 1 line',
+  );
 });
 
 test('the line diff keeps order and marks what goes and what comes back', () => {
   assert.deepEqual(lineDiff('a\nb\nc', 'a\nB\nc\nd'), [
-    { op: 'same', text: 'a' }, { op: 'del', text: 'b' }, { op: 'add', text: 'B' }, { op: 'same', text: 'c' }, { op: 'add', text: 'd' }]);
+    { op: 'same', text: 'a' },
+    { op: 'del', text: 'b' },
+    { op: 'add', text: 'B' },
+    { op: 'same', text: 'c' },
+    { op: 'add', text: 'd' },
+  ]);
   assert.deepEqual(lineDiff('', 'x'), [{ op: 'add', text: 'x' }]);
-  assert.deepEqual(lineDiff('x\r\ny', 'x\ny'), [{ op: 'same', text: 'x' }, { op: 'same', text: 'y' }]);
+  assert.deepEqual(lineDiff('x\r\ny', 'x\ny'), [
+    { op: 'same', text: 'x' },
+    { op: 'same', text: 'y' },
+  ]);
   const big = Array.from({ length: 2000 }, (_, i) => `line ${i}`).join('\n');
-  assert.equal(lineDiff(big, big.replace('line 1000', 'changed')).filter(l => l.op !== 'same').length, 2);
+  assert.equal(lineDiff(big, big.replace('line 1000', 'changed')).filter((l) => l.op !== 'same').length, 2);
 });
 
 test('the diff against now covers the title and fields, and says when there is nothing to undo', () => {
-  const now = { title: 'Cabin trip', content: 'Pack light\n- [x] book the cabin\nBring a rain jacket', color: 'red', pinned: false };
+  const now = {
+    title: 'Cabin trip',
+    content: 'Pack light\n- [x] book the cabin\nBring a rain jacket',
+    color: 'red',
+    pinned: false,
+  };
   const then = { title: 'Trip', content: 'Pack light\n- [ ] book the cabin', color: null, pinned: false };
   const diff = restoreDiff(now, then);
-  assert.deepEqual(diff.fields, [{ name: 'Title', from: 'Cabin trip', to: 'Trip' }, { name: 'Colour', from: 'red', to: 'none' }]);
-  assert.deepEqual(diff.lines.filter(l => l.op !== 'same'), [
-    { op: 'del', text: '- [x] book the cabin' }, { op: 'del', text: 'Bring a rain jacket' }, { op: 'add', text: '- [ ] book the cabin' }]);
+  assert.deepEqual(diff.fields, [
+    { name: 'Title', from: 'Cabin trip', to: 'Trip' },
+    { name: 'Colour', from: 'red', to: 'none' },
+  ]);
+  assert.deepEqual(
+    diff.lines.filter((l) => l.op !== 'same'),
+    [
+      { op: 'del', text: '- [x] book the cabin' },
+      { op: 'del', text: 'Bring a rain jacket' },
+      { op: 'add', text: '- [ ] book the cabin' },
+    ],
+  );
   assert.equal(diff.same, false);
   assert.equal(restoreDiff(now, { ...now }).same, true);
 });
 
 test('a change shows what it did: its added lines are added, its removed lines removed', () => {
   // "You added 2 lines": the version is the note before, `after` the note it left.
-  const added = changeDiff({ title: 'Test', content: 'Hello', after: { title: 'Test', content: 'Hello\n\nI love learning' } });
-  assert.deepEqual(added.lines.filter(l => l.op !== 'same'), [{ op: 'add', text: '' }, { op: 'add', text: 'I love learning' }]);
-  assert.equal(added.lines.filter(l => l.op === 'add').length, 2, 'as many added lines as the summary says');
+  const added = changeDiff({
+    title: 'Test',
+    content: 'Hello',
+    after: { title: 'Test', content: 'Hello\n\nI love learning' },
+  });
+  assert.deepEqual(
+    added.lines.filter((l) => l.op !== 'same'),
+    [
+      { op: 'add', text: '' },
+      { op: 'add', text: 'I love learning' },
+    ],
+  );
+  assert.equal(added.lines.filter((l) => l.op === 'add').length, 2, 'as many added lines as the summary says');
   // "removed 1 line": the line it took out is the removed one.
   const removed = changeDiff({ title: 'Test', content: 'Hello\nBye', after: { title: 'Test', content: 'Hello' } });
-  assert.deepEqual(removed.lines.filter(l => l.op !== 'same'), [{ op: 'del', text: 'Bye' }]);
+  assert.deepEqual(
+    removed.lines.filter((l) => l.op !== 'same'),
+    [{ op: 'del', text: 'Bye' }],
+  );
   // A rename reads old -> new.
-  assert.deepEqual(changeDiff({ title: 'Trip', content: 'x', after: { title: 'Cabin trip', content: 'x' } }).fields,
-    [{ name: 'Title', from: 'Trip', to: 'Cabin trip' }]);
+  assert.deepEqual(changeDiff({ title: 'Trip', content: 'x', after: { title: 'Cabin trip', content: 'x' } }).fields, [
+    { name: 'Title', from: 'Trip', to: 'Cabin trip' },
+  ]);
   // The undo of the newest change is the same diff the other way round.
   const before = { title: 'Test', content: 'Hello', after: { title: 'Test', content: 'Hello\nmore' } };
-  assert.deepEqual(restoreDiff(before.after, before).lines.filter(l => l.op !== 'same'), [{ op: 'del', text: 'more' }]);
+  assert.deepEqual(
+    restoreDiff(before.after, before).lines.filter((l) => l.op !== 'same'),
+    [{ op: 'del', text: 'more' }],
+  );
   assert.equal(changeDiff({ content: 'same', after: { content: 'same' } }).same, true);
 });
 
 test('long unchanged stretches fold away', () => {
-  const lines = [...'abcdefgh'].map(text => ({ op: 'same', text }));
+  const lines = [...'abcdefgh'].map((text) => ({ op: 'same', text }));
   lines.splice(4, 0, { op: 'add', text: 'new' });
-  assert.deepEqual(foldDiff(lines, 1).map(l => l.op === 'gap' ? `gap${l.count}` : l.text), ['gap3', 'd', 'new', 'e', 'gap3']);
+  assert.deepEqual(
+    foldDiff(lines, 1).map((l) => (l.op === 'gap' ? `gap${l.count}` : l.text)),
+    ['gap3', 'd', 'new', 'e', 'gap3'],
+  );
 });
 
 test('a restore that fails for another reason, or an Undo of a restore that fails, says which', async () => {
@@ -199,7 +333,10 @@ test('a restore that fails for another reason, or an Undo of a restore that fail
   assert.equal(await undoOffline.history.restore('n1', 12, { undoing: true }), false);
   assert.deepEqual(undoOffline.effects.errors, ['Could not undo the restore']);
 
-  const changed = { status: 409, body: { detail: { note: { id: 'n1', title: 'Trip', content: 'typed on the phone', updated_at: 't9' } } } };
+  const changed = {
+    status: 409,
+    body: { detail: { note: { id: 'n1', title: 'Trip', content: 'typed on the phone', updated_at: 't9' } } },
+  };
   const undoChanged = harness({ restoreError: changed });
   assert.equal(await undoChanged.history.restore('n1', 12, { undoing: true }), false);
   assert.deepEqual(undoChanged.effects.errors, ['The note changed meanwhile, so the restore was not undone.']);
@@ -212,11 +349,24 @@ test('saving pending typing fails blocks restore, keeps draft intact, and shows 
   const failingSettle = createNoteHistory({
     api: {
       listVersions: async () => ({}),
-      restoreVersion: async (id, vid, base) => { calls.push([id, vid, base]); return { id, ...OLD }; },
+      restoreVersion: async (id, vid, base) => {
+        calls.push([id, vid, base]);
+        return { id, ...OLD };
+      },
     },
-    app, state: app.state,
-    noteWindow: { settle: async () => { throw new Error('save failed'); }, followServer() {} },
-    effects: { renderNote() {}, showToast: message => effects.toasts.push(message), showError: message => effects.errors.push(message) },
+    app,
+    state: app.state,
+    noteWindow: {
+      settle: async () => {
+        throw new Error('save failed');
+      },
+      followServer() {},
+    },
+    effects: {
+      renderNote() {},
+      showToast: (message) => effects.toasts.push(message),
+      showError: (message) => effects.errors.push(message),
+    },
   });
   assert.deepEqual(await failingSettle.list('n1'), []);
   assert.equal(await failingSettle.restore('n1', 3), false);
@@ -229,7 +379,10 @@ test('saving pending typing fails blocks restore, keeps draft intact, and shows 
 test('Finding C: C1. Successful pending save permits restoration and keeps previous state recoverable', async () => {
   const { app, history, calls, effects } = harness();
   assert.equal(await history.restore('n1', 3), true);
-  assert.deepEqual(calls, [['settle', 'n1'], ['restore', 'n1', 3, 't5b']]);
+  assert.deepEqual(calls, [
+    ['settle', 'n1'],
+    ['restore', 'n1', 3, 't5b'],
+  ]);
   assert.equal(effects.toasts[0].action, 'Undo');
   assert.deepEqual(effects.errors, []);
 });
@@ -240,9 +393,13 @@ test('Finding C: C2. Failed save prevents restoration, keeping editor and draft 
   const history = createNoteHistory({
     api: {
       listVersions: async () => ({ versions: [{ id: 3 }] }),
-      restoreVersion: async (id, vid, base) => { calls.push(['restore', id, vid, base]); return { id, ...OLD }; },
+      restoreVersion: async (id, vid, base) => {
+        calls.push(['restore', id, vid, base]);
+        return { id, ...OLD };
+      },
     },
-    app, state: app.state,
+    app,
+    state: app.state,
     noteWindow: {
       settle: async () => {
         const err = new Error('save failed');
@@ -251,7 +408,7 @@ test('Finding C: C2. Failed save prevents restoration, keeping editor and draft 
       },
       followServer() {},
     },
-    effects: { renderNote() {}, showToast: m => effects.toasts.push(m), showError: m => effects.errors.push(m) },
+    effects: { renderNote() {}, showToast: (m) => effects.toasts.push(m), showError: (m) => effects.errors.push(m) },
   });
   assert.equal(await history.restore('n1', 3), false);
   assert.deepEqual(calls, []);
@@ -265,9 +422,13 @@ test('Finding C: C3. Unresolved conflict blocks restoration until resolved', asy
   const history = createNoteHistory({
     api: {
       listVersions: async () => ({ versions: [{ id: 3 }] }),
-      restoreVersion: async (id, vid, base) => { calls.push(['restore', id, vid, base]); return { id, ...OLD }; },
+      restoreVersion: async (id, vid, base) => {
+        calls.push(['restore', id, vid, base]);
+        return { id, ...OLD };
+      },
     },
-    app, state: app.state,
+    app,
+    state: app.state,
     noteWindow: {
       settle: async () => {
         const err = new Error('conflict');
@@ -276,7 +437,7 @@ test('Finding C: C3. Unresolved conflict blocks restoration until resolved', asy
       },
       followServer() {},
     },
-    effects: { renderNote() {}, showToast: m => effects.toasts.push(m), showError: m => effects.errors.push(m) },
+    effects: { renderNote() {}, showToast: (m) => effects.toasts.push(m), showError: (m) => effects.errors.push(m) },
   });
   assert.equal(await history.restore('n1', 3), false);
   assert.deepEqual(calls, []);
@@ -297,22 +458,26 @@ test('Finding C: C4. In-flight save must complete successfully before restoratio
         return { id, ...OLD, undo_version_id: 12 };
       },
     },
-    app, state: app.state,
+    app,
+    state: app.state,
     noteWindow: {
-      settle: async id => {
+      settle: async (id) => {
         calls.push(['settle', id]);
         // simulate in-flight save resolving
-        await new Promise(r => setTimeout(r, 10));
+        await new Promise((r) => setTimeout(r, 10));
         inFlight = false;
         app.mergeNote(app.state.notes[0], { updated_at: 't5_settled' });
         return { ok: true };
       },
       followServer() {},
     },
-    effects: { renderNote() {}, showToast: m => effects.toasts.push(m), showError: m => effects.errors.push(m) },
+    effects: { renderNote() {}, showToast: (m) => effects.toasts.push(m), showError: (m) => effects.errors.push(m) },
   });
   assert.equal(await history.restore('n1', 3), true);
-  assert.deepEqual(calls, [['settle', 'n1'], ['restore', 'n1', 3, 't5_settled']]);
+  assert.deepEqual(calls, [
+    ['settle', 'n1'],
+    ['restore', 'n1', 3, 't5_settled'],
+  ]);
   assert.deepEqual(effects.errors, []);
 });
 
@@ -322,17 +487,27 @@ test('Finding C: C5. Clean note without pending changes restores normally', asyn
   const history = createNoteHistory({
     api: {
       listVersions: async () => ({ versions: [{ id: 3 }] }),
-      restoreVersion: async (id, vid, base) => { calls.push(['restore', id, vid, base]); return { id, ...OLD, undo_version_id: 12 }; },
+      restoreVersion: async (id, vid, base) => {
+        calls.push(['restore', id, vid, base]);
+        return { id, ...OLD, undo_version_id: 12 };
+      },
     },
-    app, state: app.state,
+    app,
+    state: app.state,
     noteWindow: {
-      settle: async id => { calls.push(['settle', id]); return { ok: true }; },
+      settle: async (id) => {
+        calls.push(['settle', id]);
+        return { ok: true };
+      },
       followServer() {},
     },
-    effects: { renderNote() {}, showToast: m => effects.toasts.push(m), showError: m => effects.errors.push(m) },
+    effects: { renderNote() {}, showToast: (m) => effects.toasts.push(m), showError: (m) => effects.errors.push(m) },
   });
   assert.equal(await history.restore('n1', 3), true);
-  assert.deepEqual(calls, [['settle', 'n1'], ['restore', 'n1', 3, 't5']]);
+  assert.deepEqual(calls, [
+    ['settle', 'n1'],
+    ['restore', 'n1', 3, 't5'],
+  ]);
   assert.deepEqual(effects.errors, []);
 });
 
@@ -342,7 +517,7 @@ test('Finding C: C6. Undo after successful restoration restores previous version
   const toast = effects.toasts[0];
   assert.equal(toast.action, 'Undo');
   toast.onAction();
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(calls.at(-1), ['restore', 'n1', 12, 't6']);
   assert.equal(app.state.notes[0].content, NOW.content);
   assert.deepEqual(effects.toasts.at(-1), 'Restore undone');
@@ -355,11 +530,15 @@ test('Finding C: C7. Repeated attempts: failed attempt does not corrupt state an
   const history = createNoteHistory({
     api: {
       listVersions: async () => ({ versions: [{ id: 3 }] }),
-      restoreVersion: async (id, vid, base) => { calls.push(['restore', id, vid, base]); return { id, ...OLD, undo_version_id: 12 }; },
+      restoreVersion: async (id, vid, base) => {
+        calls.push(['restore', id, vid, base]);
+        return { id, ...OLD, undo_version_id: 12 };
+      },
     },
-    app, state: app.state,
+    app,
+    state: app.state,
     noteWindow: {
-      settle: async id => {
+      settle: async (id) => {
         calls.push(['settle', id]);
         if (shouldFail) {
           throw new Error('network down');
@@ -369,7 +548,7 @@ test('Finding C: C7. Repeated attempts: failed attempt does not corrupt state an
       },
       followServer() {},
     },
-    effects: { renderNote() {}, showToast: m => effects.toasts.push(m), showError: m => effects.errors.push(m) },
+    effects: { renderNote() {}, showToast: (m) => effects.toasts.push(m), showError: (m) => effects.errors.push(m) },
   });
   // Attempt 1: fails
   assert.equal(await history.restore('n1', 3), false);
@@ -380,7 +559,11 @@ test('Finding C: C7. Repeated attempts: failed attempt does not corrupt state an
   // Attempt 2: retry succeeds
   shouldFail = false;
   assert.equal(await history.restore('n1', 3), true);
-  assert.deepEqual(calls, [['settle', 'n1'], ['settle', 'n1'], ['restore', 'n1', 3, 't5_recovered']]);
+  assert.deepEqual(calls, [
+    ['settle', 'n1'],
+    ['settle', 'n1'],
+    ['restore', 'n1', 3, 't5_recovered'],
+  ]);
   assert.equal(app.state.notes[0].content, OLD.content);
 });
 
@@ -393,20 +576,26 @@ test('Finding D: D1. Note switching during in-flight save flushes and checks tar
     flushed: false,
     dirty: false,
     conflict: false,
-    flush: async () => { calls.push(['flush', 'n1']); noteA_session.flushed = true; },
+    flush: async () => {
+      calls.push(['flush', 'n1']);
+      noteA_session.flushed = true;
+    },
   };
   const noteB_session = {
     id: 'n2',
     flushed: false,
     dirty: true,
     conflict: false,
-    flush: async () => { calls.push(['flush', 'n2']); noteB_session.flushed = true; },
+    flush: async () => {
+      calls.push(['flush', 'n2']);
+      noteB_session.flushed = true;
+    },
   };
 
   const noteWindow = {
-    settle: async id => {
+    settle: async (id) => {
       calls.push(['settle', id]);
-      const target = (id === 'n1') ? noteA_session : noteB_session;
+      const target = id === 'n1' ? noteA_session : noteB_session;
       await target.flush();
       if (target.conflict) throw Object.assign(new Error('conflict'), { conflict: true });
       if (target.dirty) throw Object.assign(new Error('save failed'), { saveFailed: true });
@@ -419,17 +608,25 @@ test('Finding D: D1. Note switching during in-flight save flushes and checks tar
   const history = createNoteHistory({
     api: {
       listVersions: async () => ({ versions: [{ id: 3 }] }),
-      restoreVersion: async (id, vid, base) => { calls.push(['restore', id, vid, base]); return { id, ...OLD, undo_version_id: 12 }; },
+      restoreVersion: async (id, vid, base) => {
+        calls.push(['restore', id, vid, base]);
+        return { id, ...OLD, undo_version_id: 12 };
+      },
     },
-    app, state: app.state,
+    app,
+    state: app.state,
     noteWindow,
-    effects: { renderNote() {}, showToast: m => effects.toasts.push(m), showError: m => effects.errors.push(m) },
+    effects: { renderNote() {}, showToast: (m) => effects.toasts.push(m), showError: (m) => effects.errors.push(m) },
   });
 
   assert.equal(await history.restore('n1', 3), true);
   assert.equal(noteA_session.flushed, true, 'target note A must be flushed');
   assert.equal(noteB_session.flushed, false, 'active note B must NOT be flushed by note A restore');
-  assert.deepEqual(calls, [['settle', 'n1'], ['flush', 'n1'], ['restore', 'n1', 3, 't5_settled']]);
+  assert.deepEqual(calls, [
+    ['settle', 'n1'],
+    ['flush', 'n1'],
+    ['restore', 'n1', 3, 't5_settled'],
+  ]);
   assert.deepEqual(effects.errors, []);
 });
 
@@ -453,9 +650,9 @@ test('Finding D: D2. Note A save failure while Note B is active reports error on
   };
 
   const noteWindow = {
-    settle: async id => {
+    settle: async (id) => {
       calls.push(['settle', id]);
-      const target = (id === 'n1') ? noteA_session : noteB_session;
+      const target = id === 'n1' ? noteA_session : noteB_session;
       await target.flush();
       if (target.dirty) throw Object.assign(new Error('save failed'), { saveFailed: true });
       return { ok: true };
@@ -466,11 +663,15 @@ test('Finding D: D2. Note A save failure while Note B is active reports error on
   const history = createNoteHistory({
     api: {
       listVersions: async () => ({ versions: [{ id: 3 }] }),
-      restoreVersion: async (id, vid, base) => { calls.push(['restore', id, vid, base]); return { id, ...OLD }; },
+      restoreVersion: async (id, vid, base) => {
+        calls.push(['restore', id, vid, base]);
+        return { id, ...OLD };
+      },
     },
-    app, state: app.state,
+    app,
+    state: app.state,
     noteWindow,
-    effects: { renderNote() {}, showToast: m => effects.toasts.push(m), showError: m => effects.errors.push(m) },
+    effects: { renderNote() {}, showToast: (m) => effects.toasts.push(m), showError: (m) => effects.errors.push(m) },
   });
 
   assert.equal(await history.restore('n1', 3), false);
@@ -487,7 +688,10 @@ test('Finding D: D3. Note A closed or unsent session is found and settled when r
     flushed: false,
     dirty: false,
     conflict: false,
-    flush: async () => { calls.push(['flush', 'n1_unsent']); unsentSession.flushed = true; },
+    flush: async () => {
+      calls.push(['flush', 'n1_unsent']);
+      unsentSession.flushed = true;
+    },
   };
 
   // current is null (window closed), but unsent holds n1
@@ -495,11 +699,12 @@ test('Finding D: D3. Note A closed or unsent session is found and settled when r
   let currentWindow = null;
 
   const noteWindow = {
-    settle: async id => {
+    settle: async (id) => {
       calls.push(['settle', id]);
-      const target = (currentWindow && currentWindow.session?.id === id)
-        ? currentWindow
-        : Array.from(unsent).find(c => c.session?.id === id);
+      const target =
+        currentWindow && currentWindow.session?.id === id
+          ? currentWindow
+          : Array.from(unsent).find((c) => c.session?.id === id);
       if (!target) return { ok: true };
       await target.session.flush();
       if (target.session.conflict) throw Object.assign(new Error('conflict'), { conflict: true });
@@ -513,16 +718,24 @@ test('Finding D: D3. Note A closed or unsent session is found and settled when r
   const history = createNoteHistory({
     api: {
       listVersions: async () => ({ versions: [{ id: 3 }] }),
-      restoreVersion: async (id, vid, base) => { calls.push(['restore', id, vid, base]); return { id, ...OLD, undo_version_id: 12 }; },
+      restoreVersion: async (id, vid, base) => {
+        calls.push(['restore', id, vid, base]);
+        return { id, ...OLD, undo_version_id: 12 };
+      },
     },
-    app, state: app.state,
+    app,
+    state: app.state,
     noteWindow,
-    effects: { renderNote() {}, showToast: m => effects.toasts.push(m), showError: m => effects.errors.push(m) },
+    effects: { renderNote() {}, showToast: (m) => effects.toasts.push(m), showError: (m) => effects.errors.push(m) },
   });
 
   assert.equal(await history.restore('n1', 3), true);
   assert.equal(unsentSession.flushed, true, 'closed unsent note session must be flushed');
-  assert.deepEqual(calls, [['settle', 'n1'], ['flush', 'n1_unsent'], ['restore', 'n1', 3, 't5_closed_settled']]);
+  assert.deepEqual(calls, [
+    ['settle', 'n1'],
+    ['flush', 'n1_unsent'],
+    ['restore', 'n1', 3, 't5_closed_settled'],
+  ]);
 });
 
 test('Finding D: D4. Closing note session in real createNoteWindow remains tracked in closing set and blocks restore if save fails', async () => {
@@ -562,9 +775,9 @@ test('Finding D: D4. Closing note session in real createNoteWindow remains track
       state: app.state,
       noteWindow: win,
       effects: {
-        renderNote: id => effects.rendered.push(id),
-        showToast: m => effects.toasts.push(m),
-        showError: m => effects.errors.push(m),
+        renderNote: (id) => effects.rendered.push(id),
+        showToast: (m) => effects.toasts.push(m),
+        showError: (m) => effects.errors.push(m),
       },
     });
 
@@ -577,7 +790,11 @@ test('Finding D: D4. Closing note session in real createNoteWindow remains track
     // Because patchNote failed, settle detects save failure in closing session, and blocks restore
     assert.equal(ok, false, 'restore must be refused when closing session save fails');
     assert.deepEqual(effects.errors, ['Could not save your changes, so nothing was restored.']);
-    assert.equal(calls.some(c => c[0] === 'restoreVersion'), false, 'restoreVersion must NOT have been called');
+    assert.equal(
+      calls.some((c) => c[0] === 'restoreVersion'),
+      false,
+      'restoreVersion must NOT have been called',
+    );
 
     await closePromise.catch(() => {});
 
@@ -619,9 +836,9 @@ test('Finding D: D5. Closing note session in real createNoteWindow flushes pendi
       state: app.state,
       noteWindow: win,
       effects: {
-        renderNote: id => effects.rendered.push(id),
-        showToast: m => effects.toasts.push(m),
-        showError: m => effects.errors.push(m),
+        renderNote: (id) => effects.rendered.push(id),
+        showToast: (m) => effects.toasts.push(m),
+        showError: (m) => effects.errors.push(m),
       },
     });
 
@@ -632,8 +849,16 @@ test('Finding D: D5. Closing note session in real createNoteWindow flushes pendi
     const ok = await history.restore('n1', 3);
 
     assert.equal(ok, true, 'restore succeeds when closing session settles cleanly');
-    assert.equal(calls.some(c => c[0] === 'patchNote'), true, 'pending save flushed');
-    assert.equal(calls.some(c => c[0] === 'restoreVersion'), true, 'restoreVersion called');
+    assert.equal(
+      calls.some((c) => c[0] === 'patchNote'),
+      true,
+      'pending save flushed',
+    );
+    assert.equal(
+      calls.some((c) => c[0] === 'restoreVersion'),
+      true,
+      'restoreVersion called',
+    );
     assert.deepEqual(effects.errors, []);
 
     await closePromise.catch(() => {});
@@ -680,9 +905,9 @@ test('Finding D: D6. Real createNoteWindow note switching flushes and checks tar
       state: app.state,
       noteWindow: win,
       effects: {
-        renderNote: id => effects.rendered.push(id),
-        showToast: m => effects.toasts.push(m),
-        showError: m => effects.errors.push(m),
+        renderNote: (id) => effects.rendered.push(id),
+        showToast: (m) => effects.toasts.push(m),
+        showError: (m) => effects.errors.push(m),
       },
     });
 
@@ -691,7 +916,7 @@ test('Finding D: D6. Real createNoteWindow note switching flushes and checks tar
 
     // Note 2 is still active in window
     assert.equal(win.currentId(), 'n2');
-    assert.equal(app.state.notes.find(n => n.id === 'n2').content, 'Note 2 content');
+    assert.equal(app.state.notes.find((n) => n.id === 'n2').content, 'Note 2 content');
   } finally {
     h.cleanup();
   }

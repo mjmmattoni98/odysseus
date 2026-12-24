@@ -53,12 +53,21 @@ export function wireToolbar({
   getCanvasNavigation,
   getTextEditor,
 }) {
-  const { toolbar, toolKeyMap: _toolKeyMap, syncActive: _syncToolActive } = _buildToolbar({
+  const {
+    toolbar,
+    toolKeyMap: _toolKeyMap,
+    syncActive: _syncToolActive,
+  } = _buildToolbar({
     signal,
     currentTool: state.tool,
     onClearSelection: (which) => {
-      if (which === 'marquee' || which === 'wand' || which === 'lasso'
-        || which === 'quickselect' || which === 'objectselect') {
+      if (
+        which === 'marquee' ||
+        which === 'wand' ||
+        which === 'lasso' ||
+        which === 'quickselect' ||
+        which === 'objectselect'
+      ) {
         // _wandClear()/_deselectSelection() materializes and clears the lasso
         // too, so it fully clears the selection for every one of these tools.
         _wandClear();
@@ -107,7 +116,34 @@ export function wireToolbar({
       // panel auto-minimises the layers sheet so the controls aren't
       // covered. Swiping the layers handle back up restores it.
       const isMobile = window.innerWidth <= 820;
-      const hasToolControls = ['move', 'transform', 'brush', 'pixel', 'gradient', 'bucket', 'crop', 'eraser', 'clone', 'heal', 'smudge', 'dodge', 'burn', 'liquify', 'eyedropper', 'text', 'shape', 'path', 'marquee', 'lasso', 'pen', 'quickselect', 'objectselect', 'wand', 'inpaint', 'sam'].includes(toolId);
+      const hasToolControls = [
+        'move',
+        'transform',
+        'brush',
+        'pixel',
+        'gradient',
+        'bucket',
+        'crop',
+        'eraser',
+        'clone',
+        'heal',
+        'smudge',
+        'dodge',
+        'burn',
+        'liquify',
+        'eyedropper',
+        'text',
+        'shape',
+        'path',
+        'marquee',
+        'lasso',
+        'pen',
+        'quickselect',
+        'objectselect',
+        'wand',
+        'inpaint',
+        'sam',
+      ].includes(toolId);
       const controlsVisible = controls && !controls.classList.contains('dismissed');
       if (isMobile && hasToolControls && controlsVisible) {
         const rp = document.querySelector('.ge-right-panel');
@@ -116,7 +152,9 @@ export function wireToolbar({
           rp.classList.add('minimized');
         }
       }
-      toolbarEl.querySelectorAll('.ge-tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === state.tool));
+      toolbarEl
+        .querySelectorAll('.ge-tool-btn')
+        .forEach((b) => b.classList.toggle('active', b.dataset.tool === state.tool));
       _syncToolActive(state.tool);
       const statusTool = document.getElementById('ge-status-tool');
       if (statusTool) statusTool.textContent = _TOOLS[toolId]?.label || toolId || '';
@@ -161,16 +199,24 @@ export function wireToolbar({
       if (['move', 'transform'].includes(toolId)) _layerGeometry.sync();
       // Eraser and Clone don't care about color — hide the color row.
       const colorRow = document.getElementById('ge-color-row');
-      if (colorRow) colorRow.style.display = ['eraser', 'clone', 'heal', 'smudge', 'dodge', 'burn', 'liquify'].includes(toolId) ? 'none' : '';
+      if (colorRow)
+        colorRow.style.display = ['eraser', 'clone', 'heal', 'smudge', 'dodge', 'burn', 'liquify'].includes(toolId)
+          ? 'none'
+          : '';
       const colorLabel = colorRow?.querySelector('label');
       if (colorLabel) colorLabel.textContent = 'Color';
       // Secondary modifiers stay in More; brush softness remains in the main
       // strip. Only the active tool's secondary group is shown.
-      const strokeTool = (toolId === 'brush' || toolId === 'pixel' || toolId === 'dodge' || toolId === 'burn') ? 'brush'
-        : toolId === 'eraser' ? 'eraser'
-          : (toolId === 'clone' || toolId === 'heal') ? 'clone'
-            : toolId === 'smudge' ? 'smudge'
-              : '';
+      const strokeTool =
+        toolId === 'brush' || toolId === 'pixel' || toolId === 'dodge' || toolId === 'burn'
+          ? 'brush'
+          : toolId === 'eraser'
+            ? 'eraser'
+            : toolId === 'clone' || toolId === 'heal'
+              ? 'clone'
+              : toolId === 'smudge'
+                ? 'smudge'
+                : '';
       document.querySelectorAll('#ge-brush-more-menu [data-stroke-tool]').forEach((row) => {
         row.style.display = row.dataset.strokeTool === strokeTool ? '' : 'none';
       });
@@ -179,7 +225,7 @@ export function wireToolbar({
       if (brushSoftnessRow) brushSoftnessRow.style.display = ['brush', 'dodge', 'burn'].includes(toolId) ? '' : 'none';
       // Intensity sits in the strip next to Size, so it must show for Dodge and
       // Burn only (and never for the other brush-family tools).
-      if (dodgeBurnRow) dodgeBurnRow.style.display = (toolId === 'dodge' || toolId === 'burn') ? '' : 'none';
+      if (dodgeBurnRow) dodgeBurnRow.style.display = toolId === 'dodge' || toolId === 'burn' ? '' : 'none';
       const dodgeBurnSlider = document.getElementById('ge-dodgeburn-intensity');
       if (dodgeBurnSlider) {
         const intensity = Number.isFinite(state.dodgeBurnIntensity) ? state.dodgeBurnIntensity : 25;
@@ -201,9 +247,10 @@ export function wireToolbar({
       const cloneHelp = cloneSection?.querySelector('.ge-section-help');
       if (cloneHelp) {
         cloneHelp.setAttribute('aria-label', toolId === 'heal' ? 'How healing works' : 'How clone works');
-        cloneHelp.title = toolId === 'heal'
-          ? 'Paint over a small blemish to blend it with nearby pixels, or Alt-click (desktop) / double-tap (mobile) to sample a source first. Size / Opacity / Flow / Softness come from the Brush panel.'
-          : 'Alt-click (desktop) or double-tap (mobile) somewhere on the canvas to set the sample source. Then drag elsewhere to clone those pixels onto the active layer. The source point moves with your brush so the offset stays constant. Size / Opacity / Flow / Softness come from the Brush panel.';
+        cloneHelp.title =
+          toolId === 'heal'
+            ? 'Paint over a small blemish to blend it with nearby pixels, or Alt-click (desktop) / double-tap (mobile) to sample a source first. Size / Opacity / Flow / Softness come from the Brush panel.'
+            : 'Alt-click (desktop) or double-tap (mobile) somewhere on the canvas to set the sample source. Then drag elsewhere to clone those pixels onto the active layer. The source point moves with your brush so the offset stays constant. Size / Opacity / Flow / Softness come from the Brush panel.';
       }
       const cloneHintDesktop = cloneSection?.querySelector('.ge-clone-hint-desktop');
       const cloneHintMobile = cloneSection?.querySelector('.ge-clone-hint-mobile');
@@ -267,7 +314,7 @@ export function wireToolbar({
           state.inpaintBrushInitialised = true;
           const inp = document.getElementById('ge-inpaint-brush-slider');
           if (inp) {
-            const pos = Math.round(Math.log(Math.max(1, state.brushSize)) / Math.log(800) * 1000);
+            const pos = Math.round((Math.log(Math.max(1, state.brushSize)) / Math.log(800)) * 1000);
             inp.value = String(pos);
             const lbl = document.getElementById('ge-inpaint-brush-label');
             if (lbl) lbl.textContent = `${state.brushSize}px`;
@@ -277,14 +324,17 @@ export function wireToolbar({
         // the most-recent one instead of creating a new "Mask 2" /
         // "Mask 3" every time the user re-enters inpaint.
         const parent = _activeParentLayer();
-        const selectionMasks = (parent?.masks || []).filter(m => m.mode !== 'layer');
+        const selectionMasks = (parent?.masks || []).filter((m) => m.mode !== 'layer');
         if (selectionMasks.length) {
           const current = _getActiveMaskLayer();
           if (!current || current.mode === 'layer') {
             parent.activeMaskId = selectionMasks[selectionMasks.length - 1].id;
           }
           const m = _getActiveMaskLayer();
-          if (m) { state.maskCanvas = m.canvas; state.maskCtx = m.ctx; }
+          if (m) {
+            state.maskCanvas = m.canvas;
+            state.maskCtx = m.ctx;
+          }
         } else {
           const mask = _ensureActiveMaskLayer();
           if (mask) {
@@ -298,7 +348,8 @@ export function wireToolbar({
           state.maskVisible = true;
           const maskBtn = document.getElementById('ge-mask-vis');
           if (maskBtn) {
-            maskBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+            maskBtn.innerHTML =
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
             maskBtn.title = 'Hide mask';
             maskBtn.classList.add('visible');
           }
@@ -325,18 +376,30 @@ export function wireToolbar({
       // Toggle cursor — hide native cursor for tools that draw via our
       // own circle overlay (brush/eraser/inpaint/lasso); for other tools
       // pick a cursor that matches the tool's affordance.
-      const useCircle = ['brush', 'pixel', 'eraser', 'inpaint', 'lasso', 'clone', 'heal', 'smudge', 'dodge', 'burn', 'liquify'].includes(state.tool);
+      const useCircle = [
+        'brush',
+        'pixel',
+        'eraser',
+        'inpaint',
+        'lasso',
+        'clone',
+        'heal',
+        'smudge',
+        'dodge',
+        'burn',
+        'liquify',
+      ].includes(state.tool);
       if (state.mainCanvas) {
         // Custom SVG cursor for the Move tool — white fill with black
         // stroke so it reads on both light and dark canvases.
         const moveCursorSvg = `data:image/svg+xml;utf8,${encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 L9 5 H11 V11 H5 V9 L2 12 L5 15 V13 H11 V19 H9 L12 22 L15 19 H13 V13 H19 V15 L22 12 L19 9 V11 H13 V5 H15 Z"/></svg>'
+          '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 L9 5 H11 V11 H5 V9 L2 12 L5 15 V13 H11 V19 H9 L12 22 L15 19 H13 V13 H19 V15 L22 12 L19 9 V11 H13 V5 H15 Z"/></svg>',
         )}`;
         // Custom pipette cursor for the Eyedropper tool — a white pipette with
         // a dark outline, its tip at the hotspot, so the sampling tool reads as
         // a live dropper rather than a plain crosshair.
         const eyedropperCursorSvg = `data:image/svg+xml;utf8,${encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><g stroke="black" stroke-width="4" opacity=".85" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.9.9a1 1 0 0 1 0 1.4l-1.6 1.6a1 1 0 0 1-1.4 0L12 8.4a1 1 0 0 1 0-1.4l1.6-1.6a1 1 0 0 1 1.4 0l.9.9Z"/></g><g stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.9.9a1 1 0 0 1 0 1.4l-1.6 1.6a1 1 0 0 1-1.4 0L12 8.4a1 1 0 0 1 0-1.4l1.6-1.6a1 1 0 0 1 1.4 0l.9.9Z"/></g></svg>'
+          '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><g stroke="black" stroke-width="4" opacity=".85" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.9.9a1 1 0 0 1 0 1.4l-1.6 1.6a1 1 0 0 1-1.4 0L12 8.4a1 1 0 0 1 0-1.4l1.6-1.6a1 1 0 0 1 1.4 0l.9.9Z"/></g><g stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.9.9a1 1 0 0 1 0 1.4l-1.6 1.6a1 1 0 0 1-1.4 0L12 8.4a1 1 0 0 1 0-1.4l1.6-1.6a1 1 0 0 1 1.4 0l.9.9Z"/></g></svg>',
         )}`;
         let cursor = 'crosshair';
         if (state.tool === 'move') cursor = `url("${moveCursorSvg}") 12 12, move`;

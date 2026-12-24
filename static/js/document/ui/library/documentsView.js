@@ -30,13 +30,10 @@ export function highlightSearch(text, query, esc) {
   if (!q) return escaped;
   const toks = [...new Set(q.split(/\s+/).filter(Boolean))]
     .sort((a, b) => b.length - a.length)
-    .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   if (!toks.length) return escaped;
   try {
-    return escaped.replace(
-      new RegExp(`(${toks.join('|')})`, 'gi'),
-      '<mark class="doclib-search-hl">$1</mark>'
-    );
+    return escaped.replace(new RegExp(`(${toks.join('|')})`, 'gi'), '<mark class="doclib-search-hl">$1</mark>');
   } catch {
     return escaped;
   }
@@ -119,14 +116,21 @@ export function createDocumentsView(deps) {
     if (reader) reader.remove();
 
     if (grid && !instant) {
-      const siblings = [...grid.querySelectorAll('.doclib-card')].filter(c => c !== card);
-      siblings.forEach(s => { s.style.opacity = '0'; });
+      const siblings = [...grid.querySelectorAll('.doclib-card')].filter((c) => c !== card);
+      siblings.forEach((s) => {
+        s.style.opacity = '0';
+      });
       requestAnimationFrame(() => {
-        siblings.forEach(s => {
+        siblings.forEach((s) => {
           s.style.transition = 'opacity 0.15s ease';
           s.style.opacity = '1';
         });
-        setTimeout(() => { siblings.forEach(s => { s.style.transition = ''; s.style.opacity = ''; }); }, 200);
+        setTimeout(() => {
+          siblings.forEach((s) => {
+            s.style.transition = '';
+            s.style.opacity = '';
+          });
+        }, 200);
       });
     }
   }
@@ -211,8 +215,8 @@ export function createDocumentsView(deps) {
   }
 
   function removeDocumentFromState(docId) {
-    const removed = _docs.find(d => String(d.id) === String(docId));
-    _docs = _docs.filter(d => String(d.id) !== String(docId));
+    const removed = _docs.find((d) => String(d.id) === String(docId));
+    _docs = _docs.filter((d) => String(d.id) !== String(docId));
     selection.remove(docId);
     _total = Math.max(0, _total - 1);
 
@@ -242,21 +246,24 @@ export function createDocumentsView(deps) {
     document.querySelectorAll('.doclib-card-dropdown').forEach(dismissOrRemove);
     grid.innerHTML = '';
     if (grid.parentElement) {
-      grid.parentElement.querySelectorAll(':scope > .doclib-inline-load-more').forEach(b => b.remove());
+      grid.parentElement.querySelectorAll(':scope > .doclib-inline-load-more').forEach((b) => b.remove());
     }
 
     if (_docs.length === 0) {
       if (_search || _activeLanguage) {
         grid.innerHTML = '<div class="doclib-empty">No documents match your search.</div>';
       } else {
-        const impIco = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin:0 4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
+        const impIco =
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin:0 4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
         grid.innerHTML =
           '<div class="doclib-empty" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">' +
-            '<span>No documents yet</span>' +
-            '<span style="opacity:0.7;font-size:11px;">' +
-              '<a href="#" data-doclib-import style="color:var(--accent,var(--red));text-decoration:underline;">Import' + impIco + '</a>' +
-              ' &middot; or create one in a session' +
-            '</span>' +
+          '<span>No documents yet</span>' +
+          '<span style="opacity:0.7;font-size:11px;">' +
+          '<a href="#" data-doclib-import style="color:var(--accent,var(--red));text-decoration:underline;">Import' +
+          impIco +
+          '</a>' +
+          ' &middot; or create one in a session' +
+          '</span>' +
           '</div>';
         grid.querySelector('[data-doclib-import]')?.addEventListener('click', (e) => {
           e.preventDefault();
@@ -309,7 +316,7 @@ export function createDocumentsView(deps) {
         selection.toggleSelectItem(doc.id);
         card.classList.toggle('selected', selection.has(doc.id));
         const selectAllEl = document.getElementById('doclib-select-all');
-        if (selectAllEl) selectAllEl.checked = _docs.every(d => selection.has(d.id));
+        if (selectAllEl) selectAllEl.checked = _docs.every((d) => selection.has(d.id));
       });
       card.appendChild(cb);
     }
@@ -321,28 +328,36 @@ export function createDocumentsView(deps) {
     titleRow.style.cssText = 'display:flex;align-items:center;gap:6px;width:100%;';
     const titleEl = document.createElement('span');
     titleEl.className = 'memory-item-title';
-    titleEl.style.cssText = 'display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-    const genDocIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;opacity:0.4;flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
-    const langSvg = doc.language && doc.language !== 'text'
-      ? langIcon(doc.language, 12, { style: 'vertical-align:-2px;margin-right:4px;opacity:0.55;flex-shrink:0;color:currentColor;' })
-      : '';
+    titleEl.style.cssText =
+      'display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    const genDocIcon =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;opacity:0.4;flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
+    const langSvg =
+      doc.language && doc.language !== 'text'
+        ? langIcon(doc.language, 12, {
+            style: 'vertical-align:-2px;margin-right:4px;opacity:0.55;flex-shrink:0;color:currentColor;',
+          })
+        : '';
     titleEl.innerHTML = (langSvg || genDocIcon) + _hl(doc.title || 'Untitled');
     titleRow.appendChild(titleEl);
 
     const verBadge = document.createElement('span');
-    verBadge.style.cssText = 'font-size:9px;padding:1px 6px;border-radius:8px;background:color-mix(in srgb, var(--red) 15%, transparent);border:1px solid color-mix(in srgb, var(--red) 40%, transparent);color:var(--red);flex-shrink:0;';
+    verBadge.style.cssText =
+      'font-size:9px;padding:1px 6px;border-radius:8px;background:color-mix(in srgb, var(--red) 15%, transparent);border:1px solid color-mix(in srgb, var(--red) 40%, transparent);color:var(--red);flex-shrink:0;';
     verBadge.textContent = 'v' + (doc.version_count || 1);
     titleRow.appendChild(verBadge);
 
     const chevron = document.createElement('span');
     chevron.className = 'doclib-card-chevron';
     chevron.style.cssText = 'margin-left:auto;flex:0 0 auto;';
-    chevron.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    chevron.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
     content.appendChild(titleRow);
 
     const meta = document.createElement('div');
     meta.className = 'memory-item-meta';
-    meta.style.cssText = 'font-size:10px;opacity:0.55;margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+    meta.style.cssText =
+      'font-size:10px;opacity:0.55;margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
     const metaEsc = (s) => (uiModule?.esc ? uiModule.esc(String(s || '')) : esc(String(s || '')));
     const pieces = [];
     if (doc.session_name) pieces.push(`<span>${metaEsc(doc.session_name)}</span>`);
@@ -365,19 +380,24 @@ export function createDocumentsView(deps) {
     menuBtn.title = 'Actions';
     menuBtn.style.position = 'relative';
     menuBtn.style.top = '-2px';
-    menuBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+    menuBtn.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
 
     let _cardUnreg = () => {};
     let _cardDocClick = null;
 
     const dropdown = document.createElement('div');
     dropdown.className = 'dropdown session-dropdown-menu doclib-card-dropdown';
-    dropdown.style.cssText = 'display:none;position:absolute;top:100%;right:0;z-index:1000;min-width:0;width:max-content;padding:4px;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.3);backdrop-filter:blur(12px);font-size:12px;';
+    dropdown.style.cssText =
+      'display:none;position:absolute;top:100%;right:0;z-index:1000;min-width:0;width:max-content;padding:4px;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.3);backdrop-filter:blur(12px);font-size:12px;';
 
     function hideCardDropdown() {
       _cardUnreg();
       _cardUnreg = () => {};
-      if (_cardDocClick) { document.removeEventListener('click', _cardDocClick, true); _cardDocClick = null; }
+      if (_cardDocClick) {
+        document.removeEventListener('click', _cardDocClick, true);
+        _cardDocClick = null;
+      }
       dropdown.style.display = 'none';
       if (dropdown.parentElement === document.body) menuWrap.appendChild(dropdown);
     }
@@ -394,7 +414,7 @@ export function createDocumentsView(deps) {
           {
             label: doc.session_id ? 'Open in original' : 'Open document',
             icon: 'open',
-            action: () => doc.session_id ? actions.openInSession(doc) : actions.openDocument(doc),
+            action: () => (doc.session_id ? actions.openInSession(doc) : actions.openDocument(doc)),
           },
           { label: 'Open in new chat', icon: 'copy', action: () => actions.importDocument(doc, { newSession: true }) },
         ];
@@ -408,7 +428,9 @@ export function createDocumentsView(deps) {
         });
         return;
       }
-      const existingDd = menuWrap.querySelector('.doclib-card-dropdown') || document.body.querySelector('.doclib-card-dropdown[data-owner="' + CSS.escape(doc.id) + '"]');
+      const existingDd =
+        menuWrap.querySelector('.doclib-card-dropdown') ||
+        document.body.querySelector('.doclib-card-dropdown[data-owner="' + CSS.escape(doc.id) + '"]');
       if (existingDd) {
         const isOpen = existingDd.style.display !== 'none' && existingDd.parentElement === document.body;
         if (isOpen) {
@@ -418,13 +440,16 @@ export function createDocumentsView(deps) {
           document.body.appendChild(existingDd);
           existingDd.dataset.owner = doc.id;
           existingDd.style.cssText = `position:fixed;z-index:${topPortalZ()};min-width:0;width:max-content;padding:4px;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.3);backdrop-filter:blur(12px);font-size:12px;display:block;`;
-          existingDd.style.top = (rect.bottom + 4) + 'px';
+          existingDd.style.top = rect.bottom + 4 + 'px';
           existingDd.style.left = 'auto';
-          existingDd.style.right = (window.innerWidth - rect.right) + 'px';
+          existingDd.style.right = window.innerWidth - rect.right + 'px';
           requestAnimationFrame(() => {
             const mr = existingDd.getBoundingClientRect();
-            if (mr.bottom > window.innerHeight - 8) existingDd.style.top = (rect.top - mr.height - 4) + 'px';
-            if (mr.left < 8) { existingDd.style.left = '8px'; existingDd.style.right = 'auto'; }
+            if (mr.bottom > window.innerHeight - 8) existingDd.style.top = rect.top - mr.height - 4 + 'px';
+            if (mr.left < 8) {
+              existingDd.style.left = '8px';
+              existingDd.style.right = 'auto';
+            }
           });
           _cardDocClick = (ev) => {
             if (!existingDd.contains(ev.target) && !menuWrap.contains(ev.target)) hideCardDropdown();
@@ -437,17 +462,26 @@ export function createDocumentsView(deps) {
     menuWrap.appendChild(menuBtn);
 
     const di = (svg) => `<span class="dropdown-icon">${svg}</span>`;
-    const openIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+    const openIco =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
 
     const openItem = document.createElement('button');
     openItem.className = 'dropdown-item-compact';
     openItem.style.cssText = 'background:none;border:none;width:100%;';
     openItem.innerHTML = di(openIco) + '<span>Open</span>';
     if (doc.session_id) {
-      openItem.addEventListener('click', (e) => { e.stopPropagation(); hideCardDropdown(); actions.openInSession(doc); });
+      openItem.addEventListener('click', (e) => {
+        e.stopPropagation();
+        hideCardDropdown();
+        actions.openInSession(doc);
+      });
     } else {
       openItem.title = 'Open in the editor';
-      openItem.addEventListener('click', (e) => { e.stopPropagation(); hideCardDropdown(); actions.openDocument(doc); });
+      openItem.addEventListener('click', (e) => {
+        e.stopPropagation();
+        hideCardDropdown();
+        actions.openDocument(doc);
+      });
     }
     dropdown.appendChild(openItem);
 
@@ -464,16 +498,22 @@ export function createDocumentsView(deps) {
       renderGrid();
     });
 
-    const cloneIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    const cloneIco =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
     const cloneItem = document.createElement('button');
     cloneItem.className = 'dropdown-item-compact';
     cloneItem.style.cssText = 'background:none;border:none;width:100%;';
     cloneItem.innerHTML = di(cloneIco) + '<span>Copy to session</span>';
     cloneItem.title = 'Copy to current session';
-    cloneItem.addEventListener('click', (e) => { e.stopPropagation(); hideCardDropdown(); actions.importDocument(doc); });
+    cloneItem.addEventListener('click', (e) => {
+      e.stopPropagation();
+      hideCardDropdown();
+      actions.importDocument(doc);
+    });
     dropdown.appendChild(cloneItem);
 
-    const exportIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+    const exportIco =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
     const exportItem = document.createElement('button');
     exportItem.type = 'button';
     exportItem.className = 'dropdown-item-compact';
@@ -491,7 +531,8 @@ export function createDocumentsView(deps) {
     dropdown.appendChild(exportItem);
     dropdown.appendChild(selectItem);
 
-    const archiveIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>';
+    const archiveIco =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>';
     const archiveItem = document.createElement('button');
     archiveItem.className = 'dropdown-item-compact';
     archiveItem.style.cssText = 'background:none;border:none;width:100%;';
@@ -510,7 +551,8 @@ export function createDocumentsView(deps) {
     dropdown.appendChild(actionDivider);
     dropdown.appendChild(archiveItem);
 
-    const deleteIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+    const deleteIco =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
     const deleteItem = document.createElement('button');
     deleteItem.className = 'dropdown-item-compact dropdown-item-danger';
     deleteItem.style.cssText = 'background:none;border:none;width:100%;';
@@ -563,7 +605,8 @@ export function createDocumentsView(deps) {
 
     const openBtn = document.createElement('button');
     openBtn.className = 'doclib-card-text-btn doclib-card-action-btn doclib-expanded-open-btn';
-    openBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M5 12h14M13 5l7 7-7 7"/></svg>Open';
+    openBtn.innerHTML =
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M5 12h14M13 5l7 7-7 7"/></svg>Open';
     openBtn.title = 'Open document';
     openBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -572,7 +615,7 @@ export function createDocumentsView(deps) {
           {
             label: doc.session_id ? 'Open in original' : 'Open document',
             icon: 'open',
-            action: () => doc.session_id ? actions.openInSession(doc) : actions.openDocument(doc),
+            action: () => (doc.session_id ? actions.openInSession(doc) : actions.openDocument(doc)),
           },
           { label: 'Open in new chat', icon: 'copy', action: () => actions.importDocument(doc, { newSession: true }) },
         ]);
@@ -585,14 +628,19 @@ export function createDocumentsView(deps) {
 
     const cloneBtn = document.createElement('button');
     cloneBtn.className = 'doclib-card-text-btn doclib-card-action-btn doclib-expanded-clone-btn';
-    cloneBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy to session';
+    cloneBtn.innerHTML =
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy to session';
     cloneBtn.title = 'Copy to current session';
-    cloneBtn.addEventListener('click', (e) => { e.stopPropagation(); actions.importDocument(doc); });
+    cloneBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      actions.importDocument(doc);
+    });
 
     const expandedExportBtn = document.createElement('button');
     expandedExportBtn.type = 'button';
     expandedExportBtn.className = 'doclib-card-text-btn doclib-card-action-btn doclib-expanded-export-btn';
-    expandedExportBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export';
+    expandedExportBtn.innerHTML =
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export';
     expandedExportBtn.title = 'Export — save to this computer';
     expandedExportBtn.addEventListener('click', async (e) => {
       e.preventDefault();
@@ -601,8 +649,10 @@ export function createDocumentsView(deps) {
     });
 
     const deleteBtn = document.createElement('button');
-    deleteBtn.className = 'doclib-card-text-btn doclib-card-action-btn doclib-card-text-btn-danger doclib-expanded-delete-btn';
-    deleteBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>Delete';
+    deleteBtn.className =
+      'doclib-card-text-btn doclib-card-action-btn doclib-card-text-btn-danger doclib-expanded-delete-btn';
+    deleteBtn.innerHTML =
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>Delete';
     deleteBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       actions.deleteSingle(doc.id, card, removeDocumentFromState);
@@ -610,7 +660,9 @@ export function createDocumentsView(deps) {
 
     const archiveBtn = document.createElement('button');
     archiveBtn.className = 'doclib-card-text-btn doclib-card-action-btn doclib-expanded-archive-btn';
-    archiveBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>' + (_archivedView ? 'Restore' : 'Archive');
+    archiveBtn.innerHTML =
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>' +
+      (_archivedView ? 'Restore' : 'Archive');
     archiveBtn.title = _archivedView ? 'Restore to active documents' : 'Archive (hide from the main list)';
     archiveBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -639,7 +691,8 @@ export function createDocumentsView(deps) {
     mobileMoreBtn.className = 'doclib-card-text-btn doclib-card-action-btn doclib-expanded-mobile-more';
     mobileMoreBtn.title = 'Document actions';
     mobileMoreBtn.setAttribute('aria-label', 'Document actions');
-    mobileMoreBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+    mobileMoreBtn.innerHTML =
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
     mobileMoreBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -677,7 +730,10 @@ export function createDocumentsView(deps) {
     card.appendChild(preview);
 
     card.addEventListener('click', (e) => {
-      if (card._suppressNextClick) { card._suppressNextClick = false; return; }
+      if (card._suppressNextClick) {
+        card._suppressNextClick = false;
+        return;
+      }
       if (selection.isSelectMode()) {
         if (e.target.closest('.memory-select-cb, .doclib-card-menu-wrap')) return;
         selection.toggleCardSelection(card, doc.id);
@@ -699,31 +755,39 @@ export function createDocumentsView(deps) {
     }
 
     if (grid) {
-      grid.querySelectorAll('.doclib-card-expanded').forEach(c => collapseExpandedCard(c));
+      grid.querySelectorAll('.doclib-card-expanded').forEach((c) => collapseExpandedCard(c));
     }
 
-    const siblings = grid ? [...grid.querySelectorAll('.doclib-card')].filter(c => c !== card) : [];
-    siblings.forEach(s => { s.style.opacity = '1'; });
+    const siblings = grid ? [...grid.querySelectorAll('.doclib-card')].filter((c) => c !== card) : [];
+    siblings.forEach((s) => {
+      s.style.opacity = '1';
+    });
     if (!instant) {
       if (siblings.length) siblings[0].offsetHeight;
-      siblings.forEach(s => { s.style.transition = 'opacity 0.12s ease'; s.style.opacity = '0'; });
+      siblings.forEach((s) => {
+        s.style.transition = 'opacity 0.12s ease';
+        s.style.opacity = '0';
+      });
     }
 
     const isMobile = window.innerWidth <= 768;
     const toolbar = grid ? grid.closest('.admin-card')?.querySelector('.memory-toolbar') : null;
     const toolbarH = toolbar ? toolbar.offsetHeight : 0;
     if (grid && !isMobile) {
-      grid.style.minHeight = (grid.offsetHeight + toolbarH) + 'px';
-      grid.style.maxHeight = (grid.offsetHeight + toolbarH) + 'px';
+      grid.style.minHeight = grid.offsetHeight + toolbarH + 'px';
+      grid.style.maxHeight = grid.offsetHeight + toolbarH + 'px';
     }
 
-    if (!instant) await new Promise(r => setTimeout(r, 120));
+    if (!instant) await new Promise((r) => setTimeout(r, 120));
 
     card.classList.add('doclib-card-expanded');
     bindExpandedCardDismiss(card, () => collapseExpandedCard(card));
     if (grid) grid.scrollTop = 0;
 
-    siblings.forEach(s => { s.style.transition = ''; s.style.opacity = ''; });
+    siblings.forEach((s) => {
+      s.style.transition = '';
+      s.style.opacity = '';
+    });
 
     const preview = card.querySelector('.doclib-card-preview');
     if (!preview) return;
@@ -745,12 +809,15 @@ export function createDocumentsView(deps) {
         const frame = document.createElement('iframe');
         frame.className = 'doclib-card-pdf-frame';
         frame.src = `${_apiBase()}/api/document/${doc.id}/render-pdf?t=${Date.now()}`;
-        frame.style.cssText = 'width:100%;height:60vh;border:1px solid var(--border);border-radius:6px;background:var(--bg);opacity:0;transition:opacity 0.15s ease;';
+        frame.style.cssText =
+          'width:100%;height:60vh;border:1px solid var(--border);border-radius:6px;background:var(--bg);opacity:0;transition:opacity 0.15s ease;';
         if (existingPre) existingPre.remove();
         if (existingFrame) existingFrame.remove();
         preview.insertBefore(frame, preview.firstChild);
         if (actionsBar && !preview.contains(actionsBar)) preview.appendChild(actionsBar);
-        requestAnimationFrame(() => { frame.style.opacity = '1'; });
+        requestAnimationFrame(() => {
+          frame.style.opacity = '1';
+        });
         return;
       }
 
@@ -824,7 +891,8 @@ export function createDocumentsView(deps) {
         let sp = null;
         try {
           sp = spinnerModule.createWhirlpool(12);
-          sp.element.style.cssText = 'width:12px;height:12px;margin:0 4px 0 0;display:inline-block;vertical-align:middle;position:relative;top:-2px;';
+          sp.element.style.cssText =
+            'width:12px;height:12px;margin:0 4px 0 0;display:inline-block;vertical-align:middle;position:relative;top:-2px;';
           importFileBtn.innerHTML = '';
           importFileBtn.appendChild(sp.element);
           importFileBtn.appendChild(document.createTextNode('Import'));
@@ -832,7 +900,9 @@ export function createDocumentsView(deps) {
         try {
           await actions.importFiles(files, () => fetchDocuments(false));
         } finally {
-          try { sp && sp.stop(); } catch {}
+          try {
+            sp && sp.stop();
+          } catch {}
           importFileBtn.innerHTML = orig;
           importFileBtn.disabled = false;
         }
@@ -892,7 +962,7 @@ export function createDocumentsView(deps) {
         try {
           const [res1] = await Promise.all([
             fetch(`${_apiBase()}/api/documents/tidy`, { method: 'POST' }),
-            new Promise(r => setTimeout(r, 600)),
+            new Promise((r) => setTimeout(r, 600)),
           ]);
           if (res1.ok) {
             const d1 = await res1.json();
@@ -971,11 +1041,19 @@ export function createDocumentsView(deps) {
           if (uiModule) uiModule.showToast('Select documents first');
           return;
         }
-        showLibDropdown(e.currentTarget, [
-          { label: _archivedView ? 'Restore' : 'Archive', icon: _archivedView ? 'restore' : 'archive', action: selection.bulkArchive },
-          { label: 'Clone', icon: 'clone', action: selection.bulkClone },
-          { label: 'Export', icon: 'open', action: selection.bulkExport },
-        ], { onCancel: selection.exitSelectMode });
+        showLibDropdown(
+          e.currentTarget,
+          [
+            {
+              label: _archivedView ? 'Restore' : 'Archive',
+              icon: _archivedView ? 'restore' : 'archive',
+              action: selection.bulkArchive,
+            },
+            { label: 'Clone', icon: 'clone', action: selection.bulkClone },
+            { label: 'Export', icon: 'open', action: selection.bulkExport },
+          ],
+          { onCancel: selection.exitSelectMode },
+        );
       });
     }
 

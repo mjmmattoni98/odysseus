@@ -2,10 +2,7 @@
 // returns early until its markup is restored. Extracted verbatim from settings.js.
 
 import { byId as el } from './dom.js';
-import {
-  fillEndpointSelect as _fillEndpointSelect,
-  fillModelSelect as _fillModelSelect,
-} from './modelSelects.js';
+import { fillEndpointSelect as _fillEndpointSelect, fillModelSelect as _fillModelSelect } from './modelSelects.js';
 import { postSettings as _postSettings } from './api.js';
 
 /* ── Teacher Model ── */
@@ -26,11 +23,15 @@ export async function initTeacherModel({ catalog }) {
   try {
     _endpoints = await catalog.fetchModelEndpoints();
     _fillEndpointSelect(epSel, _endpoints, epSel.value, true);
-  } catch (e) { console.warn('Failed to load endpoints for teacher model', e); }
+  } catch (e) {
+    console.warn('Failed to load endpoints for teacher model', e);
+  }
 
   function refreshModels(selectedModel) {
     var epId = epSel.value;
-    var ep = _endpoints.find(function(e) { return e.id === epId; });
+    var ep = _endpoints.find(function (e) {
+      return e.id === epId;
+    });
     _fillModelSelect(modelSel, ep ? ep.models : [], selectedModel, true);
   }
 
@@ -66,40 +67,52 @@ export async function initTeacherModel({ catalog }) {
       savedEpName = spec.slice(at + 1);
     }
     if (savedEpName) {
-      var match = _endpoints.find(function(ep) {
+      var match = _endpoints.find(function (ep) {
         return ep.name && ep.name.toLowerCase().indexOf(savedEpName.toLowerCase()) >= 0;
       });
       if (match) epSel.value = match.id;
     }
     refreshModels(savedModel);
     syncEnabled();
-  } catch (e) { console.warn('Failed to load teacher model settings', e); }
+  } catch (e) {
+    console.warn('Failed to load teacher model settings', e);
+  }
 
   async function saveTeacher() {
     try {
       var spec = '';
       if (epSel.value && modelSel.value) {
-        var ep = _endpoints.find(function(e) { return e.id === epSel.value; });
-        spec = ep ? (modelSel.value + '@' + ep.name) : modelSel.value;
+        var ep = _endpoints.find(function (e) {
+          return e.id === epSel.value;
+        });
+        spec = ep ? modelSel.value + '@' + ep.name : modelSel.value;
       }
       var enabled = enabledToggle ? !!enabledToggle.checked : false;
       await _postSettings({ teacher_enabled: enabled, teacher_model: spec });
       msg.textContent = enabled ? (spec ? 'Saved' : 'Pick an endpoint + model') : 'Disabled';
       msg.style.color = enabled && !spec ? 'var(--red)' : 'var(--fg)';
-      setTimeout(function() { msg.textContent = ''; }, 2000);
-    } catch (e) { msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save'; msg.style.color = 'var(--red)'; }
+      setTimeout(function () {
+        msg.textContent = '';
+      }, 2000);
+    } catch (e) {
+      msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save';
+      msg.style.color = 'var(--red)';
+    }
   }
 
   if (enabledToggle) {
-    enabledToggle.addEventListener('change', function() {
+    enabledToggle.addEventListener('change', function () {
       syncEnabled();
       saveTeacher();
     });
   }
-  epSel.addEventListener('change', function() { refreshModels(''); saveTeacher(); });
+  epSel.addEventListener('change', function () {
+    refreshModels('');
+    saveTeacher();
+  });
   modelSel.addEventListener('change', saveTeacher);
 
-  catalog.registerAiEndpointRefresh(function(endpoints) {
+  catalog.registerAiEndpointRefresh(function (endpoints) {
     _endpoints = endpoints;
     _fillEndpointSelect(epSel, _endpoints, epSel.value, true);
     refreshModels(modelSel.value);

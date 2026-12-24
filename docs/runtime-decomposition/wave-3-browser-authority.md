@@ -76,10 +76,10 @@ page execution. No alternate pin workaround or producer fork is introduced.
 
 Only explicit glibc Linux release binaries are allowlisted:
 
-| Platform | Version | Native binary SHA-256 |
-| --- | --- | --- |
-| linux-x64 | 0.35.0 | b7a28c3a43a7008dd02585e2e60c391c08983f7a099149caed63c9f13f57b752 |
-| linux-arm64 | 0.35.0 | 92cd7d0897837ac648b9a6ab1965c69c5920e0f54df57e4295cdb1143b0541c8 |
+| Platform    | Version | Native binary SHA-256                                            |
+| ----------- | ------- | ---------------------------------------------------------------- |
+| linux-x64   | 0.35.0  | b7a28c3a43a7008dd02585e2e60c391c08983f7a099149caed63c9f13f57b752 |
+| linux-arm64 | 0.35.0  | 92cd7d0897837ac648b9a6ab1965c69c5920e0f54df57e4295cdb1143b0541c8 |
 
 These digests were observed from the release image's installed package. x64 was
 executed live; arm64 execution remains a separate architecture gate. Selection
@@ -110,13 +110,13 @@ part of the incarnation digest; credentials are not serialized.
 
 ## Operation and approval boundaries
 
-| Operation | Binding | Current execution |
-| --- | --- | --- |
-| `session_info` | Exact registered session + caller/request | Supported metadata only; no URL/title/content, target selection or launch |
-| New page, initial open, tab list, whole-session close | Session/creation producer guarantee | Disabled; no trustworthy atomic creation/control contract admitted |
-| Select/close page, navigate/reload/back/forward, time wait, viewport scroll, page network/console | Exact session + target | Disabled before dispatch |
-| Click/fill/press/evaluate, selector/ref interactions and waits | Exact session + target + loader | Disabled before dispatch |
-| Snapshot/read/find/screenshot | Exact page, loader sandwich for any future read | Disabled before dispatch; no replacement-page read |
+| Operation                                                                                         | Binding                                         | Current execution                                                         |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
+| `session_info`                                                                                    | Exact registered session + caller/request       | Supported metadata only; no URL/title/content, target selection or launch |
+| New page, initial open, tab list, whole-session close                                             | Session/creation producer guarantee             | Disabled; no trustworthy atomic creation/control contract admitted        |
+| Select/close page, navigate/reload/back/forward, time wait, viewport scroll, page network/console | Exact session + target                          | Disabled before dispatch                                                  |
+| Click/fill/press/evaluate, selector/ref interactions and waits                                    | Exact session + target + loader                 | Disabled before dispatch                                                  |
+| Snapshot/read/find/screenshot                                                                     | Exact page, loader sandwich for any future read | Disabled before dispatch; no replacement-page read                        |
 
 Failure is structured: `failure_kind=browser_page_authority_unavailable`,
 `executed=false`, `retryable=false`, `producer_capability_unavailable=true`.
@@ -158,14 +158,14 @@ does not discover/download/run an untrusted producer binary.
 
 Re-audit of Checkpoint A seams found:
 
-| Path | Remaining enforcement |
-| --- | --- |
-| PTY/native manager routes | `routes/shell_routes.py:setup_shell_routes.shell_exec/shell_stream` call `_require_admin` before `_exec_shell/_generate_pty/_generate_tmux`; internal tool controls denied; auth-enabled human administration and explicit auth-disabled direct-local operator administration remain separate |
-| Additional process producers | `resources.ProcessResource.__post_init__` admits only frozen native producer/role combinations; `process_resources.resolve_process_operation` requires sealed observations |
-| Raw scheduled SSH | `TaskScheduler._execute_action` → `builtin_actions.action_ssh_command` → `_run_subprocess` refuses SSH without an external workload adapter |
-| Local Cookbook scheduled auto-stop | `routes/cookbook_routes.py:setup_cookbook_routes.protect_native_control` applies shell admin boundary to local mutation; `tools/cookbook._cookbook_kill_session` refuses registry-less local control; legacy internal shell route cannot gain administration |
-| Legacy/unscoped tasks | `authority.restore_task_authority` → `process_resources.resolve_process_operation` admits no missing creation scope |
-| Anonymous administration / generic app_api | `owned_resources.needs_owned_binding` rejects shell/model/Cookbook namespaces; `_require_admin` rejects auth-enabled anonymous and auth-disabled untrusted/forwarded requests; direct-local operator administration is supported |
+| Path                                       | Remaining enforcement                                                                                                                                                                                                                                                                         |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PTY/native manager routes                  | `routes/shell_routes.py:setup_shell_routes.shell_exec/shell_stream` call `_require_admin` before `_exec_shell/_generate_pty/_generate_tmux`; internal tool controls denied; auth-enabled human administration and explicit auth-disabled direct-local operator administration remain separate |
+| Additional process producers               | `resources.ProcessResource.__post_init__` admits only frozen native producer/role combinations; `process_resources.resolve_process_operation` requires sealed observations                                                                                                                    |
+| Raw scheduled SSH                          | `TaskScheduler._execute_action` → `builtin_actions.action_ssh_command` → `_run_subprocess` refuses SSH without an external workload adapter                                                                                                                                                   |
+| Local Cookbook scheduled auto-stop         | `routes/cookbook_routes.py:setup_cookbook_routes.protect_native_control` applies shell admin boundary to local mutation; `tools/cookbook._cookbook_kill_session` refuses registry-less local control; legacy internal shell route cannot gain administration                                  |
+| Legacy/unscoped tasks                      | `authority.restore_task_authority` → `process_resources.resolve_process_operation` admits no missing creation scope                                                                                                                                                                           |
+| Anonymous administration / generic app_api | `owned_resources.needs_owned_binding` rejects shell/model/Cookbook namespaces; `_require_admin` rejects auth-enabled anonymous and auth-disabled untrusted/forwarded requests; direct-local operator administration is supported                                                              |
 
 No model-reachable page producer entry remains in the native/research wrapper.
 Trusted observation/setup methods are not tools or routes. Native arbitrary

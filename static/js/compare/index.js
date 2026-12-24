@@ -12,26 +12,70 @@
 // ── Submodule imports ──
 import state from './state.js';
 import { downloadBlob } from '../shared/platform/downloads.js';
-import { EVAL_PROMPTS, WAVE_FRAMES,
-  ICON_DICE, ICON_EXPAND, ICON_COLLAPSE, ICON_CLOSE,
-  ICON_REROLL, ICON_COPY, ICON_PLAY, ICON_CODE,
-  ICON_PARALLEL, ICON_SEQUENTIAL,
-  EYE_OPEN, EYE_CLOSED, SAVE_ICON, CHAT_ICON,
-  SEND_SVG, VOTES_STORAGE_KEY,
+import {
+  EVAL_PROMPTS,
+  WAVE_FRAMES,
+  ICON_DICE,
+  ICON_EXPAND,
+  ICON_COLLAPSE,
+  ICON_CLOSE,
+  ICON_REROLL,
+  ICON_COPY,
+  ICON_PLAY,
+  ICON_CODE,
+  ICON_PARALLEL,
+  ICON_SEQUENTIAL,
+  EYE_OPEN,
+  EYE_CLOSED,
+  SAVE_ICON,
+  CHAT_ICON,
+  SEND_SVG,
+  VOTES_STORAGE_KEY,
 } from './icons.js?v=20260908compareprompts1';
 import { fetchModels, _persistSelections, _modelDisplayNames, getExcludedModels, setExcludedModels } from './models.js';
-import { showModelSelector, disableToolToggles, restoreToolToggles, _syncToolbarIndicator } from './selector.js?v=20260903compareprobe4';
-import { _checkUnprobed, _clearProbeWaves } from './probe.js';
-import { streamToPane, _renderSearchResults, _runSynthForPane, _formatMs, registerStreamActions } from './stream.js?v=20260908panestatspopup2';
 import {
-  stopAll, stopPane, rerollPane, shufflePanePositions, resetCompare,
-  _addPane, _removePane, toggleExpandPane, togglePanePreview, copyPaneResponse,
-  _showModelSwapDropdown, _createAndAppendPane, _autoPreviewHtml,
-  mountMobilePaneTabs, syncShuffleButtonPlacement,
-  paneSettingsButtonHtml, togglePaneSettings,
+  showModelSelector,
+  disableToolToggles,
+  restoreToolToggles,
+  _syncToolbarIndicator,
+} from './selector.js?v=20260903compareprobe4';
+import { _checkUnprobed, _clearProbeWaves } from './probe.js';
+import {
+  streamToPane,
+  _renderSearchResults,
+  _runSynthForPane,
+  _formatMs,
+  registerStreamActions,
+} from './stream.js?v=20260908panestatspopup2';
+import {
+  stopAll,
+  stopPane,
+  rerollPane,
+  shufflePanePositions,
+  resetCompare,
+  _addPane,
+  _removePane,
+  toggleExpandPane,
+  togglePanePreview,
+  copyPaneResponse,
+  _showModelSwapDropdown,
+  _createAndAppendPane,
+  _autoPreviewHtml,
+  mountMobilePaneTabs,
+  syncShuffleButtonPlacement,
+  paneSettingsButtonHtml,
+  togglePaneSettings,
   registerPaneActions,
 } from './panes.js?v=20260908compareheader1';
-import { handleVote, buildVoteBar, syncVoteControls, addFinishBadge, spawnConfetti, _saveVote, registerCompareActions } from './vote.js?v=20260828resendcaldrag1';
+import {
+  handleVote,
+  buildVoteBar,
+  syncVoteControls,
+  addFinishBadge,
+  spawnConfetti,
+  _saveVote,
+  registerCompareActions,
+} from './vote.js?v=20260828resendcaldrag1';
 import { PANE_OK, PANE_PENDING, searchResponseState } from './streamOutcome.js';
 import { showScoreboard } from './scoreboard.js?v=20260909voteconfirmalign1';
 
@@ -49,7 +93,9 @@ import { setActionLabel } from '../a11yLabel.js';
 var escapeHtml = uiModule.esc;
 
 /** Slot label: letters (A, B) in parallel, numbers (1, 2) in sequential */
-function _slotChar(i) { return state._parallel ? String.fromCharCode(65 + i) : String(i + 1); }
+function _slotChar(i) {
+  return state._parallel ? String.fromCharCode(65 + i) : String(i + 1);
+}
 
 // ────────────────────────────────────────────────────────────────────────────
 // ── Toolbar indicator sync ──
@@ -65,7 +111,7 @@ function init(apiBase) {
       // sendBeacon uses POST — use the bulk delete endpoint
       navigator.sendBeacon(
         `${state.API_BASE}/api/sessions/bulk-delete`,
-        new Blob([JSON.stringify({ ids: state._paneSessionIds })], { type: 'application/json' })
+        new Blob([JSON.stringify({ ids: state._paneSessionIds })], { type: 'application/json' }),
       );
     }
   });
@@ -80,19 +126,29 @@ function isCompareActive() {
 }
 
 function _compareModeLabel() {
-  return ({ search: ' search providers', agent: ' agents', research: ' research models' }[state._compareMode] || ' models');
+  return (
+    { search: ' search providers', agent: ' agents', research: ' research models' }[state._compareMode] || ' models'
+  );
 }
 
 function _paneModeBadgeHtml(paneIdx) {
   const mode = String(state._compareMode || 'chat');
   if (mode !== 'search') return '';
   const label = 'Search';
-  const detail = ({ agent: 'tools', search: 'web', research: 'sources' }[mode] || 'plain');
-  return '<span class="pane-mode-badge pane-mode-' + escapeHtml(mode) + '" title="' + escapeHtml(label + ' mode') + '">' +
+  const detail = { agent: 'tools', search: 'web', research: 'sources' }[mode] || 'plain';
+  return (
+    '<span class="pane-mode-badge pane-mode-' +
+    escapeHtml(mode) +
+    '" title="' +
+    escapeHtml(label + ' mode') +
+    '">' +
     '<span class="pane-mode-dot" aria-hidden="true"></span>' +
-    '<span class="pane-mode-label">' + escapeHtml(label) + '</span>' +
+    '<span class="pane-mode-label">' +
+    escapeHtml(label) +
+    '</span>' +
     (mode === 'agent' ? '' : '<span class="pane-mode-detail">' + escapeHtml(detail) + '</span>') +
-    '</span>';
+    '</span>'
+  );
 }
 
 function _setToolbarMode(mode) {
@@ -102,7 +158,8 @@ function _setToolbarMode(mode) {
   Storage.saveToggleState(toggleState);
   const agentBtn = document.getElementById('mode-agent-btn');
   const chatBtn = document.getElementById('mode-chat-btn');
-  const modeToggle = agentBtn?.closest('.mode-toggle') || chatBtn?.closest('.mode-toggle') || document.querySelector('.mode-toggle');
+  const modeToggle =
+    agentBtn?.closest('.mode-toggle') || chatBtn?.closest('.mode-toggle') || document.querySelector('.mode-toggle');
   if (agentBtn && chatBtn) {
     agentBtn.classList.toggle('active', target === 'agent');
     chatBtn.classList.toggle('active', target === 'chat');
@@ -121,7 +178,8 @@ function _syncCompareModeFromToolbar(mode) {
   _setToolbarMode(state._compareMode);
   const headerLabel = document.querySelector('.compare-header-label');
   if (headerLabel) {
-    headerLabel.textContent = 'Comparing' + _compareModeLabel() + (state._blindMode ? ' (blind)' : '') + ' · ' + state._timeout + 's timeout';
+    headerLabel.textContent =
+      'Comparing' + _compareModeLabel() + (state._blindMode ? ' (blind)' : '') + ' · ' + state._timeout + 's timeout';
   }
   document.querySelectorAll('.compare-pane .pane-mode-badge').forEach((badge) => {
     const template = document.createElement('template');
@@ -136,35 +194,58 @@ function _syncCompareModeFromToolbar(mode) {
 }
 
 function _showPaneStatsPopup(summary) {
-  document.querySelectorAll('.pane-stats-popup').forEach((el) => el._dismiss ? el._dismiss() : el.remove());
-  const values = String(summary.textContent || '').split(' · ').filter(Boolean);
+  document.querySelectorAll('.pane-stats-popup').forEach((el) => (el._dismiss ? el._dismiss() : el.remove()));
+  const values = String(summary.textContent || '')
+    .split(' · ')
+    .filter(Boolean);
   if (!values.length) return;
   const popup = document.createElement('div');
   popup.className = 'pane-stats-popup';
   popup.setAttribute('role', 'dialog');
   popup.setAttribute('aria-label', 'Response statistics');
-  popup.innerHTML = '<div class="pane-stats-popup-title">Response stats</div>' + values.map((value) => {
-    let label = 'Value';
-    let display = value;
-    if (value.startsWith('TTFT ')) { label = 'First token'; display = value.slice(5); }
-    else if (value.endsWith(' tok')) { label = 'Output'; display = value.replace(/ tok$/, ' tokens'); }
-    else if (value.endsWith('/s')) label = 'Speed';
-    else if (value.endsWith('% ctx')) { label = 'Context'; display = value.replace(/ ctx$/, ''); }
-    else if (value.startsWith('$')) label = 'Cost';
-    return '<div class="pane-stats-popup-row"><span>' + escapeHtml(label) + '</span><strong>' + escapeHtml(display) + '</strong></div>';
-  }).join('');
+  popup.innerHTML =
+    '<div class="pane-stats-popup-title">Response stats</div>' +
+    values
+      .map((value) => {
+        let label = 'Value';
+        let display = value;
+        if (value.startsWith('TTFT ')) {
+          label = 'First token';
+          display = value.slice(5);
+        } else if (value.endsWith(' tok')) {
+          label = 'Output';
+          display = value.replace(/ tok$/, ' tokens');
+        } else if (value.endsWith('/s')) label = 'Speed';
+        else if (value.endsWith('% ctx')) {
+          label = 'Context';
+          display = value.replace(/ ctx$/, '');
+        } else if (value.startsWith('$')) label = 'Cost';
+        return (
+          '<div class="pane-stats-popup-row"><span>' +
+          escapeHtml(label) +
+          '</span><strong>' +
+          escapeHtml(display) +
+          '</strong></div>'
+        );
+      })
+      .join('');
   document.body.appendChild(popup);
   const rect = summary.getBoundingClientRect();
   const popupRect = popup.getBoundingClientRect();
   popup.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - popupRect.width - 8)) + 'px';
-  popup.style.top = (rect.bottom + popupRect.height + 6 <= window.innerHeight
-    ? rect.bottom + 6
-    : Math.max(8, rect.top - popupRect.height - 6)) + 'px';
+  popup.style.top =
+    (rect.bottom + popupRect.height + 6 <= window.innerHeight
+      ? rect.bottom + 6
+      : Math.max(8, rect.top - popupRect.height - 6)) + 'px';
   summary.setAttribute('aria-expanded', 'true');
-  bindMenuDismiss(popup, () => {
-    popup.remove();
-    summary.setAttribute('aria-expanded', 'false');
-  }, (event) => !popup.contains(event.target) && event.target !== summary);
+  bindMenuDismiss(
+    popup,
+    () => {
+      popup.remove();
+      summary.setAttribute('aria-expanded', 'false');
+    },
+    (event) => !popup.contains(event.target) && event.target !== summary,
+  );
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -211,23 +292,28 @@ async function toggleMode() {
 
 async function deactivate(teardown) {
   // Abort any in-flight streams
-  state._abortControllers.forEach(ac => { if (ac) ac.abort(); });
+  state._abortControllers.forEach((ac) => {
+    if (ac) ac.abort();
+  });
   state._abortControllers = [];
 
   // Move sessions to compare folder if saving
   if (state._saveOnClose && state._paneSessionIds.length > 0) {
     const modelShorts = _modelDisplayNames(state._selectedModels);
     const folderName = 'Compare: ' + modelShorts.join(' vs ');
-    await Promise.all(state._paneSessionIds.map(sid =>
-      fetch(`${state.API_BASE}/api/session/${sid}`, {
-        method: 'PATCH', body: new URLSearchParams({ folder: folderName })
-      }).catch(() => {})
-    ));
+    await Promise.all(
+      state._paneSessionIds.map((sid) =>
+        fetch(`${state.API_BASE}/api/session/${sid}`, {
+          method: 'PATCH',
+          body: new URLSearchParams({ folder: folderName }),
+        }).catch(() => {}),
+      ),
+    );
   }
 
   // Capture session IDs to delete before resetting state
-  const sessionIdsToDelete = (!state._saveOnClose && teardown && state._paneSessionIds.length > 0)
-    ? [...state._paneSessionIds] : [];
+  const sessionIdsToDelete =
+    !state._saveOnClose && teardown && state._paneSessionIds.length > 0 ? [...state._paneSessionIds] : [];
 
   removeOverlays();
   state.isActive = false;
@@ -249,16 +335,22 @@ async function deactivate(teardown) {
   // Restore toolbar indicator display states and pointer events
   Object.entries(state._savedIndicatorDisplay).forEach(([id, display]) => {
     const el = document.getElementById(id);
-    if (el) { el.style.display = display; el.style.pointerEvents = ''; }
+    if (el) {
+      el.style.display = display;
+      el.style.pointerEvents = '';
+    }
   });
   state._savedIndicatorDisplay = {};
 
   // Unlock mode toggle
   const _modeToggleR = document.querySelector('.mode-toggle');
-  if (_modeToggleR) { _modeToggleR.style.pointerEvents = ''; _modeToggleR.style.opacity = ''; }
+  if (_modeToggleR) {
+    _modeToggleR.style.pointerEvents = '';
+    _modeToggleR.style.opacity = '';
+  }
 
   // Restore tool toggle pointer events
-  ['overflow-plus-btn', 'web-toggle-btn', 'bash-toggle-btn'].forEach(id => {
+  ['overflow-plus-btn', 'web-toggle-btn', 'bash-toggle-btn'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.style.pointerEvents = '';
   });
@@ -270,9 +362,11 @@ async function deactivate(teardown) {
   if (teardown) {
     if (sessionIdsToDelete.length > 0) {
       // keepalive ensures requests complete even during page navigation
-      await Promise.all(sessionIdsToDelete.map(sid =>
-        fetch(`${state.API_BASE}/api/session/${sid}`, { method: 'DELETE', keepalive: true }).catch(() => {})
-      ));
+      await Promise.all(
+        sessionIdsToDelete.map((sid) =>
+          fetch(`${state.API_BASE}/api/session/${sid}`, { method: 'DELETE', keepalive: true }).catch(() => {}),
+        ),
+      );
     }
     location.href = location.pathname;
   }
@@ -315,7 +409,9 @@ async function _buildCompareUI() {
     }
     state._paneSessionIds = sessionIds;
     state._paneGenerationSettings = sessionIds.map(() => ({
-      thinking_mode: '', temperature_override: null, max_tokens_override: null,
+      thinking_mode: '',
+      temperature_override: null,
+      max_tokens_override: null,
     }));
   } else {
     state._paneSessionIds = [];
@@ -344,9 +440,17 @@ async function _buildCompareUI() {
   }
 
   // 4. Save toolbar indicator display states before hiding
-  const indicatorIds = ['overflow-tts-btn', 'overflow-attach-btn', 'overflow-rag-btn', 'overflow-research-btn', 'overflow-doc-btn', 'rag-indicator-btn', 'research-toggle-btn'];
+  const indicatorIds = [
+    'overflow-tts-btn',
+    'overflow-attach-btn',
+    'overflow-rag-btn',
+    'overflow-research-btn',
+    'overflow-doc-btn',
+    'rag-indicator-btn',
+    'research-toggle-btn',
+  ];
   state._savedIndicatorDisplay = {};
-  indicatorIds.forEach(id => {
+  indicatorIds.forEach((id) => {
     const el = document.getElementById(id);
     if (el) state._savedIndicatorDisplay[id] = el.style.display;
   });
@@ -354,9 +458,10 @@ async function _buildCompareUI() {
   // 5. Save current mode and seed the toolbar for this compare type.
   const _toggleState = Storage.loadToggleState();
   state._savedMode = _toggleState.mode || 'chat';
-  const _targetMode = (state._compareMode === 'agent') ? 'agent' : 'chat';
+  const _targetMode = state._compareMode === 'agent' ? 'agent' : 'chat';
   _setToolbarMode(_targetMode);
-  const _ab = document.getElementById('mode-agent-btn'), _cb = document.getElementById('mode-chat-btn');
+  const _ab = document.getElementById('mode-agent-btn'),
+    _cb = document.getElementById('mode-chat-btn');
   let _modeCleanup = null;
   const _onCompareModeClick = (ev) => {
     ev.stopPropagation();
@@ -374,27 +479,39 @@ async function _buildCompareUI() {
     };
   }
   const _modeToggle = document.querySelector('.mode-toggle');
-  if (_modeToggle) { _modeToggle.style.pointerEvents = ''; _modeToggle.style.opacity = ''; }
+  if (_modeToggle) {
+    _modeToggle.style.pointerEvents = '';
+    _modeToggle.style.opacity = '';
+  }
 
   // 6. Force tool toggles per compare mode
   disableToolToggles();
   if (state._compareMode === 'search') {
     const webChk = document.getElementById('web-toggle');
-    if (webChk && !webChk.checked) { webChk.checked = true; webChk.dispatchEvent(new Event('change')); }
+    if (webChk && !webChk.checked) {
+      webChk.checked = true;
+      webChk.dispatchEvent(new Event('change'));
+    }
     const webBtn = document.getElementById('web-toggle-btn');
     if (webBtn) webBtn.classList.add('active');
   } else if (state._compareMode === 'research') {
     const resChk = document.getElementById('research-toggle');
-    if (resChk && !resChk.checked) { resChk.checked = true; resChk.dispatchEvent(new Event('change')); }
+    if (resChk && !resChk.checked) {
+      resChk.checked = true;
+      resChk.dispatchEvent(new Event('change'));
+    }
     const resBtn = document.getElementById('research-toggle-btn');
-    if (resBtn) { resBtn.style.display = ''; resBtn.classList.add('active'); }
+    if (resBtn) {
+      resBtn.style.display = '';
+      resBtn.classList.add('active');
+    }
   }
 
   // 7. Hide existing chat container children (preserves event listeners)
   const container = document.getElementById('chat-container');
   state._compareElements = [];
   if (_modeCleanup) state._compareElements.push(_modeCleanup);
-  Array.from(container.children).forEach(child => {
+  Array.from(container.children).forEach((child) => {
     if (child.style.display === 'none') return;
     child.dataset.cmpHidden = '1';
     child.style.display = 'none';
@@ -405,11 +522,14 @@ async function _buildCompareUI() {
   const cols = Math.min(n, 4);
   const headerBar = document.createElement('div');
   headerBar.className = 'compare-header-bar';
-  headerBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:6px 10px;flex-shrink:0;';
+  headerBar.style.cssText =
+    'display:flex;align-items:center;justify-content:space-between;padding:6px 10px;flex-shrink:0;';
   const headerLabel = document.createElement('span');
   headerLabel.className = 'compare-header-label';
-  headerLabel.style.cssText = 'font-size:10px;font-weight:400;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;';
-  headerLabel.textContent = 'Comparing' + _compareModeLabel() + (state._blindMode ? ' (blind)' : '') + ' · ' + state._timeout + 's timeout';
+  headerLabel.style.cssText =
+    'font-size:10px;font-weight:400;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;';
+  headerLabel.textContent =
+    'Comparing' + _compareModeLabel() + (state._blindMode ? ' (blind)' : '') + ' · ' + state._timeout + 's timeout';
   // Left side: the Compare tool icon (two side-by-side panes, matching the
   // rail/sidebar icon) + the label. Other tool headers carry their icon; this
   // one was missing it.
@@ -417,7 +537,8 @@ async function _buildCompareUI() {
   headerLeft.style.cssText = 'display:flex;align-items:center;min-width:0;';
   const headerIcon = document.createElement('span');
   headerIcon.style.cssText = 'display:inline-flex;flex-shrink:0;margin-right:6px;opacity:0.85;';
-  headerIcon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M10 8h4"/><path d="M10 16h4"/></svg>';
+  headerIcon.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M10 8h4"/><path d="M10 16h4"/></svg>';
   headerLeft.appendChild(headerIcon);
   headerLeft.appendChild(headerLabel);
   headerBar.appendChild(headerLeft);
@@ -425,21 +546,23 @@ async function _buildCompareUI() {
   const headerActions = document.createElement('div');
   headerActions.style.cssText = 'display:flex;align-items:center;gap:2px;';
 
-  const _btnCSS = 'background:none;border:1px solid var(--border);color:var(--fg);cursor:pointer;padding:3px 10px;font-size:11px;font-weight:600;opacity:0.7;transition:all 0.15s;line-height:1;border-radius:4px;display:inline-flex;align-items:center;font-family:inherit;';
+  const _btnCSS =
+    'background:none;border:1px solid var(--border);color:var(--fg);cursor:pointer;padding:3px 10px;font-size:11px;font-weight:600;opacity:0.7;transition:all 0.15s;line-height:1;border-radius:4px;display:inline-flex;align-items:center;font-family:inherit;';
 
   const checkBtn = document.createElement('button');
   checkBtn.id = 'compare-check-btn';
-  checkBtn.innerHTML = '<svg class="compare-check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg><span class="compare-check-label">Probe</span>';
+  checkBtn.innerHTML =
+    '<svg class="compare-check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg><span class="compare-check-label">Probe</span>';
   checkBtn.title = 'Probe unverified models with a small test request';
   checkBtn.style.cssText = _btnCSS;
   checkBtn.addEventListener('click', () => _checkUnprobed());
 
   // Check button is dynamic: only visible when at least one selected model
   // hasn't been probed yet. Show right after add/change, hide after success.
-  window._updateCheckBtnState = function() {
+  window._updateCheckBtnState = function () {
     const btn = document.getElementById('compare-check-btn');
     if (!btn) return;
-    const hasUnprobed = state._selectedModels.some(m => !state._probed.has(m.model));
+    const hasUnprobed = state._selectedModels.some((m) => !state._probed.has(m.model));
     btn.style.display = hasUnprobed ? '' : 'none';
   };
 
@@ -450,7 +573,8 @@ async function _buildCompareUI() {
   exportWrap.style.cssText = 'position:relative;display:inline-flex;';
   const exportBtn = document.createElement('button');
   exportBtn.id = 'compare-export-btn';
-  exportBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span style="font-size:11px;margin-left:3px;">Export</span>';
+  exportBtn.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span style="font-size:11px;margin-left:3px;">Export</span>';
   exportBtn.title = 'Export options';
   exportBtn.style.cssText = _btnCSS;
   exportBtn.addEventListener('click', (e) => {
@@ -476,7 +600,8 @@ async function _buildCompareUI() {
   moreBtn.type = 'button';
   moreBtn.title = 'Compare actions';
   moreBtn.setAttribute('aria-label', 'Compare actions');
-  moreBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+  moreBtn.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
   const moreMenu = document.createElement('div');
   moreMenu.className = 'compare-more-menu';
   moreMenu.append(exportWrap, shuffleBtn, checkBtn);
@@ -485,18 +610,23 @@ async function _buildCompareUI() {
     moreMenu.classList.toggle('is-open');
     moreBtn.setAttribute('aria-expanded', moreMenu.classList.contains('is-open') ? 'true' : 'false');
   });
-  document.addEventListener('click', (e) => {
-    if (!moreWrap.contains(e.target)) {
-      moreMenu.classList.remove('is-open');
-      moreBtn.setAttribute('aria-expanded', 'false');
-    }
-  }, true);
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!moreWrap.contains(e.target)) {
+        moreMenu.classList.remove('is-open');
+        moreBtn.setAttribute('aria-expanded', 'false');
+      }
+    },
+    true,
+  );
   moreWrap.append(moreBtn, moreMenu);
   headerActions.appendChild(moreWrap);
 
   const addBtn = document.createElement('button');
   addBtn.id = 'compare-add-btn';
-  addBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span style="font-size:11px;margin-left:3px;">Add</span>';
+  addBtn.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span style="font-size:11px;margin-left:3px;">Add</span>';
   addBtn.title = 'Add model pane';
   addBtn.style.cssText = _btnCSS;
   addBtn.addEventListener('click', () => _addPane(addBtn));
@@ -506,7 +636,8 @@ async function _buildCompareUI() {
   const addMenuBtn = document.createElement('button');
   addMenuBtn.id = 'compare-add-menu-btn';
   addMenuBtn.type = 'button';
-  addMenuBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Add model</span>';
+  addMenuBtn.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Add model</span>';
   addMenuBtn.title = 'Add model pane';
   addMenuBtn.addEventListener('click', () => _addPane(addMenuBtn));
   moreMenu.append(addMenuBtn, shuffleBtn, checkBtn, exportWrap);
@@ -536,35 +667,78 @@ async function _buildCompareUI() {
     pane.dataset.pane = String(i);
     pane.innerHTML =
       '<div class="pane-header">' +
-        '<div class="pane-header-row pane-header-primary">' +
-          '<button class="pane-title pane-title-btn" id="cmp-title-' + i + '" data-pane="' + i + '" type="button">' + escapeHtml(label) + ' <span class="pane-title-caret">&#x25BE;</span></button>' +
-          '<div class="pane-primary-actions">' +
-            '<button class="pane-action-btn" data-action="expand" data-pane="' + i + '" title="Expand">' + ICON_EXPAND + '</button>' +
-            paneSettingsButtonHtml(i) +
-            '<button class="close-btn pane-close-btn" data-action="close" data-pane="' + i + '" title="Remove pane"></button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="pane-header-row pane-header-secondary">' +
-          '<div class="pane-stats">' + _paneModeBadgeHtml(i) +
-            '<span class="pane-timer" id="cmp-timer-' + i + '"></span>' +
-            '<span class="pane-summary" id="cmp-summary-' + i + '" role="button" tabindex="0" aria-label="Show response metrics"></span>' +
-            '<span class="pane-finish-badge" id="cmp-badge-' + i + '"></span>' +
-          '</div>' +
-          '<div class="pane-actions">' +
-          '<button class="pane-action-btn pane-stop-btn" data-action="stop" data-pane="' + i + '" title="Stop" style="display:none;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>' +
-          '<button class="pane-action-btn pane-preview-btn" data-action="preview" data-pane="' + i + '" id="cmp-preview-' + i + '" title="Run preview" style="display:none;">' + ICON_PLAY + '</button>' +
-          '<button class="pane-action-btn pane-needs-response" data-action="reroll" data-pane="' + i + '" title="Re-roll" style="display:none;">' + ICON_REROLL + '</button>' +
-          '<button class="pane-action-btn pane-needs-response" data-action="copy" data-pane="' + i + '" title="Copy" style="display:none;">' + ICON_COPY + '</button>' +
-          '</div>' +
-        '</div>' +
+      '<div class="pane-header-row pane-header-primary">' +
+      '<button class="pane-title pane-title-btn" id="cmp-title-' +
+      i +
+      '" data-pane="' +
+      i +
+      '" type="button">' +
+      escapeHtml(label) +
+      ' <span class="pane-title-caret">&#x25BE;</span></button>' +
+      '<div class="pane-primary-actions">' +
+      '<button class="pane-action-btn" data-action="expand" data-pane="' +
+      i +
+      '" title="Expand">' +
+      ICON_EXPAND +
+      '</button>' +
+      paneSettingsButtonHtml(i) +
+      '<button class="close-btn pane-close-btn" data-action="close" data-pane="' +
+      i +
+      '" title="Remove pane"></button>' +
       '</div>' +
-      '<div class="chat-history" id="cmp-history-' + i + '"></div>' +
-      '<iframe class="compare-pane-iframe" id="cmp-iframe-' + i + '" sandbox="allow-scripts" style="display:none;"></iframe>' +
+      '</div>' +
+      '<div class="pane-header-row pane-header-secondary">' +
+      '<div class="pane-stats">' +
+      _paneModeBadgeHtml(i) +
+      '<span class="pane-timer" id="cmp-timer-' +
+      i +
+      '"></span>' +
+      '<span class="pane-summary" id="cmp-summary-' +
+      i +
+      '" role="button" tabindex="0" aria-label="Show response metrics"></span>' +
+      '<span class="pane-finish-badge" id="cmp-badge-' +
+      i +
+      '"></span>' +
+      '</div>' +
+      '<div class="pane-actions">' +
+      '<button class="pane-action-btn pane-stop-btn" data-action="stop" data-pane="' +
+      i +
+      '" title="Stop" style="display:none;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>' +
+      '<button class="pane-action-btn pane-preview-btn" data-action="preview" data-pane="' +
+      i +
+      '" id="cmp-preview-' +
+      i +
+      '" title="Run preview" style="display:none;">' +
+      ICON_PLAY +
+      '</button>' +
+      '<button class="pane-action-btn pane-needs-response" data-action="reroll" data-pane="' +
+      i +
+      '" title="Re-roll" style="display:none;">' +
+      ICON_REROLL +
+      '</button>' +
+      '<button class="pane-action-btn pane-needs-response" data-action="copy" data-pane="' +
+      i +
+      '" title="Copy" style="display:none;">' +
+      ICON_COPY +
+      '</button>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="chat-history" id="cmp-history-' +
+      i +
+      '"></div>' +
+      '<iframe class="compare-pane-iframe" id="cmp-iframe-' +
+      i +
+      '" sandbox="allow-scripts" style="display:none;"></iframe>' +
       '<div class="pane-vote-footer">' +
-        '<button class="pane-vote-btn" data-pane="' + i + '" type="button" disabled style="opacity:0.4;">' +
-          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-2px;"><polyline points="20 6 9 17 4 12"/></svg>' +
-          '<span class="pane-vote-label">Vote ' + escapeHtml(label) + '</span>' +
-        '</button>' +
+      '<button class="pane-vote-btn" data-pane="' +
+      i +
+      '" type="button" disabled style="opacity:0.4;">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-2px;"><polyline points="20 6 9 17 4 12"/></svg>' +
+      '<span class="pane-vote-label">Vote ' +
+      escapeHtml(label) +
+      '</span>' +
+      '</button>' +
       '</div>';
     grid.appendChild(pane);
   }
@@ -662,13 +836,29 @@ async function _buildCompareUI() {
   _setupEvalPicker();
 
   // 12. Hide tool buttons that don't apply during compare
-  ['overflow-tts-btn', 'overflow-attach-btn', 'overflow-rag-btn', 'overflow-research-btn', 'overflow-doc-btn', 'rag-indicator-btn', 'web-toggle-btn', 'bash-toggle-btn', 'overflow-plus-btn'].forEach(id => {
+  [
+    'overflow-tts-btn',
+    'overflow-attach-btn',
+    'overflow-rag-btn',
+    'overflow-research-btn',
+    'overflow-doc-btn',
+    'rag-indicator-btn',
+    'web-toggle-btn',
+    'bash-toggle-btn',
+    'overflow-plus-btn',
+  ].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) { el.style.display = 'none'; el.style.pointerEvents = 'none'; }
+    if (el) {
+      el.style.display = 'none';
+      el.style.pointerEvents = 'none';
+    }
   });
   if (state._compareMode !== 'research') {
     const resBtn = document.getElementById('research-toggle-btn');
-    if (resBtn) { resBtn.style.display = 'none'; resBtn.style.pointerEvents = 'none'; }
+    if (resBtn) {
+      resBtn.style.display = 'none';
+      resBtn.style.pointerEvents = 'none';
+    }
   }
 
   _setSendBtn('send');
@@ -682,7 +872,8 @@ function _setSendBtn(mode) {
   const btn = document.querySelector('.send-btn');
   if (!btn) return;
   if (mode === 'stop') {
-    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+    btn.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
     setActionLabel(btn, 'Stop all models');
     btn.dataset.mode = 'streaming';
     btn.classList.remove('mic-mode', 'newchat-mode');
@@ -741,8 +932,17 @@ function handleCompareSubmit(e) {
       tmp.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;';
       document.body.appendChild(tmp);
       tmp.focus();
-      setTimeout(() => { try { tmp.blur(); tmp.remove(); } catch {} }, 50);
-      const _dropReadonly = () => { try { input.removeAttribute('readonly'); } catch {} };
+      setTimeout(() => {
+        try {
+          tmp.blur();
+          tmp.remove();
+        } catch {}
+      }, 50);
+      const _dropReadonly = () => {
+        try {
+          input.removeAttribute('readonly');
+        } catch {}
+      };
       setTimeout(() => {
         if (document.activeElement === input) {
           input.addEventListener('pointerdown', _dropReadonly, { once: true });
@@ -780,12 +980,15 @@ async function _executeCompare(message) {
       pane.querySelector('.pane-grade-badge')?.remove();
     }
     const fb = document.getElementById('cmp-badge-' + i);
-    if (fb) { fb.textContent = ''; fb.style.color = ''; }
+    if (fb) {
+      fb.textContent = '';
+      fb.style.color = '';
+    }
     const titleEl = document.getElementById('cmp-title-' + i);
     if (titleEl) {
       const label = state._blindMode
         ? 'Model ' + _slotChar(i)
-        : ((state._selectedModels[i] && state._selectedModels[i].name) || 'Model ' + _slotChar(i));
+        : (state._selectedModels[i] && state._selectedModels[i].name) || 'Model ' + _slotChar(i);
       titleEl.innerHTML = escapeHtml(label) + ' <span class="pane-title-caret">&#x25BE;</span>';
     }
   }
@@ -794,8 +997,10 @@ async function _executeCompare(message) {
   state._lastPrompt = message;
   _setSendBtn('stop');
   // Disable header buttons during streaming
-  document.querySelectorAll('#compare-shuffle-btn, #compare-check-btn, #compare-add-btn').forEach(b => {
-    b.disabled = true; b.style.opacity = '0.25'; b.style.pointerEvents = 'none';
+  document.querySelectorAll('#compare-shuffle-btn, #compare-check-btn, #compare-add-btn').forEach((b) => {
+    b.disabled = true;
+    b.style.opacity = '0.25';
+    b.style.pointerEvents = 'none';
   });
 
   // ── Search mode: direct API calls, no SSE streaming ──
@@ -844,7 +1049,11 @@ async function _executeCompare(message) {
         fd.append('provider', m.model);
         fd.append('count', '10');
         try {
-          const res = await fetch(`${state.API_BASE}/api/search/query`, { method: 'POST', body: fd, signal: state._abortControllers[i].signal });
+          const res = await fetch(`${state.API_BASE}/api/search/query`, {
+            method: 'POST',
+            body: fd,
+            signal: state._abortControllers[i].signal,
+          });
           const data = await res.json();
           return { idx: i, data };
         } catch (err) {
@@ -860,7 +1069,9 @@ async function _executeCompare(message) {
         // Sequential — run one at a time, dim waiting panes
         results = [];
         const panes = document.querySelectorAll('.compare-pane');
-        panes.forEach((p, i) => { if (i > 0) p.style.opacity = '0.4'; });
+        panes.forEach((p, i) => {
+          if (i > 0) p.style.opacity = '0.4';
+        });
         for (let i = 0; i < state._selectedModels.length; i++) {
           const pane = panes[i];
           if (pane) pane.style.opacity = '1';
@@ -875,21 +1086,27 @@ async function _executeCompare(message) {
               const aiBody = aiMsg.querySelector('.body');
               aiBody.innerHTML = '';
               if (data.error) {
-                aiBody.innerHTML = '<div style="color:var(--color-error);font-size:0.85em;">Error: ' + escapeHtml(data.error) + '</div>';
+                aiBody.innerHTML =
+                  '<div style="color:var(--color-error);font-size:0.85em;">Error: ' + escapeHtml(data.error) + '</div>';
               } else if (!data.results || data.results.length === 0) {
-                aiBody.innerHTML = '<div style="color:color-mix(in srgb, var(--fg) 50%, transparent);font-size:0.85em;font-style:italic;">No results found</div>';
+                aiBody.innerHTML =
+                  '<div style="color:color-mix(in srgb, var(--fg) 50%, transparent);font-size:0.85em;font-style:italic;">No results found</div>';
               } else {
                 aiBody.appendChild(_renderSearchResults(data));
               }
-              const footer = document.createElement('div'); footer.className = 'msg-footer';
-              const span = document.createElement('span'); span.className = 'response-metrics';
+              const footer = document.createElement('div');
+              footer.className = 'msg-footer';
+              const span = document.createElement('span');
+              span.className = 'response-metrics';
               const parts = [];
               if (data.results) parts.push(data.results.length + ' results');
               if (data.time) parts.push(data.time + 's');
-              span.textContent = parts.join(' | '); footer.appendChild(span); aiMsg.appendChild(footer);
+              span.textContent = parts.join(' | ');
+              footer.appendChild(span);
+              aiMsg.appendChild(footer);
               hist.scrollTop = hist.scrollHeight;
               const _pe = document.querySelector(`.compare-pane[data-pane="${idx}"]`);
-              if (_pe) _pe.querySelectorAll('.pane-needs-response').forEach(b => b.style.display = '');
+              if (_pe) _pe.querySelectorAll('.pane-needs-response').forEach((b) => (b.style.display = ''));
             }
           }
           // Sequential: run synthesis for this pane immediately before moving to next
@@ -907,10 +1124,16 @@ async function _executeCompare(message) {
                 synthMsg.dataset.responseState = PANE_OK;
                 const synthBody = synthMsg.querySelector('.body');
                 let spinner = null;
-                if (spinnerModule) { spinner = spinnerModule.create('Analyzing...', 'right'); synthBody.appendChild(spinner.createElement()); spinner.start(); }
+                if (spinnerModule) {
+                  spinner = spinnerModule.create('Analyzing...', 'right');
+                  synthBody.appendChild(spinner.createElement());
+                  spinner.start();
+                }
                 seqHist.appendChild(synthMsg);
                 seqHist.scrollTop = seqHist.scrollHeight;
-                const resultsText = data.results.map((r, ri) => `[${ri + 1}] ${r.title}\n${r.snippet || ''}\nURL: ${r.url}`).join('\n\n');
+                const resultsText = data.results
+                  .map((r, ri) => `[${ri + 1}] ${r.title}\n${r.snippet || ''}\nURL: ${r.url}`)
+                  .join('\n\n');
                 const synthPrompt = `Analyze these search results for the query "${message}". Summarize the key findings, note any consensus or conflicting information, and provide a brief synthesis.\n\nSearch Results:\n${resultsText}`;
                 await _runSynthForPane(modelToUse, synthPrompt, synthBody, spinner, seqHist);
               }
@@ -918,7 +1141,9 @@ async function _executeCompare(message) {
           }
         }
         // Reset opacity
-        panes.forEach(p => { p.style.opacity = ''; });
+        panes.forEach((p) => {
+          p.style.opacity = '';
+        });
       }
       // Render results into each pane
       for (const { idx, data } of results) {
@@ -931,9 +1156,11 @@ async function _executeCompare(message) {
         aiBody.innerHTML = '';
 
         if (data.error) {
-          aiBody.innerHTML = '<div style="color:var(--color-error);font-size:0.85em;">Error: ' + escapeHtml(data.error) + '</div>';
+          aiBody.innerHTML =
+            '<div style="color:var(--color-error);font-size:0.85em;">Error: ' + escapeHtml(data.error) + '</div>';
         } else if (!data.results || data.results.length === 0) {
-          aiBody.innerHTML = '<div style="color:color-mix(in srgb, var(--fg) 50%, transparent);font-size:0.85em;font-style:italic;">No results found</div>';
+          aiBody.innerHTML =
+            '<div style="color:color-mix(in srgb, var(--fg) 50%, transparent);font-size:0.85em;font-style:italic;">No results found</div>';
         } else {
           aiBody.appendChild(_renderSearchResults(data));
         }
@@ -953,7 +1180,7 @@ async function _executeCompare(message) {
         hist.scrollTop = hist.scrollHeight;
         // Show reroll/copy buttons for search results
         const _paneEl = document.querySelector(`.compare-pane[data-pane="${idx}"]`);
-        if (_paneEl) _paneEl.querySelectorAll('.pane-needs-response').forEach(b => b.style.display = '');
+        if (_paneEl) _paneEl.querySelectorAll('.pane-needs-response').forEach((b) => (b.style.display = ''));
       }
 
       // ── Synthesis: send results to LLM for analysis (respects _parallel setting) ──
@@ -976,7 +1203,7 @@ async function _executeCompare(message) {
           const synthMsg = document.createElement('div');
           synthMsg.className = 'msg msg-ai';
           synthMsg.innerHTML = '<div class="role">Analysis</div><div class="body"></div>';
-          synthMsg.dataset.responseState = PANE_OK;   // follows a search with results
+          synthMsg.dataset.responseState = PANE_OK; // follows a search with results
           const synthBody = synthMsg.querySelector('.body');
           let spinner = null;
           if (spinnerModule) {
@@ -989,9 +1216,9 @@ async function _executeCompare(message) {
           hist.scrollTop = hist.scrollHeight;
 
           // Build synthesis prompt
-          const resultsText = data.results.map((r, ri) =>
-            `[${ri + 1}] ${r.title}\n${r.snippet || ''}\nURL: ${r.url}`
-          ).join('\n\n');
+          const resultsText = data.results
+            .map((r, ri) => `[${ri + 1}] ${r.title}\n${r.snippet || ''}\nURL: ${r.url}`)
+            .join('\n\n');
 
           const synthPrompt = `Analyze these search results for the query "${message}". Summarize the key findings, note any consensus or conflicting information, and provide a brief synthesis.\n\nSearch Results:\n${resultsText}`;
 
@@ -999,7 +1226,8 @@ async function _executeCompare(message) {
         }
 
         // Run synthesis streams (parallel or sequential based on _parallel flag)
-        const runSynthesis = async (task) => _runSynthForPane(task.modelToUse, task.synthPrompt, task.synthBody, task.spinner, task.hist);
+        const runSynthesis = async (task) =>
+          _runSynthForPane(task.modelToUse, task.synthPrompt, task.synthBody, task.spinner, task.hist);
 
         if (state._parallel) {
           await Promise.all(synthTasks.map(runSynthesis));
@@ -1039,7 +1267,10 @@ async function _executeCompare(message) {
     const aiElements = [];
     for (let i = 0; i < n; i++) {
       const hist = document.getElementById('cmp-history-' + i);
-      if (!hist) { aiElements.push(null); continue; }
+      if (!hist) {
+        aiElements.push(null);
+        continue;
+      }
 
       const userMsg = document.createElement('div');
       userMsg.className = 'msg msg-user';
@@ -1053,9 +1284,7 @@ async function _executeCompare(message) {
       const aiBody = aiMsg.querySelector('.body');
       if (spinnerModule) {
         // In sequential mode, only first pane says "Processing", rest say "Waiting"
-        const label = (!state._parallel && i > 0)
-          ? 'Waiting for Model ' + _slotChar(i - 1) + '...'
-          : 'Processing...';
+        const label = !state._parallel && i > 0 ? 'Waiting for Model ' + _slotChar(i - 1) + '...' : 'Processing...';
         const spinner = spinnerModule.create(label, 'right');
         aiBody.appendChild(spinner.createElement());
         spinner.start();
@@ -1109,15 +1338,21 @@ async function _executeCompare(message) {
 
     if (state._parallel) {
       // Run all panes at once
-      await Promise.all(state._paneSessionIds.map((sid, i) =>
-        streamToPane(i, sid, message, aiElements[i], { searchContext: sharedSearchContext, timeout: runTimeout })
-      ));
+      await Promise.all(
+        state._paneSessionIds.map((sid, i) =>
+          streamToPane(i, sid, message, aiElements[i], { searchContext: sharedSearchContext, timeout: runTimeout }),
+        ),
+      );
     } else {
       // Run one pane at a time (sequential) — active pane full opacity, others dimmed
       const allPanes = document.querySelectorAll('.compare-pane');
-      allPanes.forEach(p => { p.style.transition = 'opacity 0.4s ease'; });
+      allPanes.forEach((p) => {
+        p.style.transition = 'opacity 0.4s ease';
+      });
       // Dim all except first
-      allPanes.forEach((p, idx) => { p.style.opacity = idx === 0 ? '1' : '0.35'; });
+      allPanes.forEach((p, idx) => {
+        p.style.opacity = idx === 0 ? '1' : '0.35';
+      });
 
       for (let i = 0; i < state._paneSessionIds.length; i++) {
         // Update spinner
@@ -1125,7 +1360,10 @@ async function _executeCompare(message) {
           aiElements[i]._spinner.updateLabel('Processing...');
         }
 
-        await streamToPane(i, state._paneSessionIds[i], message, aiElements[i], { searchContext: sharedSearchContext, timeout: runTimeout });
+        await streamToPane(i, state._paneSessionIds[i], message, aiElements[i], {
+          searchContext: sharedSearchContext,
+          timeout: runTimeout,
+        });
 
         // Swap opacity: dim current, brighten next
         if (allPanes[i]) allPanes[i].style.opacity = '0.35';
@@ -1135,7 +1373,10 @@ async function _executeCompare(message) {
       }
 
       // Restore all pane opacities when done
-      allPanes.forEach(p => { p.style.opacity = ''; p.style.transition = ''; });
+      allPanes.forEach((p) => {
+        p.style.opacity = '';
+        p.style.transition = '';
+      });
     }
 
     // Re-focus main input for follow-up
@@ -1143,7 +1384,6 @@ async function _executeCompare(message) {
       const ta = document.getElementById('message');
       if (ta) ta.focus();
     }
-
   } catch (err) {
     console.error('Compare error:', err);
     if (uiModule) uiModule.showError('Compare failed: ' + err.message);
@@ -1212,26 +1452,50 @@ function _buildComparisonMarkdown() {
 let _exportMenuEl = null;
 let _closeExportMenu = () => {};
 function _toggleExportMenu(btn) {
-  if (_exportMenuEl) { _closeExportMenu(); return; }
+  if (_exportMenuEl) {
+    _closeExportMenu();
+    return;
+  }
   const r = btn.getBoundingClientRect();
   const m = document.createElement('div');
   m.className = 'compare-export-menu';
   const inCompareMenu = !!btn.closest('.compare-more-menu');
   const menuLeft = inCompareMenu ? r.right + 6 : r.left;
   const menuTop = inCompareMenu ? r.top : r.bottom + 4;
-  m.style.cssText = 'position:fixed;z-index:10001;top:' + menuTop + 'px;left:' + menuLeft + 'px;background:var(--panel,var(--bg));border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.3),0 0 0 1px color-mix(in srgb,var(--fg) 5%,transparent);padding:6px;font-size:12px;display:flex;flex-direction:column;gap:2px;min-width:170px;backdrop-filter:blur(12px);';
+  m.style.cssText =
+    'position:fixed;z-index:10001;top:' +
+    menuTop +
+    'px;left:' +
+    menuLeft +
+    'px;background:var(--panel,var(--bg));border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.3),0 0 0 1px color-mix(in srgb,var(--fg) 5%,transparent);padding:6px;font-size:12px;display:flex;flex-direction:column;gap:2px;min-width:170px;backdrop-filter:blur(12px);';
   const opts = [
-    { label: 'Copy as Markdown', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>', fn: () => _exportCopyMarkdown(btn) },
-    { label: 'Download .md', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>', fn: () => _exportDownloadMarkdown() },
-    { label: 'Print / Save PDF', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>', fn: () => _exportPrint() },
+    {
+      label: 'Copy as Markdown',
+      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+      fn: () => _exportCopyMarkdown(btn),
+    },
+    {
+      label: 'Download .md',
+      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+      fn: () => _exportDownloadMarkdown(),
+    },
+    {
+      label: 'Print / Save PDF',
+      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+      fn: () => _exportPrint(),
+    },
   ];
   for (const o of opts) {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'compare-export-item';
     item.innerHTML = o.icon + '<span>' + o.label + '</span>';
-    item.style.cssText = 'background:none;border:1px solid transparent;color:var(--fg);text-align:left;padding:8px 10px;border-radius:6px;cursor:pointer;font:inherit;font-size:11px;line-height:1.3;';
-    item.addEventListener('click', () => { _closeExportMenu(); o.fn(); });
+    item.style.cssText =
+      'background:none;border:1px solid transparent;color:var(--fg);text-align:left;padding:8px 10px;border-radius:6px;cursor:pointer;font:inherit;font-size:11px;line-height:1.3;';
+    item.addEventListener('click', () => {
+      _closeExportMenu();
+      o.fn();
+    });
     m.appendChild(item);
   }
   document.body.appendChild(m);
@@ -1239,9 +1503,16 @@ function _toggleExportMenu(btn) {
   if (mr.right > window.innerWidth - 8) m.style.left = Math.max(8, r.left - mr.width - 6) + 'px';
   if (mr.bottom > window.innerHeight - 8) m.style.top = Math.max(8, window.innerHeight - mr.height - 8) + 'px';
   _exportMenuEl = m;
-  _closeExportMenu = bindMenuDismiss(m, () => {
-    if (_exportMenuEl) { _exportMenuEl.remove(); _exportMenuEl = null; }
-  }, (ev) => !m.contains(ev.target));
+  _closeExportMenu = bindMenuDismiss(
+    m,
+    () => {
+      if (_exportMenuEl) {
+        _exportMenuEl.remove();
+        _exportMenuEl = null;
+      }
+    },
+    (ev) => !m.contains(ev.target),
+  );
 }
 
 async function _exportCopyMarkdown(_btn) {
@@ -1258,11 +1529,17 @@ async function _exportCopyMarkdown(_btn) {
       ta.value = md;
       ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
       document.body.appendChild(ta);
-      ta.select(); document.execCommand('copy'); ta.remove();
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
     }
-    try { window.uiModule?.showToast?.('Copied comparison to clipboard'); } catch {}
+    try {
+      window.uiModule?.showToast?.('Copied comparison to clipboard');
+    } catch {}
   } catch (e) {
-    try { window.uiModule?.showToast?.('Copy failed'); } catch {}
+    try {
+      window.uiModule?.showToast?.('Copy failed');
+    } catch {}
   }
 }
 
@@ -1281,14 +1558,19 @@ function _exportPrint() {
   // the system print dialog — user can pick "Save as PDF" from there.
   const w = window.open('', '_blank');
   if (!w) return;
-  try { w.opener = null; } catch (_) {}
+  try {
+    w.opener = null;
+  } catch (_) {}
   const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const html = '<!doctype html><meta charset="utf-8"><title>Compare export</title>' +
+  const html =
+    '<!doctype html><meta charset="utf-8"><title>Compare export</title>' +
     '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:780px;margin:32px auto;padding:0 24px;line-height:1.55;color:#222}' +
     'pre{background:#f5f5f5;border-radius:6px;padding:10px;white-space:pre-wrap}' +
     'h1{margin-top:0}h2{border-bottom:1px solid #ddd;padding-bottom:4px;margin-top:32px}' +
     'hr{border:none;border-top:1px solid #ccc;margin:24px 0}' +
-    '</style><body><pre style="background:none;padding:0">' + escape(md) + '</pre>' +
+    '</style><body><pre style="background:none;padding:0">' +
+    escape(md) +
+    '</pre>' +
     '<script>window.onload=()=>setTimeout(()=>window.print(),100)<\/script>';
   w.document.write(html);
   w.document.close();
@@ -1338,17 +1620,24 @@ async function _exportComparison(btn) {
       await navigator.clipboard.writeText(md);
     } else {
       const ta = document.createElement('textarea');
-      ta.value = md; document.body.appendChild(ta);
-      ta.select(); document.execCommand('copy'); ta.remove();
+      ta.value = md;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
     }
     if (btn) {
       btn.innerHTML = '<span style="font-size:11px;">Copied!</span>';
-      setTimeout(() => { btn.innerHTML = origLabel; }, 1500);
+      setTimeout(() => {
+        btn.innerHTML = origLabel;
+      }, 1500);
     }
   } catch (e) {
     if (btn) {
       btn.innerHTML = '<span style="font-size:11px;color:var(--color-error);">Failed</span>';
-      setTimeout(() => { btn.innerHTML = origLabel; }, 2000);
+      setTimeout(() => {
+        btn.innerHTML = origLabel;
+      }, 2000);
     }
   }
 }
@@ -1379,9 +1668,9 @@ function _setupEvalPicker() {
   btn.className = 'cmp-eval-btn';
   btn.title = 'Insert a comparison prompt';
   btn.innerHTML =
-    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
-    + '<span class="cmp-eval-label">Prompt sets</span>'
-    + '<svg class="cmp-eval-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' +
+    '<span class="cmp-eval-label">Prompt sets</span>' +
+    '<svg class="cmp-eval-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
 
   const menu = document.createElement('div');
   menu.className = 'cmp-eval-menu hidden';
@@ -1391,16 +1680,16 @@ function _setupEvalPicker() {
     const mode = state._compareMode || 'chat';
     const label = btn.querySelector('.cmp-eval-label');
     if (label) {
-      label.textContent = ({
-        agent: 'Agent prompts',
-        chat: 'Chat prompts',
-        search: 'Search prompts',
-        research: 'Research prompts'
-      }[mode] || 'Eval prompts');
+      label.textContent =
+        {
+          agent: 'Agent prompts',
+          chat: 'Chat prompts',
+          search: 'Search prompts',
+          research: 'Research prompts',
+        }[mode] || 'Eval prompts';
     }
     // research/html aren't first-class compare types — fall back gracefully
-    const key = EVAL_PROMPTS[mode] ? mode
-      : (mode === 'research' ? 'search' : 'chat');
+    const key = EVAL_PROMPTS[mode] ? mode : mode === 'research' ? 'search' : 'chat';
     const list = EVAL_PROMPTS[key] || [];
 
     if (!list.length) {
@@ -1412,7 +1701,10 @@ function _setupEvalPicker() {
     const groups = {};
     for (const p of list) {
       const sub = p.sub || 'Other';
-      if (!groups[sub]) { groups[sub] = []; order.push(sub); }
+      if (!groups[sub]) {
+        groups[sub] = [];
+        order.push(sub);
+      }
       groups[sub].push(p);
     }
     let html = '';
@@ -1422,12 +1714,19 @@ function _setupEvalPicker() {
         const data = encodeURIComponent(p.prompt);
         const ans = p.answer ? ' data-answer="' + encodeURIComponent(p.answer) + '"' : '';
         const checkMark = p.answer ? '<span class="cmp-eval-item-tick" title="Has expected answer">✓</span>' : '';
-        html += '<button type="button" class="cmp-eval-item" data-prompt="' + data + '"' + ans + '>'
-          + escapeHtml(p.label) + checkMark + '</button>';
+        html +=
+          '<button type="button" class="cmp-eval-item" data-prompt="' +
+          data +
+          '"' +
+          ans +
+          '>' +
+          escapeHtml(p.label) +
+          checkMark +
+          '</button>';
       }
     }
     menu.innerHTML = html;
-    menu.querySelectorAll('.cmp-eval-item').forEach(item => {
+    menu.querySelectorAll('.cmp-eval-item').forEach((item) => {
       item.addEventListener('click', (e) => {
         e.stopPropagation();
         const ta = document.getElementById('message');
@@ -1471,9 +1770,9 @@ function _setupEvalPicker() {
   hintChip.className = 'cmp-eval-expected hidden';
   hintChip.id = 'cmp-eval-expected';
   hintChip.innerHTML =
-    '<span class="cmp-eval-expected-label">Expected:</span>'
-    + ' <strong class="cmp-eval-expected-value"></strong>'
-    + ' <button type="button" class="cmp-eval-expected-close" title="Dismiss">×</button>';
+    '<span class="cmp-eval-expected-label">Expected:</span>' +
+    ' <strong class="cmp-eval-expected-value"></strong>' +
+    ' <button type="button" class="cmp-eval-expected-close" title="Dismiss">×</button>';
   // Anchor the floating panel against the input bar (needs position:relative
   // — added via CSS rule on .chat-input-bar:has(.cmp-eval-expected) below).
   const inputBar = document.querySelector('.chat-input-bar');
@@ -1508,7 +1807,8 @@ function _setupEvalPicker() {
   const clearPresetBtn = document.createElement('button');
   clearPresetBtn.type = 'button';
   clearPresetBtn.className = 'cmp-eval-clear';
-  clearPresetBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Clear prompt</span>';
+  clearPresetBtn.innerHTML =
+    '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Clear prompt</span>';
   clearPresetBtn.addEventListener('click', () => {
     if (!ta) return;
     ta.value = '';
@@ -1542,7 +1842,7 @@ function _setupEvalPicker() {
 /** Remove compare UI elements and restore original view. */
 function cleanupResults() {
   // Remove all compare elements
-  state._compareElements.forEach(el => {
+  state._compareElements.forEach((el) => {
     if (el._cleanup) el._cleanup();
     if (el._cleanupInput) el._cleanupInput();
     if (el.parentNode) el.remove();
@@ -1550,7 +1850,7 @@ function cleanupResults() {
   state._compareElements = [];
 
   // Remove any stray compare/probe overlays
-  document.querySelectorAll('.compare-probe-overlay').forEach(el => el.remove());
+  document.querySelectorAll('.compare-probe-overlay').forEach((el) => el.remove());
 
   // Restore sidebar
   if (state._sidebarWasHidden) {
@@ -1585,7 +1885,9 @@ function removeOverlays() {
 /** Shuffle pool editor — lets users exclude broken models from the dice. */
 async function showShufflePoolEditor() {
   let models;
-  try { models = await fetchModels(); } catch (e) {
+  try {
+    models = await fetchModels();
+  } catch (e) {
     if (uiModule) uiModule.showError('Failed to load models');
     return;
   }
@@ -1624,20 +1926,28 @@ async function showShufflePoolEditor() {
 
   // Group by type
   const groups = { chat: [], image: [] };
-  models.forEach(m => { if (groups[m.type]) groups[m.type].push(m); });
+  models.forEach((m) => {
+    if (groups[m.type]) groups[m.type].push(m);
+  });
 
   Object.entries(groups).forEach(([type, items]) => {
     if (items.length === 0) return;
     const heading = document.createElement('div');
-    heading.style.cssText = 'font-size:0.78em;font-weight:600;color:color-mix(in srgb, var(--fg) 50%, transparent);text-transform:uppercase;letter-spacing:0.5px;padding:8px 4px 4px;';
+    heading.style.cssText =
+      'font-size:0.78em;font-weight:600;color:color-mix(in srgb, var(--fg) 50%, transparent);text-transform:uppercase;letter-spacing:0.5px;padding:8px 4px 4px;';
     heading.textContent = type === 'chat' ? 'Chat Models' : 'Image Models';
     list.appendChild(heading);
 
-    items.forEach(m => {
+    items.forEach((m) => {
       const row = document.createElement('label');
-      row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:5px 4px;cursor:pointer;font-size:0.85em;color:var(--fg);border-radius:4px;';
-      row.addEventListener('mouseenter', () => { row.style.background = 'color-mix(in srgb, var(--fg) 4%, transparent)'; });
-      row.addEventListener('mouseleave', () => { row.style.background = ''; });
+      row.style.cssText =
+        'display:flex;align-items:center;gap:8px;padding:5px 4px;cursor:pointer;font-size:0.85em;color:var(--fg);border-radius:4px;';
+      row.addEventListener('mouseenter', () => {
+        row.style.background = 'color-mix(in srgb, var(--fg) 4%, transparent)';
+      });
+      row.addEventListener('mouseleave', () => {
+        row.style.background = '';
+      });
       const chk = document.createElement('input');
       chk.type = 'checkbox';
       chk.checked = !excluded.includes(m.id);
@@ -1675,7 +1985,13 @@ async function showShufflePoolEditor() {
 
 registerCompareActions({ stopAll, resetCompare });
 registerStreamActions({ rerollPane, autoPreviewHtml: _autoPreviewHtml, setSendBtn: _setSendBtn });
-registerPaneActions({ setSendBtn: _setSendBtn, deactivate, streamToPane, renderSearchResults: _renderSearchResults, fetchModels });
+registerPaneActions({
+  setSendBtn: _setSendBtn,
+  deactivate,
+  streamToPane,
+  renderSearchResults: _renderSearchResults,
+  fetchModels,
+});
 
 // ────────────────────────────────────────────────────────────────────────────
 // ── Public API ──

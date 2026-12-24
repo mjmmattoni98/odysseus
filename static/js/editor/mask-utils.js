@@ -17,9 +17,11 @@
  * @returns {HTMLCanvasElement}     Fresh canvas with the same dimensions.
  */
 export function dilateMask(src, px) {
-  const w = src.width, h = src.height;
+  const w = src.width,
+    h = src.height;
   const tmp = document.createElement('canvas');
-  tmp.width = w; tmp.height = h;
+  tmp.width = w;
+  tmp.height = h;
   const ctx = tmp.getContext('2d');
   if (px === 0) {
     ctx.drawImage(src, 0, 0);
@@ -73,7 +75,6 @@ export function normalizeMaskFeather(value) {
   return Number.isFinite(parsed) ? Math.max(0, Math.min(200, parsed)) : 0;
 }
 
-
 /**
  * Re-derive an inpaint-result layer's alpha from its cached AI image +
  * the hard mask, applying a feather + optional dilate/erode of the
@@ -97,7 +98,8 @@ export function applyInpaintFeather(layer, featherPx, edgeShiftPx = 0) {
   let shaped = mask;
   if (edgeShiftPx !== 0) shaped = dilateMask(mask, edgeShiftPx);
   const softMask = document.createElement('canvas');
-  softMask.width = w; softMask.height = h;
+  softMask.width = w;
+  softMask.height = h;
   const smCtx = softMask.getContext('2d');
   if (featherPx > 0) {
     smCtx.filter = `blur(${featherPx}px)`;

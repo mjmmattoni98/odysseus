@@ -23,7 +23,6 @@ export function layerFilterString(adj) {
   return parts.join(' ');
 }
 
-
 /**
  * Convert a stored filter multiplier (brightness/contrast/saturation
  * are 0..2 with 1.0 = identity; hue is degrees, -180..+180) into the

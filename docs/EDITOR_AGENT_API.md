@@ -4,7 +4,7 @@ How an agent (LLM or script) drives the PhotoCraft editor. There are three layer
 
 1. **Control API** — `window.geEditorControl`, a stable in-page command surface.
 2. **NL planner** — `window.geEditorAI`, turns a prompt into control-API steps (LLM or basic mode).
-3. **Bridge** — server-mediated SSE channel so a *server-side* agent can drive an **open** editor.
+3. **Bridge** — server-mediated SSE channel so a _server-side_ agent can drive an **open** editor.
 
 All three are owner-scoped by the app session; nothing is exposed to unauthenticated users.
 
@@ -15,9 +15,9 @@ All three are owner-scoped by the app session; nothing is exposed to unauthentic
 Installed when the editor opens. Version `EDITOR_CONTROL_VERSION`.
 
 ```js
-await window.geEditorControl.invoke(op, params)   // { ok, op, result } | { ok:false, op, error }
-await window.geEditorControl.run([{op, params}])  // sequential, stops on first failure
-window.geEditorControl.list()                     // [{op, description}]
+await window.geEditorControl.invoke(op, params); // { ok, op, result } | { ok:false, op, error }
+await window.geEditorControl.run([{ op, params }]); // sequential, stops on first failure
+window.geEditorControl.list(); // [{op, description}]
 ```
 
 `invoke` is async. Every op that mutates the document pushes **one** undo entry via
@@ -25,39 +25,39 @@ window.geEditorControl.list()                     // [{op, description}]
 
 ### Op catalog
 
-| Op | Params | Notes |
-| --- | --- | --- |
-| `document.info` | – | size, layers, mode |
-| `document.importImage` | `{dataUrl,name,raster}` | load a raster image as a new layer |
-| `layers.list` | – | top-most first |
-| `layers.select` | `{id\|index\|name}` | index is top-most-first |
-| `layers.addRaster` | – | new empty pixel layer |
-| `layers.addAdjustment` | `{type,params}` | adjustment layer |
-| `layers.duplicate` / `layers.delete` | – | on the active/selected layer(s) |
-| `layers.setOpacity` | `{id?,opacity 0-1}` | |
-| `layers.setBlend` | `{id?,blendMode\|mode}` | |
-| `layers.group` / `layers.ungroup` | – | |
-| `selection.selectAll` / `deselect` / `invert` | – | |
-| `selection.rectangle` / `selection.ellipse` | `{x,y,w,h}` | document space |
-| `selection.subject` | `{label}` | SAM text grounding (falls back to a centred rect) |
-| `selection.face` | – | SAM "face" (falls back to an upper-centre ellipse) |
-| `selection.sky` | – | SAM "sky" (falls back to a top-band colour range) |
-| `selection.background` | `{fuzziness}` | border colour union |
-| `selection.samText` | `{text}` | SAM text grounding only (throws without SAM) |
-| `selection.colorRange` | `{color,fuzziness}` | |
-| `selection.hasMask` | – | `{active, space}` |
-| `adjustments.apply` | `{type,params}` | adjustment layer; camelCase types accepted |
-| `adjustments.applyMasked` | `{brightness,contrast,saturation,warmth,invert}` | pixel pass, masked if a selection exists else whole layer |
-| `filters.apply` | `{id}` | opens the slider dialog and applies |
-| `filters.applyMasked` | `{id,radius,amount,invert}` | `id`: blur-gaussian, sharpen, unsharp-mask |
-| `transform.start` / `transform.apply` / `transform.cancel` | – | |
-| `text.add` | `{text,x,y,color,size,font,align}` | |
-| `history.undo` / `history.redo` | – | |
-| `history.mark` | – | returns current undo depth (for grouping) |
-| `history.collapse` | `{mark,label}` | collapses entries above `mark` into one |
-| `export.png` | – | `{dataUrl}` of the flattened document |
-| `export.gallery` | – | saves a copy back to the gallery |
-| `screenshot` | – | `{dataUrl,width,height}` of the composited canvas |
+| Op                                                         | Params                                           | Notes                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------- |
+| `document.info`                                            | –                                                | size, layers, mode                                        |
+| `document.importImage`                                     | `{dataUrl,name,raster}`                          | load a raster image as a new layer                        |
+| `layers.list`                                              | –                                                | top-most first                                            |
+| `layers.select`                                            | `{id\|index\|name}`                              | index is top-most-first                                   |
+| `layers.addRaster`                                         | –                                                | new empty pixel layer                                     |
+| `layers.addAdjustment`                                     | `{type,params}`                                  | adjustment layer                                          |
+| `layers.duplicate` / `layers.delete`                       | –                                                | on the active/selected layer(s)                           |
+| `layers.setOpacity`                                        | `{id?,opacity 0-1}`                              |                                                           |
+| `layers.setBlend`                                          | `{id?,blendMode\|mode}`                          |                                                           |
+| `layers.group` / `layers.ungroup`                          | –                                                |                                                           |
+| `selection.selectAll` / `deselect` / `invert`              | –                                                |                                                           |
+| `selection.rectangle` / `selection.ellipse`                | `{x,y,w,h}`                                      | document space                                            |
+| `selection.subject`                                        | `{label}`                                        | SAM text grounding (falls back to a centred rect)         |
+| `selection.face`                                           | –                                                | SAM "face" (falls back to an upper-centre ellipse)        |
+| `selection.sky`                                            | –                                                | SAM "sky" (falls back to a top-band colour range)         |
+| `selection.background`                                     | `{fuzziness}`                                    | border colour union                                       |
+| `selection.samText`                                        | `{text}`                                         | SAM text grounding only (throws without SAM)              |
+| `selection.colorRange`                                     | `{color,fuzziness}`                              |                                                           |
+| `selection.hasMask`                                        | –                                                | `{active, space}`                                         |
+| `adjustments.apply`                                        | `{type,params}`                                  | adjustment layer; camelCase types accepted                |
+| `adjustments.applyMasked`                                  | `{brightness,contrast,saturation,warmth,invert}` | pixel pass, masked if a selection exists else whole layer |
+| `filters.apply`                                            | `{id}`                                           | opens the slider dialog and applies                       |
+| `filters.applyMasked`                                      | `{id,radius,amount,invert}`                      | `id`: blur-gaussian, sharpen, unsharp-mask                |
+| `transform.start` / `transform.apply` / `transform.cancel` | –                                                |                                                           |
+| `text.add`                                                 | `{text,x,y,color,size,font,align}`               |                                                           |
+| `history.undo` / `history.redo`                            | –                                                |                                                           |
+| `history.mark`                                             | –                                                | returns current undo depth (for grouping)                 |
+| `history.collapse`                                         | `{mark,label}`                                   | collapses entries above `mark` into one                   |
+| `export.png`                                               | –                                                | `{dataUrl}` of the flattened document                     |
+| `export.gallery`                                           | –                                                | saves a copy back to the gallery                          |
+| `screenshot`                                               | –                                                | `{dataUrl,width,height}` of the composited canvas         |
 
 Param conventions the planner must respect:
 
@@ -146,7 +146,7 @@ owner-scoped routes do not accept delegated API tokens without a scope contract.
 
 `selection.subject` / `selection.face` / `selection.sky` / `selection.samText` use the
 server SAM mask tool (`POST /api/image/mask`). When the SAM tools are **not installed**
-the editor raises *"Object mask tools are not installed"* and the control op falls back
+the editor raises _"Object mask tools are not installed"_ and the control op falls back
 to a **coarse approximation** (centred rect / upper-centre ellipse / top-band colour range).
 On a plain background the approximation is acceptable; on real photos it leaks, producing
 visible rectangular/elliptical artifacts. Install the Cookbook SAM mask dependencies for

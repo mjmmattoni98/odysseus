@@ -9,20 +9,20 @@ The official integration branch is `dev`. Tracking issue #6712; PR #6713.
 
 ## Final executed evidence
 
-| Check | Result |
-| --- | --- |
-| Notes Python tests, discovered by filename, plus F1 publication/graph/offline/loader tests | 172 passed, one release-smoke skip without `APP_PORT` |
-| Node architecture, Notes oracle, domain, infrastructure, application, reminders, drafts, selection and workflow tests | 46 passed |
-| Native Python lifespan/static distribution probe | Passed for every mapped output, with source/Node absent |
-| Existing Docker image distribution probe | Passed with networking disabled and candidate files mounted read-only |
-| Real authenticated native app, desktop and touch-mobile | Passed CRUD persistence, owner identity, actual Chat selected-context indicator/reset and the original release smoke scenario |
-| Real Chromium first evaluation of Notes offline | Passed; every maintained output cached, facade/canonical API identity shared |
-| Source/output parity and F1 boundaries | Passed, 43 maintained modules and nine composition-only legacy exceptions |
-| Foundation-based full pytest execution | 13 failed, 13,909 passed, 60 skipped, six subtests passed, 192 warnings, 517.04 seconds |
-| Targeted unchanged F1 baseline reproduction | Same 13 failures, 77 passed, six warnings |
-| Targeted untouched latest `dev` reproduction | Three inherited failures, 87 passed, six warnings |
-| Final indexed latest `dev` plus Notes overlay, full pytest | Three same-environment baseline failures, 13,923 passed, 60 skipped, six subtests passed, 192 warnings, 512.09 seconds |
-| Untouched latest `dev` readiness checks, without the prewarm override | Five passed |
+| Check                                                                                                                 | Result                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Notes Python tests, discovered by filename, plus F1 publication/graph/offline/loader tests                            | 172 passed, one release-smoke skip without `APP_PORT`                                                                         |
+| Node architecture, Notes oracle, domain, infrastructure, application, reminders, drafts, selection and workflow tests | 46 passed                                                                                                                     |
+| Native Python lifespan/static distribution probe                                                                      | Passed for every mapped output, with source/Node absent                                                                       |
+| Existing Docker image distribution probe                                                                              | Passed with networking disabled and candidate files mounted read-only                                                         |
+| Real authenticated native app, desktop and touch-mobile                                                               | Passed CRUD persistence, owner identity, actual Chat selected-context indicator/reset and the original release smoke scenario |
+| Real Chromium first evaluation of Notes offline                                                                       | Passed; every maintained output cached, facade/canonical API identity shared                                                  |
+| Source/output parity and F1 boundaries                                                                                | Passed, 43 maintained modules and nine composition-only legacy exceptions                                                     |
+| Foundation-based full pytest execution                                                                                | 13 failed, 13,909 passed, 60 skipped, six subtests passed, 192 warnings, 517.04 seconds                                       |
+| Targeted unchanged F1 baseline reproduction                                                                           | Same 13 failures, 77 passed, six warnings                                                                                     |
+| Targeted untouched latest `dev` reproduction                                                                          | Three inherited failures, 87 passed, six warnings                                                                             |
+| Final indexed latest `dev` plus Notes overlay, full pytest                                                            | Three same-environment baseline failures, 13,923 passed, 60 skipped, six subtests passed, 192 warnings, 512.09 seconds        |
+| Untouched latest `dev` readiness checks, without the prewarm override                                                 | Five passed                                                                                                                   |
 
 The foundation-based full repository result is not green. Its failures reproduce against
 the unchanged foundation in a disposable archive, with the same interpreter and
@@ -218,15 +218,15 @@ The hashes below identify them. They contain scoped source/output/facade/manifes
 overlays, not secrets or user data. Each starts from the same frozen baseline; they
 are not separate PRs or release candidates.
 
-| Stage | Boundary and executed exit evidence | Snapshot SHA-256 |
-| --- | --- | --- |
-| N0 | Public/consumer/state/lifecycle map; 95 baseline Python and 11 Node passes; four new characterization tests; desktop/touch harness; 33 F1 publication/graph checks | `db0a2e6e68fec3442ce350ffb0acf47bcdf2a5266f7c64c2bf910a1c41c4fb62` |
-| N1 | Pure recurrence/date rules; eight Node and nine focused Python passes; differential oracle in four time zones; parity/boundaries | `fd0638470744706fbbd5787cb47bd2078a93c9b854139f89f8fdc169c1f353c6` |
-| N2 | HTTP/storage adapters; fourteen Node and seven focused Python passes; exact requests, keys and fallback contracts | `30826fb7972d1b9e3a790f97ee81f66dcb3dc58eb7d23e24d4f46e6d841b7c73` |
-| N3 | Single state owner and CRUD/undo boundary; ten Node and seven focused Python passes; read-only state and archive rollback | `4bc5293519b8438d0126a61887bea64195dcdb7d59bcfaaba8ed4ae8c38be439` |
-| N4 | Page-owned reminder workflow; four reminder contract tests and seven focused Python passes; singleton interval, catch-up, markers and fallback | `febb835c4958c8758e4b7c23ce89f3ec8d103c2cc28f89817d258b3791a9fcdf` |
-| N5 | Complete UI/application integration; 44 Node passes, targeted source guards and actual browser checks; drawing binding correction, read-only state and disposal | `e147f645bdb2161a4b1dc6cf10c36ba6d0c214d8e12fccb478835043eaaf3e94` |
-| N6 | Final facade, identity, exact offline graph, native/Docker checks, final editor-deletion/reorder ownership review, touch cleanup regression checks and maintainer review package | `c450e91f9fbfe5f0cd805e596b92a76383f22a74e9515ca3e3f6154aebf5f61f` |
+| Stage | Boundary and executed exit evidence                                                                                                                                              | Snapshot SHA-256                                                   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| N0    | Public/consumer/state/lifecycle map; 95 baseline Python and 11 Node passes; four new characterization tests; desktop/touch harness; 33 F1 publication/graph checks               | `db0a2e6e68fec3442ce350ffb0acf47bcdf2a5266f7c64c2bf910a1c41c4fb62` |
+| N1    | Pure recurrence/date rules; eight Node and nine focused Python passes; differential oracle in four time zones; parity/boundaries                                                 | `fd0638470744706fbbd5787cb47bd2078a93c9b854139f89f8fdc169c1f353c6` |
+| N2    | HTTP/storage adapters; fourteen Node and seven focused Python passes; exact requests, keys and fallback contracts                                                                | `30826fb7972d1b9e3a790f97ee81f66dcb3dc58eb7d23e24d4f46e6d841b7c73` |
+| N3    | Single state owner and CRUD/undo boundary; ten Node and seven focused Python passes; read-only state and archive rollback                                                        | `4bc5293519b8438d0126a61887bea64195dcdb7d59bcfaaba8ed4ae8c38be439` |
+| N4    | Page-owned reminder workflow; four reminder contract tests and seven focused Python passes; singleton interval, catch-up, markers and fallback                                   | `febb835c4958c8758e4b7c23ce89f3ec8d103c2cc28f89817d258b3791a9fcdf` |
+| N5    | Complete UI/application integration; 44 Node passes, targeted source guards and actual browser checks; drawing binding correction, read-only state and disposal                  | `e147f645bdb2161a4b1dc6cf10c36ba6d0c214d8e12fccb478835043eaaf3e94` |
+| N6    | Final facade, identity, exact offline graph, native/Docker checks, final editor-deletion/reorder ownership review, touch cleanup regression checks and maintainer review package | `c450e91f9fbfe5f0cd805e596b92a76383f22a74e9515ca3e3f6154aebf5f61f` |
 
 The N6 overlay contained the final code, tests, manifest and attributes at
 publication, not the evidence directory itself. From the repository root, run

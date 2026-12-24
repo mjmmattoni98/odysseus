@@ -88,30 +88,64 @@ export function htmlToMarkdown(html) {
   let md = '';
 
   function walk(node) {
-    if (node.nodeType === 3) { md += node.textContent; return; }
+    if (node.nodeType === 3) {
+      md += node.textContent;
+      return;
+    }
     if (node.nodeType !== 1) return;
     const tag = node.tagName.toLowerCase();
-    if (tag === 'h1') { md += '\n# '; walkChildren(node); md += '\n'; }
-    else if (tag === 'h2') { md += '\n## '; walkChildren(node); md += '\n'; }
-    else if (tag === 'h3') { md += '\n### '; walkChildren(node); md += '\n'; }
-    else if (tag === 'h4') { md += '\n#### '; walkChildren(node); md += '\n'; }
-    else if (tag === 'strong' || tag === 'b') { md += '**'; walkChildren(node); md += '**'; }
-    else if (tag === 'em' || tag === 'i') { md += '*'; walkChildren(node); md += '*'; }
-    else if (tag === 'a') { md += '['; walkChildren(node); md += `](${node.href || ''})`; }
-    else if (tag === 'br') { md += '\n'; }
-    else if (tag === 'p') { md += '\n'; walkChildren(node); md += '\n'; }
-    else if (tag === 'ul' || tag === 'ol') { md += '\n'; walkChildren(node); }
-    else if (tag === 'li') {
+    if (tag === 'h1') {
+      md += '\n# ';
+      walkChildren(node);
+      md += '\n';
+    } else if (tag === 'h2') {
+      md += '\n## ';
+      walkChildren(node);
+      md += '\n';
+    } else if (tag === 'h3') {
+      md += '\n### ';
+      walkChildren(node);
+      md += '\n';
+    } else if (tag === 'h4') {
+      md += '\n#### ';
+      walkChildren(node);
+      md += '\n';
+    } else if (tag === 'strong' || tag === 'b') {
+      md += '**';
+      walkChildren(node);
+      md += '**';
+    } else if (tag === 'em' || tag === 'i') {
+      md += '*';
+      walkChildren(node);
+      md += '*';
+    } else if (tag === 'a') {
+      md += '[';
+      walkChildren(node);
+      md += `](${node.href || ''})`;
+    } else if (tag === 'br') {
+      md += '\n';
+    } else if (tag === 'p') {
+      md += '\n';
+      walkChildren(node);
+      md += '\n';
+    } else if (tag === 'ul' || tag === 'ol') {
+      md += '\n';
+      walkChildren(node);
+    } else if (tag === 'li') {
       const parent = node.parentElement?.tagName?.toLowerCase();
       if (parent === 'ol') {
         const idx = Array.from(node.parentElement.children).indexOf(node) + 1;
         md += `${idx}. `;
-      } else { md += '- '; }
+      } else {
+        md += '- ';
+      }
       walkChildren(node);
       md += '\n';
-    }
-    else if (tag === 'table') { md += '\n'; convertTable(node); md += '\n'; }
-    else if (tag === 'img') {
+    } else if (tag === 'table') {
+      md += '\n';
+      convertTable(node);
+      md += '\n';
+    } else if (tag === 'img') {
       // Skip embedded base64 images — they produce huge unreadable blobs
       const src = node.src || '';
       if (!src.startsWith('data:')) {
@@ -119,18 +153,32 @@ export function htmlToMarkdown(html) {
       } else if (node.alt) {
         md += `*[image: ${node.alt}]*`;
       }
+    } else {
+      walkChildren(node);
     }
-    else { walkChildren(node); }
   }
 
-  function walkChildren(node) { for (const child of node.childNodes) walk(child); }
+  function walkChildren(node) {
+    for (const child of node.childNodes) walk(child);
+  }
 
   function convertTable(table) {
     const rows = table.querySelectorAll('tr');
     rows.forEach((tr, i) => {
       const cells = tr.querySelectorAll('th, td');
-      md += '| ' + Array.from(cells).map(c => c.textContent.trim()).join(' | ') + ' |\n';
-      if (i === 0) md += '| ' + Array.from(cells).map(() => '---').join(' | ') + ' |\n';
+      md +=
+        '| ' +
+        Array.from(cells)
+          .map((c) => c.textContent.trim())
+          .join(' | ') +
+        ' |\n';
+      if (i === 0)
+        md +=
+          '| ' +
+          Array.from(cells)
+            .map(() => '---')
+            .join(' | ') +
+          ' |\n';
     });
   }
 
@@ -201,14 +249,37 @@ export async function readFileContent(file) {
  * and document library import workflows.
  */
 export const COMMON_EXT_TO_LANG = Object.freeze({
-  '.py': 'python', '.js': 'javascript', '.ts': 'typescript',
-  '.html': 'html', '.htm': 'html', '.css': 'css', '.md': 'markdown',
-  '.json': 'json', '.yml': 'yaml', '.yaml': 'yaml', '.sh': 'bash',
-  '.bash': 'bash', '.sql': 'sql', '.rs': 'rust', '.go': 'go',
-  '.java': 'java', '.c': 'c', '.cpp': 'cpp', '.h': 'c', '.hpp': 'cpp',
-  '.rb': 'ruby', '.php': 'php', '.xml': 'xml',
-  '.toml': 'toml', '.ini': 'ini', '.txt': '', '.log': '',
-  '.csv': 'csv', '.tsv': 'csv', '.jsx': 'javascript', '.tsx': 'typescript',
+  '.py': 'python',
+  '.js': 'javascript',
+  '.ts': 'typescript',
+  '.html': 'html',
+  '.htm': 'html',
+  '.css': 'css',
+  '.md': 'markdown',
+  '.json': 'json',
+  '.yml': 'yaml',
+  '.yaml': 'yaml',
+  '.sh': 'bash',
+  '.bash': 'bash',
+  '.sql': 'sql',
+  '.rs': 'rust',
+  '.go': 'go',
+  '.java': 'java',
+  '.c': 'c',
+  '.cpp': 'cpp',
+  '.h': 'c',
+  '.hpp': 'cpp',
+  '.rb': 'ruby',
+  '.php': 'php',
+  '.xml': 'xml',
+  '.toml': 'toml',
+  '.ini': 'ini',
+  '.txt': '',
+  '.log': '',
+  '.csv': 'csv',
+  '.tsv': 'csv',
+  '.jsx': 'javascript',
+  '.tsx': 'typescript',
 });
 
 /**
@@ -224,11 +295,19 @@ export const DEVICE_IMPORT_EXT_TO_LANG = COMMON_EXT_TO_LANG;
  */
 export const EXT_TO_LANG = Object.freeze({
   ...COMMON_EXT_TO_LANG,
-  '.cfg': 'ini', '.conf': 'ini', '.env': '',
-  '.vue': 'html', '.svelte': 'html',
-  '.scss': 'css', '.sass': 'css', '.less': 'css',
-  '.xlsx': 'csv', '.xls': 'csv', '.ods': 'csv',
-  '.docx': 'docx', '.doc': 'markdown',
+  '.cfg': 'ini',
+  '.conf': 'ini',
+  '.env': '',
+  '.vue': 'html',
+  '.svelte': 'html',
+  '.scss': 'css',
+  '.sass': 'css',
+  '.less': 'css',
+  '.xlsx': 'csv',
+  '.xls': 'csv',
+  '.ods': 'csv',
+  '.docx': 'docx',
+  '.doc': 'markdown',
 });
 
 /**

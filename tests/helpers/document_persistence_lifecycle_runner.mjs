@@ -9,7 +9,8 @@ import readline from 'node:readline';
 import { chromium } from 'playwright';
 import { stylesheetLinkTags } from './stylesheets.mjs';
 
-const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const TINY_PNG_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 export async function launchBrowser() {
   const launchOptions = {
@@ -34,10 +35,14 @@ export async function prepareScenarioPage(page, origin, stylesheets) {
 export const SCENARIOS = {
   async scenario_1(page, origin, stylesheets) {
     const puts = [];
-    await page.route('**/api/document/**', async route => {
+    await page.route('**/api/document/**', async (route) => {
       if (route.request().method() === 'PUT') {
         puts.push({ url: route.request().url(), body: route.request().postDataJSON() });
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: 2 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: 2 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -47,17 +52,29 @@ export const SCENARIOS = {
       const mod = await import('/static/js/document.js?v=' + Date.now());
       mod.init('/api');
       window.__doc = mod;
-      await mod.injectFreshDoc({ id: 'doc-a', title: 'Doc A', language: 'markdown', current_content: 'A initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
-      await mod.injectFreshDoc({ id: 'doc-b', title: 'Doc B', language: 'markdown', current_content: 'B initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'doc-a',
+        title: 'Doc A',
+        language: 'markdown',
+        current_content: 'A initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'doc-b',
+        title: 'Doc B',
+        language: 'markdown',
+        current_content: 'B initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
       await mod.loadDocument('doc-a');
-      await new Promise(r => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 60));
       const ta = document.querySelector('#doc-editor-textarea');
       ta.value = 'A modified';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
       await mod.loadDocument('doc-b');
-      await new Promise(r => setTimeout(r, 120));
+      await new Promise((r) => setTimeout(r, 120));
     });
     const activeValue = await page.locator('#doc-editor-textarea').inputValue();
     return { puts, activeValue };
@@ -65,10 +82,14 @@ export const SCENARIOS = {
 
   async scenario_2(page, origin, stylesheets) {
     const puts = [];
-    await page.route('**/api/document/**', async route => {
+    await page.route('**/api/document/**', async (route) => {
       if (route.request().method() === 'PUT') {
         puts.push({ url: route.request().url(), body: route.request().postDataJSON() });
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: 2 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: 2 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -78,18 +99,30 @@ export const SCENARIOS = {
       const mod = await import('/static/js/document.js?v=' + Date.now());
       mod.init('/api');
       window.__doc = mod;
-      await mod.injectFreshDoc({ id: 'doc-a', title: 'Doc A', language: 'markdown', current_content: 'A initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
-      await mod.injectFreshDoc({ id: 'doc-b', title: 'Doc B', language: 'markdown', current_content: 'B initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'doc-a',
+        title: 'Doc A',
+        language: 'markdown',
+        current_content: 'A initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'doc-b',
+        title: 'Doc B',
+        language: 'markdown',
+        current_content: 'B initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
       await mod.loadDocument('doc-a');
-      await new Promise(r => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 60));
       const ta = document.querySelector('#doc-editor-textarea');
       ta.value = 'A closing edit';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
       const closeBtn = document.querySelector('.doc-tab[data-doc-id="doc-a"] .doc-tab-close');
       closeBtn.click();
-      await new Promise(r => setTimeout(r, 120));
+      await new Promise((r) => setTimeout(r, 120));
     });
     const activeValue = await page.locator('#doc-editor-textarea').inputValue();
     const toast = await page.locator('#toast').textContent();
@@ -98,10 +131,14 @@ export const SCENARIOS = {
 
   async scenario_3(page, origin, stylesheets) {
     const puts = [];
-    await page.route('**/api/document/**', async route => {
+    await page.route('**/api/document/**', async (route) => {
       if (route.request().method() === 'PUT') {
         puts.push({ url: route.request().url(), body: route.request().postDataJSON() });
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: 2 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: 2 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -111,18 +148,30 @@ export const SCENARIOS = {
       const mod = await import('/static/js/document.js?v=' + Date.now());
       mod.init('/api');
       window.__doc = mod;
-      await mod.injectFreshDoc({ id: 'doc-a', title: 'Doc A', language: 'markdown', current_content: 'A initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
-      await mod.injectFreshDoc({ id: 'doc-b', title: 'Doc B', language: 'markdown', current_content: 'B initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'doc-a',
+        title: 'Doc A',
+        language: 'markdown',
+        current_content: 'A initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'doc-b',
+        title: 'Doc B',
+        language: 'markdown',
+        current_content: 'B initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
       await mod.loadDocument('doc-a');
-      await new Promise(r => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 60));
       const ta = document.querySelector('#doc-editor-textarea');
       ta.value = 'A pending edit';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
       const closeBtnB = document.querySelector('.doc-tab[data-doc-id="doc-b"] .doc-tab-close');
       closeBtnB.click();
-      await new Promise(r => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 60));
     });
     const activeAfterClose = await page.evaluate(() => window.__doc.getChatDocumentId());
     const saveStateAfterClose = await page.locator('#doc-footer-copy-btn').getAttribute('data-save-state');
@@ -133,19 +182,30 @@ export const SCENARIOS = {
 
   async scenario_4(page, origin, stylesheets) {
     const puts = [];
-    await page.route('**/api/document?session_id=session-2', async route => {
+    await page.route('**/api/document?session_id=session-2', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify([
-          { id: 'doc-s2', session_id: 'session-2', title: 'Doc S2', content: 'S2 content', language: 'markdown', version_count: 1 },
+          {
+            id: 'doc-s2',
+            session_id: 'session-2',
+            title: 'Doc S2',
+            content: 'S2 content',
+            language: 'markdown',
+            version_count: 1,
+          },
         ]),
       });
     });
-    await page.route('**/api/document/**', async route => {
+    await page.route('**/api/document/**', async (route) => {
       if (route.request().method() === 'PUT') {
         puts.push({ url: route.request().url(), body: route.request().postDataJSON() });
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: 2 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: 2 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -155,21 +215,28 @@ export const SCENARIOS = {
       const mod = await import('/static/js/document.js?v=' + Date.now());
       mod.init('/api');
       window.__doc = mod;
-      await mod.injectFreshDoc({ id: 'doc-s1', session_id: 'session-1', title: 'Doc S1', language: 'markdown', current_content: 'S1 initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'doc-s1',
+        session_id: 'session-1',
+        title: 'Doc S1',
+        language: 'markdown',
+        current_content: 'S1 initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
       const ta = document.querySelector('#doc-editor-textarea');
       ta.value = 'S1 edited content';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
       await mod.loadSessionDocs('session-2');
-      await new Promise(r => setTimeout(r, 150));
+      await new Promise((r) => setTimeout(r, 150));
     });
     const activeDoc = await page.evaluate(() => window.__doc.getChatDocumentId());
     return { puts, activeDoc };
   },
 
   async scenario_5(page, origin, stylesheets) {
-    await page.route('**/api/document/slow-doc', async route => {
-      await new Promise(r => setTimeout(r, 150));
+    await page.route('**/api/document/slow-doc', async (route) => {
+      await new Promise((r) => setTimeout(r, 150));
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: 3 }) });
     });
     await prepareScenarioPage(page, origin, stylesheets);
@@ -177,8 +244,14 @@ export const SCENARIOS = {
       const mod = await import('/static/js/document.js?v=' + Date.now());
       mod.init('/api');
       window.__doc = mod;
-      await mod.injectFreshDoc({ id: 'slow-doc', title: 'Slow', language: 'markdown', current_content: 'initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'slow-doc',
+        title: 'Slow',
+        language: 'markdown',
+        current_content: 'initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
     });
     await page.evaluate(() => {
       const ta = document.querySelector('#doc-editor-textarea');
@@ -196,12 +269,20 @@ export const SCENARIOS = {
 
   async scenario_6(page, origin, stylesheets) {
     let attempts = 0;
-    await page.route('**/api/document/fail-doc', async route => {
+    await page.route('**/api/document/fail-doc', async (route) => {
       attempts += 1;
       if (attempts === 1) {
-        await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Server exploded' }) });
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Server exploded' }),
+        });
       } else {
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: 2 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: 2 }),
+        });
       }
     });
     await prepareScenarioPage(page, origin, stylesheets);
@@ -209,8 +290,14 @@ export const SCENARIOS = {
       const mod = await import('/static/js/document.js?v=' + Date.now());
       mod.init('/api');
       window.__doc = mod;
-      await mod.injectFreshDoc({ id: 'fail-doc', title: 'Fail', language: 'markdown', current_content: 'initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'fail-doc',
+        title: 'Fail',
+        language: 'markdown',
+        current_content: 'initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
     });
     await page.evaluate(async () => {
       const ta = document.querySelector('#doc-editor-textarea');
@@ -234,18 +321,28 @@ export const SCENARIOS = {
 
   async scenario_7(page, origin, stylesheets) {
     const savedBodies = [];
-    await page.route('**/api/document/rev-doc', async route => {
+    await page.route('**/api/document/rev-doc', async (route) => {
       savedBodies.push(route.request().postDataJSON().content);
-      await new Promise(r => setTimeout(r, 120));
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: savedBodies.length }) });
+      await new Promise((r) => setTimeout(r, 120));
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ version_count: savedBodies.length }),
+      });
     });
     await prepareScenarioPage(page, origin, stylesheets);
     await page.evaluate(async () => {
       const mod = await import('/static/js/document.js?v=' + Date.now());
       mod.init('/api');
       window.__doc = mod;
-      await mod.injectFreshDoc({ id: 'rev-doc', title: 'Rev', language: 'markdown', current_content: 'initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'rev-doc',
+        title: 'Rev',
+        language: 'markdown',
+        current_content: 'initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
     });
     await page.evaluate(() => {
       const ta = document.querySelector('#doc-editor-textarea');
@@ -267,18 +364,22 @@ export const SCENARIOS = {
   },
 
   async scenario_8(page, origin, stylesheets) {
-    page.on('dialog', async dialog => {
+    page.on('dialog', async (dialog) => {
       await dialog.accept();
     });
     const puts = [];
     let deleteReceived = false;
-    await page.route('**/api/document/del-doc', async route => {
+    await page.route('**/api/document/del-doc', async (route) => {
       if (route.request().method() === 'DELETE') {
         deleteReceived = true;
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
       } else if (route.request().method() === 'PUT') {
         puts.push(route.request().postDataJSON());
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: 2 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: 2 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -293,8 +394,14 @@ export const SCENARIOS = {
       const mod = await import('/static/js/document.js?v=' + Date.now());
       mod.init('/api');
       window.__doc = mod;
-      await mod.injectFreshDoc({ id: 'del-doc', title: 'Del Doc', language: 'markdown', current_content: 'initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 100));
+      await mod.injectFreshDoc({
+        id: 'del-doc',
+        title: 'Del Doc',
+        language: 'markdown',
+        current_content: 'initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 100));
       const ta = document.querySelector('#doc-editor-textarea');
       ta.value = 'typed before delete';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -307,8 +414,8 @@ export const SCENARIOS = {
   },
 
   async scenario_9(page, origin, stylesheets) {
-    await page.route('**/api/document/trans-doc', async route => {
-      await new Promise(r => setTimeout(r, 80));
+    await page.route('**/api/document/trans-doc', async (route) => {
+      await new Promise((r) => setTimeout(r, 80));
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: 2 }) });
     });
     await prepareScenarioPage(page, origin, stylesheets);
@@ -316,8 +423,14 @@ export const SCENARIOS = {
       const mod = await import('/static/js/document.js?v=' + Date.now());
       mod.init('/api');
       window.__doc = mod;
-      await mod.injectFreshDoc({ id: 'trans-doc', title: 'Trans', language: 'markdown', current_content: 'initial', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'trans-doc',
+        title: 'Trans',
+        language: 'markdown',
+        current_content: 'initial',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
     });
     const sInitial = await page.locator('#doc-footer-copy-btn').getAttribute('data-save-state');
     await page.evaluate(() => {
@@ -338,10 +451,14 @@ export const SCENARIOS = {
 
   async scenario_10(page, origin, stylesheets) {
     const puts = [];
-    await page.route('**/api/document/**', async route => {
+    await page.route('**/api/document/**', async (route) => {
       if (route.request().method() === 'PUT') {
         puts.push({ url: route.request().url(), body: route.request().postDataJSON() });
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: 2 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: 2 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -351,32 +468,54 @@ export const SCENARIOS = {
       const mod = await import('/static/js/document.js?v=' + Date.now());
       mod.init('/api');
       window.__doc = mod;
-      await mod.injectFreshDoc({ id: 'target-a', title: 'Target A', language: 'markdown', current_content: 'Doc A Text In Textarea', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
-      await mod.injectFreshDoc({ id: 'target-b', title: 'Target B', language: 'markdown', current_content: 'Doc B Stored Content', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'target-a',
+        title: 'Target A',
+        language: 'markdown',
+        current_content: 'Doc A Text In Textarea',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'target-b',
+        title: 'Target B',
+        language: 'markdown',
+        current_content: 'Doc B Stored Content',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
       await mod.loadDocument('target-a');
-      await new Promise(r => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 60));
       await window.__doc.saveDocument({ silent: true, docId: 'target-b' });
     });
     return { puts };
   },
 
   async deletion_http_500_then_save_and_retry(page, origin, stylesheets) {
-    page.on('dialog', async dialog => { await dialog.accept(); });
+    page.on('dialog', async (dialog) => {
+      await dialog.accept();
+    });
     const puts = [];
     let deleteAttempts = 0;
-    await page.route('**/api/document/retry-doc', async route => {
+    await page.route('**/api/document/retry-doc', async (route) => {
       if (route.request().method() === 'DELETE') {
         deleteAttempts += 1;
         if (deleteAttempts === 1) {
-          await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ detail: 'boom' }) });
+          await route.fulfill({
+            status: 500,
+            contentType: 'application/json',
+            body: JSON.stringify({ detail: 'boom' }),
+          });
         } else {
           await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
         }
       } else if (route.request().method() === 'PUT') {
         puts.push(route.request().postDataJSON());
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: puts.length + 1 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: puts.length + 1 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -388,8 +527,14 @@ export const SCENARIOS = {
       if (uiMod.default) uiMod.default.styledConfirm = () => Promise.resolve(true);
       const mod = await import('/static/js/document.js?v=del-500-' + Date.now());
       mod.init('/api');
-      await mod.injectFreshDoc({ id: 'retry-doc', title: 'Retry Doc', language: 'markdown', current_content: 'start', version_count: 1 });
-      await new Promise(r => setTimeout(r, 80));
+      await mod.injectFreshDoc({
+        id: 'retry-doc',
+        title: 'Retry Doc',
+        language: 'markdown',
+        current_content: 'start',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 80));
 
       // 1. Trigger failed DELETE (HTTP 500)
       const triggerDelete = () => {
@@ -397,7 +542,7 @@ export const SCENARIOS = {
         btn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
       };
       triggerDelete();
-      await new Promise(r => setTimeout(r, 150));
+      await new Promise((r) => setTimeout(r, 150));
 
       const stillOpenAfter500 = mod.isPanelOpen() && mod.getCurrentDocId() === 'retry-doc';
       const tabExistsAfter500 = Boolean(document.querySelector('.doc-tab[data-doc-id="retry-doc"]'));
@@ -411,12 +556,12 @@ export const SCENARIOS = {
       // 3. Edit & wait for debounced autosave (2000ms debounce) after failed deletion
       ta.value = 'autosaved after failed delete';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
-      await new Promise(r => setTimeout(r, 2300));
+      await new Promise((r) => setTimeout(r, 2300));
 
       // 4. Retry deletion -> backend now returns 200
       ta.blur();
       triggerDelete();
-      await new Promise(r => setTimeout(r, 150));
+      await new Promise((r) => setTimeout(r, 150));
 
       const tabExistsAfterSuccess = Boolean(document.querySelector('.doc-tab[data-doc-id="retry-doc"]'));
       const saveAfterSuccess = await mod.saveDocument({ silent: true, docId: 'retry-doc' });
@@ -436,13 +581,17 @@ export const SCENARIOS = {
   async deletion_network_failure_preserves_doc_and_saves(page, origin, stylesheets) {
     const puts = [];
     let deleteAborted = false;
-    await page.route('**/api/document/net-doc', async route => {
+    await page.route('**/api/document/net-doc', async (route) => {
       if (route.request().method() === 'DELETE') {
         deleteAborted = true;
         await route.abort('failed');
       } else if (route.request().method() === 'PUT') {
         puts.push(route.request().postDataJSON());
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: 2 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: 2 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -454,12 +603,18 @@ export const SCENARIOS = {
       if (uiMod.default) uiMod.default.styledConfirm = () => Promise.resolve(true);
       const mod = await import('/static/js/document.js?v=del-net-' + Date.now());
       mod.init('/api');
-      await mod.injectFreshDoc({ id: 'net-doc', title: 'Net Doc', language: 'markdown', current_content: 'start', version_count: 1 });
-      await new Promise(r => setTimeout(r, 80));
+      await mod.injectFreshDoc({
+        id: 'net-doc',
+        title: 'Net Doc',
+        language: 'markdown',
+        current_content: 'start',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 80));
 
       const btn = document.getElementById('doc-footer-copy-btn');
       btn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
-      await new Promise(r => setTimeout(r, 150));
+      await new Promise((r) => setTimeout(r, 150));
 
       const ta = document.getElementById('doc-editor-textarea');
       ta.value = 'saved after network abort';
@@ -475,18 +630,22 @@ export const SCENARIOS = {
 
   async pending_save_during_deletion_outcomes(page, origin, stylesheets) {
     const puts = [];
-    await page.route('**/api/document/**', async route => {
+    await page.route('**/api/document/**', async (route) => {
       const url = route.request().url();
       const method = route.request().method();
       if (method === 'DELETE' && url.endsWith('/del-ok-doc')) {
-        await new Promise(r => setTimeout(r, 120));
+        await new Promise((r) => setTimeout(r, 120));
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
       } else if (method === 'DELETE' && url.endsWith('/del-fail-doc')) {
-        await new Promise(r => setTimeout(r, 120));
+        await new Promise((r) => setTimeout(r, 120));
         await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ detail: 'fail' }) });
       } else if (method === 'PUT') {
         puts.push({ url, content: route.request().postDataJSON()?.content });
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: 2 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: 2 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -500,23 +659,39 @@ export const SCENARIOS = {
       mod.init('/api');
 
       // Subcase A: pending autosave + in-flight save call during successful DELETE
-      await mod.injectFreshDoc({ id: 'del-ok-doc', title: 'Del Ok', language: 'markdown', current_content: 'init', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'del-ok-doc',
+        title: 'Del Ok',
+        language: 'markdown',
+        current_content: 'init',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
       const ta = document.getElementById('doc-editor-textarea');
       ta.value = 'pending edit before success delete';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
-      document.getElementById('doc-footer-copy-btn').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+      document
+        .getElementById('doc-footer-copy-btn')
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
       const saveDuringOkDelete = await mod.saveDocument({ silent: true, docId: 'del-ok-doc' });
-      await new Promise(r => setTimeout(r, 950));
+      await new Promise((r) => setTimeout(r, 950));
 
       // Subcase B: pending autosave during failing DELETE must be preserved and saved after failure
-      await mod.injectFreshDoc({ id: 'del-fail-doc', title: 'Del Fail', language: 'markdown', current_content: 'init', version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'del-fail-doc',
+        title: 'Del Fail',
+        language: 'markdown',
+        current_content: 'init',
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
       const ta2 = document.getElementById('doc-editor-textarea');
       ta2.value = 'pending edit preserved on fail';
       ta2.dispatchEvent(new Event('input', { bubbles: true }));
-      document.getElementById('doc-footer-copy-btn').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
-      await new Promise(r => setTimeout(r, 1200));
+      document
+        .getElementById('doc-footer-copy-btn')
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 1200));
 
       return { saveDuringOkDelete };
     });
@@ -526,27 +701,33 @@ export const SCENARIOS = {
   async pdf_pane_delayed_autosave_targets_originating_doc_after_tab_switch(page, origin, stylesheets) {
     const puts = [];
     const storedContent = {
-      'pdf-a': '<!-- pdf_form_source upload_id="up-a" -->\n- **FullName:** _(empty)_ <!-- field=FullName type=text -->\n',
-      'pdf-b': '<!-- pdf_form_source upload_id="up-b" -->\n- **FullName:** Bob Original <!-- field=FullName type=text -->\n',
+      'pdf-a':
+        '<!-- pdf_form_source upload_id="up-a" -->\n- **FullName:** _(empty)_ <!-- field=FullName type=text -->\n',
+      'pdf-b':
+        '<!-- pdf_form_source upload_id="up-b" -->\n- **FullName:** Bob Original <!-- field=FullName type=text -->\n',
     };
-    await page.route('**/api/document/**', async route => {
+    await page.route('**/api/document/**', async (route) => {
       const url = route.request().url();
       const method = route.request().method();
       const docId = url.includes('/pdf-b') ? 'pdf-b' : 'pdf-a';
       if (url.endsWith('/render-pages')) {
         const md = storedContent[docId] || '';
         const m = md.match(/\*\*FullName:\*\*[ ]*(.*?) <!-- field=FullName/);
-        const val = (m && m[1] !== '_(empty)_') ? m[1] : '';
+        const val = m && m[1] !== '_(empty)_' ? m[1] : '';
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
-            pages: [{
-              page: 1,
-              width: 400,
-              height: 500,
-              fields: [{ name: 'FullName', label: 'Full Name', type: 'text', value: val, rect_px: [20, 40, 220, 70] }],
-            }],
+            pages: [
+              {
+                page: 1,
+                width: 400,
+                height: 500,
+                fields: [
+                  { name: 'FullName', label: 'Full Name', type: 'text', value: val, rect_px: [20, 40, 220, 70] },
+                ],
+              },
+            ],
           }),
         });
       } else if (url.endsWith('/page/1.png')) {
@@ -559,7 +740,11 @@ export const SCENARIOS = {
         const body = route.request().postDataJSON();
         storedContent[docId] = body.content;
         puts.push({ url, body });
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: puts.length + 1 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: puts.length + 1 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -569,22 +754,36 @@ export const SCENARIOS = {
       const mod = await import('/static/js/document.js?v=pdf-tab-' + Date.now());
       const pdfTools = await import('/static/js/document/ui/pdfTools.js');
       mod.init('/api');
-      const pdfContentA = '<!-- pdf_form_source upload_id="up-a" -->\n- **FullName:** _(empty)_ <!-- field=FullName type=text -->\n';
-      const pdfContentB = '<!-- pdf_form_source upload_id="up-b" -->\n- **FullName:** Bob Original <!-- field=FullName type=text -->\n';
-      await mod.injectFreshDoc({ id: 'pdf-a', title: 'PDF A', language: 'markdown', current_content: pdfContentA, version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
-      await mod.injectFreshDoc({ id: 'pdf-b', title: 'PDF B', language: 'markdown', current_content: pdfContentB, version_count: 1 });
-      await new Promise(r => setTimeout(r, 60));
+      const pdfContentA =
+        '<!-- pdf_form_source upload_id="up-a" -->\n- **FullName:** _(empty)_ <!-- field=FullName type=text -->\n';
+      const pdfContentB =
+        '<!-- pdf_form_source upload_id="up-b" -->\n- **FullName:** Bob Original <!-- field=FullName type=text -->\n';
+      await mod.injectFreshDoc({
+        id: 'pdf-a',
+        title: 'PDF A',
+        language: 'markdown',
+        current_content: pdfContentA,
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
+      await mod.injectFreshDoc({
+        id: 'pdf-b',
+        title: 'PDF B',
+        language: 'markdown',
+        current_content: pdfContentB,
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 60));
 
       await mod.loadDocument('pdf-a');
-      await new Promise(r => setTimeout(r, 150));
+      await new Promise((r) => setTimeout(r, 150));
 
       // 1. Edit PDF A field, then switch immediately to PDF B before 600ms debounce expires
       const inputA = document.querySelector('#doc-pdf-view input[data-field-name="FullName"]');
       inputA.value = 'Alice FormValue';
       inputA.dispatchEvent(new Event('input', { bubbles: true }));
       await mod.loadDocument('pdf-b');
-      await new Promise(r => setTimeout(r, 150));
+      await new Promise((r) => setTimeout(r, 150));
 
       const renderedDocWhenOnB = document.getElementById('doc-pdf-view')?.dataset?.renderedDocId || null;
       const inputB = document.querySelector('#doc-pdf-view input[data-field-name="FullName"]');
@@ -595,12 +794,12 @@ export const SCENARIOS = {
       const retainedDetachedRefs = pdfTools._pdfPaneFieldsByDoc.has('pdf-a');
       inputA.value = 'Alice DelayedTimer';
       pdfTools._schedulePdfPaneSave('pdf-a');
-      await new Promise(r => setTimeout(r, 850));
+      await new Promise((r) => setTimeout(r, 850));
 
       // Verify PDF B's textarea & rendered value were never overwritten by PDF A's save
       const textareaB = document.getElementById('doc-editor-textarea')?.value || '';
       await mod.loadDocument('pdf-a');
-      await new Promise(r => setTimeout(r, 150));
+      await new Promise((r) => setTimeout(r, 150));
       const inputAAfterReturn = document.querySelector('#doc-pdf-view input[data-field-name="FullName"]')?.value || '';
 
       return {
@@ -617,16 +816,23 @@ export const SCENARIOS = {
   async pdf_pane_autosave_across_session_switch_and_revision_serialization(page, origin, stylesheets) {
     const putEvents = [];
     let putSeq = 0;
-    await page.route('**/api/documents/**', async route => {
+    await page.route('**/api/documents/**', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify([
-          { id: 'doc-sess-2', title: 'Session 2 Doc', language: 'markdown', current_content: 'Session Two Clean', version_count: 1, is_active: true },
+          {
+            id: 'doc-sess-2',
+            title: 'Session 2 Doc',
+            language: 'markdown',
+            current_content: 'Session Two Clean',
+            version_count: 1,
+            is_active: true,
+          },
         ]),
       });
     });
-    await page.route('**/api/document/**', async route => {
+    await page.route('**/api/document/**', async (route) => {
       const url = route.request().url();
       const method = route.request().method();
       if (url.endsWith('/render-pages')) {
@@ -634,12 +840,14 @@ export const SCENARIOS = {
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
-            pages: [{
-              page: 1,
-              width: 400,
-              height: 500,
-              fields: [{ name: 'Signer', label: 'Signer', type: 'text', value: '', rect_px: [20, 40, 220, 70] }],
-            }],
+            pages: [
+              {
+                page: 1,
+                width: 400,
+                height: 500,
+                fields: [{ name: 'Signer', label: 'Signer', type: 'text', value: '', rect_px: [20, 40, 220, 70] }],
+              },
+            ],
           }),
         });
       } else if (url.endsWith('/page/1.png')) {
@@ -648,9 +856,13 @@ export const SCENARIOS = {
         const seq = ++putSeq;
         const body = route.request().postDataJSON();
         putEvents.push({ phase: 'start', seq, url, content: body.content });
-        await new Promise(r => setTimeout(r, seq === 1 ? 150 : 20));
+        await new Promise((r) => setTimeout(r, seq === 1 ? 150 : 20));
         putEvents.push({ phase: 'end', seq, url });
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: seq + 1 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: seq + 1 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -659,22 +871,30 @@ export const SCENARIOS = {
     const res = await page.evaluate(async () => {
       const mod = await import('/static/js/document.js?v=pdf-sess-' + Date.now());
       mod.init('/api');
-      const pdfMd = '<!-- pdf_form_source upload_id="up-s1" -->\n- **Signer:** _(empty)_ <!-- field=Signer type=text -->\n';
-      await mod.injectFreshDoc({ id: 'pdf-s1', session_id: 'sess-1', title: 'PDF S1', language: 'markdown', current_content: pdfMd, version_count: 1 });
-      await new Promise(r => setTimeout(r, 150));
+      const pdfMd =
+        '<!-- pdf_form_source upload_id="up-s1" -->\n- **Signer:** _(empty)_ <!-- field=Signer type=text -->\n';
+      await mod.injectFreshDoc({
+        id: 'pdf-s1',
+        session_id: 'sess-1',
+        title: 'PDF S1',
+        language: 'markdown',
+        current_content: pdfMd,
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 150));
 
       // 1. Concurrent serialized edits on pdf-s1 before switching session
       const inp = document.querySelector('#doc-pdf-view input[data-field-name="Signer"]');
       inp.value = 'First Draft';
       inp.dispatchEvent(new Event('input', { bubbles: true }));
       const p1 = mod.saveDocument({ silent: true, docId: 'pdf-s1' });
-      await new Promise(r => setTimeout(r, 20));
+      await new Promise((r) => setTimeout(r, 20));
       inp.value = 'Session One Final';
       inp.dispatchEvent(new Event('input', { bubbles: true }));
       // Switch chat session while debounce timer is pending and first PUT is in flight
       await mod.loadSessionDocs('sess-2');
       await p1;
-      await new Promise(r => setTimeout(r, 800));
+      await new Promise((r) => setTimeout(r, 800));
 
       const activeTextareaAfterSwitch = document.getElementById('doc-editor-textarea')?.value || '';
       return {
@@ -687,7 +907,7 @@ export const SCENARIOS = {
 
   async pdf_pane_annotation_undo_and_export_preserved(page, origin, stylesheets) {
     const requests = [];
-    await page.route('**/api/document/**', async route => {
+    await page.route('**/api/document/**', async (route) => {
       const url = route.request().url();
       const method = route.request().method();
       if (url.endsWith('/render-pages')) {
@@ -708,7 +928,11 @@ export const SCENARIOS = {
         });
       } else if (method === 'PUT') {
         requests.push({ type: 'PUT', content: route.request().postDataJSON()?.content || '' });
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version_count: requests.length + 1 }) });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ version_count: requests.length + 1 }),
+        });
       } else {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
       }
@@ -718,14 +942,22 @@ export const SCENARIOS = {
       const mod = await import('/static/js/document.js?v=pdf-undo-exp-' + Date.now());
       mod.init('/api');
       const pdfMd = '<!-- pdf_source upload_id="up-ann" -->\n';
-      await mod.injectFreshDoc({ id: 'pdf-ops', title: 'PDF Ops', language: 'markdown', current_content: pdfMd, version_count: 1 });
-      await new Promise(r => setTimeout(r, 150));
+      await mod.injectFreshDoc({
+        id: 'pdf-ops',
+        title: 'PDF Ops',
+        language: 'markdown',
+        current_content: pdfMd,
+        version_count: 1,
+      });
+      await new Promise((r) => setTimeout(r, 150));
 
       // Add text annotation via toolbar + blank page click
       document.getElementById('doc-pdf-add-text-btn').click();
       const pageImg = document.querySelector('#doc-pdf-view img');
       const r = pageImg.getBoundingClientRect();
-      pageImg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + 40, clientY: r.top + 40 }));
+      pageImg.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + 40, clientY: r.top + 40 }),
+      );
       pageImg.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + 40, clientY: r.top + 40 }));
       const annTa = document.querySelector('#doc-pdf-view .pdf-annotation-wrap textarea');
       annTa.value = 'Note One';
@@ -733,7 +965,7 @@ export const SCENARIOS = {
 
       // Click export immediately before 600ms timer expires -> must flush PUT before EXPORT
       document.getElementById('doc-export-pdf-btn').click();
-      await new Promise(r => setTimeout(r, 300));
+      await new Promise((r) => setTimeout(r, 300));
     });
 
     // Undo the annotation edit / creation via header Undo button (#doc-undo-btn)
@@ -767,12 +999,12 @@ export async function executeScenario(browser, name, origin, stylesheets) {
   }
 }
 
-export function createWorkerShutdown({ browser, rl, getRl, onExit = code => process.exit(code) } = {}) {
+export function createWorkerShutdown({ browser, rl, getRl, onExit = (code) => process.exit(code) } = {}) {
   let shutdownPromise = null;
   const shutdown = (exitCode = 0) => {
     if (!shutdownPromise) {
       const doShutdown = async () => {
-        const activeRl = typeof getRl === 'function' ? getRl() : (rl || null);
+        const activeRl = typeof getRl === 'function' ? getRl() : rl || null;
         if (activeRl) {
           try {
             activeRl.close();
@@ -807,11 +1039,15 @@ async function runWorker() {
   const shutdown = createWorkerShutdown({
     browser,
     getRl: () => rl,
-    onExit: code => process.exit(code),
+    onExit: (code) => process.exit(code),
   });
 
-  process.on('SIGTERM', () => { shutdown(0); });
-  process.on('SIGINT', () => { shutdown(0); });
+  process.on('SIGTERM', () => {
+    shutdown(0);
+  });
+  process.on('SIGINT', () => {
+    shutdown(0);
+  });
 
   rl = readline.createInterface({
     input: process.stdin,
@@ -821,7 +1057,7 @@ async function runWorker() {
 
   process.stdout.write(JSON.stringify({ status: 'ready', pid: process.pid }) + '\n');
 
-  rl.on('line', async line => {
+  rl.on('line', async (line) => {
     const trimmed = line.trim();
     if (!trimmed) return;
     try {
@@ -882,7 +1118,7 @@ async function main() {
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'))) {
-  main().catch(err => {
+  main().catch((err) => {
     process.stderr.write((err?.stack || String(err)) + '\n');
     process.exit(1);
   });

@@ -5,7 +5,10 @@ import { createNotesState } from '../frontend/src/features/notes/application/sta
 import { createNoteSession } from '../frontend/src/features/notes/application/noteSession.js';
 import { createNotesPersistence } from '../frontend/src/features/notes/infrastructure/storage.js';
 
-export function setupWindowTest({ note = { id: 'note-sync-1', title: 'Sync Note', content: '- [ ] item 1', body_revision: 'r1' }, apiOverrides = {} } = {}) {
+export function setupWindowTest({
+  note = { id: 'note-sync-1', title: 'Sync Note', content: '- [ ] item 1', body_revision: 'r1' },
+  apiOverrides = {},
+} = {}) {
   const listeners = {};
   const attrs = {};
   const classList = new Set();
@@ -23,17 +26,25 @@ export function setupWindowTest({ note = { id: 'note-sync-1', title: 'Sync Note'
       _children: elChildren,
       style: { setProperty: () => {} },
       classList: {
-        add: (...c) => c.forEach(x => classList.add(x)),
-        remove: (...c) => c.forEach(x => classList.delete(x)),
+        add: (...c) => c.forEach((x) => classList.add(x)),
+        remove: (...c) => c.forEach((x) => classList.delete(x)),
         toggle: (x, force) => ((force ?? !classList.has(x)) ? classList.add(x) : classList.delete(x)),
-        contains: x => classList.has(x),
+        contains: (x) => classList.has(x),
       },
-      setAttribute: (k, v) => { attrs[k] = String(v); },
-      getAttribute: k => attrs[k] ?? null,
-      appendChild: c => { elChildren.push(c); return c; },
-      replaceChildren: (...c) => { elChildren.length = 0; elChildren.push(...c); },
+      setAttribute: (k, v) => {
+        attrs[k] = String(v);
+      },
+      getAttribute: (k) => attrs[k] ?? null,
+      appendChild: (c) => {
+        elChildren.push(c);
+        return c;
+      },
+      replaceChildren: (...c) => {
+        elChildren.length = 0;
+        elChildren.push(...c);
+      },
       remove: () => {},
-      contains: other => {
+      contains: (other) => {
         if (other === el) return true;
         const queue = [...elChildren];
         const seen = new Set([el]);
@@ -43,15 +54,18 @@ export function setupWindowTest({ note = { id: 'note-sync-1', title: 'Sync Note'
           if (item && typeof item === 'object' && !seen.has(item)) {
             seen.add(item);
             if (Array.isArray(item._children)) queue.push(...item._children);
-            if (item._subs) Object.values(item._subs).forEach(sub => queue.push(sub));
+            if (item._subs) Object.values(item._subs).forEach((sub) => queue.push(sub));
           }
         }
         return false;
       },
-      addEventListener: (e, f) => { (listeners[e] = listeners[e] || []).push(f); },
-      querySelector: sel => {
+      addEventListener: (e, f) => {
+        (listeners[e] = listeners[e] || []).push(f);
+      },
+      querySelector: (sel) => {
         if (!el._subs) el._subs = {};
-        if (!el._subs[sel]) el._subs[sel] = makeEl(sel.includes('title') ? 'input' : (sel.includes('btn') ? 'button' : 'div'));
+        if (!el._subs[sel])
+          el._subs[sel] = makeEl(sel.includes('title') ? 'input' : sel.includes('btn') ? 'button' : 'div');
         return el._subs[sel];
       },
       querySelectorAll: () => [],
@@ -64,14 +78,14 @@ export function setupWindowTest({ note = { id: 'note-sync-1', title: 'Sync Note'
   const prevCSS = globalThis.CSS;
   const bodyEl = makeEl('body');
   globalThis.document = {
-    createElement: tag => makeEl(tag),
+    createElement: (tag) => makeEl(tag),
     body: bodyEl,
     activeElement: null,
     querySelector: () => null,
     querySelectorAll: () => [],
   };
   globalThis.Node = { ELEMENT_NODE: 1 };
-  if (!globalThis.CSS) globalThis.CSS = { escape: s => s };
+  if (!globalThis.CSS) globalThis.CSS = { escape: (s) => s };
 
   const app = createNotesState();
   const currentNote = { ...note };
@@ -80,7 +94,10 @@ export function setupWindowTest({ note = { id: 'note-sync-1', title: 'Sync Note'
   let editorMarkdown = note.content;
   let editorEdited = false;
   const editor = {
-    setContent: c => { editorMarkdown = c; editorEdited = false; },
+    setContent: (c) => {
+      editorMarkdown = c;
+      editorEdited = false;
+    },
     getMarkdown: () => editorMarkdown,
     // The note window's editor API (richBody): what a save sends, and the caret kept over a redraw.
     read: () => ({ content: editorMarkdown, unsaved: null }),
@@ -93,7 +110,9 @@ export function setupWindowTest({ note = { id: 'note-sync-1', title: 'Sync Note'
     flipTask: () => {},
     destroy: () => {},
     focusEnd: () => {},
-    get edited() { return editorEdited; },
+    get edited() {
+      return editorEdited;
+    },
   };
 
   const richBody = { attach: () => editor };
@@ -101,24 +120,26 @@ export function setupWindowTest({ note = { id: 'note-sync-1', title: 'Sync Note'
   const storageMap = new Map();
   const persistence = createNotesPersistence({
     storage: {
-      getItem: k => storageMap.get(k) ?? null,
+      getItem: (k) => storageMap.get(k) ?? null,
       setItem: (k, v) => storageMap.set(String(k), String(v)),
-      removeItem: k => storageMap.delete(String(k)),
-      key: i => Array.from(storageMap.keys())[i] ?? null,
-      get length() { return storageMap.size; },
+      removeItem: (k) => storageMap.delete(String(k)),
+      key: (i) => Array.from(storageMap.keys())[i] ?? null,
+      get length() {
+        return storageMap.size;
+      },
     },
   });
 
   const api = {
     patchNote: async (id, body) => ({ id, ...body, body_revision: 'r-patched' }),
-    saveNote: async body => ({ id: 'created-1', ...body, body_revision: 'c1' }),
-    getNote: async id => currentNote,
+    saveNote: async (body) => ({ id: 'created-1', ...body, body_revision: 'c1' }),
+    getNote: async (id) => currentNote,
     toggleTask: async (id, index, rev) => ({ ok: true, note: { ...currentNote, body_revision: 'r-toggled' } }),
     ...apiOverrides,
   };
 
   let sessionInstance = null;
-  const createSessionWrapper = opts => {
+  const createSessionWrapper = (opts) => {
     sessionInstance = createNoteSession({
       api,
       persistence,
@@ -132,11 +153,15 @@ export function setupWindowTest({ note = { id: 'note-sync-1', title: 'Sync Note'
   let minimized = false;
   const Modals = {
     isMinimized: () => minimized,
-    setMinimized: val => { minimized = val; },
+    setMinimized: (val) => {
+      minimized = val;
+    },
     register: () => {},
     unregister: () => {},
     injectMinimizeButton: () => {},
-    restore: () => { minimized = false; },
+    restore: () => {
+      minimized = false;
+    },
   };
 
   const win = createNoteWindow({
@@ -155,8 +180,8 @@ export function setupWindowTest({ note = { id: 'note-sync-1', title: 'Sync Note'
     wireReminderPicker: () => ({ refresh: () => {} }),
     drawing: { _buildDrawHtml: () => '', _wireCanvas: () => {} },
     colors: { COLORS: [], COLOR_HEX: {}, _dotBg: () => '', _dotIsActive: () => false, _isBgImage: () => false },
-    esc: s => s,
-    attrEsc: s => s,
+    esc: (s) => s,
+    attrEsc: (s) => s,
     isMobile: () => false,
     isLocalVersion: () => false,
     effects: { render: () => {}, showError: () => {} },
@@ -299,7 +324,9 @@ test('Finding B 3: dirty editor revision isolation protects uncommitted edits', 
 
 test('Finding B 4: synchronization during a pending save is deferred', async () => {
   let finishSave;
-  const savePromise = new Promise(resolve => { finishSave = resolve; });
+  const savePromise = new Promise((resolve) => {
+    finishSave = resolve;
+  });
 
   const h = setupWindowTest({
     note: { id: 'note-4', title: 'In-Flight Note', content: 'Content', body_revision: 'r1' },
@@ -342,7 +369,9 @@ test('Finding B 5: failed save followed by newer server revision preserves local
   const h = setupWindowTest({
     note: { id: 'note-5', title: 'Failed Save Note', content: 'Old content', body_revision: 'r1' },
     apiOverrides: {
-      patchNote: async () => { throw new Error('network down'); },
+      patchNote: async () => {
+        throw new Error('network down');
+      },
     },
   });
   try {
@@ -367,7 +396,12 @@ test('Finding B 5: failed save followed by newer server revision preserves local
 });
 
 test('Finding B 6: conflict resolution reload followed by subsequent synchronization', async () => {
-  const serverVersion = { id: 'note-6', title: 'Conflict Note', content: 'Server resolution content', body_revision: 'r2' };
+  const serverVersion = {
+    id: 'note-6',
+    title: 'Conflict Note',
+    content: 'Server resolution content',
+    body_revision: 'r2',
+  };
   const h = setupWindowTest({
     note: { id: 'note-6', title: 'Conflict Note', content: 'Initial content', body_revision: 'r1' },
     apiOverrides: {
@@ -482,7 +516,9 @@ test('Browser Scenario B: Minimized window synchronizes when restored', async ()
 
 test('Browser Scenario C: In-flight save is protected and completes cleanly without losing local edits', async () => {
   let resolveSave;
-  const inFlightPromise = new Promise(res => { resolveSave = res; });
+  const inFlightPromise = new Promise((res) => {
+    resolveSave = res;
+  });
   const h = setupWindowTest({
     note: { id: 'note-scen-c', title: 'In-Flight Note', content: 'Base content', body_revision: 'r1' },
     apiOverrides: {
@@ -567,7 +603,9 @@ test('Browser Scenario E: Failed save followed by external revision preserves lo
   const h = setupWindowTest({
     note: { id: 'note-scen-e', title: 'Offline Note', content: 'Initial', body_revision: 'r1' },
     apiOverrides: {
-      patchNote: async () => { throw new Error('network down'); },
+      patchNote: async () => {
+        throw new Error('network down');
+      },
     },
   });
   try {

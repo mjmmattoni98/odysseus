@@ -13,8 +13,8 @@ module.exports = async () => {
 
   try {
     const resolvedData = path.resolve(dataDirectory);
-    const allowedTmpBases = [os.tmpdir(), '/var/tmp', '/tmp'].map(b => path.resolve(b));
-    const isTmp = allowedTmpBases.some(base => resolvedData.startsWith(base + path.sep));
+    const allowedTmpBases = [os.tmpdir(), '/var/tmp', '/tmp'].map((b) => path.resolve(b));
+    const isTmp = allowedTmpBases.some((base) => resolvedData.startsWith(base + path.sep));
     const baseName = path.basename(resolvedData);
 
     if (isTmp && (baseName.startsWith('odysseus-ios-layout-') || baseName.startsWith('odysseus-pr6396-'))) {

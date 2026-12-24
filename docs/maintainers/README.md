@@ -6,17 +6,17 @@ This handbook records the project's maintainer governance and gives reviewers a 
 
 ## At a glance
 
-| Area | Working rule |
-|---|---|
-| Product direction | Pewds is the Product Owner |
-| New feature | Feature Request issue; big, new-direction or hard-to-undo features need a recorded Product Owner decision ([workflow](product-and-features.md#feature-proposal-workflow)) |
-| Ordinary, reversible maintainer PR | Self-merge allowed after appropriate validation and applicable repository checks |
-| External contribution | Maintainer review required |
-| High-risk change | At least one **independent, qualified** maintainer review |
-| Access | Need-to-have, least privilege, separately granted per system |
-| Release | A designated Release Maintainer owns preparation and publish |
-| Inactivity | Access review after 2 months without activity, notice, or response |
-| Documentation | Repository Markdown is canonical |
+| Area                               | Working rule                                                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product direction                  | Pewds is the Product Owner                                                                                                                                                |
+| New feature                        | Feature Request issue; big, new-direction or hard-to-undo features need a recorded Product Owner decision ([workflow](product-and-features.md#feature-proposal-workflow)) |
+| Ordinary, reversible maintainer PR | Self-merge allowed after appropriate validation and applicable repository checks                                                                                          |
+| External contribution              | Maintainer review required                                                                                                                                                |
+| High-risk change                   | At least one **independent, qualified** maintainer review                                                                                                                 |
+| Access                             | Need-to-have, least privilege, separately granted per system                                                                                                              |
+| Release                            | A designated Release Maintainer owns preparation and publish                                                                                                              |
+| Inactivity                         | Access review after 2 months without activity, notice, or response                                                                                                        |
+| Documentation                      | Repository Markdown is canonical                                                                                                                                          |
 
 These are governance rules, not guarantees that a GitHub permission or branch-protection setting permits a particular action. Respect the stronger applicable automated gate.
 

@@ -27,32 +27,64 @@ export const DEFAULT_TEXT_DATA = Object.freeze({
 });
 
 export const WARP_STYLES = Object.freeze([
-  'none', 'arc', 'arch', 'bulge', 'flag', 'wave', 'rise', 'fisheye', 'inflate', 'squeeze', 'twist',
+  'none',
+  'arc',
+  'arch',
+  'bulge',
+  'flag',
+  'wave',
+  'rise',
+  'fisheye',
+  'inflate',
+  'squeeze',
+  'twist',
 ]);
 
 /* Self-hosted editor text fonts (see @font-face in 00-tokens.css). Bundled so
    every device renders distinct faces; the trailing two are kept as optional
    system extras but are filtered out at runtime when unavailable. */
 export const EDITOR_TEXT_FONTS = Object.freeze([
-  'Inter', 'Roboto', 'Playfair Display', 'Lobster', 'Bebas Neue', 'Roboto Mono',
-  'Space Grotesk', 'Fraunces', 'Syne', 'Bungee', 'Instrument Serif',
-  'Georgia', 'Courier New',
+  'Inter',
+  'Roboto',
+  'Playfair Display',
+  'Lobster',
+  'Bebas Neue',
+  'Roboto Mono',
+  'Space Grotesk',
+  'Fraunces',
+  'Syne',
+  'Bungee',
+  'Instrument Serif',
+  'Georgia',
+  'Courier New',
 ]);
 
 /* Ask the browser to fetch each family. Resolves once they settle so a canvas
    re-render can pick up faces that were not yet loaded on first paint. */
 export function loadEditorFonts() {
   if (typeof document === 'undefined' || !document.fonts || !document.fonts.load) return Promise.resolve([]);
-  return Promise.all(EDITOR_TEXT_FONTS.flatMap((family) => ['400', '700'].map((weight) => {
-    try { return document.fonts.load(`${weight} 48px "${family}"`).catch(() => []); } catch (_) { return Promise.resolve([]); }
-  }))).catch(() => []);
+  return Promise.all(
+    EDITOR_TEXT_FONTS.flatMap((family) =>
+      ['400', '700'].map((weight) => {
+        try {
+          return document.fonts.load(`${weight} 48px "${family}"`).catch(() => []);
+        } catch (_) {
+          return Promise.resolve([]);
+        }
+      }),
+    ),
+  ).catch(() => []);
 }
 
 /* Only offer families the browser can actually render distinctly. */
 export function availableEditorFonts() {
   if (typeof document === 'undefined' || !document.fonts || !document.fonts.check) return EDITOR_TEXT_FONTS.slice();
   return EDITOR_TEXT_FONTS.filter((family) => {
-    try { return document.fonts.check(`48px "${family}"`); } catch (_) { return true; }
+    try {
+      return document.fonts.check(`48px "${family}"`);
+    } catch (_) {
+      return true;
+    }
   });
 }
 
@@ -110,7 +142,9 @@ function fontString(text) {
 function measureSpacedText(ctx, value, spacing) {
   const chars = [...String(value || '')];
   if (!chars.length) return 0;
-  return chars.reduce((width, char) => width + ctx.measureText(char).width, 0) + spacing * Math.max(0, chars.length - 1);
+  return (
+    chars.reduce((width, char) => width + ctx.measureText(char).width, 0) + spacing * Math.max(0, chars.length - 1)
+  );
 }
 
 function drawSpacedText(ctx, value, x, y, spacing, stroke = false) {
@@ -153,9 +187,15 @@ function wrapText(ctx, content, width, spacing) {
 }
 
 function applyFontOptions(ctx, text) {
-  try { ctx.fontKerning = text.kerning === false ? 'none' : 'normal'; } catch {}
-  try { if ('fontVariantCaps' in ctx) ctx.fontVariantCaps = text.smallCaps ? 'small-caps' : 'normal'; } catch {}
-  try { if ('fontVariantLigatures' in ctx) ctx.fontVariantLigatures = text.ligatures === false ? 'none' : 'normal'; } catch {}
+  try {
+    ctx.fontKerning = text.kerning === false ? 'none' : 'normal';
+  } catch {}
+  try {
+    if ('fontVariantCaps' in ctx) ctx.fontVariantCaps = text.smallCaps ? 'small-caps' : 'normal';
+  } catch {}
+  try {
+    if ('fontVariantLigatures' in ctx) ctx.fontVariantLigatures = text.ligatures === false ? 'none' : 'normal';
+  } catch {}
 }
 
 function baseTextCanvas(text) {
@@ -170,7 +210,7 @@ function baseTextCanvas(text) {
     const lines = String(text.content).split('\n');
     const advance = Math.max(1, lineHeightPx + text.letterSpacing);
     const columnWidth = Math.max(1, lineHeightPx + text.letterSpacing);
-    const maxChars = Math.max(1, ...lines.map(line => [...line].length));
+    const maxChars = Math.max(1, ...lines.map((line) => [...line].length));
     const contentWidth = Math.max(1, lines.length * columnWidth);
     const contentHeight = Math.max(1, maxChars * advance);
     const frameWidth = text.autoWidth ? contentWidth : Math.max(contentWidth, Math.max(1, text.frameWidth));
@@ -188,12 +228,18 @@ function baseTextCanvas(text) {
     ctx.lineWidth = text.strokeWidth * 2;
     ctx.lineJoin = 'round';
     const columnsWidth = lines.length * columnWidth;
-    const baseX = text.align === 'center'
-      ? (canvas.width - columnsWidth) / 2
-      : text.align === 'right' ? canvas.width - padding - columnsWidth : padding;
-    const verticalOffset = text.verticalAlign === 'middle'
-      ? (frameHeight - contentHeight) / 2
-      : text.verticalAlign === 'bottom' ? frameHeight - contentHeight : 0;
+    const baseX =
+      text.align === 'center'
+        ? (canvas.width - columnsWidth) / 2
+        : text.align === 'right'
+          ? canvas.width - padding - columnsWidth
+          : padding;
+    const verticalOffset =
+      text.verticalAlign === 'middle'
+        ? (frameHeight - contentHeight) / 2
+        : text.verticalAlign === 'bottom'
+          ? frameHeight - contentHeight
+          : 0;
     lines.forEach((line, column) => {
       const x = baseX + column * columnWidth + columnWidth / 2;
       [...line].forEach((char, index) => {
@@ -207,7 +253,10 @@ function baseTextCanvas(text) {
 
   const requestedWidth = text.autoWidth ? 0 : Math.max(1, text.frameWidth);
   const lines = wrapText(measureCtx, text.content, requestedWidth, text.letterSpacing);
-  const measuredWidth = Math.max(1, ...lines.map(line => measureSpacedText(measureCtx, line || ' ', text.letterSpacing)));
+  const measuredWidth = Math.max(
+    1,
+    ...lines.map((line) => measureSpacedText(measureCtx, line || ' ', text.letterSpacing)),
+  );
   const contentWidth = text.autoWidth ? measuredWidth : requestedWidth;
   const contentHeight = Math.max(1, lines.length * lineHeightPx);
   const frameHeight = text.frameHeight > 0 ? Math.max(contentHeight, text.frameHeight) : contentHeight;
@@ -223,9 +272,12 @@ function baseTextCanvas(text) {
   ctx.lineWidth = text.strokeWidth * 2;
   ctx.lineJoin = 'round';
   const x = text.align === 'center' ? canvas.width / 2 : text.align === 'right' ? canvas.width - padding : padding;
-  const verticalOffset = text.verticalAlign === 'middle'
-    ? (frameHeight - contentHeight) / 2
-    : text.verticalAlign === 'bottom' ? frameHeight - contentHeight : 0;
+  const verticalOffset =
+    text.verticalAlign === 'middle'
+      ? (frameHeight - contentHeight) / 2
+      : text.verticalAlign === 'bottom'
+        ? frameHeight - contentHeight
+        : 0;
   lines.forEach((line, index) => {
     const y = padding + verticalOffset + index * lineHeightPx;
     if (text.strokeWidth > 0) drawSpacedText(ctx, line, x, y, text.letterSpacing, true);
@@ -253,15 +305,43 @@ export function warpCanvas(base, style, amount) {
       let sx = x;
       let sy = y;
       switch (style) {
-        case 'arc': sy = y - a * h * 0.35 * (1 - 4 * nx * nx); break;
-        case 'arch': sy = y + a * h * 0.35 * (1 - 4 * nx * nx); break;
-        case 'flag': sy = y - a * h * 0.25 * Math.sin(nx * Math.PI * 2); break;
-        case 'wave': sy = y - a * h * 0.2 * Math.sin(nx * Math.PI * 4); break;
-        case 'rise': sy = y - a * h * (nx + 0.5); break;
-        case 'bulge': { const f = 1 + a * 0.5 * (1 - 4 * ny * ny); sx = (x - w / 2) / Math.max(0.2, f) + w / 2; sy = (y - h / 2) / Math.max(0.2, f) + h / 2; break; }
-        case 'fisheye': { const f = 1 + a * (1 - Math.min(1, Math.hypot(nx, ny) * 2)); sx = (x - w / 2) / Math.max(0.2, f) + w / 2; sy = (y - h / 2) / Math.max(0.2, f) + h / 2; break; }
-        case 'inflate': { const f = 1 - a * 0.5 * (1 - 4 * ny * ny); sx = (x - w / 2) / Math.max(0.2, f) + w / 2; break; }
-        case 'squeeze': { const f = 1 + a * 0.5 * (1 - 4 * ny * ny); sx = (x - w / 2) / Math.max(0.2, f) + w / 2; break; }
+        case 'arc':
+          sy = y - a * h * 0.35 * (1 - 4 * nx * nx);
+          break;
+        case 'arch':
+          sy = y + a * h * 0.35 * (1 - 4 * nx * nx);
+          break;
+        case 'flag':
+          sy = y - a * h * 0.25 * Math.sin(nx * Math.PI * 2);
+          break;
+        case 'wave':
+          sy = y - a * h * 0.2 * Math.sin(nx * Math.PI * 4);
+          break;
+        case 'rise':
+          sy = y - a * h * (nx + 0.5);
+          break;
+        case 'bulge': {
+          const f = 1 + a * 0.5 * (1 - 4 * ny * ny);
+          sx = (x - w / 2) / Math.max(0.2, f) + w / 2;
+          sy = (y - h / 2) / Math.max(0.2, f) + h / 2;
+          break;
+        }
+        case 'fisheye': {
+          const f = 1 + a * (1 - Math.min(1, Math.hypot(nx, ny) * 2));
+          sx = (x - w / 2) / Math.max(0.2, f) + w / 2;
+          sy = (y - h / 2) / Math.max(0.2, f) + h / 2;
+          break;
+        }
+        case 'inflate': {
+          const f = 1 - a * 0.5 * (1 - 4 * ny * ny);
+          sx = (x - w / 2) / Math.max(0.2, f) + w / 2;
+          break;
+        }
+        case 'squeeze': {
+          const f = 1 + a * 0.5 * (1 - 4 * ny * ny);
+          sx = (x - w / 2) / Math.max(0.2, f) + w / 2;
+          break;
+        }
         case 'twist': {
           const angle = a * Math.PI * 0.5 * (1 - Math.min(1, Math.hypot(nx, ny) * 2));
           const c = Math.cos(angle);
@@ -272,7 +352,8 @@ export function warpCanvas(base, style, amount) {
           sy = h / 2 + dx * s + dy * c;
           break;
         }
-        default: break;
+        default:
+          break;
       }
       const sxi = sx < 0 ? 0 : sx >= w ? w - 1 : Math.round(sx);
       const syi = sy < 0 ? 0 : sy >= h ? h - 1 : Math.round(sy);

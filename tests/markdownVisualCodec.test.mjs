@@ -8,7 +8,10 @@ import {
   serializeVisualNodesToMarkdown,
   serializeVisualNodesWithFidelity,
 } from '../frontend/src/features/documents/domain/markdownVisualCodec.js';
-import { _htmlToPlainText, MARKDOWN_DOCUMENT_RENDER_OPTIONS } from '../frontend/src/features/documents/domain/documentKinds.js';
+import {
+  _htmlToPlainText,
+  MARKDOWN_DOCUMENT_RENDER_OPTIONS,
+} from '../frontend/src/features/documents/domain/documentKinds.js';
 import { loadMarkdown } from './streaming/markdownHarness.mjs';
 
 import { el, parseCodecHtml, txt } from './markdownCodecHtml.mjs';
@@ -72,7 +75,10 @@ describe('markdownVisualCodec', () => {
       assert.equal(inspectMarkdownVisualCompatibility('Value is $x^2 + y^2$.').supported, false);
       assert.equal(inspectMarkdownVisualCompatibility('$$\n\\int_0^1 x dx\n$$').supported, false);
       assert.equal(inspectMarkdownVisualCompatibility('```mermaid\ngraph TD;\nA-->B;\n```').supported, false);
-      assert.equal(inspectMarkdownVisualCompatibility('See [docs][ref].\n\n[ref]: https://example.com').supported, false);
+      assert.equal(
+        inspectMarkdownVisualCompatibility('See [docs][ref].\n\n[ref]: https://example.com').supported,
+        false,
+      );
       assert.equal(inspectMarkdownVisualCompatibility('Claim[^1]\n\n[^1]: Source').supported, false);
       assert.equal(inspectMarkdownVisualCompatibility('Setext\n======').supported, false);
       assert.equal(inspectMarkdownVisualCompatibility('    indented code()').supported, false);
@@ -130,8 +136,14 @@ describe('markdownVisualCodec', () => {
       assert.match(html, /<li data-checked="true" aria-checked="true">Done<\/li>/);
       assert.match(html, /<blockquote><p>Quoted text<\/p><\/blockquote>/);
       assert.match(html, /<hr>/);
-      assert.match(html, /<pre><code class="language-py" data-lang="py">print\(&quot;&lt;tag&gt;&quot;\)<\/code><\/pre>/);
-      assert.match(html, /<table><thead><tr><th style="text-align: left;">A<\/th><th style="text-align: center;">B<\/th><\/tr><\/thead>/);
+      assert.match(
+        html,
+        /<pre><code class="language-py" data-lang="py">print\(&quot;&lt;tag&gt;&quot;\)<\/code><\/pre>/,
+      );
+      assert.match(
+        html,
+        /<table><thead><tr><th style="text-align: left;">A<\/th><th style="text-align: center;">B<\/th><\/tr><\/thead>/,
+      );
     });
 
     it('blocks unsafe link and image URL schemes', () => {
@@ -146,10 +158,13 @@ describe('markdownVisualCodec', () => {
 
   describe('serializeVisualNodesToMarkdown', () => {
     it('serializes alert type and edited body while ignoring its fixed label', () => {
-      const nodes = [el('blockquote', [
-        el('p', [el('span', 'Warning', { attrs: { 'data-alert-label': 'WARNING' } })]),
-        el('p', 'Edited body'),
-      ], { attrs: { 'data-alert': 'WARNING' }, classes: ['markdown-alert', 'markdown-alert-warning'] })];
+      const nodes = [
+        el(
+          'blockquote',
+          [el('p', [el('span', 'Warning', { attrs: { 'data-alert-label': 'WARNING' } })]), el('p', 'Edited body')],
+          { attrs: { 'data-alert': 'WARNING' }, classes: ['markdown-alert', 'markdown-alert-warning'] },
+        ),
+      ];
       assert.equal(serializeVisualNodesToMarkdown(nodes), '> [!WARNING]\n> Edited body');
     });
     it('serializes descriptor nodes cleanly back to canonical Markdown', () => {
@@ -165,10 +180,14 @@ describe('markdownVisualCodec', () => {
           txt(' '),
           el('a', 'Ref', { attrs: { href: 'https://example.com/a(1)' } }),
         ]),
-        el('ul', [
-          el('li', 'Item one', { attrs: { 'data-checked': 'false' } }),
-          el('li', 'Item two', { attrs: { 'data-checked': 'true' } }),
-        ], { classes: ['rich-checklist'] }),
+        el(
+          'ul',
+          [
+            el('li', 'Item one', { attrs: { 'data-checked': 'false' } }),
+            el('li', 'Item two', { attrs: { 'data-checked': 'true' } }),
+          ],
+          { classes: ['rich-checklist'] },
+        ),
         el('blockquote', [el('p', 'Note')]),
         el('pre', [el('code', 'const ok = "`code`";', { attrs: { 'data-lang': 'ts' } })]),
         el('table', [
@@ -178,45 +197,40 @@ describe('markdownVisualCodec', () => {
               el('th', 'Score', { style: { textAlign: 'right' } }),
             ]),
           ]),
-          el('tbody', [
-            el('tr', [
-              el('td', 'a | b'),
-              el('td', '100'),
-            ]),
-          ]),
+          el('tbody', [el('tr', [el('td', 'a | b'), el('td', '100')])]),
         ]),
         el('hr'),
       ];
 
       const md = serializeVisualNodesToMarkdown(nodes);
-      assert.equal(md, [
-        '# Project Spec',
-        '',
-        'Hello **world** and *browser-italic* and `inline()` [Ref](https://example.com/a(1%29)',
-        '',
-        '- [ ] Item one',
-        '- [x] Item two',
-        '',
-        '> Note',
-        '',
-        '```ts',
-        'const ok = "`code`";',
-        '```',
-        '',
-        '| Name | Score |',
-        '| :--- | ---: |',
-        '| a \\| b | 100 |',
-        '',
-        '---',
-      ].join('\n'));
+      assert.equal(
+        md,
+        [
+          '# Project Spec',
+          '',
+          'Hello **world** and *browser-italic* and `inline()` [Ref](https://example.com/a(1%29)',
+          '',
+          '- [ ] Item one',
+          '- [x] Item two',
+          '',
+          '> Note',
+          '',
+          '```ts',
+          'const ok = "`code`";',
+          '```',
+          '',
+          '| Name | Score |',
+          '| :--- | ---: |',
+          '| a \\| b | 100 |',
+          '',
+          '---',
+        ].join('\n'),
+      );
     });
 
     it('ignores trailing placeholder br elements and rejects unsafe hrefs during serialization', () => {
       const nodes = [
-        el('p', [
-          el('a', 'Click', { attrs: { href: 'javascript:alert(1)' } }),
-          el('br'),
-        ]),
+        el('p', [el('a', 'Click', { attrs: { href: 'javascript:alert(1)' } }), el('br')]),
         el('p', [el('br')]),
       ];
       assert.equal(serializeVisualNodesToMarkdown(nodes), 'Click');
@@ -246,13 +260,29 @@ describe('markdownVisualCodec', () => {
         const reparsed = parseCodecHtml(markdownToVisualHtml(md));
         assert.equal(reparsed.length, 1, `${JSON.stringify(literal)} -> ${JSON.stringify(md)} must stay one block`);
         assert.equal(reparsed[0].tag, 'p', `${JSON.stringify(literal)} -> ${JSON.stringify(md)} must stay a paragraph`);
-        assert.deepEqual(reparsed[0].children, [txt(literal)], `${JSON.stringify(literal)} -> ${JSON.stringify(md)} must stay literal text`);
-        assert.equal(inspectMarkdownVisualCompatibility(md).supported, true, `${JSON.stringify(md)} must stay visually editable`);
+        assert.deepEqual(
+          reparsed[0].children,
+          [txt(literal)],
+          `${JSON.stringify(literal)} -> ${JSON.stringify(md)} must stay literal text`,
+        );
+        assert.equal(
+          inspectMarkdownVisualCompatibility(md).supported,
+          true,
+          `${JSON.stringify(md)} must stay visually editable`,
+        );
       }
     });
 
     it('does not add escapes to ordinary prose', () => {
-      for (const prose of ['2 * 3 * 4 = 24', 'snake_case_name stays', "Don't panic.", 'Price: $5 and $6', 'A - B - C', 'Q&A section', '1.5 litres']) {
+      for (const prose of [
+        '2 * 3 * 4 = 24',
+        'snake_case_name stays',
+        "Don't panic.",
+        'Price: $5 and $6',
+        'A - B - C',
+        'Q&A section',
+        '1.5 litres',
+      ]) {
         assert.equal(serializeVisualNodesToMarkdown(paragraphOf(prose)), prose);
       }
     });
@@ -312,9 +342,17 @@ describe('markdownVisualCodec', () => {
       for (const md of corpus) {
         assert.equal(inspectMarkdownVisualCompatibility(md).supported, true, JSON.stringify(md));
         const once = roundTrip(md);
-        assert.equal(markdownToVisualHtml(once), markdownToVisualHtml(md), `render changed for ${JSON.stringify(md)} -> ${JSON.stringify(once)}`);
+        assert.equal(
+          markdownToVisualHtml(once),
+          markdownToVisualHtml(md),
+          `render changed for ${JSON.stringify(md)} -> ${JSON.stringify(once)}`,
+        );
         assert.equal(roundTrip(once), once, `not idempotent for ${JSON.stringify(md)}`);
-        assert.equal(inspectMarkdownVisualCompatibility(once).supported, true, `canonical form rejected: ${JSON.stringify(once)}`);
+        assert.equal(
+          inspectMarkdownVisualCompatibility(once).supported,
+          true,
+          `canonical form rejected: ${JSON.stringify(once)}`,
+        );
       }
     });
 
@@ -675,9 +713,7 @@ describe('markdownVisualCodec', () => {
 
     it('verifies visual node fidelity and rejects unrepresentable formatting combinations', () => {
       // 1. Supported nested formatting is reported lossless
-      const supportedNodes = [
-        el('p', [txt('foo'), el('b', [el('s', 'bar')])]),
-      ];
+      const supportedNodes = [el('p', [txt('foo'), el('b', [el('s', 'bar')])])];
       const supportedResult = serializeVisualNodesWithFidelity(supportedNodes);
       assert.equal(supportedResult.lossless, true);
       assert.equal(supportedResult.markdown, 'foo**~~bar~~**');
@@ -686,7 +722,9 @@ describe('markdownVisualCodec', () => {
       // 2. Unrepresentable formatting (nested links) is flagged as lossy and unsupported
       const unrepresentableNodes = [
         el('p', [
-          el('a', [txt('outer '), el('a', 'inner', { attrs: { href: 'https://inner.com' } })], { attrs: { href: 'https://outer.com' } }),
+          el('a', [txt('outer '), el('a', 'inner', { attrs: { href: 'https://inner.com' } })], {
+            attrs: { href: 'https://outer.com' },
+          }),
         ]),
       ];
       const lossyResult = serializeVisualNodesWithFidelity(unrepresentableNodes);
@@ -723,7 +761,11 @@ describe('markdownVisualCodec', () => {
         const previewText = _htmlToPlainText(previewHtml).trim();
         assert.equal(codecText, previewText, `text content mismatch for ${md}`);
         if (md.includes('foo') && md.includes('bar') && !md.includes('~~')) {
-          assert.equal(previewHtml.includes('<em>') && previewHtml.includes('<strong>'), true, `previewHtml must have both tags for ${md}`);
+          assert.equal(
+            previewHtml.includes('<em>') && previewHtml.includes('<strong>'),
+            true,
+            `previewHtml must have both tags for ${md}`,
+          );
         }
         if (md.includes('~~')) {
           assert.equal(previewHtml.includes('<del>'), true, `previewHtml must have del for ${md}`);
@@ -735,7 +777,13 @@ describe('markdownVisualCodec', () => {
 
 it('serialization preserves repeated blank lines inside fenced code', () => {
   const raw = 'first\n\n\nlast';
-  const nodes = [{ type: 'element', tag: 'pre', children: [{ type: 'element', tag: 'code', children: [{ type: 'text', text: raw }] }] }];
+  const nodes = [
+    {
+      type: 'element',
+      tag: 'pre',
+      children: [{ type: 'element', tag: 'code', children: [{ type: 'text', text: raw }] }],
+    },
+  ];
   assert.equal(serializeVisualNodesToMarkdown(nodes), '```\n' + raw + '\n```');
 });
 
@@ -766,7 +814,13 @@ it('ignores empty paragraph caret placeholders without ignoring actual breaks', 
 });
 
 it('preserves code trailing newlines and list soft breaks through serialization and rendering', () => {
-  const code = [{ type: 'element', tag: 'pre', children: [{ type: 'element', tag: 'code', children: [{ type: 'text', text: 'last\n' }] }] }];
+  const code = [
+    {
+      type: 'element',
+      tag: 'pre',
+      children: [{ type: 'element', tag: 'code', children: [{ type: 'text', text: 'last\n' }] }],
+    },
+  ];
   assert.equal(serializeVisualNodesToMarkdown(code), '```\nlast\n\n```');
   const list = [el('ul', [el('li', [txt('One'), el('br'), txt('Two')])])];
   const result = serializeVisualNodesWithFidelity(list);
@@ -781,12 +835,20 @@ it('refuses block structures whose meaning would be discarded by serialization',
     [el('table', [el('tr', [el('td', [txt('One'), el('br'), txt('Two')])])])],
     [el('ul', [el('li', [el('p', [txt('One')]), el('p', [txt('Two')])])])],
     [el('pre', [el('code', [el('strong', [txt('Rich code')])])])],
-    [el('figure', [el('img', [], { attrs: { src: 'https://example.com/image.png' } }), el('figcaption', [txt('Caption')])])],
+    [
+      el('figure', [
+        el('img', [], { attrs: { src: 'https://example.com/image.png' } }),
+        el('figcaption', [txt('Caption')]),
+      ]),
+    ],
     [el('table', [el('tr', [el('td', [txt('Merged')], { attrs: { colspan: '2' } })])])],
   ];
-  const results = cases.map(nodes => serializeVisualNodesWithFidelity(nodes));
-  assert.deepEqual(results.map(result => result.lossless), cases.map(() => false));
-  assert.ok(results.every(result => result.reasons.length));
+  const results = cases.map((nodes) => serializeVisualNodesWithFidelity(nodes));
+  assert.deepEqual(
+    results.map((result) => result.lossless),
+    cases.map(() => false),
+  );
+  assert.ok(results.every((result) => result.reasons.length));
 });
 
 describe('Empty Visual Markdown table cells', () => {
@@ -802,10 +864,11 @@ describe('Empty Visual Markdown table cells', () => {
   });
 
   it('still rejects a user-authored line break in a table cell', () => {
-    const nodes = [el('table', [el('tbody', [
-      el('tr', [el('th', 'Column')]),
-      el('tr', [el('td', [txt('Before'), el('br'), txt('After')])]),
-    ])])];
+    const nodes = [
+      el('table', [
+        el('tbody', [el('tr', [el('th', 'Column')]), el('tr', [el('td', [txt('Before'), el('br'), txt('After')])])]),
+      ]),
+    ];
     const result = serializeVisualNodesWithFidelity(nodes);
     assert.equal(result.lossless, false);
     assert.ok(result.reasons.includes('line breaks or paragraphs in table cells'));
@@ -813,10 +876,16 @@ describe('Empty Visual Markdown table cells', () => {
 });
 
 it('retains combined button formatting represented as style on an inline tag', () => {
-  const nodes = [el('p', [
-    el('b', 'Bold'), txt(' '), el('i', 'combined', { style: { fontWeight: 'bold' } }),
-    txt(' '), el('strike', 'deprecated '), el('code', 'command'),
-  ])];
+  const nodes = [
+    el('p', [
+      el('b', 'Bold'),
+      txt(' '),
+      el('i', 'combined', { style: { fontWeight: 'bold' } }),
+      txt(' '),
+      el('strike', 'deprecated '),
+      el('code', 'command'),
+    ]),
+  ];
   assert.deepEqual(serializeVisualNodesWithFidelity(nodes), {
     markdown: '**Bold** ***combined*** ~~deprecated~~ ' + String.fromCharCode(96) + 'command' + String.fromCharCode(96),
     blocks: ['**Bold** ***combined*** ~~deprecated~~ ' + String.fromCharCode(96) + 'command' + String.fromCharCode(96)],
@@ -856,18 +925,11 @@ describe('Escaped closing brackets and block-start safety', () => {
 
 describe('Table cell backslash and delimiter escaping', () => {
   it('round-trips literal backslashes, pipes, and delimiters in table cells', () => {
-    const cases = [
-      'C:\\foo\\bar',
-      'trailing \\',
-      'cell with | pipe',
-      'slash and \\| pipe',
-      '\\\\double-slash\\\\',
-    ];
+    const cases = ['C:\\foo\\bar', 'trailing \\', 'cell with | pipe', 'slash and \\| pipe', '\\\\double-slash\\\\'];
     for (const text of cases) {
-      const tableNodes = [el('table', [el('tbody', [
-        el('tr', [el('th', 'Header')]),
-        el('tr', [el('td', [txt(text)])]),
-      ])])];
+      const tableNodes = [
+        el('table', [el('tbody', [el('tr', [el('th', 'Header')]), el('tr', [el('td', [txt(text)])])])]),
+      ];
       const md = serializeVisualNodesToMarkdown(tableNodes);
       const html = markdownToVisualHtml(md);
       assert.ok(html.includes('<table>'));
@@ -894,15 +956,23 @@ describe('Table cell backslash and delimiter escaping', () => {
     ];
 
     for (const entry of matrix) {
-      const tableNodes = [el('table', [el('tbody', [
-        el('tr', [el('th', 'Header')]),
-        el('tr', [el('td', entry.text === '' ? [el('br')] : [txt(entry.text)])]),
-      ])])];
+      const tableNodes = [
+        el('table', [
+          el('tbody', [
+            el('tr', [el('th', 'Header')]),
+            el('tr', [el('td', entry.text === '' ? [el('br')] : [txt(entry.text)])]),
+          ]),
+        ]),
+      ];
 
       const md1 = serializeVisualNodesToMarkdown(tableNodes);
       const html1 = markdownToVisualHtml(md1);
       assert.ok(html1.includes('<table>'), `${entry.name}: must render table`);
-      assert.equal(_htmlToPlainText(html1).replace('Header', '').trim(), entry.expectedPlain, `${entry.name}: plain text mismatch`);
+      assert.equal(
+        _htmlToPlainText(html1).replace('Header', '').trim(),
+        entry.expectedPlain,
+        `${entry.name}: plain text mismatch`,
+      );
 
       const parsedNodes2 = parseCodecHtml(html1);
       const md2 = serializeVisualNodesToMarkdown(parsedNodes2);
@@ -937,10 +1007,7 @@ describe('Table cell backslash and delimiter escaping', () => {
     ];
 
     for (const entry of formattedCases) {
-      const tableNodes = [el('table', [el('tbody', [
-        el('tr', [el('th', 'Col')]),
-        el('tr', [el('td', entry.nodes)]),
-      ])])];
+      const tableNodes = [el('table', [el('tbody', [el('tr', [el('th', 'Col')]), el('tr', [el('td', entry.nodes)])])])];
 
       const md1 = serializeVisualNodesToMarkdown(tableNodes);
       const html1 = markdownToVisualHtml(md1);

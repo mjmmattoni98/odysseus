@@ -12,29 +12,41 @@ import { toggle as restoreMinimizedModal } from './modalManager.js';
 import { showModal, hideModal } from './modalVisibility.js';
 
 export const THEMES = {
-  dark:       { bg:'#282c34', fg:'#9cdef2', panel:'#111111', border:'#355a66', red:'#e06c75' },
-  light:      { bg:'#f3f5f7', fg:'#26313a', panel:'#ffffff', border:'#cbd3da', red:'#b34d5c' },
-  midnight:   { bg:'#0d1117', fg:'#c9d1d9', panel:'#161b22', border:'#30363d', red:'#f85149' },
+  dark: { bg: '#282c34', fg: '#9cdef2', panel: '#111111', border: '#355a66', red: '#e06c75' },
+  light: { bg: '#f3f5f7', fg: '#26313a', panel: '#ffffff', border: '#cbd3da', red: '#b34d5c' },
+  midnight: { bg: '#0d1117', fg: '#c9d1d9', panel: '#161b22', border: '#30363d', red: '#f85149' },
   // Spicy / fun themes
-  cyberpunk:  { bg:'#10121a', fg:'#9bdde0', panel:'#171a26', border:'#514b78', red:'#d45aa8' },
-  retrowave:  { bg:'#1a1a2e', fg:'#e94560', panel:'#16213e', border:'#533483', red:'#e94560' },
-  forest:     { bg:'#1b2a1b', fg:'#a8d5a2', panel:'#142414', border:'#3d6b3d', red:'#7cb871' },
-  ocean:      { bg:'#0b1a2c', fg:'#64d2ff', panel:'#091422', border:'#1e5074', red:'#4facfe' },
-  ume:        { bg:'#271d2b', fg:'#f1d8e9', panel:'#1d1721', border:'#66475f', red:'#d98bb7' },
-  terminal:   { bg:'#0b1110', fg:'#b8e6c1', panel:'#080d0c', border:'#28553a', red:'#6bd38b' },
-  organs:     { bg:'#0a0406', fg:'#efe1c8', panel:'#15080a', border:'#3a1519', red:'#c83240' },
-  gpt:        { bg:'#212121', fg:'#ececec', panel:'#171717', border:'#424242', red:'#949494',
-                advanced: { sendBtnBg: '#949494', sendBtnHover: '#7f7f7f',
-                            userBubbleBg: '#2f2f2f', aiBubbleBg: '#171717',
-                            inputBg: '#2f2f2f', brandColor: '#ffffff', brandMixTo: '#ffffff' } },
-  claude:     { bg:'#1f1e1b', fg:'#f5f1e8', panel:'#2b2926', border:'#514b43', red:'#d97757' },
-  cute:       { bg:'#fff4f7', fg:'#63394d', panel:'#fffafd', border:'#edc7d5', red:'#d65f88' },
-  eclipse:    { bg:'#17191c', fg:'#e8e4dc', panel:'#0f1113', border:'#3c4248', red:'#46c2b3' },
-  porcelain:  { bg:'#edf0f2', fg:'#252a30', panel:'#ffffff', border:'#c7cdd2', red:'#3478c9' },
-  arcade:     { bg:'#15131d', fg:'#f4e85c', panel:'#0b1720', border:'#305f68', red:'#ff4f91' },
-  blueprint:  { bg:'#10263b', fg:'#e8f1f5', panel:'#091a29', border:'#48758d', red:'#e6b84a' },
-  monolith:   { bg:'#202020', fg:'#d8d8d2', panel:'#121212', border:'#50504b', red:'#b6e05c' },
-  yoyo:       { bg:'#211f23', fg:'#dfdbd7', panel:'#141415', border:'#3e5146', red:'#e09d6c' },
+  cyberpunk: { bg: '#10121a', fg: '#9bdde0', panel: '#171a26', border: '#514b78', red: '#d45aa8' },
+  retrowave: { bg: '#1a1a2e', fg: '#e94560', panel: '#16213e', border: '#533483', red: '#e94560' },
+  forest: { bg: '#1b2a1b', fg: '#a8d5a2', panel: '#142414', border: '#3d6b3d', red: '#7cb871' },
+  ocean: { bg: '#0b1a2c', fg: '#64d2ff', panel: '#091422', border: '#1e5074', red: '#4facfe' },
+  ume: { bg: '#271d2b', fg: '#f1d8e9', panel: '#1d1721', border: '#66475f', red: '#d98bb7' },
+  terminal: { bg: '#0b1110', fg: '#b8e6c1', panel: '#080d0c', border: '#28553a', red: '#6bd38b' },
+  organs: { bg: '#0a0406', fg: '#efe1c8', panel: '#15080a', border: '#3a1519', red: '#c83240' },
+  gpt: {
+    bg: '#212121',
+    fg: '#ececec',
+    panel: '#171717',
+    border: '#424242',
+    red: '#949494',
+    advanced: {
+      sendBtnBg: '#949494',
+      sendBtnHover: '#7f7f7f',
+      userBubbleBg: '#2f2f2f',
+      aiBubbleBg: '#171717',
+      inputBg: '#2f2f2f',
+      brandColor: '#ffffff',
+      brandMixTo: '#ffffff',
+    },
+  },
+  claude: { bg: '#1f1e1b', fg: '#f5f1e8', panel: '#2b2926', border: '#514b43', red: '#d97757' },
+  cute: { bg: '#fff4f7', fg: '#63394d', panel: '#fffafd', border: '#edc7d5', red: '#d65f88' },
+  eclipse: { bg: '#17191c', fg: '#e8e4dc', panel: '#0f1113', border: '#3c4248', red: '#46c2b3' },
+  porcelain: { bg: '#edf0f2', fg: '#252a30', panel: '#ffffff', border: '#c7cdd2', red: '#3478c9' },
+  arcade: { bg: '#15131d', fg: '#f4e85c', panel: '#0b1720', border: '#305f68', red: '#ff4f91' },
+  blueprint: { bg: '#10263b', fg: '#e8f1f5', panel: '#091a29', border: '#48758d', red: '#e6b84a' },
+  monolith: { bg: '#202020', fg: '#d8d8d2', panel: '#121212', border: '#50504b', red: '#b6e05c' },
+  yoyo: { bg: '#211f23', fg: '#dfdbd7', panel: '#141415', border: '#3e5146', red: '#e09d6c' },
 };
 
 const DEFAULT_THEME = 'dark';
@@ -60,59 +72,58 @@ const MAX_CUSTOM_THEMES = 8;
 
 // Default background patterns for built-in themes
 const THEME_DEFAULT_PATTERN = {
-  dark:       'none',
-  light:      'dots',
-  midnight:   'rain',
-  cyberpunk:  'synapse',
-  retrowave:  'embers',
-  forest:     'petals',
-  ocean:      'starfield-depth',
-  terminal:   'ascii-fireflies',
-  organs:     'rain',
-  ume:        'petals',
-  cute:       'sparkles',
-  eclipse:    'starfield-depth',
-  porcelain:  'dots',
-  arcade:     'synapse',
-  blueprint:  'dots',
-  monolith:   'perlin-flow',
-  yoyo:       'ascii-fireflies',
+  dark: 'none',
+  light: 'dots',
+  midnight: 'rain',
+  cyberpunk: 'synapse',
+  retrowave: 'embers',
+  forest: 'petals',
+  ocean: 'starfield-depth',
+  terminal: 'ascii-fireflies',
+  organs: 'rain',
+  ume: 'petals',
+  cute: 'sparkles',
+  eclipse: 'starfield-depth',
+  porcelain: 'dots',
+  arcade: 'synapse',
+  blueprint: 'dots',
+  monolith: 'perlin-flow',
+  yoyo: 'ascii-fireflies',
 };
 
 // Default effect colors for specific themes (overrides --fg)
 const THEME_DEFAULT_EFFECT_COLOR = {
-  midnight:   '#ffffff',
-  cyberpunk:  '#62c4c7',
-  organs:     '#451616',
-  cute:       '#ff8cb8',
-  ume:        '#f5a0c0',
-  eclipse:    '#46c2b3',
-  arcade:     '#ff4f91',
-  blueprint:  '#e6b84a',
-  monolith:   '#b6e05c',
-  yoyo:       '#b8e6c1',
+  midnight: '#ffffff',
+  cyberpunk: '#62c4c7',
+  organs: '#451616',
+  cute: '#ff8cb8',
+  ume: '#f5a0c0',
+  eclipse: '#46c2b3',
+  arcade: '#ff4f91',
+  blueprint: '#e6b84a',
+  monolith: '#b6e05c',
+  yoyo: '#b8e6c1',
 };
 
 // Default effect intensity (0..1) per theme. Any theme not listed defaults to 1.
 const THEME_DEFAULT_INTENSITY = {
-  midnight:   0.5,
-  cyberpunk:  0.55,
-  terminal:   0.8,
-  yoyo:       0.8,
-  organs:     0.75,
+  midnight: 0.5,
+  cyberpunk: 0.55,
+  terminal: 0.8,
+  yoyo: 0.8,
+  organs: 0.75,
 };
 
 const THEME_DEFAULT_SIZE = {
-  organs:     0.75,
+  organs: 0.75,
 };
 
 const THEME_DEFAULT_SPEED = {
-  organs:     0.05,
+  organs: 0.05,
 };
 
 // Default frosted-glass state per theme. Themes not listed default to false.
-const THEME_DEFAULT_FROSTED = {
-};
+const THEME_DEFAULT_FROSTED = {};
 
 // ── Custom theme persistence ──
 function _loadCustomThemes() {
@@ -162,8 +173,10 @@ function _syncCustomThemesToServer(ct) {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
       body: JSON.stringify({ value: ct }),
-    }).catch(e => console.warn('Theme sync (custom) failed:', e));
-  } catch (e) { console.warn('Theme sync (custom) error:', e); }
+    }).catch((e) => console.warn('Theme sync (custom) failed:', e));
+  } catch (e) {
+    console.warn('Theme sync (custom) error:', e);
+  }
 }
 
 // --- Syntax color derivation from theme base colors ---
@@ -172,10 +185,14 @@ function hexToHSL(hex) {
   const r = rgb.r / 255;
   const g = rgb.g / 255;
   const b = rgb.b / 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h, s, l = (max + min) / 2;
-  if (max === min) { h = s = 0; }
-  else {
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b);
+  let h,
+    s,
+    l = (max + min) / 2;
+  if (max === min) {
+    h = s = 0;
+  } else {
     const d = max - min;
     s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
     if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
@@ -190,8 +207,14 @@ function hslToHex(h, s, l) {
   s = Math.max(0, Math.min(100, s)) / 100;
   l = Math.max(0, Math.min(100, l)) / 100;
   const a = s * Math.min(l, 1 - l);
-  const f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
-  const toHex = v => Math.round(v * 255).toString(16).padStart(2, '0');
+  const f = (n) => {
+    const k = (n + h / 30) % 12;
+    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  const toHex = (v) =>
+    Math.round(v * 255)
+      .toString(16)
+      .padStart(2, '0');
   return '#' + toHex(f(0)) + toHex(f(8)) + toHex(f(4));
 }
 
@@ -206,7 +229,7 @@ function deriveSyntaxColors(colors) {
     fg: colors.fg,
     keyword: hslToHex((redH + 280) % 360, Math.min(redS + 10, 80), isDark ? 70 : 45),
     string: hslToHex(40, Math.min(fgS + 20, 70), isDark ? 72 : 42),
-    comment: hslToHex(fgH, Math.max(fgS - 20, 5), isDark ? (fgL * 0.5 + bgL * 0.5) : (fgL * 0.5 + bgL * 0.5)),
+    comment: hslToHex(fgH, Math.max(fgS - 20, 5), isDark ? fgL * 0.5 + bgL * 0.5 : fgL * 0.5 + bgL * 0.5),
     function: hslToHex(210, Math.min(fgS + 20, 75), isDark ? 70 : 45),
     // Extra token colors for richer highlighting
     number: hslToHex(20, Math.min(fgS + 15, 65), isDark ? 68 : 48),
@@ -218,39 +241,39 @@ function deriveSyntaxColors(colors) {
 
 // Advanced picker key → CSS variable mapping
 const ADV_KEYS = [
-  { key: 'userBubbleBg',       css: '--user-bubble-bg',    label: 'User Chat Bubble', group: 'Chat Bubbles' },
-  { key: 'aiBubbleBg',         css: '--ai-bubble-bg',      label: 'AI Chat Bubble',   group: 'Chat Bubbles' },
-  { key: 'bubbleBorder',       css: '--bubble-border',     label: 'Border Chat Bubble', group: 'Chat Bubbles' },
-  { key: 'modelNameColor',     css: '--model-name-color',  label: 'Model Name',       group: 'Chat Bubbles' },
-  { key: 'sidebarBg',          css: '--sidebar-bg',        label: 'Sidebar Bg',       group: 'Sidebar' },
-  { key: 'brandColor',         css: '--brand-color',       label: 'Odysseus Logo',    group: 'Sidebar' },
-  { key: 'brandMixTo',         css: '--brand-mix-to',      label: 'Logo Gradient End', group: 'Sidebar' },
-  { key: 'hamburgerColor',     css: '--hamburger-color',   label: 'Hamburger Menu',   group: 'Sidebar' },
-  { key: 'inputBg',            css: '--input-bg',          label: 'Input Bg',         group: 'Chat Input / Prompt Area' },
-  { key: 'inputBorder',        css: '--input-border',      label: 'Input Border',     group: 'Chat Input / Prompt Area' },
-  { key: 'sendBtnBg',          css: '--send-btn-bg',       label: 'Send Btn',         group: 'Chat Input / Prompt Area' },
-  { key: 'sendBtnHover',       css: '--send-btn-hover',    label: 'Send Hover',       group: 'Chat Input / Prompt Area' },
-  { key: 'codeBg',             css: '--code-bg',           label: 'Code Bg',          group: 'Code Blocks' },
-  { key: 'codeFg',             css: '--code-fg',           label: 'Code Text',        group: 'Code Blocks' },
-  { key: 'markdownHeading1',   css: '--md-heading-1',      label: 'Heading 1',        group: 'Markdown' },
-  { key: 'markdownHeading2',   css: '--md-heading-2',      label: 'Heading 2',        group: 'Markdown' },
-  { key: 'markdownHeading3',   css: '--md-heading-3',      label: 'Heading 3',        group: 'Markdown' },
-  { key: 'markdownHeading4',   css: '--md-heading-4',      label: 'Heading 4',        group: 'Markdown' },
-  { key: 'markdownHeading5',   css: '--md-heading-5',      label: 'Heading 5',        group: 'Markdown' },
-  { key: 'markdownHeading6',   css: '--md-heading-6',      label: 'Heading 6',        group: 'Markdown' },
-  { key: 'markdownBold',      css: '--md-bold',           label: 'Bold',             group: 'Markdown' },
-  { key: 'markdownItalic',    css: '--md-italic',         label: 'Italic',           group: 'Markdown' },
-  { key: 'markdownBoldItalic', css: '--md-bold-italic',    label: 'Bold + Italic',    group: 'Markdown' },
+  { key: 'userBubbleBg', css: '--user-bubble-bg', label: 'User Chat Bubble', group: 'Chat Bubbles' },
+  { key: 'aiBubbleBg', css: '--ai-bubble-bg', label: 'AI Chat Bubble', group: 'Chat Bubbles' },
+  { key: 'bubbleBorder', css: '--bubble-border', label: 'Border Chat Bubble', group: 'Chat Bubbles' },
+  { key: 'modelNameColor', css: '--model-name-color', label: 'Model Name', group: 'Chat Bubbles' },
+  { key: 'sidebarBg', css: '--sidebar-bg', label: 'Sidebar Bg', group: 'Sidebar' },
+  { key: 'brandColor', css: '--brand-color', label: 'Odysseus Logo', group: 'Sidebar' },
+  { key: 'brandMixTo', css: '--brand-mix-to', label: 'Logo Gradient End', group: 'Sidebar' },
+  { key: 'hamburgerColor', css: '--hamburger-color', label: 'Hamburger Menu', group: 'Sidebar' },
+  { key: 'inputBg', css: '--input-bg', label: 'Input Bg', group: 'Chat Input / Prompt Area' },
+  { key: 'inputBorder', css: '--input-border', label: 'Input Border', group: 'Chat Input / Prompt Area' },
+  { key: 'sendBtnBg', css: '--send-btn-bg', label: 'Send Btn', group: 'Chat Input / Prompt Area' },
+  { key: 'sendBtnHover', css: '--send-btn-hover', label: 'Send Hover', group: 'Chat Input / Prompt Area' },
+  { key: 'codeBg', css: '--code-bg', label: 'Code Bg', group: 'Code Blocks' },
+  { key: 'codeFg', css: '--code-fg', label: 'Code Text', group: 'Code Blocks' },
+  { key: 'markdownHeading1', css: '--md-heading-1', label: 'Heading 1', group: 'Markdown' },
+  { key: 'markdownHeading2', css: '--md-heading-2', label: 'Heading 2', group: 'Markdown' },
+  { key: 'markdownHeading3', css: '--md-heading-3', label: 'Heading 3', group: 'Markdown' },
+  { key: 'markdownHeading4', css: '--md-heading-4', label: 'Heading 4', group: 'Markdown' },
+  { key: 'markdownHeading5', css: '--md-heading-5', label: 'Heading 5', group: 'Markdown' },
+  { key: 'markdownHeading6', css: '--md-heading-6', label: 'Heading 6', group: 'Markdown' },
+  { key: 'markdownBold', css: '--md-bold', label: 'Bold', group: 'Markdown' },
+  { key: 'markdownItalic', css: '--md-italic', label: 'Italic', group: 'Markdown' },
+  { key: 'markdownBoldItalic', css: '--md-bold-italic', label: 'Bold + Italic', group: 'Markdown' },
   { key: 'markdownStrikethrough', css: '--md-strikethrough', label: 'Strikethrough', group: 'Markdown' },
-  { key: 'markdownInlineCode', css: '--md-inline-code',    label: 'Inline Code',      group: 'Markdown' },
-  { key: 'markdownQuoteText', css: '--md-quote-text',      label: 'Blockquote Text',  group: 'Markdown' },
-  { key: 'markdownQuoteBorder', css: '--md-quote-border',  label: 'Blockquote Border', group: 'Markdown' },
-  { key: 'markdownRule',      css: '--md-rule',           label: 'Horizontal Rule',  group: 'Markdown' },
-  { key: 'markdownListMarker', css: '--md-list-marker',    label: 'List Marker',      group: 'Markdown' },
-  { key: 'markdownLink',      css: '--md-link',           label: 'Link',             group: 'Markdown' },
+  { key: 'markdownInlineCode', css: '--md-inline-code', label: 'Inline Code', group: 'Markdown' },
+  { key: 'markdownQuoteText', css: '--md-quote-text', label: 'Blockquote Text', group: 'Markdown' },
+  { key: 'markdownQuoteBorder', css: '--md-quote-border', label: 'Blockquote Border', group: 'Markdown' },
+  { key: 'markdownRule', css: '--md-rule', label: 'Horizontal Rule', group: 'Markdown' },
+  { key: 'markdownListMarker', css: '--md-list-marker', label: 'List Marker', group: 'Markdown' },
+  { key: 'markdownLink', css: '--md-link', label: 'Link', group: 'Markdown' },
   { key: 'markdownLinkUnderline', css: '--md-link-underline', label: 'Link Underline', group: 'Markdown' },
-  { key: 'markdownTableHeader', css: '--md-table-header',  label: 'Table Header',     group: 'Markdown' },
-  { key: 'toggleActive',       css: '--toggle-active',     label: 'Toggle On',        group: 'Controls' },
+  { key: 'markdownTableHeader', css: '--md-table-header', label: 'Table Header', group: 'Markdown' },
+  { key: 'toggleActive', css: '--toggle-active', label: 'Toggle On', group: 'Controls' },
 ];
 
 function computeAdvancedDefaults(colors) {
@@ -299,25 +322,46 @@ function generateHarmonyColors(accentHex, harmonyType, mode) {
   let bgH, bgS, bgL, fgS, fgL, panelL, borderH, borderS, borderL;
 
   if (harmonyType === 'complementary') {
-    bgH = h; bgS = Math.max(s * 0.15, 3);
-    bgL = isDark ? 13 : 95; fgL = isDark ? 85 : 15; fgS = Math.max(s * 0.2, 5);
+    bgH = h;
+    bgS = Math.max(s * 0.15, 3);
+    bgL = isDark ? 13 : 95;
+    fgL = isDark ? 85 : 15;
+    fgS = Math.max(s * 0.2, 5);
     panelL = isDark ? 8 : 98;
-    borderH = h; borderS = Math.max(s * 0.25, 8); borderL = isDark ? 28 : 75;
+    borderH = h;
+    borderS = Math.max(s * 0.25, 8);
+    borderL = isDark ? 28 : 75;
   } else if (harmonyType === 'analogous') {
-    bgH = (h - 30 + 360) % 360; bgS = Math.max(s * 0.12, 3);
-    bgL = isDark ? 14 : 95; fgL = isDark ? 84 : 18; fgS = Math.max(s * 0.15, 5);
+    bgH = (h - 30 + 360) % 360;
+    bgS = Math.max(s * 0.12, 3);
+    bgL = isDark ? 14 : 95;
+    fgL = isDark ? 84 : 18;
+    fgS = Math.max(s * 0.15, 5);
     panelL = isDark ? 9 : 97;
-    borderH = (h + 30) % 360; borderS = Math.max(s * 0.3, 10); borderL = isDark ? 30 : 72;
+    borderH = (h + 30) % 360;
+    borderS = Math.max(s * 0.3, 10);
+    borderL = isDark ? 30 : 72;
   } else if (harmonyType === 'triadic') {
-    bgH = (h + 240) % 360; bgS = Math.max(s * 0.1, 2);
-    bgL = isDark ? 13 : 96; fgL = isDark ? 86 : 14; fgS = Math.max(s * 0.18, 5);
+    bgH = (h + 240) % 360;
+    bgS = Math.max(s * 0.1, 2);
+    bgL = isDark ? 13 : 96;
+    fgL = isDark ? 86 : 14;
+    fgS = Math.max(s * 0.18, 5);
     panelL = isDark ? 8 : 99;
-    borderH = (h + 120) % 360; borderS = Math.max(s * 0.2, 8); borderL = isDark ? 28 : 74;
-  } else { // monochromatic
-    bgH = h; bgS = Math.max(s * 0.08, 2);
-    bgL = isDark ? 12 : 96; fgL = isDark ? 87 : 13; fgS = Math.max(s * 0.15, 5);
+    borderH = (h + 120) % 360;
+    borderS = Math.max(s * 0.2, 8);
+    borderL = isDark ? 28 : 74;
+  } else {
+    // monochromatic
+    bgH = h;
+    bgS = Math.max(s * 0.08, 2);
+    bgL = isDark ? 12 : 96;
+    fgL = isDark ? 87 : 13;
+    fgS = Math.max(s * 0.15, 5);
     panelL = isDark ? 7 : 99;
-    borderH = h; borderS = Math.max(s * 0.2, 6); borderL = isDark ? 26 : 76;
+    borderH = h;
+    borderS = Math.max(s * 0.2, 6);
+    borderL = isDark ? 26 : 76;
   }
 
   return {
@@ -494,15 +538,29 @@ export function applyFontDensity(font, density) {
   if (d !== 'comfortable') document.documentElement.classList.add('density-' + d);
 }
 
-const _BG_CLASSES = ['bg-pattern-dots',
-  'bg-pattern-synapse', 'bg-pattern-rain', 'bg-pattern-constellations',
+const _BG_CLASSES = [
+  'bg-pattern-dots',
+  'bg-pattern-synapse',
+  'bg-pattern-rain',
+  'bg-pattern-constellations',
   'bg-pattern-perlin-flow',
-  'bg-pattern-petals', 'bg-pattern-sparkles', 'bg-pattern-embers',
-  'bg-pattern-starfield-depth', 'bg-pattern-ascii-fireflies'];
-const _CANVAS_PATTERNS = { synapse: _initSynapse, rain: _initRain, constellations: _initConstellations,
+  'bg-pattern-petals',
+  'bg-pattern-sparkles',
+  'bg-pattern-embers',
+  'bg-pattern-starfield-depth',
+  'bg-pattern-ascii-fireflies',
+];
+const _CANVAS_PATTERNS = {
+  synapse: _initSynapse,
+  rain: _initRain,
+  constellations: _initConstellations,
   'perlin-flow': _initPerlinFlow,
-  petals: _initPetals, sparkles: _initSparkles, embers: _initEmbers,
-  'starfield-depth': _initStarfieldDepth, 'ascii-fireflies': _initAsciiFireflies };
+  petals: _initPetals,
+  sparkles: _initSparkles,
+  embers: _initEmbers,
+  'starfield-depth': _initStarfieldDepth,
+  'ascii-fireflies': _initAsciiFireflies,
+};
 
 export function applyBgEffectColor(color) {
   document.documentElement.style.setProperty('--bg-effect-color', color || '');
@@ -510,19 +568,19 @@ export function applyBgEffectColor(color) {
 
 export function applyBgEffectIntensity(v) {
   // v is 0..1. Default 1 (full intensity) when missing.
-  const n = (v === undefined || v === null || isNaN(v)) ? 1 : Math.max(0, Math.min(1, Number(v)));
+  const n = v === undefined || v === null || isNaN(v) ? 1 : Math.max(0, Math.min(1, Number(v)));
   document.documentElement.style.setProperty('--bg-effect-intensity', String(n));
 }
 
 export function applyBgEffectSize(v) {
   // v is a multiplier 0.3..2.5. Default 1 when missing.
-  const n = (v === undefined || v === null || isNaN(v)) ? 1 : Math.max(0.2, Math.min(3, Number(v)));
+  const n = v === undefined || v === null || isNaN(v) ? 1 : Math.max(0.2, Math.min(3, Number(v)));
   document.documentElement.style.setProperty('--bg-effect-size', String(n));
 }
 
 export function applyBgEffectSpeed(v) {
   // v is a multiplier 0.05..2.5. Canvas effects read this every frame.
-  const n = (v === undefined || v === null || isNaN(v)) ? 1 : Math.max(0.05, Math.min(2.5, Number(v)));
+  const n = v === undefined || v === null || isNaN(v) ? 1 : Math.max(0.05, Math.min(2.5, Number(v)));
   document.documentElement.style.setProperty('--bg-effect-speed', String(n));
 }
 
@@ -551,7 +609,11 @@ export function applyBgPattern(pattern) {
   const p = pattern || 'none';
   document.body.classList.remove(..._BG_CLASSES);
   // Clean up any canvas backgrounds
-  document.querySelectorAll('#synapse-canvas, #rain-canvas, #constellations-canvas, #perlin-flow-canvas, #petals-canvas, #sparkles-canvas, #embers-canvas, #starfield-depth-canvas, #ascii-fireflies-background').forEach(c => c.remove());
+  document
+    .querySelectorAll(
+      '#synapse-canvas, #rain-canvas, #constellations-canvas, #perlin-flow-canvas, #petals-canvas, #sparkles-canvas, #embers-canvas, #starfield-depth-canvas, #ascii-fireflies-background',
+    )
+    .forEach((c) => c.remove());
   if (p !== 'none') document.body.classList.add('bg-pattern-' + p);
   if (_CANVAS_PATTERNS[p]) _CANVAS_PATTERNS[p]();
   // Hide sliders that do nothing on static patterns.
@@ -597,7 +659,8 @@ export function save(name, colors, opts) {
     if (opts.density && opts.density !== DEFAULT_DENSITY) obj.density = opts.density;
     if (opts.bgPattern && opts.bgPattern !== 'none') obj.bgPattern = opts.bgPattern;
     if (opts.bgEffectColor) obj.bgEffectColor = opts.bgEffectColor;
-    if (opts.bgEffectIntensity !== undefined && opts.bgEffectIntensity !== 1) obj.bgEffectIntensity = opts.bgEffectIntensity;
+    if (opts.bgEffectIntensity !== undefined && opts.bgEffectIntensity !== 1)
+      obj.bgEffectIntensity = opts.bgEffectIntensity;
     if (opts.bgEffectSize !== undefined && opts.bgEffectSize !== 1) obj.bgEffectSize = opts.bgEffectSize;
     if (opts.bgEffectSpeed !== undefined && opts.bgEffectSpeed !== 1) obj.bgEffectSpeed = opts.bgEffectSpeed;
     if (opts.frosted) obj.frosted = true;
@@ -613,8 +676,10 @@ function _syncToServer(obj) {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
       body: JSON.stringify({ value: obj }),
-    }).catch(e => console.warn('Theme sync failed:', e));
-  } catch (e) { console.warn('Theme sync error:', e); }
+    }).catch((e) => console.warn('Theme sync failed:', e));
+  } catch (e) {
+    console.warn('Theme sync error:', e);
+  }
 }
 
 async function _loadFromServer() {
@@ -622,9 +687,10 @@ async function _loadFromServer() {
     const res = await fetch('/api/prefs/theme', { credentials: 'same-origin' });
     const data = await res.json();
     return data.value || null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
-
 
 function syncPickers(colors) {
   document.getElementById('clr-bg').value = colors.bg;
@@ -634,7 +700,6 @@ function syncPickers(colors) {
   document.getElementById('clr-red').value = colors.red;
   syncAdvancedPickers(colors);
 }
-
 
 function syncAdvancedPickers(colors) {
   const adv = colors.advanced || {};
@@ -662,7 +727,11 @@ export function initThemeUI() {
 
   // Attach the in-house color picker to every color input in the theme panel.
   // Safe to call repeatedly — the picker marks inputs it's already wrapped.
-  try { initColorPickers(document); } catch (e) { console.warn('Color picker init failed', e); }
+  try {
+    initColorPickers(document);
+  } catch (e) {
+    console.warn('Color picker init failed', e);
+  }
 
   // Populate the advanced color inputs with their computed defaults right now.
   // BUG FIX: without this, untouched inputs sat at the browser-default `#000000`
@@ -674,7 +743,9 @@ export function initThemeUI() {
     if (saved && saved.colors) {
       syncAdvancedPickers(saved.colors);
     }
-  } catch (e) { console.warn('syncAdvancedPickers on init failed', e); }
+  } catch (e) {
+    console.warn('syncAdvancedPickers on init failed', e);
+  }
   // Wire up theme tabs (Themes / Customize)
   const themeTabs = document.getElementById('theme-tabs');
   if (themeTabs) {
@@ -682,9 +753,9 @@ export function initThemeUI() {
       const tab = e.target.closest('.admin-tab');
       if (!tab) return;
       const targetId = tab.dataset.tab;
-      themeTabs.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+      themeTabs.querySelectorAll('.admin-tab').forEach((t) => t.classList.remove('active'));
       tab.classList.add('active');
-      document.querySelectorAll('.theme-tab-panel').forEach(p => p.style.display = 'none');
+      document.querySelectorAll('.theme-tab-panel').forEach((p) => (p.style.display = 'none'));
       const panel = document.getElementById(targetId);
       if (panel) panel.style.display = targetId === 'theme-tab-customize' ? 'flex' : '';
       // Show the opacity slider only on the Customize tab.
@@ -704,7 +775,7 @@ export function initThemeUI() {
           popup.style.removeProperty('background');
           popup.style.removeProperty('backdrop-filter');
           popup.style.removeProperty('-webkit-backdrop-filter');
-          popup.querySelectorAll('.admin-card').forEach(c => {
+          popup.querySelectorAll('.admin-card').forEach((c) => {
             c.style.removeProperty('background');
             c.style.removeProperty('backdrop-filter');
             c.style.removeProperty('-webkit-backdrop-filter');
@@ -713,7 +784,6 @@ export function initThemeUI() {
       }
     });
   }
-
 
   // Wire the "Peek" opacity toggle — fades the theme modal so the user can
   // see the page behind it while tweaking colors on the Customize tab.
@@ -730,13 +800,13 @@ export function initThemeUI() {
       if (on) {
         // Fade the modal + each inner card via color-mix — never element
         // opacity, so text, controls and swatches stay sharp.
-        const bgMix    = `color-mix(in srgb, var(--bg)    ${PEEK}%, transparent)`;
+        const bgMix = `color-mix(in srgb, var(--bg)    ${PEEK}%, transparent)`;
         const panelMix = `color-mix(in srgb, var(--panel) ${PEEK}%, transparent)`;
         popup.style.setProperty('background', bgMix, 'important');
         popup.style.setProperty('backdrop-filter', 'none', 'important');
         popup.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
         popup.style.removeProperty('opacity');
-        cards.forEach(c => {
+        cards.forEach((c) => {
           c.style.setProperty('background', panelMix, 'important');
           c.style.setProperty('backdrop-filter', 'none', 'important');
           c.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
@@ -746,7 +816,7 @@ export function initThemeUI() {
         popup.style.removeProperty('background');
         popup.style.removeProperty('backdrop-filter');
         popup.style.removeProperty('-webkit-backdrop-filter');
-        cards.forEach(c => {
+        cards.forEach((c) => {
           c.style.removeProperty('background');
           c.style.removeProperty('backdrop-filter');
           c.style.removeProperty('-webkit-backdrop-filter');
@@ -771,7 +841,9 @@ export function initThemeUI() {
   const customThemes = _loadCustomThemes();
 
   // Render preset swatches
-  grid.innerHTML = Object.entries(THEMES).map(([name, c]) => `
+  grid.innerHTML = Object.entries(THEMES)
+    .map(
+      ([name, c]) => `
     <div class="theme-swatch${name === activeName ? ' active' : ''}" data-theme="${name}">
       <div class="theme-swatch-colors">
         <span style="background:${c.bg}"></span>
@@ -779,19 +851,22 @@ export function initThemeUI() {
         <span style="background:${c.fg}"></span>
         <span style="background:${c.red}"></span>
       </div>
-      ${name === 'dark' ? 'original' : (name === 'gpt' ? 'GPT' : (THEME_DISPLAY_NAMES[name] || name))}
+      ${name === 'dark' ? 'original' : name === 'gpt' ? 'GPT' : THEME_DISPLAY_NAMES[name] || name}
     </div>
-  `).join('');
+  `,
+    )
+    .join('');
 
   // Render custom theme swatches into separate card
   const userGrid = document.getElementById('themeUserGrid');
   const userCard = document.getElementById('themeUserCard');
   // Hide legacy custom copies after a theme graduates into the preset list.
-  const customEntries = Object.entries(customThemes)
-    .filter(([name]) => !THEMES[name]);
+  const customEntries = Object.entries(customThemes).filter(([name]) => !THEMES[name]);
   if (customEntries.length > 0 && userGrid && userCard) {
     userCard.style.display = '';
-    userGrid.innerHTML = customEntries.map(([name, c]) => `
+    userGrid.innerHTML = customEntries
+      .map(
+        ([name, c]) => `
       <div class="theme-swatch${name === activeName ? ' active' : ''}" data-theme="${name}" data-custom="1">
         <div class="theme-swatch-colors">
           <span style="background:${c.bg}"></span>
@@ -802,7 +877,9 @@ export function initThemeUI() {
         <span class="theme-swatch-name">${name}</span>
         <button type="button" class="theme-delete-btn" data-delete="${name}" title="Delete theme"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
-    `).join('');
+    `,
+      )
+      .join('');
   } else if (userCard) {
     userCard.style.display = 'none';
   }
@@ -828,13 +905,17 @@ export function initThemeUI() {
     if (fr) opts.frosted = !!fr.checked;
     return opts;
   }
-  function _saveFull(name, colors) { save(name, colors, _getOpts()); }
+  function _saveFull(name, colors) {
+    save(name, colors, _getOpts());
+  }
 
   // Click handlers for all swatches (preset + custom) across both grids
   const allGrids = [grid, userGrid].filter(Boolean);
-  function clearAllActive() { allGrids.forEach(g => g.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'))); }
-  allGrids.forEach(g => {
-    g.querySelectorAll('.theme-swatch').forEach(sw => {
+  function clearAllActive() {
+    allGrids.forEach((g) => g.querySelectorAll('.theme-swatch').forEach((s) => s.classList.remove('active')));
+  }
+  allGrids.forEach((g) => {
+    g.querySelectorAll('.theme-swatch').forEach((sw) => {
       sw.addEventListener('click', (e) => {
         if (e.target.closest('.theme-delete-btn')) return;
         const name = sw.dataset.theme;
@@ -847,14 +928,27 @@ export function initThemeUI() {
         const ct = sw.dataset.custom ? customThemes[name] : null;
         const f = normalizeFont(ct && ct.font);
         const d = ct && ct.density ? ct.density : DEFAULT_DENSITY;
-        const p = ct && ct.bgPattern ? ct.bgPattern : (THEME_DEFAULT_PATTERN[name] || 'none');
-        const ec = ct && ct.bgEffectColor ? ct.bgEffectColor : (THEME_DEFAULT_EFFECT_COLOR[name] || '');
-        const ei = (ct && ct.bgEffectIntensity !== undefined) ? ct.bgEffectIntensity : (THEME_DEFAULT_INTENSITY[name] !== undefined ? THEME_DEFAULT_INTENSITY[name] : 1);
-        const sz = (ct && ct.bgEffectSize !== undefined) ? ct.bgEffectSize : (THEME_DEFAULT_SIZE[name] !== undefined ? THEME_DEFAULT_SIZE[name] : 1);
-        const sp = (ct && ct.bgEffectSpeed !== undefined) ? ct.bgEffectSpeed : (THEME_DEFAULT_SPEED[name] !== undefined ? THEME_DEFAULT_SPEED[name] : 1);
-        const fr = (ct && ct.frosted !== undefined)
-          ? !!ct.frosted
-          : (THEME_DEFAULT_FROSTED[name] === true);
+        const p = ct && ct.bgPattern ? ct.bgPattern : THEME_DEFAULT_PATTERN[name] || 'none';
+        const ec = ct && ct.bgEffectColor ? ct.bgEffectColor : THEME_DEFAULT_EFFECT_COLOR[name] || '';
+        const ei =
+          ct && ct.bgEffectIntensity !== undefined
+            ? ct.bgEffectIntensity
+            : THEME_DEFAULT_INTENSITY[name] !== undefined
+              ? THEME_DEFAULT_INTENSITY[name]
+              : 1;
+        const sz =
+          ct && ct.bgEffectSize !== undefined
+            ? ct.bgEffectSize
+            : THEME_DEFAULT_SIZE[name] !== undefined
+              ? THEME_DEFAULT_SIZE[name]
+              : 1;
+        const sp =
+          ct && ct.bgEffectSpeed !== undefined
+            ? ct.bgEffectSpeed
+            : THEME_DEFAULT_SPEED[name] !== undefined
+              ? THEME_DEFAULT_SPEED[name]
+              : 1;
+        const fr = ct && ct.frosted !== undefined ? !!ct.frosted : THEME_DEFAULT_FROSTED[name] === true;
         applyFontDensity(f, d);
         applyBgEffectColor(ec);
         applyBgEffectIntensity(ei);
@@ -878,15 +972,25 @@ export function initThemeUI() {
         if (szs) szs.value = String(Math.round(sz * 100));
         if (sps) sps.value = String(Math.round(sp * 100));
         if (frs) frs.checked = fr;
-        save(name, colors, { font: f, density: d, bgPattern: p, bgEffectColor: ec, bgEffectIntensity: ei, bgEffectSize: sz, bgEffectSpeed: sp, frosted: fr });
+        save(name, colors, {
+          font: f,
+          density: d,
+          bgPattern: p,
+          bgEffectColor: ec,
+          bgEffectIntensity: ei,
+          bgEffectSize: sz,
+          bgEffectSpeed: sp,
+          frosted: fr,
+        });
       });
     });
-    g.querySelectorAll('.theme-delete-btn').forEach(btn => {
+    g.querySelectorAll('.theme-delete-btn').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const name = btn.dataset.delete;
         if (uiModule && uiModule.styledConfirm) {
-          if (!await uiModule.styledConfirm(`Delete theme "${name}"?`, { confirmText: 'Delete', danger: true })) return;
+          if (!(await uiModule.styledConfirm(`Delete theme "${name}"?`, { confirmText: 'Delete', danger: true })))
+            return;
         }
         deleteCustomTheme(name);
       });
@@ -905,20 +1009,21 @@ export function initThemeUI() {
 
   // Sync reset button visibility based on whether color differs from reference
   function syncResetButtons() {
-    document.querySelectorAll('.color-reset-btn[data-reset]').forEach(btn => {
+    document.querySelectorAll('.color-reset-btn[data-reset]').forEach((btn) => {
       const key = btn.dataset.reset;
       const picker = document.getElementById(pickerIds[key]);
       if (picker && refColors[key]) {
         btn.classList.toggle('changed', picker.value.toLowerCase() !== refColors[key].toLowerCase());
       }
     });
-    document.querySelectorAll('.color-reset-btn[data-reset-adv]').forEach(btn => {
+    document.querySelectorAll('.color-reset-btn[data-reset-adv]').forEach((btn) => {
       const key = btn.dataset.resetAdv;
       const picker = document.getElementById('adv-' + key);
       if (key === 'modelNameColor') {
         const refOverride = refColors.advanced && refColors.advanced.modelNameColor;
         const hasOverride = picker && picker.dataset.hasOverride === 'true';
-        const changed = hasOverride !== Boolean(refOverride) ||
+        const changed =
+          hasOverride !== Boolean(refOverride) ||
           (Boolean(refOverride) && picker.value.toLowerCase() !== refOverride.toLowerCase());
         btn.classList.toggle('changed', changed);
         return;
@@ -953,11 +1058,11 @@ export function initThemeUI() {
         // the CSS variables for the OLD defaults.
       });
       const _rs = getComputedStyle(document.documentElement);
-      _oldColors.bg     = (_rs.getPropertyValue('--bg')    || '').trim();
-      _oldColors.fg     = (_rs.getPropertyValue('--fg')    || '').trim();
-      _oldColors.panel  = (_rs.getPropertyValue('--panel') || '').trim();
-      _oldColors.border = (_rs.getPropertyValue('--border')|| '').trim();
-      _oldColors.red    = (_rs.getPropertyValue('--red')   || '').trim();
+      _oldColors.bg = (_rs.getPropertyValue('--bg') || '').trim();
+      _oldColors.fg = (_rs.getPropertyValue('--fg') || '').trim();
+      _oldColors.panel = (_rs.getPropertyValue('--panel') || '').trim();
+      _oldColors.border = (_rs.getPropertyValue('--border') || '').trim();
+      _oldColors.red = (_rs.getPropertyValue('--red') || '').trim();
       const _oldDefaults = computeAdvancedDefaults(_oldColors);
 
       const colors = {};
@@ -978,12 +1083,17 @@ export function initThemeUI() {
       // #rrggbb lowercase). Without this, every advanced picker reads as
       // "user-set" and we'd revert to the v161 bug.
       const _norm = (raw) => {
-        let h = String(raw || '').trim().toLowerCase();
+        let h = String(raw || '')
+          .trim()
+          .toLowerCase();
         if (!h) return '';
         // rgb(r,g,b) or rgba(r,g,b,a)
         const rgb = h.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
         if (rgb) {
-          const hx = n => Math.max(0, Math.min(255, parseInt(n, 10))).toString(16).padStart(2, '0');
+          const hx = (n) =>
+            Math.max(0, Math.min(255, parseInt(n, 10)))
+              .toString(16)
+              .padStart(2, '0');
           return '#' + hx(rgb[1]) + hx(rgb[2]) + hx(rgb[3]);
         }
         if (h[0] !== '#') h = '#' + h;
@@ -1026,8 +1136,10 @@ export function initThemeUI() {
       if (_activeName && _customMap && _customMap[_activeName]) {
         // Preserve advanced/opts keys that aren't part of basic colors.
         saveCustomTheme(_activeName, colors, {
-          font: _activeSaved.font, density: _activeSaved.density,
-          bgPattern: _activeSaved.bgPattern, bgEffectColor: _activeSaved.bgEffectColor,
+          font: _activeSaved.font,
+          density: _activeSaved.density,
+          bgPattern: _activeSaved.bgPattern,
+          bgEffectColor: _activeSaved.bgEffectColor,
           bgEffectIntensity: _activeSaved.bgEffectIntensity,
           bgEffectSize: _activeSaved.bgEffectSize,
           bgEffectSpeed: _activeSaved.bgEffectSpeed,
@@ -1037,7 +1149,7 @@ export function initThemeUI() {
         _saveFull('custom', colors);
       }
       _flashAutosaved();
-      grid.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
+      grid.querySelectorAll('.theme-swatch').forEach((s) => s.classList.remove('active'));
       syncResetButtons();
     });
   });
@@ -1054,13 +1166,30 @@ export function initThemeUI() {
     const doSave = () => {
       saveError.style.display = 'none';
       const name = newNameInput.value.trim();
-      if (!name) { saveError.textContent = 'Enter a name.'; saveError.style.display = 'block'; return; }
-      const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-      if (!slug) { saveError.textContent = 'Invalid name.'; saveError.style.display = 'block'; return; }
-      if (THEMES[slug]) { saveError.textContent = 'Cannot overwrite a built-in theme.'; saveError.style.display = 'block'; return; }
+      if (!name) {
+        saveError.textContent = 'Enter a name.';
+        saveError.style.display = 'block';
+        return;
+      }
+      const slug = name
+        .toLowerCase()
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z0-9-]/g, '');
+      if (!slug) {
+        saveError.textContent = 'Invalid name.';
+        saveError.style.display = 'block';
+        return;
+      }
+      if (THEMES[slug]) {
+        saveError.textContent = 'Cannot overwrite a built-in theme.';
+        saveError.style.display = 'block';
+        return;
+      }
       const colors = {};
       const pickerIds2 = { bg: 'clr-bg', fg: 'clr-fg', panel: 'clr-panel', border: 'clr-border', red: 'clr-red' };
-      Object.entries(pickerIds2).forEach(([k, pid]) => { colors[k] = document.getElementById(pid).value; });
+      Object.entries(pickerIds2).forEach(([k, pid]) => {
+        colors[k] = document.getElementById(pid).value;
+      });
       const adv = {};
       const defaults = computeAdvancedDefaults(colors);
       let hasAdv = false;
@@ -1073,26 +1202,36 @@ export function initThemeUI() {
           }
           continue;
         }
-        if (el && el.value !== defaults[key]) { adv[key] = el.value; hasAdv = true; }
+        if (el && el.value !== defaults[key]) {
+          adv[key] = el.value;
+          hasAdv = true;
+        }
       }
       if (hasAdv) colors.advanced = adv;
       const opts = _getOpts();
       const result = saveCustomTheme(slug, colors, opts);
-      if (result === 'limit') { saveError.textContent = 'Max ' + MAX_CUSTOM_THEMES + ' custom themes. Delete one first.'; saveError.style.display = 'block'; return; }
+      if (result === 'limit') {
+        saveError.textContent = 'Max ' + MAX_CUSTOM_THEMES + ' custom themes. Delete one first.';
+        saveError.style.display = 'block';
+        return;
+      }
       save(slug, colors, opts);
       newNameInput.value = '';
       _flashAutosaved('Theme saved');
       uiModule.showToast?.('Theme saved');
       const prevHtml = newGoBtn.innerHTML;
       newGoBtn.disabled = true;
-      newGoBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Saved</span>';
+      newGoBtn.innerHTML =
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Saved</span>';
       setTimeout(() => {
         newGoBtn.disabled = false;
         newGoBtn.innerHTML = prevHtml;
       }, 1200);
     };
     newGoBtn.addEventListener('click', doSave);
-    newNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSave(); });
+    newNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') doSave();
+    });
   }
 
   // Reset button
@@ -1113,7 +1252,7 @@ export function initThemeUI() {
       if (fs) fs.value = DEFAULT_FONT;
       if (ds) ds.value = DEFAULT_DENSITY;
       if (ps) ps.value = 'none';
-      grid.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
+      grid.querySelectorAll('.theme-swatch').forEach((s) => s.classList.remove('active'));
       const darkSwatch = grid.querySelector('[data-theme="dark"]');
       if (darkSwatch) darkSwatch.classList.add('active');
     });
@@ -1142,7 +1281,9 @@ export function initThemeUI() {
   function readCurrentColors() {
     const pickerIds2 = { bg: 'clr-bg', fg: 'clr-fg', panel: 'clr-panel', border: 'clr-border', red: 'clr-red' };
     const c = {};
-    Object.entries(pickerIds2).forEach(([k, pid]) => { c[k] = document.getElementById(pid).value; });
+    Object.entries(pickerIds2).forEach(([k, pid]) => {
+      c[k] = document.getElementById(pid).value;
+    });
     return c;
   }
 
@@ -1195,8 +1336,10 @@ export function initThemeUI() {
       const _customMap = _loadCustomThemes();
       if (_activeName && _customMap && _customMap[_activeName]) {
         saveCustomTheme(_activeName, base, {
-          font: _activeSaved.font, density: _activeSaved.density,
-          bgPattern: _activeSaved.bgPattern, bgEffectColor: _activeSaved.bgEffectColor,
+          font: _activeSaved.font,
+          density: _activeSaved.density,
+          bgPattern: _activeSaved.bgPattern,
+          bgEffectColor: _activeSaved.bgEffectColor,
           bgEffectIntensity: _activeSaved.bgEffectIntensity,
           bgEffectSize: _activeSaved.bgEffectSize,
           bgEffectSpeed: _activeSaved.bgEffectSpeed,
@@ -1206,7 +1349,7 @@ export function initThemeUI() {
         _saveFull('custom', base);
       }
       _flashAutosaved();
-      grid.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
+      grid.querySelectorAll('.theme-swatch').forEach((s) => s.classList.remove('active'));
       syncResetButtons();
     });
   }
@@ -1234,7 +1377,7 @@ export function initThemeUI() {
   }
 
   // Per-picker reset buttons (base colors)
-  document.querySelectorAll('.color-reset-btn[data-reset]').forEach(btn => {
+  document.querySelectorAll('.color-reset-btn[data-reset]').forEach((btn) => {
     const newBtn = btn.cloneNode(true);
     btn.parentNode.replaceChild(newBtn, btn);
     newBtn.addEventListener('click', () => {
@@ -1248,7 +1391,7 @@ export function initThemeUI() {
   });
 
   // Effect color reset button
-  document.querySelectorAll('.color-reset-btn[data-reset-effect]').forEach(btn => {
+  document.querySelectorAll('.color-reset-btn[data-reset-effect]').forEach((btn) => {
     const newBtn = btn.cloneNode(true);
     btn.parentNode.replaceChild(newBtn, btn);
     newBtn.addEventListener('click', () => {
@@ -1257,13 +1400,14 @@ export function initThemeUI() {
         const fg = currentColors.fg || '#9cdef2';
         ec.value = fg;
         applyBgEffectColor('');
-        const s = getSaved(); if (s) _saveFull(s.name, s.colors);
+        const s = getSaved();
+        if (s) _saveFull(s.name, s.colors);
       }
     });
   });
 
   // Per-picker reset buttons (advanced colors)
-  document.querySelectorAll('.color-reset-btn[data-reset-adv]').forEach(btn => {
+  document.querySelectorAll('.color-reset-btn[data-reset-adv]').forEach((btn) => {
     const newBtn = btn.cloneNode(true);
     btn.parentNode.replaceChild(newBtn, btn);
     newBtn.addEventListener('click', () => {
@@ -1297,14 +1441,26 @@ export function initThemeUI() {
   const _initDensity = (saved && saved.density) || DEFAULT_DENSITY;
   const _initPattern = (saved && saved.bgPattern) || (saved && THEME_DEFAULT_PATTERN[saved.name]) || 'none';
   const _initEffectColor = (saved && saved.bgEffectColor) || (saved && THEME_DEFAULT_EFFECT_COLOR[saved.name]) || '';
-  const _initEffectIntensity = (saved && saved.bgEffectIntensity !== undefined)
-    ? saved.bgEffectIntensity
-    : (saved && THEME_DEFAULT_INTENSITY[saved.name] !== undefined ? THEME_DEFAULT_INTENSITY[saved.name] : 1);
-  const _initEffectSize = (saved && saved.bgEffectSize !== undefined) ? saved.bgEffectSize : (saved && THEME_DEFAULT_SIZE[saved.name] !== undefined ? THEME_DEFAULT_SIZE[saved.name] : 1);
-  const _initEffectSpeed = (saved && saved.bgEffectSpeed !== undefined) ? saved.bgEffectSpeed : (saved && THEME_DEFAULT_SPEED[saved.name] !== undefined ? THEME_DEFAULT_SPEED[saved.name] : 1);
-  const _initFrosted = (saved && saved.frosted !== undefined)
-    ? !!saved.frosted
-    : (saved && THEME_DEFAULT_FROSTED[saved.name] === true);
+  const _initEffectIntensity =
+    saved && saved.bgEffectIntensity !== undefined
+      ? saved.bgEffectIntensity
+      : saved && THEME_DEFAULT_INTENSITY[saved.name] !== undefined
+        ? THEME_DEFAULT_INTENSITY[saved.name]
+        : 1;
+  const _initEffectSize =
+    saved && saved.bgEffectSize !== undefined
+      ? saved.bgEffectSize
+      : saved && THEME_DEFAULT_SIZE[saved.name] !== undefined
+        ? THEME_DEFAULT_SIZE[saved.name]
+        : 1;
+  const _initEffectSpeed =
+    saved && saved.bgEffectSpeed !== undefined
+      ? saved.bgEffectSpeed
+      : saved && THEME_DEFAULT_SPEED[saved.name] !== undefined
+        ? THEME_DEFAULT_SPEED[saved.name]
+        : 1;
+  const _initFrosted =
+    saved && saved.frosted !== undefined ? !!saved.frosted : saved && THEME_DEFAULT_FROSTED[saved.name] === true;
   applyFontDensity(_initFont, _initDensity);
   applyBgEffectColor(_initEffectColor);
   applyBgEffectIntensity(_initEffectIntensity);
@@ -1318,19 +1474,21 @@ export function initThemeUI() {
   const patternSelect = document.getElementById('theme-bg-pattern-select');
 
   if (fontSelect) {
-    const nf = fontSelect.cloneNode(true); fontSelect.parentNode.replaceChild(nf, fontSelect);
+    const nf = fontSelect.cloneNode(true);
+    fontSelect.parentNode.replaceChild(nf, fontSelect);
     nf.value = _initFont;
     nf.addEventListener('change', () => {
       applyFontDensity(nf.value, document.getElementById('theme-density-select').value);
-      const s = getSaved(); if (s) _saveFull(s.name, s.colors);
+      const s = getSaved();
+      if (s) _saveFull(s.name, s.colors);
     });
     // Fetch custom fonts from local folder and populate dropdown
     fetch('/api/fonts/custom', { credentials: 'same-origin' })
-      .then(r => r.json())
-      .then(data => {
+      .then((r) => r.json())
+      .then((data) => {
         _customFonts = data.fonts || {};
         const families = Object.keys(_customFonts);
-        nf.querySelectorAll('option[data-custom-font]').forEach(o => o.remove());
+        nf.querySelectorAll('option[data-custom-font]').forEach((o) => o.remove());
         for (const fam of families) {
           const opt = document.createElement('option');
           opt.value = fam;
@@ -1341,22 +1499,26 @@ export function initThemeUI() {
         // Restore saved value after options are populated
         nf.value = _initFont;
       })
-      .catch(e => console.warn('Custom fonts fetch failed:', e));
+      .catch((e) => console.warn('Custom fonts fetch failed:', e));
   }
   if (densitySelect) {
-    const nd = densitySelect.cloneNode(true); densitySelect.parentNode.replaceChild(nd, densitySelect);
+    const nd = densitySelect.cloneNode(true);
+    densitySelect.parentNode.replaceChild(nd, densitySelect);
     nd.value = _initDensity;
     nd.addEventListener('change', () => {
       applyFontDensity(document.getElementById('theme-font-select').value, nd.value);
-      const s = getSaved(); if (s) _saveFull(s.name, s.colors);
+      const s = getSaved();
+      if (s) _saveFull(s.name, s.colors);
     });
   }
   if (patternSelect) {
-    const np = patternSelect.cloneNode(true); patternSelect.parentNode.replaceChild(np, patternSelect);
+    const np = patternSelect.cloneNode(true);
+    patternSelect.parentNode.replaceChild(np, patternSelect);
     np.value = _initPattern;
     np.addEventListener('change', () => {
       applyBgPattern(np.value);
-      const s = getSaved(); if (s) _saveFull(s.name, s.colors);
+      const s = getSaved();
+      if (s) _saveFull(s.name, s.colors);
     });
   }
 
@@ -1365,7 +1527,8 @@ export function initThemeUI() {
     effectColorPicker.value = _initEffectColor || currentColors.fg || '#9cdef2';
     effectColorPicker.addEventListener('input', () => {
       applyBgEffectColor(effectColorPicker.value);
-      const s = getSaved(); if (s) _saveFull(s.name, s.colors);
+      const s = getSaved();
+      if (s) _saveFull(s.name, s.colors);
     });
   }
 
@@ -1374,7 +1537,8 @@ export function initThemeUI() {
     intensitySlider.value = String(Math.round(_initEffectIntensity * 100));
     intensitySlider.addEventListener('input', () => {
       applyBgEffectIntensity(parseFloat(intensitySlider.value) / 100);
-      const s = getSaved(); if (s) _saveFull(s.name, s.colors);
+      const s = getSaved();
+      if (s) _saveFull(s.name, s.colors);
     });
   }
 
@@ -1383,7 +1547,8 @@ export function initThemeUI() {
     sizeSlider.value = String(Math.round(_initEffectSize * 100));
     sizeSlider.addEventListener('input', () => {
       applyBgEffectSize(parseFloat(sizeSlider.value) / 100);
-      const s = getSaved(); if (s) _saveFull(s.name, s.colors);
+      const s = getSaved();
+      if (s) _saveFull(s.name, s.colors);
     });
   }
 
@@ -1392,7 +1557,8 @@ export function initThemeUI() {
     speedSlider.value = String(Math.round(_initEffectSpeed * 100));
     speedSlider.addEventListener('input', () => {
       applyBgEffectSpeed(parseFloat(speedSlider.value) / 100);
-      const s = getSaved(); if (s) _saveFull(s.name, s.colors);
+      const s = getSaved();
+      if (s) _saveFull(s.name, s.colors);
     });
   }
 
@@ -1401,7 +1567,8 @@ export function initThemeUI() {
     frostedToggle.checked = _initFrosted;
     frostedToggle.addEventListener('change', () => {
       applyFrostedGlass(frostedToggle.checked);
-      const s = getSaved(); if (s) _saveFull(s.name, s.colors);
+      const s = getSaved();
+      if (s) _saveFull(s.name, s.colors);
     });
   }
 
@@ -1414,7 +1581,9 @@ export function initThemeUI() {
   // call attachColorPicker idempotently so the popover, suggestions, recents
   // and hex syncing all match every other color row.
   if (harmonyAccentEl) {
-    try { attachColorPicker(harmonyAccentEl); } catch (_) {}
+    try {
+      attachColorPicker(harmonyAccentEl);
+    } catch (_) {}
   }
   // Keep the hex display chip in sync with whatever the picker reports.
   const _harmonyHex = document.getElementById('harmony-accent-hex');
@@ -1441,13 +1610,16 @@ export function initThemeUI() {
       applyColors(colors);
       syncPickers(colors);
       _saveFull('custom', colors);
-      grid.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
+      grid.querySelectorAll('.theme-swatch').forEach((s) => s.classList.remove('active'));
       const prev = document.getElementById('harmony-preview');
-      if (prev) prev.replaceChildren(...[colors.bg, colors.panel, colors.fg, colors.border, colors.red].map(c => {
-        const swatch = document.createElement('span');
-        swatch.style.background = c;
-        return swatch;
-      }));
+      if (prev)
+        prev.replaceChildren(
+          ...[colors.bg, colors.panel, colors.fg, colors.border, colors.red].map((c) => {
+            const swatch = document.createElement('span');
+            swatch.style.background = c;
+            return swatch;
+          }),
+        );
     });
   }
   if (harmonyAccentEl) {
@@ -1458,7 +1630,9 @@ export function initThemeUI() {
     // have to clear the flag first or attachColorPicker bails as a no-op.
     delete newAcc.dataset.cpAttached;
     newAcc.type = 'color'; // clone may have been type=text from prior attach
-    try { attachColorPicker(newAcc); } catch (_) {}
+    try {
+      attachColorPicker(newAcc);
+    } catch (_) {}
     if (_harmonyHex && _harmonyHex.dataset.pickerTriggerBound !== '1') {
       _harmonyHex.dataset.pickerTriggerBound = '1';
       _harmonyHex.style.cursor = 'pointer';
@@ -1474,11 +1648,14 @@ export function initThemeUI() {
       const mode = document.getElementById('harmony-mode').value;
       const colors = generateHarmonyColors(newAcc.value, type, mode);
       const prev = document.getElementById('harmony-preview');
-      if (prev) prev.replaceChildren(...[colors.bg, colors.panel, colors.fg, colors.border, colors.red].map(c => {
-        const swatch = document.createElement('span');
-        swatch.style.background = c;
-        return swatch;
-      }));
+      if (prev)
+        prev.replaceChildren(
+          ...[colors.bg, colors.panel, colors.fg, colors.border, colors.red].map((c) => {
+            const swatch = document.createElement('span');
+            swatch.style.background = c;
+            return swatch;
+          }),
+        );
       // Sync the hex chip beside the picker.
       const hex = document.getElementById('harmony-accent-hex');
       if (hex) hex.textContent = newAcc.value;
@@ -1518,7 +1695,9 @@ export function initThemeUI() {
       a.click();
       URL.revokeObjectURL(url);
       newExp.innerHTML = '&#x2713; Downloaded!';
-      setTimeout(() => { newExp.innerHTML = '&#x2913; Export'; }, 1500);
+      setTimeout(() => {
+        newExp.innerHTML = '&#x2913; Export';
+      }, 1500);
     });
   }
 
@@ -1539,20 +1718,37 @@ export function initThemeUI() {
     newGo.addEventListener('click', () => {
       saveError.style.display = 'none';
       let parsed;
-      try { parsed = JSON.parse(importAreaEl.value.trim()); }
-      catch { saveError.textContent = 'Invalid JSON.'; saveError.style.display = 'block'; return; }
+      try {
+        parsed = JSON.parse(importAreaEl.value.trim());
+      } catch {
+        saveError.textContent = 'Invalid JSON.';
+        saveError.style.display = 'block';
+        return;
+      }
       let colors = parsed.colors || parsed;
       const name = parsed.name || 'imported';
       const required = ['bg', 'fg', 'panel', 'border', 'red'];
-      const missing = required.filter(k => !colors[k]);
-      if (missing.length) { saveError.textContent = 'Missing: ' + missing.join(', '); saveError.style.display = 'block'; return; }
+      const missing = required.filter((k) => !colors[k]);
+      if (missing.length) {
+        saveError.textContent = 'Missing: ' + missing.join(', ');
+        saveError.style.display = 'block';
+        return;
+      }
       const hexRe = /^#[0-9a-fA-F]{6}$/;
       for (const k of required) {
-        if (!hexRe.test(colors[k])) { saveError.textContent = 'Bad hex for ' + k; saveError.style.display = 'block'; return; }
+        if (!hexRe.test(colors[k])) {
+          saveError.textContent = 'Bad hex for ' + k;
+          saveError.style.display = 'block';
+          return;
+        }
       }
       const colorData = { bg: colors.bg, fg: colors.fg, panel: colors.panel, border: colors.border, red: colors.red };
       if (colors.advanced && typeof colors.advanced === 'object') colorData.advanced = colors.advanced;
-      const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') || 'imported';
+      const slug =
+        name
+          .toLowerCase()
+          .replace(/\s+/g, '-')
+          .replace(/[^a-z0-9-]/g, '') || 'imported';
       const opts = {};
       if (parsed.font) opts.font = parsed.font;
       if (parsed.density) opts.density = parsed.density;
@@ -1562,7 +1758,11 @@ export function initThemeUI() {
       if (parsed.bgEffectSize !== undefined) opts.bgEffectSize = parsed.bgEffectSize;
       if (parsed.bgEffectSpeed !== undefined) opts.bgEffectSpeed = parsed.bgEffectSpeed;
       const result = saveCustomTheme(slug, colorData, opts);
-      if (result === 'limit') { saveError.textContent = 'Max ' + MAX_CUSTOM_THEMES + ' custom themes. Delete one first.'; saveError.style.display = 'block'; return; }
+      if (result === 'limit') {
+        saveError.textContent = 'Max ' + MAX_CUSTOM_THEMES + ' custom themes. Delete one first.';
+        saveError.style.display = 'block';
+        return;
+      }
       save(slug, colorData, opts);
       applyColors(colorData);
       applyFontDensity(opts.font || DEFAULT_FONT, opts.density || DEFAULT_DENSITY);
@@ -1595,53 +1795,56 @@ export function initThemeUI() {
 // When the user hovers the color row, we overlay a translucent box on the
 // matching elements so it's obvious what's being edited.
 const _THEME_ZONE_MAP = {
-  'clr-bg':            'body',
-  'clr-fg':            '.msg .body, .chat-input-bar',
-  'clr-panel':         '.sidebar',
-  'clr-border':        '.chat-input-bar, .sidebar, .msg .body',
-  'clr-red':           '.send-btn, .icon-rail-btn.active',
+  'clr-bg': 'body',
+  'clr-fg': '.msg .body, .chat-input-bar',
+  'clr-panel': '.sidebar',
+  'clr-border': '.chat-input-bar, .sidebar, .msg .body',
+  'clr-red': '.send-btn, .icon-rail-btn.active',
   'theme-bg-effect-color': 'body',
-  'adv-userBubbleBg':  '.msg.msg-user .body',
-  'adv-aiBubbleBg':    '.msg.msg-ai .body',
-  'adv-bubbleBorder':  '.msg .body',
-  'adv-sidebarBg':     '.sidebar',
+  'adv-userBubbleBg': '.msg.msg-user .body',
+  'adv-aiBubbleBg': '.msg.msg-ai .body',
+  'adv-bubbleBorder': '.msg .body',
+  'adv-sidebarBg': '.sidebar',
   'adv-sectionAccent': '.sidebar h4',
-  'adv-brandColor':    '#sidebar-brand-btn',
-  'adv-inputBg':       '#message',
-  'adv-inputBorder':   '.chat-input-bar',
-  'adv-sendBtnBg':     '.send-btn',
-  'adv-sendBtnHover':  '.send-btn',
-  'adv-codeBg':        'pre, code',
-  'adv-codeFg':        'pre code, p code',
-  'adv-toggleBg':      '.mode-toggle, .admin-switch',
-  'adv-toggleActive':  '.mode-toggle-btn.active, .admin-switch input:checked + .admin-slider',
+  'adv-brandColor': '#sidebar-brand-btn',
+  'adv-inputBg': '#message',
+  'adv-inputBorder': '.chat-input-bar',
+  'adv-sendBtnBg': '.send-btn',
+  'adv-sendBtnHover': '.send-btn',
+  'adv-codeBg': 'pre, code',
+  'adv-codeFg': 'pre code, p code',
+  'adv-toggleBg': '.mode-toggle, .admin-switch',
+  'adv-toggleActive': '.mode-toggle-btn.active, .admin-switch input:checked + .admin-slider',
   'adv-accentPrimary': '.send-btn, .icon-rail-btn.active',
-  'adv-accentError':   '.toast.error',
+  'adv-accentError': '.toast.error',
 };
 
 function _showThemeZoneHighlight(selector) {
   _clearThemeZoneHighlight();
   if (!selector) return;
   let els;
-  try { els = document.querySelectorAll(selector); }
-  catch { return; }
-  els.forEach(el => {
+  try {
+    els = document.querySelectorAll(selector);
+  } catch {
+    return;
+  }
+  els.forEach((el) => {
     // Skip elements inside the theme modal — highlighting itself is noise.
     if (el.closest && el.closest('#theme-modal')) return;
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
     const overlay = document.createElement('div');
     overlay.className = 'theme-zone-highlight';
-    overlay.style.top    = (r.top - 2) + 'px';
-    overlay.style.left   = (r.left - 2) + 'px';
-    overlay.style.width  = (r.width + 4) + 'px';
-    overlay.style.height = (r.height + 4) + 'px';
+    overlay.style.top = r.top - 2 + 'px';
+    overlay.style.left = r.left - 2 + 'px';
+    overlay.style.width = r.width + 4 + 'px';
+    overlay.style.height = r.height + 4 + 'px';
     document.body.appendChild(overlay);
   });
 }
 
 function _clearThemeZoneHighlight() {
-  document.querySelectorAll('.theme-zone-highlight').forEach(el => el.remove());
+  document.querySelectorAll('.theme-zone-highlight').forEach((el) => el.remove());
 }
 
 let _flashTimer = null;
@@ -1651,7 +1854,8 @@ function _flashAutosaved(label = 'Auto-saved') {
     pill = document.createElement('div');
     pill.id = 'theme-autosaved-pill';
     pill.className = 'theme-autosaved-pill';
-    pill.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span></span>';
+    pill.innerHTML =
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span></span>';
     // Anchor inside the customize tab so it floats with the form.
     const customizeTab = document.getElementById('theme-tab-customize');
     (customizeTab || document.body).appendChild(pill);
@@ -1669,7 +1873,7 @@ export function initThemeZoneHighlight() {
   const root = document.getElementById('theme-tab-customize');
   if (!root || root.dataset.zoneBound === '1') return;
   root.dataset.zoneBound = '1';
-  root.querySelectorAll('.color-row').forEach(row => {
+  root.querySelectorAll('.color-row').forEach((row) => {
     const input = row.querySelector('input[type="color"]');
     if (!input) return;
     const sel = _THEME_ZONE_MAP[input.id];
@@ -1731,9 +1935,10 @@ export function openPopup() {
 export function togglePopup() {
   const modal = document.getElementById('theme-modal');
   if (!modal) return;
-  const visible = !modal.classList.contains('hidden')
-    && !modal.classList.contains('modal-minimized')
-    && !modal.querySelector('.modal-closing');
+  const visible =
+    !modal.classList.contains('hidden') &&
+    !modal.classList.contains('modal-minimized') &&
+    !modal.querySelector('.modal-closing');
   if (visible) {
     closePopup();
   } else {
@@ -1747,7 +1952,9 @@ export function closePopup() {
 }
 
 // Expose for app.js wiring + AI ui_control
-export function getCustomThemes() { return _loadCustomThemes(); }
+export function getCustomThemes() {
+  return _loadCustomThemes();
+}
 
 // ── Synapse background effect ──
 // Uses the CSS grid pattern as base, overlays fast-moving small light pulses on grid lines
@@ -1768,13 +1975,20 @@ function _initSynapse() {
   const SPEED_MAX = 22;
   const TRAIL_LEN = 12; // pixels of trailing glow
 
-  let W, H, cols, rows, pulses = [];
+  let W,
+    H,
+    cols,
+    rows,
+    pulses = [];
 
   function resize() {
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cols = Math.ceil(W / GRID); rows = Math.ceil(H / GRID);
+    cols = Math.ceil(W / GRID);
+    rows = Math.ceil(H / GRID);
   }
   resize();
   const _onResize = () => resize();
@@ -1799,7 +2013,10 @@ function _initSynapse() {
   }
 
   function draw(k, paint) {
-    if (!document.body.classList.contains('bg-pattern-synapse') || document.body.classList.contains('memory-disabled')) {
+    if (
+      !document.body.classList.contains('bg-pattern-synapse') ||
+      document.body.classList.contains('memory-disabled')
+    ) {
       window.removeEventListener('resize', _onResize);
       canvas.remove();
       return;
@@ -1814,10 +2031,14 @@ function _initSynapse() {
     for (let i = pulses.length - 1; i >= 0; i--) {
       const p = pulses[i];
       const speedMult = _getEffectSpeed() * k;
-      p.x += p.dx * speedMult; p.y += p.dy * speedMult;
+      p.x += p.dx * speedMult;
+      p.y += p.dy * speedMult;
 
       // Off screen — remove
-      if (p.x > W + TRAIL_LEN || p.y > H + TRAIL_LEN) { pulses.splice(i, 1); continue; }
+      if (p.x > W + TRAIL_LEN || p.y > H + TRAIL_LEN) {
+        pulses.splice(i, 1);
+        continue;
+      }
       if (!paint) continue;
 
       // Trail (line gradient fading behind the dot)
@@ -1864,8 +2085,10 @@ function _initRain() {
   const MAX_DROPS = 130;
 
   function resize() {
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   resize();
@@ -1902,7 +2125,10 @@ function _initRain() {
     for (let i = drops.length - 1; i >= 0; i--) {
       const d = drops[i];
       d.y += d.speed * speedMult;
-      if (d.y > H + d.len * sizeMult) { drops.splice(i, 1); continue; }
+      if (d.y > H + d.len * sizeMult) {
+        drops.splice(i, 1);
+        continue;
+      }
       if (!paint) continue;
 
       const effLen = d.len * sizeMult;
@@ -1940,8 +2166,10 @@ function _initConstellations() {
   let stars = [];
 
   function resize() {
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (stars.length === 0) initStars();
   }
@@ -1950,7 +2178,8 @@ function _initConstellations() {
     stars = [];
     for (let i = 0; i < STAR_COUNT; i++) {
       stars.push({
-        x: Math.random() * W, y: Math.random() * H,
+        x: Math.random() * W,
+        y: Math.random() * H,
         vx: (Math.random() - 0.5) * 0.15,
         vy: (Math.random() - 0.5) * 0.15,
         r: 0.8 + Math.random() * 0.8,
@@ -1960,7 +2189,10 @@ function _initConstellations() {
   }
 
   resize();
-  const _onResize = () => { resize(); initStars(); };
+  const _onResize = () => {
+    resize();
+    initStars();
+  };
   window.addEventListener('resize', _onResize);
 
   function getColor() {
@@ -1980,9 +2212,12 @@ function _initConstellations() {
 
     // Move stars gently
     for (const s of stars) {
-      s.x += s.vx * speedMult; s.y += s.vy * speedMult;
-      if (s.x < 0) s.x = W; if (s.x > W) s.x = 0;
-      if (s.y < 0) s.y = H; if (s.y > H) s.y = 0;
+      s.x += s.vx * speedMult;
+      s.y += s.vy * speedMult;
+      if (s.x < 0) s.x = W;
+      if (s.x > W) s.x = 0;
+      if (s.y < 0) s.y = H;
+      if (s.y > H) s.y = 0;
     }
     if (!paint) return;
     ctx.clearRect(0, 0, W, H);
@@ -2021,11 +2256,21 @@ function _initConstellations() {
 }
 
 // ── Noise helper for Perlin effects ──
-function _bgNoise2d(x, y) { const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return n - Math.floor(n); }
+function _bgNoise2d(x, y) {
+  const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  return n - Math.floor(n);
+}
 function _bgSmoothNoise(x, y) {
-  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
-  const a = _bgNoise2d(ix, iy), b = _bgNoise2d(ix + 1, iy), cc = _bgNoise2d(ix, iy + 1), d = _bgNoise2d(ix + 1, iy + 1);
-  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const ix = Math.floor(x),
+    iy = Math.floor(y),
+    fx = x - ix,
+    fy = y - iy;
+  const a = _bgNoise2d(ix, iy),
+    b = _bgNoise2d(ix + 1, iy),
+    cc = _bgNoise2d(ix, iy + 1),
+    d = _bgNoise2d(ix + 1, iy + 1);
+  const ux = fx * fx * (3 - 2 * fx),
+    uy = fy * fy * (3 - 2 * fy);
   return a + (b - a) * ux + (cc - a) * uy + (a - b - cc + d) * ux * uy;
 }
 
@@ -2041,45 +2286,66 @@ function _initPerlinFlow() {
   document.body.prepend(canvas);
   const ctx = canvas.getContext('2d');
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  let W, H, t = 0;
+  let W,
+    H,
+    t = 0;
   const particles = [];
   function resize() {
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (particles.length === 0) for (let i = 0; i < 350; i++) particles.push({ x: Math.random() * W, y: Math.random() * H, life: Math.random() });
+    if (particles.length === 0)
+      for (let i = 0; i < 350; i++) particles.push({ x: Math.random() * W, y: Math.random() * H, life: Math.random() });
   }
   resize();
   const _onResize = () => resize();
   window.addEventListener('resize', _onResize);
-  function getColor() { const s = getComputedStyle(document.documentElement); return s.getPropertyValue('--bg-effect-color').trim() || s.getPropertyValue('--fg').trim() || '#9cdef2'; }
+  function getColor() {
+    const s = getComputedStyle(document.documentElement);
+    return s.getPropertyValue('--bg-effect-color').trim() || s.getPropertyValue('--fg').trim() || '#9cdef2';
+  }
   // Leave a small wake behind each particle, but clear it before the field
   // can build into a smoky layer.
   const trailLifetime = 400;
-  let trails = [], previousTime = performance.now();
+  let trails = [],
+    previousTime = performance.now();
   function draw(now = performance.now()) {
-    if (!canvas.isConnected || !document.body.classList.contains('bg-pattern-perlin-flow')) { window.removeEventListener('resize', _onResize); canvas.remove(); return; }
+    if (!canvas.isConnected || !document.body.classList.contains('bg-pattern-perlin-flow')) {
+      window.removeEventListener('resize', _onResize);
+      canvas.remove();
+      return;
+    }
     requestAnimationFrame(draw);
     const step = Math.min(3, Math.max(0, now - previousTime) / (1000 / 60)) * _getEffectSpeed();
     previousTime = now;
     // Redraw only living marks: alpha blending old pixels leaves permanent
     // low-level residue on an 8-bit canvas, even after repeated fade passes.
     ctx.clearRect(0, 0, W, H);
-    trails = trails.filter(mark => now - mark.time < trailLifetime);
+    trails = trails.filter((mark) => now - mark.time < trailLifetime);
     const c = getColor();
-    particles.forEach(p => {
+    particles.forEach((p) => {
       const n = _bgSmoothNoise(p.x * 0.004 + t * 0.0008, p.y * 0.004 + 100);
       const angle = n * Math.PI * 6;
       const speed = 1 + _bgSmoothNoise(p.x * 0.003, p.y * 0.003 + 50) * 1.5;
-      p.x += Math.cos(angle) * speed * step; p.y += Math.sin(angle) * speed * step; p.life -= 0.001 * step;
-      if (p.life <= 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) { p.x = Math.random() * W; p.y = Math.random() * H; p.life = 1; }
+      p.x += Math.cos(angle) * speed * step;
+      p.y += Math.sin(angle) * speed * step;
+      p.life -= 0.001 * step;
+      if (p.life <= 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) {
+        p.x = Math.random() * W;
+        p.y = Math.random() * H;
+        p.life = 1;
+      }
       trails.push({ x: p.x, y: p.y, alpha: p.life * 0.15 * Math.min(step, 1), time: now });
     });
     ctx.fillStyle = c;
     for (const mark of trails) {
       const remaining = 1 - (now - mark.time) / trailLifetime;
       ctx.globalAlpha = mark.alpha * remaining * remaining;
-      ctx.beginPath(); ctx.arc(mark.x, mark.y, 1, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(mark.x, mark.y, 1, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
     t += step;
@@ -2097,14 +2363,21 @@ function _initStarfieldDepth() {
   document.body.prepend(canvas);
   const ctx = canvas.getContext('2d');
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  let W = 0, H = 0, stars = [];
+  let W = 0,
+    H = 0,
+    stars = [];
   const resize = () => {
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!stars.length) stars = Array.from({ length: 180 }, () => ({
-      x: Math.random() * W, y: Math.random() * H, z: 0.15 + Math.random() * 0.9,
-    }));
+    if (!stars.length)
+      stars = Array.from({ length: 180 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        z: 0.15 + Math.random() * 0.9,
+      }));
   };
   resize();
   window.addEventListener('resize', resize);
@@ -2115,19 +2388,32 @@ function _initStarfieldDepth() {
   };
   const draw = (k, paint) => {
     if (!canvas.isConnected || !document.body.classList.contains('bg-pattern-starfield-depth')) {
-      window.removeEventListener('resize', resize); canvas.remove(); return;
+      window.removeEventListener('resize', resize);
+      canvas.remove();
+      return;
     }
-    if (paint) { ctx.fillStyle = getBgFade(k); ctx.fillRect(0, 0, W, H); }
-    const color = getComputedStyle(document.documentElement).getPropertyValue('--bg-effect-color').trim()
-      || getComputedStyle(document.documentElement).getPropertyValue('--fg').trim();
+    if (paint) {
+      ctx.fillStyle = getBgFade(k);
+      ctx.fillRect(0, 0, W, H);
+    }
+    const color =
+      getComputedStyle(document.documentElement).getPropertyValue('--bg-effect-color').trim() ||
+      getComputedStyle(document.documentElement).getPropertyValue('--fg').trim();
     const size = _getEffectSize();
     for (const star of stars) {
       star.y += (0.12 + star.z * 0.8) * size * _getEffectSpeed() * k;
-      if (star.y > H + 4) { star.y = -4; star.x = Math.random() * W; }
+      if (star.y > H + 4) {
+        star.y = -4;
+        star.x = Math.random() * W;
+      }
       if (!paint) continue;
       ctx.fillStyle = color;
-      ctx.globalAlpha = (0.1 + star.z * 0.4) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bg-effect-intensity')) || 1);
-      ctx.beginPath(); ctx.arc(star.x, star.y, (0.35 + star.z * 1.3) * size, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha =
+        (0.1 + star.z * 0.4) *
+        (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bg-effect-intensity')) || 1);
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, (0.35 + star.z * 1.3) * size, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
   };
@@ -2144,32 +2430,51 @@ function _initAsciiFireflies() {
   const source = document.createElement('canvas');
   const ctx = source.getContext('2d', { willReadFrequently: true });
   const ramp = ' .,:;irsXA253hMHGS#9B&@';
-  let columns = 0, rows = 0, flies = [], tick = 0, lastRender = 0;
+  let columns = 0,
+    rows = 0,
+    flies = [],
+    tick = 0,
+    lastRender = 0;
   const resize = () => {
     const metrics = document.createElement('span');
     metrics.style.cssText = 'position:fixed;visibility:hidden;font:12px ui-monospace';
-    metrics.textContent = 'M'; document.body.append(metrics);
+    metrics.textContent = 'M';
+    document.body.append(metrics);
     const charWidth = metrics.getBoundingClientRect().width || 7;
     metrics.remove();
     columns = Math.max(40, Math.floor((window.innerWidth - 32) / charWidth));
     rows = Math.max(18, Math.floor((window.innerHeight - 28) / 12));
-    source.width = columns * 2; source.height = rows * 2;
+    source.width = columns * 2;
+    source.height = rows * 2;
     flies = Array.from({ length: Math.min(135, Math.floor(columns * rows * 0.08)) }, (_, index) => {
-      const depth = index < Math.min(90, Math.floor(columns * rows * 0.055)) ? Math.random() * 0.32 : 0.32 + Math.random() * 0.68;
-      return { x: Math.random() * source.width, y: Math.random() * source.height, phase: Math.random() * 7, depth, drift: 0.02 + depth * 0.42, size: 0.4 + depth * 1.7 };
+      const depth =
+        index < Math.min(90, Math.floor(columns * rows * 0.055)) ? Math.random() * 0.32 : 0.32 + Math.random() * 0.68;
+      return {
+        x: Math.random() * source.width,
+        y: Math.random() * source.height,
+        phase: Math.random() * 7,
+        depth,
+        drift: 0.02 + depth * 0.42,
+        size: 0.4 + depth * 1.7,
+      };
     });
   };
   resize();
   window.addEventListener('resize', resize);
-  const draw = now => {
+  const draw = (now) => {
     if (!output.isConnected || !document.body.classList.contains('bg-pattern-ascii-fireflies')) {
-      window.removeEventListener('resize', resize); output.remove(); return;
+      window.removeEventListener('resize', resize);
+      output.remove();
+      return;
     }
     requestAnimationFrame(draw);
     if (now - lastRender < 66) return;
-    lastRender = now; tick += _getEffectSpeed();
-    const W = source.width, H = source.height;
-    ctx.fillStyle = 'rgb(2,8,4)'; ctx.fillRect(0, 0, W, H);
+    lastRender = now;
+    tick += _getEffectSpeed();
+    const W = source.width,
+      H = source.height;
+    ctx.fillStyle = 'rgb(2,8,4)';
+    ctx.fillRect(0, 0, W, H);
     const vortices = [
       { x: W * (0.3 + Math.sin(tick * 0.002) * 0.08), y: H * (0.42 + Math.cos(tick * 0.0017) * 0.08), dir: 1 },
       { x: W * (0.72 + Math.cos(tick * 0.0015) * 0.06), y: H * (0.62 + Math.sin(tick * 0.0022) * 0.07), dir: -1 },
@@ -2179,15 +2484,23 @@ function _initAsciiFireflies() {
       fly.x += Math.sin(tick * speed + fly.phase) * fly.drift;
       fly.y += Math.cos(tick * speed * 0.72 + fly.phase) * fly.drift * 0.55;
       for (const vortex of vortices) {
-        const dx = fly.x - vortex.x, dy = fly.y - vortex.y, distance = Math.hypot(dx, dy) || 1;
+        const dx = fly.x - vortex.x,
+          dy = fly.y - vortex.y,
+          distance = Math.hypot(dx, dy) || 1;
         const turn = Math.max(0, 1 - distance / (W * 0.25)) * (0.006 + fly.depth * 0.052) * vortex.dir;
-        fly.x += -dy / distance * turn; fly.y += dx / distance * turn;
+        fly.x += (-dy / distance) * turn;
+        fly.y += (dx / distance) * turn;
       }
-      if (fly.x < 0 || fly.x >= W || fly.y < 0 || fly.y >= H) { fly.x = Math.random() * W; fly.y = Math.random() * H; }
+      if (fly.x < 0 || fly.x >= W || fly.y < 0 || fly.y >= H) {
+        fly.x = Math.random() * W;
+        fly.y = Math.random() * H;
+      }
       const pulse = (Math.sin(tick * (0.018 + fly.depth * 0.045) + fly.phase) + 1) / 2;
       const brightness = 45 + Math.round((75 + fly.depth * 135) * pulse);
       ctx.fillStyle = `rgb(${brightness},${brightness},${brightness})`;
-      ctx.beginPath(); ctx.arc(fly.x, fly.y, fly.size * (0.7 + pulse * 0.8), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(fly.x, fly.y, fly.size * (0.7 + pulse * 0.8), 0, Math.PI * 2);
+      ctx.fill();
     }
     const pixels = ctx.getImageData(0, 0, W, H).data;
     const lines = [];
@@ -2195,9 +2508,11 @@ function _initAsciiFireflies() {
       let line = '';
       for (let x = 0; x < columns; x++) {
         let luminosity = 0;
-        for (let sampleY = 0; sampleY < 2; sampleY++) for (let sampleX = 0; sampleX < 2; sampleX++) luminosity += pixels[((y * 2 + sampleY) * W + x * 2 + sampleX) * 4];
+        for (let sampleY = 0; sampleY < 2; sampleY++)
+          for (let sampleX = 0; sampleX < 2; sampleX++)
+            luminosity += pixels[((y * 2 + sampleY) * W + x * 2 + sampleX) * 4];
         luminosity /= 4;
-        line += ramp[Math.min(ramp.length - 1, Math.floor(luminosity / 256 * ramp.length))];
+        line += ramp[Math.min(ramp.length - 1, Math.floor((luminosity / 256) * ramp.length))];
       }
       lines.push(line);
     }
@@ -2222,41 +2537,67 @@ function _initPetals() {
   const petals = [];
   function makePetal() {
     return {
-      x: Math.random() * W, y: -10 - Math.random() * 40,
-      size: 3 + Math.random() * 5, rot: Math.random() * Math.PI * 2,
-      vr: (Math.random() - 0.5) * 0.03, vy: 0.3 + Math.random() * 0.6,
-      drift: Math.random() * Math.PI * 2, driftSpeed: 0.008 + Math.random() * 0.012,
-      wobble: 0.3 + Math.random() * 0.8
+      x: Math.random() * W,
+      y: -10 - Math.random() * 40,
+      size: 3 + Math.random() * 5,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.03,
+      vy: 0.3 + Math.random() * 0.6,
+      drift: Math.random() * Math.PI * 2,
+      driftSpeed: 0.008 + Math.random() * 0.012,
+      wobble: 0.3 + Math.random() * 0.8,
     };
   }
   function resize() {
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (petals.length === 0) for (let i = 0; i < 30; i++) { const p = makePetal(); p.y = Math.random() * H; petals.push(p); }
+    if (petals.length === 0)
+      for (let i = 0; i < 30; i++) {
+        const p = makePetal();
+        p.y = Math.random() * H;
+        petals.push(p);
+      }
   }
   resize();
   const _onResize = () => resize();
   window.addEventListener('resize', _onResize);
-  function getColor() { const s = getComputedStyle(document.documentElement); return s.getPropertyValue('--bg-effect-color').trim() || s.getPropertyValue('--fg').trim() || '#9cdef2'; }
+  function getColor() {
+    const s = getComputedStyle(document.documentElement);
+    return s.getPropertyValue('--bg-effect-color').trim() || s.getPropertyValue('--fg').trim() || '#9cdef2';
+  }
   function draw(k, paint) {
-    if (!document.body.classList.contains('bg-pattern-petals')) { window.removeEventListener('resize', _onResize); canvas.remove(); return; }
+    if (!document.body.classList.contains('bg-pattern-petals')) {
+      window.removeEventListener('resize', _onResize);
+      canvas.remove();
+      return;
+    }
     if (paint) ctx.clearRect(0, 0, W, H);
     const c = getColor();
     const sz = _getEffectSize();
-    petals.forEach(p => {
+    petals.forEach((p) => {
       const speedMult = _getEffectSpeed() * k;
-      p.y += p.vy * speedMult; p.rot += p.vr * speedMult; p.drift += p.driftSpeed * speedMult;
+      p.y += p.vy * speedMult;
+      p.rot += p.vr * speedMult;
+      p.drift += p.driftSpeed * speedMult;
       p.x += Math.sin(p.drift) * p.wobble * speedMult;
       if (p.y > H + 15) Object.assign(p, makePetal());
       if (!paint) return;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
       ctx.globalAlpha = 0.2;
       // petal shape — two overlapping ellipses
       ctx.fillStyle = c;
-      ctx.beginPath(); ctx.ellipse(-p.size * 0.2 * sz, 0, p.size * 0.6 * sz, p.size * 0.3 * sz, 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-p.size * 0.2 * sz, 0, p.size * 0.6 * sz, p.size * 0.3 * sz, 0.3, 0, Math.PI * 2);
+      ctx.fill();
       ctx.globalAlpha = 0.15;
-      ctx.beginPath(); ctx.ellipse(p.size * 0.2 * sz, 0, p.size * 0.6 * sz, p.size * 0.3 * sz, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(p.size * 0.2 * sz, 0, p.size * 0.6 * sz, p.size * 0.3 * sz, -0.3, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     });
     ctx.globalAlpha = 1;
@@ -2279,23 +2620,39 @@ function _initSparkles() {
   let W, H;
   const sparkles = [];
   function makeSpark() {
-    return { x: Math.random() * W, y: Math.random() * H, size: 2 + Math.random() * 5, phase: Math.random() * Math.PI * 2, speed: 0.015 + Math.random() * 0.03, life: 0.5 + Math.random() * 0.5 };
+    return {
+      x: Math.random() * W,
+      y: Math.random() * H,
+      size: 2 + Math.random() * 5,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.015 + Math.random() * 0.03,
+      life: 0.5 + Math.random() * 0.5,
+    };
   }
   function resize() {
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (sparkles.length === 0) for (let i = 0; i < 35; i++) sparkles.push(makeSpark());
   }
   resize();
   const _onResize = () => resize();
   window.addEventListener('resize', _onResize);
-  function getColor() { const s = getComputedStyle(document.documentElement); return s.getPropertyValue('--bg-effect-color').trim() || s.getPropertyValue('--fg').trim() || '#9cdef2'; }
+  function getColor() {
+    const s = getComputedStyle(document.documentElement);
+    return s.getPropertyValue('--bg-effect-color').trim() || s.getPropertyValue('--fg').trim() || '#9cdef2';
+  }
   function drawStar(x, y, r, c, alpha) {
-    ctx.save(); ctx.translate(x, y); ctx.fillStyle = c; ctx.globalAlpha = alpha;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = c;
+    ctx.globalAlpha = alpha;
     // 4-point star
     ctx.beginPath();
-    ctx.moveTo(0, -r); ctx.quadraticCurveTo(r * 0.15, -r * 0.15, r, 0);
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(r * 0.15, -r * 0.15, r, 0);
     ctx.quadraticCurveTo(r * 0.15, r * 0.15, 0, r);
     ctx.quadraticCurveTo(-r * 0.15, r * 0.15, -r, 0);
     ctx.quadraticCurveTo(-r * 0.15, -r * 0.15, 0, -r);
@@ -2303,11 +2660,15 @@ function _initSparkles() {
     ctx.restore();
   }
   function draw(k, paint) {
-    if (!document.body.classList.contains('bg-pattern-sparkles')) { window.removeEventListener('resize', _onResize); canvas.remove(); return; }
+    if (!document.body.classList.contains('bg-pattern-sparkles')) {
+      window.removeEventListener('resize', _onResize);
+      canvas.remove();
+      return;
+    }
     if (paint) ctx.clearRect(0, 0, W, H);
     const c = getColor();
     const sizeMult = _getEffectSize();
-    sparkles.forEach(s => {
+    sparkles.forEach((s) => {
       s.phase += s.speed * _getEffectSpeed() * k;
       const twinkle = Math.sin(s.phase);
       const alpha = Math.max(0, twinkle) * 0.25 * s.life;
@@ -2349,11 +2710,18 @@ function _initEmbers() {
     };
   }
   function resize() {
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (embers.length === 0) {
-      for (let i = 0; i < 60; i++) { const e = makeEmber(); e.y = Math.random() * H; e.life = Math.random() * e.maxLife; embers.push(e); }
+      for (let i = 0; i < 60; i++) {
+        const e = makeEmber();
+        e.y = Math.random() * H;
+        e.life = Math.random() * e.maxLife;
+        embers.push(e);
+      }
     }
   }
   resize();
@@ -2394,7 +2762,10 @@ function _initEmbers() {
         continue;
       }
       if (!e.spark && bgChance(0.003, k)) e.spark = true;
-      if (!paint) { e.spark = false; continue; }
+      if (!paint) {
+        e.spark = false;
+        continue;
+      }
       const lifeRatio = e.life / e.maxLife;
       const fade = Math.min(1, Math.min(lifeRatio * 4, (1 - lifeRatio) * 3));
       const sz = _getEffectSize();
@@ -2427,12 +2798,27 @@ function _initEmbers() {
   runBgEffect(canvas, draw);
 }
 
-const themeModule = { initThemeUI, openPopup, togglePopup, closePopup, makeDraggable,
-                       THEMES, applyColors, applyFontDensity, applyBgPattern,
-                       applyBgEffectColor, applyBgEffectIntensity, applyBgEffectSize, applyBgEffectSpeed,
-                       applyFrostedGlass,
-                       save, getSaved, saveCustomTheme, deleteCustomTheme,
-                       getCustomThemes };
+const themeModule = {
+  initThemeUI,
+  openPopup,
+  togglePopup,
+  closePopup,
+  makeDraggable,
+  THEMES,
+  applyColors,
+  applyFontDensity,
+  applyBgPattern,
+  applyBgEffectColor,
+  applyBgEffectIntensity,
+  applyBgEffectSize,
+  applyBgEffectSpeed,
+  applyFrostedGlass,
+  save,
+  getSaved,
+  saveCustomTheme,
+  deleteCustomTheme,
+  getCustomThemes,
+};
 
 export default themeModule;
 
@@ -2468,11 +2854,16 @@ async function _initWithSync() {
       // Merge: server themes fill in missing local ones
       let changed = false;
       for (const [name, colors] of Object.entries(data.value)) {
-        if (!local[name]) { local[name] = colors; changed = true; }
+        if (!local[name]) {
+          local[name] = colors;
+          changed = true;
+        }
       }
       if (changed) _saveCustomThemes(local);
     }
-  } catch (e) { console.warn('Custom theme server sync failed:', e); }
+  } catch (e) {
+    console.warn('Custom theme server sync failed:', e);
+  }
   initThemeUI();
 }
 

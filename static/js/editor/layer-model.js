@@ -13,7 +13,7 @@ function createLayer(name, width, height) {
   canvas.width = width;
   canvas.height = height;
   const layer = {
-    id: 'layer-' + (state.nextLayerId++),
+    id: 'layer-' + state.nextLayerId++,
     name,
     canvas,
     ctx: canvas.getContext('2d'),
@@ -41,17 +41,17 @@ function createLayer(name, width, height) {
     // gets re-rendered only when those values change.
     adjustments: {
       brightness: 1, // 0..2 (1 = neutral)
-      contrast: 1,   // 0..2 (1 = neutral)
+      contrast: 1, // 0..2 (1 = neutral)
       saturation: 1, // 0..2 (0 = grayscale, 1 = neutral)
-      hue: 0,        // degrees, -180..180
+      hue: 0, // degrees, -180..180
       // Levels — Photoshop-style three-stop adjust applied per channel.
       // input 0..255, gamma 0.1..9.9. Default is identity.
       levels: { inBlack: 0, inWhite: 255, gamma: 1.0, outBlack: 0, outWhite: 255 },
       // Color Balance — additive per-channel shifts weighted by tone.
       // Each value is -100..+100 mapping to roughly ±60 in 0..255 space.
       colorBalance: {
-        shadows:    { r: 0, g: 0, b: 0 },
-        midtones:   { r: 0, g: 0, b: 0 },
+        shadows: { r: 0, g: 0, b: 0 },
+        midtones: { r: 0, g: 0, b: 0 },
         highlights: { r: 0, g: 0, b: 0 },
       },
     },
@@ -65,7 +65,7 @@ function createLayer(name, width, height) {
 // edit. The "active" parent is whichever layer the user has selected,
 // excluding mask-sublayer entries themselves.
 function _activeParentLayer() {
-  return state.layers.find(l => l.id === state.activeLayerId) || state.layers[state.layers.length - 1] || null;
+  return state.layers.find((l) => l.id === state.activeLayerId) || state.layers[state.layers.length - 1] || null;
 }
 
 // Find the active mask sub-layer (the one paint/lasso/inpaint ops
@@ -76,15 +76,15 @@ function _activeParentLayer() {
 // mask-paint mode — that surprised the user, so the fallback is
 // gone.
 function _getActiveMaskLayer() {
-  const activeGroup = (state.layerGroups || []).find(group => group.id === state.activeGroupId);
+  const activeGroup = (state.layerGroups || []).find((group) => group.id === state.activeGroupId);
   if (activeGroup?.activeMaskId) {
-    const groupMask = (activeGroup.masks || []).find(mask => mask.id === activeGroup.activeMaskId);
+    const groupMask = (activeGroup.masks || []).find((mask) => mask.id === activeGroup.activeMaskId);
     if (groupMask) return groupMask;
   }
   const parent = _activeParentLayer();
   if (!parent || !parent.masks || !parent.masks.length) return null;
   if (!parent.activeMaskId) return null;
-  return parent.masks.find(m => m.id === parent.activeMaskId) || null;
+  return parent.masks.find((m) => m.id === parent.activeMaskId) || null;
 }
 
 function _getStrokeTargetMask() {
@@ -102,7 +102,7 @@ function _ensureActiveMaskLayer() {
   let mask = _getActiveMaskLayer();
   if (mask?.mode === 'layer') mask = null;
   if (!mask) {
-    mask = parent.masks.find(m => m.mode !== 'layer') || null;
+    mask = parent.masks.find((m) => m.mode !== 'layer') || null;
     if (mask) parent.activeMaskId = mask.id;
   }
   if (mask) return mask;
@@ -110,7 +110,7 @@ function _ensureActiveMaskLayer() {
   c.width = state.imgWidth;
   c.height = state.imgHeight;
   mask = {
-    id: 'mask-' + (state.nextLayerId++),
+    id: 'mask-' + state.nextLayerId++,
     name: 'Mask ' + (parent.masks.length + 1),
     canvas: c,
     ctx: c.getContext('2d'),
@@ -141,7 +141,7 @@ function _buildMergedMaskCanvas() {
 }
 
 function activeLayer() {
-  return state.layers.find(l => l.id === state.activeLayerId) || null;
+  return state.layers.find((l) => l.id === state.activeLayerId) || null;
 }
 
 // Flood-fill enclosed regions of the inpaint mask. After the user
@@ -151,7 +151,8 @@ function activeLayer() {
 // after that pass is enclosed and gets filled with white.
 function _fillEnclosedMaskRegions() {
   if (!state.maskCanvas || !state.maskCtx) return;
-  const w = state.maskCanvas.width, h = state.maskCanvas.height;
+  const w = state.maskCanvas.width,
+    h = state.maskCanvas.height;
   if (w * h > 4096 * 4096) return; // safety cap
   const img = state.maskCtx.getImageData(0, 0, w, h);
   const d = img.data;
@@ -167,24 +168,61 @@ function _fillEnclosedMaskRegions() {
   // Seed flood from every edge pixel that's empty.
   const seed = (x, y) => {
     const k = y * w + x;
-    if (visited[k] === 0) { visited[k] = 1; stack.push(k); }
+    if (visited[k] === 0) {
+      visited[k] = 1;
+      stack.push(k);
+    }
   };
-  for (let x = 0; x < w; x++) { seed(x, 0); seed(x, h - 1); }
-  for (let y = 0; y < h; y++) { seed(0, y); seed(w - 1, y); }
+  for (let x = 0; x < w; x++) {
+    seed(x, 0);
+    seed(x, h - 1);
+  }
+  for (let y = 0; y < h; y++) {
+    seed(0, y);
+    seed(w - 1, y);
+  }
   // BFS — 4-connected.
   while (stack.length) {
     const k = stack.pop();
-    const x = k % w, y = (k - x) / w;
-    if (x > 0)     { const n = k - 1; if (visited[n] === 0) { visited[n] = 1; stack.push(n); } }
-    if (x < w - 1) { const n = k + 1; if (visited[n] === 0) { visited[n] = 1; stack.push(n); } }
-    if (y > 0)     { const n = k - w; if (visited[n] === 0) { visited[n] = 1; stack.push(n); } }
-    if (y < h - 1) { const n = k + w; if (visited[n] === 0) { visited[n] = 1; stack.push(n); } }
+    const x = k % w,
+      y = (k - x) / w;
+    if (x > 0) {
+      const n = k - 1;
+      if (visited[n] === 0) {
+        visited[n] = 1;
+        stack.push(n);
+      }
+    }
+    if (x < w - 1) {
+      const n = k + 1;
+      if (visited[n] === 0) {
+        visited[n] = 1;
+        stack.push(n);
+      }
+    }
+    if (y > 0) {
+      const n = k - w;
+      if (visited[n] === 0) {
+        visited[n] = 1;
+        stack.push(n);
+      }
+    }
+    if (y < h - 1) {
+      const n = k + w;
+      if (visited[n] === 0) {
+        visited[n] = 1;
+        stack.push(n);
+      }
+    }
   }
   // Anything still visited=0 → enclosed empty region. Fill white.
   let filled = false;
   for (let j = 0, i = 0; j < visited.length; j++, i += 4) {
     if (visited[j] === 0) {
-      d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = 255;
+      d[i] = 255;
+      d[i + 1] = 255;
+      d[i + 2] = 255;
+      d[i + 3] = 255;
       filled = true;
     }
   }
@@ -192,8 +230,10 @@ function _fillEnclosedMaskRegions() {
 }
 
 function _hasRetainedEffects() {
-  return state.layers.some(layer => (layer.effects && layer.effects.length) || layer._effectPreview)
-    || (state.layerGroups || []).some(group => (group.effects && group.effects.length) || group._effectPreview);
+  return (
+    state.layers.some((layer) => (layer.effects && layer.effects.length) || layer._effectPreview) ||
+    (state.layerGroups || []).some((group) => (group.effects && group.effects.length) || group._effectPreview)
+  );
 }
 
 export {

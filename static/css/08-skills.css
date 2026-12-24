@@ -37,16 +37,25 @@
   opacity: 0.6;
   font-weight: 600;
 }
-.skills-section-header:hover { opacity: 0.9; }
-.skills-section-chevron { transition: transform 0.15s ease; flex-shrink: 0; }
-.skills-section-header.collapsed .skills-section-chevron { transform: rotate(-90deg); }
+.skills-section-header:hover {
+  opacity: 0.9;
+}
+.skills-section-chevron {
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+.skills-section-header.collapsed .skills-section-chevron {
+  transform: rotate(-90deg);
+}
 .skills-section-count {
   margin-left: auto;
   opacity: 0.6;
   font-variant-numeric: tabular-nums;
   font-weight: normal;
 }
-.skill-card-section-hidden { display: none !important; }
+.skill-card-section-hidden {
+  display: none !important;
+}
 /* Warning banner shown when previewing/editing a built-in capability. */
 .skill-builtin-warn {
   font-size: 9.5px;
@@ -69,13 +78,13 @@
   min-height: 0;
 }
 #skills-list.doclib-grid:has(.doclib-card-expanded) {
-  overflow: hidden;  /* expanded card owns its own scroll */
+  overflow: hidden; /* expanded card owns its own scroll */
 }
 /* When a skill is expanded, hide the sibling Add-Skill form card so the
    expanded SKILL.md uses the full panel. Otherwise the two admin-cards
    split the height ~50/50 and the expanded skill is stuck in its half
    while the Add form idles in the other. */
-.memory-tab-panel[data-memory-panel="skills"]:has(.doclib-card-expanded) > .admin-card:nth-of-type(2) {
+.memory-tab-panel[data-memory-panel='skills']:has(.doclib-card-expanded) > .admin-card:nth-of-type(2) {
   display: none !important;
 }
 
@@ -118,7 +127,9 @@
   word-break: normal;
   line-height: normal;
 }
-.skill-card-title-row .skill-card-name { min-width: 0; }
+.skill-card-title-row .skill-card-name {
+  min-width: 0;
+}
 .skill-status-published {
   width: 20px;
   height: 20px;
@@ -185,7 +196,9 @@
   margin-left: auto;
   color: color-mix(in srgb, var(--fg) 62%, transparent);
 }
-.skill-tag-filter-chip { cursor: pointer; }
+.skill-tag-filter-chip {
+  cursor: pointer;
+}
 
 @media (max-width: 768px) {
   .skill-card > .skill-card-header {
@@ -213,7 +226,9 @@
   flex-shrink: 0;
   margin-left: auto;
 }
-.skill-card-right .memory-cat-badge { flex-shrink: 0; }
+.skill-card-right .memory-cat-badge {
+  flex-shrink: 0;
+}
 .skill-status-bin {
   background: color-mix(in srgb, var(--color-danger, #d9534f) 20%, transparent);
   color: var(--color-danger, #d9534f);
@@ -281,7 +296,9 @@
   scrollbar-width: none;
   margin: -3px 0 8px;
 }
-.skills-summary-strip::-webkit-scrollbar { display: none; }
+.skills-summary-strip::-webkit-scrollbar {
+  display: none;
+}
 .skills-summary-strip:empty {
   display: none;
 }
@@ -359,7 +376,9 @@
   .gallery-album-chips,
   .gallery-ai-tags,
   .cal-filters
-)::-webkit-scrollbar { display: none; }
+)::-webkit-scrollbar {
+  display: none;
+}
 :is(
   .skills-summary-strip > .skills-summary-chip,
   #memory-category-filters > .skills-summary-chip,
@@ -420,12 +439,15 @@
   box-sizing: border-box;
   background: color-mix(in srgb, var(--bg) 86%, var(--fg) 14%);
   color: var(--accent, var(--red));
-  box-shadow: 0 6px 18px rgba(0,0,0,0.16);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
   font-size: 18px;
   line-height: 18px;
   cursor: pointer;
   opacity: 0.84;
-  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+  transition:
+    opacity 0.12s ease,
+    background 0.12s ease,
+    color 0.12s ease;
 }
 .doclib-chip-scroll-arrow-glyph {
   display: inline-block;
@@ -438,13 +460,19 @@
   background: color-mix(in srgb, var(--bg) 76%, var(--fg) 24%);
 }
 @media (max-width: 768px) {
-  .doclib-chip-scroll-arrow { display: none !important; }
+  .doclib-chip-scroll-arrow {
+    display: none !important;
+  }
 }
 .doclib-chip-scroll-frame.has-overflow > .doclib-chip-scroll-arrow:not([hidden]) {
   display: inline-flex;
 }
-.doclib-chip-scroll-arrow.left { left: 0; }
-.doclib-chip-scroll-arrow.right { right: 0; }
+.doclib-chip-scroll-arrow.left {
+  left: 0;
+}
+.doclib-chip-scroll-arrow.right {
+  right: 0;
+}
 .doclib-chip-scroll-frame.has-overflow > .chip-scroll-strip {
   padding-left: 0 !important;
   padding-right: 22px !important;
@@ -562,15 +590,27 @@
   vertical-align: middle;
   margin-right: 3px;
 }
-.skill-verified { color: var(--accent, #4ade80); }
-.skill-teachermark { color: var(--color-warning, #f0ad4e); }
-.skill-needsmark { color: var(--color-danger, #e06c75); cursor: help; }
+.skill-verified {
+  color: var(--accent, #4ade80);
+}
+.skill-teachermark {
+  color: var(--color-warning, #f0ad4e);
+}
+.skill-needsmark {
+  color: var(--color-danger, #e06c75);
+  cursor: help;
+}
 
 /* The card currently being processed by an "Audit now" run glows + pulses so
    it's obvious which one the audit is on. */
 @keyframes skill-audit-pulse {
-  0%, 100% { box-shadow: 0 0 6px 0 color-mix(in srgb, var(--accent, #4ade80) 55%, transparent); }
-  50%      { box-shadow: 0 0 16px 3px color-mix(in srgb, var(--accent, #4ade80) 85%, transparent); }
+  0%,
+  100% {
+    box-shadow: 0 0 6px 0 color-mix(in srgb, var(--accent, #4ade80) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 16px 3px color-mix(in srgb, var(--accent, #4ade80) 85%, transparent);
+  }
 }
 .skill-card.skill-audit-active {
   border-color: var(--accent, #4ade80) !important;
@@ -598,8 +638,16 @@
   position: relative;
   top: -2px;
 }
-.skill-kebab-btn:hover { opacity: 1; background: color-mix(in srgb, var(--fg) 10%, transparent); }
-.skill-chevron-up { display: none; align-items: center; opacity: 0.5; flex-shrink: 0; }
+.skill-kebab-btn:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+.skill-chevron-up {
+  display: none;
+  align-items: center;
+  opacity: 0.5;
+  flex-shrink: 0;
+}
 /* Kebab dropdown */
 .skill-kebab-menu {
   position: fixed;
@@ -611,7 +659,7 @@
   background: var(--panel, var(--bg));
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -630,9 +678,15 @@
   font-size: 11px;
   text-align: left;
 }
-.skill-kebab-item:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); }
-.skill-kebab-item.danger { color: var(--color-error, #e55); }
-.skill-kebab-item.danger:hover { background: color-mix(in srgb, var(--color-error, #e55) 15%, transparent); }
+.skill-kebab-item:hover {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+.skill-kebab-item.danger {
+  color: var(--color-error, #e55);
+}
+.skill-kebab-item.danger:hover {
+  background: color-mix(in srgb, var(--color-error, #e55) 15%, transparent);
+}
 /* Section labels separating "Your skills" from the read-only "Built-in
    capabilities" list. */
 .skills-section-label {
@@ -643,13 +697,21 @@
   margin: 10px 2px 4px;
   flex-shrink: 0;
 }
-.skills-section-label:first-child { margin-top: 0; }
+.skills-section-label:first-child {
+  margin-top: 0;
+}
 /* When a learned skill is expanded the grid hides sibling cards; hide the
    section labels too so they don't orphan above the collapsed list. */
-#skills-list:has(.doclib-card-expanded) .skills-section-label { display: none; }
+#skills-list:has(.doclib-card-expanded) .skills-section-label {
+  display: none;
+}
 /* Built-in cards are read-only — no expand/hover-pointer affordance. */
-.skill-builtin-card { cursor: default; }
-.skill-builtin-card:hover { border-color: var(--border); }
+.skill-builtin-card {
+  cursor: default;
+}
+.skill-builtin-card:hover {
+  border-color: var(--border);
+}
 .skill-card-preview .skill-md-pre {
   font-family: ui-monospace, 'SF Mono', 'Fira Code', monospace;
   font-size: 11.5px;
@@ -674,11 +736,18 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   cursor: pointer;
-  transition: opacity .15s, color .15s, border-color .15s;
+  transition:
+    opacity 0.15s,
+    color 0.15s,
+    border-color 0.15s;
 }
-.skill-card-preview:hover .skill-preview-copy { opacity: 0.7; }
+.skill-card-preview:hover .skill-preview-copy {
+  opacity: 0.7;
+}
 .skill-preview-copy:hover,
-.skill-preview-copy:focus-visible { opacity: 1 !important; }
+.skill-preview-copy:focus-visible {
+  opacity: 1 !important;
+}
 .skill-preview-copy.copied {
   opacity: 1;
   color: var(--color-save-green, #4caf50);
@@ -703,8 +772,12 @@
    reads as a jarring "explosion"; a pure fade just appears smoothly. (No
    transform also keeps skills.js's height measurement accurate.) */
 @keyframes skill-card-expand {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .skill-card.doclib-card-expanded {
   animation: skill-card-expand 0.18s ease-out;
@@ -756,18 +829,48 @@
   margin: 6px 0;
   background: color-mix(in srgb, var(--fg) 3%, transparent);
 }
-.skills-audit-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.skills-audit-title { font-size: 12px; font-weight: 600; }
-.skills-audit-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 12%, transparent); margin: 6px 0; overflow: hidden; }
-.skills-audit-fill { height: 100%; background: var(--accent, var(--red)); transition: width 0.3s ease; }
-.skills-audit-summary { font-size: 11px; opacity: 0.7; margin-bottom: 4px; }
+.skills-audit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.skills-audit-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+.skills-audit-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  margin: 6px 0;
+  overflow: hidden;
+}
+.skills-audit-fill {
+  height: 100%;
+  background: var(--accent, var(--red));
+  transition: width 0.3s ease;
+}
+.skills-audit-summary {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-bottom: 4px;
+}
 .skills-audit-log {
-  max-height: 22vh; overflow-y: auto;
+  max-height: 22vh;
+  overflow-y: auto;
   font-family: ui-monospace, 'SF Mono', 'Fira Code', monospace;
-  font-size: 10.5px; line-height: 1.5; opacity: 0.8;
+  font-size: 10.5px;
+  line-height: 1.5;
+  opacity: 0.8;
 }
 /* ── Skill test monitor + AI eval verdict ── */
-.skill-test { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.skill-test {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
 .skill-test-log {
   flex: 1 1 auto;
   min-height: 120px;
@@ -783,27 +886,84 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
-.skill-test-log > div { margin: 1px 0; }
-.skill-test-meta  { opacity: 0.5; }
-.skill-test-task  { color: var(--accent, var(--red)); font-weight: 500; font-size: 9px; opacity: 0.85; }
-.skill-test-round { opacity: 0.6; margin-top: 6px !important; }
-.skill-test-tool  { color: var(--accent, var(--red)); opacity: 0.85; }
-.skill-test-out   { opacity: 0.7; padding-left: 10px; }
-.skill-test-say   { white-space: pre-wrap; }
-.skill-test-err   { color: var(--color-danger, #e06c75); }
-.skill-eval-head  { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.skill-eval-badge {
-  font-size: 10px; font-weight: 700; letter-spacing: 0.03em;
-  padding: 2px 8px; border-radius: 10px; flex-shrink: 0;
+.skill-test-log > div {
+  margin: 1px 0;
 }
-.skill-eval-ok   { background: color-mix(in srgb, var(--color-success, #4ade80) 26%, transparent); color: var(--color-success, #4ade80); }
-.skill-eval-warn { background: color-mix(in srgb, var(--color-warning, #f0ad4e) 26%, transparent); color: var(--color-warning, #f0ad4e); }
-.skill-eval-bad  { background: color-mix(in srgb, var(--color-danger, #e06c75) 26%, transparent); color: var(--color-danger, #e06c75); }
-.skill-eval-unknown { background: color-mix(in srgb, var(--fg) 14%, transparent); }
-.skill-eval-summary { font-size: 11px; opacity: 0.85; }
-.skill-eval-issues { margin: 6px 0 0; padding-left: 18px; font-size: 11px; opacity: 0.8; }
-.skill-eval-issues li { margin: 2px 0; }
-.skill-eval-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.skill-test-meta {
+  opacity: 0.5;
+}
+.skill-test-task {
+  color: var(--accent, var(--red));
+  font-weight: 500;
+  font-size: 9px;
+  opacity: 0.85;
+}
+.skill-test-round {
+  opacity: 0.6;
+  margin-top: 6px !important;
+}
+.skill-test-tool {
+  color: var(--accent, var(--red));
+  opacity: 0.85;
+}
+.skill-test-out {
+  opacity: 0.7;
+  padding-left: 10px;
+}
+.skill-test-say {
+  white-space: pre-wrap;
+}
+.skill-test-err {
+  color: var(--color-danger, #e06c75);
+}
+.skill-eval-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.skill-eval-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 2px 8px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.skill-eval-ok {
+  background: color-mix(in srgb, var(--color-success, #4ade80) 26%, transparent);
+  color: var(--color-success, #4ade80);
+}
+.skill-eval-warn {
+  background: color-mix(in srgb, var(--color-warning, #f0ad4e) 26%, transparent);
+  color: var(--color-warning, #f0ad4e);
+}
+.skill-eval-bad {
+  background: color-mix(in srgb, var(--color-danger, #e06c75) 26%, transparent);
+  color: var(--color-danger, #e06c75);
+}
+.skill-eval-unknown {
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+}
+.skill-eval-summary {
+  font-size: 11px;
+  opacity: 0.85;
+}
+.skill-eval-issues {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.skill-eval-issues li {
+  margin: 2px 0;
+}
+.skill-eval-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
 .skill-eval-approve.suggested {
   border-color: var(--color-success, #4ade80) !important;
   color: var(--color-success, #4ade80) !important;
@@ -818,21 +978,35 @@
    When to use, How, Tags) is accent-colored while the rest stays muted — real
    placeholders can't be partially colored. The native placeholder is a single
    space so :placeholder-shown still toggles the overlay. */
-.skill-ph-wrap { position: relative; }
-.skill-ph-wrap .skill-hint-input { width: 100%; box-sizing: border-box; }
+.skill-ph-wrap {
+  position: relative;
+}
+.skill-ph-wrap .skill-hint-input {
+  width: 100%;
+  box-sizing: border-box;
+}
 .skill-rich-ph {
   position: absolute;
-  left: 11px; right: 11px; top: 50%;
+  left: 11px;
+  right: 11px;
+  top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
   font-size: 12px;
   line-height: 1.2;
   color: color-mix(in srgb, var(--fg) 40%, transparent);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* Textarea: align the hint to the first line instead of vertical-centering. */
-.skill-rich-ph-top { top: 7px; transform: none; }
-.skill-rich-ph .k { color: var(--accent, var(--red)); }
+.skill-rich-ph-top {
+  top: 7px;
+  transform: none;
+}
+.skill-rich-ph .k {
+  color: var(--accent, var(--red));
+}
 /* Keep the memory-input enter hint pinned to the field's right edge instead
    of letting it drift after the example text. */
 #new-memory-input ~ .skill-rich-ph > svg {
@@ -843,7 +1017,9 @@
   margin-left: 0 !important;
 }
 /* Hide the overlay once the field has real content. */
-.skill-hint-input:not(:placeholder-shown) ~ .skill-rich-ph { display: none; }
+.skill-hint-input:not(:placeholder-shown) ~ .skill-rich-ph {
+  display: none;
+}
 .skill-md-editor {
   flex: 1 1 auto;
   min-height: 0;
@@ -909,7 +1085,9 @@
   color: var(--fg-muted);
   font-size: 11px;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
   flex-shrink: 0;
   position: relative;
   top: 10px;
@@ -918,7 +1096,7 @@
    load-more strip instead of a hard cutoff. Spans the modal width and
    sits behind/above the button. */
 .doclib-load-more::before {
-  content: "";
+  content: '';
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -1045,7 +1223,6 @@
   transform: rotate(45deg);
 }
 
-
 /* + button outside scroll area (when doc is on right side) */
 
 @media (max-width: 600px) {
@@ -1067,8 +1244,12 @@
   background: color-mix(in srgb, var(--email-tags-more-color, var(--fg)) 18%, transparent);
 }
 .email-tags-more-single,
-[data-email-tags-count-mini] { display: none; }
-.email-tags-more-single svg { display: none; }
+[data-email-tags-count-mini] {
+  display: none;
+}
+.email-tags-more-single svg {
+  display: none;
+}
 .email-card-tags.email-tags-mini:not(.email-tags-expanded) > .email-tag,
 .email-card-tags.email-tags-mini:not(.email-tags-expanded) > .email-tag-extra {
   display: none;
@@ -1077,12 +1258,24 @@
 .email-card-tags.email-tags-expanded .email-tags-more-single {
   display: inline-flex;
 }
-.email-card-tags.email-tags-mini:not(.email-tags-expanded) [data-email-tags-count-normal] { display: none; }
+.email-card-tags.email-tags-mini:not(.email-tags-expanded) [data-email-tags-count-normal] {
+  display: none;
+}
 .email-card-tags.email-tags-mini:not(.email-tags-expanded) [data-email-tags-count-mini],
-.email-card-tags.email-tags-expanded .email-tags-more-single [data-email-tags-count-mini] { display: inline; }
+.email-card-tags.email-tags-expanded .email-tags-more-single [data-email-tags-count-mini] {
+  display: inline;
+}
 
 /* Keep the reader actions in drafting order. */
-.email-reader-actions-inline > [data-act="ai-reply"] { order: 1; }
-.email-reader-actions-inline > [data-act="reply"] { order: 2; }
-.email-reader-actions-inline > [data-act="reply-all"] { order: 3; }
-.email-reader-actions-inline > [data-act="forward"] { order: 4; }
+.email-reader-actions-inline > [data-act='ai-reply'] {
+  order: 1;
+}
+.email-reader-actions-inline > [data-act='reply'] {
+  order: 2;
+}
+.email-reader-actions-inline > [data-act='reply-all'] {
+  order: 3;
+}
+.email-reader-actions-inline > [data-act='forward'] {
+  order: 4;
+}

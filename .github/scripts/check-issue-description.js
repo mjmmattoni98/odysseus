@@ -3,13 +3,13 @@
 
 /** @param {{ github: import('@octokit/rest').Octokit, context: import('@actions/github').context, core: import('@actions/core') }} */
 module.exports = async ({ github, context, core }) => {
-  const issue  = context.payload.issue;
-  const body   = (issue.body || '').trim();
-  const labels = issue.labels.map(l => l.name);
-  const owner  = context.repo.owner;
-  const repo   = context.repo.repo;
+  const issue = context.payload.issue;
+  const body = (issue.body || '').trim();
+  const labels = issue.labels.map((l) => l.name);
+  const owner = context.repo.owner;
+  const repo = context.repo.repo;
 
-  const isBug     = labels.includes('bug');
+  const isBug = labels.includes('bug');
   const isFeature = labels.includes('enhancement');
 
   function stripHtmlComments(text) {
@@ -18,7 +18,10 @@ module.exports = async ({ github, context, core }) => {
     let cursor = 0;
     while (cursor < source.length) {
       const start = source.indexOf('<!--', cursor);
-      if (start < 0) { chunks.push(source.slice(cursor)); break; }
+      if (start < 0) {
+        chunks.push(source.slice(cursor));
+        break;
+      }
       chunks.push(source.slice(cursor, start));
       const end = source.indexOf('-->', start + 4);
       if (end < 0) break;
@@ -32,7 +35,7 @@ module.exports = async ({ github, context, core }) => {
   // using a different number of hashes than the issue form generates.
   function section(heading) {
     const re = new RegExp(`#+\\s+${heading}\\s*([\\s\\S]*?)(?=\\n#+\\s+|$)`, 'i');
-    const m  = body.match(re);
+    const m = body.match(re);
     return m ? stripHtmlComments(m[1]).trim() : '';
   }
 
@@ -41,8 +44,7 @@ module.exports = async ({ github, context, core }) => {
   // ── Common: body must exist ───────────────────────────────────────────────
   if (body.length < 50) {
     failures.push(
-      '**Description** — body is empty or too short. ' +
-      'Please open the issue using one of the provided templates.',
+      '**Description** — body is empty or too short. ' + 'Please open the issue using one of the provided templates.',
     );
   }
 
@@ -60,7 +62,7 @@ module.exports = async ({ github, context, core }) => {
       if (!/^[0-9a-f]{12} \(\d{4}-\d{2}-\d{2}\)$/i.test(revisionText)) {
         failures.push(
           '**Odysseus Revision** — paste the 12-character commit SHA and date, ' +
-          'for example `1fef4929cf1d (2026-08-11)`',
+            'for example `1fef4929cf1d (2026-08-11)`',
         );
       }
 
@@ -94,15 +96,13 @@ module.exports = async ({ github, context, core }) => {
 
       if (section('Problem or Motivation').length < 20) {
         failures.push(
-          '**Problem or Motivation** — section is empty or too short ' +
-          '(explain the concrete problem this solves)',
+          '**Problem or Motivation** — section is empty or too short ' + '(explain the concrete problem this solves)',
         );
       }
 
       if (section('Proposed Solution').length < 20) {
         failures.push(
-          '**Proposed Solution** — section is empty or too short ' +
-          '(describe the change you want to see)',
+          '**Proposed Solution** — section is empty or too short ' + '(describe the change you want to see)',
         );
       }
 
@@ -141,7 +141,7 @@ module.exports = async ({ github, context, core }) => {
   if (unfilled.length > 0) {
     failures.push(
       `**Unfilled dropdowns** — please choose a value; these sections still show ` +
-      `the \`${PLACEHOLDER}\` placeholder: ${unfilled.join(', ')}.`,
+        `the \`${PLACEHOLDER}\` placeholder: ${unfilled.join(', ')}.`,
     );
   }
 
@@ -176,7 +176,7 @@ module.exports = async ({ github, context, core }) => {
     }
   }
 
-  const LABEL_BAD  = 'needs more info';
+  const LABEL_BAD = 'needs more info';
   const LABEL_GOOD = 'ready for review';
 
   // Closed issues are no longer awaiting review.
@@ -189,9 +189,11 @@ module.exports = async ({ github, context, core }) => {
   // ── Find existing bot comment to update in-place ──────────────────────────
   const MARKER = '<!-- issue-description-check -->';
   const { data: comments } = await github.rest.issues.listComments({
-    owner, repo, issue_number: issue.number,
+    owner,
+    repo,
+    issue_number: issue.number,
   });
-  const existing = comments.find(c => c.user.type === 'Bot' && c.body.includes(MARKER));
+  const existing = comments.find((c) => c.user.type === 'Bot' && c.body.includes(MARKER));
 
   if (failures.length === 0) {
     if (existing) {
@@ -200,9 +202,8 @@ module.exports = async ({ github, context, core }) => {
 
     await dropLabel(LABEL_BAD);
     await addLabel(LABEL_GOOD);
-
   } else {
-    const list = failures.map(f => `- ${f}`).join('\n');
+    const list = failures.map((f) => `- ${f}`).join('\n');
     const commentBody = [
       MARKER,
       '⚠️ **Issue description is incomplete.** Please update the following sections:',

@@ -34,9 +34,15 @@ export function dismissTopEscapeLayer() {
   while (_stack.length) {
     const entry = _stack.pop();
     let active = true;
-    try { active = typeof entry.isActive !== 'function' || entry.isActive() !== false; } catch { active = false; }
+    try {
+      active = typeof entry.isActive !== 'function' || entry.isActive() !== false;
+    } catch {
+      active = false;
+    }
     if (!active) continue;
-    try { entry.dismissFn(); } catch {}
+    try {
+      entry.dismissFn();
+    } catch {}
     return true;
   }
   return false;
@@ -92,14 +98,19 @@ export function bindMenuDismiss(el, onClose, isOutside) {
   function close() {
     if (done) return;
     done = true;
-    unreg(); unreg = () => {};
+    unreg();
+    unreg = () => {};
     document.removeEventListener('click', onDocClick, true);
-    try { if (typeof onClose === 'function') onClose(); } catch {}
+    try {
+      if (typeof onClose === 'function') onClose();
+    } catch {}
   }
   // Defer attaching the outside-click listener so the opening click doesn't
   // immediately close the menu. Skip the attach if close() already ran in the
   // same tick (e.g. an instant Escape) so we never leave a dangling listener.
-  setTimeout(() => { if (!done) document.addEventListener('click', onDocClick, true); }, 0);
+  setTimeout(() => {
+    if (!done) document.addEventListener('click', onDocClick, true);
+  }, 0);
   unreg = registerMenuDismiss(close);
   el._dismiss = close;
   return close;
@@ -111,9 +122,10 @@ export function bindMenuDismiss(el, onClose, isOutside) {
 export function bindExpandedCardDismiss(card, onDismiss, expandedClass = 'doclib-card-expanded') {
   if (!card || typeof onDismiss !== 'function') return () => {};
   unbindExpandedCardDismiss(card);
-  const unreg = registerEscapeLayer(onDismiss, () => (
-    card.isConnected !== false && card.classList?.contains(expandedClass)
-  ));
+  const unreg = registerEscapeLayer(
+    onDismiss,
+    () => card.isConnected !== false && card.classList?.contains(expandedClass),
+  );
   card._escapeLayerUnregister = unreg;
   return unreg;
 }

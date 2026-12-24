@@ -35,16 +35,20 @@ const _state = new Map(); // id -> { restoreFn, closeFn, railBtnId, isMinimized,
 const _rememberedDockKey = (id) => `odysseus-modal-remembered-dock-${id}`;
 function _rememberDock(id, side) {
   if (!id || !side) return;
-  try { localStorage.setItem(_rememberedDockKey(id), side); } catch (_) {}
+  try {
+    localStorage.setItem(_rememberedDockKey(id), side);
+  } catch (_) {}
 }
 function _forgetDock(id) {
   if (!id) return;
-  try { localStorage.removeItem(_rememberedDockKey(id)); } catch (_) {}
+  try {
+    localStorage.removeItem(_rememberedDockKey(id));
+  } catch (_) {}
 }
 function _getRememberedDock(id) {
   try {
     const side = localStorage.getItem(_rememberedDockKey(id));
-    return (side === 'left' || side === 'right') ? side : null;
+    return side === 'left' || side === 'right' ? side : null;
   } catch (_) {
     return null;
   }
@@ -54,7 +58,11 @@ function _applyRememberedDock(id) {
   if (!side) return;
   const modal = document.getElementById(id);
   if (!modal || modal.classList.contains('hidden') || modal.classList.contains('modal-minimized')) return;
-  try { applyEdgeDock(modal, side); } catch (e) { console.warn('apply remembered dock failed', e); }
+  try {
+    applyEdgeDock(modal, side);
+  } catch (e) {
+    console.warn('apply remembered dock failed', e);
+  }
 }
 
 // Monotonic stacking counter so the most-recently-surfaced tool window always
@@ -76,9 +84,11 @@ function _bringToFront(modal) {
 
 function _emitModalOpened(id, modal) {
   try {
-    window.dispatchEvent(new CustomEvent('odysseus:modal-opened', {
-      detail: { id, modal },
-    }));
+    window.dispatchEvent(
+      new CustomEvent('odysseus:modal-opened', {
+        detail: { id, modal },
+      }),
+    );
   } catch (_) {}
 }
 
@@ -86,19 +96,19 @@ function _captureRestoreHeight(modal, state) {
   if (!modal || !state) return;
   const content = modal.querySelector('.modal-content');
   if (!content) return;
-  if (modal.id === 'email-lib-modal'
-      && (modal.classList.contains('modal-left-docked')
-          || modal.classList.contains('email-snap-left')
-          || document.body.classList.contains('email-doc-split-active'))) {
+  if (
+    modal.id === 'email-lib-modal' &&
+    (modal.classList.contains('modal-left-docked') ||
+      modal.classList.contains('email-snap-left') ||
+      document.body.classList.contains('email-doc-split-active'))
+  ) {
     delete state.restoreMinHeight;
     return;
   }
   const rect = content.getBoundingClientRect();
   if (!rect || rect.height < 120) return;
   const maxHeight = Math.max(180, window.innerHeight - 24);
-  const minHeight = modal.id === 'email-lib-modal' && window.innerWidth > 768
-    ? Math.min(560, maxHeight)
-    : 0;
+  const minHeight = modal.id === 'email-lib-modal' && window.innerWidth > 768 ? Math.min(560, maxHeight) : 0;
   state.restoreMinHeight = `${Math.round(Math.max(minHeight, Math.min(rect.height, maxHeight)))}px`;
 }
 
@@ -108,9 +118,7 @@ function _applyRestoreHeight(modal, state) {
   if (!content) return;
   const maxHeight = Math.max(180, window.innerHeight - 24);
   const requested = parseInt(state.restoreMinHeight, 10);
-  const minHeight = modal.id === 'email-lib-modal' && window.innerWidth > 768
-    ? Math.min(560, maxHeight)
-    : 0;
+  const minHeight = modal.id === 'email-lib-modal' && window.innerWidth > 768 ? Math.min(560, maxHeight) : 0;
   const height = Number.isFinite(requested) ? Math.max(minHeight, Math.min(requested, maxHeight)) : null;
   if (height) content.style.minHeight = `${height}px`;
 }
@@ -127,28 +135,58 @@ function _setBadge(btnIds, on) {
 // ── Bottom dock — visible chip per minimized modal ──
 
 const _LABELS = {
-  'cookbook-modal':    { label: 'Cookbook',  icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>' },
-  'calendar-modal':    { label: 'Calendar',  icon: 'M3 4h18v18H3zM16 2v4M8 2v4M3 10h18' },
-  'gallery-modal':     { label: 'Gallery',   icon: 'M3 3h18v18H3zM8.5 8.5l3 3M21 15l-5-5L5 21' },
-  'tasks-modal':       { label: 'Tasks',     icon: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11' },
-  'doclib-modal':      { label: 'Library',   icon: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2zM9 7h6M9 11h4' },
+  'cookbook-modal': {
+    label: 'Cookbook',
+    icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>',
+  },
+  'calendar-modal': { label: 'Calendar', icon: 'M3 4h18v18H3zM16 2v4M8 2v4M3 10h18' },
+  'gallery-modal': { label: 'Gallery', icon: 'M3 3h18v18H3zM8.5 8.5l3 3M21 15l-5-5L5 21' },
+  'tasks-modal': { label: 'Tasks', icon: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11' },
+  'doclib-modal': {
+    label: 'Library',
+    icon: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2zM9 7h6M9 11h4',
+  },
   // Full SVG markup (not a single path-d) — the rounded-lobe brain needs
   // three sub-paths, which the dock renderer supports when the icon string
   // contains '<'.
-  'memory-modal':      { label: 'Memory',    icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg>' },
-  'notes-panel':       { label: 'Notes',     icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v5h5"/><path d="M8 17.5 15.5 10l2.5 2.5L10.5 20H8z"/></svg>' },
-  'email-lib-modal':   { label: 'Email',     icon: 'M2 4h20v16H2zM22 7l-9.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7' },
+  'memory-modal': {
+    label: 'Memory',
+    icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg>',
+  },
+  'notes-panel': {
+    label: 'Notes',
+    icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v5h5"/><path d="M8 17.5 15.5 10l2.5 2.5L10.5 20H8z"/></svg>',
+  },
+  'email-lib-modal': { label: 'Email', icon: 'M2 4h20v16H2zM22 7l-9.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7' },
   // The Prompt window (characters / inject / group). Syringe = "prompt" icon,
   // matching its title bar. Full SVG markup (multi-path) per the dock renderer.
-  'custom-preset-modal': { label: 'Prompt',  icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/></svg>' },
-  'research-overlay':  { label: 'Research',  icon: 'M3 11a8 8 0 1 0 16 0a8 8 0 1 0-16 0M21 21l-4.35-4.35M11 8L11 14M8 11L14 11' },
-  'theme-modal':       { label: 'Theme',     icon: 'M12 2a10 10 0 1 0 10 10c0-1-1-2-2-2h-2a2 2 0 0 1 0-4h1a2 2 0 0 0 0-4 10 10 0 0 0-7-2zM7.5 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM12 7.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM16.5 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z' },
-  'compare-model-overlay': { label: 'Compare',  icon: 'M4.5 4h5A1.5 1.5 0 0 1 11 5.5v13A1.5 1.5 0 0 1 9.5 20h-5A1.5 1.5 0 0 1 3 18.5v-13A1.5 1.5 0 0 1 4.5 4ZM15.5 4h5A1.5 1.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 15.5 4ZM10 8h4M10 16h4' },
-  'settings-modal':    { label: 'Settings',  icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.4.4.62.94.6 1.51V11a2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z' },
-  'ge-shortcuts-modal':{ label: 'Shortcuts', icon: 'M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10' },
+  'custom-preset-modal': {
+    label: 'Prompt',
+    icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/></svg>',
+  },
+  'research-overlay': {
+    label: 'Research',
+    icon: 'M3 11a8 8 0 1 0 16 0a8 8 0 1 0-16 0M21 21l-4.35-4.35M11 8L11 14M8 11L14 11',
+  },
+  'theme-modal': {
+    label: 'Theme',
+    icon: 'M12 2a10 10 0 1 0 10 10c0-1-1-2-2-2h-2a2 2 0 0 1 0-4h1a2 2 0 0 0 0-4 10 10 0 0 0-7-2zM7.5 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM12 7.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM16.5 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  },
+  'compare-model-overlay': {
+    label: 'Compare',
+    icon: 'M4.5 4h5A1.5 1.5 0 0 1 11 5.5v13A1.5 1.5 0 0 1 9.5 20h-5A1.5 1.5 0 0 1 3 18.5v-13A1.5 1.5 0 0 1 4.5 4ZM15.5 4h5A1.5 1.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 15.5 4ZM10 8h4M10 16h4',
+  },
+  'settings-modal': {
+    label: 'Settings',
+    icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.4.4.62.94.6 1.51V11a2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z',
+  },
+  'ge-shortcuts-modal': { label: 'Shortcuts', icon: 'M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10' },
   // Virtual id — the doc editor pane isn't a modal, but it minimizes to a
   // chip via the same dock infrastructure.
-  'doc-panel':         { label: 'Document', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8' },
+  'doc-panel': {
+    label: 'Document',
+    icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
+  },
 };
 
 function _ensureDock() {
@@ -206,7 +244,7 @@ function _loadDockState() {
         if (pos && typeof pos.left === 'number' && typeof pos.top === 'number') {
           // Clamp to current viewport in case orientation/size changed
           const left = Math.max(4, Math.min(window.innerWidth - 44, pos.left));
-          const top  = Math.max(4, Math.min(window.innerHeight - 44, pos.top));
+          const top = Math.max(4, Math.min(window.innerHeight - 44, pos.top));
           _chipPositions.set(id, { left, top });
         }
       }
@@ -222,7 +260,7 @@ function _loadDockState() {
       // window doesn't strand the dock off-screen.
       _dockPos = {
         left: Math.max(8, Math.min(window.innerWidth - 60, dp.left)),
-        top:  Math.max(8, Math.min(window.innerHeight - 40, dp.top)),
+        top: Math.max(8, Math.min(window.innerHeight - 40, dp.top)),
       };
     }
   } catch {}
@@ -251,8 +289,8 @@ function _nearDock(chipRect, dock) {
     cx = dr.left + dr.width / 2;
     cy = dr.top + dr.height / 2;
   } else {
-    const fallbackLeft = parseFloat(dock.style.left) || (window.innerWidth / 2);
-    const fallbackTop  = parseFloat(dock.style.top)  || (window.innerHeight - 32);
+    const fallbackLeft = parseFloat(dock.style.left) || window.innerWidth / 2;
+    const fallbackTop = parseFloat(dock.style.top) || window.innerHeight - 32;
     cx = fallbackLeft;
     cy = fallbackTop;
   }
@@ -278,7 +316,7 @@ function _renderDock() {
   // back in its original slot instead of being pushed to the right edge.
   // Ids only fall out of _dockOrder once the modal is fully closed
   // (close() → _state.delete()).
-  _dockOrder = _dockOrder.filter(id => _state.has(id));
+  _dockOrder = _dockOrder.filter((id) => _state.has(id));
   for (const id of allIds) {
     if (!_dockOrder.includes(id)) _dockOrder.push(id);
   }
@@ -290,7 +328,7 @@ function _renderDock() {
   // every re-render — most visibly after a chain drag, when chips are
   // at body level and get swept by the next render.
   const oldData = new Map();
-  document.querySelectorAll('.minimized-dock-chip').forEach(c => {
+  document.querySelectorAll('.minimized-dock-chip').forEach((c) => {
     const id = c.dataset.modalId;
     if (!id) return;
     const data = {};
@@ -307,19 +345,19 @@ function _renderDock() {
   // the chain close-all just finished) we need to clear them here too.
   // Previously this sweep only ran in the non-empty branch, leaving the
   // last-rendered chip orphaned on body after the final close.
-  document.querySelectorAll('body > .minimized-dock-chip').forEach(c => c.remove());
+  document.querySelectorAll('body > .minimized-dock-chip').forEach((c) => c.remove());
 
   // _dockOrder keeps every alive modal's slot (so order is stable across
   // restore→minimize cycles), but we only render chips for ids currently
   // in allIds (minimized or persistent).
-  const renderIds = _dockOrder.filter(id => allIds.includes(id));
+  const renderIds = _dockOrder.filter((id) => allIds.includes(id));
 
   // If a brand-new chip is joining and the existing chips are already
   // free-positioned at body level (e.g. previously chain-dropped), the
   // new chip would land in the dock by itself — visually unlinking the
   // group. Collapse everyone back into the dock so the chain stays
   // together as a single group at the new size.
-  const newIds = renderIds.filter(id => !_renderedChipIds.has(id));
+  const newIds = renderIds.filter((id) => !_renderedChipIds.has(id));
   if (newIds.length && _chipPositions.size) {
     _chipPositions.clear();
     _saveDockState();
@@ -335,7 +373,7 @@ function _renderDock() {
 
   // FLIP: capture old positions
   const oldRects = new Map();
-  dock.querySelectorAll('.minimized-dock-chip').forEach(c => {
+  dock.querySelectorAll('.minimized-dock-chip').forEach((c) => {
     oldRects.set(c.dataset.modalId, c.getBoundingClientRect());
   });
 
@@ -362,16 +400,20 @@ function _renderDock() {
     }
     // icon can be either a path-d string (built-in modals) or a complete
     // <svg>...</svg> markup (custom registrants like FX popups).
-    const iconHtml = (typeof meta.icon === 'string' && meta.icon.includes('<'))
-      ? meta.icon
-      : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${meta.icon}"/></svg>`;
+    const iconHtml =
+      typeof meta.icon === 'string' && meta.icon.includes('<')
+        ? meta.icon
+        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${meta.icon}"/></svg>`;
     chip.innerHTML = `
       ${iconHtml}
       <span class="minimized-dock-label">${meta.label}</span>
       <span class="minimized-dock-x" title="Close">×</span>
     `;
     chip.addEventListener('click', (e) => {
-      if (chip._wasDragging) { chip._wasDragging = false; return; }
+      if (chip._wasDragging) {
+        chip._wasDragging = false;
+        return;
+      }
       if (e.target.classList.contains('minimized-dock-x')) {
         e.stopPropagation();
         close(id);
@@ -409,7 +451,7 @@ function _renderDock() {
   }
 
   // FLIP: animate from old → new positions
-  dock.querySelectorAll('.minimized-dock-chip').forEach(c => {
+  dock.querySelectorAll('.minimized-dock-chip').forEach((c) => {
     const oldRect = oldRects.get(c.dataset.modalId);
     if (!oldRect) return;
     const newRect = c.getBoundingClientRect();
@@ -452,14 +494,16 @@ function _trashBurst() {
   const z = document.getElementById('dock-trash-zone');
   if (!z) return;
   z.classList.add('dropping');
-  setTimeout(() => { z.classList.remove('dropping'); }, 360);
+  setTimeout(() => {
+    z.classList.remove('dropping');
+  }, 360);
 }
 
 // The close target grows with proximity instead of jumping to one fixed size
 // when the dragged chip enters the capture radius.
 function _setTrashZoneProximity(z, distance, radius) {
   if (!z) return;
-  const pull = Math.max(0, Math.min(1, 1 - (distance / radius)));
+  const pull = Math.max(0, Math.min(1, 1 - distance / radius));
   z.style.setProperty('--trash-zone-scale', (1 + pull * 0.24).toFixed(3));
 }
 
@@ -506,7 +550,7 @@ function _initChainPhysics(grabbedChip, dock, startX, startY) {
   // Use the canonical _dockOrder so the chain works whether chips are
   // currently parented to the dock or living free at body level.
   const chipEls = _dockOrder
-    .map(id => document.querySelector(`.minimized-dock-chip[data-modal-id="${id}"]`))
+    .map((id) => document.querySelector(`.minimized-dock-chip[data-modal-id="${id}"]`))
     .filter(Boolean);
   // Fallback to dock children if _dockOrder is somehow empty.
   const dockChips = chipEls.length >= 2 ? chipEls : [...dock.querySelectorAll('.minimized-dock-chip')];
@@ -516,11 +560,16 @@ function _initChainPhysics(grabbedChip, dock, startX, startY) {
   const links = dockChips.map((c, i) => {
     const r = c.getBoundingClientRect();
     return {
-      chip: c, dockIdx: i,
-      width: r.width, height: r.height,
-      origX: r.left, origY: r.top,
-      x: r.left, y: r.top,
-      vx: 0, vy: 0,
+      chip: c,
+      dockIdx: i,
+      width: r.width,
+      height: r.height,
+      origX: r.left,
+      origY: r.top,
+      x: r.left,
+      y: r.top,
+      vx: 0,
+      vy: 0,
       pred: null,
     };
   });
@@ -530,10 +579,17 @@ function _initChainPhysics(grabbedChip, dock, startX, startY) {
   // makes the whole chain a single tail rather than a Y where two strands
   // dangle from the head.
   const order = [grabbedIdx];
-  let lo = grabbedIdx - 1, hi = grabbedIdx + 1;
+  let lo = grabbedIdx - 1,
+    hi = grabbedIdx + 1;
   while (lo >= 0 || hi < links.length) {
-    if (lo >= 0) { order.push(lo); lo--; }
-    if (hi < links.length) { order.push(hi); hi++; }
+    if (lo >= 0) {
+      order.push(lo);
+      lo--;
+    }
+    if (hi < links.length) {
+      order.push(hi);
+      hi++;
+    }
   }
   for (let pos = 1; pos < order.length; pos++) {
     links[order[pos]].pred = links[order[pos - 1]];
@@ -547,7 +603,7 @@ function _initChainPhysics(grabbedChip, dock, startX, startY) {
     l.chip.style.margin = '0';
     l.chip.style.transition = 'none';
     l.chip.style.animation = 'none';
-    l.chip.style.zIndex = (l.dockIdx === grabbedIdx) ? '10001' : '10000';
+    l.chip.style.zIndex = l.dockIdx === grabbedIdx ? '10001' : '10000';
     document.body.appendChild(l.chip);
   }
   // Hide the now-empty dock element itself so it doesn't show a blank pad.
@@ -558,15 +614,20 @@ function _initChainPhysics(grabbedChip, dock, startX, startY) {
   // chain looks like a connected strand rather than a sparse row.
   const linkSpacing = head.width + 2;
   return {
-    links, grabbedIdx, order,
+    links,
+    grabbedIdx,
+    order,
     linkSpacing,
     fingerOffsetX: startX - head.origX,
     fingerOffsetY: startY - head.origY,
-    targetX: head.origX, targetY: head.origY,
+    targetX: head.origX,
+    targetY: head.origY,
     // Seed the trail direction with the original layout direction (chips
     // were arranged left-to-right; chain at rest points right).
-    trailDirX: 1, trailDirY: 0,
-    raf: 0, overTrash: false,
+    trailDirX: 1,
+    trailDirY: 0,
+    raf: 0,
+    overTrash: false,
   };
 }
 
@@ -633,22 +694,32 @@ function _stepChain(state, trashZone, captureRadius) {
 }
 
 function _wireChipDrag(chip, dock) {
-  let startX = 0, startY = 0, dragging = false;
+  let startX = 0,
+    startY = 0,
+    dragging = false;
   let dragMode = null; // 'reorder' | 'move-dock' | 'free' | 'chain'
-  let dockStartLeft = 0, dockStartTop = 0;
-  let chipStartLeft = 0, chipStartTop = 0;
+  let dockStartLeft = 0,
+    dockStartTop = 0;
+  let chipStartLeft = 0,
+    chipStartTop = 0;
   let trashZone = null;
   let overTrash = false;
   let activePointerId = null;
   let longPressTimer = null;
   let longPressVisual = null;
   let chainState = null;
-  let chipSnapZone = null;   // desktop: snap zone under the cursor while dragging a chip
+  let chipSnapZone = null; // desktop: snap zone under the cursor while dragging a chip
   const CAPTURE_RADIUS = 70;
 
   const cancelLongPress = () => {
-    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
-    if (longPressVisual) { clearTimeout(longPressVisual); longPressVisual = null; }
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+    if (longPressVisual) {
+      clearTimeout(longPressVisual);
+      longPressVisual = null;
+    }
     chip.classList.remove('chip-long-press');
   };
 
@@ -656,7 +727,9 @@ function _wireChipDrag(chip, dock) {
     if (e.target.classList.contains('minimized-dock-x')) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     if (activePointerId !== null) return;
-    startX = e.clientX; startY = e.clientY; dragging = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    dragging = false;
     activePointerId = e.pointerId;
     // Flag global "a chip is being touched" so other touch handlers (e.g.
     // the chat container's edge-swipe-to-open-sidebar) know to stand down.
@@ -669,7 +742,7 @@ function _wireChipDrag(chip, dock) {
     chipStartLeft = cr.left;
     chipStartTop = cr.top;
 
-    const onTouch = (e.pointerType === 'touch' || window.innerWidth <= 768);
+    const onTouch = e.pointerType === 'touch' || window.innerWidth <= 768;
     if (onTouch) {
       const isFree = _chipPositions.has(chip.dataset.modalId);
       trashZone = _ensureTrashZone();
@@ -704,8 +777,14 @@ function _wireChipDrag(chip, dock) {
           _chipPositions.set(chip.dataset.modalId, { left: chipStartLeft, top: chipStartTop });
           _saveDockState();
           chip._wasDragging = true;
-          setTimeout(() => { chip._wasDragging = false; }, 350);
-          if (navigator.vibrate) { try { navigator.vibrate(15); } catch {} }
+          setTimeout(() => {
+            chip._wasDragging = false;
+          }, 350);
+          if (navigator.vibrate) {
+            try {
+              navigator.vibrate(15);
+            } catch {}
+          }
         }, LONG_PRESS_MS);
       } else if (isFree) {
         // Lone free chip — single-puck drag.
@@ -737,8 +816,14 @@ function _wireChipDrag(chip, dock) {
           // Suppress the trailing click so this hold doesn't immediately
           // restore/minimize the modal under the finger.
           chip._wasDragging = true;
-          setTimeout(() => { chip._wasDragging = false; }, 350);
-          if (navigator.vibrate) { try { navigator.vibrate(15); } catch {} }
+          setTimeout(() => {
+            chip._wasDragging = false;
+          }, 350);
+          if (navigator.vibrate) {
+            try {
+              navigator.vibrate(15);
+            } catch {}
+          }
         }, LONG_PRESS_MS);
       }
       document.addEventListener('pointermove', onPointerMove);
@@ -751,7 +836,7 @@ function _wireChipDrag(chip, dock) {
     const chips = [...dock.querySelectorAll('.minimized-dock-chip')];
     const idx = chips.indexOf(chip);
     const isEdge = idx === 0 || idx === chips.length - 1;
-    dragMode = (isEdge && chips.length >= 2) ? 'move-dock' : (chips.length >= 2 ? 'reorder' : 'move-dock');
+    dragMode = isEdge && chips.length >= 2 ? 'move-dock' : chips.length >= 2 ? 'reorder' : 'move-dock';
     if (chips.length === 1) dragMode = 'move-dock';
     if (dragMode === 'move-dock') {
       const dr = dock.getBoundingClientRect();
@@ -770,7 +855,7 @@ function _wireChipDrag(chip, dock) {
     // Touch fingers drift a few pixels even on a "still" tap, so the touch
     // threshold is generous — otherwise a tap-to-restore reads as a drag
     // and the click gets eaten when the chain settles.
-    const DRAG_THRESHOLD = (e.pointerType === 'touch' || window.innerWidth <= 768) ? 14 : 5;
+    const DRAG_THRESHOLD = e.pointerType === 'touch' || window.innerWidth <= 768 ? 14 : 5;
     if (!dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
     if (!dragging) {
       dragging = true;
@@ -811,11 +896,11 @@ function _wireChipDrag(chip, dock) {
       const z = previewZoneAt(e.clientX, e.clientY, document.getElementById(chip.dataset.modalId));
       // Ignore the bottom zone — the dock lives at the bottom, so horizontal
       // chip reordering must not get hijacked into a bottom-half snap.
-      chipSnapZone = (z && z.name !== 'bottom-half') ? z : null;
+      chipSnapZone = z && z.name !== 'bottom-half' ? z : null;
       if (z && !chipSnapZone) clearPreview();
       if (chipSnapZone) {
         chip.style.opacity = '0.35';
-        return;  // aiming at a snap zone — suppress reorder/move-dock
+        return; // aiming at a snap zone — suppress reorder/move-dock
       }
       chip.style.opacity = '';
     }
@@ -841,7 +926,7 @@ function _wireChipDrag(chip, dock) {
       let tx = e.clientX - (chipStartLeft + chip.offsetWidth / 2);
       let ty = e.clientY - (chipStartTop + chip.offsetHeight / 2);
       if (inZone) {
-        const pull = 1 - (dist / CAPTURE_RADIUS);
+        const pull = 1 - dist / CAPTURE_RADIUS;
         const sx = tzcx - (chipStartLeft + chip.offsetWidth / 2);
         const sy = tzcy - (chipStartTop + chip.offsetHeight / 2);
         tx = tx * (1 - pull) + sx * pull;
@@ -890,8 +975,8 @@ function _wireChipDrag(chip, dock) {
       // Move-dock: reposition the entire dock element. On touch, the whole
       // chain also interacts with the trash zone — drop on X to close every
       // chip in the dock.
-      let newLeft = Math.max(8, Math.min(window.innerWidth  - dock.offsetWidth  - 8, dockStartLeft + dx));
-      let newTop  = Math.max(8, Math.min(window.innerHeight - dock.offsetHeight - 8, dockStartTop  + dy));
+      let newLeft = Math.max(8, Math.min(window.innerWidth - dock.offsetWidth - 8, dockStartLeft + dx));
+      let newTop = Math.max(8, Math.min(window.innerHeight - dock.offsetHeight - 8, dockStartTop + dy));
 
       if (trashZone) {
         const tz = trashZone.getBoundingClientRect();
@@ -905,9 +990,9 @@ function _wireChipDrag(chip, dock) {
         // Trash X stays visible for the entire drag — only .engaged
         // tracks proximity to the capture point.
         if (inZone) {
-          const pull = 1 - (dist / CAPTURE_RADIUS);
+          const pull = 1 - dist / CAPTURE_RADIUS;
           newLeft = newLeft + (tzcx - dockCx) * pull;
-          newTop  = newTop  + (tzcy - dockCy) * pull;
+          newTop = newTop + (tzcy - dockCy) * pull;
         }
         if (inZone !== overTrash) {
           overTrash = inZone;
@@ -916,7 +1001,7 @@ function _wireChipDrag(chip, dock) {
       }
 
       dock.style.left = `${newLeft}px`;
-      dock.style.top  = `${newTop}px`;
+      dock.style.top = `${newTop}px`;
       dock.style.right = 'auto';
       dock.style.bottom = 'auto';
       dock.style.transform = 'none';
@@ -932,11 +1017,14 @@ function _wireChipDrag(chip, dock) {
     cancelLongPress();
     // Clear the global drag flag so the chat container's edge-swipe handler
     // can resume opening the sidebar on plain swipes.
-    setTimeout(() => { window._chipDragging = false; }, 0);
+    setTimeout(() => {
+      window._chipDragging = false;
+    }, 0);
     // Desktop snap-on-drop: released over a snap zone → restore the window and
     // snap it there (instead of the normal chip reorder/dock drop).
     if (chipSnapZone) {
-      const zone = chipSnapZone; chipSnapZone = null;
+      const zone = chipSnapZone;
+      chipSnapZone = null;
       clearPreview();
       chip.style.opacity = '';
       dock.classList.remove('dock-dragging');
@@ -952,14 +1040,15 @@ function _wireChipDrag(chip, dock) {
       chainState = null;
       if (state.overTrash && dragging) {
         // Drop on X: animate every link toward the trash zone, then close.
-        const ids = state.links.map(l => l.chip.dataset.modalId);
+        const ids = state.links.map((l) => l.chip.dataset.modalId);
         const tz = trashZone ? trashZone.getBoundingClientRect() : null;
         for (const l of state.links) {
           if (tz) {
-            const dx = (tz.left + tz.width / 2) - (l.x + l.width / 2);
-            const dy = (tz.top + tz.height / 2) - (l.y + l.height / 2);
+            const dx = tz.left + tz.width / 2 - (l.x + l.width / 2);
+            const dy = tz.top + tz.height / 2 - (l.y + l.height / 2);
             l.chip.classList.add('chip-trashing');
-            l.chip.style.transition = 'transform 0.32s cubic-bezier(0.45, 0, 0.25, 1), opacity 0.3s ease-in, left 0.32s cubic-bezier(0.45, 0, 0.25, 1), top 0.32s cubic-bezier(0.45, 0, 0.25, 1)';
+            l.chip.style.transition =
+              'transform 0.32s cubic-bezier(0.45, 0, 0.25, 1), opacity 0.3s ease-in, left 0.32s cubic-bezier(0.45, 0, 0.25, 1), top 0.32s cubic-bezier(0.45, 0, 0.25, 1)';
             // Whirlpool: spin + shrink so the chip swirls into the X.
             l.chip.style.transform = 'scale(0.15) rotate(720deg)';
             l.chip.style.left = `${l.x + dx}px`;
@@ -989,7 +1078,7 @@ function _wireChipDrag(chip, dock) {
             l.y = l.pred.y + dirY * spacing;
           }
           const clampedLeft = Math.max(4, Math.min(window.innerWidth - l.width - 4, l.x));
-          const clampedTop  = Math.max(4, Math.min(window.innerHeight - l.height - 4, l.y));
+          const clampedTop = Math.max(4, Math.min(window.innerHeight - l.height - 4, l.y));
           _chipPositions.set(l.chip.dataset.modalId, { left: clampedLeft, top: clampedTop });
         }
         dock.style.opacity = '';
@@ -1023,7 +1112,11 @@ function _wireChipDrag(chip, dock) {
         // too or the styles don't apply and the chip just snaps.
         const cur = chip.style.transform || 'translate(0,0)';
         chip.classList.add('chip-trashing');
-        chip.style.setProperty('transition', 'transform 0.32s cubic-bezier(0.45, 0, 0.25, 1), opacity 0.3s ease-in', 'important');
+        chip.style.setProperty(
+          'transition',
+          'transform 0.32s cubic-bezier(0.45, 0, 0.25, 1), opacity 0.3s ease-in',
+          'important',
+        );
         // Whirlpool: spin + shrink as the chip swirls into the X.
         chip.style.setProperty('transform', `${cur} scale(0.15) rotate(720deg)`, 'important');
         chip.style.setProperty('opacity', '0', 'important');
@@ -1038,26 +1131,31 @@ function _wireChipDrag(chip, dock) {
         const r = chip.getBoundingClientRect();
         let dropLeft = r.left;
         let dropTop = r.top;
-        const SNAP = 50;       // px — distance under which we snap together
-        const myW = r.width, myH = r.height;
+        const SNAP = 50; // px — distance under which we snap together
+        const myW = r.width,
+          myH = r.height;
         const myId = chip.dataset.modalId;
 
         // Find the closest other floating chip (if any).
-        let nearest = null, nearestDist = Infinity;
-        document.querySelectorAll('body > .minimized-dock-chip').forEach(other => {
+        let nearest = null,
+          nearestDist = Infinity;
+        document.querySelectorAll('body > .minimized-dock-chip').forEach((other) => {
           if (other === chip) return;
           const or = other.getBoundingClientRect();
-          const dx2 = (or.left + or.width / 2) - (r.left + r.width / 2);
-          const dy2 = (or.top + or.height / 2) - (r.top + r.height / 2);
+          const dx2 = or.left + or.width / 2 - (r.left + r.width / 2);
+          const dy2 = or.top + or.height / 2 - (r.top + r.height / 2);
           const d = Math.hypot(dx2, dy2);
-          if (d < nearestDist) { nearestDist = d; nearest = or; }
+          if (d < nearestDist) {
+            nearestDist = d;
+            nearest = or;
+          }
         });
 
         if (nearest && nearestDist < myW + SNAP) {
           // Snap adjacent to the nearest chip — pick the side closest to
           // where the finger let go so it feels like a natural collision.
-          const dx2 = (r.left + myW / 2) - (nearest.left + nearest.width / 2);
-          const dy2 = (r.top + myH / 2) - (nearest.top + nearest.height / 2);
+          const dx2 = r.left + myW / 2 - (nearest.left + nearest.width / 2);
+          const dy2 = r.top + myH / 2 - (nearest.top + nearest.height / 2);
           const gap = 4;
           if (Math.abs(dx2) >= Math.abs(dy2)) {
             // Horizontal snap
@@ -1085,7 +1183,7 @@ function _wireChipDrag(chip, dock) {
         }
 
         const clampedLeft = Math.max(4, Math.min(window.innerWidth - myW - 4, dropLeft));
-        const clampedTop  = Math.max(4, Math.min(window.innerHeight - myH - 4, dropTop));
+        const clampedTop = Math.max(4, Math.min(window.innerHeight - myH - 4, dropTop));
         _chipPositions.set(myId, { left: clampedLeft, top: clampedTop });
         chip.style.removeProperty('transform');
         chip.style.removeProperty('z-index');
@@ -1104,9 +1202,7 @@ function _wireChipDrag(chip, dock) {
       // Dropped the whole chain onto the X — close every chipped modal.
       // Only the ids that actually have a rendered chip (i.e. currently
       // minimized or free-positioned); restored open modals are skipped.
-      const ids = [...dock.querySelectorAll('.minimized-dock-chip')]
-        .map(c => c.dataset.modalId)
-        .filter(Boolean);
+      const ids = [...dock.querySelectorAll('.minimized-dock-chip')].map((c) => c.dataset.modalId).filter(Boolean);
       _trashBurst();
       // Whirlpool: spin + shrink the whole dock as it spirals into the X.
       dock.style.transition = 'transform 0.32s cubic-bezier(0.45, 0, 0.25, 1), opacity 0.3s ease-in';
@@ -1142,7 +1238,9 @@ function _wireChipDrag(chip, dock) {
     }
     if (dragging) {
       chip._wasDragging = true;
-      setTimeout(() => { chip._wasDragging = false; }, 50);
+      setTimeout(() => {
+        chip._wasDragging = false;
+      }, 50);
     }
     dragging = false;
     dragMode = null;
@@ -1162,7 +1260,7 @@ export function register(id, { restoreFn, closeFn, railBtnId, sidebarBtnId, labe
   if (sidebarBtnId) btnIds.push(...(Array.isArray(sidebarBtnId) ? sidebarBtnId : [sidebarBtnId]));
   _state.set(id, {
     restoreFn: restoreFn || (() => {}),
-    closeFn:   closeFn   || (() => {}),
+    closeFn: closeFn || (() => {}),
     btnIds,
     isMinimized: false,
     restoreMinHeight: '',
@@ -1174,8 +1272,7 @@ export function register(id, { restoreFn, closeFn, railBtnId, sidebarBtnId, labe
   // transition. Idempotent on re-register.
   const _modalEl = document.getElementById(id);
   if (_modalEl && !_modalEl._mmAutoStackObs) {
-    const _isVisible = () => !_modalEl.classList.contains('hidden')
-        && getComputedStyle(_modalEl).display !== 'none';
+    const _isVisible = () => !_modalEl.classList.contains('hidden') && getComputedStyle(_modalEl).display !== 'none';
     _modalEl._mmAutoStackLast = _isVisible();
     const obs = new MutationObserver(() => {
       const vis = _isVisible();
@@ -1231,8 +1328,12 @@ export function unregister(id) {
   _renderDock();
 }
 
-export function isRegistered(id)  { return _state.has(id); }
-export function isMinimized(id)   { return _state.get(id)?.isMinimized === true; }
+export function isRegistered(id) {
+  return _state.has(id);
+}
+export function isMinimized(id) {
+  return _state.get(id)?.isMinimized === true;
+}
 
 export function minimize(id) {
   // Lazy-register if a known modal isn't yet registered (e.g. user clicked `_`
@@ -1249,10 +1350,16 @@ export function minimize(id) {
     // If this window is edge-docked (right/left), SUSPEND the dock: release
     // the body push so the chat returns to full width while the window is
     // minimized, but keep the dock so restoring the chip snaps it back in.
-    if (modal.classList.contains('modal-right-docked')
-        || modal.classList.contains('modal-left-docked')
-        || modal.classList.contains('email-snap-left')) {
-      try { suspendDock(modal); } catch (e) { console.warn('suspendDock on minimize failed', e); }
+    if (
+      modal.classList.contains('modal-right-docked') ||
+      modal.classList.contains('modal-left-docked') ||
+      modal.classList.contains('email-snap-left')
+    ) {
+      try {
+        suspendDock(modal);
+      } catch (e) {
+        console.warn('suspendDock on minimize failed', e);
+      }
     }
     modal.classList.add('hidden');
     modal.classList.add('modal-minimized');
@@ -1285,7 +1392,11 @@ export function restore(id) {
     _bringToFront(modal);
     // If the window was edge-docked when minimized, re-apply the dock so the
     // chat nudges back in and the window returns exactly where it was.
-    try { resumeDock(modal); } catch (e) { console.warn('resumeDock on restore failed', e); }
+    try {
+      resumeDock(modal);
+    } catch (e) {
+      console.warn('resumeDock on restore failed', e);
+    }
     _emitModalOpened(id, modal);
   }
   s.isMinimized = false;
@@ -1296,7 +1407,11 @@ export function restore(id) {
   // one tap. The chip only goes away when the modal is fully closed (see
   // close() above, which does delete the position).
   _renderDock();
-  try { s.restoreFn(); } catch (e) { console.error('restoreFn:', e); }
+  try {
+    s.restoreFn();
+  } catch (e) {
+    console.error('restoreFn:', e);
+  }
   return true;
 }
 
@@ -1310,7 +1425,10 @@ export function toggle(id) {
   const s = _state.get(id);
   if (!s) return false;
   const modal = document.getElementById(id);
-  if (!modal) { _state.delete(id); return false; }
+  if (!modal) {
+    _state.delete(id);
+    return false;
+  }
   if (s.isMinimized) return restore(id);
   return false;
 }
@@ -1321,14 +1439,21 @@ export function close(id) {
   if (!s) return;
   const modalBeforeClose = document.getElementById(id);
   const contentBeforeClose = modalBeforeClose?.querySelector?.('.modal-content');
-  const suspendedDockSide = contentBeforeClose?._dockSuspended
-    || (modalBeforeClose?.classList?.contains('modal-left-docked') ? 'left'
-        : modalBeforeClose?.classList?.contains('modal-right-docked') ? 'right'
-          : null);
+  const suspendedDockSide =
+    contentBeforeClose?._dockSuspended ||
+    (modalBeforeClose?.classList?.contains('modal-left-docked')
+      ? 'left'
+      : modalBeforeClose?.classList?.contains('modal-right-docked')
+        ? 'right'
+        : null);
   const shouldRememberDock = s.isMinimized && !!suspendedDockSide;
   if (shouldRememberDock) _rememberDock(id, suspendedDockSide);
   else _forgetDock(id);
-  try { s.closeFn(); } catch (e) { console.error('closeFn:', e); }
+  try {
+    s.closeFn();
+  } catch (e) {
+    console.error('closeFn:', e);
+  }
   // Some tools (cookbook) animate their close over ~250ms before adding
   // .hidden. If the user re-opens the tool before that finishes, open()
   // sees the modal as "still visible" and takes its no-op early-return
@@ -1341,7 +1466,11 @@ export function close(id) {
     // from a minimized dock chip, the side was persisted above and register()
     // will intentionally re-apply it on the next open.
     if (modal.classList.contains('modal-right-docked') || modal.classList.contains('modal-left-docked')) {
-      try { clearRightDock(modal); } catch (e) { console.warn('clearRightDock on close failed', e); }
+      try {
+        clearRightDock(modal);
+      } catch (e) {
+        console.warn('clearRightDock on close failed', e);
+      }
     }
     modal.classList.add('hidden');
     modal.classList.remove('modal-minimized');
@@ -1371,10 +1500,14 @@ export function injectMinimizeButton(modal, modalId) {
     const existing = header.querySelector('.minimize-btn, [data-minimize]');
     if (existing && !existing.dataset._modalsBound) {
       existing.dataset._modalsBound = '1';
-      existing.addEventListener('click', (e) => {
-        e.stopPropagation();
-        minimize(modalId);
-      }, true);
+      existing.addEventListener(
+        'click',
+        (e) => {
+          e.stopPropagation();
+          minimize(modalId);
+        },
+        true,
+      );
     }
     return;
   }
@@ -1383,7 +1516,8 @@ export function injectMinimizeButton(modal, modalId) {
   btn.type = 'button';
   btn.className = 'modal-minimize-btn';
   btn.title = 'Minimize';
-  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="18" x2="19" y2="18"/></svg>';
+  btn.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="18" x2="19" y2="18"/></svg>';
   // Anchor the _/X pair to the right edge regardless of the header's
   // justify-content. Some headers (cookbook) use `space-between`, which
   // would otherwise distribute three children as left/center/right and
@@ -1414,25 +1548,25 @@ export function injectMinimizeButton(modal, modalId) {
 // clicking the same button restores it. Tools that need rebuild-on-restore
 // can still register explicitly with custom restoreFn/closeFn.
 const _AUTO_WIRE = {
-  'cookbook-modal':       { rail: 'rail-cookbook',  sidebar: 'tool-cookbook-btn' },
-  'calendar-modal':       { rail: 'rail-calendar',  sidebar: 'tool-calendar-btn' },
-  'gallery-modal':        { rail: 'rail-gallery',   sidebar: 'tool-gallery-btn' },
-  'tasks-modal':          { rail: 'rail-tasks',     sidebar: 'tool-tasks-btn' },
-  'doclib-modal':         { rail: 'rail-archive',   sidebar: 'tool-library-btn' },
-  'memory-modal':         { rail: null,             sidebar: 'tool-memory-btn' },
-  'notes-panel':          { rail: 'rail-notes',     sidebar: 'tool-notes-btn' },
+  'cookbook-modal': { rail: 'rail-cookbook', sidebar: 'tool-cookbook-btn' },
+  'calendar-modal': { rail: 'rail-calendar', sidebar: 'tool-calendar-btn' },
+  'gallery-modal': { rail: 'rail-gallery', sidebar: 'tool-gallery-btn' },
+  'tasks-modal': { rail: 'rail-tasks', sidebar: 'tool-tasks-btn' },
+  'doclib-modal': { rail: 'rail-archive', sidebar: 'tool-library-btn' },
+  'memory-modal': { rail: null, sidebar: 'tool-memory-btn' },
+  'notes-panel': { rail: 'rail-notes', sidebar: 'tool-notes-btn' },
   // Email already has its own #email-unread-dot inline next to the title —
   // don't add a second modalManager badge that lands at the right edge.
-  'email-lib-modal':      { rail: null,             sidebar: null },
-  'research-overlay':     { rail: 'rail-research',  sidebar: 'tool-research-btn' },
-  'theme-modal':          { rail: null,             sidebar: 'tool-theme-btn' },
-  'settings-modal':       { rail: null,             sidebar: 'tool-settings-btn' },
-  'compare-model-overlay':{ rail: 'rail-compare',   sidebar: 'tool-compare-btn' },
-  'ge-shortcuts-modal':   { rail: null,             sidebar: null },
+  'email-lib-modal': { rail: null, sidebar: null },
+  'research-overlay': { rail: 'rail-research', sidebar: 'tool-research-btn' },
+  'theme-modal': { rail: null, sidebar: 'tool-theme-btn' },
+  'settings-modal': { rail: null, sidebar: 'tool-settings-btn' },
+  'compare-model-overlay': { rail: 'rail-compare', sidebar: 'tool-compare-btn' },
+  'ge-shortcuts-modal': { rail: null, sidebar: null },
   // Prompt window opens from the overflow menu (no rail/sidebar button), but
   // wiring it here makes tab-down use the new .minimized-dock-chip instead of
   // the legacy .modal-dock-item.
-  'custom-preset-modal':  { rail: null,             sidebar: null },
+  'custom-preset-modal': { rail: null, sidebar: null },
 };
 
 function _autoRegister(id) {
@@ -1481,12 +1615,7 @@ if (document.readyState !== 'loading') {
 
 // Tools that survive a swipe-down as a dock chip. Anything else falls
 // through to the legacy close handler and goes away entirely.
-const _SWIPE_DOWN_MINIMIZES = new Set([
-  'cookbook-modal',
-  'calendar-modal',
-  'email-lib-modal',
-  'theme-modal',
-]);
+const _SWIPE_DOWN_MINIMIZES = new Set(['cookbook-modal', 'calendar-modal', 'email-lib-modal', 'theme-modal']);
 // Same idea but matched by id prefix — so dynamically-created modals
 // (per-email reader tabs) survive swipe-down too.
 const _SWIPE_DOWN_MINIMIZES_PREFIX = ['email-reader-'];
@@ -1498,10 +1627,9 @@ function _clearEmailSplitAfterMinimize() {
   document.documentElement.style.removeProperty('--email-doc-split-right-x');
   const docPane = document.getElementById('doc-editor-pane');
   if (docPane) {
-    [
-      'position', 'left', 'right', 'top', 'bottom', 'width', 'max-width',
-      'height', 'z-index', 'transform',
-    ].forEach(prop => docPane.style.removeProperty(prop));
+    ['position', 'left', 'right', 'top', 'bottom', 'width', 'max-width', 'height', 'z-index', 'transform'].forEach(
+      (prop) => docPane.style.removeProperty(prop),
+    );
   }
   const divider = document.getElementById('doc-divider');
   if (divider) divider.style.display = '';
@@ -1518,16 +1646,18 @@ function _clearEmailSplitAfterMinimize() {
 window.addEventListener('modal-dismissed', (e) => {
   const id = e.detail?.id;
   if (id === 'cookbook-modal') {
-    document.querySelectorAll(
-      '.cookbook-task-dropdown, .cookbook-gpu-split-menu, .hwfit-cached-dropdown, .cookbook-saved-menu, .cookbook-dep-menu'
-    ).forEach(dismissOrRemove);
+    document
+      .querySelectorAll(
+        '.cookbook-task-dropdown, .cookbook-gpu-split-menu, .hwfit-cached-dropdown, .cookbook-saved-menu, .cookbook-dep-menu',
+      )
+      .forEach(dismissOrRemove);
   }
 });
 
 window.addEventListener('modal-dismissed', (e) => {
   const id = e.detail?.id;
   if (!id) return;
-  if (!_SWIPE_DOWN_MINIMIZES.has(id) && !_SWIPE_DOWN_MINIMIZES_PREFIX.some(p => id.startsWith(p))) return;
+  if (!_SWIPE_DOWN_MINIMIZES.has(id) && !_SWIPE_DOWN_MINIMIZES_PREFIX.some((p) => id.startsWith(p))) return;
   // Auto-register if it's a known tool modal
   if (!_state.has(id)) _autoRegister(id);
   const s = _state.get(id);
@@ -1537,10 +1667,16 @@ window.addEventListener('modal-dismissed', (e) => {
   const modal = document.getElementById(id);
   if (modal) {
     const isEmailModal = id === 'email-lib-modal' || id.startsWith('email-reader-');
-    if (modal.classList.contains('modal-right-docked')
-        || modal.classList.contains('modal-left-docked')
-        || modal.classList.contains('email-snap-left')) {
-      try { suspendDock(modal); } catch (err) { console.warn('suspendDock on dismissed failed', err); }
+    if (
+      modal.classList.contains('modal-right-docked') ||
+      modal.classList.contains('modal-left-docked') ||
+      modal.classList.contains('email-snap-left')
+    ) {
+      try {
+        suspendDock(modal);
+      } catch (err) {
+        console.warn('suspendDock on dismissed failed', err);
+      }
     }
     if (isEmailModal) _clearEmailSplitAfterMinimize();
     modal.classList.add('modal-minimized');
@@ -1555,19 +1691,33 @@ window.addEventListener('modal-dismissed', (e) => {
 // associated modal is currently MINIMIZED, restore it and stop the click
 // before the tool's own toggle handler runs (which would try to re-open or
 // close it).
-document.addEventListener('click', (e) => {
-  const btn = e.target.closest('[id]');
-  if (!btn) return;
-  const btnId = btn.id;
-  for (const [modalId, s] of _state.entries()) {
-    if (!s.isMinimized) continue;
-    if (s.btnIds.includes(btnId)) {
-      restore(modalId);
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      return;
+document.addEventListener(
+  'click',
+  (e) => {
+    const btn = e.target.closest('[id]');
+    if (!btn) return;
+    const btnId = btn.id;
+    for (const [modalId, s] of _state.entries()) {
+      if (!s.isMinimized) continue;
+      if (s.btnIds.includes(btnId)) {
+        restore(modalId);
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
     }
-  }
-}, true);
+  },
+  true,
+);
 
-export default { register, unregister, isRegistered, isMinimized, minimize, restore, toggle, close, injectMinimizeButton };
+export default {
+  register,
+  unregister,
+  isRegistered,
+  isMinimized,
+  minimize,
+  restore,
+  toggle,
+  close,
+  injectMinimizeButton,
+};

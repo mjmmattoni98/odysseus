@@ -4,14 +4,26 @@ const fs = require('node:fs/promises');
 const { editorState, openBlankEditor, reopenDraft, waitForDraft } = require('./helpers.js');
 
 function selectionBounds(layers) {
-  const left = Math.min(...layers.map(layer => layer.offset.x));
-  const top = Math.min(...layers.map(layer => layer.offset.y));
-  const right = Math.max(...layers.map(layer => layer.offset.x + layer.size[0]));
-  const bottom = Math.max(...layers.map(layer => layer.offset.y + layer.size[1]));
-  return { left, top, right, bottom, width: right - left, height: bottom - top, centerX: (left + right) / 2, centerY: (top + bottom) / 2 };
+  const left = Math.min(...layers.map((layer) => layer.offset.x));
+  const top = Math.min(...layers.map((layer) => layer.offset.y));
+  const right = Math.max(...layers.map((layer) => layer.offset.x + layer.size[0]));
+  const bottom = Math.max(...layers.map((layer) => layer.offset.y + layer.size[1]));
+  return {
+    left,
+    top,
+    right,
+    bottom,
+    width: right - left,
+    height: bottom - top,
+    centerX: (left + right) / 2,
+    centerY: (top + bottom) / 2,
+  };
 }
 
-test('shared transform preserves relative layout, masks, retained text, undo, cancel, and reopen', async ({ page, request }) => {
+test('shared transform preserves relative layout, masks, retained text, undo, cancel, and reopen', async ({
+  page,
+  request,
+}) => {
   await openBlankEditor(page, { width: 400, height: 300 }, 'Multi-transform E2E');
   const editRow = page.locator('.ge-layer-item[data-layer-id]').filter({ hasText: 'Edit' }).first();
   await editRow.click();
@@ -37,7 +49,7 @@ test('shared transform preserves relative layout, masks, retained text, undo, ca
   await page.locator('#ge-select-all-layers').click();
   const initial = await editorState(page);
   expect(initial.selectedLayerIds).toHaveLength(3);
-  expect(initial.layers.find(layer => layer.kind === 'text')?.text?.content).toBe('Transform together');
+  expect(initial.layers.find((layer) => layer.kind === 'text')?.text?.content).toBe('Transform together');
   const bounds = selectionBounds(initial.layers);
 
   await selectTool(page, 'transform');
@@ -49,21 +61,25 @@ test('shared transform preserves relative layout, masks, retained text, undo, ca
   await page.locator('#ge-transform-apply').click();
 
   const transformed = await editorState(page);
-  const initialByName = new Map(initial.layers.map(layer => [layer.name, layer]));
-  for (const layer of transformed.layers.filter(layer => layer.kind === 'raster')) {
+  const initialByName = new Map(initial.layers.map((layer) => [layer.name, layer]));
+  for (const layer of transformed.layers.filter((layer) => layer.kind === 'raster')) {
     const before = initialByName.get(layer.name);
     expect(layer.size).toEqual([before.size[0] * 2, before.size[1] * 2]);
-    const expectedX = Math.round(bounds.centerX + (before.offset.x + before.size[0] / 2 - bounds.centerX) * 2 - layer.size[0] / 2);
-    const expectedY = Math.round(bounds.centerY + (before.offset.y + before.size[1] / 2 - bounds.centerY) * 2 - layer.size[1] / 2);
+    const expectedX = Math.round(
+      bounds.centerX + (before.offset.x + before.size[0] / 2 - bounds.centerX) * 2 - layer.size[0] / 2,
+    );
+    const expectedY = Math.round(
+      bounds.centerY + (before.offset.y + before.size[1] / 2 - bounds.centerY) * 2 - layer.size[1] / 2,
+    );
     expect(layer.offset).toEqual({ x: expectedX, y: expectedY });
   }
-  const transformedEdit = transformed.layers.find(layer => layer.name === 'Edit');
+  const transformedEdit = transformed.layers.find((layer) => layer.name === 'Edit');
   expect(transformedEdit.clipped).toBe(true);
   expect(transformed.groups).toEqual(initial.groups);
-  expect(transformed.layers.map(layer => layer.id)).toEqual(initial.layers.map(layer => layer.id));
+  expect(transformed.layers.map((layer) => layer.id)).toEqual(initial.layers.map((layer) => layer.id));
   expect(transformedEdit.masks[0].size).toEqual(transformedEdit.size);
-  const beforeText = initial.layers.find(layer => layer.kind === 'text');
-  const afterText = transformed.layers.find(layer => layer.kind === 'text');
+  const beforeText = initial.layers.find((layer) => layer.kind === 'text');
+  const afterText = transformed.layers.find((layer) => layer.kind === 'text');
   expect(afterText.text.content).toBe('Transform together');
   expect(afterText.text.transform.scaleX).toBeCloseTo(beforeText.text.transform.scaleX * 2, 5);
   expect(afterText.text.transform.scaleY).toBeCloseTo(beforeText.text.transform.scaleY * 2, 5);
@@ -79,10 +95,12 @@ test('shared transform preserves relative layout, masks, retained text, undo, ca
   const secondWidth = await page.locator('#ge-transform-w').inputValue();
   await page.locator('#ge-transform-rot-90').click();
   await expect(page.locator('#ge-transform-rot')).toHaveValue('90');
-  await expect.poll(async () => {
-    const edit = (await editorState(page)).layers.find(layer => layer.name === 'Edit');
-    return edit.size;
-  }).toEqual([transformedEdit.size[1], transformedEdit.size[0]]);
+  await expect
+    .poll(async () => {
+      const edit = (await editorState(page)).layers.find((layer) => layer.name === 'Edit');
+      return edit.size;
+    })
+    .toEqual([transformedEdit.size[1], transformedEdit.size[0]]);
   await page.locator('#ge-transform-flip-h').click();
   await expect(page.locator('#ge-transform-w')).toHaveValue(`-${secondWidth}`);
   await page.locator('#ge-transform-cancel-btn').click();
@@ -97,12 +115,12 @@ test('shared transform preserves relative layout, masks, retained text, undo, ca
   await page.locator('#ge-transform-flip-h').click();
   await page.locator('#ge-transform-apply').click();
   const finalTransform = await editorState(page);
-  const finalText = finalTransform.layers.find(layer => layer.kind === 'text');
+  const finalText = finalTransform.layers.find((layer) => layer.kind === 'text');
   expect(finalText.text.content).toBe('Transform together');
   expect(finalText.text.transform.rotation).toBeCloseTo(afterText.text.transform.rotation + 90, 5);
   expect(finalText.text.transform.flipH).toBe(!afterText.text.transform.flipH);
   expect(finalTransform.groups).toEqual(transformed.groups);
-  expect(finalTransform.layers.find(layer => layer.name === 'Edit').clipped).toBe(true);
+  expect(finalTransform.layers.find((layer) => layer.name === 'Edit').clipped).toBe(true);
 
   const downloadPromise = page.waitForEvent('download');
   await page.locator('#ge-save-menu-btn').click();

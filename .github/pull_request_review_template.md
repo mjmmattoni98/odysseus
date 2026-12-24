@@ -12,6 +12,7 @@ enough:
 
 ```md
 LGTM after checking:
+
 - scope:
 - validation:
 - residual risk:

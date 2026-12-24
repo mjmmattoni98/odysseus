@@ -13,12 +13,12 @@ import {
   setActiveDocId,
   docs,
   registerDocument,
-  clearDocuments
+  clearDocuments,
 } from '../frontend/src/features/documents/application/documentState.js';
 
 import {
   bindDocumentCommands,
-  _resetDocumentCommandsForTesting
+  _resetDocumentCommandsForTesting,
 } from '../frontend/src/features/documents/application/documentCommands.js';
 
 import {
@@ -35,7 +35,7 @@ import {
   attemptAutoDetect,
   syncGutterScroll,
   syncHighlighting,
-  updateLineNumbers
+  updateLineNumbers,
 } from '../frontend/src/features/documents/ui/editor/sourceEditor.js';
 
 // Minimal DOM Element Mock
@@ -72,19 +72,25 @@ class MockElement {
     this.eventListeners = new Map();
   }
 
-  get value() { return this._value; }
-  set value(v) { this._value = String(v ?? ''); }
+  get value() {
+    return this._value;
+  }
+  set value(v) {
+    this._value = String(v ?? '');
+  }
 
   get textContent() {
     if (this.children.length === 0) return this._textContent;
-    return this.children.map(c => c.textContent).join('');
+    return this.children.map((c) => c.textContent).join('');
   }
   set textContent(v) {
     this._textContent = String(v ?? '');
     this.children = [];
   }
 
-  get className() { return Array.from(this.classList).join(' '); }
+  get className() {
+    return Array.from(this.classList).join(' ');
+  }
   set className(v) {
     this.classList = new Set((v || '').split(/\s+/).filter(Boolean));
     this.classList.toggle = (cls, force) => {
@@ -99,12 +105,19 @@ class MockElement {
     };
   }
 
-  setAttribute(k, v) { this.attributes.set(k, String(v)); }
-  getAttribute(k) { return this.attributes.get(k) || null; }
-  removeAttribute(k) { this.attributes.delete(k); }
+  setAttribute(k, v) {
+    this.attributes.set(k, String(v));
+  }
+  getAttribute(k) {
+    return this.attributes.get(k) || null;
+  }
+  removeAttribute(k) {
+    this.attributes.delete(k);
+  }
 
   appendChild(child) {
-    if (child.nodeType === 11) { // DocumentFragment
+    if (child.nodeType === 11) {
+      // DocumentFragment
       const children = [...child.children];
       for (const c of children) this.appendChild(c);
       child.children = [];
@@ -179,7 +192,9 @@ class MockElement {
     return true;
   }
 
-  focus() { this._focused = true; }
+  focus() {
+    this._focused = true;
+  }
 }
 
 class MockTextNode {
@@ -214,20 +229,25 @@ describe('Source Editor Subsystem', () => {
 
     // Register test document commands port
     _resetDocumentCommandsForTesting();
-    bindDocumentCommands({
-      openPanel: () => {},
-      closePanel: () => {},
-      switchToDoc: () => {},
-      saveCurrentToMap: () => {},
-      renderTabs: () => {},
-      _syncDocIndicator: () => {},
-      _syncHeaderActions: () => { commandsCalled.push('_syncHeaderActions'); },
-      showEmptyState: () => {},
-      _showLoadingOverlay: () => {},
-      _hideLoadingOverlay: () => {},
-      _minimizeNotesForDocumentOpen: () => {},
-      _ensureDocChipRegistered: () => {}
-    }, { idempotent: true });
+    bindDocumentCommands(
+      {
+        openPanel: () => {},
+        closePanel: () => {},
+        switchToDoc: () => {},
+        saveCurrentToMap: () => {},
+        renderTabs: () => {},
+        _syncDocIndicator: () => {},
+        _syncHeaderActions: () => {
+          commandsCalled.push('_syncHeaderActions');
+        },
+        showEmptyState: () => {},
+        _showLoadingOverlay: () => {},
+        _hideLoadingOverlay: () => {},
+        _minimizeNotesForDocumentOpen: () => {},
+        _ensureDocChipRegistered: () => {},
+      },
+      { idempotent: true },
+    );
 
     clearDocuments();
     setActiveDocId(null);
@@ -257,11 +277,13 @@ describe('Source Editor Subsystem', () => {
             index++;
             return index < nodes.length ? nodes[index] : null;
           },
-          get currentNode() { return nodes[index] || null; }
+          get currentNode() {
+            return nodes[index] || null;
+          },
         };
       },
       execCommand: () => false,
-      body: new MockElement('body')
+      body: new MockElement('body'),
     };
 
     globalThis.NodeFilter = { SHOW_TEXT: 4 };
@@ -288,13 +310,13 @@ describe('Source Editor Subsystem', () => {
       wordWrap: 'break-word',
       overflowWrap: 'break-word',
       paddingLeft: '48px',
-      paddingRight: '12px'
+      paddingRight: '12px',
     });
 
     globalThis.window = {
       hljs: null,
       addEventListener: () => {},
-      removeEventListener: () => {}
+      removeEventListener: () => {},
     };
   });
 
@@ -376,7 +398,9 @@ describe('Source Editor Subsystem', () => {
 
       globalThis.window.hljs = {
         getLanguage: (l) => l === 'javascript',
-        highlightElement: (el) => { el.dataset.highlighted = 'yes'; }
+        highlightElement: (el) => {
+          el.dataset.highlighted = 'yes';
+        },
       };
 
       syncHighlighting();
@@ -415,7 +439,7 @@ describe('Source Editor Subsystem', () => {
 
       globalThis.window.hljs = {
         getLanguage: (l) => l === 'xml',
-        highlightElement: () => {}
+        highlightElement: () => {},
       };
 
       syncHighlighting();
@@ -507,7 +531,7 @@ describe('Source Editor Subsystem', () => {
         id: 'doc-user',
         title: 'User Set',
         language: 'markdown',
-        userSetLanguage: true
+        userSetLanguage: true,
       };
       registerDocument(doc);
       setActiveDocId('doc-user');
@@ -525,7 +549,7 @@ describe('Source Editor Subsystem', () => {
       const doc = {
         id: 'doc-svg',
         title: 'Graphic',
-        language: 'markdown'
+        language: 'markdown',
       };
       registerDocument(doc);
       setActiveDocId('doc-svg');
@@ -559,14 +583,14 @@ describe('Source Editor Subsystem', () => {
       const doc = {
         id: 'doc-py',
         title: 'Script',
-        language: 'markdown'
+        language: 'markdown',
       };
       registerDocument(doc);
       setActiveDocId('doc-py');
 
       globalThis.window.hljs = {
         getLanguage: () => true,
-        highlightAuto: (sample) => ({ language: 'python', relevance: 12 })
+        highlightAuto: (sample) => ({ language: 'python', relevance: 12 }),
       };
 
       const ta = new MockElement('textarea');
@@ -596,14 +620,14 @@ describe('Source Editor Subsystem', () => {
       const doc = {
         id: 'doc-low-rel',
         title: 'Ambiguous',
-        language: 'markdown'
+        language: 'markdown',
       };
       registerDocument(doc);
       setActiveDocId('doc-low-rel');
 
       globalThis.window.hljs = {
         getLanguage: () => true,
-        highlightAuto: () => ({ language: 'python', relevance: 3 }) // Below AUTO_DETECT_MIN_RELEVANCE (8)
+        highlightAuto: () => ({ language: 'python', relevance: 3 }), // Below AUTO_DETECT_MIN_RELEVANCE (8)
       };
 
       const ta = new MockElement('textarea');
@@ -632,7 +656,9 @@ describe('Source Editor Subsystem', () => {
 
       let toastMessage = null;
       globalThis.uiModule = {
-        showToast: (msg) => { toastMessage = msg; }
+        showToast: (msg) => {
+          toastMessage = msg;
+        },
       };
 
       // Click 1 and 2: no toast

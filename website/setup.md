@@ -22,23 +22,25 @@ Use that for the first login, then change it in **Settings**.
 Contributing? See [CONTRIBUTING.md](https://github.com/odysseus-dev/odysseus/blob/dev/CONTRIBUTING.md) for setup, testing, and pull request guidelines.
 
 ### Docker (recommended)
+
 ```bash
 git clone https://github.com/odysseus-dev/odysseus.git
 cd odysseus
 cp .env.example .env       # optional, but recommended for explicit defaults
 docker compose up -d --build
 ```
+
 To include optional extras in the image (PDF viewer, Office extraction; includes AGPL PyMuPDF), build with `docker compose build --build-arg INSTALL_OPTIONAL=true` before `up`.
 
 **Official Docker images.** The compose files reference the official multi-arch image `ghcr.io/odysseus-dev/odysseus`, which CI (the `ci / docker publish` workflow) publishes on every push to `main` and `dev`. When the image is reachable, Compose pulls it instead of building — so the same files work on hosts without a build toolchain (Portainer stacks, Coolify, etc.). `--build` forces a local build regardless.
 
 Tag scheme:
 
-| Tag | Meaning |
-| --- | --- |
-| `:latest`, `:X.Y.Z` | Latest curated build from `main`. **Mutable** — re-pushed on every push to `main`, even without a version bump. |
-| `:X.Y.Z-<sha>` | Immutable build pin (e.g. `1.0.2-7c8070f`). One tag, one build, forever. **Use this in production.** |
-| `:dev`, `:X.Y.Z-dev.<sha>` | Rolling `dev` branch builds; the `<sha>` form is also immutable. |
+| Tag                        | Meaning                                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `:latest`, `:X.Y.Z`        | Latest curated build from `main`. **Mutable** — re-pushed on every push to `main`, even without a version bump. |
+| `:X.Y.Z-<sha>`             | Immutable build pin (e.g. `1.0.2-7c8070f`). One tag, one build, forever. **Use this in production.**            |
+| `:dev`, `:X.Y.Z-dev.<sha>` | Rolling `dev` branch builds; the `<sha>` form is also immutable.                                                |
 
 For production, pin the immutable tag by overriding the image in `.env` (or the stack's environment variables):
 
@@ -59,6 +61,7 @@ only when you intentionally want LAN/reverse-proxy access.
 > run natively instead — see [Apple Silicon](#apple-silicon) below.
 
 ### Native Linux / macOS
+
 ```bash
 git clone https://github.com/odysseus-dev/odysseus.git
 cd odysseus
@@ -68,6 +71,7 @@ pip install -r requirements.txt
 python setup.py
 python -m uvicorn app:app --host 127.0.0.1 --port 7000
 ```
+
 Requirements: Python 3.11.5+. Cookbook also needs `tmux` for background model
 downloads and serves. The app itself is lightweight; local model serving is the
 heavy part and depends on the model, runtime, GPU, and VRAM, so small hosts can
@@ -89,6 +93,7 @@ Ask for 3.12 or newer, not `3.11`: uv can satisfy `--python 3.11` with the
 system 3.11.2. A pyenv-built 3.11.5+ works too.
 
 ### Apple Silicon
+
 Docker on macOS cannot use the Metal GPU. For GPU-accelerated Cookbook on an
 M-series Mac, run Odysseus natively:
 
@@ -195,6 +200,7 @@ scripts/check-docker-gpu.sh --enable-nvidia-overlay
 # Full assisted setup — install toolkit, then enable overlay if passthrough works:
 scripts/check-docker-gpu.sh --install-nvidia-toolkit --enable-nvidia-overlay
 ```
+
 #### Arch Linux NVIDIA Docker notes
 
 On Arch Linux, verify the host NVIDIA driver and Docker GPU passthrough before enabling the Odysseus NVIDIA overlay.
@@ -251,9 +257,11 @@ failed to fulfil mount request: open /usr/lib/wsl/lib/libdxcore.so: no such file
 Check with `snap list docker` or:
 
 <!-- {% raw %} -->
+
 ```bash
 docker info --format '{{.DockerRootDir}}'
 ```
+
 <!-- {% endraw %} -->
 
 A Docker root under `/var/snap/docker/` means snap confinement can prevent
@@ -272,6 +280,7 @@ sudo systemctl restart docker
 Then re-run `scripts/check-docker-gpu.sh`.
 
 Safety notes:
+
 - The app never installs host GPU runtime automatically.
 - The app never edits `.env` automatically.
 - `.env` is only modified when `--enable-nvidia-overlay` is explicitly passed,
@@ -326,7 +335,7 @@ docker compose exec odysseus sh -lc 'test -e /dev/kfd && test -d /dev/dri && ls 
 > **GPU passthrough ≠ llama.cpp CUDA.** `nvidia-smi` passing inside the
 > container confirms Docker GPU access, but llama.cpp also needs `cudart` and
 > the CUDA Toolkit at runtime. If Cookbook logs show `Unable to find cudart
-> library`, `Could NOT find CUDAToolkit`, `CUDA Toolkit not found`, or
+library`, `Could NOT find CUDAToolkit`, `CUDA Toolkit not found`, or
 > tensors/layers assigned to CPU, that is a Cookbook/llama.cpp build issue —
 > not a Docker passthrough failure. Reinstall the serve engine via
 > **Cookbook → Dependencies** to get a CUDA-enabled build.
@@ -371,9 +380,11 @@ console on an authenticated admin session:
 fetch('/api/model-endpoints/<endpoint-id>', {
   method: 'PATCH',
   credentials: 'same-origin',
-  headers: {'Content-Type': 'application/json'},
-  body: JSON.stringify({supports_tools: true})
-}).then(r => r.json()).then(console.log)
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ supports_tools: true }),
+})
+  .then((r) => r.json())
+  .then(console.log);
 ```
 
 Find `<endpoint-id>` by inspecting the `/api/model-endpoints` response (or
@@ -440,7 +451,7 @@ outside loopback only for a trusted LAN/VPN such as Tailscale: keep
 email, calendar, deep research) runs fully native. For full **Cookbook** background
 model downloads and the agent shell tool, also install
 [Git for Windows](https://git-scm.com/download/win) (provides `bash.exe`).
-Local GPU *serving* of vLLM/SGLang needs Linux/WSL2; for a local model on Windows,
+Local GPU _serving_ of vLLM/SGLang needs Linux/WSL2; for a local model on Windows,
 [Ollama](https://ollama.com/download) is the easiest path — point Odysseus at
 `http://localhost:11434/v1` in Settings.
 
@@ -450,11 +461,13 @@ and configure everything else inside **Settings**.
 ## Troubleshooting & Advanced Setup
 
 ### Upgrading native installs to remove `chromadb-client` and `orjson`
+
 Odysseus now talks directly to ChromaDB's `/api/v2` HTTP API using its built-in `httpx` client (`src/chroma_http.py`) and no longer depends on the third-party `chromadb-client` or `chromadb` Python packages (which pulled in vulnerable `orjson`). Do **not** run `pip install chromadb` or `pip install chromadb-client` in the Odysseus virtual environment.
 
 - **Docker deployments:** Rebuild or pull the updated image (`docker compose up -d --build`). Existing `chromadb-data` volumes stay intact and require no data migration; the pinned `chromadb/chroma:1.5.9` sidecar is a standalone Rust binary with no Python or `orjson`.
 - **macOS (`./start-macos.sh`) and Windows (`launch-windows.ps1`):** Re-running the launcher automatically detects stale `chromadb`/`chromadb-client`/`orjson` in the app-managed `venv`, cleanly recreates `venv` while retaining `.env`, `data/`, and `logs/`, and verifies the new environment with `scripts/check_no_orjson.py --installed`. On macOS, `./start-macos.sh` provisions the verified standalone Rust `chroma` CLI (`cli-1.4.4`) into `data/bin/chroma` against your existing `data/chroma` store.
 - **Manual Python virtual environments:** `pip install -r requirements.txt` does not remove previously installed packages from an existing venv. Recreate your virtual environment (retaining `.env`, `data/`, and `logs/`) and verify removal:
+
 ```bash
 rm -rf venv
 python3 -m venv venv
@@ -462,10 +475,13 @@ python3 -m venv venv
 ./venv/bin/pip install -r requirements.txt
 ./venv/bin/python scripts/check_no_orjson.py --installed
 ```
+
 - **Rollback note:** ChromaDB storage format and collections are unchanged, so rolling back Odysseus to a prior revision works against the same ChromaDB volume without data migration. However, **rolling back to a revision that installs `chromadb-client` or `chromadb` reintroduces vulnerable `orjson`**, so rollback should be treated as emergency-only.
 
 ### HTTPS + LAN/Tailscale exposure
+
 To expose Odysseus on a local network or Tailscale with HTTPS:
+
 1. Change the bind address to `0.0.0.0` in `.env` (`APP_BIND=0.0.0.0` or `ODYSSEUS_HOST=0.0.0.0`).
 2. Generate a locally-trusted cert for your LAN/Tailscale IPs using [mkcert](https://github.com/FiloSottile/mkcert):
    ```bash
@@ -479,25 +495,27 @@ To expose Odysseus on a local network or Tailscale with HTTPS:
 4. Install the `mkcert` CA on any other device you want to access Odysseus from (e.g., for iOS, email the `rootCA.pem` to yourself, install the profile, and trust it in Certificate Trust Settings).
 
 ### Common self-host traps (30-second fixes)
+
 A grab-bag of small gotchas that otherwise turn into long debugging sessions.
 
-- **`AUTH_ENABLED=false` is ignored / you're still forced to log in (Windows).** If you edited `.env` in Notepad it may have saved a UTF-8 **BOM**, turning the first key into `﻿AUTH_ENABLED` so it is never matched. Odysseus loads `.env` with `encoding="utf-8-sig"` to tolerate a leading BOM, but the safe fix is to re-save `.env` as **UTF-8 without BOM** (VS Code: *Save with Encoding → UTF-8*).
-- **macOS: the app isn't at `http://localhost:7000`.** macOS AirPlay Receiver usually holds port `7000`, so the macOS start script serves on **`7860`** instead — open `http://localhost:7860`. To use `7000`, free it (System Settings → General → AirDrop & Handoff → turn off *AirPlay Receiver*) and set `APP_PORT=7000`.
-- **Copy buttons do nothing over a plain-HTTP Tailscale/LAN URL.** Browsers only expose the clipboard API (`navigator.clipboard`) on **secure origins** — HTTPS, or `localhost`. Over `http://100.x.y.z:7860` it is blocked. Serve over HTTPS (see *HTTPS + LAN/Tailscale exposure* above); `localhost` is exempt, so copy still works on the host itself.
+- **`AUTH_ENABLED=false` is ignored / you're still forced to log in (Windows).** If you edited `.env` in Notepad it may have saved a UTF-8 **BOM**, turning the first key into `﻿AUTH_ENABLED` so it is never matched. Odysseus loads `.env` with `encoding="utf-8-sig"` to tolerate a leading BOM, but the safe fix is to re-save `.env` as **UTF-8 without BOM** (VS Code: _Save with Encoding → UTF-8_).
+- **macOS: the app isn't at `http://localhost:7000`.** macOS AirPlay Receiver usually holds port `7000`, so the macOS start script serves on **`7860`** instead — open `http://localhost:7860`. To use `7000`, free it (System Settings → General → AirDrop & Handoff → turn off _AirPlay Receiver_) and set `APP_PORT=7000`.
+- **Copy buttons do nothing over a plain-HTTP Tailscale/LAN URL.** Browsers only expose the clipboard API (`navigator.clipboard`) on **secure origins** — HTTPS, or `localhost`. Over `http://100.x.y.z:7860` it is blocked. Serve over HTTPS (see _HTTPS + LAN/Tailscale exposure_ above); `localhost` is exempt, so copy still works on the host itself.
 - **Self-hosted ntfy reminders don't reach your phone.** Two things: (1) the bundled ntfy binds to loopback by default — to reach it from your phone set `NTFY_BIND` to your host/Tailscale IP and `NTFY_BASE_URL` to the same server URL in `.env`, then recreate the ntfy container (see the `NTFY_*` block in `.env.example`); (2) in the ntfy **Android** app, subscribe to the topic with **Instant delivery** enabled — non-`ntfy.sh` servers don't get instant push otherwise.
 - **Local mail (Dovecot) login fails: "Plaintext authentication disallowed on non-encrypted connections."** Your IMAP/SMTP server is refusing cleartext auth over an unencrypted link. Prefer enabling TLS on the mail server; on a trusted LAN only, you can allow cleartext (Dovecot: `disable_plaintext_auth = no`).
 - **Calendar/contacts (Radicale) won't sync.** Point Odysseus at the **full collection URL** with its trailing slash — e.g. `http://host:5232/<user>/<collection-id>/` — not just the server root. Radicale shows this address for each calendar/address book in its web UI.
 
 ### Optional Dependencies
+
 `requirements-optional.txt` contains packages that unlock extra features. It is not installed by default.
 
-| Package | Feature unlocked |
-|---------|-----------------|
-| `faster-whisper` | Local speech-to-text (microphone -> text) via the "local" STT provider. |
+| Package               | Feature unlocked                                                                                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `faster-whisper`      | Local speech-to-text (microphone -> text) via the "local" STT provider.                                                                                                                                                        |
 | `kokoro`, `soundfile` | Local Kokoro-82M text-to-speech on a CUDA GPU. The pinned Kokoro release supports Odysseus installs on Python 3.11-3.12; these packages are intentionally skipped on Python 3.13+ (including the Python 3.14 container image). |
-| `ddgs` | DuckDuckGo as a search provider option. |
-| `PyMuPDF` | PDF page rendering in the side viewer panel and form-filling. (Note: AGPL-3.0) |
-| `markitdown` | Office/EPUB document text extraction (converts .docx/.xlsx/.pptx/.xls/.epub to Markdown). |
+| `ddgs`                | DuckDuckGo as a search provider option.                                                                                                                                                                                        |
+| `PyMuPDF`             | PDF page rendering in the side viewer panel and form-filling. (Note: AGPL-3.0)                                                                                                                                                 |
+| `markitdown`          | Office/EPUB document text extraction (converts .docx/.xlsx/.pptx/.xls/.epub to Markdown).                                                                                                                                      |
 
 Install the optional set only when you need these features:
 
@@ -508,6 +526,7 @@ pip install -r requirements-optional.txt
 The default Docker image currently uses Python 3.14, while Kokoro 0.9.4 declares Python `>=3.10,<3.13`. Odysseus itself continues to support Python 3.11.5+, but this pinned optional local-TTS feature requires a native Python 3.11 or 3.12 environment. Kokoro declares `torch`, but the local provider only activates when that torch build has CUDA and a GPU is visible; install the CUDA build appropriate for your host. Browser and configured endpoint TTS remain available on Python 3.13+ and in the container image.
 
 ### Faster, reproducible installs with uv (optional)
+
 [uv](https://docs.astral.sh/uv/) works as a drop-in replacement for the
 venv + pip steps in the native install guides, no project changes are needed but this change results in faster installs along with a lockfile for reproducible environments. After [installing `uv`](https://docs.astral.sh/uv/getting-started/installation/), use:
 
@@ -527,12 +546,14 @@ uv pip sync requirements.lock                          # reproduce it exactly la
 `requirements.lock` is gitignored and platform-specific (compile it on the OS you deploy to). Regenerate it deliberately when you want to take upgrades. The plain `uv pip install -r requirements.txt` keeps following the unpinned requirements like pip does.
 
 ### Outlook / Office 365 email
+
 Odysseus email accounts currently use IMAP/SMTP username-password auth. Outlook
 and Microsoft 365 generally require OAuth instead, so normal Microsoft mailbox
 passwords will fail. See [the Outlook email guide](email-outlook.md) for the
 current limitation and the planned integration direction.
 
 ## Security Notes
+
 Odysseus is a self-hosted workspace with powerful local tools: shell access, file uploads, model downloads, web research, email/calendar integrations, and API tokens. Treat it like an admin console.
 
 - Keep `AUTH_ENABLED=true` for any network-accessible deployment.
@@ -557,6 +578,7 @@ Odysseus is a self-hosted workspace with powerful local tools: shell access, fil
 > alongside HTTPS and want the escape hatch.
 
 ### Private or proxied deployments
+
 Odysseus serves plain HTTP on its app port. Docker Compose binds Odysseus and the bundled services to `127.0.0.1` by default, so a typical production/private setup is:
 
 1. Keep Odysseus on localhost: `127.0.0.1:7011` with Docker Compose (or your `APP_PORT`), `127.0.0.1:7000` for the native `uvicorn` command.
@@ -581,7 +603,7 @@ Odysseus needs no changes for this — uvicorn keeps speaking HTTP/1.1 on
 loopback and the proxy speaks HTTP/2 to the browser. Mainstream browsers
 negotiate HTTP/2 for normal web pages over TLS; they do not use the cleartext
 h2c mode here, so browser-facing HTTP/2 requires a certificate. The
-`--ssl-certfile` route in *HTTPS + LAN/Tailscale exposure* above gives you
+`--ssl-certfile` route in _HTTPS + LAN/Tailscale exposure_ above gives you
 HTTPS but not HTTP/2 — uvicorn does not speak it.
 
 **1. Install Caddy.** See the [install docs](https://caddyserver.com/docs/install)
@@ -703,7 +725,7 @@ Three things bite when moving an existing install behind TLS:
   with each MCP authorization server up front — so set it to the external
   origin if you use remote MCP servers over OAuth.
 - Odysseus sends `Strict-Transport-Security` once it sees `X-Forwarded-Proto:
-  https`. HSTS applies to the whole hostname and ignores the port, so any other
+https`. HSTS applies to the whole hostname and ignores the port, so any other
   plain-HTTP service on that same hostname becomes unreachable in browsers that
   have visited Odysseus. Give Odysseus its own hostname, or strip the header at
   the proxy (`header_down -Strict-Transport-Security` in Caddy).
@@ -722,48 +744,49 @@ cookies disappear.
 
 Common internal-only ports from the default docs/compose setup:
 
-| Port | Service |
-|---|---|
-| `7000` | Odysseus raw app port (native `uvicorn`; also the port inside the Docker container) |
-| `7011` | Odysseus web UI host port published by Docker Compose (`APP_PORT`) |
-| `8080` | SearXNG |
-| `8091` | ntfy |
-| `8100` | ChromaDB host port for manual/compose access |
-| `11434` | Ollama |
-| `8000-8020` | Common local model/provider APIs |
+| Port        | Service                                                                             |
+| ----------- | ----------------------------------------------------------------------------------- |
+| `7000`      | Odysseus raw app port (native `uvicorn`; also the port inside the Docker container) |
+| `7011`      | Odysseus web UI host port published by Docker Compose (`APP_PORT`)                  |
+| `8080`      | SearXNG                                                                             |
+| `8091`      | ntfy                                                                                |
+| `8100`      | ChromaDB host port for manual/compose access                                        |
+| `11434`     | Ollama                                                                              |
+| `8000-8020` | Common local model/provider APIs                                                    |
 
 ## Configuration
+
 Most setup is done inside the app with `/setup` or **Settings**. Use `.env`
 for deployment-level defaults and secrets you want present before first boot.
 Key settings:
 
-| Variable | Default | Description |
-|---|---|---|
-| `LLM_HOST` | `localhost` | Your LLM server (e.g. `llm-host.local:8000`) |
-| `LLM_HOSTS` | -- | Comma-separated list for model discovery |
-| `OPENAI_API_KEY` | -- | Optional OpenAI key. Prefer adding providers in the app unless pre-seeding. |
-| `SEARXNG_INSTANCE` | `http://localhost:8080` | SearXNG URL. Docker overrides this to `http://searxng:8080`. |
-| `SEARXNG_SECRET` | generated on first Docker boot | Optional SearXNG cookie/CSRF secret. Leave blank unless you need to pin it. |
-| `APP_BIND` | `127.0.0.1` | Docker Compose host bind address for the web UI. Use `0.0.0.0` only for intentional LAN/reverse-proxy access. |
-| `APP_PORT` | `7011` | Docker Compose host port for the web UI. |
-| `APP_DATA_DIR` | `./data` | Docker Compose host directory for application data volumes. |
-| `APP_LOGS_DIR` | `./logs` | Docker Compose host directory for application logs. |
-| `AUTH_ENABLED` | `true` | Enable/disable login |
-| `LOCALHOST_BYPASS` | `false` | Development-only auth bypass for loopback requests. Keep false for shared/network deployments. |
-| `ALLOWED_ORIGINS` | `http://localhost,http://127.0.0.1` | Comma-separated exact permitted origins for cross-origin browser/API clients. |
-| `SECURE_COOKIES` | derived from the request scheme | Marks session cookies `Secure` on HTTPS requests. Set true to force it on, false to force it off. |
-| `DATABASE_URL` | `sqlite:///./data/app.db` | Database connection string |
-| `CHROMADB_HOST` | `localhost` | ChromaDB host for vector memory. Docker overrides this to `chromadb`. |
-| `CHROMADB_PORT` | `8100` | ChromaDB port for manual host runs. Docker overrides this to `8000`. |
-| `EMBEDDING_URL` | -- | OpenAI-compatible embeddings endpoint |
-| `ODYSSEUS_CHAT_UPLOAD_MAX_BYTES` | `10485760` | Chat/agent attachment cap in bytes. Raise for larger local PDFs or text documents. |
-| `ODYSSEUS_GALLERY_UPLOAD_MAX_BYTES` | `104857600` | Gallery image upload cap in bytes (100 MB). |
-| `ODYSSEUS_GALLERY_TRANSFORM_UPLOAD_MAX_BYTES` | `26214400` | Gallery transform input cap in bytes (25 MB). |
-| `ODYSSEUS_MEMORY_IMPORT_MAX_BYTES` | `10485760` | Memory import file cap in bytes (10 MB). |
-| `ODYSSEUS_PERSONAL_UPLOAD_MAX_BYTES` | `26214400` | Personal document upload cap in bytes (25 MB). |
-| `ODYSSEUS_EMAIL_COMPOSE_UPLOAD_MAX_BYTES` | `26214400` | Email compose attachment cap in bytes (25 MB). |
-| `ODYSSEUS_STT_MAX_AUDIO_BYTES` | `26214400` | Speech-to-text audio cap in bytes (25 MB). |
-| `ODYSSEUS_ICS_MAX_BYTES` | `10485760` | Calendar `.ics` import cap in bytes (10 MB). |
+| Variable                                      | Default                             | Description                                                                                                   |
+| --------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `LLM_HOST`                                    | `localhost`                         | Your LLM server (e.g. `llm-host.local:8000`)                                                                  |
+| `LLM_HOSTS`                                   | --                                  | Comma-separated list for model discovery                                                                      |
+| `OPENAI_API_KEY`                              | --                                  | Optional OpenAI key. Prefer adding providers in the app unless pre-seeding.                                   |
+| `SEARXNG_INSTANCE`                            | `http://localhost:8080`             | SearXNG URL. Docker overrides this to `http://searxng:8080`.                                                  |
+| `SEARXNG_SECRET`                              | generated on first Docker boot      | Optional SearXNG cookie/CSRF secret. Leave blank unless you need to pin it.                                   |
+| `APP_BIND`                                    | `127.0.0.1`                         | Docker Compose host bind address for the web UI. Use `0.0.0.0` only for intentional LAN/reverse-proxy access. |
+| `APP_PORT`                                    | `7011`                              | Docker Compose host port for the web UI.                                                                      |
+| `APP_DATA_DIR`                                | `./data`                            | Docker Compose host directory for application data volumes.                                                   |
+| `APP_LOGS_DIR`                                | `./logs`                            | Docker Compose host directory for application logs.                                                           |
+| `AUTH_ENABLED`                                | `true`                              | Enable/disable login                                                                                          |
+| `LOCALHOST_BYPASS`                            | `false`                             | Development-only auth bypass for loopback requests. Keep false for shared/network deployments.                |
+| `ALLOWED_ORIGINS`                             | `http://localhost,http://127.0.0.1` | Comma-separated exact permitted origins for cross-origin browser/API clients.                                 |
+| `SECURE_COOKIES`                              | derived from the request scheme     | Marks session cookies `Secure` on HTTPS requests. Set true to force it on, false to force it off.             |
+| `DATABASE_URL`                                | `sqlite:///./data/app.db`           | Database connection string                                                                                    |
+| `CHROMADB_HOST`                               | `localhost`                         | ChromaDB host for vector memory. Docker overrides this to `chromadb`.                                         |
+| `CHROMADB_PORT`                               | `8100`                              | ChromaDB port for manual host runs. Docker overrides this to `8000`.                                          |
+| `EMBEDDING_URL`                               | --                                  | OpenAI-compatible embeddings endpoint                                                                         |
+| `ODYSSEUS_CHAT_UPLOAD_MAX_BYTES`              | `10485760`                          | Chat/agent attachment cap in bytes. Raise for larger local PDFs or text documents.                            |
+| `ODYSSEUS_GALLERY_UPLOAD_MAX_BYTES`           | `104857600`                         | Gallery image upload cap in bytes (100 MB).                                                                   |
+| `ODYSSEUS_GALLERY_TRANSFORM_UPLOAD_MAX_BYTES` | `26214400`                          | Gallery transform input cap in bytes (25 MB).                                                                 |
+| `ODYSSEUS_MEMORY_IMPORT_MAX_BYTES`            | `10485760`                          | Memory import file cap in bytes (10 MB).                                                                      |
+| `ODYSSEUS_PERSONAL_UPLOAD_MAX_BYTES`          | `26214400`                          | Personal document upload cap in bytes (25 MB).                                                                |
+| `ODYSSEUS_EMAIL_COMPOSE_UPLOAD_MAX_BYTES`     | `26214400`                          | Email compose attachment cap in bytes (25 MB).                                                                |
+| `ODYSSEUS_STT_MAX_AUDIO_BYTES`                | `26214400`                          | Speech-to-text audio cap in bytes (25 MB).                                                                    |
+| `ODYSSEUS_ICS_MAX_BYTES`                      | `10485760`                          | Calendar `.ics` import cap in bytes (10 MB).                                                                  |
 
 All upload-limit vars are validated (must be a positive integer) and optional; an invalid value fails fast at startup.
 
@@ -786,6 +809,7 @@ npx -y @playwright/mcp@latest --version
 That installs `@playwright/mcp` plus Playwright (~300MB total). Restart Odysseus and the server will register at startup.
 
 ## Architecture
+
 ```
 app.py                   # FastAPI entry point
 core/      auth, database, middleware, constants
@@ -797,6 +821,7 @@ website/   landing page (index.html) + preview clips
 ```
 
 ## Data
+
 All user data lives in `data/` (gitignored): `app.db` (sessions, messages, documents),
 `memory.json`, `presets.json`, `uploads/`, `personal_docs/`, `chroma/`, `settings.json`.
 

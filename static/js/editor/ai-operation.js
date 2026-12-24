@@ -5,7 +5,7 @@ export function beginAIOperation(button, onCancel) {
   button.disabled = false;
   button.title = 'Cancel running action';
   button.setAttribute('aria-busy', 'true');
-  const cancel = event => {
+  const cancel = (event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
     if (!controller.signal.aborted) {
@@ -36,10 +36,19 @@ export function decodeAIImage(base64, signal) {
       image.src = '';
       reject(new DOMException('Cancelled', 'AbortError'));
     };
-    if (signal.aborted) { abort(); return; }
+    if (signal.aborted) {
+      abort();
+      return;
+    }
     signal.addEventListener('abort', abort, { once: true });
-    image.onload = () => { cleanup(); resolve(image); };
-    image.onerror = () => { cleanup(); reject(new Error('Failed to decode result image')); };
+    image.onload = () => {
+      cleanup();
+      resolve(image);
+    };
+    image.onerror = () => {
+      cleanup();
+      reject(new Error('Failed to decode result image'));
+    };
     image.src = base64.startsWith('data:') ? base64 : 'data:image/png;base64,' + base64;
   });
 }

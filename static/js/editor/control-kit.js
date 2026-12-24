@@ -142,16 +142,53 @@ export function initControlKit(root = document) {
   // If the root itself is a control, decorate just it; otherwise its subtree.
   let count = 0;
   const decorate = (el) => {
-    if (el.matches(RANGE_SELECTOR)) { if (!isSkipped(el)) { decorateRange(el); count += 1; } }
-    else if (el.matches(NUMBER_SELECTOR)) { if (!isSkipped(el)) { decorateNumber(el); count += 1; } }
-    else if (el.matches(SELECT_SELECTOR)) { if (!isSkipped(el)) { decorateSelect(el); count += 1; } }
-    else if (el.matches(CHECK_SELECTOR)) { if (!isSkipped(el)) { decorateCheck(el); count += 1; } }
+    if (el.matches(RANGE_SELECTOR)) {
+      if (!isSkipped(el)) {
+        decorateRange(el);
+        count += 1;
+      }
+    } else if (el.matches(NUMBER_SELECTOR)) {
+      if (!isSkipped(el)) {
+        decorateNumber(el);
+        count += 1;
+      }
+    } else if (el.matches(SELECT_SELECTOR)) {
+      if (!isSkipped(el)) {
+        decorateSelect(el);
+        count += 1;
+      }
+    } else if (el.matches(CHECK_SELECTOR)) {
+      if (!isSkipped(el)) {
+        decorateCheck(el);
+        count += 1;
+      }
+    }
   };
   if (root.nodeType === 1) decorate(root);
-  root.querySelectorAll(RANGE_SELECTOR).forEach((el) => { if (!isSkipped(el)) { decorateRange(el); count += 1; } });
-  root.querySelectorAll(NUMBER_SELECTOR).forEach((el) => { if (!isSkipped(el)) { decorateNumber(el); count += 1; } });
-  root.querySelectorAll(SELECT_SELECTOR).forEach((el) => { if (!isSkipped(el)) { decorateSelect(el); count += 1; } });
-  root.querySelectorAll(CHECK_SELECTOR).forEach((el) => { if (!isSkipped(el)) { decorateCheck(el); count += 1; } });
+  root.querySelectorAll(RANGE_SELECTOR).forEach((el) => {
+    if (!isSkipped(el)) {
+      decorateRange(el);
+      count += 1;
+    }
+  });
+  root.querySelectorAll(NUMBER_SELECTOR).forEach((el) => {
+    if (!isSkipped(el)) {
+      decorateNumber(el);
+      count += 1;
+    }
+  });
+  root.querySelectorAll(SELECT_SELECTOR).forEach((el) => {
+    if (!isSkipped(el)) {
+      decorateSelect(el);
+      count += 1;
+    }
+  });
+  root.querySelectorAll(CHECK_SELECTOR).forEach((el) => {
+    if (!isSkipped(el)) {
+      decorateCheck(el);
+      count += 1;
+    }
+  });
   return count;
 }
 
@@ -176,7 +213,7 @@ export function installControlKit() {
       const t = e.target;
       if (t && t.matches && t.matches(RANGE_SELECTOR)) updateRangeFill(t);
     },
-    true
+    true,
   );
 
   const observer = new MutationObserver((mutations) => {

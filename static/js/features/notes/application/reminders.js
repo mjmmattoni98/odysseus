@@ -11,7 +11,7 @@ export function createNotesReminders({
   effects,
   fetchNotes,
   isNoteFullyDone,
-  dismissedKey
+  dismissedKey,
 }) {
   const state = app.state;
   const { _loadFiredReminders, _saveFiredReminders } = persistence;
@@ -80,26 +80,35 @@ export function createNotesReminders({
     // return an LLM-written synthesis line and/or send an email. We still show
     // a local browser notification so the user gets immediate feedback even if
     // the server path is disabled or slow.
-    const showLocal = body => notifications.show(title, body, note.id);
+    const showLocal = (body) => notifications.show(title, body, note.id);
 
     // Fire-and-forget server dispatch. If synthesis comes back quickly enough,
     // use it as the notification body; otherwise the local notification has
     // already shown with the raw body.
     let shown = false;
-    const timer = scheduler.setTimeout(() => { if (!shown) { shown = true; showLocal(rawBody); } }, 1500);
+    const timer = scheduler.setTimeout(() => {
+      if (!shown) {
+        shown = true;
+        showLocal(rawBody);
+      }
+    }, 1500);
 
-    api.fireReminder({ note_id: note.id, title, body: rawBody })
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
+    api
+      .fireReminder({ note_id: note.id, title, body: rawBody })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
         scheduler.clearTimeout(timer);
         if (shown) return;
         shown = true;
-        const body = (data && data.synthesis) ? data.synthesis : rawBody;
+        const body = data && data.synthesis ? data.synthesis : rawBody;
         showLocal(body);
       })
       .catch(() => {
         scheduler.clearTimeout(timer);
-        if (!shown) { shown = true; showLocal(rawBody); }
+        if (!shown) {
+          shown = true;
+          showLocal(rawBody);
+        }
       });
 
     // Pulse the card if visible; otherwise queue it so the next time the user
@@ -114,14 +123,16 @@ export function createNotesReminders({
   }
 
   function _countDueReminders() {
-    return state.notes.filter(n => !n.archived && n.is_owner !== false && _isDueTodayOrOverdue(n.due_date, clock) && !_isNoteFullyDone(n)).length;
+    return state.notes.filter(
+      (n) => !n.archived && n.is_owner !== false && _isDueTodayOrOverdue(n.due_date, clock) && !_isNoteFullyDone(n),
+    ).length;
   }
 
   function _countFiredReminders() {
     // Reminders whose time has actually passed (not just date-today),
     // and which fired after the last user dismissal.
     const now = clock.now();
-    return state.notes.filter(n => {
+    return state.notes.filter((n) => {
       if (n.archived || n.is_owner === false || _isNoteFullyDone(n)) return false;
       if (!n.due_date || !_hasTimeComponent(n.due_date)) return false;
       const t = new Date(n.due_date).getTime();
@@ -132,7 +143,9 @@ export function createNotesReminders({
 
   function dismissFiredReminderDot() {
     app.setFiredDotDismissedAt(clock.now());
-    try { persistence.setItem(REMINDER_DISMISSED_AT_KEY, String(state.firedDotDismissedAt)); } catch {}
+    try {
+      persistence.setItem(REMINDER_DISMISSED_AT_KEY, String(state.firedDotDismissedAt));
+    } catch {}
     _updateRailBadge();
   }
 
@@ -157,7 +170,10 @@ export function createNotesReminders({
 
   async function _initReminders() {
     try {
-      if (panelOwnsList()) { _startReminderLoop(); return; }
+      if (panelOwnsList()) {
+        _startReminderLoop();
+        return;
+      }
       const res = await api.listNotes(false);
       if (res.ok && !disposed) {
         const data = await res.json();
@@ -167,7 +183,27 @@ export function createNotesReminders({
     } catch {}
   }
 
-  function start() { if (started || disposed) return; started = true; startupTimer = scheduler.setTimeout(_initReminders, 3000); }
-  function dispose() { disposed = true; scheduler.clearTimeout(startupTimer); scheduler.clearInterval(_reminderTimer); _reminderTimer = null; }
-  return { start, dispose, _checkReminders, _fireReminder, _startReminderLoop, _countDueReminders, _countFiredReminders, dismissFiredReminderDot, refreshDueBadge, _initReminders };
+  function start() {
+    if (started || disposed) return;
+    started = true;
+    startupTimer = scheduler.setTimeout(_initReminders, 3000);
+  }
+  function dispose() {
+    disposed = true;
+    scheduler.clearTimeout(startupTimer);
+    scheduler.clearInterval(_reminderTimer);
+    _reminderTimer = null;
+  }
+  return {
+    start,
+    dispose,
+    _checkReminders,
+    _fireReminder,
+    _startReminderLoop,
+    _countDueReminders,
+    _countFiredReminders,
+    dismissFiredReminderDot,
+    refreshDueBadge,
+    _initReminders,
+  };
 }

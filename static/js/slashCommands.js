@@ -49,17 +49,17 @@ let setupIntroShown = false;
 // External references set via initSlashCommands
 let _addMessage = chatRenderer.addMessage;
 let _hideWelcomeScreen = chatRenderer.hideWelcomeScreen;
-let _isStreamingFn = () => false;  // callback to check streaming state
+let _isStreamingFn = () => false; // callback to check streaming state
 
 // API key patterns for provider auto-detection
 const PROVIDER_PATTERNS = [
-  { re: /^sk-ant-/,          name: 'Anthropic',  url: 'https://api.anthropic.com/v1' },
-  { re: /^sk-or-/,           name: 'OpenRouter', url: 'https://openrouter.ai/api/v1' },
-  { re: /^sk-proj-/,         name: 'OpenAI',     url: 'https://api.openai.com/v1' },
-  { re: /^gsk_/,             name: 'Groq',       url: 'https://api.groq.com/openai/v1' },
-  { re: /^AIza/,             name: 'Gemini',     url: 'https://generativelanguage.googleapis.com/v1beta/openai' },
-  { re: /^xai-/,             name: 'xAI',        url: 'https://api.x.ai/v1' },
-  { re: /^nvapi-/,           name: 'NVIDIA',     url: 'https://integrate.api.nvidia.com/v1' },
+  { re: /^sk-ant-/, name: 'Anthropic', url: 'https://api.anthropic.com/v1' },
+  { re: /^sk-or-/, name: 'OpenRouter', url: 'https://openrouter.ai/api/v1' },
+  { re: /^sk-proj-/, name: 'OpenAI', url: 'https://api.openai.com/v1' },
+  { re: /^gsk_/, name: 'Groq', url: 'https://api.groq.com/openai/v1' },
+  { re: /^AIza/, name: 'Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai' },
+  { re: /^xai-/, name: 'xAI', url: 'https://api.x.ai/v1' },
+  { re: /^nvapi-/, name: 'NVIDIA', url: 'https://integrate.api.nvidia.com/v1' },
 ];
 const SETUP_PROVIDER_URLS = {
   deepseek: { name: 'DeepSeek', url: 'https://api.deepseek.com/v1' },
@@ -75,26 +75,65 @@ const SETUP_PROVIDER_URLS = {
   'opencode-go': { name: 'OpenCode Go', url: 'https://opencode.ai/zen/go/v1' },
   nvidia: { name: 'NVIDIA', url: 'https://integrate.api.nvidia.com/v1' },
 };
-const SETUP_PROVIDER_NAMES = ['deepseek', 'openai', 'openrouter', 'ollama', 'xai', 'anthropic', 'groq', 'gemini', 'opencode-zen', 'opencode-go', 'nvidia'];
+const SETUP_PROVIDER_NAMES = [
+  'deepseek',
+  'openai',
+  'openrouter',
+  'ollama',
+  'xai',
+  'anthropic',
+  'groq',
+  'gemini',
+  'opencode-zen',
+  'opencode-go',
+  'nvidia',
+];
 const SETUP_DEVICE_AUTH_PROVIDERS = [
   { key: 'copilot', name: 'GitHub Copilot', aliases: ['github'], command: '/setup copilot' },
-  { key: 'chatgpt-subscription', name: 'ChatGPT Subscription', aliases: ['chatgptsubscription', 'chatgpt-sub', 'codex'], command: '/setup chatgpt-subscription' },
+  {
+    key: 'chatgpt-subscription',
+    name: 'ChatGPT Subscription',
+    aliases: ['chatgptsubscription', 'chatgpt-sub', 'codex'],
+    command: '/setup chatgpt-subscription',
+  },
 ];
-const SETUP_PROVIDER_HINT_NAMES = SETUP_PROVIDER_NAMES.concat(SETUP_DEVICE_AUTH_PROVIDERS.map(provider => provider.key));
-const SETUP_PROVIDER_HINT = SETUP_PROVIDER_HINT_NAMES.slice(0, -1).join(', ') + ', or ' + SETUP_PROVIDER_HINT_NAMES[SETUP_PROVIDER_HINT_NAMES.length - 1];
-const SETUP_LOCAL_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:5px;"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>';
-const SETUP_API_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:5px;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
-const SETUP_SETTINGS_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+const SETUP_PROVIDER_HINT_NAMES = SETUP_PROVIDER_NAMES.concat(
+  SETUP_DEVICE_AUTH_PROVIDERS.map((provider) => provider.key),
+);
+const SETUP_PROVIDER_HINT =
+  SETUP_PROVIDER_HINT_NAMES.slice(0, -1).join(', ') +
+  ', or ' +
+  SETUP_PROVIDER_HINT_NAMES[SETUP_PROVIDER_HINT_NAMES.length - 1];
+const SETUP_LOCAL_ICON =
+  '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:5px;"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>';
+const SETUP_API_ICON =
+  '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:5px;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+const SETUP_SETTINGS_ICON =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
 
 function _setupApiProviderChips() {
-  return SETUP_PROVIDER_NAMES.map(name =>
-    '<span class="setup-clickable-provider" data-setup-kind="api-key" data-setup-provider="' + name + '" style="cursor:pointer;text-decoration:underline;margin-right:8px;" title="Click to setup ' + name + '">' + name + '</span>'
+  return SETUP_PROVIDER_NAMES.map(
+    (name) =>
+      '<span class="setup-clickable-provider" data-setup-kind="api-key" data-setup-provider="' +
+      name +
+      '" style="cursor:pointer;text-decoration:underline;margin-right:8px;" title="Click to setup ' +
+      name +
+      '">' +
+      name +
+      '</span>',
   ).join(' ');
 }
 
 function _setupDeviceAuthProviderChips() {
-  return SETUP_DEVICE_AUTH_PROVIDERS.map(provider =>
-    '<span class="setup-clickable-provider" data-setup-kind="device-auth" data-setup-provider="' + provider.key + '" style="cursor:pointer;text-decoration:underline;margin-right:8px;" title="Run ' + provider.command + '">' + provider.name + '</span>'
+  return SETUP_DEVICE_AUTH_PROVIDERS.map(
+    (provider) =>
+      '<span class="setup-clickable-provider" data-setup-kind="device-auth" data-setup-provider="' +
+      provider.key +
+      '" style="cursor:pointer;text-decoration:underline;margin-right:8px;" title="Run ' +
+      provider.command +
+      '">' +
+      provider.name +
+      '</span>',
   ).join(' ');
 }
 
@@ -126,8 +165,12 @@ function _setupDeviceAuthProviderFromInput(input) {
   const raw = (input || '').trim().toLowerCase().replace(/\s+/g, '').replace(/_/g, '-');
   if (!raw) return '';
   for (const provider of SETUP_DEVICE_AUTH_PROVIDERS) {
-    const candidates = [provider.key, provider.name, ...(provider.aliases || [])]
-      .map(value => String(value || '').toLowerCase().replace(/\s+/g, '').replace(/_/g, '-'));
+    const candidates = [provider.key, provider.name, ...(provider.aliases || [])].map((value) =>
+      String(value || '')
+        .toLowerCase()
+        .replace(/\s+/g, '')
+        .replace(/_/g, '-'),
+    );
     if (candidates.includes(raw)) return provider.key;
   }
   return '';
@@ -137,17 +180,28 @@ function _extractSetupProviderCredential(input) {
   const raw = (input || '').trim();
   if (!raw) return null;
   const providerAliases = [
-    ['deepseek ai', 'deepseek'], ['deepseek', 'deepseek'],
-    ['open router', 'openrouter'], ['openrouter', 'openrouter'],
-    ['ollama cloud', 'ollama'], ['ollama', 'ollama'],
-    ['open ai', 'openai'], ['openai', 'openai'], ['chatgpt', 'openai'],
-    ['anthropic', 'anthropic'], ['claude', 'anthropic'],
+    ['deepseek ai', 'deepseek'],
+    ['deepseek', 'deepseek'],
+    ['open router', 'openrouter'],
+    ['openrouter', 'openrouter'],
+    ['ollama cloud', 'ollama'],
+    ['ollama', 'ollama'],
+    ['open ai', 'openai'],
+    ['openai', 'openai'],
+    ['chatgpt', 'openai'],
+    ['anthropic', 'anthropic'],
+    ['claude', 'anthropic'],
     ['groq', 'groq'],
-    ['google', 'gemini'], ['gemini', 'gemini'],
-    ['x ai', 'xai'], ['xai', 'xai'], ['grok', 'xai'],
+    ['google', 'gemini'],
+    ['gemini', 'gemini'],
+    ['x ai', 'xai'],
+    ['xai', 'xai'],
+    ['grok', 'xai'],
     ['nvidia', 'nvidia'],
-    ['opencode zen', 'opencode-zen'], ['opencode-zen', 'opencode-zen'],
-    ['opencode go', 'opencode-go'], ['opencode-go', 'opencode-go'],
+    ['opencode zen', 'opencode-zen'],
+    ['opencode-zen', 'opencode-zen'],
+    ['opencode go', 'opencode-go'],
+    ['opencode-go', 'opencode-go'],
   ];
   for (const [alias, key] of providerAliases) {
     const re = new RegExp('(^|\\s|[,;:])(' + alias.replace(/\s+/g, '\\s+') + ')(?=$|\\s|[,;:])', 'i');
@@ -162,7 +216,7 @@ function _extractSetupProviderCredential(input) {
 
 function _normalizeSetupBaseUrl(raw) {
   let u = (raw || '').trim();
-  u = u.replace(/^https?:\/(?!\/)/, m => m + '/');
+  u = u.replace(/^https?:\/(?!\/)/, (m) => m + '/');
   u = u.replace(/^htp:/, 'http:').replace(/^htps:/, 'https:');
   if (!/^https?:\/\//i.test(u)) u = 'http://' + u;
   u = u.replace(/\/+$/, '');
@@ -209,9 +263,13 @@ function _showSetupUserBubble(input, isUrl) {
       lastBubble.style.userSelect = 'none';
       lastBubble.title = 'API key (hidden)';
       lastBubble.style.cursor = 'pointer';
-      lastBubble.addEventListener('click', () => {
-        lastBubble.style.filter = lastBubble.style.filter ? '' : 'blur(4px)';
-      }, { once: false });
+      lastBubble.addEventListener(
+        'click',
+        () => {
+          lastBubble.style.filter = lastBubble.style.filter ? '' : 'blur(4px)';
+        },
+        { once: false },
+      );
     }
   }
 }
@@ -226,25 +284,33 @@ function _showSetupEndpointChoices() {
   return slashReply(
     '<div class="setup-guide-no-censor" style="display:grid;gap:10px;">' +
       '<div>' +
-        '<div>Quick start: add your first AI endpoint by pasting it in chat.</div>' +
+      '<div>Quick start: add your first AI endpoint by pasting it in chat.</div>' +
       '</div>' +
       '<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:color-mix(in srgb,var(--bg) 88%,var(--fg) 12%);">' +
-        '<div style="font-weight:700;margin-bottom:6px;">' + SETUP_LOCAL_ICON + 'Local setup</div>' +
-        '<div>Paste endpoint URL in chat (example):</div>' +
-        '<pre style="margin:4px 0 0;"><code class="setup-clickable-code" style="cursor:pointer;text-decoration:underline;" title="Click to fill in chat">http://localhost:11434</code></pre>' +
-        '<div style="margin-top:4px;">or</div>' +
-        '<pre style="margin:2px 0 0;"><code class="setup-clickable-code" style="cursor:pointer;text-decoration:underline;" title="Click to fill in chat">http://llm-host.local:8000/v1</code></pre>' +
-        '<div style="margin-top:4px;">or llama.cpp (llama-server):</div>' +
-        '<pre style="margin:2px 0 0;"><code class="setup-clickable-code" style="cursor:pointer;text-decoration:underline;" title="Click to fill in chat">http://localhost:8080/v1</code></pre>' +
+      '<div style="font-weight:700;margin-bottom:6px;">' +
+      SETUP_LOCAL_ICON +
+      'Local setup</div>' +
+      '<div>Paste endpoint URL in chat (example):</div>' +
+      '<pre style="margin:4px 0 0;"><code class="setup-clickable-code" style="cursor:pointer;text-decoration:underline;" title="Click to fill in chat">http://localhost:11434</code></pre>' +
+      '<div style="margin-top:4px;">or</div>' +
+      '<pre style="margin:2px 0 0;"><code class="setup-clickable-code" style="cursor:pointer;text-decoration:underline;" title="Click to fill in chat">http://llm-host.local:8000/v1</code></pre>' +
+      '<div style="margin-top:4px;">or llama.cpp (llama-server):</div>' +
+      '<pre style="margin:2px 0 0;"><code class="setup-clickable-code" style="cursor:pointer;text-decoration:underline;" title="Click to fill in chat">http://localhost:8080/v1</code></pre>' +
       '</div>' +
       '<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:color-mix(in srgb,var(--bg) 88%,var(--fg) 12%);">' +
-        '<div style="font-weight:700;margin-bottom:6px;">' + SETUP_API_ICON + 'API setup</div>' +
-        '<div>Paste provider name then API key (example):</div>' +
-        '<pre style="margin:4px 0 0;"><code class="setup-clickable-code" style="cursor:pointer;text-decoration:underline;" title="Click to fill in chat">deepseek sk-...</code></pre>' +
-        '<div style="margin-top:8px;font-size:1em;"><span>Supported providers:</span><br>' + providers + '</div>' +
-        '<div style="margin-top:8px;font-size:1em;"><span>Account sign-in:</span><br>' + deviceAuthProviders + '</div>' +
+      '<div style="font-weight:700;margin-bottom:6px;">' +
+      SETUP_API_ICON +
+      'API setup</div>' +
+      '<div>Paste provider name then API key (example):</div>' +
+      '<pre style="margin:4px 0 0;"><code class="setup-clickable-code" style="cursor:pointer;text-decoration:underline;" title="Click to fill in chat">deepseek sk-...</code></pre>' +
+      '<div style="margin-top:8px;font-size:1em;"><span>Supported providers:</span><br>' +
+      providers +
       '</div>' +
-    '</div>'
+      '<div style="margin-top:8px;font-size:1em;"><span>Account sign-in:</span><br>' +
+      deviceAuthProviders +
+      '</div>' +
+      '</div>' +
+      '</div>',
   );
 }
 
@@ -292,8 +358,8 @@ async function _hasConfiguredModels() {
     const res = await fetch(`${API_BASE}/api/models`, { credentials: 'same-origin' });
     if (!res.ok) return false;
     const data = await res.json();
-    return (data.items || []).some(item =>
-      ((item.models || []).length > 0 || (item.models_extra || []).length > 0) && item.url
+    return (data.items || []).some(
+      (item) => ((item.models || []).length > 0 || (item.models_extra || []).length > 0) && item.url,
     );
   } catch {
     return false;
@@ -301,9 +367,9 @@ async function _hasConfiguredModels() {
 }
 
 function _setupProviderPrompt() {
-  const chips = SETUP_PROVIDER_HINT_NAMES.map(name =>
-    '<span style="font-weight:650;">' + name + '</span>'
-  ).join('  ');
+  const chips = SETUP_PROVIDER_HINT_NAMES.map((name) => '<span style="font-weight:650;">' + name + '</span>').join(
+    '  ',
+  );
   slashReply('<b>Supported providers:</b><br>' + chips);
   return Promise.resolve();
 }
@@ -325,9 +391,10 @@ async function _persistMsg(role, content, metadata) {
   const payload = { role, content };
   if (metadata) payload.metadata = metadata;
   fetch(`${API_BASE}/api/session/${sid}/message`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   }).catch(() => {});
 }
 
@@ -344,13 +411,14 @@ function slashReply(text) {
   body.className = 'body';
   body.innerHTML = text;
   // Add copy buttons to any <pre> blocks
-  body.querySelectorAll('pre').forEach(pre => {
+  body.querySelectorAll('pre').forEach((pre) => {
     if (!pre.querySelector('.copy-code')) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'copy-code';
       btn.setAttribute('data-code', pre.textContent);
-      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      btn.innerHTML =
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
       pre.appendChild(btn);
     }
   });
@@ -367,7 +435,7 @@ let _skillCatalogCache = { at: 0, items: [] };
 
 async function _loadSkillSlashCatalog(force = false) {
   const now = Date.now();
-  if (!force && (now - _skillCatalogCache.at) < 15000) return _skillCatalogCache.items;
+  if (!force && now - _skillCatalogCache.at < 15000) return _skillCatalogCache.items;
   try {
     const res = await fetch(`${API_BASE}/api/skills/slash-catalog`, { credentials: 'same-origin' });
     if (!res.ok) throw new Error('catalog unavailable');
@@ -399,7 +467,7 @@ async function _invokeSkillByName(name, requestText, ctx) {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ request: requestText || '' })
+    body: JSON.stringify({ request: requestText || '' }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
@@ -424,14 +492,18 @@ function _slashFooter(msgEl) {
   copyBtn.className = 'footer-copy-btn';
   copyBtn.type = 'button';
   copyBtn.title = 'Copy message';
-  const _copySvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-  const _checkSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  const _copySvg =
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const _checkSvg =
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
   copyBtn.innerHTML = _copySvg;
   copyBtn.onclick = (e) => {
     e.stopPropagation();
     uiModule.copyToClipboard(chatRenderer.copyMessageText(msgEl));
     copyBtn.innerHTML = _checkSvg;
-    setTimeout(() => { copyBtn.innerHTML = _copySvg; }, 1500);
+    setTimeout(() => {
+      copyBtn.innerHTML = _copySvg;
+    }, 1500);
   };
   // Dismiss
   const delBtn = document.createElement('button');
@@ -439,7 +511,10 @@ function _slashFooter(msgEl) {
   delBtn.type = 'button';
   delBtn.title = 'Dismiss';
   delBtn.textContent = '\u2715';
-  delBtn.onclick = (e) => { e.stopPropagation(); msgEl.remove(); };
+  delBtn.onclick = (e) => {
+    e.stopPropagation();
+    msgEl.remove();
+  };
   actions.appendChild(copyBtn);
   actions.appendChild(delBtn);
   footer.appendChild(actions);
@@ -451,7 +526,7 @@ function _slashFooter(msgEl) {
  * Returns a promise that resolves when the animation finishes.
  */
 function typewriterReply(text, options = {}) {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const chatBox = document.getElementById('chat-history');
     const div = document.createElement('div');
     div.className = 'msg msg-ai';
@@ -482,8 +557,8 @@ function typewriterReply(text, options = {}) {
 }
 
 function typewriterBlocksReply(blocks, options = {}) {
-  const plain = blocks.map(block => block.text || _htmlToPlainText(block.html || '')).join('\n\n');
-  return new Promise(resolve => {
+  const plain = blocks.map((block) => block.text || _htmlToPlainText(block.html || '')).join('\n\n');
+  return new Promise((resolve) => {
     const chatBox = document.getElementById('chat-history');
     const div = document.createElement('div');
     div.className = 'msg msg-ai';
@@ -520,7 +595,8 @@ function typewriterBlocksReply(blocks, options = {}) {
         useBtn.type = 'button';
         useBtn.className = 'use-code';
         useBtn.title = 'Use in Chat';
-        useBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>';
+        useBtn.innerHTML =
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>';
         const copyText = block.copyText || block.text || '';
         const useNow = (e) => {
           e.preventDefault();
@@ -548,7 +624,8 @@ function typewriterBlocksReply(blocks, options = {}) {
         btn.className = 'copy-code';
         btn.setAttribute('data-code', copyText);
         btn.title = 'Copy';
-        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+        btn.innerHTML =
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
         const copyNow = (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -635,7 +712,11 @@ function detectProvider(input) {
   const trimmed = input.trim();
   // URL or bare IP/hostname — self-hosted endpoint
   // Matches: http://..., https://..., llm-host:8080, localhost:8000, myserver:8080/v1
-  if (/^https?:\/\//i.test(trimmed) || /^(\d{1,3}\.){1,3}\d{1,3}(:\d+)?/i.test(trimmed) || /^(localhost|[\w.-]+:\d{2,5})/i.test(trimmed)) {
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    /^(\d{1,3}\.){1,3}\d{1,3}(:\d+)?/i.test(trimmed) ||
+    /^(localhost|[\w.-]+:\d{2,5})/i.test(trimmed)
+  ) {
     let url = trimmed.replace(/\/+$/, '');
     if (!/^https?:\/\//i.test(url)) url = 'http://' + url;
     // Strip trailing path segments to get a clean base
@@ -647,11 +728,20 @@ function detectProvider(input) {
       const parsed = new URL(url);
       const host = parsed.hostname.toLowerCase();
       if (host === 'ollama.com' || host.endsWith('.ollama.com')) url = 'https://ollama.com/api';
-    } catch(e) {}
+    } catch (e) {}
     // Add /v1 if bare host:port (Ollama keeps its native root)
     let endpointHost = '';
-    try { endpointHost = new URL(url).hostname.toLowerCase(); } catch (_) {}
-    if (/^https?:\/\/[^/]+$/.test(url) && !endpointHost.startsWith('api.') && endpointHost !== 'ollama.com' && !endpointHost.endsWith('.ollama.com') && !_looksLikeOllamaBase(url)) url += '/v1';
+    try {
+      endpointHost = new URL(url).hostname.toLowerCase();
+    } catch (_) {}
+    if (
+      /^https?:\/\/[^/]+$/.test(url) &&
+      !endpointHost.startsWith('api.') &&
+      endpointHost !== 'ollama.com' &&
+      !endpointHost.endsWith('.ollama.com') &&
+      !_looksLikeOllamaBase(url)
+    )
+      url += '/v1';
     return { base_url: url, api_key: '', name: '' };
   }
   // Known key patterns
@@ -696,7 +786,9 @@ async function connectDetectedSetupEndpoint(detected) {
   setupSpinner.start(150);
   uiModule.scrollHistory();
 
-  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/i.test(detected.base_url);
+  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/i.test(
+    detected.base_url,
+  );
 
   try {
     const fd = new FormData();
@@ -707,7 +799,12 @@ async function connectDetectedSetupEndpoint(detected) {
     if (!isLocal) fd.append('skip_probe', 'true');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
-    const res = await fetch(`${API_BASE}/api/model-endpoints`, { method: 'POST', body: fd, credentials: 'same-origin', signal: controller.signal });
+    const res = await fetch(`${API_BASE}/api/model-endpoints`, {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin',
+      signal: controller.signal,
+    });
     clearTimeout(timer);
     const data = await res.json();
 
@@ -730,7 +827,9 @@ async function connectDetectedSetupEndpoint(detected) {
       if (sessionModule) {
         await sessionModule.createDirectChat(chatUrl, firstModel, data.id);
       }
-      await typewriterReply("You're all set. Type /tour for a walkthrough, or /setup endpoint to add another endpoint or key.");
+      await typewriterReply(
+        "You're all set. Type /tour for a walkthrough, or /setup endpoint to add another endpoint or key.",
+      );
       _clearSetupGuideMessages();
       return;
     }
@@ -738,13 +837,17 @@ async function connectDetectedSetupEndpoint(detected) {
     setupSpinner.destroy();
     spinnerDiv.remove();
     setupMode = 'endpoint-provider-first';
-    await typewriterReply("Endpoint saved, but no models were found. Check the provider, key, or service status, then try /setup endpoint again.");
+    await typewriterReply(
+      'Endpoint saved, but no models were found. Check the provider, key, or service status, then try /setup endpoint again.',
+    );
     if (modelsModule) modelsModule.refreshModels(true);
   } catch {
     setupSpinner.destroy();
     spinnerDiv.remove();
     setupMode = 'endpoint-provider-first';
-    await typewriterReply("Endpoint setup failed before it could finish. Check the provider, key, or service status, then try /setup endpoint again.");
+    await typewriterReply(
+      'Endpoint setup failed before it could finish. Check the provider, key, or service status, then try /setup endpoint again.',
+    );
   }
 }
 
@@ -775,7 +878,7 @@ async function handleSetupInput(input) {
   const detected = detectProvider(input);
   if (!detected) {
     setupMode = false;
-    await typewriterReply("Unrecognised format. Type /setup endpoint to try again.");
+    await typewriterReply('Unrecognised format. Type /setup endpoint to try again.');
     return;
   }
   if (detected.ambiguous) {
@@ -863,7 +966,11 @@ async function handleSetupWizard(mode, input) {
         await typewriterReply('No API key found. Type /setup endpoint and paste the key again.');
         return;
       }
-      await connectDetectedSetupEndpoint({ base_url: paired.provider.url, api_key: credential, name: paired.provider.name });
+      await connectDetectedSetupEndpoint({
+        base_url: paired.provider.url,
+        api_key: credential,
+        name: paired.provider.name,
+      });
       return;
     }
 
@@ -878,7 +985,9 @@ async function handleSetupWizard(mode, input) {
     if (!provider) {
       pendingSetupApiKey = '';
       setupMode = false;
-      await typewriterReply('Provider not recognised. Try ' + SETUP_PROVIDER_HINT + '. Type /setup endpoint to try again.');
+      await typewriterReply(
+        'Provider not recognised. Try ' + SETUP_PROVIDER_HINT + '. Type /setup endpoint to try again.',
+      );
       return;
     }
     await connectDetectedSetupEndpoint({ base_url: provider.url, api_key: key, name: provider.name });
@@ -913,7 +1022,8 @@ async function handleSetupWizard(mode, input) {
       if (name in features) {
         features[name] = !features[name];
         await fetch(`${API_BASE}/api/auth/features`, {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(features),
         });
@@ -921,7 +1031,9 @@ async function handleSetupWizard(mode, input) {
       } else {
         await typewriterReply(`Unknown feature "${name}". Available: ${Object.keys(features).join(', ')}`);
       }
-    } catch { await typewriterReply('Could not update features.'); }
+    } catch {
+      await typewriterReply('Could not update features.');
+    }
     return;
   }
 
@@ -998,14 +1110,14 @@ function _resolveSession(idOrName) {
   if (!idOrName || idOrName.length === 36) return idOrName;
   const sessions = sessionModule.getSessions();
   const q = idOrName.toLowerCase();
-  const match = sessions.find(s => s.id.startsWith(q) || (s.name || '').toLowerCase() === q);
+  const match = sessions.find((s) => s.id.startsWith(q) || (s.name || '').toLowerCase() === q);
   return match ? match.id : idOrName;
 }
 
 async function _cmdSessionNew(args, ctx) {
   const name = args.join(' ') || `Chat ${new Date().toLocaleTimeString()}`;
   const sessions = sessionModule.getSessions();
-  const curSess = sessions.find(s => s.id === ctx.sid);
+  const curSess = sessions.find((s) => s.id === ctx.sid);
   let endpointUrl = curSess ? curSess.endpoint_url || '' : '';
   let model = curSess ? curSess.model || '' : '';
   let endpointId = curSess ? curSess.endpoint_id || '' : '';
@@ -1020,10 +1132,12 @@ async function _cmdSessionNew(args, ctx) {
         model = dc.model;
         endpointId = dc.endpoint_id || '';
       }
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      /* ignore */
+    }
   }
   if (!endpointUrl || !model) {
-    const withModel = sessions.filter(s => s.endpoint_url && s.model && !s.archived);
+    const withModel = sessions.filter((s) => s.endpoint_url && s.model && !s.archived);
     if (withModel.length > 0) {
       endpointUrl = withModel[0].endpoint_url;
       model = withModel[0].model;
@@ -1035,7 +1149,7 @@ async function _cmdSessionNew(args, ctx) {
     try {
       const mRes = await fetch(`${API_BASE}/api/models`, { credentials: 'same-origin' });
       const mData = await mRes.json();
-      for (const ep of (mData.items || [])) {
+      for (const ep of mData.items || []) {
         if (ep.models && ep.models.length && ep.url) {
           endpointUrl = ep.url;
           model = ep.models[0];
@@ -1043,7 +1157,9 @@ async function _cmdSessionNew(args, ctx) {
           break;
         }
       }
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      /* ignore */
+    }
   }
   if (!endpointUrl || !model) {
     slashReply('No model available — open the model picker and use the <code>+</code> button to add a model endpoint.');
@@ -1064,7 +1180,10 @@ async function _cmdSessionNew(args, ctx) {
     _hideWelcomeScreen();
     const shortModel = (model || '').split('/').pop();
     await typewriterReply(`New session — ${shortModel || 'ready'}.`);
-  } else { const err = await res.json().catch(() => null); slashReply('Failed to create session' + (err?.detail ? ': ' + ctx.esc(err.detail) : '')); }
+  } else {
+    const err = await res.json().catch(() => null);
+    slashReply('Failed to create session' + (err?.detail ? ': ' + ctx.esc(err.detail) : ''));
+  }
   return true;
 }
 
@@ -1075,14 +1194,19 @@ async function _cmdSessionDelete(args, ctx) {
 
   // /s del all  or  /s rm -rf
   if (cleanArg === 'all' || (force && !cleanArg)) {
-    const sessions = sessionModule.getSessions().filter(s => !s.archived);
-    const targets = force ? sessions : sessions.filter(s => !s.important);
+    const sessions = sessionModule.getSessions().filter((s) => !s.archived);
+    const targets = force ? sessions : sessions.filter((s) => !s.important);
     const skipped = sessions.length - targets.length;
-    if (!targets.length) { slashReply('Nothing to delete' + (skipped ? ` (${skipped} starred)` : '')); return true; }
-    let deleted = 0, failed = 0;
+    if (!targets.length) {
+      slashReply('Nothing to delete' + (skipped ? ` (${skipped} starred)` : ''));
+      return true;
+    }
+    let deleted = 0,
+      failed = 0;
     for (const s of targets) {
       const res = await fetch(`${API_BASE}/api/session/${s.id}`, { method: 'DELETE', credentials: 'same-origin' });
-      if (res.ok) deleted++; else failed++;
+      if (res.ok) deleted++;
+      else failed++;
     }
     await sessionModule.loadSessions();
     let msg = `Deleted ${deleted} session${deleted !== 1 ? 's' : ''}`;
@@ -1094,95 +1218,144 @@ async function _cmdSessionDelete(args, ctx) {
 
   // Single session delete
   const target = _resolveSession(cleanArg) || ctx.sid;
-  if (!target) { slashReply('No session to delete'); return true; }
+  if (!target) {
+    slashReply('No session to delete');
+    return true;
+  }
   const sessions = sessionModule.getSessions();
-  const sess = sessions.find(s => s.id === target);
-  const label = sess ? `"${ctx.esc(sess.name || target.slice(0,8))}"` : target.slice(0,8);
+  const sess = sessions.find((s) => s.id === target);
+  const label = sess ? `"${ctx.esc(sess.name || target.slice(0, 8))}"` : target.slice(0, 8);
   const res = await fetch(`${API_BASE}/api/session/${target}`, { method: 'DELETE', credentials: 'same-origin' });
   if (res.ok) {
     await typewriterReply(`Deleted ${label}`);
     await sessionModule.loadSessions();
   } else if (res.status === 403) {
     slashReply('Cannot delete a starred session — unstar it first, or use <code>/s rm -rf</code>');
-  } else { const err = await res.json().catch(() => null); slashReply('Delete failed' + (err?.detail ? ': ' + ctx.esc(err.detail) : '')); }
+  } else {
+    const err = await res.json().catch(() => null);
+    slashReply('Delete failed' + (err?.detail ? ': ' + ctx.esc(err.detail) : ''));
+  }
   return true;
 }
 
 async function _cmdSessionArchive(args, ctx) {
   const target = _resolveSession(args[0]) || ctx.sid;
-  if (!target) { slashReply('No session to archive'); return true; }
+  if (!target) {
+    slashReply('No session to archive');
+    return true;
+  }
   const sessions = sessionModule.getSessions();
-  const sess = sessions.find(s => s.id === target);
-  const label = sess ? `"${ctx.esc(sess.name || target.slice(0,8))}"` : target.slice(0,8);
-  if (sess && sess.archived) { await typewriterReply(`${label} is already archived`); return true; }
+  const sess = sessions.find((s) => s.id === target);
+  const label = sess ? `"${ctx.esc(sess.name || target.slice(0, 8))}"` : target.slice(0, 8);
+  if (sess && sess.archived) {
+    await typewriterReply(`${label} is already archived`);
+    return true;
+  }
   const res = await fetch(`${API_BASE}/api/session/${target}/archive`, { method: 'POST', credentials: 'same-origin' });
-  if (res.ok) { await typewriterReply(`Archived ${label}`); await sessionModule.loadSessions(); }
-  else { slashReply('Archive failed'); }
+  if (res.ok) {
+    await typewriterReply(`Archived ${label}`);
+    await sessionModule.loadSessions();
+  } else {
+    slashReply('Archive failed');
+  }
   return true;
 }
 
 async function _cmdSessionRename(args, ctx) {
   const newName = args.join(' ');
-  if (!newName) { slashReply('Usage: /rename New Name'); return true; }
-  const fd = new FormData(); fd.append('name', newName);
-  const res = await fetch(`${API_BASE}/api/session/${ctx.sid}`, { method: 'PATCH', body: fd, credentials: 'same-origin' });
-  if (res.ok) { await typewriterReply(`Renamed to "${ctx.esc(newName)}"`); await sessionModule.loadSessions(); }
-  else { slashReply('Rename failed'); }
+  if (!newName) {
+    slashReply('Usage: /rename New Name');
+    return true;
+  }
+  const fd = new FormData();
+  fd.append('name', newName);
+  const res = await fetch(`${API_BASE}/api/session/${ctx.sid}`, {
+    method: 'PATCH',
+    body: fd,
+    credentials: 'same-origin',
+  });
+  if (res.ok) {
+    await typewriterReply(`Renamed to "${ctx.esc(newName)}"`);
+    await sessionModule.loadSessions();
+  } else {
+    slashReply('Rename failed');
+  }
   return true;
 }
 
 async function _cmdSessionImportant(args, ctx) {
-  const fd = new FormData(); fd.append('important', 'true');
+  const fd = new FormData();
+  fd.append('important', 'true');
   await fetch(`${API_BASE}/api/session/${ctx.sid}/important`, { method: 'POST', body: fd, credentials: 'same-origin' });
   await typewriterReply('Session marked as important');
   return true;
 }
 
 async function _cmdSessionUnimportant(args, ctx) {
-  const fd = new FormData(); fd.append('important', 'false');
+  const fd = new FormData();
+  fd.append('important', 'false');
   await fetch(`${API_BASE}/api/session/${ctx.sid}/important`, { method: 'POST', body: fd, credentials: 'same-origin' });
   await typewriterReply('Session unmarked');
   return true;
 }
 
 async function _cmdSessionFork(args, ctx) {
-  if (!ctx.sid) { slashReply('No active session'); return true; }
+  if (!ctx.sid) {
+    slashReply('No active session');
+    return true;
+  }
   const keepCount = parseInt(args[0]) || 0;
   const res = await fetch(`${API_BASE}/api/session/${ctx.sid}/fork`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ keep_count: keepCount })
+    body: JSON.stringify({ keep_count: keepCount }),
   });
   if (res.ok) {
     const data = await res.json();
     await sessionModule.loadSessions();
     await sessionModule.selectSession(data.id);
     await typewriterReply(`Forked session (${data.kept || 0} messages)`);
-  } else { slashReply('Fork failed'); }
+  } else {
+    slashReply('Fork failed');
+  }
   return true;
 }
 
 async function _cmdSessionTruncate(args, ctx) {
-  if (!ctx.sid) { slashReply('No active session'); return true; }
+  if (!ctx.sid) {
+    slashReply('No active session');
+    return true;
+  }
   const keep = parseInt(args[0]);
-  if (!keep || keep < 1) { slashReply('Usage: /truncate N — deletes older messages, keeps the last N'); return true; }
+  if (!keep || keep < 1) {
+    slashReply('Usage: /truncate N — deletes older messages, keeps the last N');
+    return true;
+  }
   const res = await fetch(`${API_BASE}/api/session/${ctx.sid}/truncate`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ keep_count: keep })
+    body: JSON.stringify({ keep_count: keep }),
   });
-  if (res.ok) { await typewriterReply(`Truncated to ${keep} messages`); }
-  else { slashReply('Truncate failed'); }
+  if (res.ok) {
+    await typewriterReply(`Truncated to ${keep} messages`);
+  } else {
+    slashReply('Truncate failed');
+  }
   return true;
 }
 
 async function _cmdSessionList(args, ctx) {
   const sessions = sessionModule.getSessions();
-  const active = sessions.filter(s => !s.archived);
-  if (!active.length) { slashReply('No active sessions'); return true; }
-  const lines = active.slice(0, 40).map(s => {
+  const active = sessions.filter((s) => !s.archived);
+  if (!active.length) {
+    slashReply('No active sessions');
+    return true;
+  }
+  const lines = active.slice(0, 40).map((s) => {
     const current = s.id === ctx.sid ? ' <b>(current)</b>' : '';
-    return `${ctx.esc(s.name || 'Untitled')} <span style="opacity:0.5">${s.id.slice(0,8)}</span>${current}`;
+    return `${ctx.esc(s.name || 'Untitled')} <span style="opacity:0.5">${s.id.slice(0, 8)}</span>${current}`;
   });
   if (active.length > 40) lines.push(`... and ${active.length - 40} more`);
   slashReply(`<pre>${lines.join('\n')}</pre>`);
@@ -1191,15 +1364,20 @@ async function _cmdSessionList(args, ctx) {
 
 async function _cmdSessionSwitch(args, ctx) {
   const query = args.join(' ').toLowerCase();
-  if (!query) { slashReply('Usage: /switch &lt;name or id&gt;'); return true; }
+  if (!query) {
+    slashReply('Usage: /switch &lt;name or id&gt;');
+    return true;
+  }
   const sessions = sessionModule.getSessions();
-  const match = sessions.find(s => !s.archived && (
-    s.id.startsWith(query) || (s.name || '').toLowerCase().includes(query)
-  ));
+  const match = sessions.find(
+    (s) => !s.archived && (s.id.startsWith(query) || (s.name || '').toLowerCase().includes(query)),
+  );
   if (match) {
     await sessionModule.selectSession(match.id);
     await typewriterReply(`Switched to "${ctx.esc(match.name)}"`);
-  } else { await typewriterReply(`No session matching "${ctx.esc(query)}"`); }
+  } else {
+    await typewriterReply(`No session matching "${ctx.esc(query)}"`);
+  }
   return true;
 }
 
@@ -1216,15 +1394,23 @@ async function _cmdSessionSort(args, ctx) {
       const del_msg = data.deleted_empty ? ` (${data.deleted_empty} empty deleted)` : '';
       await typewriterReply(`Sorted ${data.updated || 0} sessions into ${data.folders?.length || 0} folders${del_msg}`);
     }
-  } else { slashReply('Auto-sort failed'); }
+  } else {
+    slashReply('Auto-sort failed');
+  }
   return true;
 }
 
 async function _cmdSessionInfo(args, ctx) {
-  if (!ctx.sid) { slashReply('No active session'); return true; }
+  if (!ctx.sid) {
+    slashReply('No active session');
+    return true;
+  }
   const sessions = sessionModule.getSessions();
-  const s = sessions.find(ss => ss.id === ctx.sid);
-  if (!s) { slashReply('Session not found'); return true; }
+  const s = sessions.find((ss) => ss.id === ctx.sid);
+  if (!s) {
+    slashReply('Session not found');
+    return true;
+  }
   slashReply(`<pre>Session: ${ctx.esc(s.name || 'Untitled')}
 ID:      ${s.id}
 Model:   ${ctx.esc(s.model || '?')}
@@ -1241,7 +1427,10 @@ async function _cmdSessionClear(args, ctx) {
 }
 
 async function _cmdSessionExport(args, ctx) {
-  if (!ctx.sid) { slashReply('No active session'); return true; }
+  if (!ctx.sid) {
+    slashReply('No active session');
+    return true;
+  }
   // Parse linux-style: cat > file.json, cat > notes.txt, cat > chat.html
   let filename = '';
   let fmt = 'md';
@@ -1250,10 +1439,10 @@ async function _cmdSessionExport(args, ctx) {
   if (redir) {
     filename = redir[1].trim();
     const ext = filename.split('.').pop().toLowerCase();
-    if (['json','txt','html','md'].includes(ext)) fmt = ext;
+    if (['json', 'txt', 'html', 'md'].includes(ext)) fmt = ext;
   } else if (raw) {
     const a = raw.toLowerCase();
-    if (['json','txt','html','md'].includes(a)) fmt = a;
+    if (['json', 'txt', 'html', 'md'].includes(a)) fmt = a;
   }
   const params = new URLSearchParams({ fmt });
   if (filename) params.set('filename', filename);
@@ -1264,19 +1453,36 @@ async function _cmdSessionExport(args, ctx) {
 
 // ── Toggle handlers ──
 
-async function _cmdToggleWeb(args) { await _applyToggle('web', (args[0] || '').toLowerCase()); return true; }
-async function _cmdToggleBash(args) { await _applyToggle('bash', (args[0] || '').toLowerCase()); return true; }
-async function _cmdToggleRag(args, ctx) { const v = (args[0]||'').toLowerCase(); if (v === 'on' || v === 'off') _applyToggle('rag', v); else _quickToggle('rag'); return true; }
-async function _cmdToggleResearch(args, ctx) { const v = (args[0]||'').toLowerCase(); if (v === 'on' || v === 'off') _applyToggle('research', v); else _quickToggle('research'); return true; }
+async function _cmdToggleWeb(args) {
+  await _applyToggle('web', (args[0] || '').toLowerCase());
+  return true;
+}
+async function _cmdToggleBash(args) {
+  await _applyToggle('bash', (args[0] || '').toLowerCase());
+  return true;
+}
+async function _cmdToggleRag(args, ctx) {
+  const v = (args[0] || '').toLowerCase();
+  if (v === 'on' || v === 'off') _applyToggle('rag', v);
+  else _quickToggle('rag');
+  return true;
+}
+async function _cmdToggleResearch(args, ctx) {
+  const v = (args[0] || '').toLowerCase();
+  if (v === 'on' || v === 'off') _applyToggle('research', v);
+  else _quickToggle('research');
+  return true;
+}
 async function _cmdToggleIncognito(args, ctx) {
   const sessions = sessionModule.getSessions();
-  const sess = ctx.sid ? sessions.find(s => s.id === ctx.sid) : null;
+  const sess = ctx.sid ? sessions.find((s) => s.id === ctx.sid) : null;
   if (sess && sess.message_count > 0) {
     slashReply(`Can't toggle Nobody mode mid-conversation — start a new session first`);
     return true;
   }
-  const v = (args[0]||'').toLowerCase();
-  if (v === 'on' || v === 'off') _applyToggle('incognito', v); else _quickToggle('incognito');
+  const v = (args[0] || '').toLowerCase();
+  if (v === 'on' || v === 'off') _applyToggle('incognito', v);
+  else _quickToggle('incognito');
   return true;
 }
 
@@ -1298,7 +1504,9 @@ async function _cmdToggleDoc(args, ctx) {
       if (btn) btn.classList.add('active');
       slashReply('Document editor: opened');
     }
-  } else { slashReply('Document module not available'); }
+  } else {
+    slashReply('Document module not available');
+  }
   return true;
 }
 
@@ -1309,17 +1517,27 @@ async function _cmdWorkspace(args, ctx) {
   const rest = args.slice(1).join(' ').trim();
   const cur = workspaceModule.getWorkspace();
   if (!sub || sub === 'show' || sub === 'status' || sub === 'info') {
-    slashReply(cur ? `Workspace: <code>${uiModule.esc(cur)}</code>` : 'No workspace set. Configure a backend default or use <code>/workspace &lt;path&gt;</code> / <code>/workspace pick</code>.');
+    slashReply(
+      cur
+        ? `Workspace: <code>${uiModule.esc(cur)}</code>`
+        : 'No workspace set. Configure a backend default or use <code>/workspace &lt;path&gt;</code> / <code>/workspace pick</code>.',
+    );
     return true;
   }
   const setWorkspace = (path) => {
-    if (!path) { slashReply('Usage: <code>/workspace &lt;path&gt;</code>'); return true; }
+    if (!path) {
+      slashReply('Usage: <code>/workspace &lt;path&gt;</code>');
+      return true;
+    }
     // Validate server-side before persisting so the pill never claims a
     // workspace the backend will refuse to bind (typo, file path, deleted
     // folder, sensitive dir, filesystem root).
     workspaceModule.vetAndSetWorkspace(path).then(({ ok, path: resolvedPath }) => {
       if (ok) slashReply(`Workspace set: <code>${uiModule.esc(resolvedPath)}</code>`);
-      else slashReply(`Not a usable workspace folder on the Odysseus backend: <code>${uiModule.esc(path)}</code>. If Odysseus is running in Docker, use the container path, usually <code>/app</code>, or use <code>/workspace pick</code>.`);
+      else
+        slashReply(
+          `Not a usable workspace folder on the Odysseus backend: <code>${uiModule.esc(path)}</code>. If Odysseus is running in Docker, use the container path, usually <code>/app</code>, or use <code>/workspace pick</code>.`,
+        );
     });
     return true;
   };
@@ -1344,10 +1562,12 @@ async function _cmdToggleShow(args, ctx) {
   const val = (args[1] || '').toLowerCase();
   const toggleMap = { web: 'web-toggle', bash: 'bash-toggle', research: 'research-toggle' };
   if (!name || !toggleMap[name]) {
-    const status = Object.keys(toggleMap).map(k => {
-      const chk = document.getElementById(toggleMap[k]);
-      return `  ${k}: ${k === 'web' ? assistantControls.searchMode() : chk && chk.checked ? 'on' : 'off'}`;
-    }).join('\n');
+    const status = Object.keys(toggleMap)
+      .map((k) => {
+        const chk = document.getElementById(toggleMap[k]);
+        return `  ${k}: ${k === 'web' ? assistantControls.searchMode() : chk && chk.checked ? 'on' : 'off'}`;
+      })
+      .join('\n');
     slashReply(`<pre>Toggles:\n${status}\n\nUsage: /toggle web [off|always]</pre>`);
     return true;
   }
@@ -1358,7 +1578,10 @@ async function _cmdToggleShow(args, ctx) {
 async function _cmdToggleSidebar(args, ctx) {
   const sidebar = document.getElementById('sidebar');
   const iconRail = document.getElementById('icon-rail');
-  if (!sidebar) { slashReply('Sidebar not found'); return true; }
+  if (!sidebar) {
+    slashReply('Sidebar not found');
+    return true;
+  }
 
   const sidebarHidden = sidebar.classList.contains('hidden');
   const railHidden = iconRail ? iconRail.classList.contains('rail-hidden') : true;
@@ -1366,7 +1589,7 @@ async function _cmdToggleSidebar(args, ctx) {
   // Determine target state
   const arg = (args[0] || '').toLowerCase();
   let target;
-  if (arg === '1' || arg === 'full')  target = 'full';
+  if (arg === '1' || arg === 'full') target = 'full';
   else if (arg === '2' || arg === 'mini') target = 'mini';
   else if (arg === '3' || arg === 'off' || arg === 'hide') target = 'off';
   else {
@@ -1397,13 +1620,18 @@ async function _cmdToggleSidebar(args, ctx) {
 async function _cmdOpen(args, ctx) {
   const target = (args[0] || '').trim().toLowerCase();
   if (!target) {
-    slashReply('Open what? Try /open Cookbook, /open Settings, /open Gallery, /open Notes, /open Tasks, /open Library, /open Research, or /open Compare.');
+    slashReply(
+      'Open what? Try /open Cookbook, /open Settings, /open Gallery, /open Notes, /open Tasks, /open Library, /open Research, or /open Compare.',
+    );
     return true;
   }
   const clickFirst = (...ids) => {
     for (const id of ids) {
       const el = document.getElementById(id);
-      if (el) { el.click(); return true; }
+      if (el) {
+        el.click();
+        return true;
+      }
     }
     return false;
   };
@@ -1458,7 +1686,9 @@ async function _cmdToolPanel(tool, args, ctx) {
             try {
               const mod = await import('./cookbookServe.js');
               if (mod && typeof mod.openServePanelForRepo === 'function') {
-                setTimeout(() => { mod.openServePanelForRepo(query).catch(() => {}); }, 80);
+                setTimeout(() => {
+                  mod.openServePanelForRepo(query).catch(() => {});
+                }, 80);
               }
             } catch (_) {}
           }
@@ -1521,12 +1751,17 @@ async function _cmdTheme(args, ctx) {
   const presetNames = tm && tm.THEMES ? Object.keys(tm.THEMES) : [];
   if (!sub || !tm || !tm.THEMES) {
     const customLabel = customNames.length ? `\nCustom: ${customNames.join(', ')}` : '';
-    slashReply(`Usage:\n  /theme &lt;name&gt; — Apply a preset or custom theme\n  /theme save &lt;name&gt; — Save current colors as a custom theme\n  /theme delete &lt;name&gt; — Delete a custom theme\nPresets: ${presetNames.join(', ')}${customLabel}`);
+    slashReply(
+      `Usage:\n  /theme &lt;name&gt; — Apply a preset or custom theme\n  /theme save &lt;name&gt; — Save current colors as a custom theme\n  /theme delete &lt;name&gt; — Delete a custom theme\nPresets: ${presetNames.join(', ')}${customLabel}`,
+    );
     return true;
   }
   if (sub === 'save' && args[1]) {
     const saveName = args[1].toLowerCase().replace(/\s+/g, '-');
-    if (tm.THEMES[saveName]) { slashReply('Cannot overwrite a built-in theme.'); return true; }
+    if (tm.THEMES[saveName]) {
+      slashReply('Cannot overwrite a built-in theme.');
+      return true;
+    }
     const s = tm.getSaved();
     const colors = s ? s.colors : tm.THEMES.dark;
     tm.saveCustomTheme(saveName, colors);
@@ -1535,11 +1770,19 @@ async function _cmdTheme(args, ctx) {
     return true;
   }
   if (sub === 'delete' || sub === 'del' || sub === 'rm' || sub === 'remove') {
-    if (!args[1]) { slashReply('Usage: /theme delete &lt;name&gt; or /theme delete all'); return true; }
+    if (!args[1]) {
+      slashReply('Usage: /theme delete &lt;name&gt; or /theme delete all');
+      return true;
+    }
     const delArg = args[1].toLowerCase().replace(/\s+/g, '-');
     if (delArg === 'all') {
-      if (!customNames.length) { slashReply('No custom themes to delete'); return true; }
-      for (const n of customNames) { if (tm.deleteCustomTheme) tm.deleteCustomTheme(n); }
+      if (!customNames.length) {
+        slashReply('No custom themes to delete');
+        return true;
+      }
+      for (const n of customNames) {
+        if (tm.deleteCustomTheme) tm.deleteCustomTheme(n);
+      }
       await typewriterReply(`Deleted ${customNames.length} custom theme${customNames.length !== 1 ? 's' : ''}`);
       return true;
     }
@@ -1558,7 +1801,7 @@ async function _cmdTheme(args, ctx) {
   tm.save(name, colors);
   const grid = document.getElementById('themeGrid');
   if (grid) {
-    grid.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
+    grid.querySelectorAll('.theme-swatch').forEach((s) => s.classList.remove('active'));
     const sw = grid.querySelector(`[data-theme="${name}"]`);
     if (sw) sw.classList.add('active');
   }
@@ -1573,9 +1816,9 @@ async function _cmdModels(args, ctx) {
   const res = await fetch(`${API_BASE}/api/models`, { credentials: 'same-origin' });
   const data = await res.json();
   let lines = [];
-  (data.items || []).forEach(ep => {
+  (data.items || []).forEach((ep) => {
     lines.push(`<b>${ctx.esc(ep.endpoint_name || ep.url)}</b>`);
-    (ep.models || []).forEach(m => lines.push(`  ${ctx.esc(m)}`));
+    (ep.models || []).forEach((m) => lines.push(`  ${ctx.esc(m)}`));
   });
   slashReply(`<pre>${lines.join('\n') || 'No models found'}</pre>`);
   return true;
@@ -1587,12 +1830,14 @@ async function _cmdModel(args, ctx) {
 
   const model = sessionModule.getCurrentModel ? sessionModule.getCurrentModel() : '';
   const endpoint = sessionModule.getCurrentEndpointUrl ? sessionModule.getCurrentEndpointUrl() : '';
-  slashReply(`<pre>${[
-    `Current model: ${ctx.esc(model || 'None selected')}`,
-    endpoint ? `Endpoint: ${ctx.esc(endpoint)}` : 'Endpoint: not available',
-    '',
-    'Usage: /model list to show all available models'
-  ].join('\n')}</pre>`);
+  slashReply(
+    `<pre>${[
+      `Current model: ${ctx.esc(model || 'None selected')}`,
+      endpoint ? `Endpoint: ${ctx.esc(endpoint)}` : 'Endpoint: not available',
+      '',
+      'Usage: /model list to show all available models',
+    ].join('\n')}</pre>`,
+  );
   return true;
 }
 
@@ -1607,13 +1852,13 @@ async function _cmdMcp(args, ctx) {
     slashReply('No MCP servers configured.');
     return true;
   }
-  const lines = servers.map(s => {
+  const lines = servers.map((s) => {
     const status = s.status || (s.is_enabled ? 'enabled' : 'disabled');
     const enabled = Number(s.enabled_tool_count ?? s.tool_count ?? 0);
     const total = Number(s.tool_count ?? enabled);
     return `${s.name || s.id || 'MCP server'} - ${status} (${enabled}/${total} tools)`;
   });
-  slashReply(`<pre>${lines.map(line => ctx.esc(line)).join('\n')}</pre>`);
+  slashReply(`<pre>${lines.map((line) => ctx.esc(line)).join('\n')}</pre>`);
   return true;
 }
 
@@ -1623,8 +1868,11 @@ async function _cmdMemoryList(args, ctx) {
   const res = await fetch(`${API_BASE}/api/memory`, { credentials: 'same-origin' });
   const data = await res.json();
   const mems = data.memory || [];
-  if (!mems.length) { slashReply('No memories stored'); return true; }
-  const lines = mems.slice(0, 40).map(m => `[${m.category||'fact'}] ${m.id.slice(0,8)} — ${ctx.esc(m.text)}`);
+  if (!mems.length) {
+    slashReply('No memories stored');
+    return true;
+  }
+  const lines = mems.slice(0, 40).map((m) => `[${m.category || 'fact'}] ${m.id.slice(0, 8)} — ${ctx.esc(m.text)}`);
   if (mems.length > 40) lines.push(`... and ${mems.length - 40} more`);
   slashReply(`<pre>${lines.join('\n')}</pre>`);
   return true;
@@ -1632,11 +1880,15 @@ async function _cmdMemoryList(args, ctx) {
 
 async function _cmdMemoryAdd(args, ctx) {
   const text = args.join(' ');
-  if (!text) { slashReply('Usage: /memory add Your text here'); return true; }
+  if (!text) {
+    slashReply('Usage: /memory add Your text here');
+    return true;
+  }
   const res = await fetch(`${API_BASE}/api/memory/add`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, category: 'fact', source: 'user' })
+    body: JSON.stringify({ text, category: 'fact', source: 'user' }),
   });
   if (res.ok) await typewriterReply(`Memory added: ${ctx.esc(text)}`);
   else slashReply('Failed to add memory');
@@ -1652,7 +1904,10 @@ async function _cmdMemoryDelete(args, ctx) {
     const listRes = await fetch(`${API_BASE}/api/memory`, { credentials: 'same-origin' });
     const listData = await listRes.json();
     const mems = listData.memory || [];
-    if (!mems.length) { slashReply('No memories to delete'); return true; }
+    if (!mems.length) {
+      slashReply('No memories to delete');
+      return true;
+    }
     if (!force) {
       slashReply(`This will delete all ${mems.length} memories. Use <code>/m rm -rf</code> to confirm.`);
       return true;
@@ -1667,14 +1922,20 @@ async function _cmdMemoryDelete(args, ctx) {
   }
 
   let memId = cleanArg;
-  if (!memId) { slashReply('Usage: /memory delete &lt;id&gt; or /m rm -rf to wipe all'); return true; }
+  if (!memId) {
+    slashReply('Usage: /memory delete &lt;id&gt; or /m rm -rf to wipe all');
+    return true;
+  }
   // Resolve short ID to full UUID and get preview
   let preview = memId.slice(0, 8);
   if (memId.length < 36) {
     const listRes = await fetch(`${API_BASE}/api/memory`, { credentials: 'same-origin' });
     const listData = await listRes.json();
-    const match = (listData.memory || []).find(m => m.id.startsWith(memId));
-    if (match) { memId = match.id; preview = match.text.slice(0, 50); }
+    const match = (listData.memory || []).find((m) => m.id.startsWith(memId));
+    if (match) {
+      memId = match.id;
+      preview = match.text.slice(0, 50);
+    }
   }
   const res = await fetch(`${API_BASE}/api/memory/${memId}`, { method: 'DELETE', credentials: 'same-origin' });
   if (res.ok) await typewriterReply(`Deleted: ${preview}${preview.length >= 50 ? '...' : ''}`);
@@ -1684,13 +1945,20 @@ async function _cmdMemoryDelete(args, ctx) {
 
 async function _cmdMemorySearch(args, ctx) {
   const query = args.join(' ');
-  if (!query) { slashReply('Usage: /memory search query'); return true; }
-  const fd = new FormData(); fd.append('query', query);
+  if (!query) {
+    slashReply('Usage: /memory search query');
+    return true;
+  }
+  const fd = new FormData();
+  fd.append('query', query);
   const res = await fetch(`${API_BASE}/api/memory/search`, { method: 'POST', body: fd, credentials: 'same-origin' });
   const data = await res.json();
   const mems = data.memories || [];
-  if (!mems.length) { await typewriterReply(`No memories matching "${ctx.esc(query)}"`); return true; }
-  const lines = mems.map(m => `[${m.category||'fact'}] ${ctx.esc(m.text)}`);
+  if (!mems.length) {
+    await typewriterReply(`No memories matching "${ctx.esc(query)}"`);
+    return true;
+  }
+  const lines = mems.map((m) => `[${m.category || 'fact'}] ${ctx.esc(m.text)}`);
   slashReply(`<pre>${lines.join('\n')}</pre>`);
   return true;
 }
@@ -1707,7 +1975,7 @@ async function _cmdSkills(args, ctx) {
       slashReply('No published skills available for slash commands.');
       return true;
     }
-    const lines = skills.map(s => {
+    const lines = skills.map((s) => {
       const uses = Number(s.uses || 0);
       const useText = uses > 0 ? `  uses:${uses}` : '';
       return `${ctx.esc(String(s.token || '').padEnd(24))}${ctx.esc(s.help || '')}${useText}`;
@@ -1718,29 +1986,44 @@ async function _cmdSkills(args, ctx) {
 
   if (sub === 'search' || sub === 'find') {
     const query = rest.join(' ').trim();
-    if (!query) { slashReply('Usage: /skills search query'); return true; }
+    if (!query) {
+      slashReply('Usage: /skills search query');
+      return true;
+    }
     const res = await fetch(`${API_BASE}/api/skills/search`, {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query })
+      body: JSON.stringify({ query }),
     });
-    if (!res.ok) { slashReply('Skill search failed.'); return true; }
+    if (!res.ok) {
+      slashReply('Skill search failed.');
+      return true;
+    }
     const data = await res.json();
     const skills = Array.isArray(data.skills) ? data.skills : [];
-    if (!skills.length) { slashReply(`No skills found for "${ctx.esc(query)}".`); return true; }
-    const lines = skills.map(s =>
-      ctx.esc(`/${s.name || s.id || ''}`.padEnd(24)) + ctx.esc(s.description || '')
-    );
+    if (!skills.length) {
+      slashReply(`No skills found for "${ctx.esc(query)}".`);
+      return true;
+    }
+    const lines = skills.map((s) => ctx.esc(`/${s.name || s.id || ''}`.padEnd(24)) + ctx.esc(s.description || ''));
     slashReply(`<pre>${lines.join('\n')}</pre>`);
     return true;
   }
 
   if (sub === 'view' || sub === 'cat' || sub === 'show') {
     const name = (rest[0] || '').trim();
-    if (!name) { slashReply('Usage: /skills view name'); return true; }
-    const res = await fetch(`${API_BASE}/api/skills/${encodeURIComponent(name)}/markdown`, { credentials: 'same-origin' });
-    if (!res.ok) { slashReply(`Skill "${ctx.esc(name)}" was not found.`); return true; }
+    if (!name) {
+      slashReply('Usage: /skills view name');
+      return true;
+    }
+    const res = await fetch(`${API_BASE}/api/skills/${encodeURIComponent(name)}/markdown`, {
+      credentials: 'same-origin',
+    });
+    if (!res.ok) {
+      slashReply(`Skill "${ctx.esc(name)}" was not found.`);
+      return true;
+    }
     const data = await res.json();
     slashReply(`<pre>${ctx.esc(data.markdown || '')}</pre>`);
     return true;
@@ -1748,7 +2031,10 @@ async function _cmdSkills(args, ctx) {
 
   if (sub === 'use' || sub === 'run') {
     const name = (rest[0] || '').trim();
-    if (!name) { slashReply('Usage: /skills use name request'); return true; }
+    if (!name) {
+      slashReply('Usage: /skills use name request');
+      return true;
+    }
     return _invokeSkillByName(name, rest.slice(1).join(' ').trim(), ctx);
   }
 
@@ -1766,11 +2052,15 @@ async function _cmdReloadSkills(args, ctx) {
 
 async function _cmdNote(args, ctx) {
   const text = args.join(' ');
-  if (!text) { slashReply('Usage: /note Your note here'); return true; }
+  if (!text) {
+    slashReply('Usage: /note Your note here');
+    return true;
+  }
   const res = await fetch(`${API_BASE}/api/notes`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: text, content: '', note_type: 'note', source: 'slash' })
+    body: JSON.stringify({ title: text, content: '', note_type: 'note', source: 'slash' }),
   });
   if (res.ok) await typewriterReply(`Note added: ${ctx.esc(text)}`);
   else slashReply('Failed to save note');
@@ -1782,11 +2072,13 @@ async function _cmdNote(args, ctx) {
 // They never involve the LLM — they parse the string locally and hit the
 // API directly, so they work instantly regardless of chat/agent mode.
 
-function _pad2(n) { return String(n).padStart(2, '0'); }
+function _pad2(n) {
+  return String(n).padStart(2, '0');
+}
 
 /** Local-time ISO-8601 string (no Z, no offset) — what the calendar API wants. */
 function _toLocalIso(d) {
-  return `${d.getFullYear()}-${_pad2(d.getMonth()+1)}-${_pad2(d.getDate())}T${_pad2(d.getHours())}:${_pad2(d.getMinutes())}:00`;
+  return `${d.getFullYear()}-${_pad2(d.getMonth() + 1)}-${_pad2(d.getDate())}T${_pad2(d.getHours())}:${_pad2(d.getMinutes())}:00`;
 }
 
 /**
@@ -1800,7 +2092,10 @@ function _toLocalIso(d) {
  * Swallows common stop words: "me", "at", "on", "to".
  */
 function _parseTimeSpec(input) {
-  let s = (input || '').trim().replace(/^(me\s+)/i, '').trim();
+  let s = (input || '')
+    .trim()
+    .replace(/^(me\s+)/i, '')
+    .trim();
   const now = new Date();
 
   // "in 30m" / "in 2h" / "in 1d"
@@ -1818,7 +2113,7 @@ function _parseTimeSpec(input) {
   // "YYYY-MM-DD HH:MM"
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T\s]+(\d{1,2}):(\d{2})\s*(?:to\s+)?(.*)$/i);
   if (m) {
-    const d = new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]);
+    const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
     return { date: d, rest: m[6].trim() };
   }
 
@@ -1862,19 +2157,29 @@ async function _cmdTodo(args, ctx) {
   const sub = (args[0] || '').toLowerCase();
   if (sub === 'list' || sub === 'ls') {
     const res = await fetch(`${API_BASE}/api/notes?note_type=note`, { credentials: 'same-origin' });
-    if (!res.ok) { slashReply('Failed to load todos'); return true; }
+    if (!res.ok) {
+      slashReply('Failed to load todos');
+      return true;
+    }
     const data = await res.json();
-    const items = (data.notes || data || []).filter(n => !n.archived).slice(0, 30);
-    if (!items.length) { slashReply('No todos'); return true; }
-    const lines = items.map(n => `• ${ctx.esc(n.title || n.content || '').slice(0, 80)}`);
+    const items = (data.notes || data || []).filter((n) => !n.archived).slice(0, 30);
+    if (!items.length) {
+      slashReply('No todos');
+      return true;
+    }
+    const lines = items.map((n) => `• ${ctx.esc(n.title || n.content || '').slice(0, 80)}`);
     slashReply(`<pre>${lines.join('\n')}</pre>`);
     return true;
   }
   // Treat everything after /todo (or after /todo add) as the todo text
   const rest = (sub === 'add' ? args.slice(1) : args).join(' ').trim();
-  if (!rest) { slashReply('Usage: /todo Your task here  ·  /todo list'); return true; }
+  if (!rest) {
+    slashReply('Usage: /todo Your task here  ·  /todo list');
+    return true;
+  }
   const res = await fetch(`${API_BASE}/api/notes`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title: rest, note_type: 'note', source: 'slash', label: 'todo' }),
   });
@@ -1885,9 +2190,15 @@ async function _cmdTodo(args, ctx) {
 
 async function _cmdEvent(args, ctx) {
   const raw = args.join(' ').trim();
-  if (!raw) { slashReply('Usage: /event tomorrow 14:00 Title  ·  /event in 30m Title  ·  /event 2026-04-20 15:00 Title'); return true; }
+  if (!raw) {
+    slashReply('Usage: /event tomorrow 14:00 Title  ·  /event in 30m Title  ·  /event 2026-04-20 15:00 Title');
+    return true;
+  }
   const parsed = _parseTimeSpec(raw);
-  if (!parsed || !parsed.rest) { slashReply(`Could not parse time from: ${ctx.esc(raw)}`); return true; }
+  if (!parsed || !parsed.rest) {
+    slashReply(`Could not parse time from: ${ctx.esc(raw)}`);
+    return true;
+  }
   const start = parsed.date;
   const end = new Date(start.getTime() + 60 * 60 * 1000); // default 1h block
   const body = {
@@ -1897,7 +2208,8 @@ async function _cmdEvent(args, ctx) {
     all_day: false,
   };
   const res = await fetch(`${API_BASE}/api/calendar/events`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
@@ -1905,7 +2217,7 @@ async function _cmdEvent(args, ctx) {
     await typewriterReply(`Event: ${ctx.esc(parsed.rest)} — ${start.toLocaleString()}`);
   } else {
     const err = await res.text().catch(() => '');
-    slashReply(`Failed to create event${err ? `: ${ctx.esc(err.slice(0,200))}` : ''}`);
+    slashReply(`Failed to create event${err ? `: ${ctx.esc(err.slice(0, 200))}` : ''}`);
   }
   return true;
 }
@@ -1914,13 +2226,17 @@ async function _cmdEvent(args, ctx) {
 
 async function _cmdShell(args, ctx) {
   const cmd = args.join(' ');
-  if (!cmd) { slashReply('Usage: /sh command'); return true; }
+  if (!cmd) {
+    slashReply('Usage: /sh command');
+    return true;
+  }
   slashReply(`<pre>$ ${ctx.esc(cmd)}\nRunning...</pre>`);
   try {
     const res = await fetch(`${API_BASE}/api/shell/exec`, {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ command: cmd })
+      body: JSON.stringify({ command: cmd }),
     });
     const data = await res.json();
     let out = '';
@@ -1943,11 +2259,13 @@ async function _cmdRagList(args, ctx) {
   let lines = [];
   if (data.directories && data.directories.length) {
     lines.push('<b>Directories:</b>');
-    data.directories.forEach(d => lines.push(`  ${ctx.esc(typeof d === 'string' ? d : d.path || JSON.stringify(d))}`));
+    data.directories.forEach((d) =>
+      lines.push(`  ${ctx.esc(typeof d === 'string' ? d : d.path || JSON.stringify(d))}`),
+    );
   }
   if (data.files && data.files.length) {
     lines.push(`<b>Files (${data.files.length}):</b>`);
-    data.files.slice(0, 30).forEach(f => lines.push(`  ${ctx.esc(f.name || f.path || String(f))}`));
+    data.files.slice(0, 30).forEach((f) => lines.push(`  ${ctx.esc(f.name || f.path || String(f))}`));
     if (data.files.length > 30) lines.push(`  ... and ${data.files.length - 30} more`);
   }
   slashReply(lines.length ? `<pre>${lines.join('\n')}</pre>` : 'No files or directories indexed');
@@ -1956,16 +2274,22 @@ async function _cmdRagList(args, ctx) {
 
 async function _cmdRagAdd(args, ctx) {
   const dir = args.join(' ');
-  if (!dir) { slashReply('Usage: /rag add /path/to/directory'); return true; }
+  if (!dir) {
+    slashReply('Usage: /rag add /path/to/directory');
+    return true;
+  }
   const res = await fetch(`${API_BASE}/api/personal/add_directory`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ directory: dir })
+    body: JSON.stringify({ directory: dir }),
   });
   if (res.ok) {
     const data = await res.json();
     await typewriterReply(`Indexed "${ctx.esc(dir)}" (${data.indexed_count || 0} files)`);
-  } else { slashReply('Failed to add directory'); }
+  } else {
+    slashReply('Failed to add directory');
+  }
   return true;
 }
 
@@ -1978,7 +2302,10 @@ async function _cmdRagRemove(args, ctx) {
     const listRes = await fetch(`${API_BASE}/api/personal`, { credentials: 'same-origin' });
     const listData = await listRes.json();
     const dirs = listData.directories || [];
-    if (!dirs.length) { slashReply('No RAG directories to remove'); return true; }
+    if (!dirs.length) {
+      slashReply('No RAG directories to remove');
+      return true;
+    }
     if (!force) {
       slashReply(`This will remove all ${dirs.length} directories from RAG. Use <code>/rag rm -rf</code> to confirm.`);
       return true;
@@ -1987,7 +2314,10 @@ async function _cmdRagRemove(args, ctx) {
     for (const d of dirs) {
       const path = typeof d === 'string' ? d : d.path || '';
       if (!path) continue;
-      const res = await fetch(`${API_BASE}/api/personal/remove_directory?directory=${encodeURIComponent(path)}`, { method: 'DELETE', credentials: 'same-origin' });
+      const res = await fetch(`${API_BASE}/api/personal/remove_directory?directory=${encodeURIComponent(path)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
       if (res.ok) removed++;
     }
     await typewriterReply(`Removed ${removed}/${dirs.length} directories from RAG`);
@@ -1995,9 +2325,13 @@ async function _cmdRagRemove(args, ctx) {
   }
 
   const dir = cleanArg;
-  if (!dir) { slashReply('Usage: /rag remove /path or /rag rm -rf to remove all'); return true; }
+  if (!dir) {
+    slashReply('Usage: /rag remove /path or /rag rm -rf to remove all');
+    return true;
+  }
   const res = await fetch(`${API_BASE}/api/personal/remove_directory?directory=${encodeURIComponent(dir)}`, {
-    method: 'DELETE', credentials: 'same-origin'
+    method: 'DELETE',
+    credentials: 'same-origin',
   });
   if (res.ok) await typewriterReply(`Removed "${ctx.esc(dir)}" from RAG`);
   else slashReply('Failed to remove directory');
@@ -2008,7 +2342,10 @@ async function _cmdRagRemove(args, ctx) {
 
 async function _cmdWebSearch(args, ctx) {
   const query = args.join(' ');
-  if (!query) { slashReply('Usage: /search &lt;query&gt;'); return true; }
+  if (!query) {
+    slashReply('Usage: /search &lt;query&gt;');
+    return true;
+  }
   if (assistantControls.searchMode() === 'off') {
     slashReply('Web is Off. Select Always in the Web menu to search.');
     return true;
@@ -2021,20 +2358,30 @@ async function _cmdWebSearch(args, ctx) {
 
 async function _cmdSearch(args, ctx) {
   const query = args.join(' ');
-  if (!query) { slashReply('Usage: /find &lt;query&gt;'); return true; }
-  const res = await fetch(`${API_BASE}/api/search?q=${encodeURIComponent(query)}&limit=20`, { credentials: 'same-origin' });
+  if (!query) {
+    slashReply('Usage: /find &lt;query&gt;');
+    return true;
+  }
+  const res = await fetch(`${API_BASE}/api/search?q=${encodeURIComponent(query)}&limit=20`, {
+    credentials: 'same-origin',
+  });
   if (res.ok) {
     const data = await res.json();
-    const results = Array.isArray(data) ? data : (data.results || []);
-    if (!results.length) { slashReply(`No results for "${ctx.esc(query)}"`); return true; }
-    const lines = results.slice(0, 20).map(r => {
+    const results = Array.isArray(data) ? data : data.results || [];
+    if (!results.length) {
+      slashReply(`No results for "${ctx.esc(query)}"`);
+      return true;
+    }
+    const lines = results.slice(0, 20).map((r) => {
       const name = ctx.esc(r.session_name || r.name || 'Untitled');
       const snippet = ctx.esc((r.content_snippet || r.content || r.snippet || '').slice(0, 100));
       const sid = r.session_id || '';
       return `<a href="#${sid}" style="color:var(--red);text-decoration:none">${name}</a>  ${snippet}`;
     });
     slashReply(`<pre>${lines.join('\n')}</pre>`);
-  } else { slashReply('Search failed'); }
+  } else {
+    slashReply('Search failed');
+  }
   return true;
 }
 
@@ -2049,7 +2396,9 @@ Messages:  ${d.messages || '?'}
 Memories:  ${d.memories || '?'}
 Documents: ${d.documents || '?'}
 Uploads:   ${d.uploads || '?'}</pre>`);
-  } else { slashReply('Failed to fetch stats'); }
+  } else {
+    slashReply('Failed to fetch stats');
+  }
   return true;
 }
 
@@ -2063,47 +2412,52 @@ async function _cmdUsage(args, ctx) {
   let session = null;
   try {
     const sessions = sessionModule.getSessions ? sessionModule.getSessions() : [];
-    session = (sessions || []).find(s => s.id === sid) || null;
+    session = (sessions || []).find((s) => s.id === sid) || null;
     if (!session) {
       const res = await fetch(`${API_BASE}/api/sessions`, { credentials: 'same-origin' });
       if (res.ok) {
         const data = await res.json();
-        const items = Array.isArray(data) ? data : (data.sessions || data.items || []);
-        session = items.find(s => s.id === sid) || null;
+        const items = Array.isArray(data) ? data : data.sessions || data.items || [];
+        session = items.find((s) => s.id === sid) || null;
       }
     }
   } catch (_) {}
 
   const model = session?.model || 'Unknown';
-  const endpointUrl = session?.endpoint_url || (
-    sessionModule.getCurrentEndpointUrl ? sessionModule.getCurrentEndpointUrl() : ''
-  );
+  const endpointUrl =
+    session?.endpoint_url || (sessionModule.getCurrentEndpointUrl ? sessionModule.getCurrentEndpointUrl() : '');
   const messageCount = Number(session?.message_count || 0);
   const totalTokens = Number(session?.total_tokens || 0);
   const costTracked = chatRenderer.isCostTrackedEndpoint ? chatRenderer.isCostTrackedEndpoint(endpointUrl) : true;
   const cost = chatRenderer.getSessionCost ? Number(chatRenderer.getSessionCost(sid) || 0) : 0;
-  const costLine = cost > 0
-    ? `Estimated local cost: $${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(3)}`
-    : costTracked
-      ? 'Estimated local cost: unavailable or zero'
-      : 'Estimated local cost: no billable usage recorded';
+  const costLine =
+    cost > 0
+      ? `Estimated local cost: $${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(3)}`
+      : costTracked
+        ? 'Estimated local cost: unavailable or zero'
+        : 'Estimated local cost: no billable usage recorded';
 
-  slashReply(`<pre>${[
-    `Session: ${ctx.esc(session?.name || 'Current chat')}`,
-    `Model: ${ctx.esc(model)}`,
-    `Messages: ${messageCount.toLocaleString()}`,
-    `Recorded tokens: ${totalTokens.toLocaleString()}`,
-    costLine,
-    '',
-    'Provider account usage is not available from here; check the provider dashboard for account quota/billing.'
-  ].join('\n')}</pre>`);
+  slashReply(
+    `<pre>${[
+      `Session: ${ctx.esc(session?.name || 'Current chat')}`,
+      `Model: ${ctx.esc(model)}`,
+      `Messages: ${messageCount.toLocaleString()}`,
+      `Recorded tokens: ${totalTokens.toLocaleString()}`,
+      costLine,
+      '',
+      'Provider account usage is not available from here; check the provider dashboard for account quota/billing.',
+    ].join('\n')}</pre>`,
+  );
   return true;
 }
 
 // ── Context compaction ──
 
 async function _cmdCompact(args, ctx) {
-  if (!ctx.sid) { slashReply('No active chat to compact'); return true; }
+  if (!ctx.sid) {
+    slashReply('No active chat to compact');
+    return true;
+  }
   const reply = slashReply('Compacting context ');
   const compactSpinner = spinnerModule.create('Compacting context', 'inline', 'whirlpool');
   if (reply?.body) {
@@ -2121,7 +2475,9 @@ async function _cmdCompact(args, ctx) {
   compactSpinner.destroy();
   if (res.ok) {
     const d = await res.json();
-    slashReply(`Conversation compacted. Summarized ${d.summarized || 0} older messages, kept ${d.kept || 0} recent messages.`);
+    slashReply(
+      `Conversation compacted. Summarized ${d.summarized || 0} older messages, kept ${d.kept || 0} recent messages.`,
+    );
     if (sessionModule?.selectSession) await sessionModule.selectSession(ctx.sid);
   } else {
     let detail = 'Compaction failed';
@@ -2138,13 +2494,17 @@ async function _cmdCompact(args, ctx) {
 
 async function _cmdTts(args, ctx) {
   const text = args.join(' ');
-  if (!text) { slashReply('Usage: /tts &lt;text to speak&gt;'); return true; }
+  if (!text) {
+    slashReply('Usage: /tts &lt;text to speak&gt;');
+    return true;
+  }
   slashReply('Synthesizing...');
   try {
     const res = await fetch(`${API_BASE}/api/tts/synthesize`, {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, format: 'base64' })
+      body: JSON.stringify({ text, format: 'base64' }),
     });
     if (res.ok) {
       const data = await res.json();
@@ -2152,9 +2512,15 @@ async function _cmdTts(args, ctx) {
         const audio = new Audio('data:audio/wav;base64,' + data.audio);
         audio.play();
         slashReply('Playing...');
-      } else { slashReply('No audio returned'); }
-    } else { slashReply('TTS failed (is Kokoro running?)'); }
-  } catch(e) { slashReply('TTS service unavailable'); }
+      } else {
+        slashReply('No audio returned');
+      }
+    } else {
+      slashReply('TTS failed (is Kokoro running?)');
+    }
+  } catch (e) {
+    slashReply('TTS service unavailable');
+  }
   return true;
 }
 
@@ -2178,10 +2544,10 @@ async function _cmdDemo(args, ctx) {
   let _draftObserver = null;
   let _draftPoll = null;
   const _clearTour = () => {
-    document.querySelectorAll('.odysseus-highlight, .odysseus-highlight-click').forEach(e => {
+    document.querySelectorAll('.odysseus-highlight, .odysseus-highlight-click').forEach((e) => {
       e.classList.remove('odysseus-highlight', 'odysseus-highlight-click');
     });
-    document.querySelectorAll('.tour-halo').forEach(e => e.remove());
+    document.querySelectorAll('.tour-halo').forEach((e) => e.remove());
     document.getElementById('tour-tooltip')?.remove();
     document.body.classList.remove('tour-active');
     // Keep the draft-restore mechanism alive for a few seconds AFTER the
@@ -2205,7 +2571,9 @@ async function _cmdDemo(args, ctx) {
   // next tick.
   let _typedDraft = '';
   _msgEl = document.getElementById('message');
-  _onTyped = () => { if (_msgEl) _typedDraft = _msgEl.value; };
+  _onTyped = () => {
+    if (_msgEl) _typedDraft = _msgEl.value;
+  };
   const _restoreIfCleared = () => {
     if (!_msgEl || !_typedDraft) return;
     if (_msgEl.value === '' && _typedDraft) {
@@ -2280,12 +2648,12 @@ async function _cmdDemo(args, ctx) {
       top = r.bottom + gap;
       left = r.left + r.width / 2 - ttW / 2;
       arrowSide = 'top';
-    // Try above
+      // Try above
     } else if (r.top - gap - ttH > 10) {
       top = r.top - gap - ttH;
       left = r.left + r.width / 2 - ttW / 2;
       arrowSide = 'bottom';
-    // Try right
+      // Try right
     } else {
       top = r.top + r.height / 2 - ttH / 2;
       left = r.right + gap;
@@ -2317,20 +2685,37 @@ async function _cmdDemo(args, ctx) {
   // can cancel if the step ends before the stream finishes.
   function streamHTML(el, html, speedMs = 14) {
     el.innerHTML = '';
-    let i = 0, out = '';
+    let i = 0,
+      out = '';
     let timer = setInterval(() => {
-      if (i >= html.length) { clearInterval(timer); timer = null; return; }
+      if (i >= html.length) {
+        clearInterval(timer);
+        timer = null;
+        return;
+      }
       if (html[i] === '<') {
         const end = html.indexOf('>', i);
-        if (end === -1) { out += html.slice(i); i = html.length; }
-        else { out += html.slice(i, end + 1); i = end + 1; }
+        if (end === -1) {
+          out += html.slice(i);
+          i = html.length;
+        } else {
+          out += html.slice(i, end + 1);
+          i = end + 1;
+        }
       } else {
         out += html[i];
         i++;
       }
       el.innerHTML = out;
     }, speedMs);
-    return { cancel: () => { if (timer) { clearInterval(timer); el.innerHTML = html; } } };
+    return {
+      cancel: () => {
+        if (timer) {
+          clearInterval(timer);
+          el.innerHTML = html;
+        }
+      },
+    };
   }
 
   // Floating halo overlay — positioned over a target via getBoundingClientRect.
@@ -2343,10 +2728,10 @@ async function _cmdDemo(args, ctx) {
     document.body.appendChild(halo);
     const update = () => {
       const r = target.getBoundingClientRect();
-      halo.style.top    = (r.top - 4) + 'px';
-      halo.style.left   = (r.left - 4) + 'px';
-      halo.style.width  = (r.width + 8) + 'px';
-      halo.style.height = (r.height + 8) + 'px';
+      halo.style.top = r.top - 4 + 'px';
+      halo.style.left = r.left - 4 + 'px';
+      halo.style.width = r.width + 8 + 'px';
+      halo.style.height = r.height + 8 + 'px';
     };
     update();
     window.addEventListener('resize', update);
@@ -2363,14 +2748,14 @@ async function _cmdDemo(args, ctx) {
   }
 
   function showStep(sel, text, mode = 'next', isFirst = false, stepOpts = {}) {
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       if (cancelled) return resolve('cancel');
-      document.querySelectorAll('.odysseus-highlight').forEach(e => e.classList.remove('odysseus-highlight'));
-      document.querySelectorAll('.tour-halo').forEach(e => e.remove());
+      document.querySelectorAll('.odysseus-highlight').forEach((e) => e.classList.remove('odysseus-highlight'));
+      document.querySelectorAll('.tour-halo').forEach((e) => e.remove());
 
       // Support multiple selectors (comma-separated)
-      const sels = sel.split(',').map(s => s.trim());
-      const targets = sels.map(s => document.querySelector(s)).filter(Boolean);
+      const sels = sel.split(',').map((s) => s.trim());
+      const targets = sels.map((s) => document.querySelector(s)).filter(Boolean);
       if (!targets.length) return resolve('skip');
 
       const clickMode = mode === 'click';
@@ -2385,7 +2770,7 @@ async function _cmdDemo(args, ctx) {
       const advanceOnClick = !!stepOpts.advanceOnClick;
       const pulseNext = !!stepOpts.pulseNext;
 
-      targets.forEach(t => t.classList.add('odysseus-highlight'));
+      targets.forEach((t) => t.classList.add('odysseus-highlight'));
       const halos = breathing ? targets.map(makeHalo) : [];
       // Reset tooltip into the "pre-fade" state so the new step phases in.
       tooltip.classList.remove('tour-fade-in');
@@ -2406,7 +2791,7 @@ async function _cmdDemo(args, ctx) {
       requestAnimationFrame(() => {
         positionTooltip(targets[0]);
         tooltip.classList.add('tour-fade-in');
-        halos.forEach(h => h.el.classList.add('tour-fade-in'));
+        halos.forEach((h) => h.el.classList.add('tour-fade-in'));
         const textEl = tooltip.querySelector('.tour-text');
         if (textEl) streamHandle = streamHTML(textEl, text);
       });
@@ -2418,8 +2803,10 @@ async function _cmdDemo(args, ctx) {
         const act = e.target.closest('[data-act]')?.dataset.act;
         if (!act) return;
         cleanup();
-        if (act === 'skip') { cancelled = true; resolve('cancel'); }
-        else resolve(act);
+        if (act === 'skip') {
+          cancelled = true;
+          resolve('cancel');
+        } else resolve(act);
       };
       // Document-level capture so we hear the click before any inner handler
       // that might preventDefault / stopPropagation. We walk up from e.target
@@ -2431,14 +2818,22 @@ async function _cmdDemo(args, ctx) {
       const onDocClickCapture = (e) => {
         if (_advanced) return;
         const t = e.target;
-        const matches = sels.some(s => {
-          try { return t.closest && t.closest(s); } catch { return false; }
+        const matches = sels.some((s) => {
+          try {
+            return t.closest && t.closest(s);
+          } catch {
+            return false;
+          }
         });
         if (!matches) return;
         _advanced = true;
         // resolve first — if anything in cleanup throws we still advance.
         resolve('clicked');
-        try { cleanup(); } catch (err) { console.warn('tour cleanup:', err); }
+        try {
+          cleanup();
+        } catch (err) {
+          console.warn('tour cleanup:', err);
+        }
       };
       // Advance on Enter so the user can hit "send" naturally to finish
       // the tour. We deliberately do NOT advance on every input event —
@@ -2475,18 +2870,21 @@ async function _cmdDemo(args, ctx) {
         setTimeout(_restore, 50);
         setTimeout(_restore, 200);
       };
-      const onModelPicked = () => { cleanup(); resolve('next'); };
+      const onModelPicked = () => {
+        cleanup();
+        resolve('next');
+      };
 
       const cleanup = () => {
         tooltip.removeEventListener('click', onClick);
-        ['click', 'pointerdown', 'mousedown'].forEach(evt => {
+        ['click', 'pointerdown', 'mousedown'].forEach((evt) => {
           document.removeEventListener(evt, onDocClickCapture, true);
-          targets.forEach(t => t.removeEventListener(evt, onDocClickCapture, true));
+          targets.forEach((t) => t.removeEventListener(evt, onDocClickCapture, true));
         });
         if (messageInputListener) document.removeEventListener('keydown', messageInputListener, true);
         if (modelListener) document.removeEventListener('odysseus:model-picked', modelListener);
         if (streamHandle) streamHandle.cancel();
-        halos.forEach(h => h.destroy());
+        halos.forEach((h) => h.destroy());
       };
 
       if (sels.includes('#message')) {
@@ -2515,15 +2913,15 @@ async function _cmdDemo(args, ctx) {
         // document and target, so we still catch even if any handler upstream
         // calls preventDefault/stopPropagation. We resolve only once via the
         // resolved guard inside cleanup().
-        ['click', 'pointerdown', 'mousedown'].forEach(evt => {
+        ['click', 'pointerdown', 'mousedown'].forEach((evt) => {
           document.addEventListener(evt, onDocClickCapture, true);
-          targets.forEach(t => t.addEventListener(evt, onDocClickCapture, true));
+          targets.forEach((t) => t.addEventListener(evt, onDocClickCapture, true));
         });
       }
     });
   }
 
-  const delay = ms => new Promise(r => setTimeout(r, ms));
+  const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ── Welcome ──
   await typewriterReply('Welcome to Odysseus! Lets begin the tour!');
@@ -2533,7 +2931,7 @@ async function _cmdDemo(args, ctx) {
   // Start the mode-switching part of the tour in Chat mode.
   try {
     const _agentBtn = document.getElementById('mode-agent-btn');
-    const _chatBtn  = document.getElementById('mode-chat-btn');
+    const _chatBtn = document.getElementById('mode-chat-btn');
     if (_agentBtn && _chatBtn) {
       _agentBtn.classList.remove('active');
       _chatBtn.classList.add('active');
@@ -2548,16 +2946,42 @@ async function _cmdDemo(args, ctx) {
   const sidebar = document.getElementById('sidebar');
 
   const steps = [
-    { sel: '#sidebar-new-chat-btn', text: 'Start a new chat here. <b>Click it.</b> You can do it!', mode: 'click',
-      before() { if (sidebar?.classList.contains('hidden')) sidebar.classList.remove('hidden'); } },
-    { sel: '#model-picker-btn',   text: 'Pick your LLM, Local or API.', advanceOnClick: true },
-    { sel: '#mode-agent-btn',     text: '<b>Agent mode</b> gives Odysseus more control of the app when your model supports tools: create a theme, download a model, make a daily task, organize things, and more.', mode: 'click' },
-    { sel: '#web-toggle-btn',     text: 'Choose <b>Web: Off</b> or <b>Web: Always</b>. Always searches before answering. Your choice is saved with this conversation.', mode: 'click' },
-    { sel: '#overflow-plus-btn',  text: 'More tools can be found here, or in your sidebar. <b>Click to peek.</b>',
-      advanceOnClick: true, pulseNext: true, afterDelay: 2200 },
-    { sel: '#message',            text: 'Write your prompt here. Drag and drop files to attach them. <b>/prompt</b> for random prompt, <b>/help</b> for more.',
+    {
+      sel: '#sidebar-new-chat-btn',
+      text: 'Start a new chat here. <b>Click it.</b> You can do it!',
+      mode: 'click',
+      before() {
+        if (sidebar?.classList.contains('hidden')) sidebar.classList.remove('hidden');
+      },
+    },
+    { sel: '#model-picker-btn', text: 'Pick your LLM, Local or API.', advanceOnClick: true },
+    {
+      sel: '#mode-agent-btn',
+      text: '<b>Agent mode</b> gives Odysseus more control of the app when your model supports tools: create a theme, download a model, make a daily task, organize things, and more.',
+      mode: 'click',
+    },
+    {
+      sel: '#web-toggle-btn',
+      text: 'Choose <b>Web: Off</b> or <b>Web: Always</b>. Always searches before answering. Your choice is saved with this conversation.',
+      mode: 'click',
+    },
+    {
+      sel: '#overflow-plus-btn',
+      text: 'More tools can be found here, or in your sidebar. <b>Click to peek.</b>',
+      advanceOnClick: true,
+      pulseNext: true,
+      afterDelay: 2200,
+    },
+    {
+      sel: '#message',
+      text: 'Write your prompt here. Drag and drop files to attach them. <b>/prompt</b> for random prompt, <b>/help</b> for more.',
       finishLabel: true,
-      before() { document.getElementById('overflow-menu')?.classList.add('hidden'); document.getElementById('web-search-menu')?.classList.add('hidden'); document.getElementById('web-toggle-btn')?.setAttribute('aria-expanded', 'false'); } },
+      before() {
+        document.getElementById('overflow-menu')?.classList.add('hidden');
+        document.getElementById('web-search-menu')?.classList.add('hidden');
+        document.getElementById('web-toggle-btn')?.setAttribute('aria-expanded', 'false');
+      },
+    },
   ];
 
   let i = 0;
@@ -2565,17 +2989,28 @@ async function _cmdDemo(args, ctx) {
     const step = steps[i];
     if (step.before) step.before();
     const res = await showStep(step.sel, step.text, step.mode || 'next', i === 0, step);
-    if (res === 'cancel') { _clearTour(); return true; }
-    if (res === 'back') { if (i > 0) i--; continue; }
+    if (res === 'cancel') {
+      _clearTour();
+      return true;
+    }
+    if (res === 'back') {
+      if (i > 0) i--;
+      continue;
+    }
     i++;
     // Breather between steps so the tour doesn't feel like it's racing ahead.
     await delay(step.afterDelay || 750);
     // After the message input step, wait for any active stream to finish
     if (step.sel === '#message' && _isStreamingFn()) {
-      document.querySelectorAll('.odysseus-highlight').forEach(e => e.classList.remove('odysseus-highlight'));
+      document.querySelectorAll('.odysseus-highlight').forEach((e) => e.classList.remove('odysseus-highlight'));
       tooltip.style.display = 'none';
-      await new Promise(r => {
-        const check = setInterval(() => { if (!_isStreamingFn()) { clearInterval(check); r(); } }, 300);
+      await new Promise((r) => {
+        const check = setInterval(() => {
+          if (!_isStreamingFn()) {
+            clearInterval(check);
+            r();
+          }
+        }, 300);
       });
       await delay(400);
     }
@@ -2624,7 +3059,7 @@ async function _cmdTourCompare(args, ctx) {
     const opener = document.getElementById('tool-compare-btn') || document.getElementById('rail-compare');
     if (opener) opener.click();
     for (let i = 0; i < 20; i++) {
-      await new Promise(r => setTimeout(r, 80));
+      await new Promise((r) => setTimeout(r, 80));
       overlay = document.getElementById('compare-model-overlay');
       if (overlay) break;
     }
@@ -2649,10 +3084,10 @@ async function _cmdTourCompare(args, ctx) {
     document.body.appendChild(halo);
     const update = () => {
       const r = target.getBoundingClientRect();
-      halo.style.top    = (r.top - 4) + 'px';
-      halo.style.left   = (r.left - 4) + 'px';
-      halo.style.width  = (r.width + 8) + 'px';
-      halo.style.height = (r.height + 8) + 'px';
+      halo.style.top = r.top - 4 + 'px';
+      halo.style.left = r.left - 4 + 'px';
+      halo.style.width = r.width + 8 + 'px';
+      halo.style.height = r.height + 8 + 'px';
     };
     update();
     window.addEventListener('resize', update);
@@ -2667,13 +3102,13 @@ async function _cmdTourCompare(args, ctx) {
     };
   }
   function _clearHalos() {
-    _halos.forEach(h => h.destroy());
+    _halos.forEach((h) => h.destroy());
     _halos = [];
-    document.querySelectorAll('.tour-halo').forEach(e => e.remove());
+    document.querySelectorAll('.tour-halo').forEach((e) => e.remove());
   }
 
   const _clear = () => {
-    document.querySelectorAll('.odysseus-highlight').forEach(e => e.classList.remove('odysseus-highlight'));
+    document.querySelectorAll('.odysseus-highlight').forEach((e) => e.classList.remove('odysseus-highlight'));
     _clearHalos();
     tooltip.remove();
     document.body.classList.remove('tour-active');
@@ -2711,7 +3146,7 @@ async function _cmdTourCompare(args, ctx) {
     const isFirst = !!opts.isFirst;
     const isLast = !!opts.isLast;
     const advanceOnClick = !!opts.advanceOnClick;
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       _clearHalos();
       const target = document.querySelector(sel);
       if (!target) return resolve('skip');
@@ -2723,11 +3158,20 @@ async function _cmdTourCompare(args, ctx) {
         ? '<div style="font-size:0.72rem;opacity:0.45;margin-bottom:6px;">Click the highlighted element to continue.</div>'
         : '';
       tooltip.innerHTML =
-        '<div class="tour-text">' + text + '</div>' + hint +
+        '<div class="tour-text">' +
+        text +
+        '</div>' +
+        hint +
         '<div class="tour-nav">' +
-          '<button class="tour-btn-arrow' + (isFirst ? ' disabled' : '') + '" data-act="back">←</button>' +
-          '<button class="tour-btn-skip" data-act="skip">' + (isLast ? 'done' : 'skip tour') + '</button>' +
-          '<button class="tour-btn-arrow" data-act="next">' + (isLast ? '✓' : '→') + '</button>' +
+        '<button class="tour-btn-arrow' +
+        (isFirst ? ' disabled' : '') +
+        '" data-act="back">←</button>' +
+        '<button class="tour-btn-skip" data-act="skip">' +
+        (isLast ? 'done' : 'skip tour') +
+        '</button>' +
+        '<button class="tour-btn-arrow" data-act="next">' +
+        (isLast ? '✓' : '→') +
+        '</button>' +
         '</div>';
       requestAnimationFrame(() => {
         _positionTooltip(target);
@@ -2768,19 +3212,27 @@ async function _cmdTourCompare(args, ctx) {
   // index.html), which has the same class name and is hidden — its zero
   // bounding-rect was putting the tooltip in the top-left corner.
   const phase1 = [
-    { sel: '#compare-model-overlay .modal-body',
+    {
+      sel: '#compare-model-overlay .modal-body',
       text: 'Pick what type of test you want to run. <b>Chat</b>, <b>Agent</b>, <b>Search</b> or <b>Deep Research</b>.',
       placement: 'center-above',
       before: () => {
         const modalBody = document.querySelector('#compare-model-overlay .modal-body');
         if (modalBody) modalBody.scrollTop = 0;
-      } },
-    { sel: '#compare-model-overlay .compare-blind-toggle',
-      text: '<b>Blind Mode</b> hides model names so you don’t know which model gives what output.' },
-    { sel: '#compare-model-overlay .compare-parallel-toggle',
-      text: '<b>Parallel</b> runs side by side, toggle to <b>Sequential</b> as well.' },
-    { sel: '#compare-model-overlay .compare-dice-toggle',
-      text: '<b>Shuffle</b> picks the models in your entire list of endpoints. Combine with <b>Blind Mode</b> for the cleanest comparison.' },
+      },
+    },
+    {
+      sel: '#compare-model-overlay .compare-blind-toggle',
+      text: '<b>Blind Mode</b> hides model names so you don’t know which model gives what output.',
+    },
+    {
+      sel: '#compare-model-overlay .compare-parallel-toggle',
+      text: '<b>Parallel</b> runs side by side, toggle to <b>Sequential</b> as well.',
+    },
+    {
+      sel: '#compare-model-overlay .compare-dice-toggle',
+      text: '<b>Shuffle</b> picks the models in your entire list of endpoints. Combine with <b>Blind Mode</b> for the cleanest comparison.',
+    },
   ];
 
   for (let i = 0; i < phase1.length; i++) {
@@ -2789,8 +3241,14 @@ async function _cmdTourCompare(args, ctx) {
       isFirst: i === 0,
       isLast: false,
     });
-    if (res === 'skip') { _clear(); return true; }
-    if (res === 'back') { if (i > 0) i -= 2; continue; }
+    if (res === 'skip') {
+      _clear();
+      return true;
+    }
+    if (res === 'back') {
+      if (i > 0) i -= 2;
+      continue;
+    }
   }
 
   // ── Wait for the modal to close and the compare panes to come up ──
@@ -2798,7 +3256,7 @@ async function _cmdTourCompare(args, ctx) {
   tooltip.innerHTML =
     '<div class="tour-text">Click <b>Start</b> when ready — it will probe the models before beginning.</div>' +
     '<div class="tour-nav">' +
-      '<button class="tour-btn-skip" data-act="skip">skip</button>' +
+    '<button class="tour-btn-skip" data-act="skip">skip</button>' +
     '</div>';
   // Anchor the tooltip next to the actual "Start" button so
   // the user's eye is drawn to the next click. Halo on it too so it
@@ -2809,11 +3267,11 @@ async function _cmdTourCompare(args, ctx) {
     requestAnimationFrame(() => _positionTooltip(startBtn));
   } else {
     // Fallback: park near the top if the start button isn't around (yet).
-    tooltip.style.left = ((window.innerWidth / 2) - 140) + 'px';
-    tooltip.style.top  = '20px';
+    tooltip.style.left = window.innerWidth / 2 - 140 + 'px';
+    tooltip.style.top = '20px';
   }
 
-  const skipDuringWait = new Promise(resolve => {
+  const skipDuringWait = new Promise((resolve) => {
     const onClick = (e) => {
       const hit = e.target.closest && e.target.closest('[data-act="skip"]');
       if (!hit) return;
@@ -2826,12 +3284,14 @@ async function _cmdTourCompare(args, ctx) {
   // leave it re-arming for the rest of the page's life.
   let waitSettled = false;
   let pollTimer = null;
-  const modalClosed = new Promise(resolve => {
+  const modalClosed = new Promise((resolve) => {
     const tick = () => {
       pollTimer = null;
       if (waitSettled) return;
-      if (!document.getElementById('compare-model-overlay')
-          && (document.getElementById('compare-check-btn') || document.getElementById('cmp-eval-btn'))) {
+      if (
+        !document.getElementById('compare-model-overlay') &&
+        (document.getElementById('compare-check-btn') || document.getElementById('cmp-eval-btn'))
+      ) {
         resolve('ready');
       } else {
         pollTimer = setTimeout(tick, 200);
@@ -2841,24 +3301,33 @@ async function _cmdTourCompare(args, ctx) {
   });
   const waitRes = await Promise.race([skipDuringWait, modalClosed]);
   waitSettled = true;
-  if (pollTimer !== null) { clearTimeout(pollTimer); pollTimer = null; }
-  if (waitRes === 'skip') { _clear(); return true; }
+  if (pollTimer !== null) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+  if (waitRes === 'skip') {
+    _clear();
+    return true;
+  }
 
   // Small breather so any entry animation finishes before we measure.
-  await new Promise(r => setTimeout(r, 300));
+  await new Promise((r) => setTimeout(r, 300));
 
   // ── Phase 2: compare panes (post-modal) ──
   // Note: the Probe button (`#compare-check-btn`) is dynamic — only
   // visible when there's at least one unverified model — so we don't
   // tour it here; the user will discover it naturally when needed.
   const phase2 = [
-    { sel: '#compare-add-btn',
-      text: 'Add more <b>Models</b> here, keep stacking, who’s stopping ya? (you can also remove btw).' },
-    { sel: '#compare-shuffle-btn',
-      text: 'After adding, <b>Shuffle</b> to randomize the order again.' },
-    { sel: '#cmp-eval-btn',
+    {
+      sel: '#compare-add-btn',
+      text: 'Add more <b>Models</b> here, keep stacking, who’s stopping ya? (you can also remove btw).',
+    },
+    { sel: '#compare-shuffle-btn', text: 'After adding, <b>Shuffle</b> to randomize the order again.' },
+    {
+      sel: '#cmp-eval-btn',
       text: 'When you’re ready to test, use the curated <b>comparison prompts</b>.',
-      advanceOnClick: true },
+      advanceOnClick: true,
+    },
   ];
 
   for (let i = 0; i < phase2.length; i++) {
@@ -2868,8 +3337,14 @@ async function _cmdTourCompare(args, ctx) {
       isLast: i === phase2.length - 1,
       advanceOnClick: !!step.advanceOnClick,
     });
-    if (res === 'skip') { _clear(); return true; }
-    if (res === 'back') { if (i > 0) i -= 2; continue; }
+    if (res === 'skip') {
+      _clear();
+      return true;
+    }
+    if (res === 'back') {
+      if (i > 0) i -= 2;
+      continue;
+    }
   }
 
   _clear();
@@ -2923,7 +3398,11 @@ async function _cmdTourCookbook(args, ctx) {
     const placement = opts.placement;
     return run.waitForStep((done, setCleanup) => {
       run.clearHalos();
-      if (before) { try { before(); } catch (_) {} }
+      if (before) {
+        try {
+          before();
+        } catch (_) {}
+      }
       if (!run.isActive()) return done('skip');
       const target = document.querySelector(sel);
       if (!target) return done('skip');
@@ -2958,9 +3437,9 @@ async function _cmdTourCookbook(args, ctx) {
   // ── Steps ──
   // Tabs auto-switch via `before()` so the user sees the relevant section
   // without having to navigate manually. Keep copy tight — no walls of text.
-  const steps = COOKBOOK_TOUR.getSteps().map(({ tab, ...step }) => (
-    tab ? { ...step, before: () => _clickTab(tab) } : step
-  ));
+  const steps = COOKBOOK_TOUR.getSteps().map(({ tab, ...step }) =>
+    tab ? { ...step, before: () => _clickTab(tab) } : step,
+  );
 
   // Running tab is only present when there are active tasks. If it exists,
   // tack it on as the final stop.
@@ -2978,12 +3457,21 @@ async function _cmdTourCookbook(args, ctx) {
       before: step.before,
       placement: step.placement,
     });
-    if (res === 'skip' || !run.isActive()) { run.finish(); return true; }
-    if (res === 'back') { if (i > 0) i -= 2; continue; }
+    if (res === 'skip' || !run.isActive()) {
+      run.finish();
+      return true;
+    }
+    if (res === 'back') {
+      if (i > 0) i -= 2;
+      continue;
+    }
   }
 
   // Leave Cookbook on the Download tab so the user can start downloading immediately.
-  if (!run.isActive()) { run.finish(); return true; }
+  if (!run.isActive()) {
+    run.finish();
+    return true;
+  }
   _clickTab(COOKBOOK_TOUR.finalTab);
   run.finish();
   await typewriterReply(COOKBOOK_TOUR.doneText);
@@ -3004,9 +3492,10 @@ async function _cmdTourTheme(args, ctx) {
   // opener pattern as the other tours.
   let modal = document.getElementById('theme-modal');
   if (!modal || modal.classList.contains('hidden')) {
-    const opener = document.getElementById('tool-theme-btn')
-      || document.getElementById('rail-theme')
-      || document.getElementById('open-theme-btn');
+    const opener =
+      document.getElementById('tool-theme-btn') ||
+      document.getElementById('rail-theme') ||
+      document.getElementById('open-theme-btn');
     if (opener) opener.click();
     for (let i = 0; i < 25 && run.isActive(); i++) {
       const stillActive = await run.delay(80);
@@ -3045,49 +3534,58 @@ async function _cmdTourTheme(args, ctx) {
     const interactive = !!opts.interactive;
     return run.waitForStep((done, setCleanup) => {
       run.clearHalos();
-      if (before) { try { before(); } catch (_) {} }
+      if (before) {
+        try {
+          before();
+        } catch (_) {}
+      }
       if (!run.isActive()) return done('skip');
-      run.schedule(() => {
-        const target = document.querySelector(sel);
-        if (!target) return done('skip');
-        run.addHalo(target);
-        const extra = extraSel ? document.querySelector(extraSel) : null;
-        if (extra) run.addHalo(extra);
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      run.schedule(
+        () => {
+          const target = document.querySelector(sel);
+          if (!target) return done('skip');
+          run.addHalo(target);
+          const extra = extraSel ? document.querySelector(extraSel) : null;
+          if (extra) run.addHalo(extra);
+          target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-        tooltip.classList.remove('tour-fade-in');
-        tooltip.innerHTML = renderModalStepHtml(text, { isFirst, isLast });
-        requestAnimationFrame(() => {
-          if (!run.isActive()) return;
-          positionModalTooltip(tooltip, target, placement);
-          tooltip.classList.add('tour-fade-in');
-        });
+          tooltip.classList.remove('tour-fade-in');
+          tooltip.innerHTML = renderModalStepHtml(text, { isFirst, isLast });
+          requestAnimationFrame(() => {
+            if (!run.isActive()) return;
+            positionModalTooltip(tooltip, target, placement);
+            tooltip.classList.add('tour-fade-in');
+          });
 
-        let _onTarget;
-        const onClick = (e) => {
-          if (!run.isActive()) return;
-          const hit = e.target.closest && e.target.closest('[data-act]');
-          const act = hit && hit.dataset.act;
-          if (!act) return;
-          done(act);
-        };
-        tooltip.addEventListener('click', onClick);
-        // Interactive: clicking the highlighted target advances. We let
-        // the original click propagate so the user's real action (apply
-        // theme, switch tab, etc.) actually happens.
-        if (interactive) {
-          _onTarget = () => { if (run.isActive()) done('next'); };
-          target.addEventListener('click', _onTarget, true);
-          if (extra) extra.addEventListener('click', _onTarget, true);
-        }
-        setCleanup(() => {
-          tooltip.removeEventListener('click', onClick);
-          if (_onTarget) {
-            target.removeEventListener('click', _onTarget, true);
-            if (extra) extra.removeEventListener('click', _onTarget, true);
+          let _onTarget;
+          const onClick = (e) => {
+            if (!run.isActive()) return;
+            const hit = e.target.closest && e.target.closest('[data-act]');
+            const act = hit && hit.dataset.act;
+            if (!act) return;
+            done(act);
+          };
+          tooltip.addEventListener('click', onClick);
+          // Interactive: clicking the highlighted target advances. We let
+          // the original click propagate so the user's real action (apply
+          // theme, switch tab, etc.) actually happens.
+          if (interactive) {
+            _onTarget = () => {
+              if (run.isActive()) done('next');
+            };
+            target.addEventListener('click', _onTarget, true);
+            if (extra) extra.addEventListener('click', _onTarget, true);
           }
-        });
-      }, before ? 160 : 0);
+          setCleanup(() => {
+            tooltip.removeEventListener('click', onClick);
+            if (_onTarget) {
+              target.removeEventListener('click', _onTarget, true);
+              if (extra) extra.removeEventListener('click', _onTarget, true);
+            }
+          });
+        },
+        before ? 160 : 0,
+      );
     });
   }
 
@@ -3101,9 +3599,9 @@ async function _cmdTourTheme(args, ctx) {
   // Interactive flow: the user actually clicks each highlighted element
   // to progress. Skip button exits at any point; arrow buttons still
   // work as a fallback (read past without touching anything).
-  const steps = THEME_TOUR.getSteps().map(({ tab, ...step }) => (
-    tab ? { ...step, before: () => _clickTab(tab) } : step
-  ));
+  const steps = THEME_TOUR.getSteps().map(({ tab, ...step }) =>
+    tab ? { ...step, before: () => _clickTab(tab) } : step,
+  );
 
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
@@ -3115,11 +3613,20 @@ async function _cmdTourTheme(args, ctx) {
       extraSel: step.extraSel,
       interactive: step.interactive,
     });
-    if (res === 'skip' || !run.isActive()) { run.finish(); return true; }
-    if (res === 'back') { if (i > 0) i -= 2; continue; }
+    if (res === 'skip' || !run.isActive()) {
+      run.finish();
+      return true;
+    }
+    if (res === 'back') {
+      if (i > 0) i -= 2;
+      continue;
+    }
   }
 
-  if (!run.isActive()) { run.finish(); return true; }
+  if (!run.isActive()) {
+    run.finish();
+    return true;
+  }
   run.finish();
   await typewriterReply(THEME_TOUR.doneText);
   return true;
@@ -3138,8 +3645,7 @@ async function _cmdTourSettings(args, ctx) {
   // Open the settings modal.
   let modal = document.getElementById('settings-modal');
   if (!modal || modal.classList.contains('hidden')) {
-    const opener = document.getElementById('rail-settings')
-      || document.getElementById('tool-settings-btn');
+    const opener = document.getElementById('rail-settings') || document.getElementById('tool-settings-btn');
     if (opener) opener.click();
     for (let i = 0; i < 25 && run.isActive(); i++) {
       const stillActive = await run.delay(80);
@@ -3172,32 +3678,39 @@ async function _cmdTourSettings(args, ctx) {
     const placement = opts.placement;
     return run.waitForStep((done, setCleanup) => {
       run.clearHalos();
-      if (before) { try { before(); } catch (_) {} }
+      if (before) {
+        try {
+          before();
+        } catch (_) {}
+      }
       if (!run.isActive()) return done('skip');
-      run.schedule(() => {
-        const target = document.querySelector(sel);
-        if (!target) return done('skip');
-        run.addHalo(target, { trackEntranceMs: 500 });
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      run.schedule(
+        () => {
+          const target = document.querySelector(sel);
+          if (!target) return done('skip');
+          run.addHalo(target, { trackEntranceMs: 500 });
+          target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-        tooltip.classList.remove('tour-fade-in');
-        tooltip.innerHTML = renderModalStepHtml(text, { isFirst, isLast });
-        requestAnimationFrame(() => {
-          if (!run.isActive()) return;
-          positionModalTooltip(tooltip, target, placement);
-          tooltip.classList.add('tour-fade-in');
-        });
+          tooltip.classList.remove('tour-fade-in');
+          tooltip.innerHTML = renderModalStepHtml(text, { isFirst, isLast });
+          requestAnimationFrame(() => {
+            if (!run.isActive()) return;
+            positionModalTooltip(tooltip, target, placement);
+            tooltip.classList.add('tour-fade-in');
+          });
 
-        const onClick = (e) => {
-          if (!run.isActive()) return;
-          const hit = e.target.closest && e.target.closest('[data-act]');
-          const act = hit && hit.dataset.act;
-          if (!act) return;
-          done(act);
-        };
-        tooltip.addEventListener('click', onClick);
-        setCleanup(() => tooltip.removeEventListener('click', onClick));
-      }, before ? 160 : 0);
+          const onClick = (e) => {
+            if (!run.isActive()) return;
+            const hit = e.target.closest && e.target.closest('[data-act]');
+            const act = hit && hit.dataset.act;
+            if (!act) return;
+            done(act);
+          };
+          tooltip.addEventListener('click', onClick);
+          setCleanup(() => tooltip.removeEventListener('click', onClick));
+        },
+        before ? 160 : 0,
+      );
     });
   }
 
@@ -3206,9 +3719,9 @@ async function _cmdTourSettings(args, ctx) {
     if (btn) btn.click();
   }
 
-  const steps = SETTINGS_TOUR.getSteps().map(({ tab, ...step }) => (
-    tab ? { ...step, before: () => _clickNav(tab) } : step
-  ));
+  const steps = SETTINGS_TOUR.getSteps().map(({ tab, ...step }) =>
+    tab ? { ...step, before: () => _clickNav(tab) } : step,
+  );
 
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
@@ -3218,12 +3731,21 @@ async function _cmdTourSettings(args, ctx) {
       before: step.before,
       placement: step.placement,
     });
-    if (res === 'skip' || !run.isActive()) { run.finish(); return true; }
-    if (res === 'back') { if (i > 0) i -= 2; continue; }
+    if (res === 'skip' || !run.isActive()) {
+      run.finish();
+      return true;
+    }
+    if (res === 'back') {
+      if (i > 0) i -= 2;
+      continue;
+    }
   }
 
   // Land on the first tab so the user has a familiar starting point.
-  if (!run.isActive()) { run.finish(); return true; }
+  if (!run.isActive()) {
+    run.finish();
+    return true;
+  }
   _clickNav(SETTINGS_TOUR.finalTab);
   run.finish();
   await typewriterReply(SETTINGS_TOUR.doneText);
@@ -3234,7 +3756,9 @@ async function _cmdTourSettings(args, ctx) {
 async function _cmdTourGallery(args, ctx) {
   // Clear the chat input so "/tour-gallery" doesn't linger.
   clearTourInput();
-  try { localStorage.setItem('odysseus-notes-first-open-hint-v1', '1'); } catch (_) {}
+  try {
+    localStorage.setItem('odysseus-notes-first-open-hint-v1', '1');
+  } catch (_) {}
   document.getElementById('notes-first-open-hint')?.remove();
 
   ensureModalTourStyles();
@@ -3244,8 +3768,7 @@ async function _cmdTourGallery(args, ctx) {
   // Open the gallery modal.
   let modal = document.getElementById('gallery-modal');
   if (!modal || modal.classList.contains('hidden')) {
-    const opener = document.getElementById('tool-gallery-btn')
-      || document.getElementById('rail-gallery');
+    const opener = document.getElementById('tool-gallery-btn') || document.getElementById('rail-gallery');
     if (opener) opener.click();
     for (let i = 0; i < 25 && run.isActive(); i++) {
       const stillActive = await run.delay(80);
@@ -3278,32 +3801,39 @@ async function _cmdTourGallery(args, ctx) {
     const placement = opts.placement;
     return run.waitForStep((done, setCleanup) => {
       run.clearHalos();
-      if (before) { try { before(); } catch (_) {} }
+      if (before) {
+        try {
+          before();
+        } catch (_) {}
+      }
       if (!run.isActive()) return done('skip');
-      run.schedule(() => {
-        const target = document.querySelector(sel);
-        if (!target) return done('skip');
-        run.addHalo(target, { trackEntranceMs: 500 });
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      run.schedule(
+        () => {
+          const target = document.querySelector(sel);
+          if (!target) return done('skip');
+          run.addHalo(target, { trackEntranceMs: 500 });
+          target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-        tooltip.classList.remove('tour-fade-in');
-        tooltip.innerHTML = renderModalStepHtml(text, { isFirst, isLast });
-        requestAnimationFrame(() => {
-          if (!run.isActive()) return;
-          positionModalTooltip(tooltip, target, placement);
-          tooltip.classList.add('tour-fade-in');
-        });
+          tooltip.classList.remove('tour-fade-in');
+          tooltip.innerHTML = renderModalStepHtml(text, { isFirst, isLast });
+          requestAnimationFrame(() => {
+            if (!run.isActive()) return;
+            positionModalTooltip(tooltip, target, placement);
+            tooltip.classList.add('tour-fade-in');
+          });
 
-        const onClick = (e) => {
-          if (!run.isActive()) return;
-          const hit = e.target.closest && e.target.closest('[data-act]');
-          const act = hit && hit.dataset.act;
-          if (!act) return;
-          done(act);
-        };
-        tooltip.addEventListener('click', onClick);
-        setCleanup(() => tooltip.removeEventListener('click', onClick));
-      }, before ? 160 : 0);
+          const onClick = (e) => {
+            if (!run.isActive()) return;
+            const hit = e.target.closest && e.target.closest('[data-act]');
+            const act = hit && hit.dataset.act;
+            if (!act) return;
+            done(act);
+          };
+          tooltip.addEventListener('click', onClick);
+          setCleanup(() => tooltip.removeEventListener('click', onClick));
+        },
+        before ? 160 : 0,
+      );
     });
   }
 
@@ -3312,9 +3842,9 @@ async function _cmdTourGallery(args, ctx) {
     if (btn) btn.click();
   }
 
-  const steps = GALLERY_TOUR.getSteps().map(({ tab, ...step }) => (
-    tab ? { ...step, before: () => _clickTab(tab) } : step
-  ));
+  const steps = GALLERY_TOUR.getSteps().map(({ tab, ...step }) =>
+    tab ? { ...step, before: () => _clickTab(tab) } : step,
+  );
 
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
@@ -3324,12 +3854,21 @@ async function _cmdTourGallery(args, ctx) {
       before: step.before,
       placement: step.placement,
     });
-    if (res === 'skip' || !run.isActive()) { run.finish(); return true; }
-    if (res === 'back') { if (i > 0) i -= 2; continue; }
+    if (res === 'skip' || !run.isActive()) {
+      run.finish();
+      return true;
+    }
+    if (res === 'back') {
+      if (i > 0) i -= 2;
+      continue;
+    }
   }
 
   // Land on Photos so the user has a familiar starting point.
-  if (!run.isActive()) { run.finish(); return true; }
+  if (!run.isActive()) {
+    run.finish();
+    return true;
+  }
   _clickTab(GALLERY_TOUR.finalTab);
   run.finish();
   await typewriterReply(GALLERY_TOUR.doneText);
@@ -3371,11 +3910,10 @@ async function _cmdTourNotes(args, ctx) {
   // Open the notes pane (it's a side sheet, not a .modal).
   let pane = document.getElementById('notes-pane');
   if (!pane) {
-    const opener = document.getElementById('tool-notes-btn')
-      || document.getElementById('rail-notes');
+    const opener = document.getElementById('tool-notes-btn') || document.getElementById('rail-notes');
     if (opener) opener.click();
     for (let i = 0; i < 25; i++) {
-      await new Promise(r => setTimeout(r, 80));
+      await new Promise((r) => setTimeout(r, 80));
       pane = document.getElementById('notes-pane');
       if (pane) break;
     }
@@ -3397,10 +3935,10 @@ async function _cmdTourNotes(args, ctx) {
     document.body.appendChild(halo);
     const update = () => {
       const r = target.getBoundingClientRect();
-      halo.style.top    = (r.top - 4) + 'px';
-      halo.style.left   = (r.left - 4) + 'px';
-      halo.style.width  = (r.width + 8) + 'px';
-      halo.style.height = (r.height + 8) + 'px';
+      halo.style.top = r.top - 4 + 'px';
+      halo.style.left = r.left - 4 + 'px';
+      halo.style.width = r.width + 8 + 'px';
+      halo.style.height = r.height + 8 + 'px';
     };
     update();
     const _tStart = performance.now();
@@ -3413,17 +3951,19 @@ async function _cmdTourNotes(args, ctx) {
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
     requestAnimationFrame(() => halo.classList.add('tour-fade-in'));
-    return { destroy() {
-      if (_rafId) cancelAnimationFrame(_rafId);
-      window.removeEventListener('resize', update);
-      window.removeEventListener('scroll', update, true);
-      halo.remove();
-    } };
+    return {
+      destroy() {
+        if (_rafId) cancelAnimationFrame(_rafId);
+        window.removeEventListener('resize', update);
+        window.removeEventListener('scroll', update, true);
+        halo.remove();
+      },
+    };
   }
   function _clearHalos() {
-    _halos.forEach(h => h.destroy());
+    _halos.forEach((h) => h.destroy());
     _halos = [];
-    document.querySelectorAll('.tour-halo').forEach(e => e.remove());
+    document.querySelectorAll('.tour-halo').forEach((e) => e.remove());
   }
   const _clear = () => {
     _clearHalos();
@@ -3472,54 +4012,75 @@ async function _cmdTourNotes(args, ctx) {
     const isLast = !!opts.isLast;
     const before = opts.before;
     const placement = opts.placement;
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       _clearHalos();
-      if (before) { try { before(); } catch (_) {} }
-      setTimeout(() => {
-        const target = document.querySelector(sel);
-        if (!target) return resolve('skip');
-        _halos.push(_makeHalo(target));
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (before) {
+        try {
+          before();
+        } catch (_) {}
+      }
+      setTimeout(
+        () => {
+          const target = document.querySelector(sel);
+          if (!target) return resolve('skip');
+          _halos.push(_makeHalo(target));
+          target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-        tooltip.classList.remove('tour-fade-in');
-        tooltip.innerHTML =
-          '<div class="tour-text">' + text + '</div>' +
-          '<div class="tour-nav">' +
-            '<button class="tour-btn-arrow' + (isFirst ? ' disabled' : '') + '" data-act="back">←</button>' +
-            '<button class="tour-btn-skip" data-act="skip">' + (isLast ? 'done' : 'skip tour') + '</button>' +
-            '<button class="tour-btn-arrow" data-act="next">' + (isLast ? '✓' : '→') + '</button>' +
-          '</div>';
-        requestAnimationFrame(() => {
-          _positionTooltip(target, placement);
-          tooltip.classList.add('tour-fade-in');
-        });
+          tooltip.classList.remove('tour-fade-in');
+          tooltip.innerHTML =
+            '<div class="tour-text">' +
+            text +
+            '</div>' +
+            '<div class="tour-nav">' +
+            '<button class="tour-btn-arrow' +
+            (isFirst ? ' disabled' : '') +
+            '" data-act="back">←</button>' +
+            '<button class="tour-btn-skip" data-act="skip">' +
+            (isLast ? 'done' : 'skip tour') +
+            '</button>' +
+            '<button class="tour-btn-arrow" data-act="next">' +
+            (isLast ? '✓' : '→') +
+            '</button>' +
+            '</div>';
+          requestAnimationFrame(() => {
+            _positionTooltip(target, placement);
+            tooltip.classList.add('tour-fade-in');
+          });
 
-        const onClick = (e) => {
-          const hit = e.target.closest && e.target.closest('[data-act]');
-          const act = hit && hit.dataset.act;
-          if (!act) return;
-          tooltip.removeEventListener('click', onClick);
-          resolve(act);
-        };
-        tooltip.addEventListener('click', onClick);
-      }, before ? 160 : 0);
+          const onClick = (e) => {
+            const hit = e.target.closest && e.target.closest('[data-act]');
+            const act = hit && hit.dataset.act;
+            if (!act) return;
+            tooltip.removeEventListener('click', onClick);
+            resolve(act);
+          };
+          tooltip.addEventListener('click', onClick);
+        },
+        before ? 160 : 0,
+      );
     });
   }
 
   const steps = [
-    { sel: '#notes-pane',
+    {
+      sel: '#notes-pane',
       text: '<b>Notes</b> is your basic todo list, and also where reminders are managed.',
-      placement: 'center-above' },
-    { sel: '#notes-pane .notes-pane-body',
-      text: 'Your notes show up here. You can also <b>ask Odysseus in chat</b> to take a note for you.' },
-    { sel: '#notes-search',
-      text: '<b>Search</b> across every note — title, body, tags, the works.' },
-    { sel: '#notes-view-toggle',
-      text: 'Switch between <b>grid</b> and <b>list</b> views — pick whichever fits your brain.' },
-    { sel: '#notes-archive-toggle',
-      text: '<b>Archive</b> stashes old notes you don\'t want cluttering the active view but still want to keep.' },
-    { sel: '#notes-select-btn',
-      text: '<b>Select</b> drops you into multi-select mode for bulk archive or delete.' },
+      placement: 'center-above',
+    },
+    {
+      sel: '#notes-pane .notes-pane-body',
+      text: 'Your notes show up here. You can also <b>ask Odysseus in chat</b> to take a note for you.',
+    },
+    { sel: '#notes-search', text: '<b>Search</b> across every note — title, body, tags, the works.' },
+    {
+      sel: '#notes-view-toggle',
+      text: 'Switch between <b>grid</b> and <b>list</b> views — pick whichever fits your brain.',
+    },
+    {
+      sel: '#notes-archive-toggle',
+      text: "<b>Archive</b> stashes old notes you don't want cluttering the active view but still want to keep.",
+    },
+    { sel: '#notes-select-btn', text: '<b>Select</b> drops you into multi-select mode for bulk archive or delete.' },
   ];
 
   for (let i = 0; i < steps.length; i++) {
@@ -3530,12 +4091,18 @@ async function _cmdTourNotes(args, ctx) {
       before: step.before,
       placement: step.placement,
     });
-    if (res === 'skip') { _clear(); return true; }
-    if (res === 'back') { if (i > 0) i -= 2; continue; }
+    if (res === 'skip') {
+      _clear();
+      return true;
+    }
+    if (res === 'back') {
+      if (i > 0) i -= 2;
+      continue;
+    }
   }
 
   _clear();
-  await typewriterReply('That\'s Notes. Write down whatever you want to remember.');
+  await typewriterReply("That's Notes. Write down whatever you want to remember.");
   return true;
 }
 
@@ -3581,39 +4148,44 @@ async function _cmdTourBrain(args, ctx) {
     const placement = opts.placement;
     return run.waitForStep((done, setCleanup) => {
       run.clearHalos();
-      if (before) { try { before(); } catch (_) {} }
+      if (before) {
+        try {
+          before();
+        } catch (_) {}
+      }
       if (!run.isActive()) return done('skip');
-      run.schedule(() => {
-        const target = document.querySelector(sel);
-        if (!target) return done('skip');
-        run.addHalo(target, { trackEntranceMs: 500 });
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      run.schedule(
+        () => {
+          const target = document.querySelector(sel);
+          if (!target) return done('skip');
+          run.addHalo(target, { trackEntranceMs: 500 });
+          target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-        tooltip.classList.remove('tour-fade-in');
-        tooltip.innerHTML = renderModalStepHtml(text, { isFirst, isLast });
-        requestAnimationFrame(() => {
-          if (!run.isActive()) return;
-          positionModalTooltip(tooltip, target, placement);
-          tooltip.classList.add('tour-fade-in');
-        });
+          tooltip.classList.remove('tour-fade-in');
+          tooltip.innerHTML = renderModalStepHtml(text, { isFirst, isLast });
+          requestAnimationFrame(() => {
+            if (!run.isActive()) return;
+            positionModalTooltip(tooltip, target, placement);
+            tooltip.classList.add('tour-fade-in');
+          });
 
-        const onClick = (e) => {
-          if (!run.isActive()) return;
-          const hit = e.target.closest && e.target.closest('[data-act]');
-          const act = hit && hit.dataset.act;
-          if (!act) return;
-          done(act);
-        };
-        tooltip.addEventListener('click', onClick);
-        setCleanup(() => tooltip.removeEventListener('click', onClick));
-      }, before ? 180 : 0);
+          const onClick = (e) => {
+            if (!run.isActive()) return;
+            const hit = e.target.closest && e.target.closest('[data-act]');
+            const act = hit && hit.dataset.act;
+            if (!act) return;
+            done(act);
+          };
+          tooltip.addEventListener('click', onClick);
+          setCleanup(() => tooltip.removeEventListener('click', onClick));
+        },
+        before ? 180 : 0,
+      );
     });
   }
 
   const _tab = (name) => document.querySelector(`.memory-tab[data-memory-tab="${name}"]`)?.click();
-  const steps = BRAIN_TOUR.getSteps().map(({ tab, ...step }) => (
-    tab ? { ...step, before: () => _tab(tab) } : step
-  ));
+  const steps = BRAIN_TOUR.getSteps().map(({ tab, ...step }) => (tab ? { ...step, before: () => _tab(tab) } : step));
 
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
@@ -3623,11 +4195,20 @@ async function _cmdTourBrain(args, ctx) {
       before: step.before,
       placement: step.placement,
     });
-    if (res === 'skip' || !run.isActive()) { run.finish(); return true; }
-    if (res === 'back') { if (i > 0) i -= 2; continue; }
+    if (res === 'skip' || !run.isActive()) {
+      run.finish();
+      return true;
+    }
+    if (res === 'back') {
+      if (i > 0) i -= 2;
+      continue;
+    }
   }
 
-  if (!run.isActive()) { run.finish(); return true; }
+  if (!run.isActive()) {
+    run.finish();
+    return true;
+  }
   run.finish();
   await typewriterReply(BRAIN_TOUR.doneText);
   return true;
@@ -3640,7 +4221,7 @@ async function _openTasksForTour(run) {
     const opener = document.getElementById('tool-tasks-btn') || document.getElementById('rail-tasks');
     if (opener) opener.click();
     for (let i = 0; i < 25 && (!run || run.isActive()); i++) {
-      const stillActive = run ? await run.delay(80) : await new Promise(r => setTimeout(() => r(true), 80));
+      const stillActive = run ? await run.delay(80) : await new Promise((r) => setTimeout(() => r(true), 80));
       if (!stillActive || (run && !run.isActive())) return null;
       modal = document.getElementById('tasks-modal');
       if (modal) break;
@@ -3700,61 +4281,82 @@ async function _runTaskTour(steps, doneText, opts) {
       const runAfter = () => {
         if (afterCalled) return;
         afterCalled = true;
-        if (step.after) { try { step.after(); } catch (_) {} }
+        if (step.after) {
+          try {
+            step.after();
+          } catch (_) {}
+        }
       };
-      if (step.before) { try { step.before(); } catch (_) {} }
+      if (step.before) {
+        try {
+          step.before();
+        } catch (_) {}
+      }
       setCleanup(() => runAfter());
       if (!run.isActive()) return done('skip');
-      run.schedule(() => {
-        const target = document.querySelector(step.sel);
-        if (!target) return done('skip');
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        run.addHalo(target, { trackEntranceMs: 500 });
-        tooltip.classList.remove('tour-fade-in');
-        tooltip.innerHTML = renderModalStepHtml(step.text, {
-          isFirst: i === 0,
-          isLast: i === steps.length - 1,
-        });
-        requestAnimationFrame(() => {
-          if (!run.isActive()) return;
-          positionTooltip(target);
-          tooltip.classList.add('tour-fade-in');
-        });
-        const onClick = (e) => {
-          if (!run.isActive()) return;
-          const hit = e.target.closest && e.target.closest('[data-act]');
-          if (!hit) return;
-          // Always fire step.after when leaving the step, regardless of
-          // direction — it's the symmetric pair to `before` (undo the
-          // temporary state change), and a user clicking "back" on the
-          // chat-input step still needs the tasks modal restored.
-          done(hit.dataset.act);
-        };
-        tooltip.addEventListener('click', onClick);
-        setCleanup(() => {
-          tooltip.removeEventListener('click', onClick);
-          runAfter();
-        });
-      }, step.before ? 160 : 0);
+      run.schedule(
+        () => {
+          const target = document.querySelector(step.sel);
+          if (!target) return done('skip');
+          target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          run.addHalo(target, { trackEntranceMs: 500 });
+          tooltip.classList.remove('tour-fade-in');
+          tooltip.innerHTML = renderModalStepHtml(step.text, {
+            isFirst: i === 0,
+            isLast: i === steps.length - 1,
+          });
+          requestAnimationFrame(() => {
+            if (!run.isActive()) return;
+            positionTooltip(target);
+            tooltip.classList.add('tour-fade-in');
+          });
+          const onClick = (e) => {
+            if (!run.isActive()) return;
+            const hit = e.target.closest && e.target.closest('[data-act]');
+            if (!hit) return;
+            // Always fire step.after when leaving the step, regardless of
+            // direction — it's the symmetric pair to `before` (undo the
+            // temporary state change), and a user clicking "back" on the
+            // chat-input step still needs the tasks modal restored.
+            done(hit.dataset.act);
+          };
+          tooltip.addEventListener('click', onClick);
+          setCleanup(() => {
+            tooltip.removeEventListener('click', onClick);
+            runAfter();
+          });
+        },
+        step.before ? 160 : 0,
+      );
     });
   }
 
   for (let i = 0; i < steps.length; i++) {
     const res = await showStep(steps[i], i);
-    if (res === 'skip' || !run.isActive()) { run.finish(); return 'skipped'; }
+    if (res === 'skip' || !run.isActive()) {
+      run.finish();
+      return 'skipped';
+    }
     if (res === 'back' && i > 0) i -= 2;
   }
   // Optional "Continue to part X?" prompt — show a centered tooltip
   // with two buttons before tearing down the tour overlay.
   if (opts.continueLabel) {
-    if (!run.isActive()) { run.finish(); return 'skipped'; }
+    if (!run.isActive()) {
+      run.finish();
+      return 'skipped';
+    }
     run.clearHalos();
     tooltip.classList.remove('tour-fade-in');
     tooltip.innerHTML =
-      '<div class="tour-text">' + (opts.continueText || 'Want to keep going?') + '</div>' +
+      '<div class="tour-text">' +
+      (opts.continueText || 'Want to keep going?') +
+      '</div>' +
       '<div class="tour-nav">' +
-        '<button class="tour-btn-skip" data-act="stop">no thanks</button>' +
-        '<button class="tour-btn-arrow" data-act="continue">' + opts.continueLabel + '</button>' +
+      '<button class="tour-btn-skip" data-act="stop">no thanks</button>' +
+      '<button class="tour-btn-arrow" data-act="continue">' +
+      opts.continueLabel +
+      '</button>' +
       '</div>';
     // Centered in the upper third of the viewport.
     tooltip.style.visibility = 'hidden';
@@ -3782,7 +4384,10 @@ async function _runTaskTour(steps, doneText, opts) {
     if (!stillActive || choice === 'skip') return 'skipped';
     if (choice === 'continue') return 'continue';
   } else {
-    if (!run.isActive()) { run.finish(); return 'skipped'; }
+    if (!run.isActive()) {
+      run.finish();
+      return 'skipped';
+    }
     run.finish();
   }
   if (doneText) await typewriterReply(doneText);
@@ -3799,25 +4404,35 @@ async function _cmdTourTask1(args, ctx) {
 }
 
 async function _cmdTourTask2(args, ctx) {
-  return _runTaskTour([
-    { sel: '#tasks-modal .tasks-tab[data-tab="new"]',
-      text: '<b>Add</b> creates scheduled prompts, research jobs, actions, event triggers, or webhooks.',
-      before: () => document.querySelector('#tasks-modal .tasks-tab[data-tab="new"]')?.click() },
-    { sel: '#task-ai-input',
-      text: 'You can just describe the task in plain chat language. Example: “weekday mornings summarize unread email”.' },
-    { sel: '#tasks-modal .memory-item[data-idx="0"]',
-      text: 'Or pick a template and fill out the form manually.' },
-    { sel: '#task-form-save, #tasks-modal .tasks-tab[data-tab="tasks"]',
-      text: 'Tasks can be edited, paused, resumed, run now, or deleted from their cards.',
-      before: () => document.querySelector('#tasks-modal .tasks-tab[data-tab="tasks"]')?.click() },
-    // Tuck the modal out of the way so the chatbox is unmistakable, then
-    // re-show it when the user moves past this step so the tour lands
-    // back where it started.
-    { sel: '#message',
-      text: 'You can also <b>just ask in chat</b> — say "every weekday at 9am check for urgent emails" and Odysseus will create the task for you.',
-      before: () => document.getElementById('tasks-modal')?.classList.add('hidden'),
-      after:  () => document.getElementById('tasks-modal')?.classList.remove('hidden') },
-  ], 'That\'s Tasks. Have it run the background bits so you can stay in chat.');
+  return _runTaskTour(
+    [
+      {
+        sel: '#tasks-modal .tasks-tab[data-tab="new"]',
+        text: '<b>Add</b> creates scheduled prompts, research jobs, actions, event triggers, or webhooks.',
+        before: () => document.querySelector('#tasks-modal .tasks-tab[data-tab="new"]')?.click(),
+      },
+      {
+        sel: '#task-ai-input',
+        text: 'You can just describe the task in plain chat language. Example: “weekday mornings summarize unread email”.',
+      },
+      { sel: '#tasks-modal .memory-item[data-idx="0"]', text: 'Or pick a template and fill out the form manually.' },
+      {
+        sel: '#task-form-save, #tasks-modal .tasks-tab[data-tab="tasks"]',
+        text: 'Tasks can be edited, paused, resumed, run now, or deleted from their cards.',
+        before: () => document.querySelector('#tasks-modal .tasks-tab[data-tab="tasks"]')?.click(),
+      },
+      // Tuck the modal out of the way so the chatbox is unmistakable, then
+      // re-show it when the user moves past this step so the tour lands
+      // back where it started.
+      {
+        sel: '#message',
+        text: 'You can also <b>just ask in chat</b> — say "every weekday at 9am check for urgent emails" and Odysseus will create the task for you.',
+        before: () => document.getElementById('tasks-modal')?.classList.add('hidden'),
+        after: () => document.getElementById('tasks-modal')?.classList.remove('hidden'),
+      },
+    ],
+    "That's Tasks. Have it run the background bits so you can stay in chat.",
+  );
 }
 
 // ── Tour: Deep Research ──
@@ -3865,7 +4480,11 @@ async function _cmdTourResearch(args, ctx) {
     const placement = opts.placement;
     return run.waitForStep((done, setCleanup) => {
       run.clearHalos();
-      if (before) { try { before(); } catch (_) {} }
+      if (before) {
+        try {
+          before();
+        } catch (_) {}
+      }
       if (!run.isActive()) return done('skip');
       const target = document.querySelector(sel);
       if (!target) return done('skip');
@@ -3899,17 +4518,25 @@ async function _cmdTourResearch(args, ctx) {
   }
 
   const steps = [
-    { sel: '#research-pane',
+    {
+      sel: '#research-pane',
       text: '<b>Welcome to Deep Research!</b> An LLM-in-the-loop agent that plans the search, queries the web, extracts findings, and writes you a full report.',
-      placement: 'center-above' },
-    { sel: '#research-query',
-      text: 'Type what you want to researched here. Be specific — <i>"compare X vs Y for Z"</i> beats <i>"tell me about X"</i>.' },
-    { sel: '#research-settings-body',
+      placement: 'center-above',
+    },
+    {
+      sel: '#research-query',
+      text: 'Type what you want to researched here. Be specific — <i>"compare X vs Y for Z"</i> beats <i>"tell me about X"</i>.',
+    },
+    {
+      sel: '#research-settings-body',
       text: '<b>Rounds</b> is how long the model will keep searching for. You can set to <b>Auto</b>, or go deeper/quicker depending on preference.',
-      before: _ensureSettingsOpen },
-    { sel: '#research-pane',
+      before: _ensureSettingsOpen,
+    },
+    {
+      sel: '#research-pane',
       text: 'When a report finishes you can <b>discuss the results with the LLM</b> in chat, or open the full <b>visual HTML report</b> — sources, images, the works.',
-      placement: 'center-above' },
+      placement: 'center-above',
+    },
   ];
 
   for (let i = 0; i < steps.length; i++) {
@@ -3920,18 +4547,30 @@ async function _cmdTourResearch(args, ctx) {
       before: step.before,
       placement: step.placement,
     });
-    if (res === 'skip' || !run.isActive()) { run.finish(); return true; }
-    if (res === 'back') { if (i > 0) i -= 2; continue; }
+    if (res === 'skip' || !run.isActive()) {
+      run.finish();
+      return true;
+    }
+    if (res === 'back') {
+      if (i > 0) i -= 2;
+      continue;
+    }
   }
 
-  if (!run.isActive()) { run.finish(); return true; }
+  if (!run.isActive()) {
+    run.finish();
+    return true;
+  }
   run.finish();
   {
-    const _body = await typewriterReply('That’s Deep Research — hit Start or queue up many. You can also view past research in your ');
+    const _body = await typewriterReply(
+      'That’s Deep Research — hit Start or queue up many. You can also view past research in your ',
+    );
     const libLink = document.createElement('button');
     libLink.type = 'button';
     libLink.textContent = 'Library';
-    libLink.style.cssText = 'background:none;border:none;padding:0;margin:0;color:var(--accent,var(--red));font:inherit;text-decoration:underline;cursor:pointer;';
+    libLink.style.cssText =
+      'background:none;border:none;padding:0;margin:0;color:var(--accent,var(--red));font:inherit;text-decoration:underline;cursor:pointer;';
     libLink.addEventListener('click', () => {
       if (window.documentModule && window.documentModule.openLibrary) {
         window.documentModule.openLibrary({ tab: 'research' });
@@ -3985,7 +4624,7 @@ async function _cmdTourLibrary(args, ctx) {
     const opener = document.getElementById('tool-library-btn') || document.getElementById('rail-archive');
     if (opener) opener.click();
     for (let i = 0; i < 25; i++) {
-      await new Promise(r => setTimeout(r, 80));
+      await new Promise((r) => setTimeout(r, 80));
       libModal = document.getElementById('doclib-modal');
       if (libModal) break;
     }
@@ -4007,28 +4646,30 @@ async function _cmdTourLibrary(args, ctx) {
     document.body.appendChild(halo);
     const update = () => {
       const r = target.getBoundingClientRect();
-      halo.style.top    = (r.top - 4) + 'px';
-      halo.style.left   = (r.left - 4) + 'px';
-      halo.style.width  = (r.width + 8) + 'px';
-      halo.style.height = (r.height + 8) + 'px';
+      halo.style.top = r.top - 4 + 'px';
+      halo.style.left = r.left - 4 + 'px';
+      halo.style.width = r.width + 8 + 'px';
+      halo.style.height = r.height + 8 + 'px';
     };
     update();
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
     requestAnimationFrame(() => halo.classList.add('tour-fade-in'));
-    return { destroy() {
-      window.removeEventListener('resize', update);
-      window.removeEventListener('scroll', update, true);
-      halo.remove();
-    } };
+    return {
+      destroy() {
+        window.removeEventListener('resize', update);
+        window.removeEventListener('scroll', update, true);
+        halo.remove();
+      },
+    };
   }
   function _clearHalos() {
-    _halos.forEach(h => h.destroy());
+    _halos.forEach((h) => h.destroy());
     _halos = [];
-    document.querySelectorAll('.tour-halo').forEach(e => e.remove());
+    document.querySelectorAll('.tour-halo').forEach((e) => e.remove());
   }
   const _clear = () => {
-    document.querySelectorAll('.odysseus-highlight').forEach(e => e.classList.remove('odysseus-highlight'));
+    document.querySelectorAll('.odysseus-highlight').forEach((e) => e.classList.remove('odysseus-highlight'));
     _clearHalos();
     tooltip.remove();
     document.body.classList.remove('tour-active');
@@ -4077,9 +4718,13 @@ async function _cmdTourLibrary(args, ctx) {
     const placement = opts.placement;
     const interactive = !!opts.interactive;
     const optional = !!opts.optional;
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       _clearHalos();
-      if (before) { try { before(); } catch (_) {} }
+      if (before) {
+        try {
+          before();
+        } catch (_) {}
+      }
       const target = document.querySelector(sel);
       if (!target) return resolve(optional ? 'next' : 'skip');
       _halos.push(_makeHalo(target));
@@ -4087,11 +4732,19 @@ async function _cmdTourLibrary(args, ctx) {
 
       tooltip.classList.remove('tour-fade-in');
       tooltip.innerHTML =
-        '<div class="tour-text">' + text + '</div>' +
+        '<div class="tour-text">' +
+        text +
+        '</div>' +
         '<div class="tour-nav">' +
-          '<button class="tour-btn-arrow' + (isFirst ? ' disabled' : '') + '" data-act="back">←</button>' +
-          '<button class="tour-btn-skip" data-act="skip">' + (isLast ? 'done' : 'skip tour') + '</button>' +
-          '<button class="tour-btn-arrow" data-act="next">' + (isLast ? '✓' : '→') + '</button>' +
+        '<button class="tour-btn-arrow' +
+        (isFirst ? ' disabled' : '') +
+        '" data-act="back">←</button>' +
+        '<button class="tour-btn-skip" data-act="skip">' +
+        (isLast ? 'done' : 'skip tour') +
+        '</button>' +
+        '<button class="tour-btn-arrow" data-act="next">' +
+        (isLast ? '✓' : '→') +
+        '</button>' +
         '</div>';
       requestAnimationFrame(() => {
         _positionTooltip(target, placement);
@@ -4115,7 +4768,10 @@ async function _cmdTourLibrary(args, ctx) {
       // element — letting the original click through so the real action
       // (open the Create modal, in the Library case) actually fires.
       if (interactive) {
-        _onTarget = () => { cleanup(); resolve('next'); };
+        _onTarget = () => {
+          cleanup();
+          resolve('next');
+        };
         target.addEventListener('click', _onTarget, true);
       }
     });
@@ -4123,7 +4779,8 @@ async function _cmdTourLibrary(args, ctx) {
 
   // ── Phase 1: Library overview ──
   const libSteps = [
-    { sel: '#doclib-modal .doclib-modal-content',
+    {
+      sel: '#doclib-modal .doclib-modal-content',
       text: '<b>Welcome to Library!</b> Your hub for <b>Chats</b>, <b>Documents</b>, <b>Research</b>, and <b>Archive</b> — search, sort and tidy!',
       placement: 'center-above',
       before: () => {
@@ -4134,13 +4791,18 @@ async function _cmdTourLibrary(args, ctx) {
           c.style.height = '85vh';
           c.style.minHeight = '85vh';
         }
-      } },
-    { sel: '#doclib-create-btn',
+      },
+    },
+    {
+      sel: '#doclib-create-btn',
       text: '<b>Create</b> a fresh blank document — click it to try it out! (Or hit <b>Import</b> next to it to bring in a file from disk.)',
-      interactive: true },
-    { sel: '#doclib-grid .doclib-card',
+      interactive: true,
+    },
+    {
+      sel: '#doclib-grid .doclib-card',
       text: 'Each card is a saved document. It’s linked to the chat you created it in — so either <b>clone</b> it for a new chat, or <b>open</b> it in its original.',
-      optional: true },
+      optional: true,
+    },
   ];
 
   for (let i = 0; i < libSteps.length; i++) {
@@ -4153,8 +4815,14 @@ async function _cmdTourLibrary(args, ctx) {
       interactive: step.interactive,
       optional: step.optional,
     });
-    if (res === 'skip') { _clear(); return true; }
-    if (res === 'back') { if (i > 0) i -= 2; continue; }
+    if (res === 'skip') {
+      _clear();
+      return true;
+    }
+    if (res === 'back') {
+      if (i > 0) i -= 2;
+      continue;
+    }
   }
 
   // ── Phase 2: open a document & walk the editor ──
@@ -4176,11 +4844,13 @@ async function _cmdTourLibrary(args, ctx) {
 
   // Close library, open the doc in the editor, wait for the pane to mount.
   document.getElementById('doclib-close')?.click();
-  await new Promise(r => setTimeout(r, 200));
-  try { await window.documentModule.loadDocument(firstDocId); } catch (_) {}
+  await new Promise((r) => setTimeout(r, 200));
+  try {
+    await window.documentModule.loadDocument(firstDocId);
+  } catch (_) {}
   for (let i = 0; i < 25; i++) {
     if (document.getElementById('doc-editor-pane')) break;
-    await new Promise(r => setTimeout(r, 80));
+    await new Promise((r) => setTimeout(r, 80));
   }
   if (!document.getElementById('doc-editor-pane')) {
     _clear();
@@ -4189,18 +4859,24 @@ async function _cmdTourLibrary(args, ctx) {
   }
 
   const editorSteps = [
-    { sel: '#doc-editor-pane',
+    {
+      sel: '#doc-editor-pane',
       text: '<b>This is your document editor.</b> You can write here, but so can your model.',
-      placement: 'center-above' },
-    { sel: '#message',
-      text: 'Just tell your model what to write or edit.',
-      placement: 'center-above' },
-    { sel: '#doc-tab-bar',
-      text: 'Multiple docs as <b>tabs</b>. Drag to reorder, click <b>+</b> for a new one, click the dots for rename / clone / export / delete.' },
-    { sel: '#doc-language-select',
-      text: 'Switch the <b>document type</b> — markdown shows a preview, email shows To/Subject/Send, PDF lets you fill blanks with AI.' },
-    { sel: '#doc-editor-textarea',
-      text: 'Ask the LLM to <i>draft</i>, <i>rewrite</i>, <i>summarize</i>, <i>feedback</i> — edits stream live.' },
+      placement: 'center-above',
+    },
+    { sel: '#message', text: 'Just tell your model what to write or edit.', placement: 'center-above' },
+    {
+      sel: '#doc-tab-bar',
+      text: 'Multiple docs as <b>tabs</b>. Drag to reorder, click <b>+</b> for a new one, click the dots for rename / clone / export / delete.',
+    },
+    {
+      sel: '#doc-language-select',
+      text: 'Switch the <b>document type</b> — markdown shows a preview, email shows To/Subject/Send, PDF lets you fill blanks with AI.',
+    },
+    {
+      sel: '#doc-editor-textarea',
+      text: 'Ask the LLM to <i>draft</i>, <i>rewrite</i>, <i>summarize</i>, <i>feedback</i> — edits stream live.',
+    },
   ];
 
   for (let i = 0; i < editorSteps.length; i++) {
@@ -4213,8 +4889,14 @@ async function _cmdTourLibrary(args, ctx) {
       before: step.before,
       placement: step.placement,
     });
-    if (res === 'skip') { _clear(); return true; }
-    if (res === 'back') { i = Math.max(i - 2, -1); continue; }
+    if (res === 'skip') {
+      _clear();
+      return true;
+    }
+    if (res === 'back') {
+      i = Math.max(i - 2, -1);
+      continue;
+    }
   }
 
   _clear();
@@ -4234,12 +4916,13 @@ async function _cmdPrompt(args, ctx) {
     const list = EVAL_PROMPTS[cat] || [];
     for (const p of list) all.push(p.prompt);
   }
-  if (!all.length) { slashReply('No prompts available'); return true; }
+  if (!all.length) {
+    slashReply('No prompts available');
+    return true;
+  }
   const firstUseKey = 'odysseus_prompt_command_used';
   const firstUse = localStorage.getItem(firstUseKey) !== '1';
-  const prompt = firstUse
-    ? 'i have no imagination help me'
-    : all[Math.floor(Math.random() * all.length)];
+  const prompt = firstUse ? 'i have no imagination help me' : all[Math.floor(Math.random() * all.length)];
   if (firstUse) localStorage.setItem(firstUseKey, '1');
   const ta = document.getElementById('message');
   if (ta) {
@@ -4279,7 +4962,7 @@ function _ensureSetupSpotlightStyles() {
 
 function _visibleSetupTarget(selector) {
   const targets = Array.from(document.querySelectorAll(selector));
-  return targets.find(el => {
+  return targets.find((el) => {
     const r = el.getBoundingClientRect();
     const st = window.getComputedStyle(el);
     return r.width > 0 && r.height > 0 && st.display !== 'none' && st.visibility !== 'hidden';
@@ -4297,16 +4980,16 @@ function _showSetupSpotlight(selector, duration = 1800, options = {}) {
   document.body.appendChild(halo);
   const update = () => {
     const r = target.getBoundingClientRect();
-    halo.style.top = (r.top - 5) + 'px';
-    halo.style.left = (r.left - 5) + 'px';
-    halo.style.width = (r.width + 10) + 'px';
-    halo.style.height = (r.height + 10) + 'px';
+    halo.style.top = r.top - 5 + 'px';
+    halo.style.left = r.left - 5 + 'px';
+    halo.style.width = r.width + 10 + 'px';
+    halo.style.height = r.height + 10 + 'px';
   };
   update();
   window.addEventListener('resize', update);
   window.addEventListener('scroll', update, true);
   requestAnimationFrame(() => halo.classList.add('visible'));
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     let done = false;
     let timer = null;
     const inputEl = document.getElementById('message');
@@ -4365,7 +5048,9 @@ function _showSetupEndpointGuide(options = {}) {
 function _clearSetupCommandInput() {
   const input = document.getElementById('message');
   if (!input) return;
-  const value = String(input.value || '').trim().toLowerCase();
+  const value = String(input.value || '')
+    .trim()
+    .toLowerCase();
   if (value === '/setup' || value.startsWith('/setup ') || value === '/seutp' || value.startsWith('/seutp ')) {
     input.value = '';
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -4381,7 +5066,12 @@ async function _setupProviderDeviceFlow(providerKey, options = {}) {
   }
   // `/setup chatgpt-subscription codex00` labels the new account so several
   // ChatGPT subscriptions stay distinguishable. The label is cosmetic only.
-  const accountLabel = providerKey === 'chatgpt-subscription' ? String(options.label || '').trim().slice(0, 40) : '';
+  const accountLabel =
+    providerKey === 'chatgpt-subscription'
+      ? String(options.label || '')
+          .trim()
+          .slice(0, 40)
+      : '';
   const formData = new FormData();
   if (accountLabel) formData.append('label', accountLabel);
   await _setupReply(`Starting ${config.label} sign-in${accountLabel ? ` for "${accountLabel}"` : ''}...`);
@@ -4395,9 +5085,15 @@ async function _setupProviderDeviceFlow(providerKey, options = {}) {
           slashReply(
             '<div class="setup-guide-no-censor" style="display:grid;gap:6px;">' +
               '<div>Open this URL in your browser, enter the code, then come back here. Waiting...</div>' +
-              '<div>Code: <code>' + uiModule.esc(start.user_code || '') + '</code></div>' +
-              '<div><a href="' + uiModule.esc(authUrl || '') + '" target="_blank" rel="noopener noreferrer">' + uiModule.esc(authUrl || '') + '</a></div>' +
-            '</div>'
+              '<div>Code: <code>' +
+              uiModule.esc(start.user_code || '') +
+              '</code></div>' +
+              '<div><a href="' +
+              uiModule.esc(authUrl || '') +
+              '" target="_blank" rel="noopener noreferrer">' +
+              uiModule.esc(authUrl || '') +
+              '</a></div>' +
+              '</div>',
           );
           return;
         }
@@ -4405,7 +5101,9 @@ async function _setupProviderDeviceFlow(providerKey, options = {}) {
       },
       openWindow: (url) => {
         if (providerKey === 'chatgpt-subscription') return;
-        try { if (url) window.open(url, '_blank', 'noopener'); } catch (e) {}
+        try {
+          if (url) window.open(url, '_blank', 'noopener');
+        } catch (e) {}
       },
     });
     if (result.status === 'authorized') {
@@ -4454,7 +5152,7 @@ async function _cmdSetup(args, ctx) {
       // backticks for the inline code instead of <code> + &lt;&gt;.
       const _slug = (topic || '').toLowerCase();
       await _setupReply(
-        `Paste your ${provider.name} API key, or run \`/setup ${_slug} <api-key>\` to set it in one step.`
+        `Paste your ${provider.name} API key, or run \`/setup ${_slug} <api-key>\` to set it in one step.`,
       );
     }
     return true;
@@ -4467,7 +5165,9 @@ async function _cmdSetup(args, ctx) {
       await connectDetectedSetupEndpoint({ base_url: normalized, api_key: '', name: 'Local' });
     } else {
       setupMode = 'endpoint-provider-first';
-      await _setupReply('Paste your local endpoint URL, for example http://100.x.x.x:11434 (Ollama) or http://100.x.x.x:8000/v1.');
+      await _setupReply(
+        'Paste your local endpoint URL, for example http://100.x.x.x:11434 (Ollama) or http://100.x.x.x:8000/v1.',
+      );
     }
     return true;
   }
@@ -4508,9 +5208,11 @@ async function _cmdSetup(args, ctx) {
         return true;
       }
 
-      const current = (Storage.getJSON(Storage.KEYS.THEME, {}).name) || 'dark';
+      const current = Storage.getJSON(Storage.KEYS.THEME, {}).name || 'dark';
       const customLabel = customKeys.length ? `\n\nCustom: ${customKeys.join(', ')}` : '';
-      await typewriterReply(`Current theme: ${current}\n\nAvailable: ${presets.join(', ')}${customLabel}\n\nType a theme name to switch.`);
+      await typewriterReply(
+        `Current theme: ${current}\n\nAvailable: ${presets.join(', ')}${customLabel}\n\nType a theme name to switch.`,
+      );
       setupMode = 'theme';
       return true;
     }
@@ -4520,7 +5222,9 @@ async function _cmdSetup(args, ctx) {
         const res = await fetch(`${API_BASE}/api/memory`, { credentials: 'same-origin' });
         const memories = await res.json();
         const count = Array.isArray(memories) ? memories.length : 0;
-        await typewriterReply(`You have ${count} saved memor${count === 1 ? 'y' : 'ies'}.\n\nType a memory to save, or use /memory to manage them.`);
+        await typewriterReply(
+          `You have ${count} saved memor${count === 1 ? 'y' : 'ies'}.\n\nType a memory to save, or use /memory to manage them.`,
+        );
       } catch {
         await typewriterReply('Could not load memories.');
       }
@@ -4531,7 +5235,9 @@ async function _cmdSetup(args, ctx) {
       try {
         const res = await fetch(`${API_BASE}/api/auth/features`, { credentials: 'same-origin' });
         const features = await res.json();
-        const lines = Object.entries(features).map(([k, v]) => `${k}: ${v ? 'on' : 'off'}`).join('\n');
+        const lines = Object.entries(features)
+          .map(([k, v]) => `${k}: ${v ? 'on' : 'off'}`)
+          .join('\n');
         await typewriterReply(`Feature toggles:\n\n${lines}\n\nType a feature name to toggle it.`);
         setupMode = 'features';
       } catch {
@@ -4574,13 +5280,17 @@ async function _cmdShortcuts(args, ctx) {
     }
   } catch (e) {}
 
-  const formatCombo = (combo) => combo.split('+').map(p => {
-    if (p === 'ctrl') return 'Ctrl';
-    if (p === 'alt') return 'Alt';
-    if (p === 'shift') return 'Shift';
-    if (p === 'escape') return 'Esc';
-    return p.charAt(0).toUpperCase() + p.slice(1);
-  }).join('+');
+  const formatCombo = (combo) =>
+    combo
+      .split('+')
+      .map((p) => {
+        if (p === 'ctrl') return 'Ctrl';
+        if (p === 'alt') return 'Alt';
+        if (p === 'shift') return 'Shift';
+        if (p === 'escape') return 'Esc';
+        return p.charAt(0).toUpperCase() + p.slice(1);
+      })
+      .join('+');
 
   const entries = [
     [formatCombo(keybinds.search), 'Search conversations'],
@@ -4592,7 +5302,7 @@ async function _cmdShortcuts(args, ctx) {
     ['Enter', 'Send message'],
     ['Shift+Enter', 'New line'],
   ];
-  const maxKey = Math.max(...entries.map(e => e[0].length));
+  const maxKey = Math.max(...entries.map((e) => e[0].length));
   const lines = entries.map(([key, desc]) => `  ${key.padEnd(maxKey + 2)}${desc}`);
   const body = await typewriterReply('Keyboard shortcuts:');
   const pre = document.createElement('pre');
@@ -4602,7 +5312,8 @@ async function _cmdShortcuts(args, ctx) {
   btn.type = 'button';
   btn.className = 'copy-code';
   btn.setAttribute('data-code', pre.textContent);
-  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  btn.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   pre.appendChild(btn);
   body.appendChild(pre);
   uiModule.scrollHistory();
@@ -4612,48 +5323,61 @@ async function _cmdShortcuts(args, ctx) {
 // ── Easter eggs ──
 
 const _ODYSSEY_QUOTES = [
-  "Tell me, O Muse, of that ingenious hero who travelled far and wide...",
-  "Of all creatures that breathe and move upon the earth, nothing is bred that is weaker than man.",
-  "There is a time for many words, and there is also a time for sleep.",
-  "Even his griefs are a joy long after to one that remembers all that he wrought and endured.",
-  "Be strong, saith my heart; I am a soldier; I have seen worse sights than this.",
-  "There is nothing more admirable than when two people who see eye to eye keep house as man and wife.",
-  "A man who has been through bitter experiences and travelled far enjoys even his sufferings after a time.",
-  "For a friend with an understanding heart is worth no less than a brother.",
-  "The wine urges me on, the bewitching wine, which sets even a wise man to singing and to laughing gently.",
-  "I am Odysseus, son of Laertes, known to all for my cunning. My fame reaches even unto heaven.",
+  'Tell me, O Muse, of that ingenious hero who travelled far and wide...',
+  'Of all creatures that breathe and move upon the earth, nothing is bred that is weaker than man.',
+  'There is a time for many words, and there is also a time for sleep.',
+  'Even his griefs are a joy long after to one that remembers all that he wrought and endured.',
+  'Be strong, saith my heart; I am a soldier; I have seen worse sights than this.',
+  'There is nothing more admirable than when two people who see eye to eye keep house as man and wife.',
+  'A man who has been through bitter experiences and travelled far enjoys even his sufferings after a time.',
+  'For a friend with an understanding heart is worth no less than a brother.',
+  'The wine urges me on, the bewitching wine, which sets even a wise man to singing and to laughing gently.',
+  'I am Odysseus, son of Laertes, known to all for my cunning. My fame reaches even unto heaven.',
 ];
 
 const _8BALL = [
-  "It is certain.", "It is decidedly so.", "Without a doubt.", "Yes, definitely.",
-  "You may rely on it.", "As I see it, yes.", "Most likely.", "Outlook good.",
-  "Signs point to yes.", "Reply hazy, try again.", "Ask again later.",
-  "Better not tell you now.", "Cannot predict now.", "Concentrate and ask again.",
-  "Don't count on it.", "My reply is no.", "My sources say no.",
-  "Outlook not so good.", "Very doubtful.",
+  'It is certain.',
+  'It is decidedly so.',
+  'Without a doubt.',
+  'Yes, definitely.',
+  'You may rely on it.',
+  'As I see it, yes.',
+  'Most likely.',
+  'Outlook good.',
+  'Signs point to yes.',
+  'Reply hazy, try again.',
+  'Ask again later.',
+  'Better not tell you now.',
+  'Cannot predict now.',
+  'Concentrate and ask again.',
+  "Don't count on it.",
+  'My reply is no.',
+  'My sources say no.',
+  'Outlook not so good.',
+  'Very doubtful.',
 ];
 
 const _FORTUNES = [
-  "A beautiful, smart, and loving person will be coming into your life.",
-  "A dubious friend may be an enemy in camouflage.",
-  "A faithful friend is a strong defense.",
-  "A fresh start will put you on your way.",
-  "A golden egg of opportunity falls into your lap this month.",
-  "A good time to finish up old tasks.",
-  "A lifetime of happiness lies ahead of you.",
-  "A light heart carries you through all the hard times.",
-  "All your hard work will soon pay off.",
-  "An important person will offer you support.",
-  "Be patient: the best things in life are worth waiting for.",
-  "Curiosity kills boredom. Nothing can kill curiosity.",
-  "Do not underestimate yourself. Human potential is limitless.",
-  "Every exit is an entrance to a new experience.",
-  "Failure is the mother of all success.",
-  "Good news will come to you by mail.",
-  "In the middle of difficulty lies opportunity.",
-  "The best way to predict the future is to create it.",
-  "You will be rewarded for your patience and diligence.",
-  "Your ability to juggle many tasks will take you far.",
+  'A beautiful, smart, and loving person will be coming into your life.',
+  'A dubious friend may be an enemy in camouflage.',
+  'A faithful friend is a strong defense.',
+  'A fresh start will put you on your way.',
+  'A golden egg of opportunity falls into your lap this month.',
+  'A good time to finish up old tasks.',
+  'A lifetime of happiness lies ahead of you.',
+  'A light heart carries you through all the hard times.',
+  'All your hard work will soon pay off.',
+  'An important person will offer you support.',
+  'Be patient: the best things in life are worth waiting for.',
+  'Curiosity kills boredom. Nothing can kill curiosity.',
+  'Do not underestimate yourself. Human potential is limitless.',
+  'Every exit is an entrance to a new experience.',
+  'Failure is the mother of all success.',
+  'Good news will come to you by mail.',
+  'In the middle of difficulty lies opportunity.',
+  'The best way to predict the future is to create it.',
+  'You will be rewarded for your patience and diligence.',
+  'Your ability to juggle many tasks will take you far.',
 ];
 
 // Easter egg visual helper — renders inside a regular chat bubble
@@ -4691,7 +5415,9 @@ if (!window._eggDelegatedBound) {
     if (swatch) {
       navigator.clipboard.writeText(swatch.dataset.color || '');
       swatch.style.transform = 'scale(0.9)';
-      setTimeout(() => { swatch.style.transform = ''; }, 150);
+      setTimeout(() => {
+        swatch.style.transform = '';
+      }, 150);
     }
   });
 }
@@ -4700,26 +5426,36 @@ async function _cmdFlip(args, ctx) {
   const isHeads = Math.random() < 0.5;
   const edge = Math.random() < 0.001;
   const coin = document.createElement('div');
-  coin.style.cssText = 'width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;border:3px solid var(--border);color:var(--fg);background:var(--panel);animation:egg-spin 0.6s ease-out;cursor:pointer;user-select:none;transition:transform 0.15s;';
-  coin.textContent = edge ? '!' : (isHeads ? 'H' : 'T');
-  coin.title = edge ? 'Edge?!' : (isHeads ? 'Heads' : 'Tails');
+  coin.style.cssText =
+    'width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;border:3px solid var(--border);color:var(--fg);background:var(--panel);animation:egg-spin 0.6s ease-out;cursor:pointer;user-select:none;transition:transform 0.15s;';
+  coin.textContent = edge ? '!' : isHeads ? 'H' : 'T';
+  coin.title = edge ? 'Edge?!' : isHeads ? 'Heads' : 'Tails';
   coin.addEventListener('click', () => {
     const r = Math.random() < 0.5;
-    coin.style.animation = 'none'; coin.offsetHeight; coin.style.animation = 'egg-spin 0.6s ease-out';
-    coin.textContent = r ? 'H' : 'T'; coin.title = r ? 'Heads' : 'Tails';
+    coin.style.animation = 'none';
+    coin.offsetHeight;
+    coin.style.animation = 'egg-spin 0.6s ease-out';
+    coin.textContent = r ? 'H' : 'T';
+    coin.title = r ? 'Heads' : 'Tails';
   });
   const chatBox = document.getElementById('chat-history');
   const wrap = document.createElement('div');
   wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;';
   wrap.appendChild(coin);
-  if (edge) { const lbl = document.createElement('div'); lbl.style.cssText='font-size:0.8em;opacity:0.5;';lbl.textContent='The coin landed on its edge.';wrap.appendChild(lbl); }
+  if (edge) {
+    const lbl = document.createElement('div');
+    lbl.style.cssText = 'font-size:0.8em;opacity:0.5;';
+    lbl.textContent = 'The coin landed on its edge.';
+    wrap.appendChild(lbl);
+  }
   chatBox.appendChild(wrap);
   uiModule.scrollHistory();
   // Inject keyframes if not present
   if (!document.getElementById('egg-styles')) {
     const s = document.createElement('style');
     s.id = 'egg-styles';
-    s.textContent = '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
+    s.textContent =
+      '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
     document.head.appendChild(s);
   }
   return true;
@@ -4732,14 +5468,21 @@ async function _cmdRoll(args, ctx) {
   const sides = m ? Math.min(parseInt(m[2]), 1000) : Math.min(parseInt(spec) || 6, 1000);
   const results = Array.from({ length: count }, () => Math.floor(Math.random() * sides) + 1);
   const total = results.reduce((a, b) => a + b, 0);
-  const dice = results.map((v, i) => {
-    return `<div style="min-width:42px;height:42px;border-radius:6px;border:2px solid var(--border);background:var(--panel);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--red);animation:egg-spin 0.5s ease-out ${i*0.08}s both;cursor:pointer" class="egg-dice" data-dice-sides="${sides}" title="d${sides}">${v}</div>`;
-  }).join('');
-  const totalHtml = count > 1 ? `<div style="font-size:0.8em;opacity:0.5;margin-top:4px">${count}d${sides} = ${total}</div>` : '';
-  _eggRender(`<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${dice}</div>${totalHtml}</div>`);
+  const dice = results
+    .map((v, i) => {
+      return `<div style="min-width:42px;height:42px;border-radius:6px;border:2px solid var(--border);background:var(--panel);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--red);animation:egg-spin 0.5s ease-out ${i * 0.08}s both;cursor:pointer" class="egg-dice" data-dice-sides="${sides}" title="d${sides}">${v}</div>`;
+    })
+    .join('');
+  const totalHtml =
+    count > 1 ? `<div style="font-size:0.8em;opacity:0.5;margin-top:4px">${count}d${sides} = ${total}</div>` : '';
+  _eggRender(
+    `<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${dice}</div>${totalHtml}</div>`,
+  );
   if (!document.getElementById('egg-styles')) {
-    const s = document.createElement('style'); s.id = 'egg-styles';
-    s.textContent = '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
+    const s = document.createElement('style');
+    s.id = 'egg-styles';
+    s.textContent =
+      '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
     document.head.appendChild(s);
   }
   return true;
@@ -4747,7 +5490,10 @@ async function _cmdRoll(args, ctx) {
 
 async function _cmd8Ball(args, ctx) {
   const q = args.join(' ');
-  if (!q) { slashReply('Ask a yes/no question.'); return true; }
+  if (!q) {
+    slashReply('Ask a yes/no question.');
+    return true;
+  }
   const answer = _8BALL[Math.floor(Math.random() * _8BALL.length)];
   const positive = _8BALL.indexOf(answer) < 9;
   const neutral = _8BALL.indexOf(answer) >= 9 && _8BALL.indexOf(answer) < 14;
@@ -4761,7 +5507,13 @@ async function _cmd8Ball(args, ctx) {
     <div style="font-size:0.8em;opacity:0.5;max-width:300px;text-align:center">${ctx.esc(q)}</div>
     <div style="color:${clr};font-weight:600;animation:egg-fade 0.5s 0.8s both;text-align:center">${answer}</div>
   </div>`);
-  if (!document.getElementById('egg-styles')) { const s=document.createElement('style');s.id='egg-styles';s.textContent='@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';document.head.appendChild(s); }
+  if (!document.getElementById('egg-styles')) {
+    const s = document.createElement('style');
+    s.id = 'egg-styles';
+    s.textContent =
+      '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
+    document.head.appendChild(s);
+  }
   return true;
 }
 
@@ -4770,9 +5522,15 @@ async function _cmdFortune(args, ctx) {
   _eggRender(`<div style="max-width:360px;border:1px dashed var(--border);border-radius:4px;padding:12px 16px;text-align:center;position:relative;animation:egg-fade 0.4s ease-out">
     <div style="font-size:0.7em;text-transform:uppercase;letter-spacing:2px;opacity:0.35;margin-bottom:8px">Fortune Cookie</div>
     <div style="font-style:italic;line-height:1.5">${f}</div>
-    <div style="margin-top:8px;font-size:0.75em;opacity:0.3">${String(Math.floor(Math.random()*90)+10)} ${String(Math.floor(Math.random()*90)+10)} ${String(Math.floor(Math.random()*90)+10)} ${String(Math.floor(Math.random()*90)+10)} ${String(Math.floor(Math.random()*90)+10)} ${String(Math.floor(Math.random()*90)+10)}</div>
+    <div style="margin-top:8px;font-size:0.75em;opacity:0.3">${String(Math.floor(Math.random() * 90) + 10)} ${String(Math.floor(Math.random() * 90) + 10)} ${String(Math.floor(Math.random() * 90) + 10)} ${String(Math.floor(Math.random() * 90) + 10)} ${String(Math.floor(Math.random() * 90) + 10)} ${String(Math.floor(Math.random() * 90) + 10)}</div>
   </div>`);
-  if (!document.getElementById('egg-styles')) { const s=document.createElement('style');s.id='egg-styles';s.textContent='@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';document.head.appendChild(s); }
+  if (!document.getElementById('egg-styles')) {
+    const s = document.createElement('style');
+    s.id = 'egg-styles';
+    s.textContent =
+      '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
+    document.head.appendChild(s);
+  }
   return true;
 }
 
@@ -4782,32 +5540,74 @@ async function _cmdOdyssey(args, ctx) {
     <div style="font-style:italic;line-height:1.6;opacity:0.9">${q}</div>
     <div style="margin-top:8px;font-size:0.8em;opacity:0.4">Homer, The Odyssey</div>
   </div>`);
-  if (!document.getElementById('egg-styles')) { const s=document.createElement('style');s.id='egg-styles';s.textContent='@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';document.head.appendChild(s); }
+  if (!document.getElementById('egg-styles')) {
+    const s = document.createElement('style');
+    s.id = 'egg-styles';
+    s.textContent =
+      '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
+    document.head.appendChild(s);
+  }
   return true;
 }
 
 async function _cmdAscii(args, ctx) {
   const text = args.join(' ') || 'Odysseus';
   const FONT = {
-    'A':'  #  \n # # \n#####\n#   #\n#   #','B':'#### \n#   #\n#### \n#   #\n#### ','C':' ####\n#    \n#    \n#    \n ####',
-    'D':'#### \n#   #\n#   #\n#   #\n#### ','E':'#####\n#    \n###  \n#    \n#####','F':'#####\n#    \n###  \n#    \n#    ',
-    'G':' ####\n#    \n# ###\n#   #\n ####','H':'#   #\n#   #\n#####\n#   #\n#   #','I':'#####\n  #  \n  #  \n  #  \n#####',
-    'J':'#####\n    #\n    #\n#   #\n ### ','K':'#   #\n#  # \n###  \n#  # \n#   #','L':'#    \n#    \n#    \n#    \n#####',
-    'M':'#   #\n## ##\n# # #\n#   #\n#   #','N':'#   #\n##  #\n# # #\n#  ##\n#   #','O':' ### \n#   #\n#   #\n#   #\n ### ',
-    'P':'#### \n#   #\n#### \n#    \n#    ','Q':' ### \n#   #\n# # #\n#  # \n ## #','R':'#### \n#   #\n#### \n#  # \n#   #',
-    'S':' ####\n#    \n ### \n    #\n#### ','T':'#####\n  #  \n  #  \n  #  \n  #  ','U':'#   #\n#   #\n#   #\n#   #\n ### ',
-    'V':'#   #\n#   #\n#   #\n # # \n  #  ','W':'#   #\n#   #\n# # #\n## ##\n#   #','X':'#   #\n # # \n  #  \n # # \n#   #',
-    'Y':'#   #\n # # \n  #  \n  #  \n  #  ','Z':'#####\n   # \n  #  \n #   \n#####',
-    '0':' ### \n#  ##\n# # #\n##  #\n ### ','1':'  #  \n ##  \n  #  \n  #  \n#####','2':' ### \n#   #\n  ## \n #   \n#####',
-    '3':' ### \n#   #\n  ## \n#   #\n ### ','4':'#   #\n#   #\n#####\n    #\n    #','5':'#####\n#    \n#### \n    #\n#### ',
-    '6':' ### \n#    \n#### \n#   #\n ### ','7':'#####\n   # \n  #  \n #   \n#    ','8':' ### \n#   #\n ### \n#   #\n ### ',
-    '9':' ### \n#   #\n ####\n    #\n ### ',' ':'     \n     \n     \n     \n     ',
-    '!':'  #  \n  #  \n  #  \n     \n  #  ','?':' ### \n#   #\n  ## \n     \n  #  ',
+    A: '  #  \n # # \n#####\n#   #\n#   #',
+    B: '#### \n#   #\n#### \n#   #\n#### ',
+    C: ' ####\n#    \n#    \n#    \n ####',
+    D: '#### \n#   #\n#   #\n#   #\n#### ',
+    E: '#####\n#    \n###  \n#    \n#####',
+    F: '#####\n#    \n###  \n#    \n#    ',
+    G: ' ####\n#    \n# ###\n#   #\n ####',
+    H: '#   #\n#   #\n#####\n#   #\n#   #',
+    I: '#####\n  #  \n  #  \n  #  \n#####',
+    J: '#####\n    #\n    #\n#   #\n ### ',
+    K: '#   #\n#  # \n###  \n#  # \n#   #',
+    L: '#    \n#    \n#    \n#    \n#####',
+    M: '#   #\n## ##\n# # #\n#   #\n#   #',
+    N: '#   #\n##  #\n# # #\n#  ##\n#   #',
+    O: ' ### \n#   #\n#   #\n#   #\n ### ',
+    P: '#### \n#   #\n#### \n#    \n#    ',
+    Q: ' ### \n#   #\n# # #\n#  # \n ## #',
+    R: '#### \n#   #\n#### \n#  # \n#   #',
+    S: ' ####\n#    \n ### \n    #\n#### ',
+    T: '#####\n  #  \n  #  \n  #  \n  #  ',
+    U: '#   #\n#   #\n#   #\n#   #\n ### ',
+    V: '#   #\n#   #\n#   #\n # # \n  #  ',
+    W: '#   #\n#   #\n# # #\n## ##\n#   #',
+    X: '#   #\n # # \n  #  \n # # \n#   #',
+    Y: '#   #\n # # \n  #  \n  #  \n  #  ',
+    Z: '#####\n   # \n  #  \n #   \n#####',
+    0: ' ### \n#  ##\n# # #\n##  #\n ### ',
+    1: '  #  \n ##  \n  #  \n  #  \n#####',
+    2: ' ### \n#   #\n  ## \n #   \n#####',
+    3: ' ### \n#   #\n  ## \n#   #\n ### ',
+    4: '#   #\n#   #\n#####\n    #\n    #',
+    5: '#####\n#    \n#### \n    #\n#### ',
+    6: ' ### \n#    \n#### \n#   #\n ### ',
+    7: '#####\n   # \n  #  \n #   \n#    ',
+    8: ' ### \n#   #\n ### \n#   #\n ### ',
+    9: ' ### \n#   #\n ####\n    #\n ### ',
+    ' ': '     \n     \n     \n     \n     ',
+    '!': '  #  \n  #  \n  #  \n     \n  #  ',
+    '?': ' ### \n#   #\n  ## \n     \n  #  ',
   };
-  const chars = text.toUpperCase().split('').map(c => (FONT[c] || FONT['?']).split('\n'));
-  const rows = [0,1,2,3,4].map(r => chars.map(c => c[r] || '     ').join(' '));
-  _eggRender(`<pre style="color:var(--red);font-size:10px;line-height:1.15;background:none;border:none;padding:0;margin:0;animation:egg-fade 0.3s ease-out">${rows.join('\n')}</pre>`);
-  if (!document.getElementById('egg-styles')) { const s=document.createElement('style');s.id='egg-styles';s.textContent='@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';document.head.appendChild(s); }
+  const chars = text
+    .toUpperCase()
+    .split('')
+    .map((c) => (FONT[c] || FONT['?']).split('\n'));
+  const rows = [0, 1, 2, 3, 4].map((r) => chars.map((c) => c[r] || '     ').join(' '));
+  _eggRender(
+    `<pre style="color:var(--red);font-size:10px;line-height:1.15;background:none;border:none;padding:0;margin:0;animation:egg-fade 0.3s ease-out">${rows.join('\n')}</pre>`,
+  );
+  if (!document.getElementById('egg-styles')) {
+    const s = document.createElement('style');
+    s.id = 'egg-styles';
+    s.textContent =
+      '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
+    document.head.appendChild(s);
+  }
   return true;
 }
 
@@ -4816,7 +5616,8 @@ async function _cmdMatrix(args, ctx) {
   const wrap = document.createElement('div');
   wrap.style.cssText = 'padding:8px 0;display:flex;justify-content:center;';
   const canvas = document.createElement('canvas');
-  canvas.width = 400; canvas.height = 180;
+  canvas.width = 400;
+  canvas.height = 180;
   canvas.style.cssText = 'border-radius:4px;background:#000;max-width:100%;';
   wrap.appendChild(canvas);
   chatBox.appendChild(wrap);
@@ -4832,16 +5633,18 @@ async function _cmdMatrix(args, ctx) {
     for (let i = 0; i < cols; i++) {
       const ch = chars[Math.floor(Math.random() * chars.length)];
       const bright = Math.random() > 0.8;
-      c.fillStyle = bright ? '#fff' : `hsl(120,100%,${30 + Math.random()*40}%)`;
+      c.fillStyle = bright ? '#fff' : `hsl(120,100%,${30 + Math.random() * 40}%)`;
       c.fillText(ch, i * 12, drops[i] * 14);
       if (drops[i] * 14 > canvas.height && Math.random() > 0.97) drops[i] = 0;
       drops[i] += 0.5 + Math.random() * 0.5;
     }
     if (++frames > 120) {
       clearInterval(iv);
-      c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(0,0,canvas.width,canvas.height);
-      c.fillStyle = '#00ff41'; c.font = '14px monospace';
-      c.fillText('Wake up, Neo...', canvas.width/2 - 70, canvas.height/2);
+      c.fillStyle = 'rgba(0,0,0,0.7)';
+      c.fillRect(0, 0, canvas.width, canvas.height);
+      c.fillStyle = '#00ff41';
+      c.font = '14px monospace';
+      c.fillText('Wake up, Neo...', canvas.width / 2 - 70, canvas.height / 2);
     }
   }, 50);
   uiModule.scrollHistory();
@@ -4856,34 +5659,58 @@ async function _cmdSay(args, ctx) {
   const bot = ' ' + '-'.repeat(pad);
   const cow = `${top}\n${mid}\n${bot}\n        \\   ^__^\n         \\  (oo)\\_______\n            (__)\\       )\\/\\\n                ||----w |\n                ||     ||`;
   _eggRender(`<pre style="font-size:11px;line-height:1.3;animation:egg-fade 0.3s ease-out">${ctx.esc(cow)}</pre>`);
-  if (!document.getElementById('egg-styles')) { const s=document.createElement('style');s.id='egg-styles';s.textContent='@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';document.head.appendChild(s); }
+  if (!document.getElementById('egg-styles')) {
+    const s = document.createElement('style');
+    s.id = 'egg-styles';
+    s.textContent =
+      '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
+    document.head.appendChild(s);
+  }
   return true;
 }
 
 async function _cmdWisdom(args, ctx) {
   const wisdoms = [
-    ["The only way to do great work is to love what you do.", "Steve Jobs"],
-    ["Simplicity is the ultimate sophistication.", "Leonardo da Vinci"],
-    ["First, solve the problem. Then, write the code.", "John Johnson"],
-    ["Any fool can write code that a computer can understand. Good programmers write code that humans can understand.", "Martin Fowler"],
-    ["Talk is cheap. Show me the code.", "Linus Torvalds"],
-    ["Programs must be written for people to read, and only incidentally for machines to execute.", "Abelson & Sussman"],
-    ["The best error message is the one that never shows up.", "Thomas Fuchs"],
-    ["Code is like humor. When you have to explain it, it's bad.", "Cory House"],
-    ["Make it work, make it right, make it fast.", "Kent Beck"],
-    ["Perfection is achieved not when there is nothing more to add, but when there is nothing left to take away.", "Antoine de Saint-Exupery"],
-    ["It works on my machine.", "Every developer ever"],
-    ["There are only two hard things in computer science: cache invalidation, naming things, and off-by-one errors.", "Anonymous"],
-    ["A SQL query walks into a bar, walks up to two tables, and asks... 'Can I join you?'", "Anonymous"],
-    ["!false -- it's funny because it's true.", "Anonymous"],
-    ["To understand recursion, you must first understand recursion.", "Anonymous"],
+    ['The only way to do great work is to love what you do.', 'Steve Jobs'],
+    ['Simplicity is the ultimate sophistication.', 'Leonardo da Vinci'],
+    ['First, solve the problem. Then, write the code.', 'John Johnson'],
+    [
+      'Any fool can write code that a computer can understand. Good programmers write code that humans can understand.',
+      'Martin Fowler',
+    ],
+    ['Talk is cheap. Show me the code.', 'Linus Torvalds'],
+    [
+      'Programs must be written for people to read, and only incidentally for machines to execute.',
+      'Abelson & Sussman',
+    ],
+    ['The best error message is the one that never shows up.', 'Thomas Fuchs'],
+    ["Code is like humor. When you have to explain it, it's bad.", 'Cory House'],
+    ['Make it work, make it right, make it fast.', 'Kent Beck'],
+    [
+      'Perfection is achieved not when there is nothing more to add, but when there is nothing left to take away.',
+      'Antoine de Saint-Exupery',
+    ],
+    ['It works on my machine.', 'Every developer ever'],
+    [
+      'There are only two hard things in computer science: cache invalidation, naming things, and off-by-one errors.',
+      'Anonymous',
+    ],
+    ["A SQL query walks into a bar, walks up to two tables, and asks... 'Can I join you?'", 'Anonymous'],
+    ["!false -- it's funny because it's true.", 'Anonymous'],
+    ['To understand recursion, you must first understand recursion.', 'Anonymous'],
   ];
   const [quote, author] = wisdoms[Math.floor(Math.random() * wisdoms.length)];
   _eggRender(`<div style="max-width:400px;border-left:3px solid var(--border);padding:8px 16px;animation:egg-fade 0.4s ease-out">
     <div style="font-style:italic;line-height:1.6">${quote}</div>
     <div style="margin-top:6px;font-size:0.8em;opacity:0.4">${author}</div>
   </div>`);
-  if (!document.getElementById('egg-styles')) { const s=document.createElement('style');s.id='egg-styles';s.textContent='@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';document.head.appendChild(s); }
+  if (!document.getElementById('egg-styles')) {
+    const s = document.createElement('style');
+    s.id = 'egg-styles';
+    s.textContent =
+      '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
+    document.head.appendChild(s);
+  }
   return true;
 }
 
@@ -4904,7 +5731,13 @@ async function _cmdUptime(args, ctx) {
     <div style="width:120px;height:4px;border-radius:2px;background:var(--border);overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--red);border-radius:2px;transition:width 0.5s"></div></div>
     <div style="font-size:0.7em;opacity:0.35">session uptime</div>
   </div>`);
-  if (!document.getElementById('egg-styles')) { const s2=document.createElement('style');s2.id='egg-styles';s2.textContent='@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';document.head.appendChild(s2); }
+  if (!document.getElementById('egg-styles')) {
+    const s2 = document.createElement('style');
+    s2.id = 'egg-styles';
+    s2.textContent =
+      '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
+    document.head.appendChild(s2);
+  }
   return true;
 }
 
@@ -4914,16 +5747,27 @@ async function _cmdPing(args, ctx) {
     const res = await fetch(`${API_BASE}/api/ping`, { credentials: 'same-origin' });
     const data = await res.json();
     const eps = data.endpoints || [];
-    if (!eps.length) { slashReply('No endpoints configured.'); return true; }
+    if (!eps.length) {
+      slashReply('No endpoints configured.');
+      return true;
+    }
     let html = '<div style="font-family:inherit;font-size:0.9em">';
     for (const ep of eps) {
       const isUp = ep.status === 'online';
       const dot = isUp ? '\u25CF' : '\u25CB';
       const color = isUp ? 'var(--color-success)' : 'var(--color-error)';
       const latency = ep.latency_ms != null ? ep.latency_ms + 'ms' : '--';
-      const latencyColor = !isUp ? 'var(--color-error)' : ep.latency_ms < 150 ? 'var(--color-success)' : ep.latency_ms < 500 ? 'var(--color-blind-orange)' : 'var(--color-error)';
+      const latencyColor = !isUp
+        ? 'var(--color-error)'
+        : ep.latency_ms < 150
+          ? 'var(--color-success)'
+          : ep.latency_ms < 500
+            ? 'var(--color-blind-orange)'
+            : 'var(--color-error)';
       const models = ep.model_count || 0;
-      const err = ep.error ? ' <span style="opacity:0.4;font-size:0.85em">(' + ctx.esc(ep.error).slice(0, 60) + ')</span>' : '';
+      const err = ep.error
+        ? ' <span style="opacity:0.4;font-size:0.85em">(' + ctx.esc(ep.error).slice(0, 60) + ')</span>'
+        : '';
       html += '<div style="display:flex;align-items:center;gap:8px;padding:3px 0">';
       html += '<span style="color:' + color + ';font-size:12px">' + dot + '</span>';
       html += '<span style="min-width:140px">' + ctx.esc(ep.name) + '</span>';
@@ -4949,9 +5793,8 @@ async function _cmdProbe(args, ctx) {
     try {
       const epRes = await fetch(`${API_BASE}/api/model-endpoints`, { credentials: 'same-origin' });
       const eps = await epRes.json();
-      const match = eps.find(e =>
-        e.name.toLowerCase() === query.toLowerCase() ||
-        e.name.toLowerCase().includes(query.toLowerCase())
+      const match = eps.find(
+        (e) => e.name.toLowerCase() === query.toLowerCase() || e.name.toLowerCase().includes(query.toLowerCase()),
       );
       if (match) {
         url += '?endpoint_id=' + encodeURIComponent(match.id);
@@ -4997,24 +5840,38 @@ async function _cmdProbe(args, ctx) {
           if (data.type === 'probe_start') {
             currentEndpoint = data.endpoint;
             const skipNote = data.skipped ? ' + ' + data.skipped + ' non-chat skipped' : '';
-            html += '<div style="margin-top:8px;font-weight:600;color:var(--fg);opacity:0.8">'
-              + ctx.esc(data.endpoint) + ' <span style="opacity:0.4;font-weight:400">(' + data.model_count + ' chat models' + skipNote + ')</span></div>';
+            html +=
+              '<div style="margin-top:8px;font-weight:600;color:var(--fg);opacity:0.8">' +
+              ctx.esc(data.endpoint) +
+              ' <span style="opacity:0.4;font-weight:400">(' +
+              data.model_count +
+              ' chat models' +
+              skipNote +
+              ')</span></div>';
             if (data.error) {
-              html += '<div style="padding:2px 0 2px 20px;opacity:0.5;font-size:0.9em">' + ctx.esc(data.error) + '</div>';
+              html +=
+                '<div style="padding:2px 0 2px 20px;opacity:0.5;font-size:0.9em">' + ctx.esc(data.error) + '</div>';
             }
             bodyEl.innerHTML = html + '</div>';
-
           } else if (data.type === 'probe_result') {
             const isOk = data.status === 'ok';
             const isTimeout = data.status === 'timeout';
-            const dot = isOk ? '\u25CF' : (isTimeout ? '\u25D0' : '\u25CB');
-            const color = isOk ? 'var(--color-success)' : (isTimeout ? 'var(--color-blind-orange)' : 'var(--color-error)');
+            const dot = isOk ? '\u25CF' : isTimeout ? '\u25D0' : '\u25CB';
+            const color = isOk
+              ? 'var(--color-success)'
+              : isTimeout
+                ? 'var(--color-blind-orange)'
+                : 'var(--color-error)';
             const latency = data.latency_ms != null ? data.latency_ms + 'ms' : '--';
             const latencyColor = isOk
-              ? (data.latency_ms < 2000 ? 'var(--color-success)' : 'var(--color-blind-orange)')
+              ? data.latency_ms < 2000
+                ? 'var(--color-success)'
+                : 'var(--color-blind-orange)'
               : 'var(--color-error)';
             const modelName = (data.model || '').split('/').pop();
-            const err = data.error ? ' <span style="opacity:0.4;font-size:0.85em">(' + ctx.esc(data.error) + ')</span>' : '';
+            const err = data.error
+              ? ' <span style="opacity:0.4;font-size:0.85em">(' + ctx.esc(data.error) + ')</span>'
+              : '';
             html += '<div style="display:flex;align-items:center;gap:8px;padding:2px 0 2px 20px">';
             html += '<span style="color:' + color + ';font-size:12px">' + dot + '</span>';
             html += '<span style="min-width:180px">' + ctx.esc(modelName) + '</span>';
@@ -5023,23 +5880,27 @@ async function _cmdProbe(args, ctx) {
             html += '</div>';
             bodyEl.innerHTML = html + '</div>';
             if (uiModule) uiModule.scrollHistory();
-
           } else if (data.type === 'probe_done') {
             summary = { total: data.total || 0, ok: data.ok || 0 };
           }
-        } catch (e) { /* skip parse errors */ }
+        } catch (e) {
+          /* skip parse errors */
+        }
       }
     }
 
     // Final summary
     const pct = summary.total > 0 ? Math.round((summary.ok / summary.total) * 100) : 0;
-    const sumColor = pct === 100 ? 'var(--color-success)' : pct >= 50 ? 'var(--color-blind-orange)' : 'var(--color-error)';
-    html += '<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-weight:600;color:' + sumColor + '">';
+    const sumColor =
+      pct === 100 ? 'var(--color-success)' : pct >= 50 ? 'var(--color-blind-orange)' : 'var(--color-error)';
+    html +=
+      '<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-weight:600;color:' +
+      sumColor +
+      '">';
     html += summary.ok + '/' + summary.total + ' models responding (' + pct + '%)';
     html += '</div>';
     bodyEl.innerHTML = html + '</div>';
     if (uiModule) uiModule.scrollHistory();
-
   } catch (e) {
     bodyEl.innerHTML = 'Failed to probe: ' + ctx.esc(e.message);
   }
@@ -5047,7 +5908,12 @@ async function _cmdProbe(args, ctx) {
 }
 
 async function _cmdColor(args, ctx) {
-  const hex = args[0] || '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6,'0');
+  const hex =
+    args[0] ||
+    '#' +
+      Math.floor(Math.random() * 16777215)
+        .toString(16)
+        .padStart(6, '0');
   const c = hex.startsWith('#') ? hex : '#' + hex;
   _eggRender(`<div style="display:flex;align-items:center;gap:12px;animation:egg-fade 0.3s ease-out">
     <div style="width:48px;height:48px;border-radius:4px;border:1px solid var(--border);background:${ctx.esc(c)};cursor:pointer" class="egg-color-copy" data-color="${ctx.esc(c)}" title="Click to copy"></div>
@@ -5055,7 +5921,13 @@ async function _cmdColor(args, ctx) {
       <span style="font-size:0.75em;opacity:0.4">click swatch to copy</span>
     </div>
   </div>`);
-  if (!document.getElementById('egg-styles')) { const s=document.createElement('style');s.id='egg-styles';s.textContent='@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';document.head.appendChild(s); }
+  if (!document.getElementById('egg-styles')) {
+    const s = document.createElement('style');
+    s.id = 'egg-styles';
+    s.textContent =
+      '@keyframes egg-spin{0%{transform:rotateY(0) scale(0.5);opacity:0}50%{transform:rotateY(540deg) scale(1.2)}100%{transform:rotateY(720deg) scale(1)}} @keyframes egg-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}} @keyframes egg-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}';
+    document.head.appendChild(s);
+  }
   return true;
 }
 
@@ -5127,20 +5999,45 @@ const COMMANDS = {
     help: 'Manage chat sessions',
     default: 'info',
     subs: {
-      'new':         { handler: _cmdSessionNew,         alias: ['create','mkdir'], help: 'Create new chat',             usage: '/chats new [name]' },
-      'delete':      { handler: _cmdSessionDelete,      alias: ['del','rm'],       help: 'Delete chat',                 usage: '/chats delete [id]' },
-      'archive':     { handler: _cmdSessionArchive,     alias: ['tar'],            help: 'Archive chat',                usage: '/chats archive [id]' },
-      'rename':      { handler: _cmdSessionRename,      alias: ['mv'],             help: 'Rename current chat',         usage: '/chats rename Name' },
-      'favorite':    { handler: _cmdSessionImportant,   alias: ['pin','important'], help: 'Mark as favorite',          usage: '/chats favorite' },
-      'unfavorite':  { handler: _cmdSessionUnimportant, alias: ['unpin','unimportant'], help: 'Unmark favorite',       usage: '/chats unfavorite' },
-      'fork':        { handler: _cmdSessionFork,        alias: ['cp'],             help: 'Fork chat (keep first N msgs)', usage: '/chats fork [N]' },
-      'truncate':    { handler: _cmdSessionTruncate,    alias: [],                 help: 'Delete older messages, keep last N', usage: '/chats truncate N' },
-      'switch':      { handler: _cmdSessionSwitch,      alias: ['goto','cd'],      help: 'Switch to chat by name/id',    usage: '/chats switch name' },
-      'sort':        { handler: _cmdSessionSort,        alias: [],                 help: 'Auto-sort into folders',      usage: '/chats sort' },
-      'info':        { handler: _cmdSessionInfo,        alias: ['stat'],           help: 'Show chat details',           usage: '/chats info' },
-      'clear':       { handler: _cmdSessionClear,       alias: [],                 help: 'Clear chat display',          usage: '/chats clear' },
-      'export':      { handler: _cmdSessionExport,      alias: ['cat'],            help: 'Download as markdown',        usage: '/chats export' }
-    }
+      new: { handler: _cmdSessionNew, alias: ['create', 'mkdir'], help: 'Create new chat', usage: '/chats new [name]' },
+      delete: { handler: _cmdSessionDelete, alias: ['del', 'rm'], help: 'Delete chat', usage: '/chats delete [id]' },
+      archive: { handler: _cmdSessionArchive, alias: ['tar'], help: 'Archive chat', usage: '/chats archive [id]' },
+      rename: { handler: _cmdSessionRename, alias: ['mv'], help: 'Rename current chat', usage: '/chats rename Name' },
+      favorite: {
+        handler: _cmdSessionImportant,
+        alias: ['pin', 'important'],
+        help: 'Mark as favorite',
+        usage: '/chats favorite',
+      },
+      unfavorite: {
+        handler: _cmdSessionUnimportant,
+        alias: ['unpin', 'unimportant'],
+        help: 'Unmark favorite',
+        usage: '/chats unfavorite',
+      },
+      fork: {
+        handler: _cmdSessionFork,
+        alias: ['cp'],
+        help: 'Fork chat (keep first N msgs)',
+        usage: '/chats fork [N]',
+      },
+      truncate: {
+        handler: _cmdSessionTruncate,
+        alias: [],
+        help: 'Delete older messages, keep last N',
+        usage: '/chats truncate N',
+      },
+      switch: {
+        handler: _cmdSessionSwitch,
+        alias: ['goto', 'cd'],
+        help: 'Switch to chat by name/id',
+        usage: '/chats switch name',
+      },
+      sort: { handler: _cmdSessionSort, alias: [], help: 'Auto-sort into folders', usage: '/chats sort' },
+      info: { handler: _cmdSessionInfo, alias: ['stat'], help: 'Show chat details', usage: '/chats info' },
+      clear: { handler: _cmdSessionClear, alias: [], help: 'Clear chat display', usage: '/chats clear' },
+      export: { handler: _cmdSessionExport, alias: ['cat'], help: 'Download as markdown', usage: '/chats export' },
+    },
   },
   toggle: {
     alias: ['t'],
@@ -5149,13 +6046,18 @@ const COMMANDS = {
     help: 'Toggle features on/off',
     default: '_show',
     subs: {
-      'web':       { handler: _cmdToggleWeb,       alias: ['search','s','w'],  help: 'Toggle web search',       usage: '/toggle web' },
-      'bash':      { handler: _cmdToggleBash,      alias: ['b','shell'],       help: 'Toggle bash/shell',       usage: '/toggle bash' },
-      'research':  { handler: _cmdToggleResearch,  alias: ['r'],               help: 'Toggle deep research',    usage: '/toggle research' },
-      'doc':       { handler: _cmdToggleDoc,       alias: [],     help: 'Toggle document editor',  usage: '/toggle doc' },
-      'sidebar':   { handler: _cmdToggleSidebar,   alias: ['sb'], help: 'Cycle sidebar (full/mini/off)', usage: '/toggle sidebar [1|2|3]' },
-      '_show':     { handler: _cmdToggleShow,      alias: [],     help: 'Show all toggle states',  usage: '/toggle' }
-    }
+      web: { handler: _cmdToggleWeb, alias: ['search', 's', 'w'], help: 'Toggle web search', usage: '/toggle web' },
+      bash: { handler: _cmdToggleBash, alias: ['b', 'shell'], help: 'Toggle bash/shell', usage: '/toggle bash' },
+      research: { handler: _cmdToggleResearch, alias: ['r'], help: 'Toggle deep research', usage: '/toggle research' },
+      doc: { handler: _cmdToggleDoc, alias: [], help: 'Toggle document editor', usage: '/toggle doc' },
+      sidebar: {
+        handler: _cmdToggleSidebar,
+        alias: ['sb'],
+        help: 'Cycle sidebar (full/mini/off)',
+        usage: '/toggle sidebar [1|2|3]',
+      },
+      _show: { handler: _cmdToggleShow, alias: [], help: 'Show all toggle states', usage: '/toggle' },
+    },
   },
   workspace: {
     alias: ['ws'],
@@ -5171,11 +6073,11 @@ const COMMANDS = {
     help: 'Manage persistent memories',
     default: 'list',
     subs: {
-      'list':   { handler: _cmdMemoryList,   alias: ['ls'],          help: 'List all memories',   usage: '/memory list' },
-      'add':    { handler: _cmdMemoryAdd,    alias: ['echo'],        help: 'Save a memory',       usage: '/memory add text' },
-      'delete': { handler: _cmdMemoryDelete, alias: ['del', 'rm'],   help: 'Delete by ID',        usage: '/memory delete id' },
-      'search': { handler: _cmdMemorySearch, alias: ['grep'],        help: 'Search memories',     usage: '/memory search q' }
-    }
+      list: { handler: _cmdMemoryList, alias: ['ls'], help: 'List all memories', usage: '/memory list' },
+      add: { handler: _cmdMemoryAdd, alias: ['echo'], help: 'Save a memory', usage: '/memory add text' },
+      delete: { handler: _cmdMemoryDelete, alias: ['del', 'rm'], help: 'Delete by ID', usage: '/memory delete id' },
+      search: { handler: _cmdMemorySearch, alias: ['grep'], help: 'Search memories', usage: '/memory search q' },
+    },
   },
   skills: {
     alias: ['skill'],
@@ -5198,10 +6100,10 @@ const COMMANDS = {
     help: 'Manage document indexing',
     default: 'list',
     subs: {
-      'list':   { handler: _cmdRagList,   alias: ['ls'],       help: 'List indexed files',    usage: '/rag list' },
-      'add':    { handler: _cmdRagAdd,    alias: [],           help: 'Add directory',         usage: '/rag add /path' },
-      'remove': { handler: _cmdRagRemove, alias: ['rm'],       help: 'Remove directory',      usage: '/rag remove /path' }
-    }
+      list: { handler: _cmdRagList, alias: ['ls'], help: 'List indexed files', usage: '/rag list' },
+      add: { handler: _cmdRagAdd, alias: [], help: 'Add directory', usage: '/rag add /path' },
+      remove: { handler: _cmdRagRemove, alias: ['rm'], help: 'Remove directory', usage: '/rag remove /path' },
+    },
   },
   todo: {
     alias: ['td'],
@@ -5233,22 +6135,53 @@ const COMMANDS = {
     // Without the explicit handler, the slash-dispatcher errors with
     // "subDef.handler is not a function".
     subs: {
-      deepseek:   { help: 'DeepSeek',      usage: '/setup deepseek sk-...',     handler: (a, c) => _cmdSetup(['deepseek',   ...a], c) },
-      openai:     { help: 'OpenAI',        usage: '/setup openai sk-proj-...',  handler: (a, c) => _cmdSetup(['openai',     ...a], c) },
-      anthropic:  { help: 'Anthropic',     usage: '/setup anthropic sk-ant-...',handler: (a, c) => _cmdSetup(['anthropic',  ...a], c) },
-      openrouter: { help: 'OpenRouter',    usage: '/setup openrouter sk-or-...',handler: (a, c) => _cmdSetup(['openrouter', ...a], c) },
-      groq:       { help: 'Groq',          usage: '/setup groq gsk_...',        handler: (a, c) => _cmdSetup(['groq',       ...a], c) },
-      gemini:     { help: 'Google Gemini', alias: ['google'], usage: '/setup gemini AIza...', handler: (a, c) => _cmdSetup(['gemini', ...a], c) },
-      xai:        { help: 'xAI (Grok)',    alias: ['grok'],   usage: '/setup xai xai-...',   handler: (a, c) => _cmdSetup(['xai',    ...a], c) },
-      ollama:     { help: 'Ollama Cloud',  usage: '/setup ollama KEY',          handler: (a, c) => _cmdSetup(['ollama',     ...a], c) },
-      copilot:    { help: 'GitHub Copilot', usage: '/setup copilot',            handler: (a, c) => _cmdSetup(['copilot',    ...a], c) },
-      'chatgpt-subscription': { help: 'ChatGPT Subscription', alias: ['codex'], usage: '/setup chatgpt-subscription', handler: (a, c) => _cmdSetup(['chatgpt-subscription', ...a], c) },
-      local:      { help: 'Local model server (vLLM / LM Studio / llama.cpp / Ollama)',
-                    usage: '/setup local http://localhost:8000/v1',
-                    handler: (a, c) => _cmdSetup(['local', ...a], c) },
-      endpoint:   { help: 'Open the endpoint manager in Settings',
-                    usage: '/setup endpoint',
-                    handler: (a, c) => _cmdSetup(['endpoint', ...a], c) },
+      deepseek: {
+        help: 'DeepSeek',
+        usage: '/setup deepseek sk-...',
+        handler: (a, c) => _cmdSetup(['deepseek', ...a], c),
+      },
+      openai: { help: 'OpenAI', usage: '/setup openai sk-proj-...', handler: (a, c) => _cmdSetup(['openai', ...a], c) },
+      anthropic: {
+        help: 'Anthropic',
+        usage: '/setup anthropic sk-ant-...',
+        handler: (a, c) => _cmdSetup(['anthropic', ...a], c),
+      },
+      openrouter: {
+        help: 'OpenRouter',
+        usage: '/setup openrouter sk-or-...',
+        handler: (a, c) => _cmdSetup(['openrouter', ...a], c),
+      },
+      groq: { help: 'Groq', usage: '/setup groq gsk_...', handler: (a, c) => _cmdSetup(['groq', ...a], c) },
+      gemini: {
+        help: 'Google Gemini',
+        alias: ['google'],
+        usage: '/setup gemini AIza...',
+        handler: (a, c) => _cmdSetup(['gemini', ...a], c),
+      },
+      xai: {
+        help: 'xAI (Grok)',
+        alias: ['grok'],
+        usage: '/setup xai xai-...',
+        handler: (a, c) => _cmdSetup(['xai', ...a], c),
+      },
+      ollama: { help: 'Ollama Cloud', usage: '/setup ollama KEY', handler: (a, c) => _cmdSetup(['ollama', ...a], c) },
+      copilot: { help: 'GitHub Copilot', usage: '/setup copilot', handler: (a, c) => _cmdSetup(['copilot', ...a], c) },
+      'chatgpt-subscription': {
+        help: 'ChatGPT Subscription',
+        alias: ['codex'],
+        usage: '/setup chatgpt-subscription',
+        handler: (a, c) => _cmdSetup(['chatgpt-subscription', ...a], c),
+      },
+      local: {
+        help: 'Local model server (vLLM / LM Studio / llama.cpp / Ollama)',
+        usage: '/setup local http://localhost:8000/v1',
+        handler: (a, c) => _cmdSetup(['local', ...a], c),
+      },
+      endpoint: {
+        help: 'Open the endpoint manager in Settings',
+        usage: '/setup endpoint',
+        handler: (a, c) => _cmdSetup(['endpoint', ...a], c),
+      },
     },
   },
   demo: {
@@ -5256,98 +6189,98 @@ const COMMANDS = {
     category: 'Tours',
     help: 'Full guided product tour',
     handler: _cmdDemo,
-    usage: '/demo'
+    usage: '/demo',
   },
   'tour-compare': {
     alias: ['compare-tour'],
     category: 'Tours',
     help: 'Model comparison tour',
     handler: _cmdTourCompare,
-    usage: '/tour-compare'
+    usage: '/tour-compare',
   },
   'tour-cookbook': {
     alias: ['cookbook-tour'],
     category: 'Tours',
     help: 'Cookbook tour: hardware, downloads, serving',
     handler: _cmdTourCookbook,
-    usage: '/tour-cookbook'
+    usage: '/tour-cookbook',
   },
   'tour-research': {
     alias: ['research-tour'],
     category: 'Tours',
     help: 'Deep Research tour',
     handler: _cmdTourResearch,
-    usage: '/tour-research'
+    usage: '/tour-research',
   },
   'tour-library': {
     alias: ['library-tour', 'tour-doc', 'tour-document', 'doc-tour', 'document-tour'],
     category: 'Tours',
     help: 'Library and document editor tour',
     handler: _cmdTourLibrary,
-    usage: '/tour-library'
+    usage: '/tour-library',
   },
   'tour-theme': {
     alias: ['theme-tour'],
     category: 'Tours',
     help: 'Theme editor tour',
     handler: _cmdTourTheme,
-    usage: '/tour-theme'
+    usage: '/tour-theme',
   },
   'tour-settings': {
     alias: ['tour-setting', 'settings-tour'],
     category: 'Tours',
     help: 'Settings tour: models, integrations, appearance',
     handler: _cmdTourSettings,
-    usage: '/tour-settings'
+    usage: '/tour-settings',
   },
   'tour-gallery': {
     alias: ['gallery-tour'],
     category: 'Tours',
     help: 'Gallery tour: photos, albums, editor',
     handler: _cmdTourGallery,
-    usage: '/tour-gallery'
+    usage: '/tour-gallery',
   },
   'tour-brain': {
     alias: ['brain-tour', 'tour-memory', 'memory-tour'],
     category: 'Tours',
     help: 'Memory tour: memories, tidy, skills, settings',
     handler: _cmdTourBrain,
-    usage: '/tour-brain'
+    usage: '/tour-brain',
   },
   'tour-task-1': {
     alias: ['tour-task', 'tour-tasks', 'tour-tasks-1', 'tasks-tour', 'tasks-tour-1'],
     category: 'Tours',
     help: 'Tasks tour: built-ins, runs, pause controls',
     handler: _cmdTourTask1,
-    usage: '/tour-task-1'
+    usage: '/tour-task-1',
   },
   'tour-task-2': {
     alias: ['tour-tasks-2', 'tasks-tour-2'],
     category: 'Tours',
     help: 'Tasks tour: adding and managing tasks',
     handler: _cmdTourTask2,
-    usage: '/tour-task-2'
+    usage: '/tour-task-2',
   },
   prompt: {
     alias: [],
     category: 'Getting started',
     help: 'Send a random starter prompt',
     handler: _cmdPrompt,
-    usage: '/prompt'
+    usage: '/prompt',
   },
   theme: {
     alias: [],
     category: 'Settings',
     help: 'Change color theme',
     handler: _cmdTheme,
-    usage: '/theme name'
+    usage: '/theme name',
   },
   settings: {
     alias: ['cfg', 'preferences', 'config'],
     category: 'Settings',
     help: 'Open the Settings panel',
     handler: _cmdSettings,
-    usage: '/settings [tab]'
+    usage: '/settings [tab]',
   },
   open: {
     alias: ['show'],
@@ -5355,91 +6288,91 @@ const COMMANDS = {
     hidden: true,
     help: 'Open a tool panel',
     handler: _cmdOpen,
-    usage: '/open Cookbook'
+    usage: '/open Cookbook',
   },
   cookbook: {
     alias: ['cook'],
     category: 'Tools',
     help: 'Open Cookbook; use "serve" to jump to model serving',
     handler: (args, ctx) => _cmdToolPanel('cookbook', args, ctx),
-    usage: '/cookbook  ·  /cookbook serve qwen'
+    usage: '/cookbook  ·  /cookbook serve qwen',
   },
   email: {
     alias: ['mail', 'inbox'],
     category: 'Tools',
     help: 'Open Email',
     handler: (args, ctx) => _cmdToolPanel('email', args, ctx),
-    usage: '/email'
+    usage: '/email',
   },
   notes: {
     alias: [],
     category: 'Tools',
     help: 'Open Notes',
     handler: (args, ctx) => _cmdToolPanel('notes', args, ctx),
-    usage: '/notes'
+    usage: '/notes',
   },
   tasks: {
     alias: [],
     category: 'Tools',
     help: 'Open Tasks',
     handler: (args, ctx) => _cmdToolPanel('tasks', args, ctx),
-    usage: '/tasks'
+    usage: '/tasks',
   },
   brain: {
     alias: ['memories'],
     category: 'Tools',
     help: 'Open Memory',
     handler: (args, ctx) => _cmdToolPanel('brain', args, ctx),
-    usage: '/brain'
+    usage: '/brain',
   },
   library: {
     alias: ['docs', 'documents'],
     category: 'Tools',
     help: 'Open Library',
     handler: (args, ctx) => _cmdToolPanel('library', args, ctx),
-    usage: '/library'
+    usage: '/library',
   },
   gallery: {
     alias: ['photos'],
     category: 'Tools',
     help: 'Open Gallery',
     handler: (args, ctx) => _cmdToolPanel('gallery', args, ctx),
-    usage: '/gallery'
+    usage: '/gallery',
   },
   research: {
     alias: [],
     category: 'Tools',
     help: 'Open Deep Research',
     handler: (args, ctx) => _cmdToolPanel('research', args, ctx),
-    usage: '/research'
+    usage: '/research',
   },
   compare: {
     alias: [],
     category: 'Tools',
     help: 'Open Compare',
     handler: (args, ctx) => _cmdToolPanel('compare', args, ctx),
-    usage: '/compare'
+    usage: '/compare',
   },
   mcp: {
     alias: [],
     category: 'Tools',
     help: 'Show MCP server status',
     handler: _cmdMcp,
-    usage: '/mcp'
+    usage: '/mcp',
   },
   model: {
     alias: [],
     category: 'Settings',
     help: 'Show current chat model',
     handler: _cmdModel,
-    usage: '/model  ·  /model list'
+    usage: '/model  ·  /model list',
   },
   models: {
     alias: [],
     category: 'Settings',
     help: 'List available models',
     handler: _cmdModels,
-    usage: '/models'
+    usage: '/models',
   },
   search: {
     alias: ['ws', 'websearch'],
@@ -5448,7 +6381,7 @@ const COMMANDS = {
     help: 'Search the web (requires Web: Always)',
     handler: _cmdWebSearch,
     noUserBubble: true,
-    usage: '/search query'
+    usage: '/search query',
   },
   find: {
     alias: ['search-history'],
@@ -5456,7 +6389,7 @@ const COMMANDS = {
     hidden: true,
     help: 'Search all conversations',
     handler: _cmdSearch,
-    usage: '/find query'
+    usage: '/find query',
   },
   stats: {
     alias: ['df'],
@@ -5464,21 +6397,21 @@ const COMMANDS = {
     hidden: true,
     help: 'Database statistics',
     handler: _cmdStats,
-    usage: '/stats'
+    usage: '/stats',
   },
   usage: {
     alias: ['cost', 'tokens'],
     category: 'Utility',
     help: 'Show local usage for the current chat',
     handler: _cmdUsage,
-    usage: '/usage'
+    usage: '/usage',
   },
   compact: {
     alias: [],
     category: 'Utility',
     help: 'Compact older chat messages',
     handler: _cmdCompact,
-    usage: '/compact'
+    usage: '/compact',
   },
   sh: {
     alias: ['exec', 'run', 'shell'],
@@ -5486,7 +6419,7 @@ const COMMANDS = {
     hidden: true,
     help: 'Run a shell command',
     handler: _cmdShell,
-    usage: '/sh command'
+    usage: '/sh command',
   },
   shortcuts: {
     alias: ['keys', 'keybinds', 'bind'],
@@ -5494,7 +6427,7 @@ const COMMANDS = {
     hidden: true,
     help: 'Show keyboard shortcuts',
     handler: _cmdShortcuts,
-    usage: '/shortcuts'
+    usage: '/shortcuts',
   },
   help: {
     alias: ['?', 'man', 'commands'],
@@ -5502,73 +6435,87 @@ const COMMANDS = {
     hidden: true,
     help: 'This help',
     handler: _cmdHelp,
-    usage: '/help'
+    usage: '/help',
   },
   note: {
     alias: ['n'],
     category: 'Memory',
     help: 'Quick-save a note',
     handler: _cmdNote,
-    usage: '/note text'
+    usage: '/note text',
   },
   // ── Easter eggs (hidden from /help) ──
-  flip:    { alias: ['coin'],       hidden: true, handler: _cmdFlip,    usage: '/flip' },
-  roll:    { alias: ['dice', 'r'],  hidden: true, handler: _cmdRoll,    usage: '/roll [NdN|sides]' },
-  '8ball': { alias: ['8-ball'],     hidden: true, handler: _cmd8Ball,   usage: '/8ball question' },
-  fortune: { alias: ['cookie'],     hidden: true, handler: _cmdFortune, usage: '/fortune' },
-  odyssey: { alias: ['homer','quote'],hidden: true, handler: _cmdOdyssey,usage: '/odyssey' },
-  ascii:   { alias: ['banner'],     hidden: true, handler: _cmdAscii,   usage: '/ascii [text]' },
-  matrix:  { alias: [],             hidden: true, handler: _cmdMatrix,  usage: '/matrix' },
-  cowsay:  { alias: ['moo', 'say'], hidden: true, handler: _cmdSay,     usage: '/cowsay [text]' },
-  wisdom:  { alias: ['inspire'],    hidden: true, handler: _cmdWisdom,  usage: '/wisdom' },
-  uptime:  { alias: [],             hidden: true, handler: _cmdUptime,  usage: '/uptime' },
-  ping:    { alias: ['pong'], category: 'Utility', hidden: true, help: 'Check if model endpoints are alive', handler: _cmdPing, usage: '/ping' },
-  probe:   { alias: ['test-models'], category: 'Utility', hidden: true, help: 'Test which models actually respond', handler: _cmdProbe, usage: '/probe [endpoint]' },
-  color:   { alias: ['colour'],     hidden: true, handler: _cmdColor,   usage: '/color [hex]' },
+  flip: { alias: ['coin'], hidden: true, handler: _cmdFlip, usage: '/flip' },
+  roll: { alias: ['dice', 'r'], hidden: true, handler: _cmdRoll, usage: '/roll [NdN|sides]' },
+  '8ball': { alias: ['8-ball'], hidden: true, handler: _cmd8Ball, usage: '/8ball question' },
+  fortune: { alias: ['cookie'], hidden: true, handler: _cmdFortune, usage: '/fortune' },
+  odyssey: { alias: ['homer', 'quote'], hidden: true, handler: _cmdOdyssey, usage: '/odyssey' },
+  ascii: { alias: ['banner'], hidden: true, handler: _cmdAscii, usage: '/ascii [text]' },
+  matrix: { alias: [], hidden: true, handler: _cmdMatrix, usage: '/matrix' },
+  cowsay: { alias: ['moo', 'say'], hidden: true, handler: _cmdSay, usage: '/cowsay [text]' },
+  wisdom: { alias: ['inspire'], hidden: true, handler: _cmdWisdom, usage: '/wisdom' },
+  uptime: { alias: [], hidden: true, handler: _cmdUptime, usage: '/uptime' },
+  ping: {
+    alias: ['pong'],
+    category: 'Utility',
+    hidden: true,
+    help: 'Check if model endpoints are alive',
+    handler: _cmdPing,
+    usage: '/ping',
+  },
+  probe: {
+    alias: ['test-models'],
+    category: 'Utility',
+    hidden: true,
+    help: 'Test which models actually respond',
+    handler: _cmdProbe,
+    usage: '/probe [endpoint]',
+  },
+  color: { alias: ['colour'], hidden: true, handler: _cmdColor, usage: '/color [hex]' },
 };
 
 // ── Legacy aliases ────────────────────────────────────────────────
 // Maps old flat command names to { parent, sub } so `/new` still works.
 
 export const LEGACY_ALIASES = {
-  'new':         { parent: 'chats', sub: 'new' },
-  'create':      { parent: 'chats', sub: 'new' },
-  'delete':      { parent: 'chats', sub: 'delete' },
-  'del':         { parent: 'chats', sub: 'delete' },
-  'archive':     { parent: 'chats', sub: 'archive' },
-  'rename':      { parent: 'chats', sub: 'rename' },
-  'favorite':    { parent: 'chats', sub: 'favorite' },
-  'important':   { parent: 'chats', sub: 'favorite' },
-  'star':        { parent: 'chats', sub: 'favorite' },
-  'unfavorite':  { parent: 'chats', sub: 'unfavorite' },
-  'unimportant': { parent: 'chats', sub: 'unfavorite' },
-  'unstar':      { parent: 'chats', sub: 'unfavorite' },
-  'fork':        { parent: 'chats', sub: 'fork' },
-  'truncate':    { parent: 'chats', sub: 'truncate' },
-  'sessions':    { parent: 'chats', sub: 'info' },
-  'switch':      { parent: 'chats', sub: 'switch' },
-  'goto':        { parent: 'chats', sub: 'switch' },
-  'sort':        { parent: 'chats', sub: 'sort' },
-  'info':        { parent: 'chats', sub: 'info' },
-  'clear':       { parent: 'chats', sub: 'clear' },
-  'export':      { parent: 'chats', sub: 'export' },
-  'web':         { parent: 'toggle', sub: 'web' },
-  'bash':        { parent: 'toggle', sub: 'bash' },
-  'research':    { parent: 'toggle', sub: 'research' },
-  'doc':         { parent: 'toggle', sub: 'doc' },
-  'sidebar':     { parent: 'toggle', sub: 'sidebar' },
-  'memories':    { parent: 'memory', sub: 'list' },
-  'forget':      { parent: 'memory', sub: 'delete' },
+  new: { parent: 'chats', sub: 'new' },
+  create: { parent: 'chats', sub: 'new' },
+  delete: { parent: 'chats', sub: 'delete' },
+  del: { parent: 'chats', sub: 'delete' },
+  archive: { parent: 'chats', sub: 'archive' },
+  rename: { parent: 'chats', sub: 'rename' },
+  favorite: { parent: 'chats', sub: 'favorite' },
+  important: { parent: 'chats', sub: 'favorite' },
+  star: { parent: 'chats', sub: 'favorite' },
+  unfavorite: { parent: 'chats', sub: 'unfavorite' },
+  unimportant: { parent: 'chats', sub: 'unfavorite' },
+  unstar: { parent: 'chats', sub: 'unfavorite' },
+  fork: { parent: 'chats', sub: 'fork' },
+  truncate: { parent: 'chats', sub: 'truncate' },
+  sessions: { parent: 'chats', sub: 'info' },
+  switch: { parent: 'chats', sub: 'switch' },
+  goto: { parent: 'chats', sub: 'switch' },
+  sort: { parent: 'chats', sub: 'sort' },
+  info: { parent: 'chats', sub: 'info' },
+  clear: { parent: 'chats', sub: 'clear' },
+  export: { parent: 'chats', sub: 'export' },
+  web: { parent: 'toggle', sub: 'web' },
+  bash: { parent: 'toggle', sub: 'bash' },
+  research: { parent: 'toggle', sub: 'research' },
+  doc: { parent: 'toggle', sub: 'doc' },
+  sidebar: { parent: 'toggle', sub: 'sidebar' },
+  memories: { parent: 'memory', sub: 'list' },
+  forget: { parent: 'memory', sub: 'delete' },
   // Linux-style aliases
-  'rm':          { parent: 'chats', sub: 'delete' },
-  'mv':          { parent: 'chats', sub: 'rename' },
-  'cd':          { parent: 'chats', sub: 'switch' },
-  'cp':          { parent: 'chats', sub: 'fork' },
-  'cat':         { parent: 'chats', sub: 'export' },
-  'stat':        { parent: 'chats', sub: 'info' },
-  'tar':         { parent: 'chats', sub: 'archive' },
-  'mkdir':       { parent: 'chats', sub: 'new' },
-  'status':      { parent: 'toggle', sub: '_show' }
+  rm: { parent: 'chats', sub: 'delete' },
+  mv: { parent: 'chats', sub: 'rename' },
+  cd: { parent: 'chats', sub: 'switch' },
+  cp: { parent: 'chats', sub: 'fork' },
+  cat: { parent: 'chats', sub: 'export' },
+  stat: { parent: 'chats', sub: 'info' },
+  tar: { parent: 'chats', sub: 'archive' },
+  mkdir: { parent: 'chats', sub: 'new' },
+  status: { parent: 'toggle', sub: '_show' },
 };
 
 // ── Dispatch helpers ──────────────────────────────────────────────
@@ -5577,7 +6524,7 @@ export const LEGACY_ALIASES = {
 function _makeCtx() {
   return {
     sid: sessionModule.getCurrentSessionId(),
-    esc: uiModule.esc
+    esc: uiModule.esc,
   };
 }
 
@@ -5586,7 +6533,10 @@ function _buildAliasMap() {
   const map = {};
   for (const [name, def] of Object.entries(COMMANDS)) {
     map[name] = name;
-    if (def.alias) def.alias.forEach(a => { map[a] = name; });
+    if (def.alias)
+      def.alias.forEach((a) => {
+        map[a] = name;
+      });
   }
   return map;
 }
@@ -5609,15 +6559,14 @@ function _resolveSubcommand(def, sub) {
 
 /** Levenshtein distance for fuzzy matching */
 function _levenshtein(a, b) {
-  const m = a.length, n = b.length;
+  const m = a.length,
+    n = b.length;
   const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
   for (let i = 0; i <= m; i++) dp[i][0] = i;
   for (let j = 0; j <= n; j++) dp[0][j] = j;
   for (let i = 1; i <= m; i++) {
     for (let j = 1; j <= n; j++) {
-      dp[i][j] = a[i-1] === b[j-1]
-        ? dp[i-1][j-1]
-        : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+      dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
     }
   }
   return dp[m][n];
@@ -5628,7 +6577,9 @@ function _fuzzyMatch(typed, maxDist) {
   maxDist = maxDist || 2;
   const candidates = Object.keys(_ALIAS_MAP);
   // Also include legacy alias keys
-  Object.keys(LEGACY_ALIASES).forEach(k => { if (!candidates.includes(k)) candidates.push(k); });
+  Object.keys(LEGACY_ALIASES).forEach((k) => {
+    if (!candidates.includes(k)) candidates.push(k);
+  });
   const matches = [];
   for (const c of candidates) {
     const d = _levenshtein(typed, c);
@@ -5639,7 +6590,9 @@ function _fuzzyMatch(typed, maxDist) {
 
 // ── Command prefix ──────────────────────────────────────────────
 
-function _isCmd(str) { return str.startsWith('/') || str.startsWith('!'); }
+function _isCmd(str) {
+  return str.startsWith('/') || str.startsWith('!');
+}
 
 // ── Main dispatcher ───────────────────────────────────────────────
 
@@ -5651,7 +6604,13 @@ async function handleSlashCommand(input) {
   let _userShown = false;
   // Tag the echoed command with source:'slash' so it renders in the transcript
   // but is excluded from LLM context (get_context_messages), like the replies.
-  function _showUser() { if (!_userShown) { _userShown = true; _addMessage('user', input); _persistMsg('user', input, { source: 'slash' }); } }
+  function _showUser() {
+    if (!_userShown) {
+      _userShown = true;
+      _addMessage('user', input);
+      _persistMsg('user', input, { source: 'slash' });
+    }
+  }
 
   try {
     // --- Check for --help / -h on any command ---
@@ -5694,9 +6653,10 @@ async function handleSlashCommand(input) {
       // Command with subcommands
       if (cmdDef.subs) {
         // Show help for the whole group
-        if (wantsHelp && !args.filter(a => a !== '--help' && a !== '-h').length) {
+        if (wantsHelp && !args.filter((a) => a !== '--help' && a !== '-h').length) {
           let lines = [`${cmdDef.help || cmdKey}`];
-          if (cmdDef.alias && cmdDef.alias.length) lines[0] += ` (aliases: ${cmdDef.alias.map(a => '/'+a).join(', ')})`;
+          if (cmdDef.alias && cmdDef.alias.length)
+            lines[0] += ` (aliases: ${cmdDef.alias.map((a) => '/' + a).join(', ')})`;
           lines.push('');
           for (const [sub, sDef] of Object.entries(cmdDef.subs)) {
             if (sub.startsWith('_')) continue; // skip internal subs like _show
@@ -5752,20 +6712,23 @@ async function handleSlashCommand(input) {
     // returns a skill-pinned message to submit as the next agent turn.
     try {
       const catalog = await _loadSkillSlashCatalog(false);
-      if (catalog.some(s => s.name === rawCmd)) {
+      if (catalog.some((s) => s.name === rawCmd)) {
         _showUser();
         return await _invokeSkillByName(rawCmd, args.join(' ').trim(), ctx);
       }
-    } catch (_) { /* fall through to fuzzy match */ }
+    } catch (_) {
+      /* fall through to fuzzy match */
+    }
 
     // --- 5. Fuzzy match for typos ---
     const suggestions = _fuzzyMatch(rawCmd);
     if (suggestions.length) {
       _showUser();
-      slashReply(`Unknown command "/${ctx.esc(rawCmd)}". Did you mean: ${suggestions.map(s => '<b>/'+s+'</b>').join(', ')}?`);
+      slashReply(
+        `Unknown command "/${ctx.esc(rawCmd)}". Did you mean: ${suggestions.map((s) => '<b>/' + s + '</b>').join(', ')}?`,
+      );
       return true;
     }
-
   } catch (err) {
     _showUser();
     slashReply(`Error: ${ctx.esc(err.message)}`);
@@ -5815,9 +6778,7 @@ export function initSlashCommands(deps) {
       const providerName = providerEl.textContent.trim();
       const messageInput = document.getElementById('message');
       if (messageInput) {
-        const text = providerEl.dataset.setupKind === 'device-auth'
-          ? '/setup ' + providerKey
-          : providerName + ' sk-';
+        const text = providerEl.dataset.setupKind === 'device-auth' ? '/setup ' + providerKey : providerName + ' sk-';
         messageInput.value = text;
         messageInput.dispatchEvent(new Event('input', { bubbles: true }));
         messageInput.focus();

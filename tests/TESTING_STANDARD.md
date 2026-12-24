@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document defines *how we write and refactor tests* in Odysseus. It is the
+This document defines _how we write and refactor tests_ in Odysseus. It is the
 standard that the incremental test-suite refactor (issue #2523) works toward,
 and it applies to both human contributors and coding agents.
 
@@ -13,8 +13,8 @@ It is intentionally split from [`tests/README.md`](./README.md):
 - **`TESTING_STANDARD.md`** (this file) - the rules and taxonomy: what a good
   test looks like, where it belongs, and the policy refactor PRs must follow.
 
-When the two ever disagree, this file states the *intent* and `README.md` states
-the *current mechanics*; fix whichever is stale.
+When the two ever disagree, this file states the _intent_ and `README.md` states
+the _current mechanics_; fix whichever is stale.
 
 This document changes no test behavior. It is guidance only.
 
@@ -54,22 +54,22 @@ Every new or refactored test should be:
 Tests are classified by the categories below. Today the suite is mostly flat
 under `tests/` (the current `area_cli` set has moved to `tests/cli/`); the
 **Target dir** column is the phased layout from #2523 that we move toward
-*after* helpers and determinism are stable. Until a category is moved, new
+_after_ helpers and determinism are stable. Until a category is moved, new
 tests in that category stay in flat `tests/` but should still follow this
 standard.
 
-| Category | What it covers | Examples today | Target dir |
-|---|---|---|---|
-| **Route / API integration** | Real ASGI request/response, auth gates, admin gates, owner isolation through the app | files using `TestClient` | `tests/routes/` |
-| **CLI / script** | `scripts/` entry points and dev tooling | `tests.helpers.cli_loader.load_script` users, `test_pr_blocker_audit.py` | `tests/cli/` |
-| **Frontend / JS** | Browser-coupled JS run via Node subprocess; streaming-render invariants | `*_js.py` wrappers, `tests/streaming/*.test.mjs` | `tests/js/` |
-| **Tool execution / parsing** | Tool-call parsing, malformed/nonstring args, tool policy | `test_unknown_tool_calls.py`, `test_tool_policy.py`, `*_nonstring.py` | `tests/unit/` or `tests/services/` |
-| **LLM / provider** | Provider response parsing, streaming, sanitize, reasoning fallback | `test_llm_core_*`, `test_anthropic_response_parse.py` | `tests/services/` |
-| **Session / history / DB** | Session lifecycle, history, schema, ownership at the data layer | `test_session_*`, `test_sqlite_foreign_keys.py` | `tests/services/` or `tests/unit/` |
-| **Security / owner-scope / regression** | Owner isolation, auth, SSRF, path confinement, XSS, prompt injection, pinned regressions | `*_owner_scope.py`, `test_security_regressions.py`, `test_*ssrf*`, `test_*confinement*` | `tests/security/` |
-| **Cookbook / bootstrap** | Model serve lifecycle, dependency completion | `test_cookbook_*` | `tests/services/` |
-| **Scheduler / background** | Cron computation, background jobs, delivery | `test_compute_next_run_*`, `test_bg_*`, `test_task_scheduler_*` | `tests/services/` |
-| **Import / module isolation** | The isolation helpers themselves and their guarantees | `test_helpers_import_state.py` | `tests/unit/` |
+| Category                                | What it covers                                                                           | Examples today                                                                          | Target dir                         |
+| --------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------- |
+| **Route / API integration**             | Real ASGI request/response, auth gates, admin gates, owner isolation through the app     | files using `TestClient`                                                                | `tests/routes/`                    |
+| **CLI / script**                        | `scripts/` entry points and dev tooling                                                  | `tests.helpers.cli_loader.load_script` users, `test_pr_blocker_audit.py`                | `tests/cli/`                       |
+| **Frontend / JS**                       | Browser-coupled JS run via Node subprocess; streaming-render invariants                  | `*_js.py` wrappers, `tests/streaming/*.test.mjs`                                        | `tests/js/`                        |
+| **Tool execution / parsing**            | Tool-call parsing, malformed/nonstring args, tool policy                                 | `test_unknown_tool_calls.py`, `test_tool_policy.py`, `*_nonstring.py`                   | `tests/unit/` or `tests/services/` |
+| **LLM / provider**                      | Provider response parsing, streaming, sanitize, reasoning fallback                       | `test_llm_core_*`, `test_anthropic_response_parse.py`                                   | `tests/services/`                  |
+| **Session / history / DB**              | Session lifecycle, history, schema, ownership at the data layer                          | `test_session_*`, `test_sqlite_foreign_keys.py`                                         | `tests/services/` or `tests/unit/` |
+| **Security / owner-scope / regression** | Owner isolation, auth, SSRF, path confinement, XSS, prompt injection, pinned regressions | `*_owner_scope.py`, `test_security_regressions.py`, `test_*ssrf*`, `test_*confinement*` | `tests/security/`                  |
+| **Cookbook / bootstrap**                | Model serve lifecycle, dependency completion                                             | `test_cookbook_*`                                                                       | `tests/services/`                  |
+| **Scheduler / background**              | Cron computation, background jobs, delivery                                              | `test_compute_next_run_*`, `test_bg_*`, `test_task_scheduler_*`                         | `tests/services/`                  |
+| **Import / module isolation**           | The isolation helpers themselves and their guarantees                                    | `test_helpers_import_state.py`                                                          | `tests/unit/`                      |
 
 A test that genuinely spans categories (e.g. a route test that also pins a
 security invariant) is classified by its **primary** assertion target and may be
@@ -81,12 +81,12 @@ The taxonomy above describes migration targets, not an instruction
 to move every new test immediately. Follow the current layout until
 a category migration is accepted under #2523.
 
-| Test type | Current placement |
-|---|---|
-| CLI / script | `tests/cli/` |
-| Python, category not yet migrated | Existing flat `tests/test_*.py` layout |
-| Node / browser | Existing Node-test and pytest-wrapper conventions |
-| New feature-specific group | Coordinate a shallow directory within the appropriate category |
+| Test type                         | Current placement                                              |
+| --------------------------------- | -------------------------------------------------------------- |
+| CLI / script                      | `tests/cli/`                                                   |
+| Python, category not yet migrated | Existing flat `tests/test_*.py` layout                         |
+| Node / browser                    | Existing Node-test and pytest-wrapper conventions              |
+| New feature-specific group        | Coordinate a shallow directory within the appropriate category |
 
 **Node and pytest discovery are separate.** Running `node --test`
 against a new `.test.mjs` file does not automatically register it
@@ -152,9 +152,9 @@ Prefer tests that exercise real behavior over tests that inspect source code.
 - **Narrow exception** - a source-text/AST assertion is acceptable only when the
   invariant cannot be practically exercised at runtime (e.g. pinning that a
   required constant or guard literally exists in a module that is hard to drive).
-  When used, say *why* in the test docstring so it is a deliberate choice, not a
+  When used, say _why_ in the test docstring so it is a deliberate choice, not a
   shortcut.
-- Do not convert source-text assertions to behavioral ones in the *same* PR that
+- Do not convert source-text assertions to behavioral ones in the _same_ PR that
   moves files or changes unrelated setup.
 
 ## Helper & factory extraction rules
@@ -186,7 +186,7 @@ Prefer tests that exercise real behavior over tests that inspect source code.
   - import-state cleanup with DB-fixture changes.
 - Do not weaken assertions, add `skip`/`xfail`, or delete coverage just to make CI
   green. A red test is a signal to investigate, not to silence.
-- Prefer 3-6 files per refactor batch, and only when they share the *same*
+- Prefer 3-6 files per refactor batch, and only when they share the _same_
   pattern.
 - Distinguish a stale test expectation from a real production-policy change before
   "fixing" a failing test - never edit a test to match a regression.
@@ -208,7 +208,7 @@ Run locally before opening or approving a refactor PR:
 
 ## Target directory structure (phased)
 
-Move toward this layout *gradually*, only after helper conventions and
+Move toward this layout _gradually_, only after helper conventions and
 determinism are stable. Low-risk categories move first; oversized catch-all files
 are split last.
 

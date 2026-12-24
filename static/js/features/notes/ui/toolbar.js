@@ -1,12 +1,5 @@
 /** Panel search, archive and list/grid controls. */
-export function createToolbar({
-  app,
-  state,
-  persistence,
-  _renderNotes,
-  _fetchNotes,
-  _applyMasonry
-}) {
+export function createToolbar({ app, state, persistence, _renderNotes, _fetchNotes, _applyMasonry }) {
   function wireToolbar(pane) {
     // Search
     const searchEl = document.getElementById('notes-search');
@@ -20,8 +13,10 @@ export function createToolbar({
     // View toggle
     const archiveBtn = document.getElementById('notes-archive-toggle');
     if (archiveBtn) {
-      const ARCHIVE_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 002 2h12a2 2 0 002-2V8"/><path d="M10 12h4"/></svg><span class="notes-header-btn-label">Archive</span>';
-      const CLOSE_ICON   = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span class="notes-header-btn-label">Archive</span>';
+      const ARCHIVE_ICON =
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 002 2h12a2 2 0 002-2V8"/><path d="M10 12h4"/></svg><span class="notes-header-btn-label">Archive</span>';
+      const CLOSE_ICON =
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span class="notes-header-btn-label">Archive</span>';
       const syncArchiveBtn = () => {
         archiveBtn.classList.toggle('active', state.showingArchived);
         archiveBtn.title = state.showingArchived ? 'Exit archive' : 'View archive';
@@ -49,7 +44,13 @@ export function createToolbar({
         if (_bodyEl) {
           requestAnimationFrame(() => {
             _bodyEl.style.opacity = '';
-            _bodyEl.addEventListener('transitionend', () => { _bodyEl.style.transition = ''; }, { once: true });
+            _bodyEl.addEventListener(
+              'transitionend',
+              () => {
+                _bodyEl.style.transition = '';
+              },
+              { once: true },
+            );
           });
         }
       });
@@ -66,13 +67,14 @@ export function createToolbar({
       requestAnimationFrame(() => _applyMasonry(document.querySelector('#notes-pane .notes-pane-body')));
       viewBtn.addEventListener('click', () => {
         app.setViewMode(state.viewMode === 'grid' ? 'list' : 'grid');
-        try { persistence.setItem('odysseus-notes-view', state.viewMode); } catch {}
+        try {
+          persistence.setItem('odysseus-notes-view', state.viewMode);
+        } catch {}
         pane.classList.toggle('notes-view-grid', state.viewMode === 'grid');
         _setViewLabel();
         requestAnimationFrame(() => _applyMasonry(document.querySelector('#notes-pane .notes-pane-body')));
       });
     }
-
   }
   return { wireToolbar };
 }

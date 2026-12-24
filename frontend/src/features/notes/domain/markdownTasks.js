@@ -31,11 +31,14 @@ function coerceIndent(value) {
 
 function itemText(item) {
   if (!item || typeof item !== 'object') return '';
-  return String(item.text || '').split(/\s+/).filter(Boolean).join(' ');
+  return String(item.text || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(' ');
 }
 
-const itemDone = item => !!(item && typeof item === 'object' && (item.done || item.checked));
-const cleanItems = items => (Array.isArray(items) ? items.filter(it => itemText(it)) : []);
+const itemDone = (item) => !!(item && typeof item === 'object' && (item.done || item.checked));
+const cleanItems = (items) => (Array.isArray(items) ? items.filter((it) => itemText(it)) : []);
 const taskLine = (text, done, indent, bullet = '-', ws = null) =>
   `${ws ?? ' '.repeat(INDENT_UNIT * indent)}${bullet} [${done ? 'x' : ' '}] ${text}`;
 
@@ -52,7 +55,8 @@ export function fencedCode(content) {
   for (const raw of splitLines(content || '')) {
     const marker = fenceDelimiter(raw);
     if (open === null) {
-      if (marker) open = { char: marker[0], len: marker.length, info: raw.trim().slice(marker.length).trim(), body: [] };
+      if (marker)
+        open = { char: marker[0], len: marker.length, info: raw.trim().slice(marker.length).trim(), body: [] };
       continue;
     }
     if (marker && marker[0] === open.char && marker.length >= open.len) {
@@ -73,8 +77,16 @@ export function linesOutsideFences(content) {
     const m = FENCE_RE.exec(raw);
     if (m) {
       const marker = m[1];
-      if (fenceChar === null) { fenceChar = marker[0]; fenceLen = marker.length; return; }
-      if (marker[0] === fenceChar && marker.length >= fenceLen) { fenceChar = null; fenceLen = 0; return; }
+      if (fenceChar === null) {
+        fenceChar = marker[0];
+        fenceLen = marker.length;
+        return;
+      }
+      if (marker[0] === fenceChar && marker.length >= fenceLen) {
+        fenceChar = null;
+        fenceLen = 0;
+        return;
+      }
     }
     if (fenceChar !== null) return;
     out.push([lineno, raw]);
@@ -91,20 +103,27 @@ function taskMatches(content) {
   return out;
 }
 
-const toItem = (index, lineno, m) => ({ index, text: m[4].trim(), done: m[3].toLowerCase() === 'x', indent: indentLevel(m[1]), line: lineno });
+const toItem = (index, lineno, m) => ({
+  index,
+  text: m[4].trim(),
+  done: m[3].toLowerCase() === 'x',
+  indent: indentLevel(m[1]),
+  line: lineno,
+});
 
 export function parseTaskLines(content) {
   if (!content) return [];
   return taskMatches(content).map(([lineno, m], index) => toItem(index, lineno, m));
 }
 
-export const hasTasks = content => parseTaskLines(content).length > 0;
+export const hasTasks = (content) => parseTaskLines(content).length > 0;
 
 /** Flip the index-th task. Returns { content, item }; throws RangeError when there is no such task. */
 export function toggleTask(content, index) {
   const text = content || '';
   const matches = taskMatches(text);
-  if (!Number.isInteger(index) || index < 0 || index >= matches.length) throw new RangeError(`no task line at index ${index}`);
+  if (!Number.isInteger(index) || index < 0 || index >= matches.length)
+    throw new RangeError(`no task line at index ${index}`);
   const [lineno, m] = matches[index];
   const lines = splitLines(text);
   const raw = lines[lineno];
@@ -115,7 +134,9 @@ export function toggleTask(content, index) {
 }
 
 export function itemsToMarkdown(items) {
-  return cleanItems(items).map(it => taskLine(itemText(it), itemDone(it), coerceIndent(it.indent))).join('\n');
+  return cleanItems(items)
+    .map((it) => taskLine(itemText(it), itemDone(it), coerceIndent(it.indent)))
+    .join('\n');
 }
 
 function appendBlock(content, block) {
@@ -131,8 +152,13 @@ function openFenceAtEnd(content) {
   for (const raw of splitLines(content)) {
     const marker = fenceDelimiter(raw);
     if (!marker) continue;
-    if (fenceChar === null) { fenceChar = marker[0]; fenceLen = marker.length; }
-    else if (marker[0] === fenceChar && marker.length >= fenceLen) { fenceChar = null; fenceLen = 0; }
+    if (fenceChar === null) {
+      fenceChar = marker[0];
+      fenceLen = marker.length;
+    } else if (marker[0] === fenceChar && marker.length >= fenceLen) {
+      fenceChar = null;
+      fenceLen = 0;
+    }
   }
   return fenceChar ? fenceChar.repeat(fenceLen) : null;
 }
@@ -160,25 +186,37 @@ export function applyItemsToContent(content, items) {
   const lines = splitLines(base);
   const drop = new Set();
   matches.forEach(([lineno, m], n) => {
-    if (n >= wanted.length) { drop.add(lineno); return; }
+    if (n >= wanted.length) {
+      drop.add(lineno);
+      return;
+    }
     const it = wanted[n];
-    const text = itemText(it), done = itemDone(it), indent = coerceIndent(it.indent);
+    const text = itemText(it),
+      done = itemDone(it),
+      indent = coerceIndent(it.indent);
     const sameIndent = indentLevel(m[1]) === indent;
     if (text === m[4].trim() && done === (m[3].toLowerCase() === 'x') && sameIndent) return;
     lines[lineno] = taskLine(text, done, indent, m[2], sameIndent ? m[1] : null);
   });
   base = joinLines(drop.size ? lines.filter((_, lineno) => !drop.has(lineno)) : lines, base);
-  return insertTaskLines(base, wanted.slice(matches.length).map(it => taskLine(itemText(it), itemDone(it), coerceIndent(it.indent))));
+  return insertTaskLines(
+    base,
+    wanted.slice(matches.length).map((it) => taskLine(itemText(it), itemDone(it), coerceIndent(it.indent))),
+  );
 }
 
 /** Add one open task after the last task line. Returns { content, item }. */
 export function appendTaskLine(content, text, indent = 0) {
-  const clean = String(text ?? '').split(/\s+/).filter(Boolean).join(' ');
+  const clean = String(text ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(' ');
   if (!clean) throw new RangeError('task text is empty');
   const level = coerceIndent(indent);
   const updated = insertTaskLines(content || '', [taskLine(clean, false, level)]);
   const tasks = parseTaskLines(updated);
-  const item = [...tasks].reverse().find(t => t.text === clean && !t.done && t.indent === level) || tasks[tasks.length - 1];
+  const item =
+    [...tasks].reverse().find((t) => t.text === clean && !t.done && t.indent === level) || tasks[tasks.length - 1];
   return { content: updated, item };
 }
 
@@ -186,5 +224,9 @@ export function appendTaskLine(content, text, indent = 0) {
 export function stripTaskLines(content) {
   if (!content) return '';
   const taskLines = new Set(taskMatches(content).map(([lineno]) => lineno));
-  return splitLines(content).filter((_, lineno) => !taskLines.has(lineno)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return splitLines(content)
+    .filter((_, lineno) => !taskLines.has(lineno))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }

@@ -7,13 +7,15 @@ const { openBlankEditor } = require('./helpers.js');
 // immediately wrote the old name back.
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/tasks/notification-logs*', route => route.fulfill({
-    json: { logs: [], notifications: [] },
-  }));
+  await page.route('**/api/tasks/notification-logs*', (route) =>
+    route.fulfill({
+      json: { logs: [], notifications: [] },
+    }),
+  );
 });
 
-const primaryLabel = page => page.locator('#gallery-editor-tab .gallery-tab-label');
-const extraTabs = page => page.locator('#gallery-editor-tabs-extra .gallery-tab');
+const primaryLabel = (page) => page.locator('#gallery-editor-tab .gallery-tab-label');
+const extraTabs = (page) => page.locator('#gallery-editor-tabs-extra .gallery-tab');
 
 test('closing the edit from the tab x resets the Edit tab label', async ({ page }) => {
   // Open through the landing so the Gallery loads the editor itself, the same
@@ -43,7 +45,9 @@ test('closing the edit from the tab x resets the Edit tab label', async ({ page 
 
 test('the document tab strip still follows the open documents up to the close', async ({ page }) => {
   await openBlankEditor(page, { width: 320, height: 240 }, 'First doc');
-  await page.evaluate(() => window.geEditorControl.invoke('document.create', { width: 200, height: 100, name: 'Second doc' }));
+  await page.evaluate(() =>
+    window.geEditorControl.invoke('document.create', { width: 200, height: 100, name: 'Second doc' }),
+  );
 
   await expect(primaryLabel(page)).toHaveText('Edit: Second doc');
   await expect(extraTabs(page)).toHaveText(['Edit: First doc×', '+']);

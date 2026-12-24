@@ -10,11 +10,7 @@
 // without this file changing — and so the shell's behavior is testable without
 // booting a panel.
 
-import {
-  activateSettingsPanel,
-  getActiveSettingsTab,
-  revealSettingsSection,
-} from './navigation.js';
+import { activateSettingsPanel, getActiveSettingsTab, revealSettingsSection } from './navigation.js';
 import { showSettingsModal, hideSettingsModal } from './lifecycle.js';
 import {
   getFirstOfferedSettingsPanelId,
@@ -101,13 +97,13 @@ export function createSettingsShell(options = {}) {
 
   function _syncVisibility(modalEl) {
     const admin = typeof isAdmin === 'function' ? !!isAdmin() : false;
-    modalEl.querySelectorAll('.admin-only').forEach(el => {
+    modalEl.querySelectorAll('.admin-only').forEach((el) => {
       el.style.display = admin ? '' : 'none';
     });
     // Panels that need real accounts (user management) are not offered when
     // authentication is disabled, even to the local operator.
     const accounts = typeof accountsEnabled === 'function' ? accountsEnabled() !== false : true;
-    modalEl.querySelectorAll('[data-settings-tab]').forEach(button => {
+    modalEl.querySelectorAll('[data-settings-tab]').forEach((button) => {
       const panel = getSettingsPanel(button.dataset.settingsTab);
       if (panel && panel.requiresAccounts && !accounts) button.style.display = 'none';
     });
@@ -155,9 +151,7 @@ export function createSettingsShell(options = {}) {
     _pendingOpen = null;
     if (modalEl) _syncVisibility(modalEl);
 
-    const section = openOptions && typeof openOptions.section === 'string'
-      ? openOptions.section
-      : '';
+    const section = openOptions && typeof openOptions.section === 'string' ? openOptions.section : '';
     // Explicit navigation (other modules, slash commands, deep links) gets
     // the same rule as the sidebar: never a panel this caller is not offered,
     // such as the admin-only panels for a signed-in user or user management
@@ -178,8 +172,7 @@ export function createSettingsShell(options = {}) {
 
     _afterActivation(modalEl, getActiveSettingsTab(modalEl), allowed ? section : '');
 
-    if (requested && !allowed && !_accessKnown()
-        && isSettingsPanelOffered(requested, _MOST_PERMISSIVE)) {
+    if (requested && !allowed && !_accessKnown() && isSettingsPanelOffered(requested, _MOST_PERMISSIVE)) {
       // Who the caller is is not known yet; decide when it is.
       _pendingOpen = { tab: requested, section };
     }

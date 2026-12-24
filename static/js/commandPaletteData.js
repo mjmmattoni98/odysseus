@@ -38,7 +38,9 @@ export function parsePaletteQuery(rawQuery, explicitScope = 'all') {
  * Uses deterministic substring + word-boundary + bounded acronym/fuzzy checks.
  */
 export function scoreMatch(haystack, query) {
-  const q = String(query || '').trim().toLowerCase();
+  const q = String(query || '')
+    .trim()
+    .toLowerCase();
   if (!q) return 1;
   const text = String(haystack || '').toLowerCase();
   if (!text) return 0;
@@ -234,7 +236,11 @@ export function buildPaletteSections({
           kind: 'model',
           id: `model:${m.key || `${m.endpointId || m.url || ''}::${m.mid}`}`,
           model: m,
-          title: m.display || String(m.mid || '').split('/').pop(),
+          title:
+            m.display ||
+            String(m.mid || '')
+              .split('/')
+              .pop(),
           subtitle: m.epName || m.category || '',
           stale: !!m.stale,
         })),

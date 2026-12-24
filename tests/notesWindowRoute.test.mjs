@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWindowRoute, noteIdFromHash, noteHash, chatIdFromHash, CHAT_KEY } from '../frontend/src/features/notes/ui/windowRoute.js';
+import {
+  createWindowRoute,
+  noteIdFromHash,
+  noteHash,
+  chatIdFromHash,
+  CHAT_KEY,
+} from '../frontend/src/features/notes/ui/windowRoute.js';
 
 // A same-document session history: entries, an index, popstate on traversal
 // (asynchronous, as in a browser), none on pushState / replaceState.
@@ -12,14 +18,26 @@ function fakeWindow(url = 'http://app.test/') {
   const at = () => entries[index];
   const win = {
     location: {
-      get pathname() { return at().url.pathname; },
-      get search() { return at().url.search; },
-      get hash() { return at().url.hash; },
-      get href() { return at().url.href; },
+      get pathname() {
+        return at().url.pathname;
+      },
+      get search() {
+        return at().url.search;
+      },
+      get hash() {
+        return at().url.hash;
+      },
+      get href() {
+        return at().url.href;
+      },
     },
     history: {
-      get state() { return at().state; },
-      get length() { return entries.length; },
+      get state() {
+        return at().state;
+      },
+      get length() {
+        return entries.length;
+      },
       pushState(state, _title, next) {
         entries.splice(index + 1);
         entries.push({ url: new URL(next, at().url), state: structuredClone(state) });
@@ -28,10 +46,16 @@ function fakeWindow(url = 'http://app.test/') {
       replaceState(state, _title, next) {
         entries[index] = { url: new URL(next ?? at().url.href, at().url), state: structuredClone(state) };
       },
-      back() { pending.push(-1); },
-      forward() { pending.push(1); },
+      back() {
+        pending.push(-1);
+      },
+      forward() {
+        pending.push(1);
+      },
     },
-    addEventListener(type, fn) { if (type === 'popstate') listeners.push(fn); },
+    addEventListener(type, fn) {
+      if (type === 'popstate') listeners.push(fn);
+    },
     /** Run queued traversals, as the browser's task queue would. */
     flush() {
       while (pending.length) {
@@ -39,10 +63,10 @@ function fakeWindow(url = 'http://app.test/') {
         const next = index + delta;
         if (next < 0 || next >= entries.length) continue;
         index = next;
-        listeners.forEach(fn => fn({ state: at().state }));
+        listeners.forEach((fn) => fn({ state: at().state }));
       }
     },
-    entries: () => entries.map(e => e.url.pathname + e.url.search + e.url.hash),
+    entries: () => entries.map((e) => e.url.pathname + e.url.search + e.url.hash),
     index: () => index,
   };
   return win;
@@ -61,30 +85,53 @@ function fakeNotes(win, readable = ['n1', 'n2']) {
       return true;
     },
     /** What noteWindow.open does: close the current one keeping its entry, mount, report. */
-    show(id) { open = id; notes.opened.push(id); route.opened(id); },
-    showNew() { open = 'new'; route.opened(null); },
+    show(id) {
+      open = id;
+      notes.opened.push(id);
+      route.opened(id);
+    },
+    showNew() {
+      open = 'new';
+      route.opened(null);
+    },
     /** Closed by hand: the close button, Escape, delete. */
-    closeByHand() { open = null; route.closed(); },
+    closeByHand() {
+      open = null;
+      route.closed();
+    },
     current: () => open,
   };
   route = createWindowRoute({
     win,
-    openNote: id => notes.openNote(id),
-    closeWindow: () => { open = null; notes.closedByHistory += 1; },
+    openNote: (id) => notes.openNote(id),
+    closeWindow: () => {
+      open = null;
+      notes.closedByHistory += 1;
+    },
     isOpen: () => open !== null,
-    isOpenOn: id => open === id,
+    isOpenOn: (id) => open === id,
     setTimer: () => {},
   });
   notes.route = route;
   return notes;
 }
 
-const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test('a note hash names a note id, and nothing else', () => {
   assert.equal(noteIdFromHash('#note-3f2a-9c'), '3f2a-9c');
   assert.equal(noteIdFromHash(noteHash('a_b-1')), 'a_b-1');
-  for (const hash of ['', '#', '#note-', '#abc', '#document-x', '#note-..%2F..%2Fadmin', '#note-a%2Fb', '#note-%E0%A4%A', '#open=notes&note=x']) {
+  for (const hash of [
+    '',
+    '#',
+    '#note-',
+    '#abc',
+    '#document-x',
+    '#note-..%2F..%2Fadmin',
+    '#note-a%2Fb',
+    '#note-%E0%A4%A',
+    '#open=notes&note=x',
+  ]) {
     assert.equal(noteIdFromHash(hash), null, hash);
   }
 });
@@ -96,12 +143,16 @@ test('opening a note adds an entry; Back closes the window and stays in the app;
   notes.show('n1');
   assert.deepEqual(win.entries(), ['/#chat-1', '/#note-n1']);
 
-  win.history.back(); win.flush(); await tick();
+  win.history.back();
+  win.flush();
+  await tick();
   assert.equal(notes.current(), null);
   assert.equal(notes.closedByHistory, 1);
   assert.equal(win.location.hash, '#chat-1', 'the chat hash is back');
 
-  win.history.forward(); win.flush(); await tick();
+  win.history.forward();
+  win.flush();
+  await tick();
   assert.equal(notes.current(), 'n1');
   assert.deepEqual(win.entries(), ['/#chat-1', '/#note-n1'], 'Forward adds nothing');
 });
@@ -125,7 +176,9 @@ test('one note replacing another reuses the entry: Back closes, it does not reop
   notes.show('n1');
   notes.show('n2');
   assert.deepEqual(win.entries(), ['/', '/#note-n2']);
-  win.history.back(); win.flush(); await tick();
+  win.history.back();
+  win.flush();
+  await tick();
   assert.equal(notes.current(), null);
 });
 
@@ -149,7 +202,9 @@ test('a new note gets an entry at once, and its hash when the first save gives i
   assert.deepEqual(win.entries(), ['/#chat-1', '/#chat-1']);
   notes.route.created('n9');
   assert.deepEqual(win.entries(), ['/#chat-1', '/#note-n9']);
-  win.history.back(); win.flush(); await tick();
+  win.history.back();
+  win.flush();
+  await tick();
   assert.equal(notes.current(), null);
 });
 
@@ -159,7 +214,9 @@ test('a page loaded on #note-<id> opens the note over an entry without it', asyn
   assert.equal(await notes.route.start(), true);
   assert.equal(notes.current(), 'n1');
   assert.deepEqual(win.entries(), ['/?x=1', '/?x=1#note-n1']);
-  win.history.back(); win.flush(); await tick();
+  win.history.back();
+  win.flush();
+  await tick();
   assert.equal(notes.current(), null);
   assert.equal(win.index(), 0, 'still in the app');
 });
@@ -178,9 +235,13 @@ test('Forward to a note deleted since opens nothing, and its hash goes', async (
   const notes = fakeNotes(win, readable);
   notes.route.start();
   notes.show('n1');
-  win.history.back(); win.flush(); await tick();
+  win.history.back();
+  win.flush();
+  await tick();
   readable.length = 0;
-  win.history.forward(); win.flush(); await tick();
+  win.history.forward();
+  win.flush();
+  await tick();
   assert.equal(notes.current(), null);
   assert.equal(win.location.hash, '');
 });
@@ -213,7 +274,9 @@ test('the entry keeps the chat it was opened over, and a reload comes back to it
   assert.equal(again.current(), 'n1');
   assert.deepEqual(after.entries(), ['/#chat-1', '/#note-n1']);
   assert.equal(after.history.state[CHAT_KEY], 'chat-1');
-  after.history.back(); after.flush(); await tick();
+  after.history.back();
+  after.flush();
+  await tick();
   assert.equal(again.current(), null);
   assert.equal(after.location.hash, '#chat-1', 'Back stays on that chat');
 });

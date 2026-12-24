@@ -11,8 +11,10 @@ const { extractThemeBootstrap } = require('./helpers/theme_bootstrap.cjs');
     const page = await browser.newPage();
     const mediaRequests = [];
     const errors = [];
-    page.on('request', req => { if (/\.(webm|mp4)(?:$|\?)/.test(req.url())) mediaRequests.push(req.url()); });
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('request', (req) => {
+      if (/\.(webm|mp4)(?:$|\?)/.test(req.url())) mediaRequests.push(req.url());
+    });
+    page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(origin + '/website/index.html');
     // Landing page contains expected preview panels, preview videos, and background video
     assert.equal(await page.locator('.preview-panel').count(), 8);
@@ -31,7 +33,7 @@ const { extractThemeBootstrap } = require('./helpers/theme_bootstrap.cjs');
       'theme.webm',
       'bg.webm',
     ];
-    const videoSources = await page.locator('video source').evaluateAll(els => els.map(s => s.getAttribute('src')));
+    const videoSources = await page.locator('video source').evaluateAll((els) => els.map((s) => s.getAttribute('src')));
     assert.deepEqual(videoSources.sort(), expectedVideos.slice().sort());
     for (const src of expectedVideos) {
       const videoRes = await page.request.get(origin + '/website/' + src);
@@ -68,10 +70,17 @@ const { extractThemeBootstrap } = require('./helpers/theme_bootstrap.cjs');
     }
 
     // A small host DOM runs the actual export function and markdown renderer.
-    await page.route('**/publication-harness', route => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><body><textarea id="doc-editor-textarea"></textarea><select id="doc-language-select"><option value="markdown">Markdown</option><option value="text">Text</option><option value="html">HTML</option></select><div id="theme-grid"></div><select id="theme-font-select"><option value="mono">Fira Code</option><option value="sans">Sans</option></select><select id="theme-density-select"><option value="comfortable">Comfortable</option></select></body>' }));
-    await page.route('**/api/**', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ fonts: {}, value: null }) }));
+    await page.route('**/publication-harness', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<!DOCTYPE html><body><textarea id="doc-editor-textarea"></textarea><select id="doc-language-select"><option value="markdown">Markdown</option><option value="text">Text</option><option value="html">HTML</option></select><div id="theme-grid"></div><select id="theme-font-select"><option value="mono">Fira Code</option><option value="sans">Sans</option></select><select id="theme-density-select"><option value="comfortable">Comfortable</option></select></body>',
+      }),
+    );
+    await page.route('**/api/**', (route) =>
+      route.fulfill({ contentType: 'application/json', body: JSON.stringify({ fonts: {}, value: null }) }),
+    );
     await page.goto(origin + '/publication-harness');
-    const result = await page.evaluate(async origin => {
+    const result = await page.evaluate(async (origin) => {
       const module = await import(origin + '/static/js/markdown.js');
       const markdownModule = module.default || module;
       const exporter = await import(origin + '/static/js/document/ui/exportDocx.js');
@@ -84,15 +93,19 @@ const { extractThemeBootstrap } = require('./helpers/theme_bootstrap.cjs');
         getTextarea: () => document.getElementById('doc-editor-textarea'),
         getLanguage: () => document.getElementById('doc-language-select').value,
         getMarkdownModule: () => markdownModule,
-        getUiModule: () => ({ showError: message => errors.push(message) }),
+        getUiModule: () => ({ showError: (message) => errors.push(message) }),
       });
       const originalRender = markdownModule.renderMath;
       const prints = [];
-      markdownModule.renderMath = async container => {
+      markdownModule.renderMath = async (container) => {
         await originalRender(container);
         const frame = document.getElementById('doc-browser-print-frame');
         frame.contentWindow.print = () => {
-          prints.push({ body: frame.contentDocument.body.innerHTML, title: frame.contentDocument.title, links: [...frame.contentDocument.querySelectorAll('link')].map(l => l.href) });
+          prints.push({
+            body: frame.contentDocument.body.innerHTML,
+            title: frame.contentDocument.title,
+            links: [...frame.contentDocument.querySelectorAll('link')].map((l) => l.href),
+          });
           frame.contentWindow.dispatchEvent(new Event('afterprint'));
         };
       };
@@ -104,18 +117,24 @@ const { extractThemeBootstrap } = require('./helpers/theme_bootstrap.cjs');
       textarea.value = '<script>parent.unsafe = true</script>& literal';
       await run();
       document.getElementById('doc-language-select').value = 'html';
-      textarea.value = '<p>Rich content</p><script>parent.unsafe = true</script><img src="data:,x" onerror="parent.unsafe = true">';
+      textarea.value =
+        '<p>Rich content</p><script>parent.unsafe = true</script><img src="data:,x" onerror="parent.unsafe = true">';
       await run();
       const oldPrint = window.print;
       window.print = undefined;
       await run();
       window.print = oldPrint;
-      return { prints, errors, unsafe: !!window.unsafe, frameRemaining: !!document.getElementById('doc-browser-print-frame') };
+      return {
+        prints,
+        errors,
+        unsafe: !!window.unsafe,
+        frameRemaining: !!document.getElementById('doc-browser-print-frame'),
+      };
     }, origin);
     assert.equal(result.prints.length, 3);
     assert(result.prints[0].body.includes('class="katex"'));
     assert(!result.prints[0].body.includes('ody-math-pending'));
-    assert(result.prints[0].links.some(url => url.includes('/katex/')));
+    assert(result.prints[0].links.some((url) => url.includes('/katex/')));
     assert.equal(result.prints[0].title, 'Print test');
     assert(result.prints[1].body.includes('&lt;script&gt;'));
     assert(result.prints[2].body.includes('Rich content'));
@@ -124,7 +143,7 @@ const { extractThemeBootstrap } = require('./helpers/theme_bootstrap.cjs');
     assert.deepEqual(result.errors, ['Browser printing is unavailable.']);
 
     // Actual theme module: default, legacy local/server selections and custom theme preferences.
-    const fonts = await page.evaluate(async origin => {
+    const fonts = await page.evaluate(async (origin) => {
       localStorage.setItem('odysseus-theme', JSON.stringify({ name: 'dark', colors: {}, font: 'gohu' }));
       localStorage.setItem('odysseus-custom-themes', JSON.stringify({ old: { font: 'GohuFont' } }));
       const theme = await import(origin + '/static/js/theme.js');
@@ -151,7 +170,7 @@ const { extractThemeBootstrap } = require('./helpers/theme_bootstrap.cjs');
     const appHtml = readFileSync('static/index.html', 'utf8');
     const bootstrap = await page.evaluate(extractThemeBootstrap, appHtml);
     assert(bootstrap);
-    const early = await page.evaluate(async code => {
+    const early = await page.evaluate(async (code) => {
       const theme = await import('/static/js/theme.js');
       localStorage.setItem('odysseus-theme', JSON.stringify({ name: 'dark', colors: theme.THEMES.dark, font: 'gohu' }));
       eval(code);
@@ -162,4 +181,7 @@ const { extractThemeBootstrap } = require('./helpers/theme_bootstrap.cjs');
   } finally {
     await browser.close();
   }
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

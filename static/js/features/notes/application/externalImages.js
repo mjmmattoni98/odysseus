@@ -17,7 +17,9 @@ export function createExternalImagesSetting({ origin, request, onChange = () => 
 
   function apply(value) {
     const next = value === true;
-    inputs.forEach(input => { input.checked = next; });
+    inputs.forEach((input) => {
+      input.checked = next;
+    });
     if (next === enabled) return;
     enabled = next;
     onChange(enabled);

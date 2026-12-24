@@ -7,7 +7,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { markdownToVisualHtml, serializeVisualNodesToMarkdown } from '../frontend/src/features/documents/domain/markdownVisualCodec.js';
+import {
+  markdownToVisualHtml,
+  serializeVisualNodesToMarkdown,
+} from '../frontend/src/features/documents/domain/markdownVisualCodec.js';
 import { MARKDOWN_DOCUMENT_RENDER_OPTIONS } from '../frontend/src/features/documents/domain/documentKinds.js';
 import { decodeHtmlEntities, parseHtmlTokens } from '../frontend/src/features/documents/domain/sourceFidelity.js';
 import { parseCodecHtml } from './markdownCodecHtml.mjs';
@@ -32,19 +35,30 @@ function semantics(html) {
     const open = token.type === 'open';
     if (MARKERS[token.tag]) out += MARKERS[token.tag];
     else if (token.tag === 'a') out += open ? '[' : `](${token.attrs?.href ?? ''})`;
-    else if (token.tag === 'br') { if (open && !cell) out += '\n'; } // a lone <br> only holds an empty cell open
+    else if (token.tag === 'br') {
+      if (open && !cell) out += '\n';
+    } // a lone <br> only holds an empty cell open
     else if (token.tag === 'table' || token.tag === 'tr') out += open ? `\n⟦${token.tag}⟧` : '';
-    else if (token.tag === 'th' || token.tag === 'td') { cell += open ? 1 : -1; out += open ? `⟦${token.tag}⟧` : ''; }
-    else if (/^h[1-6]$/.test(token.tag)) out += open ? `\n⟦${token.tag}⟧` : '\n';
+    else if (token.tag === 'th' || token.tag === 'td') {
+      cell += open ? 1 : -1;
+      out += open ? `⟦${token.tag}⟧` : '';
+    } else if (/^h[1-6]$/.test(token.tag)) out += open ? `\n⟦${token.tag}⟧` : '\n';
     else if (token.tag === 'li') out += open ? '\n⟦li⟧' : '';
-    else if (token.tag === 'pre') { pre += open ? 1 : -1; out += open ? '\n⟦pre⟧' : '\n'; }
-    else if (BLOCK_TAGS.has(token.tag)) out += '\n';
+    else if (token.tag === 'pre') {
+      pre += open ? 1 : -1;
+      out += open ? '\n⟦pre⟧' : '\n';
+    } else if (BLOCK_TAGS.has(token.tag)) out += '\n';
   }
-  return out.replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{2,}/g, '\n').trim();
+  return out
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
 }
 
-const table = (head, ...rows) => `<table><thead><tr>${head.map(cell => `<th>${cell}</th>`).join('')}</tr></thead><tbody>${
-  rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const table = (head, ...rows) =>
+  `<table><thead><tr>${head.map((cell) => `<th>${cell}</th>`).join('')}</tr></thead><tbody>${rows
+    .map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`)
+    .join('')}</tbody></table>`;
 
 // Visual documents, as the editor's DOM holds them after typing.
 const VISUAL_DOCUMENTS = {
@@ -54,7 +68,8 @@ const VISUAL_DOCUMENTS = {
   'repeated backslashes': '<p>a\\\\b and \\\\\\\\ and trailing\\</p>',
   'escaped underscores': '<p>snake_case_name and _x_ and __dunder__</p>',
   'escaped brackets': '<p>[not a link] and [a](b) and ![img](x)</p>',
-  'formatting next to escaped punctuation': '<p><strong>bold</strong>*star and <em>it</em>_under and <strong>a*b</strong> <em>c_d</em></p>',
+  'formatting next to escaped punctuation':
+    '<p><strong>bold</strong>*star and <em>it</em>_under and <strong>a*b</strong> <em>c_d</em></p>',
   'block-start characters': '<p>1. not a list</p><p># not a heading</p><p>&gt; not a quote</p><p>- not a bullet</p>',
   'tildes and backticks': '<p>~~not struck~~ and `tick` and ``double``</p>',
   'entities as text': '<p>&lt;b&gt; &amp;amp; &amp;</p>',
@@ -62,7 +77,12 @@ const VISUAL_DOCUMENTS = {
   'heading with punctuation': '<h2>a*b_c [d]</h2>',
   'list item with punctuation': '<ul><li>a*b</li><li>C:\\dir</li></ul>',
   'link with punctuation': '<p><a href="https://example.com/a_b?x=1">label [x] *y*</a></p>',
-  'alerts': ['note', 'tip', 'important', 'warning', 'caution'].map(kind => `<blockquote class="markdown-alert markdown-alert-${kind}" data-alert="${kind.toUpperCase()}"><p><span class="markdown-alert-label" contenteditable="false" data-alert-label="${kind.toUpperCase()}">${kind[0].toUpperCase()}${kind.slice(1)}</span></p><p>About ${kind}.</p></blockquote>`).join(''),
+  alerts: ['note', 'tip', 'important', 'warning', 'caution']
+    .map(
+      (kind) =>
+        `<blockquote class="markdown-alert markdown-alert-${kind}" data-alert="${kind.toUpperCase()}"><p><span class="markdown-alert-label" contenteditable="false" data-alert-label="${kind.toUpperCase()}">${kind[0].toUpperCase()}${kind.slice(1)}</span></p><p>About ${kind}.</p></blockquote>`,
+    )
+    .join(''),
   'table with pipe in cell': table(['A', 'B'], ['x|y', '2']),
   'table with code and pipe': table(['A', 'B'], ['<code>x</code>|y', '2']),
   'table with escapes': table(['a*b', 'C:\\x'], ['_u_', '[v]']),
@@ -83,9 +103,15 @@ describe('Visual serialization and the application Preview agree', () => {
   }
 
   it('shows no stray backslashes or extra columns for the maintainer examples', () => {
-    const star = markdown.mdToHtml(serializeVisualNodesToMarkdown(parseCodecHtml('<p>2*3*4</p>')), MARKDOWN_DOCUMENT_RENDER_OPTIONS);
+    const star = markdown.mdToHtml(
+      serializeVisualNodesToMarkdown(parseCodecHtml('<p>2*3*4</p>')),
+      MARKDOWN_DOCUMENT_RENDER_OPTIONS,
+    );
     assert.equal(star, '<p>2*3*4</p>');
-    const path = markdown.mdToHtml(serializeVisualNodesToMarkdown(parseCodecHtml('<p>C:\\temp</p>')), MARKDOWN_DOCUMENT_RENDER_OPTIONS);
+    const path = markdown.mdToHtml(
+      serializeVisualNodesToMarkdown(parseCodecHtml('<p>C:\\temp</p>')),
+      MARKDOWN_DOCUMENT_RENDER_OPTIONS,
+    );
     assert.equal(path, '<p>C:\\temp</p>');
     const cells = markdown.mdToHtml('| A | B |\n| --- | --- |\n| x\\|y | 2 |', MARKDOWN_DOCUMENT_RENDER_OPTIONS);
     assert.equal((cells.match(/<td\b/g) || []).length, 2);
@@ -106,10 +132,12 @@ describe('Visual serialization and the application Preview agree', () => {
     const katex = window.katex;
     const formula = String.raw`\{x\}`;
     try {
-      window.katex = globalThis.katex = { renderToString: (source) => {
-        assert.equal(source, formula);
-        return '<span class="katex">math</span>';
-      } };
+      window.katex = globalThis.katex = {
+        renderToString: (source) => {
+          assert.equal(source, formula);
+          return '<span class="katex">math</span>';
+        },
+      };
       const preview = markdown.mdToHtml(`$${formula}$`, MARKDOWN_DOCUMENT_RENDER_OPTIONS);
       assert.match(preview, /class="katex"/);
     } finally {

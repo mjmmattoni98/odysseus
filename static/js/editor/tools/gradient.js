@@ -8,7 +8,14 @@ import { state } from '../state.js';
 import { canvasCoords } from '../canvas-coords.js';
 import { isLayerPixelLocked } from '../layer-groups.js';
 
-export function createGradientTool({ activeLayer, saveState, composite, schedulePersist, renderLayerPanel, getSettings }) {
+export function createGradientTool({
+  activeLayer,
+  saveState,
+  composite,
+  schedulePersist,
+  renderLayerPanel,
+  getSettings,
+}) {
   let start = null;
   let lastPoint = null;
   let activeLayerId = null;
@@ -21,7 +28,7 @@ export function createGradientTool({ activeLayer, saveState, composite, schedule
       mid: values.mid || state.gradientMid || '#808080',
       midPosition: values.midPosition ?? state.gradientMidPosition ?? 50,
       midEnabled: values.midEnabled ?? state.gradientMidEnabled ?? false,
-      extraStops: Array.isArray(values.extraStops) ? values.extraStops : (state.gradientStops || []),
+      extraStops: Array.isArray(values.extraStops) ? values.extraStops : state.gradientStops || [],
       end: values.end || state.gradientEnd || '#ffffff',
       endAlpha: values.endAlpha ?? state.gradientEndAlpha ?? 100,
       opacity: values.opacity ?? state.gradientOpacity ?? 100,
@@ -39,7 +46,7 @@ export function createGradientTool({ activeLayer, saveState, composite, schedule
     const stops = [
       { position: 0, color: values.start, alpha: 1 },
       ...(values.midEnabled ? [{ position: Number(values.midPosition), color: values.mid, alpha: 1 }] : []),
-      ...values.extraStops.slice(0, 10).map(stop => ({
+      ...values.extraStops.slice(0, 10).map((stop) => ({
         position: Math.max(1, Math.min(99, Number(stop.position) || 50)),
         color: stop.color || '#808080',
         alpha: 1,
@@ -47,8 +54,19 @@ export function createGradientTool({ activeLayer, saveState, composite, schedule
       { position: 100, color: values.end, alpha: Math.max(0, Math.min(100, Number(values.endAlpha))) / 100 },
     ].sort((a, b) => a.position - b.position);
     layer._effectPreview = {
-      id: 'gradient-preview', type: values.type, name: values.type === 'radial-gradient' ? 'Radial Gradient' : 'Gradient', visible: true, opacity: 1,
-      params: { x1: start.x, y1: start.y, x2: point.x, y2: point.y, stops, opacity: Math.max(0, Math.min(100, Number(values.opacity))) / 100 },
+      id: 'gradient-preview',
+      type: values.type,
+      name: values.type === 'radial-gradient' ? 'Radial Gradient' : 'Gradient',
+      visible: true,
+      opacity: 1,
+      params: {
+        x1: start.x,
+        y1: start.y,
+        x2: point.x,
+        y2: point.y,
+        stops,
+        opacity: Math.max(0, Math.min(100, Number(values.opacity))) / 100,
+      },
     };
     composite();
     return true;
@@ -77,9 +95,10 @@ export function createGradientTool({ activeLayer, saveState, composite, schedule
 
     end(e) {
       if (!state.gradientActive) return false;
-      const point = e && (Number.isFinite(e.clientX) || (e.touches && e.touches.length))
-        ? canvasCoords(e, state.mainCanvas)
-        : lastPoint;
+      const point =
+        e && (Number.isFinite(e.clientX) || (e.touches && e.touches.length))
+          ? canvasCoords(e, state.mainCanvas)
+          : lastPoint;
       const changed = point ? preview(point) : false;
       const layer = activeLayer();
       state.gradientActive = false;

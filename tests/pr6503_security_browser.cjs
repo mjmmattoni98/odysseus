@@ -14,7 +14,7 @@ const sourceFiles = [
   'static/js/document/ui/email/attachments.js',
   'static/js/document/ui/richEditor/richBodySync.js',
   'static/js/document/ui/richEditor/richOperations.js',
-].map(file => typeof file === 'string' ? readFileSync(file, 'utf8') : file);
+].map((file) => (typeof file === 'string' ? readFileSync(file, 'utf8') : file));
 function documentFunction(name, text) {
   const candidates = text === undefined ? sourceFiles : [text];
   for (const source of candidates) {
@@ -40,21 +40,40 @@ function documentFunction(name, text) {
     if (baselineRevision) {
       const original = execFileSync('git', ['show', baselineRevision + ':static/js/document.js'], { encoding: 'utf8' });
       const baseline = await browser.newPage();
-      await baseline.route('**/api/**', route => route.fulfill({ json: { fonts: {}, value: null } }));
-      await baseline.route('**/static/js/chatRenderer-head-harness.js', route => route.fulfill({
-        contentType: 'application/javascript',
-        body: execFileSync('git', ['show', baselineRevision + ':static/js/chatRenderer.js'], { encoding: 'utf8' }),
-      }));
+      await baseline.route('**/api/**', (route) => route.fulfill({ json: { fonts: {}, value: null } }));
+      await baseline.route('**/static/js/chatRenderer-head-harness.js', (route) =>
+        route.fulfill({
+          contentType: 'application/javascript',
+          body: execFileSync('git', ['show', baselineRevision + ':static/js/chatRenderer.js'], { encoding: 'utf8' }),
+        }),
+      );
       await baseline.goto(process.env.ODYSSEUS_TEST_STATIC_ORIGIN + '/static/js/documentStats.js');
-      const originalFunctions = Object.fromEntries([
-        '_unfoldEmailHeaderLines', '_parseEmailHeader', '_looksLikeWrappedEmailContent', '_decodeBase64EmailWrapper',
-        '_sanitizeOutgoingEmailBody', '_emailHtmlToPlainText', '_aiReply', '_loadOdysseusAttachItems',
-        '_odysseusAttachLabel', '_escHtml',
-      ].map(name => [name, documentFunction(name, original)]));
-      const vulnerable = await baseline.evaluate(async functions => {
+      const originalFunctions = Object.fromEntries(
+        [
+          '_unfoldEmailHeaderLines',
+          '_parseEmailHeader',
+          '_looksLikeWrappedEmailContent',
+          '_decodeBase64EmailWrapper',
+          '_sanitizeOutgoingEmailBody',
+          '_emailHtmlToPlainText',
+          '_aiReply',
+          '_loadOdysseusAttachItems',
+          '_odysseusAttachLabel',
+          '_escHtml',
+        ].map((name) => [name, documentFunction(name, original)]),
+      );
+      const vulnerable = await baseline.evaluate(async (functions) => {
         const { recordSessionMetricsCost } = await import('/static/js/chatRenderer-head-harness.js');
-        recordSessionMetricsCost({ model: 'gpt-4o', input_tokens: 100, output_tokens: 10,
-          endpoint_cost_tracked: true, _costRecordId: 'pollutedByLedger' }, '__proto__');
+        recordSessionMetricsCost(
+          {
+            model: 'gpt-4o',
+            input_tokens: 100,
+            output_tokens: 10,
+            endpoint_cost_tracked: true,
+            _costRecordId: 'pollutedByLedger',
+          },
+          '__proto__',
+        );
         await navigator.locks.request('odysseus-session-cost-ledger', () => {});
         const polluted = Object.hasOwn(Object.prototype, 'pollutedByLedger');
         delete Object.prototype.pollutedByLedger;
@@ -64,15 +83,31 @@ function documentFunction(name, text) {
         // The addition assigned at HEAD:1424 is primitive, so __proto__'s setter
         // ignores it rather than changing either this map or Object.prototype.
         const prototypeBefore = Object.getOwnPropertyDescriptors(Object.prototype);
-        localStorage.setItem('ody-session-cost-runs', JSON.stringify({ ['__proto__']:
-          Object.fromEntries(Array.from({ length: 256 }, (_, i) => ['seed-' + i, 0.001])) }));
-        recordSessionMetricsCost({ model: 'gpt-4o', input_tokens: 100, output_tokens: 10,
-          endpoint_cost_tracked: true, _costRecordId: 'overflow-proof' }, '__proto__');
+        localStorage.setItem(
+          'ody-session-cost-runs',
+          JSON.stringify({
+            ['__proto__']: Object.fromEntries(Array.from({ length: 256 }, (_, i) => ['seed-' + i, 0.001])),
+          }),
+        );
+        recordSessionMetricsCost(
+          {
+            model: 'gpt-4o',
+            input_tokens: 100,
+            output_tokens: 10,
+            endpoint_cost_tracked: true,
+            _costRecordId: 'overflow-proof',
+          },
+          '__proto__',
+        );
         await navigator.locks.request('odysseus-session-cost-ledger', () => {});
         const prototypeAfter = Object.getOwnPropertyDescriptors(Object.prototype);
-        const overflowUnchanged = Reflect.ownKeys(prototypeBefore).length === Reflect.ownKeys(prototypeAfter).length
-          && Reflect.ownKeys(prototypeBefore).every(key => Reflect.ownKeys(prototypeBefore[key])
-            .every(field => prototypeBefore[key][field] === prototypeAfter[key]?.[field]));
+        const overflowUnchanged =
+          Reflect.ownKeys(prototypeBefore).length === Reflect.ownKeys(prototypeAfter).length &&
+          Reflect.ownKeys(prototypeBefore).every((key) =>
+            Reflect.ownKeys(prototypeBefore[key]).every(
+              (field) => prototypeBefore[key][field] === prototypeAfter[key]?.[field],
+            ),
+          );
         const overflowRuns = JSON.parse(localStorage.getItem('ody-session-cost-runs'))['__proto__'];
         const overflowCostStore = localStorage.getItem('ody-session-cost');
         localStorage.clear();
@@ -85,16 +120,22 @@ function documentFunction(name, text) {
         const activeDocId = 'fixture';
         const docs = new Map();
         const uiModule = { showToast() {} };
-        const _splitEmailReplyQuote = text => ({ body: text, quote: '' });
+        const _splitEmailReplyQuote = (text) => ({ body: text, quote: '' });
         const generate = eval('(' + functions._aiReply + ')');
         document.body.innerHTML = '<textarea id="doc-editor-textarea"></textarea>';
         const payload = '<p>Existing draft</p><img src="data:,bad" onerror="window.executed++">';
         const executions = [];
-        for (const inspect of [() => _sanitizeOutgoingEmailBody(payload), () => _emailHtmlToPlainText(payload),
-          () => { document.getElementById('doc-editor-textarea').value = payload; return generate(); }]) {
+        for (const inspect of [
+          () => _sanitizeOutgoingEmailBody(payload),
+          () => _emailHtmlToPlainText(payload),
+          () => {
+            document.getElementById('doc-editor-textarea').value = payload;
+            return generate();
+          },
+        ]) {
           window.executed = 0;
           await inspect();
-          await new Promise(resolve => setTimeout(resolve, 100));
+          await new Promise((resolve) => setTimeout(resolve, 100));
           executions.push(window.executed);
         }
         const API_BASE = '';
@@ -102,19 +143,33 @@ function documentFunction(name, text) {
         const _odysseusAttachLabel = eval('(' + functions._odysseusAttachLabel + ')');
         const spinnerModule = { createLoadingRow: () => document.createElement('div') };
         const _syncOdysseusAttachSelection = () => {};
-        const fetch = async () => ({ ok: true, json: async () => ({ items: [{ id: 'quote', filename: 'quote.png',
-          url: 'data:,bad" onerror="window.executed++' }] }) });
+        const fetch = async () => ({
+          ok: true,
+          json: async () => ({
+            items: [{ id: 'quote', filename: 'quote.png', url: 'data:,bad" onerror="window.executed++' }],
+          }),
+        });
         const menu = document.createElement('div');
         menu.innerHTML = '<div class="email-odysseus-attach-list"></div>';
         document.body.appendChild(menu);
         window.executed = 0;
         await eval('(' + functions._loadOdysseusAttachItems + ')')(menu, 'gallery');
-        await new Promise(resolve => setTimeout(resolve, 100));
-        return { polluted, executions, gallery: window.executed, injected: !!menu.querySelector('[onerror]'),
-          overflowUnchanged, overflowRuns: Object.keys(overflowRuns).length, overflowCostStore };
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return {
+          polluted,
+          executions,
+          gallery: window.executed,
+          injected: !!menu.querySelector('[onerror]'),
+          overflowUnchanged,
+          overflowRuns: Object.keys(overflowRuns).length,
+          overflowCostStore,
+        };
       }, originalFunctions);
       assert.equal(vulnerable.polluted, true);
-      assert(vulnerable.executions.every(count => count > 0), JSON.stringify(vulnerable));
+      assert(
+        vulnerable.executions.every((count) => count > 0),
+        JSON.stringify(vulnerable),
+      );
       assert.equal(vulnerable.injected, true);
       assert(vulnerable.gallery > 0);
       assert.equal(vulnerable.overflowUnchanged, true);
@@ -126,18 +181,23 @@ function documentFunction(name, text) {
     const page = await browser.newPage();
     const errors = [];
     const probes = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('request', request => {
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('request', (request) => {
       if (request.url().includes('/inert-probe')) probes.push(request.url());
     });
-    await page.route('**/api/**', route => route.fulfill({ json: { fonts: {}, value: null } }));
+    await page.route('**/api/**', (route) => route.fulfill({ json: { fonts: {}, value: null } }));
     await page.goto(process.env.ODYSSEUS_TEST_STATIC_ORIGIN + '/static/js/documentStats.js');
     await page.setContent('<!doctype html><textarea id="doc-editor-textarea"></textarea>');
 
     const ledger = await page.evaluate(async () => {
       const { recordSessionMetricsCost, getSessionCost, resetSessionCost } = await import('/static/js/chatRenderer.js');
-      const metrics = id => ({ model: 'gpt-4o', input_tokens: 100, output_tokens: 10,
-        endpoint_cost_tracked: true, _costRecordId: id });
+      const metrics = (id) => ({
+        model: 'gpt-4o',
+        input_tokens: 100,
+        output_tokens: 10,
+        endpoint_cost_tracked: true,
+        _costRecordId: id,
+      });
       const before = Object.getOwnPropertyDescriptors(Object.prototype);
       for (const sid of ['__proto__', 'constructor', 'prototype', ['__proto__'], { toString: () => '__proto__' }]) {
         for (const id of ['pollutedByLedger', '__proto__', 'constructor', 'prototype', '']) {
@@ -179,10 +239,11 @@ function documentFunction(name, text) {
       const runWire = JSON.parse(localStorage.getItem('ody-session-cost-runs') || '{}');
       const costWire = JSON.parse(localStorage.getItem('ody-session-cost') || '{}');
       const retainedRuns = Object.keys(runWire['overflow-session']).length;
-      const wireShape = !Array.isArray(runWire)
-        && !Array.isArray(costWire)
-        && !!runWire['overflow-session']
-        && !Array.isArray(runWire['overflow-session']);
+      const wireShape =
+        !Array.isArray(runWire) &&
+        !Array.isArray(costWire) &&
+        !!runWire['overflow-session'] &&
+        !Array.isArray(runWire['overflow-session']);
 
       // A persisted legacy/reserved key must remain data rather than becoming
       // prototype state. Reading and removing it must also be side-effect free.
@@ -190,19 +251,27 @@ function documentFunction(name, text) {
       localStorage.setItem('ody-session-cost-runs', '{"__proto__":{"legacy-run":2}}');
       const legacyReservedCost = getSessionCost('__proto__');
       resetSessionCost('__proto__');
-      const clearedReserved = !Object.hasOwn(
-        JSON.parse(localStorage.getItem('ody-session-cost') || '{}'),
-        '__proto__',
-      ) && !Object.hasOwn(
-        JSON.parse(localStorage.getItem('ody-session-cost-runs') || '{}'),
-        '__proto__',
-      );
+      const clearedReserved =
+        !Object.hasOwn(JSON.parse(localStorage.getItem('ody-session-cost') || '{}'), '__proto__') &&
+        !Object.hasOwn(JSON.parse(localStorage.getItem('ody-session-cost-runs') || '{}'), '__proto__');
 
       const after = Object.getOwnPropertyDescriptors(Object.prototype);
-      return { cost, replayCost, legacyCost, dottedCost,
-        overflowCost, retainedRuns, wireShape, legacyReservedCost, clearedReserved,
-        unchanged: Reflect.ownKeys(before).length === Reflect.ownKeys(after).length
-          && Reflect.ownKeys(before).every(key => Reflect.ownKeys(before[key]).every(field => before[key][field] === after[key]?.[field])) };
+      return {
+        cost,
+        replayCost,
+        legacyCost,
+        dottedCost,
+        overflowCost,
+        retainedRuns,
+        wireShape,
+        legacyReservedCost,
+        clearedReserved,
+        unchanged:
+          Reflect.ownKeys(before).length === Reflect.ownKeys(after).length &&
+          Reflect.ownKeys(before).every((key) =>
+            Reflect.ownKeys(before[key]).every((field) => before[key][field] === after[key]?.[field]),
+          ),
+      };
     });
     assert(ledger.cost > 0);
     assert.equal(ledger.replayCost, ledger.cost);
@@ -215,21 +284,29 @@ function documentFunction(name, text) {
     assert.equal(ledger.legacyReservedCost, 3);
     assert.equal(ledger.clearedReserved, true);
 
-    const names = ['_aiReply',
-      '_loadOdysseusAttachItems', '_odysseusAttachLabel', '_escHtml',
-      '_normalizeRichLinkUrl', '_smartRichPasteUrl', '_insertSmartRichPasteLink', '_cleanRichTextPasteHtml'];
-    const functions = Object.fromEntries(names.map(name => [name, documentFunction(name)]));
-    const email = await page.evaluate(async functions => {
+    const names = [
+      '_aiReply',
+      '_loadOdysseusAttachItems',
+      '_odysseusAttachLabel',
+      '_escHtml',
+      '_normalizeRichLinkUrl',
+      '_smartRichPasteUrl',
+      '_insertSmartRichPasteLink',
+      '_cleanRichTextPasteHtml',
+    ];
+    const functions = Object.fromEntries(names.map((name) => [name, documentFunction(name)]));
+    const email = await page.evaluate(async (functions) => {
       window.executed = 0;
       // Exercise the published modules with their real dependency graph.
       const { _htmlToPlainText, _hasRichHtmlElement } = await import('/static/js/document/domain/documentKinds.js');
       const { _sanitizeOutgoingEmailBody } = await import('/static/js/document/ui/email/localDraft.js');
-      const { _emailHtmlToPlainText, _emailPlainTextToHtml } = await import('/static/js/document/ui/richEditor/richBodySync.js');
+      const { _emailHtmlToPlainText, _emailPlainTextToHtml } =
+        await import('/static/js/document/ui/richEditor/richBodySync.js');
       const activeDocId = 'fixture';
       const docs = new Map();
       const toasts = [];
-      const uiModule = { showToast: text => toasts.push(text) };
-      const _splitEmailReplyQuote = text => ({ body: text, quote: '' });
+      const uiModule = { showToast: (text) => toasts.push(text) };
+      const _splitEmailReplyQuote = (text) => ({ body: text, quote: '' });
       const generate = eval('(' + functions._aiReply + ')');
       const payloads = [
         '<img src="/inert-probe" onerror="window.executed++">',
@@ -247,8 +324,13 @@ function documentFunction(name, text) {
       }
       // Media-only drafts must not be mistaken for an empty reply. This checks
       // the query boundary moved from the element to template.content too.
-      for (const body of ['<img src="/inert-probe">', '<video src="/inert-probe"></video>',
-        '<audio src="/inert-probe"></audio>', '<iframe src="/inert-probe"></iframe>', '<table><tr><td></td></tr></table>']) {
+      for (const body of [
+        '<img src="/inert-probe">',
+        '<video src="/inert-probe"></video>',
+        '<audio src="/inert-probe"></audio>',
+        '<iframe src="/inert-probe"></iframe>',
+        '<table><tr><td></td></tr></table>',
+      ]) {
         document.getElementById('doc-editor-textarea').value = body;
         await generate();
       }
@@ -257,13 +339,21 @@ function documentFunction(name, text) {
       const reRenderedLiteral = _emailPlainTextToHtml(literal);
       const renderedProbe = document.createElement('div');
       renderedProbe.innerHTML = reRenderedLiteral;
-      const malformedText = _htmlToPlainText('<scr<script>ipt>window.executed++</script><img alt="a > b" src="/inert-probe" onerror="window.executed++">');
-      const commentRich = _hasRichHtmlElement('<!-- <img src="/inert-probe"> --><span>[AI reply draft will appear here]</span>');
+      const malformedText = _htmlToPlainText(
+        '<scr<script>ipt>window.executed++</script><img alt="a > b" src="/inert-probe" onerror="window.executed++">',
+      );
+      const commentRich = _hasRichHtmlElement(
+        '<!-- <img src="/inert-probe"> --><span>[AI reply draft will appear here]</span>',
+      );
       const outgoing = _sanitizeOutgoingEmailBody('Hello\n\nworld');
-      const sanitized = _sanitizeOutgoingEmailBody('<p>Safe</p><script>window.executed++</script><img src="/inert-probe" onerror="window.executed++">');
+      const sanitized = _sanitizeOutgoingEmailBody(
+        '<p>Safe</p><script>window.executed++</script><img src="/inert-probe" onerror="window.executed++">',
+      );
       const wrapped = _sanitizeOutgoingEmailBody(btoa('To: person@example.com\nSubject: Test\n---\nValid reply'));
-      const htmlWrapped = _sanitizeOutgoingEmailBody('<div>' + btoa('To: person@example.com\nSubject: Test\n---\nWrapped html reply') + '</div>');
-      await new Promise(resolve => setTimeout(resolve, 150));
+      const htmlWrapped = _sanitizeOutgoingEmailBody(
+        '<div>' + btoa('To: person@example.com\nSubject: Test\n---\nWrapped html reply') + '</div>',
+      );
+      await new Promise((resolve) => setTimeout(resolve, 150));
       return {
         normal,
         literal,
@@ -301,7 +391,7 @@ function documentFunction(name, text) {
       document.body.appendChild(active);
       const deadline = Date.now() + 2000;
       while (!window.executed && Date.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await new Promise((resolve) => setTimeout(resolve, 20));
       }
       active.remove();
       const executed = window.executed;
@@ -310,30 +400,46 @@ function documentFunction(name, text) {
     });
     assert(activeEmailControl > 0);
 
-    const gallery = await page.evaluate(async functions => {
+    const gallery = await page.evaluate(async (functions) => {
       const API_BASE = '';
       const _escHtml = eval('(' + functions._escHtml + ')');
       const _odysseusAttachLabel = eval('(' + functions._odysseusAttachLabel + ')');
       const spinnerModule = { createLoadingRow: () => document.createElement('div') };
       const _syncOdysseusAttachSelection = () => {};
       const load = eval('(' + functions._loadOdysseusAttachItems + ')');
-      const urls = ['/static/missing.png" onerror="window.executed++" data-injected="yes',
-        '/static/missing.png"><svg onload="window.executed++"></svg>', '/static/missing.png',
-        'javascript:window.executed++', 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" onload="parent.executed++"/>'];
-      const fetch = async () => ({ ok: true, json: async () => ({ items: urls.map((url, i) => ({
-        id: 'image-' + i, url, filename: '<b>Picture</b>', title: 'Safe title' })) }) });
+      const urls = [
+        '/static/missing.png" onerror="window.executed++" data-injected="yes',
+        '/static/missing.png"><svg onload="window.executed++"></svg>',
+        '/static/missing.png',
+        'javascript:window.executed++',
+        'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" onload="parent.executed++"/>',
+      ];
+      const fetch = async () => ({
+        ok: true,
+        json: async () => ({
+          items: urls.map((url, i) => ({
+            id: 'image-' + i,
+            url,
+            filename: '<b>Picture</b>',
+            title: 'Safe title',
+          })),
+        }),
+      });
       const menu = document.createElement('div');
       menu.innerHTML = '<div class="email-odysseus-attach-list"></div>';
       document.body.appendChild(menu);
       await load(menu, 'gallery');
       const rows = [...menu.querySelectorAll('.email-odysseus-attach-row')];
       rows[0].click();
-      await new Promise(resolve => setTimeout(resolve, 150));
-      return { urls, sources: rows.map(row => row.querySelector('img').getAttribute('src')),
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return {
+        urls,
+        sources: rows.map((row) => row.querySelector('img').getAttribute('src')),
         unsafe: menu.querySelectorAll('[onerror], [onload], [data-injected], svg, script').length,
         selected: rows[0].classList.contains('is-selected'),
-        labels: rows.map(row => row.querySelector('.email-odysseus-attach-meta').textContent),
-        executed: window.executed };
+        labels: rows.map((row) => row.querySelector('.email-odysseus-attach-meta').textContent),
+        executed: window.executed,
+      };
     }, functions);
     assert.deepEqual(gallery.sources, gallery.urls);
     assert.equal(gallery.unsafe, 0);
@@ -341,18 +447,27 @@ function documentFunction(name, text) {
     assert.equal(gallery.selected, true);
     assert.deepEqual(gallery.labels, Array(5).fill('<b>Picture</b>'));
 
-    const links = await page.evaluate(async functions => {
+    const links = await page.evaluate(async (functions) => {
       const markdownModule = await import('/static/js/markdown.js');
       const _normalizeRichLinkUrl = eval('(' + functions._normalizeRichLinkUrl + ')');
       const _smartRichPasteUrl = eval('(' + functions._smartRichPasteUrl + ')');
       const insert = eval('(' + functions._insertSmartRichPasteLink + ')');
       const cleanPaste = eval('(' + functions._cleanRichTextPasteHtml + ')');
-      const rejected = ['javascript:window.executed++', 'java\tscript:window.executed++',
-        'data:text/html,<script>window.executed++</script>', 'vbscript:msgbox(1)',
-        'file:///etc/passwd', 'https://example.com/\njavascript:window.executed++',
-        'blob:https://example.com/id', 'about:blank', 'ftp://example.com/path',
-        'JaVaScRiPt:window.executed++', 'java\rscript:window.executed++',
-        'https://', '//outside.example/path'];
+      const rejected = [
+        'javascript:window.executed++',
+        'java\tscript:window.executed++',
+        'data:text/html,<script>window.executed++</script>',
+        'vbscript:msgbox(1)',
+        'file:///etc/passwd',
+        'https://example.com/\njavascript:window.executed++',
+        'blob:https://example.com/id',
+        'about:blank',
+        'ftp://example.com/path',
+        'JaVaScRiPt:window.executed++',
+        'java\rscript:window.executed++',
+        'https://',
+        '//outside.example/path',
+      ];
       const rich = document.createElement('div');
       rich.contentEditable = 'true';
       // Literal markup in an existing selection must remain text after linking.
@@ -369,17 +484,26 @@ function documentFunction(name, text) {
       const internal = location.origin + '/static/index.html?session=valid#doc';
       const inserted = insert(rich, internal);
       const link = rich.querySelector('a');
-      const result = { rejected: rejected.map(_smartRichPasteUrl), inserted,
-        href: link?.href, internal, text: link?.textContent, literal,
+      const result = {
+        rejected: rejected.map(_smartRichPasteUrl),
+        inserted,
+        href: link?.href,
+        internal,
+        text: link?.textContent,
+        literal,
         bold: link?.querySelector('strong')?.textContent,
         unsafe: rich.querySelectorAll('img,script,[onerror],[onload]').length,
-        mail: _smartRichPasteUrl('person@example.com'), tel: _smartRichPasteUrl('tel:+12345'),
+        mail: _smartRichPasteUrl('person@example.com'),
+        tel: _smartRichPasteUrl('tel:+12345'),
         external: _smartRichPasteUrl('https://outside.example/path?q=1#fragment'),
         domain: _smartRichPasteUrl('example.com/path'),
         network: _smartRichPasteUrl('//outside.example/path'),
         deceptive: _smartRichPasteUrl('https://internal.example@outside.example/path'),
-        executed: window.executed };
-      rich.innerHTML = cleanPaste('<p><strong onmouseover="window.executed++"><a href="javascript:window.executed++">Safe selection</a></strong></p>');
+        executed: window.executed,
+      };
+      rich.innerHTML = cleanPaste(
+        '<p><strong onmouseover="window.executed++"><a href="javascript:window.executed++">Safe selection</a></strong></p>',
+      );
       const pastedRange = document.createRange();
       pastedRange.selectNodeContents(rich.querySelector('p'));
       getSelection().removeAllRanges();
@@ -398,7 +522,7 @@ function documentFunction(name, text) {
       result.mailInserted = insert(rich, 'person@example.com');
       result.telInserted = insert(rich, 'tel:+12345');
       result.badSchemeInserted = insert(rich, 'javascript:window.executed++');
-      const pastedHrefs = Array.from(rich.querySelectorAll('a')).map(a => a.getAttribute('href'));
+      const pastedHrefs = Array.from(rich.querySelectorAll('a')).map((a) => a.getAttribute('href'));
       result.hasMailHref = pastedHrefs.includes('mailto:person@example.com');
       result.hasTelHref = pastedHrefs.includes('tel:+12345');
 
@@ -443,7 +567,7 @@ function documentFunction(name, text) {
     assert.equal(links.outside, false);
 
     // Exercise the sanitizer itself, then the exact live HTML insertion path.
-    const markdown = await page.evaluate(async functions => {
+    const markdown = await page.evaluate(async (functions) => {
       const mod = await import('/static/js/markdown.js');
       const markdownModule = mod;
       const _normalizeRichLinkUrl = eval('(' + functions._normalizeRichLinkUrl + ')');
@@ -479,19 +603,34 @@ function documentFunction(name, text) {
           // Include repeated serialize/reparse boundaries used by chat and paste.
           box.innerHTML = html;
           for (let pass = 0; pass < 3; pass++) box.innerHTML = box.innerHTML;
-          unsafe += box.querySelectorAll('script,svg,math,iframe,object,embed,style,base,meta,template,noscript').length;
-          for (const el of box.querySelectorAll('*')) for (const attr of el.attributes) {
-            const value = attr.value.replace(/[\u0000-\u0020\u007f-\u009f]+/g, '').toLowerCase();
-            if (attr.name.startsWith('on') || attr.name === 'srcdoc'
-                || (/^(href|src|srcset|style)$/.test(attr.name) && /javascript:|vbscript:|data:/.test(value))) unsafe++;
-          }
-          box.querySelectorAll('a').forEach(a => a.click());
+          unsafe += box.querySelectorAll(
+            'script,svg,math,iframe,object,embed,style,base,meta,template,noscript',
+          ).length;
+          for (const el of box.querySelectorAll('*'))
+            for (const attr of el.attributes) {
+              const value = attr.value.replace(/[\u0000-\u0020\u007f-\u009f]+/g, '').toLowerCase();
+              if (
+                attr.name.startsWith('on') ||
+                attr.name === 'srcdoc' ||
+                (/^(href|src|srcset|style)$/.test(attr.name) && /javascript:|vbscript:|data:/.test(value))
+              )
+                unsafe++;
+            }
+          box.querySelectorAll('a').forEach((a) => a.click());
         }
       }
-      box.innerHTML = mod.sanitizeAllowedHtml('<details><summary>Title</summary><b>Bold</b><a href="https://example.com/path">Link</a></details>');
-      await new Promise(resolve => setTimeout(resolve, 100));
-      return { count: payloads.length, unsafe, executed: window.executed, bold: box.querySelector('b')?.textContent,
-        href: box.querySelector('a')?.href, details: !!box.querySelector('details') };
+      box.innerHTML = mod.sanitizeAllowedHtml(
+        '<details><summary>Title</summary><b>Bold</b><a href="https://example.com/path">Link</a></details>',
+      );
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return {
+        count: payloads.length,
+        unsafe,
+        executed: window.executed,
+        bold: box.querySelector('b')?.textContent,
+        href: box.querySelector('a')?.href,
+        details: !!box.querySelector('details'),
+      };
     }, functions);
     assert.equal(markdown.count, 19);
     assert.equal(markdown.unsafe, 0);
@@ -502,69 +641,93 @@ function documentFunction(name, text) {
 
     // Run the real print function. Only the OS dialog is replaced; HTML parsing,
     // frame policy and renderMath are the production implementations.
-    const print = await page.evaluate(async functions => {
+    const print = await page.evaluate(async (functions) => {
       const mod = await import('/static/js/markdown.js');
       const exporter = await import('/static/js/document/ui/exportDocx.js');
       const failures = [];
       const doc = { id: 'fixture', title: 'Print <test>', language: 'richtext' };
       const docs = new Map([['fixture', doc]]);
       exporter.initExportDocx({
-        getActiveDocId: () => 'fixture', getActiveDoc: () => doc, getDocs: () => docs,
+        getActiveDocId: () => 'fixture',
+        getActiveDoc: () => doc,
+        getDocs: () => docs,
         getTextarea: () => document.getElementById('doc-editor-textarea'),
-        getLanguage: () => 'richtext', getMarkdownModule: () => markdownModule,
-        getUiModule: () => ({ showError: text => failures.push(text) }),
+        getLanguage: () => 'richtext',
+        getMarkdownModule: () => markdownModule,
+        getUiModule: () => ({ showError: (text) => failures.push(text) }),
       });
       let prints = 0;
-      const markdownModule = { ...mod, renderMath(container) {
-        container.ownerDocument.defaultView.print = () => { prints++; };
-        container.ownerDocument.defaultView.focus = () => {};
-        return mod.renderMath(container);
-      } };
-      document.body.insertAdjacentHTML('beforeend', '<select id="doc-language-select"><option>richtext</option></select>');
-      const payload = '<b>Printable</b><script>parent.executed++</script>'
-        + '<img src="data:,bad" onerror="parent.executed++">'
-        + '<svg onload="parent.executed++"></svg>'
-        + '<iframe sandbox="allow-scripts allow-same-origin" srcdoc="<script>top.executed++</script><img src=x onerror=top.executed++>"></iframe>'
-        + '<a href="javascript:parent.executed++">bad link</a>';
+      const markdownModule = {
+        ...mod,
+        renderMath(container) {
+          container.ownerDocument.defaultView.print = () => {
+            prints++;
+          };
+          container.ownerDocument.defaultView.focus = () => {};
+          return mod.renderMath(container);
+        },
+      };
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<select id="doc-language-select"><option>richtext</option></select>',
+      );
+      const payload =
+        '<b>Printable</b><script>parent.executed++</script>' +
+        '<img src="data:,bad" onerror="parent.executed++">' +
+        '<svg onload="parent.executed++"></svg>' +
+        '<iframe sandbox="allow-scripts allow-same-origin" srcdoc="<script>top.executed++</script><img src=x onerror=top.executed++>"></iframe>' +
+        '<a href="javascript:parent.executed++">bad link</a>';
       document.getElementById('doc-editor-textarea').value = payload;
       await exporter.exportAsPdf();
       const frame = document.getElementById('doc-browser-print-frame');
       frame.contentDocument.querySelector('a').click();
-      await new Promise(resolve => setTimeout(resolve, 150));
-      const result = { prints, failures, sandbox: frame.getAttribute('sandbox'),
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const result = {
+        prints,
+        failures,
+        sandbox: frame.getAttribute('sandbox'),
         text: frame.contentDocument.querySelector('b')?.textContent,
-        title: frame.contentDocument.title, executed: window.executed };
+        title: frame.contentDocument.title,
+        executed: window.executed,
+      };
       frame.remove();
       // Without sandbox, the same event/srcdoc payload must execute.
       const control = document.createElement('iframe');
       control.srcdoc = payload;
       document.body.appendChild(control);
-      await new Promise(resolve => setTimeout(resolve, 150));
+      await new Promise((resolve) => setTimeout(resolve, 150));
       result.controlExecuted = window.executed;
       control.remove();
       window.executed = 0;
 
       // Print and preview fail closed if sanitizeAllowedHtml is unavailable.
       exporter.initExportDocx({
-        getActiveDocId: () => 'fixture', getActiveDoc: () => doc, getDocs: () => docs,
+        getActiveDocId: () => 'fixture',
+        getActiveDoc: () => doc,
+        getDocs: () => docs,
         getTextarea: () => document.getElementById('doc-editor-textarea'),
-        getLanguage: () => 'richtext', getMarkdownModule: () => ({ renderMath: markdownModule.renderMath }),
-        getUiModule: () => ({ showError: text => failures.push(text) }),
+        getLanguage: () => 'richtext',
+        getMarkdownModule: () => ({ renderMath: markdownModule.renderMath }),
+        getUiModule: () => ({ showError: (text) => failures.push(text) }),
       });
       await exporter.exportAsPdf();
       result.prints = prints;
       const failClosedFrame = document.getElementById('doc-browser-print-frame');
-      result.failClosedPrintScripts = failClosedFrame.contentDocument.querySelectorAll('script,img[onerror],svg,iframe').length;
+      result.failClosedPrintScripts = failClosedFrame.contentDocument.querySelectorAll(
+        'script,img[onerror],svg,iframe',
+      ).length;
       result.failClosedPrintText = failClosedFrame.contentDocument.body.textContent;
       failClosedFrame.remove();
 
       const previewModes = await import('/static/js/document/ui/previewModes.js');
       previewModes.initPreviewModes({
-        getActiveDocId: () => 'fixture', getDocs: () => docs,
+        getActiveDocId: () => 'fixture',
+        getDocs: () => docs,
         getTextarea: () => document.getElementById('doc-editor-textarea'),
         getMdPreview: () => document.getElementById('doc-md-preview'),
         getEditorWrap: () => document.getElementById('doc-editor-wrap'),
-        getLanguage: () => 'richtext', getMarkdownModule: () => ({}),
+        getLanguage: () => 'richtext',
+        getMarkdownModule: () => ({}),
       });
       const previewEl = document.createElement('div');
       previewEl.id = 'doc-md-preview';
@@ -593,17 +756,39 @@ function documentFunction(name, text) {
     // Both appendChild findings follow tainted card._md, an ordinary JS
     // property. Rendering and re-rendering must keep that markdown as text.
     const skillPayload = '<img src=x onerror="window.executed++"><svg onload="window.executed++"></svg>';
-    await page.route('**/api/skills', route => route.fulfill({ json: { skills: [
-      { name: 'user-fixture', source: 'user', status: 'published', confidence: 1,
-        description: skillPayload, tags: [skillPayload] },
-      { name: 'builtin-fixture', source: 'builtin', status: 'published', confidence: 1,
-        description: skillPayload, tags: [skillPayload] },
-    ] } }));
-    await page.route('**/static/js/skills-pr6503-harness.js', route => route.fulfill({
-      contentType: 'application/javascript',
-      body: readFileSync('static/js/skills.js', 'utf8') + '\nexport { _mdCache, _expandSkillCard, _toggleSkillEdit, _saveSkillEdit };\n',
-    }));
-    const skills = await page.evaluate(async payload => {
+    await page.route('**/api/skills', (route) =>
+      route.fulfill({
+        json: {
+          skills: [
+            {
+              name: 'user-fixture',
+              source: 'user',
+              status: 'published',
+              confidence: 1,
+              description: skillPayload,
+              tags: [skillPayload],
+            },
+            {
+              name: 'builtin-fixture',
+              source: 'builtin',
+              status: 'published',
+              confidence: 1,
+              description: skillPayload,
+              tags: [skillPayload],
+            },
+          ],
+        },
+      }),
+    );
+    await page.route('**/static/js/skills-pr6503-harness.js', (route) =>
+      route.fulfill({
+        contentType: 'application/javascript',
+        body:
+          readFileSync('static/js/skills.js', 'utf8') +
+          '\nexport { _mdCache, _expandSkillCard, _toggleSkillEdit, _saveSkillEdit };\n',
+      }),
+    );
+    const skills = await page.evaluate(async (payload) => {
       document.body.insertAdjacentHTML('beforeend', '<div id="toast"></div><div id="skills-list"></div>');
       const mod = await import('/static/js/skills-pr6503-harness.js');
       mod._mdCache.set('user-fixture', payload);
@@ -615,13 +800,17 @@ function documentFunction(name, text) {
       await mod.loadSkills();
       const cards = [...document.querySelectorAll('#skills-list .skill-card')];
       for (const card of cards) await mod._expandSkillCard(card, card.dataset.skillName);
-      return { sections: cards.map(card => card.dataset.skillSection).sort(),
-        text: cards.map(card => card.querySelector('.skill-md-pre').textContent),
-        stored: cards.map(card => card._md),
-        descriptions: cards.map(card => card.querySelector('.skill-card-desc').textContent),
-        tags: cards.map(card => card.querySelector('.skill-tag-pill').textContent),
-        unsafe: document.querySelectorAll('#skills-list img, #skills-list script, #skills-list [onerror], #skills-list [onload]').length,
-        executed: window.executed };
+      return {
+        sections: cards.map((card) => card.dataset.skillSection).sort(),
+        text: cards.map((card) => card.querySelector('.skill-md-pre').textContent),
+        stored: cards.map((card) => card._md),
+        descriptions: cards.map((card) => card.querySelector('.skill-card-desc').textContent),
+        tags: cards.map((card) => card.querySelector('.skill-tag-pill').textContent),
+        unsafe: document.querySelectorAll(
+          '#skills-list img, #skills-list script, #skills-list [onerror], #skills-list [onload]',
+        ).length,
+        executed: window.executed,
+      };
     }, skillPayload);
     assert.deepEqual(skills.sections, ['builtin', 'user']);
     assert.deepEqual(skills.text, [skillPayload, skillPayload]);
@@ -635,7 +824,7 @@ function documentFunction(name, text) {
     // the seeded fixtures above exercise the preserved-card rerender path.
     const fetchedSkills = new Set();
     let postedSkillMarkdown;
-    await page.route('**/api/skills/*/markdown', route => {
+    await page.route('**/api/skills/*/markdown', (route) => {
       if (route.request().method() === 'POST') {
         postedSkillMarkdown = route.request().postDataJSON().markdown;
         return route.fulfill({ json: {} });
@@ -646,15 +835,19 @@ function documentFunction(name, text) {
     const coldSkills = await page.evaluate(async () => {
       const mod = await import('/static/js/skills-pr6503-harness.js');
       mod._mdCache.clear();
-      document.querySelectorAll('#skills-list .skill-card').forEach(card => card.remove());
+      document.querySelectorAll('#skills-list .skill-card').forEach((card) => card.remove());
       await mod.loadSkills();
       const cards = [...document.querySelectorAll('#skills-list .skill-card')];
       for (const card of cards) await mod._expandSkillCard(card, card.dataset.skillName);
-      await new Promise(resolve => setTimeout(resolve, 100));
-      return { text: cards.map(card => card.querySelector('.skill-md-pre').textContent),
-        stored: cards.map(card => card._md),
-        unsafe: document.querySelectorAll('#skills-list img, #skills-list script, #skills-list [onerror], #skills-list [onload]').length,
-        executed: window.executed };
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return {
+        text: cards.map((card) => card.querySelector('.skill-md-pre').textContent),
+        stored: cards.map((card) => card._md),
+        unsafe: document.querySelectorAll(
+          '#skills-list img, #skills-list script, #skills-list [onerror], #skills-list [onload]',
+        ).length,
+        executed: window.executed,
+      };
     });
     assert.deepEqual([...fetchedSkills].sort(), ['builtin-fixture', 'user-fixture']);
     assert.deepEqual(coldSkills.text, [skillPayload, skillPayload]);
@@ -664,7 +857,7 @@ function documentFunction(name, text) {
 
     // The alert's actual source is the edit textarea at skills.js:1312.
     const editedPayload = '" & <script>window.executed++</script>' + skillPayload;
-    const editedSkill = await page.evaluate(async payload => {
+    const editedSkill = await page.evaluate(async (payload) => {
       const mod = await import('/static/js/skills-pr6503-harness.js');
       const card = document.querySelector('[data-skill-name="user-fixture"]');
       if (!card.classList.contains('doclib-card-expanded')) await mod._expandSkillCard(card, 'user-fixture');
@@ -673,9 +866,13 @@ function documentFunction(name, text) {
       await mod._saveSkillEdit(card, 'user-fixture');
       const restored = document.querySelector('[data-skill-name="user-fixture"]');
       await mod._expandSkillCard(restored, 'user-fixture');
-      await new Promise(resolve => setTimeout(resolve, 100));
-      return { text: restored.querySelector('.skill-md-pre').textContent, stored: restored._md,
-        unsafe: restored.querySelectorAll('img,script,[onerror],[onload]').length, executed: window.executed };
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return {
+        text: restored.querySelector('.skill-md-pre').textContent,
+        stored: restored._md,
+        unsafe: restored.querySelectorAll('img,script,[onerror],[onload]').length,
+        executed: window.executed,
+      };
     }, editedPayload);
     assert.equal(postedSkillMarkdown, editedPayload);
     assert.equal(editedSkill.text, editedPayload);
@@ -686,8 +883,10 @@ function documentFunction(name, text) {
     // #767 reparses the instruction read from a rendered message's textContent.
     // Exercise the real addMessage path in every selected browser too.
     const chat = await page.evaluate(async () => {
-      document.body.insertAdjacentHTML('beforeend',
-        '<div id="sidebar"></div><div id="chat-container"></div><div id="chat-history"></div>');
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div id="sidebar"></div><div id="chat-container"></div><div id="chat-history"></div>',
+      );
       const { addMessage } = await import('/static/js/chatRenderer.js');
       const payloads = [
         '<img src=x onerror="window.executed++">',
@@ -698,21 +897,38 @@ function documentFunction(name, text) {
       const refs = [];
       let unsafe = 0;
       for (const payload of payloads) {
-        const message = addMessage('user', 'In the document, edit this specific text (lines 1–2):\n```\nselected\n```\n\nInstruction: ' + payload);
+        const message = addMessage(
+          'user',
+          'In the document, edit this specific text (lines 1–2):\n```\nselected\n```\n\nInstruction: ' + payload,
+        );
         if (!message) throw new Error('addMessage failed');
         refs.push(message.querySelector('.doc-edit-tag')?.dataset.docEditRef);
-        unsafe += message.querySelector('.body').querySelectorAll('script,math,svg[onload],[onerror],[onload],a[href^="javascript:"]').length;
+        unsafe += message
+          .querySelector('.body')
+          .querySelectorAll('script,math,svg[onload],[onerror],[onload],a[href^="javascript:"]').length;
       }
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
       return { refs, unsafe, executed: window.executed };
     });
     assert.deepEqual(chat.refs, Array(4).fill('lines 1–2'));
     assert.equal(chat.unsafe, 0);
     assert.equal(chat.executed, 0);
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ ledger: true, email: true, gallery: true, links: true, skills: true,
-      sanitizer: true, print: true }));
+    console.log(
+      JSON.stringify({
+        ledger: true,
+        email: true,
+        gallery: true,
+        links: true,
+        skills: true,
+        sanitizer: true,
+        print: true,
+      }),
+    );
   } finally {
     await browser.close();
   }
-})().catch(error => { console.error(error); process.exit(1); });
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

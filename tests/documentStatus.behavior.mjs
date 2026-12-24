@@ -47,11 +47,21 @@ const originalSetTimeout = globalThis.setTimeout;
 function createClassState() {
   const classes = new Set();
   let className = '';
-  const sync = () => { className = [...classes].join(' '); };
+  const sync = () => {
+    className = [...classes].join(' ');
+  };
   return {
-    add(...names) { names.forEach(name => name && classes.add(name)); sync(); },
-    remove(...names) { names.forEach(name => classes.delete(name)); sync(); },
-    contains(name) { return classes.has(name); },
+    add(...names) {
+      names.forEach((name) => name && classes.add(name));
+      sync();
+    },
+    remove(...names) {
+      names.forEach((name) => classes.delete(name));
+      sync();
+    },
+    contains(name) {
+      return classes.has(name);
+    },
     toggle(name, force) {
       const next = force === undefined ? !classes.has(name) : Boolean(force);
       if (next) classes.add(name);
@@ -59,10 +69,15 @@ function createClassState() {
       sync();
       return next;
     },
-    get className() { return className; },
+    get className() {
+      return className;
+    },
     set className(value) {
       classes.clear();
-      String(value || '').split(/\s+/).filter(Boolean).forEach(name => classes.add(name));
+      String(value || '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .forEach((name) => classes.add(name));
       sync();
     },
   };
@@ -76,11 +91,14 @@ function matches(el, selector) {
 }
 
 function queryAll(root, selector) {
-  const parts = selector.split(',').map(part => part.trim()).filter(Boolean);
+  const parts = selector
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
   const found = [];
   function walk(node) {
     for (const child of node.children || []) {
-      if (parts.some(part => matches(child, part))) found.push(child);
+      if (parts.some((part) => matches(child, part))) found.push(child);
       walk(child);
     }
   }
@@ -115,14 +133,24 @@ function makeElement(tag = 'div') {
     getBoundingClientRect() {
       return { left: 20, top: 30, bottom: 54, right: 80, width: 60, height: 24 };
     },
-    setAttribute(name, value) { this.attributes[name] = String(value); },
-    getAttribute(name) { return this.attributes[name]; },
-    addEventListener(type, handler) { this.listeners.push({ type, handler }); },
-    removeEventListener(type, handler) {
-      this.listeners = this.listeners.filter(entry => entry.type !== type || entry.handler !== handler);
+    setAttribute(name, value) {
+      this.attributes[name] = String(value);
     },
-    querySelector(selector) { return queryAll(this, selector)[0] || null; },
-    querySelectorAll(selector) { return queryAll(this, selector); },
+    getAttribute(name) {
+      return this.attributes[name];
+    },
+    addEventListener(type, handler) {
+      this.listeners.push({ type, handler });
+    },
+    removeEventListener(type, handler) {
+      this.listeners = this.listeners.filter((entry) => entry.type !== type || entry.handler !== handler);
+    },
+    querySelector(selector) {
+      return queryAll(this, selector)[0] || null;
+    },
+    querySelectorAll(selector) {
+      return queryAll(this, selector);
+    },
     contains(node) {
       let current = node;
       while (current) {
@@ -143,29 +171,43 @@ function makeElement(tag = 'div') {
         child.isConnected = false;
       }
       this.children = [];
-      nodes.forEach(node => this.appendChild(node));
+      nodes.forEach((node) => this.appendChild(node));
     },
     remove() {
       if (this.parentElement) {
-        this.parentElement.children = this.parentElement.children.filter(child => child !== this);
+        this.parentElement.children = this.parentElement.children.filter((child) => child !== this);
       }
       this.parentElement = null;
       this.isConnected = false;
       this.removed = true;
     },
-    focus() { document.activeElement = this; this.focused = true; },
-    scrollIntoView(options) { this.scrolled = options; },
-    setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; },
+    focus() {
+      document.activeElement = this;
+      this.focused = true;
+    },
+    scrollIntoView(options) {
+      this.scrolled = options;
+    },
+    setSelectionRange(start, end) {
+      this.selectionStart = start;
+      this.selectionEnd = end;
+    },
   };
   const classes = createClassState();
   el.classList = classes;
   Object.defineProperty(el, 'className', {
-    get() { return classes.className; },
-    set(value) { classes.className = value; },
+    get() {
+      return classes.className;
+    },
+    set(value) {
+      classes.className = value;
+    },
   });
   let id = '';
   Object.defineProperty(el, 'id', {
-    get() { return id; },
+    get() {
+      return id;
+    },
     set(value) {
       if (id && elements.get(id) === el) elements.delete(id);
       id = value || '';
@@ -173,7 +215,9 @@ function makeElement(tag = 'div') {
     },
   });
   Object.defineProperty(el, 'innerHTML', {
-    get() { return this._html || ''; },
+    get() {
+      return this._html || '';
+    },
     set(html) {
       this._html = String(html || '');
       this.children = [];
@@ -255,8 +299,12 @@ function installDom() {
   globalThis.document = {
     body,
     activeElement: null,
-    getElementById(id) { return elements.get(id) || null; },
-    createElement(tag) { return makeElement(tag); },
+    getElementById(id) {
+      return elements.get(id) || null;
+    },
+    createElement(tag) {
+      return makeElement(tag);
+    },
     createRange() {
       return { selectNodeContents() {}, collapse() {} };
     },
@@ -270,18 +318,26 @@ function installDom() {
     innerWidth: 1000,
     innerHeight: 800,
     visualViewport: {
-      addEventListener(type, handler) { windowListeners.push({ type, handler, viewport: true }); },
+      addEventListener(type, handler) {
+        windowListeners.push({ type, handler, viewport: true });
+      },
       removeEventListener(type, handler) {
-        const index = windowListeners.findIndex(entry => entry.handler === handler && entry.type === type);
+        const index = windowListeners.findIndex((entry) => entry.handler === handler && entry.type === type);
         if (index >= 0) windowListeners.splice(index, 1);
       },
     },
-    addEventListener(type, handler) { windowListeners.push({ type, handler }); },
+    addEventListener(type, handler) {
+      windowListeners.push({ type, handler });
+    },
     removeEventListener(type, handler) {
-      const index = windowListeners.findIndex(entry => entry.handler === handler && entry.type === type && !entry.viewport);
+      const index = windowListeners.findIndex(
+        (entry) => entry.handler === handler && entry.type === type && !entry.viewport,
+      );
       if (index >= 0) windowListeners.splice(index, 1);
     },
-    getSelection() { return calls.selection; },
+    getSelection() {
+      return calls.selection;
+    },
   };
   globalThis.getComputedStyle = () => ({ lineHeight: '20px' });
   globalThis.requestAnimationFrame = (callback) => {
@@ -292,7 +348,24 @@ function installDom() {
   globalThis.cancelAnimationFrame = (id) => {
     if (frames.delete(id)) calls.cancelledFrames += 1;
   };
-  dom = { body, textarea, lang, save, saveLabel, undo, redo, pdf, rich, preview, stats, statsBtn, outlineBtn, wrap, pre, windowListeners };
+  dom = {
+    body,
+    textarea,
+    lang,
+    save,
+    saveLabel,
+    undo,
+    redo,
+    pdf,
+    rich,
+    preview,
+    stats,
+    statsBtn,
+    outlineBtn,
+    wrap,
+    pre,
+    windowListeners,
+  };
 }
 
 function drainFrames(limit = 20) {
@@ -357,8 +430,12 @@ function mockEvaluate(fileName, module) {
       return 40;
     });
     set('markdownModule', {
-      sanitizeAllowedHtml(value) { return String(value || ''); },
-      mdToHtml(value) { return String(value || ''); },
+      sanitizeAllowedHtml(value) {
+        return String(value || '');
+      },
+      mdToHtml(value) {
+        return String(value || '');
+      },
     });
     return;
   }
@@ -369,9 +446,7 @@ async function loadDocumentStatus() {
   const cache = new Map();
   async function linker(specifier, referencingModule) {
     const parent = fileURLToPath(referencingModule.identifier);
-    const resolved = specifier.startsWith('.')
-      ? path.resolve(path.dirname(parent), specifier)
-      : null;
+    const resolved = specifier.startsWith('.') ? path.resolve(path.dirname(parent), specifier) : null;
     const fileName = resolved ? path.basename(resolved) : specifier;
     const url = resolved ? pathToFileURL(resolved).href : `synthetic:${specifier}`;
     if (cache.has(url)) return cache.get(url);
@@ -380,7 +455,9 @@ async function loadDocumentStatus() {
       if (fileName !== 'host.js') throw new Error(`Unexpected unresolved import ${specifier} from ${parent}`);
       const mod = new SyntheticModule(
         ['bindMenuDismiss', 'getDocumentStats', 'parseMarkdownOutline', 'topPortalZ', 'markdownModule'],
-        function evaluate() { mockEvaluate(fileName, this); },
+        function evaluate() {
+          mockEvaluate(fileName, this);
+        },
         { identifier: url },
       );
       cache.set(url, mod);
@@ -390,7 +467,9 @@ async function loadDocumentStatus() {
     }
     const mod = new SourceTextModule(fs.readFileSync(resolved, 'utf8'), {
       identifier: url,
-      initializeImportMeta(meta) { meta.url = url; },
+      initializeImportMeta(meta) {
+        meta.url = url;
+      },
     });
     cache.set(url, mod);
     await mod.link(linker);
@@ -398,10 +477,14 @@ async function loadDocumentStatus() {
   }
 
   const entryUrl = pathToFileURL(entryPath).href;
-  const entrySource = fs.readFileSync(entryPath, 'utf8') + '\nexport { _normalizeRichStatsText, _documentStatsSource, _flashOutlineTarget, _jumpToDocumentOutlineEntry, _renderDocumentOutlineMenu };';
+  const entrySource =
+    fs.readFileSync(entryPath, 'utf8') +
+    '\nexport { _normalizeRichStatsText, _documentStatsSource, _flashOutlineTarget, _jumpToDocumentOutlineEntry, _renderDocumentOutlineMenu };';
   const entry = new SourceTextModule(entrySource, {
     identifier: entryUrl,
-    initializeImportMeta(meta) { meta.url = entryUrl; },
+    initializeImportMeta(meta) {
+      meta.url = entryUrl;
+    },
   });
   cache.set(entryUrl, entry);
   await entry.link(linker);
@@ -415,7 +498,7 @@ async function loadDocumentStatus() {
 let env;
 
 function listener(target, type) {
-  return target.listeners.find(entry => entry.type === type)?.handler;
+  return target.listeners.find((entry) => entry.type === type)?.handler;
 }
 
 describe('documentStatus', () => {
@@ -570,8 +653,12 @@ describe('documentStatus', () => {
     calls.selection = {
       isCollapsed: false,
       rangeCount: 1,
-      getRangeAt() { return { commonAncestorContainer: dom.rich }; },
-      toString() { return 'picked'; },
+      getRangeAt() {
+        return { commonAncestorContainer: dom.rich };
+      },
+      toString() {
+        return 'picked';
+      },
     };
     const source = env.api._documentStatsSource();
     assert.equal(source.selected, true);
@@ -602,7 +689,10 @@ describe('documentStatus', () => {
     dom.textarea.value = '# Title\n\n## Next';
     assert.equal(env.api._documentOutlineSupported(), true);
     const markdown = env.api._documentOutlineEntries();
-    assert.deepEqual(markdown.map(entry => entry.text), ['Title', 'Next']);
+    assert.deepEqual(
+      markdown.map((entry) => entry.text),
+      ['Title', 'Next'],
+    );
     assert.equal(markdown[0].node, undefined);
 
     const first = makeElement('h1');
@@ -658,9 +748,20 @@ describe('documentStatus', () => {
     assert.equal(items.length, 2);
     assert.equal(items[0].querySelector('.doc-outline-label').textContent, 'Title');
     assert.equal(document.activeElement, items[0]);
-    assert.equal(dom.windowListeners.some(entry => entry.type === 'resize'), true);
+    assert.equal(
+      dom.windowListeners.some((entry) => entry.type === 'resize'),
+      true,
+    );
 
-    listener(menu, 'keydown')({ key: 'ArrowDown', preventDefault() { this.prevented = true; } });
+    listener(
+      menu,
+      'keydown',
+    )({
+      key: 'ArrowDown',
+      preventDefault() {
+        this.prevented = true;
+      },
+    });
     assert.equal(document.activeElement, items[1]);
 
     listener(items[0], 'click')();
@@ -678,7 +779,14 @@ describe('documentStatus', () => {
     dom.rich.style.display = '';
     dom.rich.isConnected = true;
     dom.rich.appendChild(heading);
-    calls.selection = { removeAllRanges() { this.cleared = true; }, addRange() { this.added = true; } };
+    calls.selection = {
+      removeAllRanges() {
+        this.cleared = true;
+      },
+      addRange() {
+        this.added = true;
+      },
+    };
     env.api._jumpToDocumentOutlineEntry({ node: heading, mode: 'richtext' });
     assert.deepEqual(heading.scrolled, { behavior: 'smooth', block: 'center' });
     assert.equal(heading.classList.contains('doc-outline-target'), true);
@@ -724,7 +832,7 @@ describe('documentStatus', () => {
 
   it('exports only the status module surface', () => {
     const source = fs.readFileSync(entryPath, 'utf8');
-    const exported = [...source.matchAll(/^export function (\w+)/gm)].map(match => match[1]).sort();
+    const exported = [...source.matchAll(/^export function (\w+)/gm)].map((match) => match[1]).sort();
     assert.deepEqual(exported, [
       '_activeDocLanguage',
       '_closeDocumentOutline',

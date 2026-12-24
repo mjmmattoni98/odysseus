@@ -18,7 +18,7 @@ const REQUIRED_COMMANDS = [
   '_showLoadingOverlay',
   '_hideLoadingOverlay',
   '_minimizeNotesForDocumentOpen',
-  '_ensureDocChipRegistered'
+  '_ensureDocChipRegistered',
 ];
 
 function _getImpl() {

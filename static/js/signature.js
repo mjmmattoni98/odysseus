@@ -25,8 +25,12 @@ function _safeSignatureDataUrl(raw) {
 // modal pre-fill subsequent signature fields with the same one — sign once,
 // applies everywhere.
 let _lastUsed = null;
-export function getLastUsed() { return _lastUsed; }
-export function setLastUsed(sig) { _lastUsed = sig || null; }
+export function getLastUsed() {
+  return _lastUsed;
+}
+export function setLastUsed(sig) {
+  _lastUsed = sig || null;
+}
 
 class SmoothPad {
   constructor(canvas, opts = {}) {
@@ -47,7 +51,7 @@ class SmoothPad {
     this.emaAlpha = opts.emaAlpha ?? 0.15;
     this.chaikinIters = opts.chaikinIters ?? 4;
     this.tension = opts.tension ?? 0.35;
-    this._strokes = [];   // array of { points: [{x,y,t,p}] }
+    this._strokes = []; // array of { points: [{x,y,t,p}] }
     this._current = null;
     this._currentSmoothed = null; // EMA point used for live drawing
     this._isEmpty = true;
@@ -60,7 +64,7 @@ class SmoothPad {
     c.style.touchAction = 'none';
     c.addEventListener('pointerdown', (e) => this._onDown(e));
     c.addEventListener('pointermove', (e) => this._onMove(e));
-    c.addEventListener('pointerup',   (e) => this._onUp(e));
+    c.addEventListener('pointerup', (e) => this._onUp(e));
     c.addEventListener('pointercancel', (e) => this._onUp(e));
     c.addEventListener('pointerleave', (e) => this._onUp(e));
   }
@@ -117,7 +121,9 @@ class SmoothPad {
 
   _onUp(e) {
     if (!this._current) return;
-    try { this.canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    try {
+      this.canvas.releasePointerCapture(e.pointerId);
+    } catch (_) {}
     // Heavy-smoothing finalize: redraw the just-finished stroke as a
     // Catmull-Rom-fit cubic (much smoother than incremental quadratics).
     const stroke = this._current;
@@ -143,16 +149,19 @@ class SmoothPad {
     if (pts.length < 3) return pts;
     const out = [pts[0]];
     for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1];
+      const a = pts[i],
+        b = pts[i + 1];
       out.push({
         x: a.x * 0.75 + b.x * 0.25,
         y: a.y * 0.75 + b.y * 0.25,
-        t: a.t, p: (a.p + b.p) / 2,
+        t: a.t,
+        p: (a.p + b.p) / 2,
       });
       out.push({
         x: a.x * 0.25 + b.x * 0.75,
         y: a.y * 0.25 + b.y * 0.75,
-        t: b.t, p: (a.p + b.p) / 2,
+        t: b.t,
+        p: (a.p + b.p) / 2,
       });
     }
     out.push(pts[pts.length - 1]);
@@ -202,7 +211,7 @@ class SmoothPad {
   _widthBetween(a, b) {
     const dt = Math.max(1, b.t - a.t);
     const dist = Math.hypot(b.x - a.x, b.y - a.y);
-    const v = dist / dt;          // px/ms
+    const v = dist / dt; // px/ms
     // Slower strokes → thicker line. Tunable mapping.
     const k = 1 / (1 + v * 4);
     let w = this.minWidth + (this.maxWidth - this.minWidth) * k;
@@ -258,7 +267,9 @@ class SmoothPad {
     this._isEmpty = this._strokes.length === 0;
   }
 
-  isEmpty() { return this._isEmpty; }
+  isEmpty() {
+    return this._isEmpty;
+  }
 
   // Trim transparent border so the saved signature isn't surrounded by
   // empty space when stamped into a PDF rect.
@@ -267,7 +278,10 @@ class SmoothPad {
     const ch = this.canvas.height;
     const ctx = this.ctx;
     const data = ctx.getImageData(0, 0, cw, ch).data;
-    let minX = cw, minY = ch, maxX = -1, maxY = -1;
+    let minX = cw,
+      minY = ch,
+      maxX = -1,
+      maxY = -1;
     // bgColor is opaque white — detect non-white pixels
     for (let y = 0; y < ch; y++) {
       for (let x = 0; x < cw; x++) {
@@ -291,7 +305,8 @@ class SmoothPad {
     const w = maxX - minX + 1;
     const h = maxY - minY + 1;
     const off = document.createElement('canvas');
-    off.width = w; off.height = h;
+    off.width = w;
+    off.height = h;
     const octx = off.getContext('2d');
     // Transparent background so the signature blends with the PDF
     octx.drawImage(this.canvas, minX, minY, w, h, 0, 0, w, h);
@@ -350,12 +365,14 @@ function _loadSmoothness() {
   return Number.isFinite(v) && v >= 0 && v <= 10 ? v : 7;
 }
 function _saveSmoothness(v) {
-  try { localStorage.setItem(SMOOTH_KEY, String(v)); } catch (_) {}
+  try {
+    localStorage.setItem(SMOOTH_KEY, String(v));
+  } catch (_) {}
 }
 function _smoothnessToParams(v) {
   // 0 = raw, 10 = extreme glass
   return {
-    minDistance: 1.0 + v * 0.6,        // 1.0 → 7.0
+    minDistance: 1.0 + v * 0.6, // 1.0 → 7.0
     emaAlpha: Math.max(0.05, 0.6 - v * 0.055), // 0.6 → 0.05
     chaikinIters: Math.round(v * 0.6), // 0 → 6
   };
@@ -410,17 +427,30 @@ export function capture(opts = {}) {
     const saveBtn = overlay.querySelector('.sig-save');
     const nameInput = overlay.querySelector('.sig-name');
 
-    const refreshSaveBtn = () => { saveBtn.disabled = pad.isEmpty(); };
+    const refreshSaveBtn = () => {
+      saveBtn.disabled = pad.isEmpty();
+    };
     canvas.addEventListener('pointerup', refreshSaveBtn);
     canvas.addEventListener('pointerleave', refreshSaveBtn);
     canvas.addEventListener('pointercancel', refreshSaveBtn);
 
-    const close = (val) => { overlay.remove(); resolve(val); };
+    const close = (val) => {
+      overlay.remove();
+      resolve(val);
+    };
     overlay.querySelector('.sig-close').onclick = () => close(null);
     overlay.querySelector('.sig-cancel').onclick = () => close(null);
-    overlay.querySelector('.sig-clear').onclick = () => { pad.clear(); refreshSaveBtn(); };
-    overlay.querySelector('.sig-undo').onclick = () => { pad.undo(); refreshSaveBtn(); };
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
+    overlay.querySelector('.sig-clear').onclick = () => {
+      pad.clear();
+      refreshSaveBtn();
+    };
+    overlay.querySelector('.sig-undo').onclick = () => {
+      pad.undo();
+      refreshSaveBtn();
+    };
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close(null);
+    });
 
     saveBtn.onclick = async () => {
       saveBtn.disabled = true;
@@ -453,17 +483,19 @@ export function capture(opts = {}) {
 export async function pick(opts = {}) {
   const sigs = await _listSignatures();
   return new Promise((resolve) => {
-    const tiles = sigs.map((s) => {
-      const dataUrl = _safeSignatureDataUrl(s.data_url);
-      if (!dataUrl) return '';
-      return `
+    const tiles = sigs
+      .map((s) => {
+        const dataUrl = _safeSignatureDataUrl(s.data_url);
+        if (!dataUrl) return '';
+        return `
       <div class="sig-tile" data-id="${_esc(s.id)}">
         <img src="${_esc(dataUrl)}"/>
         <div style="margin-top:4px;font-size:0.72rem;color:var(--fg);opacity:0.85;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_esc(s.name || '')}</div>
         <button class="sig-tile-del" data-id="${_esc(s.id)}" title="Delete">×</button>
       </div>
     `;
-    }).join('');
+      })
+      .join('');
 
     const overlay = _modal(`
       <div class="modal-content" style="width:min(560px,94vw);">
@@ -478,9 +510,14 @@ export async function pick(opts = {}) {
       </div>
     `);
 
-    const close = (val) => { overlay.remove(); resolve(val); };
+    const close = (val) => {
+      overlay.remove();
+      resolve(val);
+    };
     overlay.querySelector('.sig-close').onclick = () => close(null);
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close(null);
+    });
 
     overlay.querySelectorAll('.sig-tile').forEach((tile) => {
       tile.addEventListener('click', (e) => {
@@ -500,7 +537,7 @@ export async function pick(opts = {}) {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const id = btn.dataset.id;
-        if (!await window.styledConfirm('Delete this signature?', { confirmText: 'Delete', danger: true })) return;
+        if (!(await window.styledConfirm('Delete this signature?', { confirmText: 'Delete', danger: true }))) return;
         await _deleteSignature(id);
         btn.closest('.sig-tile')?.remove();
       });

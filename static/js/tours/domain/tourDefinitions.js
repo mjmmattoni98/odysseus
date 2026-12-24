@@ -3,7 +3,7 @@
 // Each getter returns fresh arrays and plain step objects per invocation.
 
 function cloneSteps(steps) {
-  return steps.map(step => ({ ...step }));
+  return steps.map((step) => ({ ...step }));
 }
 
 const COOKBOOK_BASE_STEPS = [
@@ -23,7 +23,7 @@ const COOKBOOK_BASE_STEPS = [
   },
   {
     sel: '#cookbook-modal .admin-card:has(> #hwfit-list)',
-    text: '<b>Scan / Download</b> — reads your hardware and lists every model that\'ll run on it.',
+    text: "<b>Scan / Download</b> — reads your hardware and lists every model that'll run on it.",
     tab: 'Search',
   },
   {
@@ -126,7 +126,7 @@ const SETTINGS_STEPS = [
   },
   {
     sel: '#settings-modal .settings-nav-item[data-settings-tab="ai"]',
-    text: '<b>AI Defaults</b> — three roles share the work. Let\'s walk through them.',
+    text: "<b>AI Defaults</b> — three roles share the work. Let's walk through them.",
     tab: 'ai',
   },
   {
@@ -136,12 +136,12 @@ const SETTINGS_STEPS = [
   },
   {
     sel: '#settings-modal .admin-card:has(#set-utilityModelSelect)',
-    text: '<b>Utility Model</b> — your hard-working sidekick. Runs background tasks (compaction, cleanup, auto-naming, summarization) so your chat model doesn\'t burn cycles on chores. <b>Recommend a small local model</b> here — it\'s free and always on.',
+    text: "<b>Utility Model</b> — your hard-working sidekick. Runs background tasks (compaction, cleanup, auto-naming, summarization) so your chat model doesn't burn cycles on chores. <b>Recommend a small local model</b> here — it's free and always on.",
     tab: 'ai',
   },
   {
     sel: '#settings-modal .admin-card:has(#set-vlModelSelect)',
-    text: '<b>Vision</b> — powers any image-recognition feature: drop a photo in chat, ask what\'s in it, OCR, etc.',
+    text: "<b>Vision</b> — powers any image-recognition feature: drop a photo in chat, ask what's in it, OCR, etc.",
     tab: 'ai',
   },
   {
@@ -156,7 +156,7 @@ const SETTINGS_STEPS = [
   },
   {
     sel: '#settings-modal .settings-nav-item[data-settings-tab="appearance"]',
-    text: '<b>Appearance</b> — too many tools you don\'t need? Adjust them here! Toggle sidebar buttons, tool icons, and section visibility.',
+    text: "<b>Appearance</b> — too many tools you don't need? Adjust them here! Toggle sidebar buttons, tool icons, and section visibility.",
     tab: 'appearance',
   },
   {
@@ -189,7 +189,7 @@ const GALLERY_STEPS = [
   },
   {
     sel: '#gallery-modal .gallery-tab[data-tab="images"]',
-    text: '<b>Photos</b> — every image you\'ve uploaded, in one grid.',
+    text: "<b>Photos</b> — every image you've uploaded, in one grid.",
     tab: 'images',
   },
   {
@@ -211,7 +211,7 @@ const GALLERY_STEPS = [
 
 export const GALLERY_TOUR = {
   openError: 'Could not open Gallery. Try clicking the Gallery tool first.',
-  doneText: 'That\'s Gallery. Editor is rough — feedback welcome.',
+  doneText: "That's Gallery. Editor is rough — feedback welcome.",
   finalTab: 'images',
   getSteps() {
     return cloneSteps(GALLERY_STEPS);
@@ -257,7 +257,7 @@ const TASK1_STEPS = [
   },
   {
     sel: '#tasks-pause-all-btn',
-    text: 'Tasks are <b>paused by default</b> — resume whichever ones make sense for you. (Or pause anything that\'s running.)',
+    text: "Tasks are <b>paused by default</b> — resume whichever ones make sense for you. (Or pause anything that's running.)",
   },
   {
     sel: '#tasks-modal .modal-body',

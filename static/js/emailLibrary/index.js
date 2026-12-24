@@ -17,14 +17,7 @@ import { folderDisplayName, sortedFolders } from '../emailInbox.js?v=20260914air
 import settingsModule from '../settings.js?v=20261015noprofiles1';
 import * as Modals from '../modalManager.js';
 import { makeWindowDraggable } from '../windowDrag.js';
-import {
-  _esc,
-  _escLinkify,
-  _extractName,
-  _formatRecipients,
-  _senderColor,
-  _sanitizeHtml,
-} from './utils.js';
+import { _esc, _escLinkify, _extractName, _formatRecipients, _senderColor, _sanitizeHtml } from './utils.js';
 import { state } from './state.js';
 import { getSettings } from '../appConfig.js';
 import { clampWindowLeft, collapseSidebarToRail, leftNavRight, safeInsetPx } from '../modalSnap.js';
@@ -36,19 +29,9 @@ import {
   unbindExpandedCardDismiss,
 } from '../escMenuStack.js';
 import { _aiReplyIcon, _handleAiReplyButton, _hasMultipleRecipients } from './aiReply.js';
-import {
-  _buildAttsHtmlFor,
-  _loadDeferredAttachmentsIntoReader,
-  _wireEmailAttachmentWrap,
-} from './attachments.js';
+import { _buildAttsHtmlFor, _loadDeferredAttachmentsIntoReader, _wireEmailAttachmentWrap } from './attachments.js';
 import { _safeRenderEmailBody, _wireEmailInlineImages } from './bodyRender.js';
-import {
-  _bulkAction,
-  _showBulkActionsMenu,
-  _showCardMenu,
-  _showReaderMoreMenu,
-  _updateBulkBar,
-} from './menus.js';
+import { _bulkAction, _showBulkActionsMenu, _showCardMenu, _showReaderMoreMenu, _updateBulkBar } from './menus.js';
 import { _emailBodyTextForTranslate, _openEmailAsTab, _summarizeEmail } from './reader.js';
 import {
   _EMAIL_SETTINGS_ICON,
@@ -100,38 +83,21 @@ let _accountUnreadState = new Map(); // account_id -> { unreadCount, maxUid }
 function _hasActiveEmailSearchResults() {
   if (!_libSearchHadResults) return false;
   if (String(state._libSearch || '').trim()) return true;
-  return (state._libSearchPills || []).some(p => p?.type === 'text' || p?.type === 'contact');
+  return (state._libSearchPills || []).some((p) => p?.type === 'text' || p?.type === 'contact');
 }
-
 
 export function _normalizeEmailStateFlags(em) {
   if (!em || typeof em !== 'object') return em;
   const flags = String(em.flags || '');
-  const answered = !!(
-    em.is_answered ||
-    em.is_done ||
-    em.done ||
-    em.answered ||
-    flags.includes('\\Answered')
-  );
+  const answered = !!(em.is_answered || em.is_done || em.done || em.answered || flags.includes('\\Answered'));
   // Once the normalized field exists, it is the source of truth. Some
   // cached/fixture rows also retain legacy aliases such as `favorite`; OR-ing
   // those aliases on every render would resurrect a favorite immediately
   // after the user turns it off.
   const flagged = Object.prototype.hasOwnProperty.call(em, 'is_flagged')
     ? !!em.is_flagged
-    : !!(
-      em.is_favorite ||
-      em.favorite ||
-      em.flagged ||
-      em.starred ||
-      flags.includes('\\Flagged')
-    );
-  const read = !!(
-    em.is_read ||
-    em.read ||
-    flags.includes('\\Seen')
-  );
+    : !!(em.is_favorite || em.favorite || em.flagged || em.starred || flags.includes('\\Flagged'));
+  const read = !!(em.is_read || em.read || flags.includes('\\Seen'));
   em.is_answered = answered;
   em.is_done = answered;
   em.is_flagged = flagged;
@@ -140,12 +106,7 @@ export function _normalizeEmailStateFlags(em) {
 }
 
 function _isEmailTypingTarget(t) {
-  return !!(t && (
-    t.tagName === 'INPUT' ||
-    t.tagName === 'TEXTAREA' ||
-    t.tagName === 'SELECT' ||
-    t.isContentEditable
-  ));
+  return !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
 }
 
 function _selectEmailReaderContents(reader) {
@@ -165,8 +126,20 @@ export function _markEmailReaderActive(reader) {
   _activeEmailReaderForSelectAll = reader;
   if (reader.dataset.selectAllWired === '1') return;
   reader.dataset.selectAllWired = '1';
-  reader.addEventListener('pointerdown', () => { _activeEmailReaderForSelectAll = reader; }, true);
-  reader.addEventListener('focusin', () => { _activeEmailReaderForSelectAll = reader; }, true);
+  reader.addEventListener(
+    'pointerdown',
+    () => {
+      _activeEmailReaderForSelectAll = reader;
+    },
+    true,
+  );
+  reader.addEventListener(
+    'focusin',
+    () => {
+      _activeEmailReaderForSelectAll = reader;
+    },
+    true,
+  );
 }
 
 function _emailReaderLoadErrorHtml(message) {
@@ -196,18 +169,23 @@ export function _showEmailReaderLoadError(reader, message, onRetry) {
 export function _openCalendarEventFromEmail(uid) {
   const target = String(uid || '').trim();
   if (!target) return;
-  import('../calendar.js?v=20260914emailsource11').then(mod => {
-    const open = mod.openCalendarTo || (mod.default && mod.default.openCalendarTo);
-    if (open) open(target);
-  }).catch(() => {});
+  import('../calendar.js?v=20260914emailsource11')
+    .then((mod) => {
+      const open = mod.openCalendarTo || (mod.default && mod.default.openCalendarTo);
+      if (open) open(target);
+    })
+    .catch(() => {});
 }
 
 function _applyTagFilterFromPill(tag) {
-  const normalized = String(tag || '').trim().toLowerCase().replace(/_/g, '-');
+  const normalized = String(tag || '')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-');
   if (!normalized || normalized === 'calendar') return;
   const value = `filter:tag:${normalized}`;
   const existingIdx = Array.isArray(state._libSearchPills)
-    ? state._libSearchPills.findIndex(p => p?.type === 'filter' && p.value === value)
+    ? state._libSearchPills.findIndex((p) => p?.type === 'filter' && p.value === value)
     : -1;
   if (existingIdx >= 0) {
     _removeSearchPillAt(existingIdx);
@@ -225,11 +203,15 @@ document.addEventListener('odysseus:email-filter-tag', (e) => {
 });
 
 function _emailTagPillHtml(tag, em) {
-  const normalized = String(tag || '').trim().toLowerCase().replace(/_/g, '-');
+  const normalized = String(tag || '')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-');
   if (!normalized) return '';
-  const eventUid = normalized === 'calendar' && Array.isArray(em?.calendar_event_uids)
-    ? String(em.calendar_event_uids[0] || '').trim()
-    : '';
+  const eventUid =
+    normalized === 'calendar' && Array.isArray(em?.calendar_event_uids)
+      ? String(em.calendar_event_uids[0] || '').trim()
+      : '';
   if (normalized === 'calendar') {
     if (!eventUid) return '';
     return `<button type="button" class="email-tag email-tag-${_esc(normalized)} email-tag-clickable" data-calendar-event-uid="${_esc(eventUid)}" title="Open calendar event">${_esc(normalized)}</button>`;
@@ -238,9 +220,7 @@ function _emailTagPillHtml(tag, em) {
 }
 
 function _emailTagGroupHtml(tags, em) {
-  const visible = (Array.isArray(tags) ? tags : [])
-    .map(t => _emailTagPillHtml(t, em))
-    .filter(Boolean);
+  const visible = (Array.isArray(tags) ? tags : []).map((t) => _emailTagPillHtml(t, em)).filter(Boolean);
   if (!visible.length) return '';
   // A lone tag is already the most useful compact representation. Never
   // replace it with a misleading "+1" overflow control.
@@ -248,7 +228,10 @@ function _emailTagGroupHtml(tags, em) {
   // Two tags still fit as useful labels. Overflow starts at three so the UI
   // never renders a low-value "+1" control.
   if (visible.length === 2) return visible.join('');
-  const extra = visible.slice(1).map(html => `<span class="email-tag-extra">${html}</span>`).join('');
+  const extra = visible
+    .slice(1)
+    .map((html) => `<span class="email-tag-extra">${html}</span>`)
+    .join('');
   const additionalCount = visible.length - 1;
   const mini = `<button type="button" class="email-tags-more email-tags-more-single" data-email-tags-more aria-expanded="false" title="Show all tags"><span>+${additionalCount}</span></button>`;
   return `${visible[0]}${extra}<button type="button" class="email-tags-more" data-email-tags-more aria-expanded="false" title="Show all tags"><span data-email-tags-count-normal>+${additionalCount}</span><span data-email-tags-count-mini>+${additionalCount}</span><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>${mini}`;
@@ -267,29 +250,44 @@ function _fitEmailCardTags(titleRow) {
   tagWrap.classList.toggle('email-tags-mini', hasOverflowControl && tagWrap.scrollWidth > availableForTags);
 }
 
-const _emailTagFitObserver = typeof ResizeObserver === 'function'
-  ? new ResizeObserver(entries => {
-      for (const entry of entries) _fitEmailCardTags(entry.target);
-    })
-  : null;
+const _emailTagFitObserver =
+  typeof ResizeObserver === 'function'
+    ? new ResizeObserver((entries) => {
+        for (const entry of entries) _fitEmailCardTags(entry.target);
+      })
+    : null;
 
 const _DONE_RESPONSE_TAGS = new Set(['urgent', 'reply-soon', 'action-needed']);
 
 function _visibleEmailTagsForRender(em) {
   const tags = Array.isArray(em?.tags) ? em.tags : [];
   if (!em?.is_answered) return tags;
-  return tags.filter(t => !_DONE_RESPONSE_TAGS.has(String(t || '').trim().toLowerCase().replace(/_/g, '-')));
+  return tags.filter(
+    (t) =>
+      !_DONE_RESPONSE_TAGS.has(
+        String(t || '')
+          .trim()
+          .toLowerCase()
+          .replace(/_/g, '-'),
+      ),
+  );
 }
 
 export function _clearDoneResponseTagsLocal(em) {
   if (!em || !Array.isArray(em.tags)) return;
-  em.tags = em.tags.filter(t => !_DONE_RESPONSE_TAGS.has(String(t || '').trim().toLowerCase().replace(/_/g, '-')));
+  em.tags = em.tags.filter(
+    (t) =>
+      !_DONE_RESPONSE_TAGS.has(
+        String(t || '')
+          .trim()
+          .toLowerCase()
+          .replace(/_/g, '-'),
+      ),
+  );
 }
 
 export function _loadedEmailsHaveVisibleTags() {
-  return (state._libEmails || []).some(em =>
-    _visibleEmailTagsForRender(em).length > 0 || !!em?.is_spam_verdict
-  );
+  return (state._libEmails || []).some((em) => _visibleEmailTagsForRender(em).length > 0 || !!em?.is_spam_verdict);
 }
 
 export async function _openTasksForEmailTags() {
@@ -306,9 +304,7 @@ export async function _openTasksForEmailTags() {
 
 export function _notifyNoLoadedEmailTags() {
   const count = (state._libEmails || []).length;
-  const msg = count
-    ? `No tags found in the ${count} loaded emails.`
-    : 'No email tags loaded yet.';
+  const msg = count ? `No tags found in the ${count} loaded emails.` : 'No email tags loaded yet.';
   showToast(`${msg} Turn on email tagging in Tasks.`, {
     duration: 6500,
     action: 'Open Tasks',
@@ -340,9 +336,13 @@ function _getActiveEmailContext() {
     candidates.push(_activeEmailReaderForSelectAll);
   }
   // Visible reader-tab modals (popped-out windows).
-  document.querySelectorAll('.modal[id^="email-reader-"]:not(.hidden):not(.modal-minimized) .email-card-reader').forEach(el => candidates.push(el));
+  document
+    .querySelectorAll('.modal[id^="email-reader-"]:not(.hidden):not(.modal-minimized) .email-card-reader')
+    .forEach((el) => candidates.push(el));
   // Expanded inline reader in the library list.
-  document.querySelectorAll('#email-lib-modal:not(.hidden) .doclib-card.email-card-expanded .email-card-reader').forEach(el => candidates.push(el));
+  document
+    .querySelectorAll('#email-lib-modal:not(.hidden) .doclib-card.email-card-expanded .email-card-reader')
+    .forEach((el) => candidates.push(el));
   for (const r of candidates) {
     const uid = r?.dataset?.emailUid;
     if (uid) {
@@ -360,9 +360,12 @@ function _getActiveEmailContext() {
 
 // Frontend reads via the global so chat.js doesn't need a separate import
 // path (emailLibrary loads lazily in some entry points).
-try { window.__odysseusGetActiveEmailContext = _getActiveEmailContext; } catch (_) {}
+try {
+  window.__odysseusGetActiveEmailContext = _getActiveEmailContext;
+} catch (_) {}
 
-const _COPY_EMAIL_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const _COPY_EMAIL_ICON =
+  '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 
 function _decodeAttrValue(v) {
   const tmp = document.createElement('textarea');
@@ -413,10 +416,15 @@ async function _copyTextToClipboard(text) {
     }
   } catch (_) {}
   try {
-    return !!withClipboardTextarea(value, 'position:fixed;left:-9999px;top:0', field => {
-      field.select();
-      return document.execCommand('copy');
-    }, { readOnly: true });
+    return !!withClipboardTextarea(
+      value,
+      'position:fixed;left:-9999px;top:0',
+      (field) => {
+        field.select();
+        return document.execCommand('copy');
+      },
+      { readOnly: true },
+    );
   } catch (_) {
     return false;
   }
@@ -457,10 +465,12 @@ export function _recipientChipHtml(full, label, extraClass = '') {
 
 let _recipientChipPopoverCtl = null;
 function _closeRecipientChipPopover() {
-  try { _recipientChipPopoverCtl?.abort(); } catch {}
+  try {
+    _recipientChipPopoverCtl?.abort();
+  } catch {}
   _recipientChipPopoverCtl = null;
   document.querySelector('.recipient-chip-popover')?.remove();
-  document.querySelectorAll('.recipient-chip.popover-open').forEach(chip => {
+  document.querySelectorAll('.recipient-chip.popover-open').forEach((chip) => {
     chip.classList.remove('popover-open');
   });
 }
@@ -501,28 +511,40 @@ function _showRecipientChipPopover(chip) {
 
   const ctl = new AbortController();
   _recipientChipPopoverCtl = ctl;
-  pop.querySelector('.recipient-chip-popover-copy')?.addEventListener('click', async (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    try {
-      const copied = await _copyTextToClipboard(email);
-      if (!copied) throw new Error('copy failed');
-      ev.currentTarget.classList.add('copied');
-      showToast?.('Email copied');
-      setTimeout(_closeRecipientChipPopover, 650);
-    } catch (_) {
-      showToast?.('Copy failed');
-    }
-  }, { signal: ctl.signal });
+  pop.querySelector('.recipient-chip-popover-copy')?.addEventListener(
+    'click',
+    async (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      try {
+        const copied = await _copyTextToClipboard(email);
+        if (!copied) throw new Error('copy failed');
+        ev.currentTarget.classList.add('copied');
+        showToast?.('Email copied');
+        setTimeout(_closeRecipientChipPopover, 650);
+      } catch (_) {
+        showToast?.('Copy failed');
+      }
+    },
+    { signal: ctl.signal },
+  );
   setTimeout(() => {
-    document.addEventListener('pointerdown', (ev) => {
-      if (pop.contains(ev.target) || chip.contains(ev.target)) return;
-      _closeRecipientChipPopover();
-    }, { signal: ctl.signal, capture: true });
+    document.addEventListener(
+      'pointerdown',
+      (ev) => {
+        if (pop.contains(ev.target) || chip.contains(ev.target)) return;
+        _closeRecipientChipPopover();
+      },
+      { signal: ctl.signal, capture: true },
+    );
   }, 0);
-  document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') _closeRecipientChipPopover();
-  }, { signal: ctl.signal });
+  document.addEventListener(
+    'keydown',
+    (ev) => {
+      if (ev.key === 'Escape') _closeRecipientChipPopover();
+    },
+    { signal: ctl.signal },
+  );
   window.addEventListener('resize', _closeRecipientChipPopover, { signal: ctl.signal });
   window.addEventListener('scroll', _closeRecipientChipPopover, { signal: ctl.signal, capture: true });
   return true;
@@ -569,11 +591,12 @@ export function _wireRecipientChips(root) {
     } else {
       if (!chip.dataset.name && label) chip.dataset.name = label.textContent.trim();
       chip.classList.add('expanded');
-      const expandedText = _decodeAttrValue(chip.dataset.full || '').trim()
-        || chip.dataset.name
-        || chip.dataset.email
-        || label?.textContent?.trim()
-        || '';
+      const expandedText =
+        _decodeAttrValue(chip.dataset.full || '').trim() ||
+        chip.dataset.name ||
+        chip.dataset.email ||
+        label?.textContent?.trim() ||
+        '';
       if (label && expandedText) label.textContent = expandedText;
       if (copy) copy.hidden = false;
     }
@@ -584,22 +607,28 @@ function _emailReaderForSelectAllTarget(target) {
   if (_isEmailTypingTarget(target)) return null;
   const direct = target?.closest?.('.email-card-reader, #email-lib-modal .doclib-card.doclib-card-expanded');
   if (direct) return direct.querySelector?.('.email-card-reader') || direct;
-  const expanded = document.querySelector('#email-lib-modal:not(.hidden) .doclib-card.doclib-card-expanded .email-card-reader');
+  const expanded = document.querySelector(
+    '#email-lib-modal:not(.hidden) .doclib-card.doclib-card-expanded .email-card-reader',
+  );
   if (expanded) return expanded;
   return _activeEmailReaderForSelectAll;
 }
 
-document.addEventListener('keydown', (e) => {
-  if (!(e.ctrlKey || e.metaKey) || String(e.key || '').toLowerCase() !== 'a') return;
-  const reader = _emailReaderForSelectAllTarget(e.target);
-  if (!_selectEmailReaderContents(reader)) return;
-  e.preventDefault();
-  e.stopPropagation();
-  e.stopImmediatePropagation?.();
-}, true);
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (!(e.ctrlKey || e.metaKey) || String(e.key || '').toLowerCase() !== 'a') return;
+    const reader = _emailReaderForSelectAllTarget(e.target);
+    if (!_selectEmailReaderContents(reader)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation?.();
+  },
+  true,
+);
 
 function _emailReadContextKey(context) {
-  return [context.accountId, context.folder, context.uid].map(value => String(value || '')).join('\u0000');
+  return [context.accountId, context.folder, context.uid].map((value) => String(value || '')).join('\u0000');
 }
 
 function _emailReadContextIsCurrent(context) {
@@ -623,22 +652,24 @@ export function _syncEmailReadState(uid, isRead = true, context = null) {
   const uidStr = String(uid);
   const read = !!isRead;
   if (context && (!_emailReadContextIsCurrent(context) || uidStr !== context.uid)) return;
-  const match = (state._libEmails || []).find(x => (
-    context ? _emailMatchesReadContext(x, context) : String(x.uid) === uidStr
-  ));
+  const match = (state._libEmails || []).find((x) =>
+    context ? _emailMatchesReadContext(x, context) : String(x.uid) === uidStr,
+  );
   if (match) match.is_read = read;
 
-  document.querySelectorAll('.doclib-card[data-uid="' + CSS.escape(uidStr) + '"]').forEach(card => {
-    if (context && (
-      String(card.dataset.emailAccount || '') !== context.accountId ||
-      String(card.dataset.emailFolder || '') !== context.folder
-    )) return;
+  document.querySelectorAll('.doclib-card[data-uid="' + CSS.escape(uidStr) + '"]').forEach((card) => {
+    if (
+      context &&
+      (String(card.dataset.emailAccount || '') !== context.accountId ||
+        String(card.dataset.emailFolder || '') !== context.folder)
+    )
+      return;
     card.classList.toggle('email-card-unread', !read);
     const titleRow = card.querySelector('.email-card-titlerow');
     if (read) {
-      card.querySelectorAll('.email-card-unread-dot, [data-unread-dot]').forEach(n => n.remove());
+      card.querySelectorAll('.email-card-unread-dot, [data-unread-dot]').forEach((n) => n.remove());
       if (titleRow) {
-        titleRow.querySelectorAll('span').forEach(s => {
+        titleRow.querySelectorAll('span').forEach((s) => {
           const st = s.getAttribute('style') || '';
           if (/width:\s*6px/.test(st) && /border-radius:\s*50%/.test(st)) s.remove();
         });
@@ -649,7 +680,7 @@ export function _syncEmailReadState(uid, isRead = true, context = null) {
     if (!titleRow || titleRow.querySelector('.email-card-unread-dot, [data-unread-dot]')) return;
     const isSentFolder = /sent/i.test(state._libFolder || '');
     if (isSentFolder) return;
-    const senderName = match ? (match.from_name || match.from_address || '') : '';
+    const senderName = match ? match.from_name || match.from_address || '' : '';
     const dot = document.createElement('span');
     dot.className = 'email-card-unread-dot';
     dot.style.cssText = `width:6px;height:6px;border-radius:50%;background:${_senderColor(senderName)};flex-shrink:0;margin-left:2px;`;
@@ -665,18 +696,20 @@ export function _syncEmailDoneState(uid, isDone = true, context = null) {
   if (uid == null) return;
   const uidStr = String(uid);
   const done = !!isDone;
-  const match = (state._libEmails || []).find(x => (
-    context ? _emailMatchesReadContext(x, context) : String(x.uid) === uidStr
-  ));
+  const match = (state._libEmails || []).find((x) =>
+    context ? _emailMatchesReadContext(x, context) : String(x.uid) === uidStr,
+  );
   if (match) {
     match.is_answered = done;
     match.is_done = done;
   }
-  document.querySelectorAll('.doclib-card[data-uid="' + CSS.escape(uidStr) + '"]').forEach(card => {
-    if (context && (
-      String(card.dataset.emailAccount || '') !== context.accountId ||
-      String(card.dataset.emailFolder || '') !== context.folder
-    )) return;
+  document.querySelectorAll('.doclib-card[data-uid="' + CSS.escape(uidStr) + '"]').forEach((card) => {
+    if (
+      context &&
+      (String(card.dataset.emailAccount || '') !== context.accountId ||
+        String(card.dataset.emailFolder || '') !== context.folder)
+    )
+      return;
     card.classList.toggle('email-card-answered', done);
     const check = card.querySelector('.email-card-done');
     if (check) {
@@ -684,7 +717,9 @@ export function _syncEmailDoneState(uid, isDone = true, context = null) {
       check.title = done ? 'Mark not done' : 'Mark done';
     }
     if (done) {
-      card.querySelectorAll('.email-tag-urgent, .email-tag-reply-soon, .email-tag-action-needed').forEach(n => n.remove());
+      card
+        .querySelectorAll('.email-tag-urgent, .email-tag-reply-soon, .email-tag-action-needed')
+        .forEach((n) => n.remove());
     }
   });
 }
@@ -695,7 +730,7 @@ export function _syncEmailDoneState(uid, isDone = true, context = null) {
 window.addEventListener('email-answered', (e) => {
   const uid = e.detail && e.detail.uid;
   if (uid == null) return;
-  const em = (state._libEmails || []).find(x => String(x.uid) === String(uid));
+  const em = (state._libEmails || []).find((x) => String(x.uid) === String(uid));
   if (em) {
     em.is_answered = true;
     em.is_done = true;
@@ -704,10 +739,12 @@ window.addEventListener('email-answered', (e) => {
   }
   _syncEmailDoneState(uid, true);
   _syncEmailReadState(uid, true);
-  document.querySelectorAll('.doclib-card[data-uid="' + CSS.escape(String(uid)) + '"]').forEach(card => {
+  document.querySelectorAll('.doclib-card[data-uid="' + CSS.escape(String(uid)) + '"]').forEach((card) => {
     card.classList.add('email-card-answered');
     card.classList.remove('email-card-unread');
-    card.querySelectorAll('.email-tag-urgent, .email-tag-reply-soon, .email-tag-action-needed').forEach(n => n.remove());
+    card
+      .querySelectorAll('.email-tag-urgent, .email-tag-reply-soon, .email-tag-action-needed')
+      .forEach((n) => n.remove());
     const check = card.querySelector('.email-card-done');
     if (check) check.classList.add('active');
   });
@@ -728,7 +765,7 @@ function _toggleUnreadEmails() {
 
 function _syncUnreadTabBadge(count) {
   const label = count > 999 ? '999+ unread' : `${count} unread`;
-  document.querySelectorAll('.minimized-dock-chip[data-modal-id="email-lib-modal"]').forEach(chip => {
+  document.querySelectorAll('.minimized-dock-chip[data-modal-id="email-lib-modal"]').forEach((chip) => {
     if (count > 0) {
       chip.dataset.emailUnreadLabel = label;
       chip.title = `Open ${label}`;
@@ -752,7 +789,9 @@ function _syncCurrentAccountUnreadCount(count) {
 }
 
 function _syncUnreadWindowGlow() {
-  document.getElementById('email-lib-modal')?.classList.toggle('email-lib-unread-active', state._libFilter === 'unread');
+  document
+    .getElementById('email-lib-modal')
+    ?.classList.toggle('email-lib-unread-active', state._libFilter === 'unread');
 }
 
 function _syncReminderClearButton() {
@@ -763,11 +802,16 @@ function _syncSearchOptionsMenu() {
   const btn = document.getElementById('email-search-options-btn');
   const menu = document.getElementById('email-search-options-menu');
   const hasDate = !!(state._libDateFrom || state._libDateTo);
-  const hasActive = state._libFilter === 'undone' || state._libFilter === 'reminders' || !!state._libHasAttachments || hasDate;
+  const hasActive =
+    state._libFilter === 'undone' || state._libFilter === 'reminders' || !!state._libHasAttachments || hasDate;
   btn?.classList.toggle('active', hasActive);
   menu?.querySelector('[data-email-search-option="undone"]')?.classList.toggle('active', state._libFilter === 'undone');
-  menu?.querySelector('[data-email-search-option="reminders"]')?.classList.toggle('active', state._libFilter === 'reminders');
-  menu?.querySelector('[data-email-search-option="attachments"]')?.classList.toggle('active', !!state._libHasAttachments);
+  menu
+    ?.querySelector('[data-email-search-option="reminders"]')
+    ?.classList.toggle('active', state._libFilter === 'reminders');
+  menu
+    ?.querySelector('[data-email-search-option="attachments"]')
+    ?.classList.toggle('active', !!state._libHasAttachments);
   menu?.querySelector('[data-email-search-option="date"]')?.classList.toggle('active', hasDate);
 }
 
@@ -897,10 +941,9 @@ function _clearEmailDocumentSplit() {
   document.documentElement.style.removeProperty('--email-doc-split-right-x');
   const docPane = document.getElementById('doc-editor-pane');
   if (!docPane) return;
-  [
-    'position', 'left', 'right', 'top', 'bottom', 'width', 'max-width',
-    'height', 'z-index', 'transform',
-  ].forEach(prop => docPane.style.removeProperty(prop));
+  ['position', 'left', 'right', 'top', 'bottom', 'width', 'max-width', 'height', 'z-index', 'transform'].forEach(
+    (prop) => docPane.style.removeProperty(prop),
+  );
 }
 
 // Compute the left-edge x assuming the wide sidebar has collapsed to the
@@ -916,18 +959,20 @@ function _hasDesktopRoomForEmailAndDocument(modal, opts = {}) {
   if (window.innerWidth >= 1100) return true;
   const content = modal?.querySelector?.('.modal-content');
   const rect = content?.getBoundingClientRect?.();
-  const isFullscreen = modal?.classList?.contains('email-lib-fullscreen')
-    || modal?.classList?.contains('email-window-fullscreen');
+  const isFullscreen =
+    modal?.classList?.contains('email-lib-fullscreen') || modal?.classList?.contains('email-window-fullscreen');
   const emailWidth = isFullscreen
-    ? Math.min(440, Math.max(360, Math.round(window.innerWidth * 0.30)))
+    ? Math.min(440, Math.max(360, Math.round(window.innerWidth * 0.3)))
     : Math.max(360, Math.round(rect?.width || 440));
   // Relaxed thresholds — the old 560 + 72 forced an unnecessary tab-down
   // on ~1200–1300px viewports where there was visually plenty of room.
   const docMinWidth = 460;
   const breathingRoom = 40;
-  const leftEdgeNow = isFullscreen ? _emailSplitLeftEdge() : Math.max(0, Math.round(rect?.left || _emailSplitLeftEdge()));
+  const leftEdgeNow = isFullscreen
+    ? _emailSplitLeftEdge()
+    : Math.max(0, Math.round(rect?.left || _emailSplitLeftEdge()));
   const leftEdge = opts.assumeSidebarCollapsed ? _emailSplitLeftEdgeIfSidebarCollapsed() : leftEdgeNow;
-  return (window.innerWidth - leftEdge - emailWidth) >= (docMinWidth + breathingRoom);
+  return window.innerWidth - leftEdge - emailWidth >= docMinWidth + breathingRoom;
 }
 
 export function _prepareEmailWindowForDocument(modal) {
@@ -944,17 +989,27 @@ export function _prepareEmailWindowForDocument(modal) {
     const sidebar = document.getElementById('sidebar');
     const sidebarWasOpen = sidebar && !sidebar.classList.contains('hidden');
     if (sidebarWasOpen && _hasDesktopRoomForEmailAndDocument(modal, { assumeSidebarCollapsed: true })) {
-      try { collapseSidebarToRail(); } catch (_) {}
+      try {
+        collapseSidebarToRail();
+      } catch (_) {}
     }
   }
   if (modal.classList.contains('modal-left-docked')) {
     const content = modal.querySelector('.modal-content');
     const rect = content?.getBoundingClientRect?.();
     if (content?._leftDockNavObs) {
-      try { content._leftDockNavObs.navObs.disconnect(); } catch (_) {}
-      try { content._leftDockNavObs.bodyObs && content._leftDockNavObs.bodyObs.disconnect(); } catch (_) {}
-      try { content._leftDockNavObs.disconnectDocObs && content._leftDockNavObs.disconnectDocObs(); } catch (_) {}
-      try { window.removeEventListener('resize', content._leftDockNavObs.reanchor); } catch (_) {}
+      try {
+        content._leftDockNavObs.navObs.disconnect();
+      } catch (_) {}
+      try {
+        content._leftDockNavObs.bodyObs && content._leftDockNavObs.bodyObs.disconnect();
+      } catch (_) {}
+      try {
+        content._leftDockNavObs.disconnectDocObs && content._leftDockNavObs.disconnectDocObs();
+      } catch (_) {}
+      try {
+        window.removeEventListener('resize', content._leftDockNavObs.reanchor);
+      } catch (_) {}
       delete content._leftDockNavObs;
     }
     modal.classList.remove('modal-left-docked');
@@ -1003,18 +1058,23 @@ async function _deleteEmailAndAdvance(em, card, opts = {}) {
   if (!em || em.uid == null) return;
   if (opts.confirm !== false) {
     const subject = em.subject || '(no subject)';
-    const ok = await styledConfirm(`Delete "${subject}"?`, { confirmText: 'Delete', cancelText: 'Cancel', danger: true });
+    const ok = await styledConfirm(`Delete "${subject}"?`, {
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      danger: true,
+    });
     if (!ok) return;
   }
   const busy = _showEmailDeleteOverlay(card);
   await busy?.ready;
   const wasExpanded = !!card?.classList?.contains('doclib-card-expanded');
-  const sibling = wasExpanded
-    ? (_findSiblingEmailCard(card, +1) || _findSiblingEmailCard(card, -1))
-    : null;
+  const sibling = wasExpanded ? _findSiblingEmailCard(card, +1) || _findSiblingEmailCard(card, -1) : null;
   const nextUid = sibling ? sibling.dataset.uid : null;
   try {
-    const response = await fetch(`${API_BASE}/api/email/delete/${encodeURIComponent(em.uid)}?${_emailMutationQuery(em)}`, { method: 'DELETE' });
+    const response = await fetch(
+      `${API_BASE}/api/email/delete/${encodeURIComponent(em.uid)}?${_emailMutationQuery(em)}`,
+      { method: 'DELETE' },
+    );
     await _requireSuccessfulEmailMutation(response, 'Failed to delete email');
   } catch (err) {
     console.error('Failed to delete email:', err);
@@ -1024,7 +1084,7 @@ async function _deleteEmailAndAdvance(em, card, opts = {}) {
   }
   busy?.remove?.();
   await _animateEmailCardRemoval([em.uid]);
-  state._libEmails = state._libEmails.filter(e => String(e.uid) !== String(em.uid));
+  state._libEmails = state._libEmails.filter((e) => String(e.uid) !== String(em.uid));
   state._selectedUids.delete(em.uid);
   _updateBulkBar();
   _renderGrid();
@@ -1033,7 +1093,7 @@ async function _deleteEmailAndAdvance(em, card, opts = {}) {
   if (!wasExpanded || !nextUid) return;
   const grid = document.getElementById('email-lib-grid');
   const nextCard = grid?.querySelector(`.doclib-card[data-uid="${CSS.escape(String(nextUid))}"]`);
-  const nextEm = state._libEmails.find(e => String(e.uid) === String(nextUid));
+  const nextEm = state._libEmails.find((e) => String(e.uid) === String(nextUid));
   if (nextCard && nextEm) {
     await _toggleCardPreview(nextCard, nextEm);
     nextCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1054,26 +1114,29 @@ export function _showEmailDeleteOverlay(target) {
   target.style.pointerEvents = 'none';
   target.classList.add('email-delete-busy');
   target.appendChild(overlay);
-  const ready = new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const ready = new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   return {
     ready,
     remove() {
-      try { wp.destroy?.(); } catch (_) {}
+      try {
+        wp.destroy?.();
+      } catch (_) {}
       overlay.remove();
       target.classList.remove('email-delete-busy');
       target.style.pointerEvents = prevPointerEvents;
       target.style.position = prevPos;
-    }
+    },
   };
 }
 
 export function _animateEmailCardRemoval(uids, opts = {}) {
-  const uidSet = new Set((uids || []).map(uid => String(uid)));
+  const uidSet = new Set((uids || []).map((uid) => String(uid)));
   if (!uidSet.size) return Promise.resolve();
   const grid = document.getElementById('email-lib-grid');
   if (!grid) return Promise.resolve();
-  const cards = Array.from(grid.querySelectorAll('.doclib-card[data-uid]'))
-    .filter(card => uidSet.has(String(card.dataset.uid)));
+  const cards = Array.from(grid.querySelectorAll('.doclib-card[data-uid]')).filter((card) =>
+    uidSet.has(String(card.dataset.uid)),
+  );
   if (!cards.length) return Promise.resolve();
   const duration = Number(opts.duration || 230);
 
@@ -1085,17 +1148,16 @@ export function _animateEmailCardRemoval(uids, opts = {}) {
     card.classList.add('email-card-removing');
   }
 
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     window.setTimeout(resolve, duration + 35);
   });
 }
 
-
 function _selectedEmailExportPayload() {
-  const selected = new Set(Array.from(state._selectedUids || []).map(uid => String(uid)));
+  const selected = new Set(Array.from(state._selectedUids || []).map((uid) => String(uid)));
   return (state._libEmails || [])
-    .filter(em => selected.has(String(em.uid)))
-    .map(em => ({
+    .filter((em) => selected.has(String(em.uid)))
+    .map((em) => ({
       uid: String(em.uid || ''),
       folder: String(em.folder || state._libFolder || 'INBOX'),
       account_id: String(em.account_id || state._libAccountId || ''),
@@ -1105,7 +1167,7 @@ function _selectedEmailExportPayload() {
         return Number.isFinite(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : '';
       })(),
     }))
-    .filter(em => em.uid);
+    .filter((em) => em.uid);
 }
 
 function _downloadBlob(blob, filename) {
@@ -1116,7 +1178,9 @@ function _filenameFromContentDisposition(header) {
   const value = String(header || '');
   const utf = value.match(/filename\*=UTF-8''([^;]+)/i);
   if (utf) {
-    try { return decodeURIComponent(utf[1]); } catch (_) {}
+    try {
+      return decodeURIComponent(utf[1]);
+    } catch (_) {}
   }
   const quoted = value.match(/filename="([^"]+)"/i);
   if (quoted) return quoted[1];
@@ -1149,8 +1213,8 @@ async function _printSelectedEmails(messages) {
   };
   await Promise.all(Array.from({ length: Math.min(4, messages.length) }, readWorker));
 
-  const successful = loaded.filter(item => item && item.ok);
-  const omitted = loaded.filter(item => !item || !item.ok);
+  const successful = loaded.filter((item) => item && item.ok);
+  const omitted = loaded.filter((item) => !item || !item.ok);
 
   if (successful.length === 0) {
     throw new Error('None of the selected emails could be loaded for printing');
@@ -1162,20 +1226,21 @@ async function _printSelectedEmails(messages) {
   if (omitted.length > 0) {
     const count = omitted.length;
     articles.push(
-      `<div class="email-export-pdf-omitted-notice">Note: ${count} selected email${count === 1 ? ' was' : 's were'} unavailable and omitted from this print.</div>`
+      `<div class="email-export-pdf-omitted-notice">Note: ${count} selected email${count === 1 ? ' was' : 's were'} unavailable and omitted from this print.</div>`,
     );
   }
 
   for (const { message, data } of successful) {
     const subject = String(data.subject || message.subject || '(no subject)');
-    const from = data.from_name && data.from_address
-      ? `${data.from_name} <${data.from_address}>`
-      : data.from_name || data.from_address;
+    const from =
+      data.from_name && data.from_address
+        ? `${data.from_name} <${data.from_address}>`
+        : data.from_name || data.from_address;
 
     const safeBody = new DOMParser().parseFromString(_safeRenderEmailBody(data), 'text/html');
 
     // Replace interactive image placeholder components with clean print-safe notices
-    safeBody.querySelectorAll('.email-inline-image-placeholder').forEach(ph => {
+    safeBody.querySelectorAll('.email-inline-image-placeholder').forEach((ph) => {
       const title = ph.querySelector('.email-inline-image-title')?.textContent?.trim();
       const ariaLabel = ph.getAttribute('aria-label')?.trim();
       const label = title || ariaLabel || '';
@@ -1187,7 +1252,7 @@ async function _printSelectedEmails(messages) {
     });
 
     // Replace any remaining raw <img> tags
-    safeBody.querySelectorAll('img').forEach(img => {
+    safeBody.querySelectorAll('img').forEach((img) => {
       const alt = (img.getAttribute('alt') || img.getAttribute('title') || '').trim();
       const span = safeBody.createElement('span');
       span.className = 'email-export-image-notice';
@@ -1196,25 +1261,36 @@ async function _printSelectedEmails(messages) {
     });
 
     // Strip interactive controls (buttons, inputs, actions) from the print document
-    safeBody.querySelectorAll('button, input, select, textarea, .email-inline-image-actions, .email-inline-image-btn').forEach(el => el.remove());
+    safeBody
+      .querySelectorAll('button, input, select, textarea, .email-inline-image-actions, .email-inline-image-btn')
+      .forEach((el) => el.remove());
 
-    safeBody.querySelectorAll('details').forEach(detail => { detail.open = true; });
+    safeBody.querySelectorAll('details').forEach((detail) => {
+      detail.open = true;
+    });
     const bodyHtml = safeBody.body.innerHTML;
 
     const fieldParts = [];
-    for (const [lbl, val] of [['From', from], ['To', data.to], ['Cc', data.cc], ['Date', data.date_display || data.date || message.date]]) {
+    for (const [lbl, val] of [
+      ['From', from],
+      ['To', data.to],
+      ['Cc', data.cc],
+      ['Date', data.date_display || data.date || message.date],
+    ]) {
       if (!val) continue;
       const esc = (s) => escapeHtmlText(String(s));
-      fieldParts.push(`<div class="email-export-pdf-field"><span class="email-export-pdf-label">${esc(lbl)}</span><span>${esc(val)}</span></div>`);
+      fieldParts.push(
+        `<div class="email-export-pdf-field"><span class="email-export-pdf-label">${esc(lbl)}</span><span>${esc(val)}</span></div>`,
+      );
     }
 
     const esc = (s) => escapeHtmlText(String(s));
     articles.push(
       `<article class="email-export-pdf-message">` +
-      `<h1>${esc(subject)}</h1>` +
-      `<div class="email-export-pdf-fields">${fieldParts.join('')}</div>` +
-      `<div class="email-export-pdf-body">${bodyHtml}</div>` +
-      `</article>`
+        `<h1>${esc(subject)}</h1>` +
+        `<div class="email-export-pdf-fields">${fieldParts.join('')}</div>` +
+        `<div class="email-export-pdf-body">${bodyHtml}</div>` +
+        `</article>`,
     );
   }
 
@@ -1238,9 +1314,13 @@ async function _printSelectedEmails(messages) {
     '@page{margin:10mm}',
   ].join('\n');
 
-  const safeBaseName = successful.length === 1
-    ? String(successful[0]?.data?.subject || successful[0]?.message?.subject || 'email').replace(/[^\p{L}\p{N} ._-]+/gu, '_').trim().slice(0, 100) || 'email'
-    : 'selected-emails';
+  const safeBaseName =
+    successful.length === 1
+      ? String(successful[0]?.data?.subject || successful[0]?.message?.subject || 'email')
+          .replace(/[^\p{L}\p{N} ._-]+/gu, '_')
+          .trim()
+          .slice(0, 100) || 'email'
+      : 'selected-emails';
 
   // Use a sandboxed same-origin iframe following the established document.js
   // Print / save PDF pattern (SAN-157). The browser opens a print dialog;
@@ -1322,7 +1402,8 @@ async function _exportSelectedBundle(kind) {
     if (selectAll) selectAll.disabled = true;
     const isEmailExport = kind === 'emails';
     const isPrintExport = kind === 'print';
-    if (countEl) countEl.textContent = `${isPrintExport ? 'Preparing print' : 'Exporting'} ${isPrintExport ? 'for' : isEmailExport ? 'emails from' : 'attachments from'} ${messages.length}…`;
+    if (countEl)
+      countEl.textContent = `${isPrintExport ? 'Preparing print' : 'Exporting'} ${isPrintExport ? 'for' : isEmailExport ? 'emails from' : 'attachments from'} ${messages.length}…`;
     if (isPrintExport) {
       await _printSelectedEmails(messages);
       return;
@@ -1345,21 +1426,33 @@ async function _exportSelectedBundle(kind) {
       throw new Error(detail || `HTTP ${res.status}`);
     }
     const blob = await res.blob();
-    const filename = _filenameFromContentDisposition(res.headers.get('Content-Disposition'))
-      || (isEmailExport
-        ? (messages.length === 1 ? 'selected-email.eml' : 'selected-emails.zip')
+    const filename =
+      _filenameFromContentDisposition(res.headers.get('Content-Disposition')) ||
+      (isEmailExport
+        ? messages.length === 1
+          ? 'selected-email.eml'
+          : 'selected-emails.zip'
         : 'selected-email-attachments.zip');
     _downloadBlob(blob, filename);
     const exported = Number(res.headers.get('X-Exported-Emails')) || messages.length;
     const skipped = Number(res.headers.get('X-Skipped-Emails')) || 0;
-    showToast(skipped
-      ? `Exported ${exported} email${exported === 1 ? '' : 's'}; ${skipped} unavailable`
-      : isEmailExport
-        ? `Exported ${exported} email${exported === 1 ? '' : 's'} as ${exported === 1 ? 'an .eml file' : '.eml files'}`
-        : `Exported attachments from ${messages.length} selected email${messages.length === 1 ? '' : 's'}`);
+    showToast(
+      skipped
+        ? `Exported ${exported} email${exported === 1 ? '' : 's'}; ${skipped} unavailable`
+        : isEmailExport
+          ? `Exported ${exported} email${exported === 1 ? '' : 's'} as ${exported === 1 ? 'an .eml file' : '.eml files'}`
+          : `Exported attachments from ${messages.length} selected email${messages.length === 1 ? '' : 's'}`,
+    );
   } catch (err) {
     console.error(`Failed to export selected email ${kind}:`, err);
-    showToast(err?.message || (kind === 'emails' ? 'Failed to export emails' : kind === 'print' ? 'Could not open browser print' : 'Failed to export attachments'));
+    showToast(
+      err?.message ||
+        (kind === 'emails'
+          ? 'Failed to export emails'
+          : kind === 'print'
+            ? 'Could not open browser print'
+            : 'Failed to export attachments'),
+    );
   } finally {
     if (busySpinner) busySpinner.destroy();
     if (actionsBtn) {
@@ -1413,9 +1506,10 @@ function _openGlobalEmailSettings(focus) {
   if (host && focus) host.dataset.emailSettingsFocus = focus;
   _openSettingsTab('email');
   setTimeout(() => {
-    const section = focus === 'show-tags'
-      ? document.querySelector('#settings-email-preferences .email-settings-display-section')
-      : document.querySelector(`#settings-email-preferences .email-settings-${focus || 'style'}-section`);
+    const section =
+      focus === 'show-tags'
+        ? document.querySelector('#settings-email-preferences .email-settings-display-section')
+        : document.querySelector(`#settings-email-preferences .email-settings-${focus || 'style'}-section`);
     if (section) {
       section.scrollIntoView?.({ block: 'nearest' });
     }
@@ -1423,13 +1517,15 @@ function _openGlobalEmailSettings(focus) {
 }
 
 function _emailSetupHintHtml() {
-  return '<div style="margin-top:6px;opacity:0.72;font-size:11px;">' +
+  return (
+    '<div style="margin-top:6px;opacity:0.72;font-size:11px;">' +
     'Setup: <a href="#" data-open-settings="integrations" style="color:var(--accent,var(--red));text-decoration:underline;">Settings &rsaquo; Integrations</a>' +
-    '</div>';
+    '</div>'
+  );
 }
 
 function _wireEmailSetupHint(root) {
-  root?.querySelectorAll?.('[data-open-settings]').forEach(link => {
+  root?.querySelectorAll?.('[data-open-settings]').forEach((link) => {
     if (link.dataset.emailSetupBound === '1') return;
     link.dataset.emailSetupBound = '1';
     link.addEventListener('click', (e) => {
@@ -1459,7 +1555,6 @@ export async function _requireSuccessfulEmailMutation(response, fallback = 'Emai
   }
   return data;
 }
-
 
 function _rememberedEmailAccountId() {
   try {
@@ -1598,7 +1693,7 @@ function _libCacheKey() {
     state._libAccountId || '',
     state._libFolder || '',
     state._libFilter || '',
-    state._libHasAttachments
+    state._libHasAttachments,
   );
 }
 function _libSessionCacheKey(key) {
@@ -1612,7 +1707,7 @@ function _libSessionCacheGet(key) {
     const raw = sessionStorage.getItem(_libSessionCacheKey(key));
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.savedAt || (Date.now() - parsed.savedAt) > _LIB_SESSION_CACHE_TTL_MS) {
+    if (!parsed || !parsed.savedAt || Date.now() - parsed.savedAt > _LIB_SESSION_CACHE_TTL_MS) {
       sessionStorage.removeItem(_libSessionCacheKey(key));
       return null;
     }
@@ -1627,7 +1722,7 @@ function _libPersistCacheGet(key) {
     const raw = localStorage.getItem(storageKey);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.savedAt || (Date.now() - parsed.savedAt) > _LIB_PERSIST_CACHE_TTL_MS) {
+    if (!parsed || !parsed.savedAt || Date.now() - parsed.savedAt > _LIB_PERSIST_CACHE_TTL_MS) {
       localStorage.removeItem(storageKey);
       return null;
     }
@@ -1664,7 +1759,9 @@ function _libPersistCachePut(key, value) {
     localStorage.setItem(_libPersistCacheKey(key), JSON.stringify({ savedAt: Date.now(), value }));
     _libPrunePersistCache();
   } catch (_) {
-    try { localStorage.removeItem(_libPersistCacheKey(key)); } catch {}
+    try {
+      localStorage.removeItem(_libPersistCacheKey(key));
+    } catch {}
   }
 }
 function _looksLikeFixtureEmailRow(row) {
@@ -1673,19 +1770,25 @@ function _looksLikeFixtureEmailRow(row) {
   const from = `${row.from || ''} ${row.from_name || ''} ${row.from_address || ''}`.toLowerCase();
   const subject = String(row.subject || '').toLowerCase();
   const messageId = String(row.message_id || '').toLowerCase();
-  return account.includes('fixture')
-      || from.includes('fixture@example')
-      || from.includes('older fixture')
-      || subject === 'older inbox message'
-      || messageId.includes('fixture-email-');
+  return (
+    account.includes('fixture') ||
+    from.includes('fixture@example') ||
+    from.includes('older fixture') ||
+    subject === 'older inbox message' ||
+    messageId.includes('fixture-email-')
+  );
 }
 function _libCacheHasFixtureRows(value) {
   return Boolean(value && Array.isArray(value.emails) && value.emails.some(_looksLikeFixtureEmailRow));
 }
 function _libDropCacheKey(key) {
   _libListCache.delete(key);
-  try { sessionStorage.removeItem(_libSessionCacheKey(key)); } catch (_) {}
-  try { localStorage.removeItem(_libPersistCacheKey(key)); } catch (_) {}
+  try {
+    sessionStorage.removeItem(_libSessionCacheKey(key));
+  } catch (_) {}
+  try {
+    localStorage.removeItem(_libPersistCacheKey(key));
+  } catch (_) {}
 }
 function _libCacheGet(key) {
   const memory = _libListCache.get(key);
@@ -1749,7 +1852,11 @@ export function _resetEmailListForFreshLoad({ useCache = true, refreshAfterCache
     _renderGrid();
     const stats = document.getElementById('email-lib-stats');
     if (stats) stats.textContent = `${state._libTotal} emails`;
-    _setEmailSyncStatus({ updatedAt: cached.sync?.updated_at || '', source: cached.sync?.source || 'client_cache', loading: refreshAfterCache });
+    _setEmailSyncStatus({
+      updatedAt: cached.sync?.updated_at || '',
+      source: cached.sync?.source || 'client_cache',
+      loading: refreshAfterCache,
+    });
     _libRenderedViewKey = ck;
     return;
   }
@@ -1773,7 +1880,7 @@ function _exitEmailReaderModeForList() {
   modal?.classList.remove('email-reading');
   modal?.style.removeProperty('--email-reading-modal-min-h');
   const grid = document.getElementById('email-lib-grid');
-  grid?.querySelectorAll('.email-card-expanded, .doclib-card-expanded').forEach(card => {
+  grid?.querySelectorAll('.email-card-expanded, .doclib-card-expanded').forEach((card) => {
     unbindExpandedCardDismiss(card);
     card.classList.remove('email-card-expanded');
     card.classList.remove('doclib-card-expanded');
@@ -1782,7 +1889,12 @@ function _exitEmailReaderModeForList() {
   });
 }
 
-export function _loadEmailsFresh({ force = true, useCache = true, refreshAfterCache = true, showRefreshSpinner = false } = {}) {
+export function _loadEmailsFresh({
+  force = true,
+  useCache = true,
+  refreshAfterCache = true,
+  showRefreshSpinner = false,
+} = {}) {
   const refreshBtn = showRefreshSpinner ? document.getElementById('email-lib-refresh-btn') : null;
   refreshBtn?.classList.add('email-lib-refreshing');
   const resolvedFolder = _resolveEmailFolderAlias(state._libFolder);
@@ -1813,7 +1925,8 @@ async function _refreshEmailLibraryFromUi(btn = null) {
     if (btn) {
       const orig = btn.innerHTML;
       btn.classList.add('email-lib-refresh-done');
-      btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;"><polyline points="20 6 9 17 4 12"/></svg>';
+      btn.innerHTML =
+        '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;"><polyline points="20 6 9 17 4 12"/></svg>';
       setTimeout(() => {
         if (btn.classList.contains('email-lib-refresh-done')) {
           btn.classList.remove('email-lib-refresh-done');
@@ -1887,39 +2000,55 @@ function _initMobileEmailPullRefresh() {
     }
   }
 
-  grid.addEventListener('touchstart', (e) => {
-    if (refreshing || window.innerWidth > 768) return;
-    if (grid.scrollTop > 0) return;
-    if (e.target?.closest?.('button, input, textarea, select, a, .email-card-reader, .doclib-card-expanded')) return;
-    tracking = true;
-    startY = e.touches[0].clientY;
-    setPull(0, false);
-  }, { passive: true });
-
-  grid.addEventListener('touchmove', (e) => {
-    if (!tracking || refreshing) return;
-    const dy = e.touches[0].clientY - startY;
-    if (dy <= 0) {
+  grid.addEventListener(
+    'touchstart',
+    (e) => {
+      if (refreshing || window.innerWidth > 768) return;
+      if (grid.scrollTop > 0) return;
+      if (e.target?.closest?.('button, input, textarea, select, a, .email-card-reader, .doclib-card-expanded')) return;
+      tracking = true;
+      startY = e.touches[0].clientY;
       setPull(0, false);
-      return;
-    }
-    if (grid.scrollTop <= 0) {
-      e.preventDefault();
-      setPull(dy * 0.62, true);
-    }
-  }, { passive: false });
+    },
+    { passive: true },
+  );
 
-  grid.addEventListener('touchend', () => {
-    if (!tracking) return;
-    tracking = false;
-    if (pullY >= THRESHOLD) runRefresh();
-    else setPull(0, false);
-  }, { passive: true });
+  grid.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!tracking || refreshing) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy <= 0) {
+        setPull(0, false);
+        return;
+      }
+      if (grid.scrollTop <= 0) {
+        e.preventDefault();
+        setPull(dy * 0.62, true);
+      }
+    },
+    { passive: false },
+  );
 
-  grid.addEventListener('touchcancel', () => {
-    tracking = false;
-    if (!refreshing) setPull(0, false);
-  }, { passive: true });
+  grid.addEventListener(
+    'touchend',
+    () => {
+      if (!tracking) return;
+      tracking = false;
+      if (pullY >= THRESHOLD) runRefresh();
+      else setPull(0, false);
+    },
+    { passive: true },
+  );
+
+  grid.addEventListener(
+    'touchcancel',
+    () => {
+      tracking = false;
+      if (!refreshing) setPull(0, false);
+    },
+    { passive: true },
+  );
 }
 
 function _isChatInteractionBusy() {
@@ -1945,9 +2074,7 @@ function _isEmailPrewarmTemporarilyBlocked() {
 }
 
 function _isEmailPrewarmCurrent(generation, signal) {
-  return generation === _libPrewarmGeneration
-    && !signal?.aborted
-    && _canRunEmailPrewarm();
+  return generation === _libPrewarmGeneration && !signal?.aborted && _canRunEmailPrewarm();
 }
 
 function _settleEmailPrewarm(generation, value = false) {
@@ -1972,9 +2099,13 @@ function _cancelEmailPrewarm() {
     clearTimeout(_libPrewarmDelayTimer);
   }
   if (_libPrewarmIdleHandle !== null && typeof window.cancelIdleCallback === 'function') {
-    try { window.cancelIdleCallback(_libPrewarmIdleHandle); } catch (_) {}
+    try {
+      window.cancelIdleCallback(_libPrewarmIdleHandle);
+    } catch (_) {}
   }
-  try { _libPrewarmAbortController?.abort(); } catch (_) {}
+  try {
+    _libPrewarmAbortController?.abort();
+  } catch (_) {}
   _libPrewarmDelayTimer = null;
   _libPrewarmIdleHandle = null;
   _libPrewarmPromise = null;
@@ -1992,7 +2123,9 @@ function _scheduleEmailPrewarm(task, { delay = 0 } = {}) {
   if (typeof window.requestIdleCallback !== 'function') return Promise.resolve(false);
 
   const generation = ++_libPrewarmGeneration;
-  _libPrewarmPromise = new Promise(resolve => { _libPrewarmResolve = resolve; });
+  _libPrewarmPromise = new Promise((resolve) => {
+    _libPrewarmResolve = resolve;
+  });
   const promise = _libPrewarmPromise;
   let attemptPending = false;
   let retryRequested = false;
@@ -2000,7 +2133,9 @@ function _scheduleEmailPrewarm(task, { delay = 0 } = {}) {
   function clearScheduledAttempt() {
     if (_libPrewarmDelayTimer !== null) clearTimeout(_libPrewarmDelayTimer);
     if (_libPrewarmIdleHandle !== null && typeof window.cancelIdleCallback === 'function') {
-      try { window.cancelIdleCallback(_libPrewarmIdleHandle); } catch (_) {}
+      try {
+        window.cancelIdleCallback(_libPrewarmIdleHandle);
+      } catch (_) {}
     }
     _libPrewarmDelayTimer = null;
     _libPrewarmIdleHandle = null;
@@ -2021,15 +2156,17 @@ function _scheduleEmailPrewarm(task, { delay = 0 } = {}) {
       return;
     }
 
-    const priorityBlocked = _isChatInteractionBusy()
-      || (document.visibilityState && document.visibilityState !== 'visible');
+    const priorityBlocked =
+      _isChatInteractionBusy() || (document.visibilityState && document.visibilityState !== 'visible');
     if (!priorityBlocked) return;
 
     retryRequested = true;
     clearScheduledAttempt();
     const controller = _libPrewarmAbortController;
     _libPrewarmAbortController = null;
-    try { controller?.abort(); } catch (_) {}
+    try {
+      controller?.abort();
+    } catch (_) {}
     // A hidden page waits for visibilitychange. Chat priority also retains the
     // timer fallback for busy-until windows whose final transition has no event.
     if (!document.visibilityState || document.visibilityState === 'visible') {
@@ -2052,10 +2189,10 @@ function _scheduleEmailPrewarm(task, { delay = 0 } = {}) {
         if (generation !== _libPrewarmGeneration) return;
         _libPrewarmIdleHandle = null;
         const hasIdleBudget = Boolean(
-          deadline
-          && !deadline.didTimeout
-          && typeof deadline.timeRemaining === 'function'
-          && deadline.timeRemaining() > 0
+          deadline &&
+          !deadline.didTimeout &&
+          typeof deadline.timeRemaining === 'function' &&
+          deadline.timeRemaining() > 0,
         );
         if (!_canRunEmailPrewarm()) {
           if (_isEmailPrewarmTemporarilyBlocked()) {
@@ -2079,7 +2216,7 @@ function _scheduleEmailPrewarm(task, { delay = 0 } = {}) {
         retryRequested = false;
         Promise.resolve()
           .then(() => task({ signal: controller.signal, generation }))
-          .then(value => {
+          .then((value) => {
             if (controller !== _libPrewarmAbortController || controller.signal.aborted) return;
             _settleEmailPrewarm(generation, Boolean(value));
           })
@@ -2112,20 +2249,21 @@ export function prewarmEmailLibrary({ delay = 2500 } = {}) {
 }
 
 function _chooseEmailPrewarmAccountId(accounts) {
-  const enabled = Array.isArray(accounts) ? accounts.filter(a => a && a.enabled !== false) : [];
+  const enabled = Array.isArray(accounts) ? accounts.filter((a) => a && a.enabled !== false) : [];
   const remembered = _rememberedEmailAccountId();
   const current = String(state._libAccountId || '').trim();
-  const chosen = enabled.find(a => String(a.id || '') === remembered)
-    || enabled.find(a => String(a.id || '') === current)
-    || enabled.find(a => a.is_default)
-    || enabled[0]
-    || null;
+  const chosen =
+    enabled.find((a) => String(a.id || '') === remembered) ||
+    enabled.find((a) => String(a.id || '') === current) ||
+    enabled.find((a) => a.is_default) ||
+    enabled[0] ||
+    null;
   return String(chosen?.id || '').trim();
 }
 
 async function _ensureEmailAccountsForPrewarm({ signal, generation } = {}) {
   if (!_isEmailPrewarmCurrent(generation, signal)) return null;
-  const accountsFresh = _libAccountsLoadedAt && (Date.now() - _libAccountsLoadedAt) < _LIB_ACCOUNTS_TTL_MS;
+  const accountsFresh = _libAccountsLoadedAt && Date.now() - _libAccountsLoadedAt < _LIB_ACCOUNTS_TTL_MS;
   if (!(Array.isArray(state._libAccounts) && state._libAccounts.length && accountsFresh)) {
     try {
       const accountsRes = await fetch(`${API_BASE}/api/email/accounts`, {
@@ -2153,10 +2291,7 @@ async function _ensureEmailAccountsForPrewarm({ signal, generation } = {}) {
 }
 
 export function prewarmUnreadEmails({ limit = 8, maxUid = 0 } = {}) {
-  return _scheduleEmailPrewarm(
-    context => _prewarmUnreadEmailsNow({ limit, maxUid }, context),
-    { delay: 0 }
-  );
+  return _scheduleEmailPrewarm((context) => _prewarmUnreadEmailsNow({ limit, maxUid }, context), { delay: 0 });
 }
 
 async function _prewarmUnreadEmailsNow({ limit = 8, maxUid = 0 } = {}, { signal, generation } = {}) {
@@ -2165,19 +2300,22 @@ async function _prewarmUnreadEmailsNow({ limit = 8, maxUid = 0 } = {}, { signal,
   if (accountId === null || !_isEmailPrewarmCurrent(generation, signal)) return false;
   const n = Math.max(1, Math.min(20, Number(limit) || 8));
   const key = `${accountId}|${maxUid || 0}|${n}`;
-  if (_libUnreadPrewarmKey === key && (Date.now() - _libUnreadPrewarmAt) < 60 * 1000) return true;
+  if (_libUnreadPrewarmKey === key && Date.now() - _libUnreadPrewarmAt < 60 * 1000) return true;
   try {
     const folder = 'INBOX';
-    const res = await fetch(emailApiUrl('/api/email/list', {
-      folder,
-      limit: n,
-      offset: 0,
-      filter: 'unread',
-      account_id: accountId || undefined,
-    }), {
-      credentials: 'same-origin',
-      signal,
-    });
+    const res = await fetch(
+      emailApiUrl('/api/email/list', {
+        folder,
+        limit: n,
+        offset: 0,
+        filter: 'unread',
+        account_id: accountId || undefined,
+      }),
+      {
+        credentials: 'same-origin',
+        signal,
+      },
+    );
     if (!_isEmailPrewarmCurrent(generation, signal) || !res.ok) return false;
     const data = await res.json().catch(() => null);
     if (!_isEmailPrewarmCurrent(generation, signal)) return false;
@@ -2212,16 +2350,19 @@ async function _prewarmEmailViews({ signal, generation } = {}) {
 
     // One optional first-page request only. Folder metadata, unread state, and
     // other accounts remain demand-driven so startup cannot fan out into IMAP.
-    const res = await fetch(emailApiUrl('/api/email/list', {
-      folder,
-      limit: _LIB_INITIAL_PAGE_SIZE,
-      offset: 0,
-      filter,
-      account_id: accountId || undefined,
-    }), {
-      credentials: 'same-origin',
-      signal,
-    });
+    const res = await fetch(
+      emailApiUrl('/api/email/list', {
+        folder,
+        limit: _LIB_INITIAL_PAGE_SIZE,
+        offset: 0,
+        filter,
+        account_id: accountId || undefined,
+      }),
+      {
+        credentials: 'same-origin',
+        signal,
+      },
+    );
     if (!_isEmailPrewarmCurrent(generation, signal) || !res.ok) return false;
     const data = await res.json().catch(() => null);
     if (!_isEmailPrewarmCurrent(generation, signal)) return false;
@@ -2269,7 +2410,9 @@ export function _libCacheWriteBack() {
 // Expose the active account id to other modules (document.js uses this when sending).
 // Simple global rather than cross-module import to keep coupling minimal.
 export function _publishActiveAccount() {
-  try { window.__odysseusActiveEmailAccount = state._libAccountId || null; } catch (_) {}
+  try {
+    window.__odysseusActiveEmailAccount = state._libAccountId || null;
+  } catch (_) {}
   try {
     if (state._libAccountId) localStorage.setItem(_LIB_LAST_ACCOUNT_KEY, state._libAccountId);
   } catch (_) {}
@@ -2277,9 +2420,8 @@ export function _publishActiveAccount() {
   // the recipient list. This global was read in emailInbox.js but never set.
   try {
     const accts = state._libAccounts || [];
-    const active = accts.find(a => a && a.id === state._libAccountId)
-      || accts.find(a => a && a.is_default)
-      || accts[0];
+    const active =
+      accts.find((a) => a && a.id === state._libAccountId) || accts.find((a) => a && a.is_default) || accts[0];
     window._myEmailAddress = (active && (active.from_address || active.imap_user)) || '';
     // Also publish every configured address so reply-all can exclude all of
     // the user's own mailboxes, not just the active one (multi-account users
@@ -2296,36 +2438,44 @@ export function _publishActiveAccount() {
 export function initEmailLibrary(config) {
   state._docModule = config.documentModule;
   const onEmailClick = config.onEmailClick;
-  state._onEmailClick = typeof onEmailClick === 'function' ? (options = {}) => {
-    const accountId = String(state._libAccountId || '');
-    const libraryFolder = String(state._libFolder || 'INBOX');
-    const messageFolder = String(options.email?.folder || libraryFolder);
-    const mailboxGeneration = _emailMailboxGeneration;
-    const mailboxContext = Object.freeze({
-      accountId,
-      libraryFolder,
-      messageFolder,
-      mailboxGeneration,
-      isCurrent: () => (
-        String(state._libAccountId || '') === accountId &&
-        String(state._libFolder || 'INBOX') === libraryFolder &&
-        _emailMailboxGeneration === mailboxGeneration
-      ),
-    });
-    return onEmailClick({ ...options, mailboxContext });
-  } : null;
+  state._onEmailClick =
+    typeof onEmailClick === 'function'
+      ? (options = {}) => {
+          const accountId = String(state._libAccountId || '');
+          const libraryFolder = String(state._libFolder || 'INBOX');
+          const messageFolder = String(options.email?.folder || libraryFolder);
+          const mailboxGeneration = _emailMailboxGeneration;
+          const mailboxContext = Object.freeze({
+            accountId,
+            libraryFolder,
+            messageFolder,
+            mailboxGeneration,
+            isCurrent: () =>
+              String(state._libAccountId || '') === accountId &&
+              String(state._libFolder || 'INBOX') === libraryFolder &&
+              _emailMailboxGeneration === mailboxGeneration,
+          });
+          return onEmailClick({ ...options, mailboxContext });
+        }
+      : null;
 }
 
-export function isOpen() { return state._libOpen; }
+export function isOpen() {
+  return state._libOpen;
+}
 
 export async function openEmailFromTool(target, isCurrent = () => true) {
   const response = await fetch(`${API_BASE}/api/email/accounts`, { credentials: 'same-origin' });
   if (!response.ok) throw new Error('Could not load email accounts');
   const data = await response.json();
-  const key = String(target.account || '').trim().toLowerCase();
-  const matches = (data.accounts || []).filter(account =>
-    [account.id, account.from_address, account.imap_user, account.name]
-      .some(value => value && String(value).trim().toLowerCase() === key));
+  const key = String(target.account || '')
+    .trim()
+    .toLowerCase();
+  const matches = (data.accounts || []).filter((account) =>
+    [account.id, account.from_address, account.imap_user, account.name].some(
+      (value) => value && String(value).trim().toLowerCase() === key,
+    ),
+  );
   if (matches.length !== 1) throw new Error('Could not uniquely identify the email account');
   if (!/^\d+$/.test(String(target.uid || ''))) throw new Error('Invalid email message ID');
   if (!isCurrent()) return;
@@ -2402,12 +2552,13 @@ export function openEmailLibrary(opts = {}) {
   if (opts.folder) state._libFolder = opts.folder;
   state._libPendingExpandUid = opts.uid || null;
 
-  const sameMailbox = previousLibraryWasOpen
-    && previousAccountId === (state._libAccountId || '')
-    && previousFolder === (state._libFolder || 'INBOX')
-    && previousFilter === 'all'
-    && !previousSearch
-    && previousEmails.length > 0;
+  const sameMailbox =
+    previousLibraryWasOpen &&
+    previousAccountId === (state._libAccountId || '') &&
+    previousFolder === (state._libFolder || 'INBOX') &&
+    previousFilter === 'all' &&
+    !previousSearch &&
+    previousEmails.length > 0;
   state._libEmails = sameMailbox ? previousEmails : [];
   state._libTotal = sameMailbox ? Math.max(state._libTotal || 0, previousEmails.length) : 0;
 
@@ -2573,7 +2724,7 @@ export function openEmailLibrary(opts = {}) {
         // the per-reader restoreFn that chips the library down when a
         // reader is brought up.
         if (window.innerWidth <= 768) {
-          document.querySelectorAll('.modal[id^="email-reader-"]').forEach(other => {
+          document.querySelectorAll('.modal[id^="email-reader-"]').forEach((other) => {
             try {
               if (Modals.isRegistered(other.id) && !Modals.isMinimized(other.id)) {
                 Modals.minimize(other.id);
@@ -2665,9 +2816,9 @@ export function openEmailLibrary(opts = {}) {
       if (ev.target.closest('button, input, select, a')) return;
       const g = document.getElementById('email-lib-grid');
       if (!g) return;
-      g.querySelectorAll('.doclib-card.doclib-card-expanded').forEach(c => {
+      g.querySelectorAll('.doclib-card.doclib-card-expanded').forEach((c) => {
         const uid = c.dataset.uid;
-        const liveEm = state._libEmails.find(e => String(e.uid) === String(uid));
+        const liveEm = state._libEmails.find((e) => String(e.uid) === String(uid));
         if (liveEm) _toggleCardPreview(c, liveEm);
       });
     });
@@ -2726,7 +2877,8 @@ export function openEmailLibrary(opts = {}) {
     searchOptionsBtn?.setAttribute('aria-expanded', 'true');
   });
   searchOptionsMenu?.querySelector('[data-email-date-apply]')?.addEventListener('click', (ev) => {
-    ev.preventDefault(); ev.stopPropagation();
+    ev.preventDefault();
+    ev.stopPropagation();
     const nextFrom = searchOptionsMenu.querySelector('#email-search-date-from')?.value || '';
     const nextTo = searchOptionsMenu.querySelector('#email-search-date-to')?.value || '';
     if (nextFrom && nextTo && nextFrom > nextTo) {
@@ -2741,7 +2893,8 @@ export function openEmailLibrary(opts = {}) {
     searchOptionsMenu.querySelector('.email-search-date-panel').hidden = true;
   });
   searchOptionsMenu?.querySelector('[data-email-date-clear]')?.addEventListener('click', (ev) => {
-    ev.preventDefault(); ev.stopPropagation();
+    ev.preventDefault();
+    ev.stopPropagation();
     state._libDateFrom = '';
     state._libDateTo = '';
     _syncSearchOptionsMenu();
@@ -2776,7 +2929,7 @@ export function openEmailLibrary(opts = {}) {
       showToast(`Deleted ${data.deleted || 0} reminder email${(data.deleted || 0) === 1 ? '' : 's'}`);
       if ((data.deleted || 0) > 0) {
         const visibleUids = Array.from(document.querySelectorAll('#email-lib-grid .doclib-card[data-uid]'))
-          .map(card => card.dataset.uid)
+          .map((card) => card.dataset.uid)
           .filter(Boolean);
         await _animateEmailCardRemoval(visibleUids);
       }
@@ -2814,7 +2967,6 @@ export function openEmailLibrary(opts = {}) {
     _openGlobalEmailSettings('show-tags');
   });
 
-
   const _composeNew = () => {
     // Desktop: keep Email open when there is enough room for it plus the
     // compose/document pane. Mobile still tabs down so the doc owns the screen.
@@ -2836,12 +2988,16 @@ export function openEmailLibrary(opts = {}) {
     const _grid = document.getElementById('email-lib-grid');
     if (_grid) {
       let _fabIdle = null;
-      _grid.addEventListener('scroll', () => {
-        _fab.classList.add('collapsed');
-        clearTimeout(_fabIdle);
-        _fabIdle = setTimeout(() => _fab.classList.remove('collapsed'), 280);
-        _positionFab();   // Firefox's toolbar shows/hides on scroll
-      }, { passive: true });
+      _grid.addEventListener(
+        'scroll',
+        () => {
+          _fab.classList.add('collapsed');
+          clearTimeout(_fabIdle);
+          _fabIdle = setTimeout(() => _fab.classList.remove('collapsed'), 280);
+          _positionFab(); // Firefox's toolbar shows/hides on scroll
+        },
+        { passive: true },
+      );
     }
 
     // Keep the FAB above the browser's bottom toolbar. env(safe-area-inset)
@@ -2849,13 +3005,14 @@ export function openEmailLibrary(opts = {}) {
     // unreliable, so measure how far the panel extends below the *visible*
     // (visualViewport) area and lift the button by that much.
     function _positionFab() {
-      if (!_fab.isConnected) {       // modal was rebuilt/closed — stop listening
+      if (!_fab.isConnected) {
+        // modal was rebuilt/closed — stop listening
         window.visualViewport?.removeEventListener('resize', _positionFab);
         window.visualViewport?.removeEventListener('scroll', _positionFab);
         window.removeEventListener('resize', _positionFab);
         return;
       }
-      const card = _fab.parentElement;            // .admin-card (positioned)
+      const card = _fab.parentElement; // .admin-card (positioned)
       const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       const overflowBelow = card ? Math.max(0, Math.round(card.getBoundingClientRect().bottom - vh)) : 0;
       _fab.style.bottom = `calc(18px + env(safe-area-inset-bottom, 0px) + ${overflowBelow}px)`;
@@ -2881,18 +3038,22 @@ export function openEmailLibrary(opts = {}) {
       // (sheet-enter). Wait until that entrance finishes before popping the FAB
       // in, otherwise it rides the slide ("swipes down with the window").
       const content = _fab.closest('.modal-content');
-      const pop = () => { _positionFab(); requestAnimationFrame(() => _fab.classList.add('fab-revealed')); };
+      const pop = () => {
+        _positionFab();
+        requestAnimationFrame(() => _fab.classList.add('fab-revealed'));
+      };
       if (!content || content.classList.contains('sheet-ready')) {
         pop();
       } else {
         let done = false;
         const onEnd = () => {
-          if (done) return; done = true;
+          if (done) return;
+          done = true;
           content.removeEventListener('animationend', onEnd);
           pop();
         };
         content.addEventListener('animationend', onEnd);
-        setTimeout(onEnd, 450);  // fallback if animationend doesn't fire
+        setTimeout(onEnd, 450); // fallback if animationend doesn't fire
       }
     };
     if (_grid) {
@@ -2900,11 +3061,17 @@ export function openEmailLibrary(opts = {}) {
         _revealFab();
       } else {
         const _gobs = new MutationObserver(() => {
-          if (_grid.children.length) { _gobs.disconnect(); _revealFab(); }
+          if (_grid.children.length) {
+            _gobs.disconnect();
+            _revealFab();
+          }
         });
         _gobs.observe(_grid, { childList: true });
         // Safety net — never leave the FAB hidden if the list stays empty.
-        setTimeout(() => { _gobs.disconnect(); _revealFab(); }, 1600);
+        setTimeout(() => {
+          _gobs.disconnect();
+          _revealFab();
+        }, 1600);
       }
     } else {
       setTimeout(_revealFab, 400);
@@ -2913,13 +3080,20 @@ export function openEmailLibrary(opts = {}) {
 
   // Select mode toggle — icon + label swap matches the brain memories
   // select button (dot+Select ↔ X+Cancel).
-  const _SELECT_BTN_DOT_SVG = '<svg class="memory-select-btn-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>';
-  const _SELECT_BTN_X_SVG = '<svg class="memory-select-btn-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="vertical-align:-2px;margin-right:3px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+  const _SELECT_BTN_DOT_SVG =
+    '<svg class="memory-select-btn-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>';
+  const _SELECT_BTN_X_SVG =
+    '<svg class="memory-select-btn-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="vertical-align:-2px;margin-right:3px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
   const _setSelectBtnState = (on) => {
     const btn = document.getElementById('email-lib-select-btn');
     if (!btn) return;
-    if (on) { btn.classList.add('active'); btn.innerHTML = _SELECT_BTN_X_SVG + 'Cancel'; }
-    else { btn.classList.remove('active'); btn.innerHTML = _SELECT_BTN_DOT_SVG + 'Select'; }
+    if (on) {
+      btn.classList.add('active');
+      btn.innerHTML = _SELECT_BTN_X_SVG + 'Cancel';
+    } else {
+      btn.classList.remove('active');
+      btn.innerHTML = _SELECT_BTN_DOT_SVG + 'Select';
+    }
   };
   document.getElementById('email-lib-select-btn').addEventListener('click', () => {
     state._selectMode = !state._selectMode;
@@ -2930,7 +3104,7 @@ export function openEmailLibrary(opts = {}) {
   });
   document.getElementById('email-lib-select-all').addEventListener('change', (e) => {
     if (e.target.checked) {
-      state._libEmails.forEach(em => state._selectedUids.add(em.uid));
+      state._libEmails.forEach((em) => state._selectedUids.add(em.uid));
     } else {
       state._selectedUids.clear();
     }
@@ -2991,11 +3165,11 @@ export function openEmailLibrary(opts = {}) {
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation?.();
-	      if (modal.classList.contains('email-settings-mode')) {
-	        _hideEmailSettingsPage();
-	        return;
-	      }
-	      if (state._selectMode) {
+      if (modal.classList.contains('email-settings-mode')) {
+        _hideEmailSettingsPage();
+        return;
+      }
+      if (state._selectMode) {
         state._selectMode = false;
         state._selectedUids.clear();
         _setSelectBtnState(false);
@@ -3003,16 +3177,16 @@ export function openEmailLibrary(opts = {}) {
         _renderGrid();
         return;
       }
-	      const expanded = modal.querySelector('.doclib-card.doclib-card-expanded');
-	      if (expanded) {
-	        _exitEmailReaderModeForList();
-	        expanded.focus?.({ preventScroll: true });
-	        return;
-	      }
-	      if (modal.classList.contains('email-reading')) {
-	        _exitEmailReaderModeForList();
-	        return;
-	      }
+      const expanded = modal.querySelector('.doclib-card.doclib-card-expanded');
+      if (expanded) {
+        _exitEmailReaderModeForList();
+        expanded.focus?.({ preventScroll: true });
+        return;
+      }
+      if (modal.classList.contains('email-reading')) {
+        _exitEmailReaderModeForList();
+        return;
+      }
       closeEmailLibrary();
       return;
     }
@@ -3030,9 +3204,12 @@ export function openEmailLibrary(opts = {}) {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       const dir = e.key === 'ArrowLeft' ? '-1' : '1';
       const btn = expanded.querySelector(`.email-card-nav-btn[data-nav-dir="${dir}"]`);
-      if (btn) { e.preventDefault(); btn.click(); }
+      if (btn) {
+        e.preventDefault();
+        btn.click();
+      }
     } else if (isDeleteKey) {
-      const em = state._libEmails.find(x => String(x.uid) === String(expanded.dataset.uid));
+      const em = state._libEmails.find((x) => String(x.uid) === String(expanded.dataset.uid));
       if (em) {
         e.preventDefault();
         _deleteEmailAndAdvance(em, expanded);
@@ -3110,10 +3287,10 @@ export function openEmailLibrary(opts = {}) {
 
 export async function _loadAccounts({ force = false } = {}) {
   const hasCachedAccounts = Array.isArray(state._libAccounts) && state._libAccounts.length;
-  const accountsFresh = _libAccountsLoadedAt && (Date.now() - _libAccountsLoadedAt) < _LIB_ACCOUNTS_TTL_MS;
+  const accountsFresh = _libAccountsLoadedAt && Date.now() - _libAccountsLoadedAt < _LIB_ACCOUNTS_TTL_MS;
   if (!force && hasCachedAccounts && accountsFresh) {
     if (!state._libAccountId) {
-      const def = state._libAccounts.find(a => a.is_default) || state._libAccounts[0];
+      const def = state._libAccounts.find((a) => a.is_default) || state._libAccounts[0];
       state._libAccountId = def?.id || null;
       _publishActiveAccount();
     }
@@ -3134,11 +3311,15 @@ export async function _loadAccounts({ force = false } = {}) {
   // list and any per-email actions (open in new tab, mark read, etc.)
   // always carry an account_id and can't desync from the server's
   // is_default state.
-  if (state._libAccountId && state._libAccounts.length && !state._libAccounts.some(a => a && a.id === state._libAccountId)) {
+  if (
+    state._libAccountId &&
+    state._libAccounts.length &&
+    !state._libAccounts.some((a) => a && a.id === state._libAccountId)
+  ) {
     state._libAccountId = null;
   }
   if (!state._libAccountId && state._libAccounts.length) {
-    const def = state._libAccounts.find(a => a.is_default) || state._libAccounts[0];
+    const def = state._libAccounts.find((a) => a.is_default) || state._libAccounts[0];
     state._libAccountId = def.id;
     _publishActiveAccount();
   }
@@ -3151,7 +3332,11 @@ export function _renderAccountsStrip() {
   const strip = document.getElementById('email-lib-accounts');
   if (!strip) return;
   strip.style.display = 'flex';
-  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const esc = (s) =>
+    String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/"/g, '&quot;');
   // The 'Default' chip caused desync bugs (changing the server-side
   // default via the dot while still on the cached 'default' view would
   // open the wrong account's emails). Each account renders as its own
@@ -3161,7 +3346,7 @@ export function _renderAccountsStrip() {
   // mailbox chip, while the explicit default control lives in Settings.
   const accounts = (state._libAccounts || []).slice().sort((a, b) => Number(!!b.is_default) - Number(!!a.is_default));
   const nameCounts = new Map();
-  accounts.forEach(a => {
+  accounts.forEach((a) => {
     const name = String(a.name || '').trim();
     if (name) nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
   });
@@ -3169,25 +3354,25 @@ export function _renderAccountsStrip() {
     const active = state._libAccountId === a.id ? ' active' : '';
     const accountAddress = a.from_address || a.imap_user || '';
     const accountName = String(a.name || '').trim();
-    const accountLabel = accountName && nameCounts.get(accountName) > 1 && accountAddress
-      ? `${accountName} · ${accountAddress}`
-      : (accountName || accountAddress || 'account');
+    const accountLabel =
+      accountName && nameCounts.get(accountName) > 1 && accountAddress
+        ? `${accountName} · ${accountAddress}`
+        : accountName || accountAddress || 'account';
     const unread = _accountUnreadState.get(String(a.id || '')) || {};
     const unreadCount = Number(unread.unreadCount || 0);
     const unreadClass = unreadCount > 0 ? ' email-account-has-unread' : '';
     const unreadTitle = unreadCount > 0 ? ` · ${unreadCount > 999 ? '999+' : unreadCount} unread` : '';
     const away = state._libAutoReplyActive && state._libAccountId === a.id;
-    const label = away ? (accountAddress || accountLabel) : accountLabel;
+    const label = away ? accountAddress || accountLabel : accountLabel;
     const awayLabel = away ? '<span class="email-account-away-label">(AWAY)</span>' : '';
-  const unreadDot = unreadCount > 0
-      ? `<span class="email-account-unread-dot" aria-hidden="true"></span>`
-      : '';
-    html += `<span class="gallery-chip-wrap" style="position:relative;display:inline-flex;align-items:center;">`
-         + `<button class="memory-toolbar-btn gallery-chip email-account-chip${active}${unreadClass}" data-acc-id="${esc(a.id)}" title="${esc(a.from_address || a.imap_user || '')}${away ? ' · auto reply active' : ''}${unreadTitle}" style="padding-right:24px;">${unreadDot}${awayLabel}<span class="email-account-chip-label">${esc(label)}</span>${unreadCount > 0 ? `<span class="email-account-unread-count">${unreadCount > 999 ? '999+' : unreadCount}</span>` : ''}</button>`
-         + `</span>`;
+    const unreadDot = unreadCount > 0 ? `<span class="email-account-unread-dot" aria-hidden="true"></span>` : '';
+    html +=
+      `<span class="gallery-chip-wrap" style="position:relative;display:inline-flex;align-items:center;">` +
+      `<button class="memory-toolbar-btn gallery-chip email-account-chip${active}${unreadClass}" data-acc-id="${esc(a.id)}" title="${esc(a.from_address || a.imap_user || '')}${away ? ' · auto reply active' : ''}${unreadTitle}" style="padding-right:24px;">${unreadDot}${awayLabel}<span class="email-account-chip-label">${esc(label)}</span>${unreadCount > 0 ? `<span class="email-account-unread-count">${unreadCount > 999 ? '999+' : unreadCount}</span>` : ''}</button>` +
+      `</span>`;
   }
   strip.innerHTML = html;
-  strip.querySelectorAll('button[data-acc-id]').forEach(btn => {
+  strip.querySelectorAll('button[data-acc-id]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const nextAccountId = btn.dataset.accId || null;
       if ((state._libAccountId || null) === nextAccountId) return;
@@ -3221,12 +3406,16 @@ export function _renderAccountsStrip() {
     // Vertical wheel → horizontal scroll. Only intercept when there's
     // actually horizontal overflow to scroll through, otherwise let the
     // page do its normal vertical scroll.
-    strip.addEventListener('wheel', (e) => {
-      if (strip.scrollWidth <= strip.clientWidth) return;
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-      e.preventDefault();
-      strip.scrollLeft += e.deltaY;
-    }, { passive: false });
+    strip.addEventListener(
+      'wheel',
+      (e) => {
+        if (strip.scrollWidth <= strip.clientWidth) return;
+        if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        e.preventDefault();
+        strip.scrollLeft += e.deltaY;
+      },
+      { passive: false },
+    );
     // Click-and-drag scroll. Track mousedown, then mousemove deltas
     // bump scrollLeft. Cancel a chip click if the user actually dragged
     // more than a few pixels.
@@ -3258,9 +3447,17 @@ export function _renderAccountsStrip() {
     });
     // Swallow chip clicks fired after a real drag — the user meant to scroll,
     // not select.
-    strip.addEventListener('click', (e) => {
-      if (moved > 5) { e.stopPropagation(); e.preventDefault(); moved = 0; }
-    }, true);
+    strip.addEventListener(
+      'click',
+      (e) => {
+        if (moved > 5) {
+          e.stopPropagation();
+          e.preventDefault();
+          moved = 0;
+        }
+      },
+      true,
+    );
   }
   _publishActiveAccount();
 }
@@ -3270,22 +3467,27 @@ async function _refreshAccountUnreadHighlights() {
   if (!accounts.length) return;
   const seq = ++_accountUnreadSeq;
   const next = new Map();
-  await Promise.all(accounts.map(async (a) => {
-    const id = String(a && a.id || '');
-    if (!id) return;
-    try {
-      const res = await fetch(emailApiUrl('/api/email/unread-state', {
-        folder: 'INBOX',
-        account_id: id,
-      }), { credentials: 'same-origin' });
-      if (!res.ok) return;
-      const data = await res.json().catch(() => ({}));
-      next.set(id, {
-        unreadCount: Number(data.unread_count || 0),
-        maxUid: Number(data.max_uid || 0),
-      });
-    } catch (_) {}
-  }));
+  await Promise.all(
+    accounts.map(async (a) => {
+      const id = String((a && a.id) || '');
+      if (!id) return;
+      try {
+        const res = await fetch(
+          emailApiUrl('/api/email/unread-state', {
+            folder: 'INBOX',
+            account_id: id,
+          }),
+          { credentials: 'same-origin' },
+        );
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        next.set(id, {
+          unreadCount: Number(data.unread_count || 0),
+          maxUid: Number(data.max_uid || 0),
+        });
+      } catch (_) {}
+    }),
+  );
   if (seq !== _accountUnreadSeq) return;
   _accountUnreadState = next;
   _renderAccountsStrip();
@@ -3304,7 +3506,7 @@ export async function mountEmailSettings(host) {
     body.innerHTML = _emailSettingsLoadingHtml();
     try {
       await _loadAccounts().catch(() => {});
-      const multipleAccounts = (state._libAccounts || []).filter(a => a && a.enabled !== false).length > 1;
+      const multipleAccounts = (state._libAccounts || []).filter((a) => a && a.enabled !== false).length > 1;
       if (defaultCard) defaultCard.hidden = !multipleAccounts;
       if (defaultHost) defaultHost.innerHTML = multipleAccounts ? _emailSettingsAccountSelectHtml() : '';
       head.innerHTML = '';
@@ -3312,19 +3514,23 @@ export async function mountEmailSettings(host) {
         _fetchEmailSettingsConfig(),
         _fetchEmailWritingStyle().catch(() => ''),
       ]);
-      body.innerHTML = _emailWritingStyleHtml(writingStyle)
-        + _emailDisplaySettingsHtml(cfg)
-        + _emailCleanupSettingsHtml()
-        + _emailSettingsFormHtml(cfg);
+      body.innerHTML =
+        _emailWritingStyleHtml(writingStyle) +
+        _emailDisplaySettingsHtml(cfg) +
+        _emailCleanupSettingsHtml() +
+        _emailSettingsFormHtml(cfg);
       state._libAutoReplyActive = _isAutoReplyActiveForCurrentAccount(cfg);
       state._libAutoReplyDraftActive = null;
       _syncEmailAutoReplyTitle(state._libAutoReplyActive);
-      _syncAutoReplyCalendarEvent(cfg).catch((err) => console.warn('Failed to reconcile auto-reply calendar event:', err));
+      _syncAutoReplyCalendarEvent(cfg).catch((err) =>
+        console.warn('Failed to reconcile auto-reply calendar event:', err),
+      );
       const focus = host.dataset.emailSettingsFocus;
       if (focus) {
-        const section = focus === 'show-tags'
-          ? body.querySelector('.email-settings-display-section')
-          : body.querySelector(`.email-settings-${focus}-section`);
+        const section =
+          focus === 'show-tags'
+            ? body.querySelector('.email-settings-display-section')
+            : body.querySelector(`.email-settings-${focus}-section`);
         if (section) {
           section.scrollIntoView?.({ block: 'nearest' });
         }
@@ -3334,11 +3540,12 @@ export async function mountEmailSettings(host) {
       defaultHost?.querySelector('.email-settings-default')?.addEventListener('click', async (ev) => {
         ev.stopPropagation();
         const acctId = ev.currentTarget.dataset.emailDefaultId;
-        const account = (state._libAccounts || []).find(a => a && a.id === acctId);
+        const account = (state._libAccounts || []).find((a) => a && a.id === acctId);
         if (!acctId || account?.is_default) return;
         try {
           const response = await fetch(`${API_BASE}/api/email/accounts/${encodeURIComponent(acctId)}/set-default`, {
-            method: 'POST', credentials: 'same-origin',
+            method: 'POST',
+            credentials: 'same-origin',
           });
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           for (const a of state._libAccounts) a.is_default = a.id === acctId;
@@ -3395,7 +3602,9 @@ export function closeEmailLibrary() {
   state._libOpen = false;
   // If the /email route collapsed the wide sidebar to make room for
   // the fullscreen modal, re-expand it now that the modal is gone.
-  try { window._restoreSidebarIfRouteCollapsed?.(); } catch (_) {}
+  try {
+    window._restoreSidebarIfRouteCollapsed?.();
+  } catch (_) {}
 }
 
 // Make a modal draggable by its header. If `modal` and `fsClass` are
@@ -3443,7 +3652,7 @@ export function _makeDraggable(content, modal, fsClass) {
     header,
     fsClass,
     skipSelector: '.close-btn, .modal-close',
-    enableLeftDock: true,  // park the email on the left while replying on the right
+    enableLeftDock: true, // park the email on the left while replying on the right
     onDragStart: ({ rect }) => {
       if (!modal.classList.contains('email-snap-left')) return;
       modal.classList.remove('email-snap-left');
@@ -3490,7 +3699,7 @@ export function _snapEmailModalToLeftSidebar(modal) {
   modal.classList.remove('email-lib-fullscreen');
   modal.classList.remove('email-window-fullscreen');
   modal.classList.add('email-snap-left');
-  const W = Math.min(440, Math.max(360, Math.round(window.innerWidth * 0.30)));
+  const W = Math.min(440, Math.max(360, Math.round(window.innerWidth * 0.3)));
   const left = _emailSplitLeftEdge();
   content.style.position = 'fixed';
   content.style.left = '0';
@@ -3513,10 +3722,12 @@ export async function _loadFolders({ resetMissing = false, live = false } = {}) 
   const seq = ++_libFolderSeq;
   const accountAtStart = state._libAccountId || '';
   try {
-    const res = await fetch(emailApiUrl('/api/email/folders', {
-      account_id: accountAtStart || undefined,
-      cached_only: live ? undefined : 1,
-    }));
+    const res = await fetch(
+      emailApiUrl('/api/email/folders', {
+        account_id: accountAtStart || undefined,
+        cached_only: live ? undefined : 1,
+      }),
+    );
     let data = await res.json();
     if (seq !== _libFolderSeq || accountAtStart !== (state._libAccountId || '')) return;
     const sel = document.getElementById('email-lib-folder');
@@ -3527,7 +3738,7 @@ export async function _loadFolders({ resetMissing = false, live = false } = {}) 
       state._libFolder = resolvedFolder;
     }
     if (resetMissing && state._libFolder !== '__scheduled__' && !data.folders.includes(state._libFolder)) {
-      state._libFolder = data.folders.includes('INBOX') ? 'INBOX' : (data.folders[0] || 'INBOX');
+      state._libFolder = data.folders.includes('INBOX') ? 'INBOX' : data.folders[0] || 'INBOX';
       state._libFilter = 'all';
       state._libSearch = '';
       state._libHasAttachments = false;
@@ -3561,7 +3772,7 @@ export async function _loadFolders({ resetMissing = false, live = false } = {}) 
       if (f === state._libFolder) opt.selected = true;
       sel.appendChild(opt);
     }
-    if (!data.folders.some(f => /trash|bin|deleted/i.test(String(f)))) {
+    if (!data.folders.some((f) => /trash|bin|deleted/i.test(String(f)))) {
       const trashOpt = document.createElement('option');
       trashOpt.value = 'Trash';
       trashOpt.textContent = 'Trash';
@@ -3571,7 +3782,7 @@ export async function _loadFolders({ resetMissing = false, live = false } = {}) 
     // Some providers omit Drafts from the folder discovery response even
     // though IMAP APPEND can still write to the standard Drafts mailbox.
     // Keep it available beside the provider-discovered folders.
-    const hasDraftsFolder = data.folders.some(f => String(f).toLowerCase().includes('draft'));
+    const hasDraftsFolder = data.folders.some((f) => String(f).toLowerCase().includes('draft'));
     if (!hasDraftsFolder) {
       const draftOpt = document.createElement('option');
       draftOpt.value = 'Drafts';
@@ -3585,20 +3796,22 @@ export async function _loadFolders({ resetMissing = false, live = false } = {}) 
     schedOpt.textContent = 'Scheduled';
     if (state._libFolder === '__scheduled__') schedOpt.selected = true;
     sel.appendChild(schedOpt);
-	    sel.value = state._libFolder;
-	    _renderFolderPicker();
-	  } catch (e) {}
-	}
+    sel.value = state._libFolder;
+    _renderFolderPicker();
+  } catch (e) {}
+}
 
 function _crossFolderCandidates() {
   const available = Array.isArray(state._libFolders) ? state._libFolders.filter(Boolean) : [];
-  const lower = new Map(available.map(f => [String(f).toLowerCase(), f]));
+  const lower = new Map(available.map((f) => [String(f).toLowerCase(), f]));
   const pick = (patterns, fallback) => {
     for (const p of patterns) {
       const direct = lower.get(String(p).toLowerCase());
       if (direct) return direct;
     }
-    const match = available.find(f => patterns.some(p => String(f).toLowerCase().includes(String(p).toLowerCase())));
+    const match = available.find((f) =>
+      patterns.some((p) => String(f).toLowerCase().includes(String(p).toLowerCase())),
+    );
     return match || fallback;
   };
   const candidates = [
@@ -3611,12 +3824,14 @@ function _crossFolderCandidates() {
 
 function _findEmailFolder(patterns, fallback) {
   const available = Array.isArray(state._libFolders) ? state._libFolders.filter(Boolean) : [];
-  const lower = new Map(available.map(f => [String(f).toLowerCase(), f]));
+  const lower = new Map(available.map((f) => [String(f).toLowerCase(), f]));
   for (const p of patterns) {
     const direct = lower.get(String(p).toLowerCase());
     if (direct) return direct;
   }
-  return available.find(f => patterns.some(p => String(f).toLowerCase().includes(String(p).toLowerCase()))) || fallback;
+  return (
+    available.find((f) => patterns.some((p) => String(f).toLowerCase().includes(String(p).toLowerCase()))) || fallback
+  );
 }
 
 function _resolveEmailFolderAlias(folder) {
@@ -3624,7 +3839,10 @@ function _resolveEmailFolderAlias(folder) {
   const key = raw.toLowerCase();
   if (!raw || key === 'inbox' || raw === '__scheduled__') return raw || 'INBOX';
   if (key === 'sent' || key === 'sent mail' || key === 'sent items') {
-    return _findEmailFolder(['[Gmail]/Sent Mail', '[Google Mail]/Sent Mail', 'Sent Mail', 'Sent Items', 'INBOX.Sent', 'Sent'], raw);
+    return _findEmailFolder(
+      ['[Gmail]/Sent Mail', '[Google Mail]/Sent Mail', 'Sent Mail', 'Sent Items', 'INBOX.Sent', 'Sent'],
+      raw,
+    );
   }
   if (key === 'archive' || key === 'archives' || key === 'all mail' || key === 'archive / all mail') {
     return _findEmailFolder(['[Gmail]/All Mail', '[Google Mail]/All Mail', 'All Mail', 'Archive', 'Archives'], raw);
@@ -3636,7 +3854,10 @@ function _resolveEmailFolderAlias(folder) {
     return _findEmailFolder(['[Gmail]/Spam', '[Google Mail]/Spam', 'Spam', 'Junk'], raw);
   }
   if (key === 'trash' || key === 'bin' || key === 'deleted') {
-    return _findEmailFolder(['[Gmail]/Trash', '[Google Mail]/Trash', '[Gmail]/Bin', 'Trash', 'Bin', 'Deleted Messages', 'Deleted Items'], raw);
+    return _findEmailFolder(
+      ['[Gmail]/Trash', '[Google Mail]/Trash', '[Gmail]/Bin', 'Trash', 'Bin', 'Deleted Messages', 'Deleted Items'],
+      raw,
+    );
   }
   if (key === 'draft' || key === 'drafts') {
     return _findEmailFolder(['[Gmail]/Drafts', '[Google Mail]/Drafts', 'Drafts', 'Draft', 'INBOX.Drafts'], raw);
@@ -3706,7 +3927,9 @@ async function _buildSuggestionSource() {
   // contact-supplied display names where present.
   const map = new Map();
   const _add = (name, email) => {
-    const key = String(email || '').trim().toLowerCase();
+    const key = String(email || '')
+      .trim()
+      .toLowerCase();
     if (!key) return;
     const prev = map.get(key);
     if (!prev || (name && !prev.name)) {
@@ -3714,12 +3937,15 @@ async function _buildSuggestionSource() {
     }
   };
   // 1) Senders / recipients already in the loaded grid.
-  for (const em of (state._libEmails || [])) {
+  for (const em of state._libEmails || []) {
     _add(em.from_name, em.from_address);
-    const _parse = (s) => String(s || '').split(',').forEach(seg => {
-      const m = seg.match(/^\s*"?([^"<]*)"?\s*<?([^>]+)>?\s*$/);
-      if (m) _add(m[1], m[2]);
-    });
+    const _parse = (s) =>
+      String(s || '')
+        .split(',')
+        .forEach((seg) => {
+          const m = seg.match(/^\s*"?([^"<]*)"?\s*<?([^>]+)>?\s*$/);
+          if (m) _add(m[1], m[2]);
+        });
     _parse(em.to);
     _parse(em.cc);
   }
@@ -3728,13 +3954,13 @@ async function _buildSuggestionSource() {
     const r = await fetch(`${API_BASE}/api/contacts/list`, { credentials: 'same-origin' });
     if (r.ok) {
       const d = await r.json();
-      for (const c of (d.contacts || [])) {
+      for (const c of d.contacts || []) {
         const email = c.email || (c.emails && c.emails[0]) || '';
         _add(c.name || c.full_name, email);
       }
     }
   } catch (_) {}
-  return Array.from(map.values()).filter(x => x.email);
+  return Array.from(map.values()).filter((x) => x.email);
 }
 
 // Filter / attachment suggestions surfaced inside the same chip-bar
@@ -3742,46 +3968,55 @@ async function _buildSuggestionSource() {
 // corresponding filter row with its icon; picking it pins a filter
 // pill that drives state._libFilter or the has-attachments toggle.
 const _LIB_FILTER_OPTIONS = [
-  { value: 'filter:has-attachments', label: 'Has attachments', keywords: ['attachment', 'attachments', 'has attachment', 'attach'] },
-  { value: 'filter:unread',          label: 'Unread',          keywords: ['unread', 'new', 'unseen'] },
-  { value: 'filter:favorites',       label: 'Favorites',       keywords: ['favorite', 'favorites', 'starred', 'star', 'flagged'] },
-  { value: 'filter:undone',          label: 'Undone',          keywords: ['undone', 'pending', 'todo'] },
-  { value: 'filter:reminders',       label: 'Reminders',       keywords: ['reminder', 'reminders'] },
-  { value: 'filter:unanswered',      label: 'Unanswered',      keywords: ['unanswered', 'unreplied', 'no reply'] },
-  { value: 'filter:pending_30d',     label: 'Pending · 30d',   keywords: ['pending 30d', 'pending', 'recent pending'] },
-  { value: 'filter:stale_30d',       label: 'Stale · >30d',    keywords: ['stale', 'old', 'stale 30d'] },
-  { value: 'filter:tag:urgent',      label: 'Urgent',          keywords: ['urgent', 'critical'] },
-  { value: 'filter:tag:reply-soon',  label: 'Reply soon',      keywords: ['reply soon', 'reply', 'follow up'] },
-  { value: 'filter:tag:bills',       label: 'Bills',           keywords: ['bill', 'bills', 'billing'] },
-  { value: 'filter:tag:receipt',     label: 'Receipt',         keywords: ['receipt', 'receipts', 'purchase'] },
-  { value: 'filter:tag:travel',      label: 'Travel',          keywords: ['travel', 'trip', 'booking'] },
-  { value: 'filter:tag:spam',        label: 'Spam',            keywords: ['spam', 'junk'] },
+  {
+    value: 'filter:has-attachments',
+    label: 'Has attachments',
+    keywords: ['attachment', 'attachments', 'has attachment', 'attach'],
+  },
+  { value: 'filter:unread', label: 'Unread', keywords: ['unread', 'new', 'unseen'] },
+  { value: 'filter:favorites', label: 'Favorites', keywords: ['favorite', 'favorites', 'starred', 'star', 'flagged'] },
+  { value: 'filter:undone', label: 'Undone', keywords: ['undone', 'pending', 'todo'] },
+  { value: 'filter:reminders', label: 'Reminders', keywords: ['reminder', 'reminders'] },
+  { value: 'filter:unanswered', label: 'Unanswered', keywords: ['unanswered', 'unreplied', 'no reply'] },
+  { value: 'filter:pending_30d', label: 'Pending · 30d', keywords: ['pending 30d', 'pending', 'recent pending'] },
+  { value: 'filter:stale_30d', label: 'Stale · >30d', keywords: ['stale', 'old', 'stale 30d'] },
+  { value: 'filter:tag:urgent', label: 'Urgent', keywords: ['urgent', 'critical'] },
+  { value: 'filter:tag:reply-soon', label: 'Reply soon', keywords: ['reply soon', 'reply', 'follow up'] },
+  { value: 'filter:tag:bills', label: 'Bills', keywords: ['bill', 'bills', 'billing'] },
+  { value: 'filter:tag:receipt', label: 'Receipt', keywords: ['receipt', 'receipts', 'purchase'] },
+  { value: 'filter:tag:travel', label: 'Travel', keywords: ['travel', 'trip', 'booking'] },
+  { value: 'filter:tag:spam', label: 'Spam', keywords: ['spam', 'junk'] },
 ];
 
 function _libFilterIconFor(value) {
   // value is 'filter:<X>' — strip prefix and reuse the existing icon map.
   const v = String(value || '').replace(/^filter:/, '');
-  if (v === 'has-attachments') return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 17.93 8.8l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
-  if (v === 'date-range') return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+  if (v === 'has-attachments')
+    return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 17.93 8.8l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
+  if (v === 'date-range')
+    return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
   return _EMAIL_FILTER_ICONS[v] || _EMAIL_FILTER_ICONS['all'];
 }
 
 function _filterSuggestions(needle, limit = 10) {
   // Keep the full snapshot available as pills narrow the visible grid.
   const emails = _libPreSearchEmails || state._libEmails || [];
-  return _rankSuggestions(needle, _LIB_FILTER_OPTIONS, _libSuggestionCache || [], emails, _emailClock, limit)
-    .map(item => item.kind === 'filter' ? { ...item, icon: _libFilterIconFor(item.value) } : item);
+  return _rankSuggestions(needle, _LIB_FILTER_OPTIONS, _libSuggestionCache || [], emails, _emailClock, limit).map(
+    (item) => (item.kind === 'filter' ? { ...item, icon: _libFilterIconFor(item.value) } : item),
+  );
 }
 
 function _exactTypedFilterSuggestion(value) {
-  const needle = String(value || '').trim().toLowerCase();
+  const needle = String(value || '')
+    .trim()
+    .toLowerCase();
   if (!needle) return null;
   // Keep automatic conversion deliberately exact. A query such as
   // "attachment invoice" should remain a text search, while the common
   // one-word shortcut should become the existing filter pill.
-  const option = _LIB_FILTER_OPTIONS.find(opt => (
-    opt.value === 'filter:has-attachments' && opt.keywords.includes(needle)
-  ));
+  const option = _LIB_FILTER_OPTIONS.find(
+    (opt) => opt.value === 'filter:has-attachments' && opt.keywords.includes(needle),
+  );
   return option
     ? { kind: 'filter', value: option.value, label: option.label, icon: _libFilterIconFor(option.value) }
     : null;
@@ -3820,19 +4055,21 @@ function _applyPillFilter() {
   // snippet (no BODY), so it was dropping legitimate server hits where
   // the match was in body text. Real pills (contact, filter chips) still
   // apply, and other text pills with different strings still apply.
-  const libSearchLower = (_libSearchHadResults ? (state._libSearch || '').trim().toLowerCase() : '');
+  const libSearchLower = _libSearchHadResults ? (state._libSearch || '').trim().toLowerCase() : '';
   const hasRefinementBase = !!(_libServerSearchEmails && pills.length > 1);
-  const serverHandledDraft = !hasRefinementBase && !!(libSearchLower && draft && libSearchLower === draft.toLowerCase());
-  const draftPill = (!serverHandledDraft && draft.length >= 1) ? { type: 'text', text: draft } : null;
+  const serverHandledDraft =
+    !hasRefinementBase && !!(libSearchLower && draft && libSearchLower === draft.toLowerCase());
+  const draftPill = !serverHandledDraft && draft.length >= 1 ? { type: 'text', text: draft } : null;
   // Filter out text pills whose text matches the active server search —
   // those were the trigger for the IMAP query and don't need re-checking.
-  const effectiveBasePills = (libSearchLower && !hasRefinementBase)
-    ? pills.filter(p => !(p.type === 'text' && (p.text || '').toLowerCase() === libSearchLower))
-    : pills;
+  const effectiveBasePills =
+    libSearchLower && !hasRefinementBase
+      ? pills.filter((p) => !(p.type === 'text' && (p.text || '').toLowerCase() === libSearchLower))
+      : pills;
   const effective = draftPill ? effectiveBasePills.concat([draftPill]) : effectiveBasePills;
   // AND across pills — "alice + bob" should mean both alice AND bob are
   // somewhere on the email (from/to/cc), not "from alice OR from bob".
-  const filtered = source.filter(em => effective.every(p => _emailMatchesPill(em, p, _emailClock)));
+  const filtered = source.filter((em) => effective.every((p) => _emailMatchesPill(em, p, _emailClock)));
   state._libEmails = filtered;
   _renderGrid();
 }
@@ -3850,7 +4087,7 @@ function _emailFilterLabelFor(value) {
   const sel = document.getElementById('email-lib-filter');
   const opt = sel?.querySelector?.(`option[value="${CSS.escape(v)}"]`);
   if (opt) return opt.textContent || v;
-  const match = _LIB_FILTER_OPTIONS.find(o => o.value === `filter:${v}`);
+  const match = _LIB_FILTER_OPTIONS.find((o) => o.value === `filter:${v}`);
   return match?.label || v;
 }
 
@@ -3864,9 +4101,12 @@ function _activeEmailFilterPills() {
     active.push({ value: filter, label: _emailFilterLabelFor(filter) });
   }
   if (state._libDateFrom || state._libDateTo) {
-    const range = state._libDateFrom && state._libDateTo
-      ? `${state._libDateFrom} – ${state._libDateTo}`
-      : state._libDateFrom ? `From ${state._libDateFrom}` : `Through ${state._libDateTo}`;
+    const range =
+      state._libDateFrom && state._libDateTo
+        ? `${state._libDateFrom} – ${state._libDateTo}`
+        : state._libDateFrom
+          ? `From ${state._libDateFrom}`
+          : `Through ${state._libDateTo}`;
     active.push({ value: 'date-range', label: range });
   }
   return active;
@@ -3896,7 +4136,7 @@ function _clearActiveEmailFilterPill(value) {
 function _renderSearchPills() {
   const wrap = document.getElementById('email-lib-pills');
   if (!wrap) return;
-  const pills = (state._libSearchPills || []).filter(p => p.type !== 'filter');
+  const pills = (state._libSearchPills || []).filter((p) => p.type !== 'filter');
   state._libSearchPills = pills;
   const folderSelect = document.getElementById('email-lib-folder');
   const folder = String(folderSelect?.value || state._libFolder || 'INBOX');
@@ -3907,7 +4147,11 @@ function _renderSearchPills() {
   const visiblePillCount = pills.length + filterPills.length + (showingFolderPill ? 1 : 0);
   if (chipBar) chipBar.classList.toggle('has-email-lib-pills', visiblePillCount > 0);
   if (input) input.placeholder = visiblePillCount > 0 ? '' : 'Search by name or text';
-  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const esc = (s) =>
+    String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/"/g, '&quot;');
   const folderLabel = folderDisplayName(folder);
   const folderPill = showingFolderPill
     ? `<span class="email-lib-pill email-lib-folder-pill" data-folder-pill="${esc(folder)}" title="${esc(folderLabel)}" style="display:inline-flex;align-items:center;gap:3px;padding:0 5px 0 7px;border-radius:999px;background:color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);color:var(--accent, var(--red));font-size:11px;line-height:20px;height:20px;font-weight:600;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;">
@@ -3915,21 +4159,28 @@ function _renderSearchPills() {
       <button type="button" class="email-lib-folder-pill-x" title="Back to Inbox" style="background:transparent;border:0;color:inherit;cursor:pointer;font-size:12px;line-height:1;padding:0 2px;opacity:0.7;position:relative;top:-4px;">×</button>
     </span>`
     : '';
-  const filterPillHtml = filterPills.map(p => {
-    const titleAttr = esc(p.label);
-    return `<span class="email-lib-pill email-lib-filter-pill" data-email-filter-pill="${esc(p.value)}" title="${titleAttr}" style="display:inline-flex;align-items:center;gap:3px;padding:0 5px 0 7px;border-radius:999px;background:color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);color:var(--accent, var(--red));font-size:11px;line-height:20px;height:20px;font-weight:600;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;">
+  const filterPillHtml = filterPills
+    .map((p) => {
+      const titleAttr = esc(p.label);
+      return `<span class="email-lib-pill email-lib-filter-pill" data-email-filter-pill="${esc(p.value)}" title="${titleAttr}" style="display:inline-flex;align-items:center;gap:3px;padding:0 5px 0 7px;border-radius:999px;background:color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);color:var(--accent, var(--red));font-size:11px;line-height:20px;height:20px;font-weight:600;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;">
         <span class="email-lib-pill-icon" style="display:inline-flex;align-items:center;width:13px;height:13px;flex-shrink:0;">${_libFilterIconFor(`filter:${p.value}`)}</span>
         <span class="email-lib-filter-pill-label" style="overflow:hidden;text-overflow:ellipsis;">${esc(p.label)}</span>
         <button type="button" class="email-lib-filter-pill-x" data-email-filter-pill="${esc(p.value)}" title="Remove" style="background:transparent;border:0;color:inherit;cursor:pointer;font-size:12px;line-height:1;padding:0 2px;opacity:0.7;position:relative;top:-4px;">×</button>
       </span>`;
-  }).join('');
-  wrap.innerHTML = folderPill + filterPillHtml + pills.map((p, i) => {
-    const label = p.type === 'contact' ? (p.name || p.email || '?') : (p.text || '');
-    return `<span class="email-lib-pill" data-pill-idx="${i}" style="display:inline-flex;align-items:center;gap:3px;padding:0 5px 0 7px;border-radius:999px;background:color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);color:var(--accent, var(--red));font-size:11px;line-height:20px;height:20px;font-weight:600;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;">
+    })
+    .join('');
+  wrap.innerHTML =
+    folderPill +
+    filterPillHtml +
+    pills
+      .map((p, i) => {
+        const label = p.type === 'contact' ? p.name || p.email || '?' : p.text || '';
+        return `<span class="email-lib-pill" data-pill-idx="${i}" style="display:inline-flex;align-items:center;gap:3px;padding:0 5px 0 7px;border-radius:999px;background:color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);color:var(--accent, var(--red));font-size:11px;line-height:20px;height:20px;font-weight:600;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;">
       <span style="overflow:hidden;text-overflow:ellipsis;">${esc(label)}</span>
       <button type="button" class="email-lib-pill-x" data-pill-idx="${i}" title="Remove" style="background:transparent;border:0;color:inherit;cursor:pointer;font-size:12px;line-height:1;padding:0 2px;opacity:0.7;position:relative;top:-4px;">×</button>
     </span>`;
-  }).join('');
+      })
+      .join('');
   requestAnimationFrame(() => {
     if (wrap.scrollWidth <= wrap.clientWidth) return;
     for (const value of ['has-attachments', 'reminders']) {
@@ -3939,7 +4190,7 @@ function _renderSearchPills() {
       if (wrap.scrollWidth <= wrap.clientWidth) break;
     }
   });
-  wrap.querySelectorAll('.email-lib-filter-pill[data-email-filter-pill="date-range"]').forEach(pill => {
+  wrap.querySelectorAll('.email-lib-filter-pill[data-email-filter-pill="date-range"]').forEach((pill) => {
     pill.style.cursor = 'pointer';
     pill.addEventListener('click', (ev) => {
       if (ev.target.closest('.email-lib-filter-pill-x')) return;
@@ -3957,25 +4208,27 @@ function _renderSearchPills() {
       from?.focus();
     });
   });
-  wrap.querySelectorAll('.email-lib-pill-x').forEach(btn => {
+  wrap.querySelectorAll('.email-lib-pill-x').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const idx = Number(btn.dataset.pillIdx);
       if (Number.isFinite(idx)) _removeSearchPillAt(idx);
     });
   });
-  wrap.querySelectorAll('.email-lib-filter-pill-x').forEach(btn => {
+  wrap.querySelectorAll('.email-lib-filter-pill-x').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       _clearActiveEmailFilterPill(btn.dataset.emailFilterPill || '');
     });
   });
-  wrap.querySelectorAll('.email-lib-folder-pill-x').forEach(btn => {
+  wrap.querySelectorAll('.email-lib-folder-pill-x').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       _resetBulkSelectionForContextChange({ rerender: true });
       const folders = Array.isArray(state._libFolders) ? state._libFolders : [];
-      state._libFolder = folders.includes('INBOX') ? 'INBOX' : (folders.find(f => !/sent/i.test(String(f || ''))) || 'INBOX');
+      state._libFolder = folders.includes('INBOX')
+        ? 'INBOX'
+        : folders.find((f) => !/sent/i.test(String(f || ''))) || 'INBOX';
       const folderSel = document.getElementById('email-lib-folder');
       if (folderSel) folderSel.value = state._libFolder;
       _renderFolderPicker();
@@ -3995,7 +4248,10 @@ function _applyFilterPillSideEffect(pill) {
       state._libHasAttachments = true;
       _syncSearchOptionsMenu();
     }
-    if (sel && sel.value !== 'all') { sel.value = 'all'; sel.dispatchEvent(new Event('change')); }
+    if (sel && sel.value !== 'all') {
+      sel.value = 'all';
+      sel.dispatchEvent(new Event('change'));
+    }
     return;
   }
   // Any other filter pill — set the dropdown value, clear attachments
@@ -4005,7 +4261,10 @@ function _applyFilterPillSideEffect(pill) {
   }
   if (sel) {
     const v = pill.value.replace(/^filter:/, '');
-    if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); }
+    if (sel.value !== v) {
+      sel.value = v;
+      sel.dispatchEvent(new Event('change'));
+    }
   }
 }
 
@@ -4016,7 +4275,8 @@ function _clearFilterPillSideEffect() {
     _syncSearchOptionsMenu();
   }
   if (sel && sel.value !== 'all') {
-    sel.value = 'all'; sel.dispatchEvent(new Event('change'));
+    sel.value = 'all';
+    sel.dispatchEvent(new Event('change'));
   }
 }
 
@@ -4028,15 +4288,15 @@ function _addSearchPill(pill) {
   if (pill.type === 'contact') {
     const key = (pill.email || '').toLowerCase();
     if (!key) return;
-    if (state._libSearchPills.some(p => p.type === 'contact' && (p.email || '').toLowerCase() === key)) return;
+    if (state._libSearchPills.some((p) => p.type === 'contact' && (p.email || '').toLowerCase() === key)) return;
   } else if (pill.type === 'text') {
     const t = (pill.text || '').toLowerCase();
     if (!t) return;
-    if (state._libSearchPills.some(p => p.type === 'text' && (p.text || '').toLowerCase() === t)) return;
+    if (state._libSearchPills.some((p) => p.type === 'text' && (p.text || '').toLowerCase() === t)) return;
   } else if (pill.type === 'filter') {
     // Filter state renders as a synthetic pill from state._libFilter /
     // state._libHasAttachments. Do not store a duplicate search pill.
-    state._libSearchPills = state._libSearchPills.filter(p => p.type !== 'filter');
+    state._libSearchPills = state._libSearchPills.filter((p) => p.type !== 'filter');
     _applyFilterPillSideEffect(pill);
     _renderSearchPills();
     return;
@@ -4067,8 +4327,7 @@ function _removeSearchPillAt(idx) {
   // in _doSearch). Restoring from it would leave the user staring at
   // the same results with the pill bar empty. Re-fetch the real inbox
   // so removing the last pill genuinely "goes back".
-  const noPillsLeft = (state._libSearchPills || []).length === 0
-    && !(state._libSearchDraft || '').trim();
+  const noPillsLeft = (state._libSearchPills || []).length === 0 && !(state._libSearchDraft || '').trim();
   if (noPillsLeft && _libSearchHadResults) {
     _libSearchHadResults = false;
     _libPreSearchEmails = null;
@@ -4110,31 +4369,41 @@ function _removeSearchPillAt(idx) {
 function _renderSearchSuggestions(items) {
   const menu = document.getElementById('email-lib-suggest');
   if (!menu) return;
-  if (!items.length) { menu.style.display = 'none'; menu.innerHTML = ''; return; }
-  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  menu.innerHTML = items.map((s, i) => {
-    const highlight = i === _libSuggestionFocusIdx ? 'background:color-mix(in srgb, var(--fg) 8%, transparent);' : '';
-    if (s.kind === 'filter') {
-      return `<div class="email-lib-suggest-item" data-idx="${i}" style="display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;font-size:12px;${highlight}">
+  if (!items.length) {
+    menu.style.display = 'none';
+    menu.innerHTML = '';
+    return;
+  }
+  const esc = (s) =>
+    String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/"/g, '&quot;');
+  menu.innerHTML = items
+    .map((s, i) => {
+      const highlight = i === _libSuggestionFocusIdx ? 'background:color-mix(in srgb, var(--fg) 8%, transparent);' : '';
+      if (s.kind === 'filter') {
+        return `<div class="email-lib-suggest-item" data-idx="${i}" style="display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;font-size:12px;${highlight}">
         <span style="display:inline-flex;align-items:center;width:13px;height:13px;color:var(--accent, var(--red));flex-shrink:0;">${s.icon}</span>
         <span style="font-weight:600;">${esc(s.label)}</span>
       </div>`;
-    }
-    if (s.kind === 'email') {
-      return `<div class="email-lib-suggest-item" data-idx="${i}" style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px;${highlight}">
+      }
+      if (s.kind === 'email') {
+        return `<div class="email-lib-suggest-item" data-idx="${i}" style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px;${highlight}">
         <span style="display:inline-flex;align-items:center;width:13px;height:13px;color:var(--fg-muted, var(--fg));opacity:0.55;flex-shrink:0;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2 6 12 13 22 6"/></svg></span>
         <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(s.subject)}</span>
         ${s.from_name ? `<span style="opacity:0.55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">— ${esc(s.from_name)}</span>` : ''}
         ${s.date_label ? `<span style="margin-left:auto;opacity:0.48;font-size:11px;white-space:nowrap;flex-shrink:0;">${esc(s.date_label)}</span>` : ''}
       </div>`;
-    }
-    return `<div class="email-lib-suggest-item" data-idx="${i}" style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px;${highlight}">
+      }
+      return `<div class="email-lib-suggest-item" data-idx="${i}" style="display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;font-size:12px;${highlight}">
       <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(s.name || s.email)}</span>
       ${s.name ? `<span style="opacity:0.55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(s.email)}</span>` : ''}
     </div>`;
-  }).join('');
+    })
+    .join('');
   menu.style.display = '';
-  menu.querySelectorAll('.email-lib-suggest-item').forEach(row => {
+  menu.querySelectorAll('.email-lib-suggest-item').forEach((row) => {
     row.addEventListener('mousedown', (e) => {
       // mousedown (not click) so we beat the input blur handler that hides the menu.
       e.preventDefault();
@@ -4147,7 +4416,10 @@ function _renderSearchSuggestions(items) {
 
 function _hideSearchSuggestions() {
   const menu = document.getElementById('email-lib-suggest');
-  if (menu) { menu.style.display = 'none'; menu.innerHTML = ''; }
+  if (menu) {
+    menu.style.display = 'none';
+    menu.innerHTML = '';
+  }
   _libSuggestionFocusIdx = 0;
 }
 
@@ -4163,8 +4435,9 @@ function _acceptSuggestion(s) {
     _applyPillFilter();
     const grid = document.getElementById('email-lib-grid');
     const card = grid?.querySelector(`.doclib-card[data-uid="${CSS.escape(String(s.uid))}"]`);
-    const em = (state._libEmails || []).find(x => String(x.uid) === String(s.uid))
-            || (_libPreSearchEmails || []).find(x => String(x.uid) === String(s.uid));
+    const em =
+      (state._libEmails || []).find((x) => String(x.uid) === String(s.uid)) ||
+      (_libPreSearchEmails || []).find((x) => String(x.uid) === String(s.uid));
     if (card && em) {
       card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       _toggleCardPreview(card, em);
@@ -4289,7 +4562,11 @@ async function _initEmailSearchChipBar() {
       // of whether the user arrowed down yet — matches the user's mental
       // model of "type a name and tab to pick".
       const pick = _libSuggestionFocusIdx >= 0 ? _itemsRef[_libSuggestionFocusIdx] : _itemsRef[0];
-      if (pick) { e.preventDefault(); _acceptSuggestion(pick); return; }
+      if (pick) {
+        e.preventDefault();
+        _acceptSuggestion(pick);
+        return;
+      }
     }
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -4332,7 +4609,9 @@ async function _initEmailSearchChipBar() {
       } else {
         // Blur first so the modal Esc handler doesn't get suppressed by
         // any IME / typing-target check, and let the event propagate.
-        try { input.blur(); } catch (_) {}
+        try {
+          input.blur();
+        } catch (_) {}
       }
     }
   });
@@ -4342,38 +4621,44 @@ async function _initEmailSearchChipBar() {
 // .email-meta-sender in the library list drops the person into the
 // library search as a contact pill so the user can pivot to "everything
 // from / to this person" in one tap.
-window.addEventListener('click', (e) => {
-  const lib = document.getElementById('email-lib-modal');
-  // 1) Recipient chips inside the email reader area
-  const chip = e.target.closest && e.target.closest('.recipient-chip');
-  if (chip && chip.closest('.email-reader-header, .email-card-reader, .email-reader-tab-modal')) {
-    // Don't pivot to library search for chips in the From / To / Cc
-    // meta — clicking those should just toggle the expanded address
-    // view via the per-reader handler.
-    if (chip.closest('.email-reader-meta')) return;
-    const email = (chip.dataset && chip.dataset.email) || '';
-    const name = (chip.dataset && chip.dataset.name) || (chip.textContent || '').trim();
-    if (!email) return;
-    e.preventDefault();
-    e.stopPropagation();
-    try { window.openEmailLibrary && window.openEmailLibrary(); } catch (_) {}
-    _addSearchPill({ type: 'contact', name, email });
-    return;
-  }
-  // 2) Sender name in a library list card row (only when the library is open)
-  if (lib && !lib.classList.contains('hidden')) {
-    const senderEl = e.target.closest && e.target.closest('.email-meta-sender');
-    if (senderEl && senderEl.closest('#email-lib-grid')) {
-      if (state._selectMode) return;
-      const email = (senderEl.dataset && senderEl.dataset.email) || '';
-      const name = (senderEl.dataset && senderEl.dataset.name) || (senderEl.textContent || '').trim();
+window.addEventListener(
+  'click',
+  (e) => {
+    const lib = document.getElementById('email-lib-modal');
+    // 1) Recipient chips inside the email reader area
+    const chip = e.target.closest && e.target.closest('.recipient-chip');
+    if (chip && chip.closest('.email-reader-header, .email-card-reader, .email-reader-tab-modal')) {
+      // Don't pivot to library search for chips in the From / To / Cc
+      // meta — clicking those should just toggle the expanded address
+      // view via the per-reader handler.
+      if (chip.closest('.email-reader-meta')) return;
+      const email = (chip.dataset && chip.dataset.email) || '';
+      const name = (chip.dataset && chip.dataset.name) || (chip.textContent || '').trim();
       if (!email) return;
       e.preventDefault();
       e.stopPropagation();
+      try {
+        window.openEmailLibrary && window.openEmailLibrary();
+      } catch (_) {}
       _addSearchPill({ type: 'contact', name, email });
+      return;
     }
-  }
-}, true);
+    // 2) Sender name in a library list card row (only when the library is open)
+    if (lib && !lib.classList.contains('hidden')) {
+      const senderEl = e.target.closest && e.target.closest('.email-meta-sender');
+      if (senderEl && senderEl.closest('#email-lib-grid')) {
+        if (state._selectMode) return;
+        const email = (senderEl.dataset && senderEl.dataset.email) || '';
+        const name = (senderEl.dataset && senderEl.dataset.name) || (senderEl.textContent || '').trim();
+        if (!email) return;
+        e.preventDefault();
+        e.stopPropagation();
+        _addSearchPill({ type: 'contact', name, email });
+      }
+    }
+  },
+  true,
+);
 
 async function _doSearch() {
   _exitEmailReaderModeForList();
@@ -4408,7 +4693,7 @@ async function _doSearch() {
   // existing "No emails" gets replaced) while the fetch is in flight.
   _renderGrid();
 
-  const stillCurrent = () => (
+  const stillCurrent = () =>
     seq === _libSearchSeq &&
     q === _deriveSearchScope(state._libSearch).q &&
     accountAtStart === (state._libAccountId || '') &&
@@ -4416,8 +4701,7 @@ async function _doSearch() {
     // A local/index result can be opened while the slower provider search is
     // still running. Do not let that second response re-render the grid and
     // destroy the reader the user just opened.
-    !document.querySelector('#email-lib-grid .email-card-expanded')
-  );
+    !document.querySelector('#email-lib-grid .email-card-expanded');
   const searchUrl = (localOnly = false) => {
     const params = new URLSearchParams({
       folder: folderAtStart,
@@ -4516,7 +4800,7 @@ async function _doSearch() {
       }
     }
     _setEmailSyncStatus({
-      updatedAt: interim ? '' : (data.sync?.updated_at || ''),
+      updatedAt: interim ? '' : data.sync?.updated_at || '',
       source: data.sync?.source || data.source || '',
       loading: interim,
     });
@@ -4529,16 +4813,19 @@ async function _doSearch() {
       const res = await fetch(folderListUrl());
       const data = await res.json();
       if (!stillCurrent()) return;
-      paintSearchData({
-        emails: (data.emails || []).map(em => ({ ...em, folder: folderAtStart })),
-        total: data.total || (data.emails || []).length,
-        source: 'folder',
-        sync: { source: 'folder' },
-      }, false);
+      paintSearchData(
+        {
+          emails: (data.emails || []).map((em) => ({ ...em, folder: folderAtStart })),
+          total: data.total || (data.emails || []).length,
+          source: 'folder',
+          sync: { source: 'folder' },
+        },
+        false,
+      );
       return;
     }
-    const fullSearchPromise = fetch(searchUrl(false)).then(res => res.json());
-    const localSearchPromise = fetch(searchUrl(true)).then(res => res.json());
+    const fullSearchPromise = fetch(searchUrl(false)).then((res) => res.json());
+    const localSearchPromise = fetch(searchUrl(true)).then((res) => res.json());
     try {
       const localData = await localSearchPromise;
       if (!stillCurrent()) return;
@@ -4554,7 +4841,9 @@ async function _doSearch() {
     paintSearchData(data, false);
   } catch (e) {
     if (stats) stats.textContent = originalStatsText || 'Search failed';
-    try { console.error('[email-search] fetch failed:', e); } catch {}
+    try {
+      console.error('[email-search] fetch failed:', e);
+    } catch {}
   } finally {
     _libSearchInFlight = false;
     _setEmailSyncStatus({ loading: false });
@@ -4575,17 +4864,27 @@ async function _doSearch() {
 // menu item updates its value and dispatches 'change', so every existing
 // listener keeps working.
 const _EMAIL_FILTER_ICONS = {
-  'all':           '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
-  'unread':        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>',
-  'favorites':     '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
-  'undone':        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>',
-  'reminders':     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>',
-  'unanswered':    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>',
-  'pending_30d':   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-  'stale_30d':     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="10" y1="14" x2="14" y2="18"/><line x1="14" y1="14" x2="10" y2="18"/></svg>',
-  'tag:urgent':    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
-  'tag:reply-soon':'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/><circle cx="18" cy="6" r="2" fill="currentColor" stroke="none"/></svg>',
-  'tag:spam':      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>',
+  all: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
+  unread:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>',
+  favorites:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+  undone:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>',
+  reminders:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>',
+  unanswered:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>',
+  pending_30d:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  stale_30d:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="10" y1="14" x2="14" y2="18"/><line x1="14" y1="14" x2="10" y2="18"/></svg>',
+  'tag:urgent':
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  'tag:reply-soon':
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/><circle cx="18" cy="6" r="2" fill="currentColor" stroke="none"/></svg>',
+  'tag:spam':
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>',
 };
 
 function _filterIcon(value) {
@@ -4627,13 +4926,17 @@ function _renderFolderPicker() {
   const menu = document.getElementById('email-folder-menu');
   if (!sel || !btn || !menu) return;
   const value = sel.value || state._libFolder || 'INBOX';
-  const selectedOpt = [...sel.options].find(o => o.value === value && !o.disabled);
+  const selectedOpt = [...sel.options].find((o) => o.value === value && !o.disabled);
   const label = selectedOpt?.textContent || folderDisplayName(value);
   const iconWrap = btn.querySelector('.email-folder-current-icon');
   const labelEl = btn.querySelector('.email-folder-label');
   if (iconWrap) iconWrap.innerHTML = _folderIcon(value);
   if (labelEl) labelEl.textContent = label;
-  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const esc = (s) =>
+    String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/"/g, '&quot;');
   const rows = [];
   for (const opt of sel.children) {
     if (opt.disabled) {
@@ -4670,11 +4973,12 @@ function _initFolderPicker() {
     _renderFolderPicker();
     menu.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
-    dismiss = bindMenuDismiss(menu, finishClose, e => !picker.contains(e.target));
+    dismiss = bindMenuDismiss(menu, finishClose, (e) => !picker.contains(e.target));
   };
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (menu.hidden) open(); else dismiss();
+    if (menu.hidden) open();
+    else dismiss();
   });
   menu.addEventListener('click', (e) => {
     const item = e.target.closest('.email-folder-item');
@@ -4722,15 +5026,19 @@ function _initFilterPicker() {
       items.push({ value: child.value, label: child.textContent });
     }
   }
-  menu.innerHTML = '<div class="email-filter-menu-title">Filter by...</div>' + items.map(it => {
-    if (!it.value) {
-      return `<div class="email-filter-group">${it.group}</div>`;
-    }
-    return `<button type="button" role="option" class="email-filter-item" data-value="${it.value}">
+  menu.innerHTML =
+    '<div class="email-filter-menu-title">Filter by...</div>' +
+    items
+      .map((it) => {
+        if (!it.value) {
+          return `<div class="email-filter-group">${it.group}</div>`;
+        }
+        return `<button type="button" role="option" class="email-filter-item" data-value="${it.value}">
       <span class="email-filter-item-icon">${_filterIcon(it.value)}</span>
       <span class="email-filter-item-label">${it.label}</span>
     </button>`;
-  }).join('');
+      })
+      .join('');
 
   let dismiss = () => {};
   const finishClose = () => {
@@ -4746,11 +5054,12 @@ function _initFilterPicker() {
     if (folderBtn) folderBtn.setAttribute('aria-expanded', 'false');
     menu.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
-    dismiss = bindMenuDismiss(menu, finishClose, e => !picker.contains(e.target));
+    dismiss = bindMenuDismiss(menu, finishClose, (e) => !picker.contains(e.target));
   };
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (menu.hidden) open(); else dismiss();
+    if (menu.hidden) open();
+    else dismiss();
   });
   menu.addEventListener('click', (e) => {
     const item = e.target.closest('.email-filter-item');
@@ -4771,7 +5080,9 @@ function _renderEmailLoading(grid) {
   const wrap = document.createElement('div');
   wrap.className = 'email-list-skeleton';
   wrap.setAttribute('aria-label', 'Loading emails');
-  wrap.innerHTML = Array.from({ length: 8 }, (_, idx) => `
+  wrap.innerHTML = Array.from(
+    { length: 8 },
+    (_, idx) => `
     <div class="email-skeleton-row${idx % 3 === 2 ? ' compact' : ''}">
       <span class="email-skeleton-dot"></span>
       <div class="email-skeleton-lines">
@@ -4780,7 +5091,8 @@ function _renderEmailLoading(grid) {
       </div>
       <span class="email-skeleton-line date"></span>
     </div>
-  `).join('');
+  `,
+  ).join('');
   grid.appendChild(wrap);
   return null;
 }
@@ -4835,7 +5147,11 @@ function _appendEmailSearchProgressRow(grid) {
 // it would toggle the filter off — so the label needs to advertise the
 // action, not the now-current view. Uses the cheap unread-state endpoint for
 // the normal badge; silent on failure.
-export async function _refreshUnreadBadge({ unreadCountOverride = null, preserveAutoReplyTitle = false, syncAutoReplyTitle = false } = {}) {
+export async function _refreshUnreadBadge({
+  unreadCountOverride = null,
+  preserveAutoReplyTitle = false,
+  syncAutoReplyTitle = false,
+} = {}) {
   const badge = document.getElementById('email-lib-unread-badge');
   if (!badge) return;
   const refreshSeq = ++state._autoReplyRefreshSeq;
@@ -4870,10 +5186,12 @@ export async function _refreshUnreadBadge({ unreadCountOverride = null, preserve
     if (unreadCountOverride !== null && unreadCountOverride !== undefined) {
       n = Math.max(0, Number(unreadCountOverride) || 0);
     } else {
-      const res = await fetch(emailApiUrl('/api/email/unread-state', {
-        folder,
-        account_id: state._libAccountId || undefined,
-      }));
+      const res = await fetch(
+        emailApiUrl('/api/email/unread-state', {
+          folder,
+          account_id: state._libAccountId || undefined,
+        }),
+      );
       const data = await res.json();
       n = data.unread_count || 0;
     }
@@ -4883,7 +5201,9 @@ export async function _refreshUnreadBadge({ unreadCountOverride = null, preserve
     if (state._libFilter === 'unread') {
       // Currently viewing unread — show what the click will take you to.
       try {
-        const allRes = await fetch(`${API_BASE}/api/email/list?folder=${encodeURIComponent(folder)}${_acct()}&limit=1&filter=all`);
+        const allRes = await fetch(
+          `${API_BASE}/api/email/list?folder=${encodeURIComponent(folder)}${_acct()}&limit=1&filter=all`,
+        );
         const allData = await allRes.json();
         const t = allData.total || 0;
         badge.textContent = `${t} all`;
@@ -4905,7 +5225,9 @@ export async function _refreshUnreadBadge({ unreadCountOverride = null, preserve
       delete badge.dataset.mode;
       badge.style.display = 'none';
     }
-  } catch (_) { _syncUnreadTabBadge(0); }
+  } catch (_) {
+    _syncUnreadTabBadge(0);
+  }
 }
 
 export async function _loadEmails({ force = false, useCache = true, skipFastPath = false } = {}) {
@@ -4921,7 +5243,10 @@ export async function _loadEmails({ force = false, useCache = true, skipFastPath
   const dateToAtStart = state._libDateTo || '';
 
   const grid = document.getElementById('email-lib-grid');
-  if (!grid) { if (seq === _libLoadSeq) state._libLoading = false; return; }
+  if (!grid) {
+    if (seq === _libLoadSeq) state._libLoading = false;
+    return;
+  }
 
   // SWR: when loading the first page of a real folder with no search,
   // paint the cached list immediately (no spinner, no blank grid) and
@@ -4931,28 +5256,21 @@ export async function _loadEmails({ force = false, useCache = true, skipFastPath
   // perceptual continuity, but adds a cache-buster so the server's 8s
   // list cache is bypassed too. Account/folder/filter changes pass
   // `useCache: false` so stale rows from the previous view never flash.
-  const cacheable =
-    offsetAtStart === 0 &&
-    !searchAtStart &&
-    folderAtStart !== '__scheduled__';
+  const cacheable = offsetAtStart === 0 && !searchAtStart && folderAtStart !== '__scheduled__';
   const ck = cacheable ? _libCacheKey() : null;
-  const cachedCandidate = (useCache && cacheable) ? _libCacheGet(ck) : null;
+  const cachedCandidate = useCache && cacheable ? _libCacheGet(ck) : null;
   // Do not paint a cached empty result while a forced refresh is already
   // underway. A transient provider failure can cache an empty tag filter;
   // rendering it first flashes "No emails" before the fresh rows arrive.
-  const cached = cachedCandidate
-    && Array.isArray(cachedCandidate.emails)
-    && cachedCandidate.emails.length
-    ? cachedCandidate
-    : null;
+  const cached =
+    cachedCandidate && Array.isArray(cachedCandidate.emails) && cachedCandidate.emails.length ? cachedCandidate : null;
   let paintedExisting = Boolean(cached || state._libEmails.length);
   const paintData = (data, { cacheSource = false } = {}) => {
     state._libEmails = data.emails || [];
     state._libTotal = data.total || 0;
     _libRenderedViewKey = ck || '';
     const sync = data.sync || {};
-    const _activePills = (state._libSearchPills || []).length > 0
-                     || (state._libSearchDraft || '').length > 0;
+    const _activePills = (state._libSearchPills || []).length > 0 || (state._libSearchDraft || '').length > 0;
     if (_activePills) {
       _libPreSearchEmails = state._libEmails.slice();
       _libPreSearchTotal = state._libTotal;
@@ -5010,17 +5328,25 @@ export async function _loadEmails({ force = false, useCache = true, skipFastPath
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 450);
         try {
-          const fastRes = await fetch(`${API_BASE}/api/email/list?folder=${encodeURIComponent(folderAtStart)}${accountQS}&limit=${_LIB_INITIAL_PAGE_SIZE}&offset=${offsetAtStart}&filter=${filterAtStart}${attQS}&cached_only=1`, {
-            signal: ctrl.signal,
-          });
+          const fastRes = await fetch(
+            `${API_BASE}/api/email/list?folder=${encodeURIComponent(folderAtStart)}${accountQS}&limit=${_LIB_INITIAL_PAGE_SIZE}&offset=${offsetAtStart}&filter=${filterAtStart}${attQS}&cached_only=1`,
+            {
+              signal: ctrl.signal,
+            },
+          );
           const fastData = await fastRes.json().catch(() => null);
-          if (seq === _libLoadSeq
-              && accountAtStart === (state._libAccountId || '')
-              && fastData
-              && !fastData.error
-              && Array.isArray(fastData.emails)
-              && fastData.emails.length) {
-            if (sp) { sp.destroy(); sp = null; }
+          if (
+            seq === _libLoadSeq &&
+            accountAtStart === (state._libAccountId || '') &&
+            fastData &&
+            !fastData.error &&
+            Array.isArray(fastData.emails) &&
+            fastData.emails.length
+          ) {
+            if (sp) {
+              sp.destroy();
+              sp = null;
+            }
             state._libJustOpened = false;
             grid.classList.remove('email-lib-just-opened');
             paintData(fastData);
@@ -5038,7 +5364,9 @@ export async function _loadEmails({ force = false, useCache = true, skipFastPath
       // visible rows instead of trusting the durable index. `&_=...` remains
       // as a browser/proxy cache-buster.
       const buster = force ? `&refresh=1&_=${Date.now()}` : '';
-      const res = await fetch(`${API_BASE}/api/email/list?folder=${encodeURIComponent(folderAtStart)}${accountQS}&limit=${_LIB_INITIAL_PAGE_SIZE}&offset=${offsetAtStart}&filter=${filterAtStart}${attQS}${dateQS}${buster}`);
+      const res = await fetch(
+        `${API_BASE}/api/email/list?folder=${encodeURIComponent(folderAtStart)}${accountQS}&limit=${_LIB_INITIAL_PAGE_SIZE}&offset=${offsetAtStart}&filter=${filterAtStart}${attQS}${dateQS}${buster}`,
+      );
       const data = await res.json();
       if (seq !== _libLoadSeq || accountAtStart !== (state._libAccountId || '')) return;
       if (data.error) throw new Error(data.error);
@@ -5092,7 +5420,10 @@ async function _loadScheduled(grid, sp) {
 
     const sendDate = new Date(it.send_at);
     const dateStr = sendDate.toLocaleString([], {
-      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
     });
 
     const content = document.createElement('div');
@@ -5116,16 +5447,23 @@ async function _loadScheduled(grid, sp) {
     const cancelBtn = document.createElement('button');
     cancelBtn.className = 'memory-item-btn';
     cancelBtn.title = 'Cancel scheduled send';
-    cancelBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    cancelBtn.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
     cancelBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const { styledConfirm } = await import('../ui.js?v=20260916largetoolscroll1');
-      const ok = await styledConfirm(`Cancel scheduled email "${subject}"?`, { confirmText: 'Cancel Send', cancelText: 'Keep', danger: true });
+      const ok = await styledConfirm(`Cancel scheduled email "${subject}"?`, {
+        confirmText: 'Cancel Send',
+        cancelText: 'Keep',
+        danger: true,
+      });
       if (!ok) return;
       try {
         await fetch(`${API_BASE}/api/email/scheduled/${it.id}`, { method: 'DELETE' });
         _loadEmails();
-      } catch (err) { console.error(err); }
+      } catch (err) {
+        console.error(err);
+      }
     });
     const actionsWrap = document.createElement('div');
     actionsWrap.className = 'memory-item-actions';
@@ -5159,7 +5497,18 @@ export function _renderGrid() {
   grid.innerHTML = '';
 
   let filtered = state._libEmails;
-  try { console.log('[email-search] _renderGrid: state._libEmails.length=', (state._libEmails || []).length, 'pills=', (state._libSearchPills || []).length, 'draft=', JSON.stringify(state._libSearchDraft || ''), 'libSearch=', JSON.stringify(state._libSearch || '')); } catch {}
+  try {
+    console.log(
+      '[email-search] _renderGrid: state._libEmails.length=',
+      (state._libEmails || []).length,
+      'pills=',
+      (state._libSearchPills || []).length,
+      'draft=',
+      JSON.stringify(state._libSearchDraft || ''),
+      'libSearch=',
+      JSON.stringify(state._libSearch || ''),
+    );
+  } catch {}
   _syncSearchOptionsMenu();
 
   // 'recent' is the default order from the API. Date stays the primary
@@ -5183,37 +5532,41 @@ export function _renderGrid() {
     // is TRULY empty — no filter, no search, no source emails. A sub-filter
     // (reminders, unread, etc.) that happens to be empty isn't a setup
     // problem; the link there reads as nonsense.
-    const _isTrulyEmpty = (
-      state._libEmails.length === 0
-      && (!state._libFilter || state._libFilter === 'all')
-      && !(state._libSearch || '').trim()
-    );
+    const _isTrulyEmpty =
+      state._libEmails.length === 0 &&
+      (!state._libFilter || state._libFilter === 'all') &&
+      !(state._libSearch || '').trim();
     if (_isTrulyEmpty) {
       grid.innerHTML =
         '<div class="email-loading" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;">' +
-          '<span>No emails' + _smileyIco + '</span>' +
-          '<span style="opacity:0.7;font-size:11px;">' +
-            'Set up at: <a href="#" data-open-settings="integrations" style="color:var(--accent,var(--red));text-decoration:underline;">Settings &rsaquo; Integrations</a>' +
-          '</span>' +
+        '<span>No emails' +
+        _smileyIco +
+        '</span>' +
+        '<span style="opacity:0.7;font-size:11px;">' +
+        'Set up at: <a href="#" data-open-settings="integrations" style="color:var(--accent,var(--red));text-decoration:underline;">Settings &rsaquo; Integrations</a>' +
+        '</span>' +
         '</div>';
       const _link = grid.querySelector('[data-open-settings]');
-      if (_link) _link.addEventListener('click', (e) => {
-        e.preventDefault();
-        _openSettingsTab(_link.dataset.openSettings || 'integrations');
-      });
+      if (_link)
+        _link.addEventListener('click', (e) => {
+          e.preventDefault();
+          _openSettingsTab(_link.dataset.openSettings || 'integrations');
+        });
     } else {
       grid.innerHTML =
         '<div class="email-loading" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">' +
-          '<span>No emails' + _smileyIco + '</span>' +
+        '<span>No emails' +
+        _smileyIco +
+        '</span>' +
         '</div>';
     }
     return;
   }
 
   // Cascade-on-open: fire the same domino-in animation the sidebar
-   // section uses. Only on the FIRST grid render after the library is
-   // opened — subsequent re-renders (filter/sort/search) need to be
-   // instant.
+  // section uses. Only on the FIRST grid render after the library is
+  // opened — subsequent re-renders (filter/sort/search) need to be
+  // instant.
   if (state._libJustOpened) {
     grid.classList.add('email-lib-just-opened');
     state._libJustOpened = false;
@@ -5229,9 +5582,10 @@ export function _renderGrid() {
     const dateLabel = _emailDateBucketLabel(em?.date, _emailClock);
     if (dateLabel !== lastDateLabel) {
       const emailTime = new Date(em?.date).getTime();
-      const gapDays = Number.isFinite(previousEmailTime) && Number.isFinite(emailTime)
-        ? Math.abs(previousEmailTime - emailTime) / 86400000
-        : 0;
+      const gapDays =
+        Number.isFinite(previousEmailTime) && Number.isFinite(emailTime)
+          ? Math.abs(previousEmailTime - emailTime) / 86400000
+          : 0;
       const timelineBreak = gapDays > 90 && gapDays > timelineGapThreshold;
       grid.appendChild(_createEmailDateHeader(dateLabel, timelineBreak));
       lastDateLabel = dateLabel;
@@ -5246,11 +5600,11 @@ export function _renderGrid() {
   // exists. Keep the UID through cached paints so a later fresh load can
   // still expand a newly-sent message that was absent from the cache.
   if (state._libPendingExpandUid) {
-    const target = filtered.find(e => String(e.uid) === String(state._libPendingExpandUid));
+    const target = filtered.find((e) => String(e.uid) === String(state._libPendingExpandUid));
     const wantUid = state._libPendingExpandUid;
     if (target) {
       const cards = grid.querySelectorAll('.doclib-card');
-      const targetCard = Array.from(cards).find(c => c.dataset.uid === String(wantUid));
+      const targetCard = Array.from(cards).find((c) => c.dataset.uid === String(wantUid));
       if (targetCard) {
         state._libPendingExpandUid = null;
         requestAnimationFrame(() => _toggleCardPreview(targetCard, target));
@@ -5269,8 +5623,8 @@ function _createCard(em) {
   card.dataset.uid = String(em.uid);
   card.dataset.emailAccount = String(em.account_id || state._libAccountId || '');
   const cardFolder = _hasActiveEmailSearchResults()
-    ? (em.folder || state._libFolder || 'INBOX')
-    : (state._libFolder || em.folder || 'INBOX');
+    ? em.folder || state._libFolder || 'INBOX'
+    : state._libFolder || em.folder || 'INBOX';
   card.dataset.emailFolder = String(cardFolder);
   if (state._selectMode && state._selectedUids.has(em.uid)) card.classList.add('selected');
 
@@ -5280,7 +5634,7 @@ function _createCard(em) {
     cb.type = 'checkbox';
     cb.className = 'memory-select-cb';
     cb.checked = state._selectedUids.has(em.uid);
-    cb.addEventListener('click', e => e.stopPropagation());
+    cb.addEventListener('click', (e) => e.stopPropagation());
     cb.addEventListener('change', () => {
       if (cb.checked) state._selectedUids.add(em.uid);
       else state._selectedUids.delete(em.uid);
@@ -5342,7 +5696,8 @@ function _createCard(em) {
   const cardChevron = document.createElement('span');
   cardChevron.className = 'doclib-card-chevron';
   cardChevron.setAttribute('aria-hidden', 'true');
-  cardChevron.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+  cardChevron.innerHTML =
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
 
   const isSentFolder = /sent/i.test(cardFolder);
   const statusCluster = document.createElement('span');
@@ -5354,7 +5709,8 @@ function _createCard(em) {
     att.className = 'email-card-attachment';
     att.title = 'Has attachments';
     att.style.cssText = 'opacity:0.6;flex-shrink:0;display:inline-flex;';
-    att.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 17.93 8.8l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
+    att.innerHTML =
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 17.93 8.8l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
     statusCluster.appendChild(att);
   }
 
@@ -5370,7 +5726,8 @@ function _createCard(em) {
     if (moreBtn) {
       const tintSource = tagWrap.querySelector('.email-tag');
       requestAnimationFrame(() => {
-        if (tintSource?.isConnected) moreBtn.style.setProperty('--email-tags-more-color', getComputedStyle(tintSource).color);
+        if (tintSource?.isConnected)
+          moreBtn.style.setProperty('--email-tags-more-color', getComputedStyle(tintSource).color);
       });
     }
     tagWrap.addEventListener('click', (ev) => {
@@ -5387,11 +5744,15 @@ function _createCard(em) {
         const pills = tagWrap.querySelectorAll(':scope > .email-tag, :scope > .email-tag-extra');
         if (expanded) {
           tagWrap.style.flexWrap = 'wrap';
-          pills.forEach(pill => { pill.style.display = 'inline-flex'; });
+          pills.forEach((pill) => {
+            pill.style.display = 'inline-flex';
+          });
           moreBtn.style.display = 'inline-flex';
         } else {
           tagWrap.style.flexWrap = '';
-          pills.forEach(pill => { pill.style.display = ''; });
+          pills.forEach((pill) => {
+            pill.style.display = '';
+          });
           moreBtn.style.display = '';
           requestAnimationFrame(() => _fitEmailCardTags(titleRow));
         }
@@ -5407,7 +5768,8 @@ function _createCard(em) {
     const doneCheck = document.createElement('span');
     doneCheck.className = 'email-card-done' + (em.is_answered ? ' active' : '');
     doneCheck.title = em.is_answered ? 'Mark not done' : 'Mark done';
-    doneCheck.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    doneCheck.innerHTML =
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
     const _toggleDone = async (e) => {
       if (e) e.stopPropagation();
       // Use the visible class as source of truth — em.is_answered could
@@ -5427,17 +5789,29 @@ function _createCard(em) {
       setTimeout(() => doneCheck.classList.remove('just-checked', 'just-unchecked'), 500);
       if (newState) {
         _clearDoneResponseTagsLocal(em);
-        titleRow.querySelectorAll('.email-tag-urgent, .email-tag-reply-soon, .email-tag-action-needed').forEach(n => n.remove());
+        titleRow
+          .querySelectorAll('.email-tag-urgent, .email-tag-reply-soon, .email-tag-action-needed')
+          .forEach((n) => n.remove());
         _syncEmailReadState(em.uid, true);
       }
       try {
         if (newState) {
-          await fetch(`${API_BASE}/api/email/mark-answered/${em.uid}?folder=${encodeURIComponent(cardFolder)}${_acct()}`, { method: 'POST' });
-          await fetch(`${API_BASE}/api/email/mark-read/${em.uid}?folder=${encodeURIComponent(cardFolder)}${_acct()}`, { method: 'POST' });
+          await fetch(
+            `${API_BASE}/api/email/mark-answered/${em.uid}?folder=${encodeURIComponent(cardFolder)}${_acct()}`,
+            { method: 'POST' },
+          );
+          await fetch(`${API_BASE}/api/email/mark-read/${em.uid}?folder=${encodeURIComponent(cardFolder)}${_acct()}`, {
+            method: 'POST',
+          });
         } else {
-          await fetch(`${API_BASE}/api/email/clear-answered/${em.uid}?folder=${encodeURIComponent(cardFolder)}${_acct()}`, { method: 'POST' });
+          await fetch(
+            `${API_BASE}/api/email/clear-answered/${em.uid}?folder=${encodeURIComponent(cardFolder)}${_acct()}`,
+            { method: 'POST' },
+          );
         }
-      } catch (err) { console.error(err); }
+      } catch (err) {
+        console.error(err);
+      }
     };
     doneCheck.addEventListener('click', _toggleDone);
     statusCluster.appendChild(doneCheck);
@@ -5449,22 +5823,28 @@ function _createCard(em) {
   favoriteToggle.title = em.is_flagged ? 'Unfavorite' : 'Favorite';
   favoriteToggle.setAttribute('aria-label', favoriteToggle.title);
   favoriteToggle.setAttribute('aria-pressed', em.is_flagged ? 'true' : 'false');
-  favoriteToggle.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="' + (em.is_flagged ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  favoriteToggle.innerHTML =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="' +
+    (em.is_flagged ? 'currentColor' : 'none') +
+    '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
   favoriteToggle.addEventListener('click', async (e) => {
     e.preventDefault();
     e.stopPropagation();
     const next = !em.is_flagged;
     const favoritesView = state._libFilter === 'favorites';
-    const previousIndex = state._libEmails.findIndex(item => item === em);
+    const previousIndex = state._libEmails.findIndex((item) => item === em);
     em.is_flagged = next;
     // The Favorites mailbox is already a server-filtered snapshot. Remove an
     // unfavorited row locally so the click has immediate, visible feedback.
     if (favoritesView && !next) {
-      state._libEmails = state._libEmails.filter(item => item !== em);
+      state._libEmails = state._libEmails.filter((item) => item !== em);
     }
     _renderGrid();
     try {
-      const res = await fetch(`${API_BASE}/api/email/flag/${em.uid}?folder=${encodeURIComponent(cardFolder)}${_acct()}&on=${next ? 'true' : 'false'}`, { method: 'POST' });
+      const res = await fetch(
+        `${API_BASE}/api/email/flag/${em.uid}?folder=${encodeURIComponent(cardFolder)}${_acct()}&on=${next ? 'true' : 'false'}`,
+        { method: 'POST' },
+      );
       const data = await res.json().catch(() => null);
       if (!res.ok || data?.success === false) throw new Error(data?.error || `HTTP ${res.status}`);
       _libCacheWriteBack();
@@ -5509,7 +5889,7 @@ function _createCard(em) {
     const dir = parseInt(btn.dataset.navDir, 10);
     const sibling = _findSiblingEmailCard(card, dir);
     if (!sibling) return;
-    const nextEm = state._libEmails.find(e => String(e.uid) === String(sibling.dataset.uid));
+    const nextEm = state._libEmails.find((e) => String(e.uid) === String(sibling.dataset.uid));
     if (!nextEm) return;
     await _toggleCardPreview(card, em);
     await _toggleCardPreview(sibling, nextEm);
@@ -5529,9 +5909,10 @@ function _createCard(em) {
   const showFolderChip = !!(_libSearchHadResults && cardFolder);
   const prettyFolder = folderDisplayName(cardFolder);
   const sentChip = isSentFolderEarly ? '<span class="email-sent-chip" title="Sent email">Sent</span>' : '';
-  const folderChip = showFolderChip && !isSentFolderEarly
-    ? `<span class="email-folder-chip" title="${_esc(cardFolder)}">${_esc(prettyFolder)}</span>`
-    : '';
+  const folderChip =
+    showFolderChip && !isSentFolderEarly
+      ? `<span class="email-folder-chip" title="${_esc(cardFolder)}">${_esc(prettyFolder)}</span>`
+      : '';
   const senderPrefix = isSentFolderEarly ? 'to ' : '';
   meta.innerHTML = `${sentChip}<span class="email-meta-sender" data-email="${_esc(senderAddress || '')}" data-name="${_esc(senderName || '')}"><span style="opacity:0.55">${senderPrefix}</span><span style="color:${color};font-weight:600">${_esc(senderName)}</span></span><span class="email-meta-sep"> · </span><span class="email-meta-date-group"><span class="email-meta-date">${_esc(dateStr)}</span>${folderChip}</span>`;
   content.appendChild(meta);
@@ -5547,7 +5928,8 @@ function _createCard(em) {
     menuBtn.title = 'Actions';
     menuBtn.style.position = 'relative';
     menuBtn.style.top = '-1px';
-    menuBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+    menuBtn.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
     menuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       _showCardMenu(em, menuBtn);
@@ -5558,8 +5940,15 @@ function _createCard(em) {
 
     // Long-press anywhere on the row opens the same actions menu — matches
     // the chats / archive / research / documents tabs' long-press UX.
-    let _hold = null, _holdStart = null;
-    const _cancelHold = () => { if (_hold) { clearTimeout(_hold); _hold = null; } _holdStart = null; };
+    let _hold = null,
+      _holdStart = null;
+    const _cancelHold = () => {
+      if (_hold) {
+        clearTimeout(_hold);
+        _hold = null;
+      }
+      _holdStart = null;
+    };
     card.addEventListener('pointerdown', (e) => {
       if (card.classList.contains('email-card-expanded') || card.classList.contains('doclib-card-expanded')) return;
       if (e.target.closest('button, .email-card-done, .recipient-chip, .memory-select-cb, .email-card-nav-btn')) return;
@@ -5568,13 +5957,26 @@ function _createCard(em) {
         _hold = null;
         if (card.classList.contains('email-card-expanded') || card.classList.contains('doclib-card-expanded')) return;
         card._suppressNextClick = true;
-        setTimeout(() => { card._suppressNextClick = false; }, 400);
-        if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
+        setTimeout(() => {
+          card._suppressNextClick = false;
+        }, 400);
+        if (navigator.vibrate)
+          try {
+            navigator.vibrate(15);
+          } catch {}
         if (window.innerWidth <= 768 && ('ontouchstart' in window || navigator.maxTouchPoints > 0)) {
           const selectBtn = document.getElementById('email-lib-select-btn');
           if (selectBtn) {
             if (!selectBtn.classList.contains('active')) selectBtn.click();
-            setTimeout(() => document.querySelector(`#email-lib-grid .doclib-card[data-uid="${CSS.escape(String(em.uid))}"] .memory-select-cb`)?.click(), 40);
+            setTimeout(
+              () =>
+                document
+                  .querySelector(
+                    `#email-lib-grid .doclib-card[data-uid="${CSS.escape(String(em.uid))}"] .memory-select-cb`,
+                  )
+                  ?.click(),
+              40,
+            );
             return;
           }
         }
@@ -5591,7 +5993,10 @@ function _createCard(em) {
 
   // Click handler — toggle preview expansion
   card.addEventListener('click', async (e) => {
-    if (card._suppressNextClick) { card._suppressNextClick = false; return; }
+    if (card._suppressNextClick) {
+      card._suppressNextClick = false;
+      return;
+    }
     if (state._selectMode) {
       if (state._selectedUids.has(em.uid)) state._selectedUids.delete(em.uid);
       else state._selectedUids.add(em.uid);
@@ -5641,7 +6046,9 @@ async function _openDraftInComposer(em) {
   if (!state._docModule?.openEmailDraft) return false;
   const folder = em?.folder || state._libFolder || 'Drafts';
   const account = state._libAccountId ? `&account_id=${encodeURIComponent(state._libAccountId)}` : '';
-  const res = await fetch(`${API_BASE}/api/email/read/${encodeURIComponent(em.uid)}?folder=${encodeURIComponent(folder)}${account}&mark_seen=false`);
+  const res = await fetch(
+    `${API_BASE}/api/email/read/${encodeURIComponent(em.uid)}?folder=${encodeURIComponent(folder)}${account}&mark_seen=false`,
+  );
   if (!res.ok) throw new Error(`Draft load failed: HTTP ${res.status}`);
   const data = await res.json();
   if (data.error) throw new Error(data.error);
@@ -5666,13 +6073,13 @@ function _prefetchAdjacentEmails(card, count = 1) {
   if (targets.length < count) {
     for (let i = 1; targets.length < count && cards[idx - i]; i++) targets.push(cards[idx - i]);
   }
-  const target = targets.find(t => t?.dataset?.uid);
+  const target = targets.find((t) => t?.dataset?.uid);
   const uid = target?.dataset?.uid;
   if (!uid) return;
   // Use the email's actual folder when it was stamped by the search
   // endpoint; otherwise default to the currently-selected folder.
   const _emFold = (() => {
-    const emObj = (state._libEmails || []).find(e => String(e.uid) === String(uid));
+    const emObj = (state._libEmails || []).find((e) => String(e.uid) === String(uid));
     return (emObj && emObj.folder) || state._libFolder || 'INBOX';
   })();
   const key = `${state._libAccountId || ''}|${_emFold}|${uid}`;
@@ -5682,7 +6089,9 @@ function _prefetchAdjacentEmails(card, count = 1) {
     _emailReadPrefetchTimer = null;
     if (document.hidden) return;
     _emailReadPrefetching.add(key);
-    fetch(`${API_BASE}/api/email/read/${encodeURIComponent(uid)}?folder=${encodeURIComponent(_emFold)}${_acct()}&mark_seen=false`)
+    fetch(
+      `${API_BASE}/api/email/read/${encodeURIComponent(uid)}?folder=${encodeURIComponent(_emFold)}${_acct()}&mark_seen=false`,
+    )
       .catch(() => {})
       .finally(() => _emailReadPrefetching.delete(key));
   }, 2500);
@@ -5696,7 +6105,7 @@ export async function _toggleCardPreview(card, em) {
   // from "All Mail" carry folder="[Gmail]/All Mail"). Falls back to the
   // currently-selected folder for normal inbox cards.
   const folderAtStart = _hasActiveEmailSearchResults()
-    ? ((em && em.folder) || libraryFolderAtStart)
+    ? (em && em.folder) || libraryFolderAtStart
     : libraryFolderAtStart;
   const uidAtStart = String(em?.uid || card?.dataset?.uid || '');
   const wasReadAtStart = !!em?.is_read;
@@ -5709,15 +6118,14 @@ export async function _toggleCardPreview(card, em) {
     mailboxGeneration: _emailMailboxGeneration,
   });
   const readContextKey = _emailReadContextKey(readContext);
-  const isCurrentOpen = () => (
+  const isCurrentOpen = () =>
     openGeneration === _emailCardOpenSeq &&
     _emailReadContextIsCurrent(readContext) &&
     accountAtStart === (state._libAccountId || '') &&
     libraryFolderAtStart === (state._libFolder || 'INBOX') &&
     uidAtStart === String(card?.dataset?.uid || '') &&
     card.isConnected &&
-    card.classList.contains('email-card-expanded')
-  );
+    card.classList.contains('email-card-expanded');
   const grid = card.closest('.doclib-grid');
   const gridRect = grid?.getBoundingClientRect?.();
   const modal = document.getElementById('email-lib-modal');
@@ -5727,7 +6135,7 @@ export async function _toggleCardPreview(card, em) {
   const stableOpenHeight = Math.max(
     currentRect.height || 0,
     (modalRect?.height || 0) - 84,
-    Math.min(Math.max(260, window.innerHeight * 0.56), gridRect?.height || window.innerHeight)
+    Math.min(Math.max(260, window.innerHeight * 0.56), gridRect?.height || window.innerHeight),
   );
 
   // Already expanded — collapse
@@ -5769,7 +6177,7 @@ export async function _toggleCardPreview(card, em) {
 
   // Collapse any other expanded card
   if (grid) {
-    grid.querySelectorAll('.email-card-expanded').forEach(c => {
+    grid.querySelectorAll('.email-card-expanded').forEach((c) => {
       unbindExpandedCardDismiss(c);
       c.classList.remove('email-card-expanded');
       c.classList.remove('doclib-card-expanded');
@@ -5788,7 +6196,9 @@ export async function _toggleCardPreview(card, em) {
   // the layout to settle (minHeight just changed) before scrolling so
   // the browser scrolls toward the post-expansion position.
   requestAnimationFrame(() => {
-    try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+    try {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (_) {}
   });
   if (!wasReadAtStart) {
     // Keep the current optimistic visual update, but let the read request below
@@ -5813,10 +6223,14 @@ export async function _toggleCardPreview(card, em) {
   const showFailedReader = (message) => {
     try {
       _showEmailReaderLoadError(reader, message, () => {
-        try { reader.remove(); } catch (_) {}
+        try {
+          reader.remove();
+        } catch (_) {}
         card.classList.remove('email-card-expanded', 'doclib-card-expanded');
         card.style.minHeight = '';
-        setTimeout(() => { _toggleCardPreview(card, em); }, 0);
+        setTimeout(() => {
+          _toggleCardPreview(card, em);
+        }, 0);
       });
       showToast(message || 'Failed to load email');
     } catch (_) {}
@@ -5825,7 +6239,9 @@ export async function _toggleCardPreview(card, em) {
   let authoritativeReadSucceeded = false;
   try {
     const accountQueryAtStart = accountAtStart ? `&account_id=${encodeURIComponent(accountAtStart)}` : '';
-    const res = await fetch(`${API_BASE}/api/email/read/${encodeURIComponent(uidAtStart)}?folder=${encodeURIComponent(folderAtStart)}${accountQueryAtStart}&mark_seen=true`);
+    const res = await fetch(
+      `${API_BASE}/api/email/read/${encodeURIComponent(uidAtStart)}?folder=${encodeURIComponent(folderAtStart)}${accountQueryAtStart}&mark_seen=true`,
+    );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     let data = await res.json();
     if (data.error) {
@@ -5862,8 +6278,11 @@ export async function _toggleCardPreview(card, em) {
         const d = new Date(data.date);
         if (!isNaN(d.getTime())) {
           dateDisplay = d.toLocaleString([], {
-            month: 'short', day: 'numeric', year: 'numeric',
-            hour: '2-digit', minute: '2-digit',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
           });
         }
       }
@@ -5874,14 +6293,20 @@ export async function _toggleCardPreview(card, em) {
       if (!str) return '';
       const addrs = _splitRecipientList(str);
       if (addrs.length === 0) return '';
-      return addrs.map(a => {
-        const name = _extractName(a);
-        return _recipientChipHtml(a, name);
-      }).join('');
+      return addrs
+        .map((a) => {
+          const name = _extractName(a);
+          return _recipientChipHtml(a, name);
+        })
+        .join('');
     };
 
     // Build the From chip too — single chip with name, click reveals address
-    const fromChip = _recipientChipHtml(`${data.from_name || ''} <${data.from_address || ''}>`, data.from_name || data.from_address, 'from-chip');
+    const fromChip = _recipientChipHtml(
+      `${data.from_name || ''} <${data.from_address || ''}>`,
+      data.from_name || data.from_address,
+      'from-chip',
+    );
 
     reader.innerHTML = `
       <div class="email-reader-header">
@@ -5890,10 +6315,14 @@ export async function _toggleCardPreview(card, em) {
             <strong>From:</strong>
             <span class="recipient-chips">${fromChip}${_recipientMetaToggleHtml(data)}</span>
           </div>
-          ${(data.to || data.cc) ? `<div class="email-reader-meta-details" hidden>
+          ${
+            data.to || data.cc
+              ? `<div class="email-reader-meta-details" hidden>
             ${data.to ? `<div class="email-reader-meta-row"><strong>To:</strong><span class="recipient-chips">${buildRecipients(data.to)}</span></div>` : ''}
             ${data.cc ? `<div class="email-reader-meta-row"><strong>Cc:</strong><span class="recipient-chips">${buildRecipients(data.cc)}</span></div>` : ''}
-          </div>` : ''}
+          </div>`
+              : ''
+          }
           <div class="email-reader-actions-inline">
             <button class="memory-toolbar-btn reader-icon-btn" data-act="ai-reply" title="${data.cached_ai_reply ? 'AI Reply (cached draft ready)' : 'AI Reply (suggest a draft)'}">${_aiReplyIcon(data)}<span class="reader-btn-label">AI reply</span></button>
             <button class="memory-toolbar-btn reader-icon-btn" data-act="reply" title="Reply"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg><span class="reader-btn-label">Reply</span></button>
@@ -5927,7 +6356,9 @@ export async function _toggleCardPreview(card, em) {
       _snapEmailModalToLeftSidebar(ev.currentTarget.closest('.modal'));
       if (state._onEmailClick) await state._onEmailClick({ email: em, emailData: data, mode: 'reply-all' });
     });
-    reader.querySelector('[data-act="ai-reply"]')?.addEventListener('click', (ev) => _handleAiReplyButton(ev, em, data));
+    reader
+      .querySelector('[data-act="ai-reply"]')
+      ?.addEventListener('click', (ev) => _handleAiReplyButton(ev, em, data));
     reader.querySelector('[data-act="forward"]')?.addEventListener('click', async (ev) => {
       ev.stopPropagation();
       if (state._onEmailClick) await state._onEmailClick({ email: em, emailData: data, mode: 'forward' });
@@ -5951,7 +6382,10 @@ export async function _toggleCardPreview(card, em) {
     // with tables, embedded images), normal horizontal scroll wins; nav
     // only fires once the user has reached an edge.
     {
-      let _sx = 0, _sy = 0, _swiping = false, _intent = null;
+      let _sx = 0,
+        _sy = 0,
+        _swiping = false,
+        _intent = null;
       let _scrollEl = null;
       let _startScrollLeft = 0;
       const SWIPE_THRESHOLD = 60;
@@ -5963,58 +6397,76 @@ export async function _toggleCardPreview(card, em) {
         }
         return null;
       };
-      reader.addEventListener('touchstart', (ev) => {
-        if (ev.touches.length !== 1) { _swiping = false; return; }
-        if (ev.target.closest('button, a, .recipient-chip, .email-attachment-chip, .email-reader-more-wrap')) { _swiping = false; return; }
-        _sx = ev.touches[0].clientX;
-        _sy = ev.touches[0].clientY;
-        _scrollEl = findHScroller(ev.target);
-        _startScrollLeft = _scrollEl ? _scrollEl.scrollLeft : 0;
-        _swiping = true;
-        _intent = null;
-      }, { passive: true });
-      reader.addEventListener('touchmove', (ev) => {
-        if (!_swiping) return;
-        const dx = ev.touches[0].clientX - _sx;
-        const dy = ev.touches[0].clientY - _sy;
-        if (!_intent) {
-          if (Math.abs(dy) > VERT_ABORT && Math.abs(dy) > Math.abs(dx)) {
-            _intent = 'scroll';
+      reader.addEventListener(
+        'touchstart',
+        (ev) => {
+          if (ev.touches.length !== 1) {
             _swiping = false;
             return;
           }
-          if (Math.abs(dx) > 12) _intent = 'swipe';
-        }
-      }, { passive: true });
-      reader.addEventListener('touchend', (ev) => {
-        if (!_swiping) return;
-        _swiping = false;
-        const t = (ev.changedTouches && ev.changedTouches[0]) || null;
-        if (!t || _intent !== 'swipe') return;
-        const dx = t.clientX - _sx;
-        const dy = t.clientY - _sy;
-        if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dy) > Math.abs(dx)) return;
-        // If a horizontally-scrollable element captured the swipe, let it
-        // scroll instead of changing email — UNLESS the user was already
-        // at the edge (scrollLeft can't move further in that direction).
-        if (_scrollEl) {
-          const max = _scrollEl.scrollWidth - _scrollEl.clientWidth;
-          const atLeftEdge = _scrollEl.scrollLeft <= 2;
-          const atRightEdge = _scrollEl.scrollLeft >= max - 2;
-          // Swiping LEFT (dx<0) reveals content to the right → if not at
-          // right edge, that's a scroll, not a nav.
-          if (dx < 0 && !atRightEdge) return;
-          // Swiping RIGHT (dx>0) reveals content to the left → if not at
-          // left edge, that's a scroll, not a nav.
-          if (dx > 0 && !atLeftEdge) return;
-          // If the browser already scrolled during this gesture, treat as
-          // scroll regardless (the user clearly wanted to pan).
-          if (_scrollEl.scrollLeft !== _startScrollLeft) return;
-        }
-        const dir = dx < 0 ? 1 : -1;
-        const navBtn = card.querySelector(`.email-card-nav-btn[data-nav-dir="${dir}"]`);
-        if (navBtn && !navBtn.disabled) navBtn.click();
-      }, { passive: true });
+          if (ev.target.closest('button, a, .recipient-chip, .email-attachment-chip, .email-reader-more-wrap')) {
+            _swiping = false;
+            return;
+          }
+          _sx = ev.touches[0].clientX;
+          _sy = ev.touches[0].clientY;
+          _scrollEl = findHScroller(ev.target);
+          _startScrollLeft = _scrollEl ? _scrollEl.scrollLeft : 0;
+          _swiping = true;
+          _intent = null;
+        },
+        { passive: true },
+      );
+      reader.addEventListener(
+        'touchmove',
+        (ev) => {
+          if (!_swiping) return;
+          const dx = ev.touches[0].clientX - _sx;
+          const dy = ev.touches[0].clientY - _sy;
+          if (!_intent) {
+            if (Math.abs(dy) > VERT_ABORT && Math.abs(dy) > Math.abs(dx)) {
+              _intent = 'scroll';
+              _swiping = false;
+              return;
+            }
+            if (Math.abs(dx) > 12) _intent = 'swipe';
+          }
+        },
+        { passive: true },
+      );
+      reader.addEventListener(
+        'touchend',
+        (ev) => {
+          if (!_swiping) return;
+          _swiping = false;
+          const t = (ev.changedTouches && ev.changedTouches[0]) || null;
+          if (!t || _intent !== 'swipe') return;
+          const dx = t.clientX - _sx;
+          const dy = t.clientY - _sy;
+          if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dy) > Math.abs(dx)) return;
+          // If a horizontally-scrollable element captured the swipe, let it
+          // scroll instead of changing email — UNLESS the user was already
+          // at the edge (scrollLeft can't move further in that direction).
+          if (_scrollEl) {
+            const max = _scrollEl.scrollWidth - _scrollEl.clientWidth;
+            const atLeftEdge = _scrollEl.scrollLeft <= 2;
+            const atRightEdge = _scrollEl.scrollLeft >= max - 2;
+            // Swiping LEFT (dx<0) reveals content to the right → if not at
+            // right edge, that's a scroll, not a nav.
+            if (dx < 0 && !atRightEdge) return;
+            // Swiping RIGHT (dx>0) reveals content to the left → if not at
+            // left edge, that's a scroll, not a nav.
+            if (dx > 0 && !atLeftEdge) return;
+            // If the browser already scrolled during this gesture, treat as
+            // scroll regardless (the user clearly wanted to pan).
+            if (_scrollEl.scrollLeft !== _startScrollLeft) return;
+          }
+          const dir = dx < 0 ? 1 : -1;
+          const navBtn = card.querySelector(`.email-card-nav-btn[data-nav-dir="${dir}"]`);
+          if (navBtn && !navBtn.disabled) navBtn.click();
+        },
+        { passive: true },
+      );
     }
 
     // If the email has a pre-cached summary, show it immediately. Fold
@@ -6026,7 +6478,9 @@ export async function _toggleCardPreview(card, em) {
 
     _wireRecipientChips(reader);
     // Always stop bubbling so the card's click doesn't fire while reading.
-    reader.addEventListener('click', (ev) => { ev.stopPropagation(); });
+    reader.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+    });
   } catch (e) {
     if (!authoritativeReadSucceeded) restoreUnreadState();
     if (isCurrentOpen()) {
@@ -6035,16 +6489,21 @@ export async function _toggleCardPreview(card, em) {
   }
 }
 
-
 // Global preference: AI summary panels stay collapsed across every email
 // once the user folds one, and stay expanded once they unfold. Stored in
 // localStorage so the choice survives reloads.
 const _SUMMARY_COLLAPSED_KEY = 'odysseus.email.summaryCollapsed';
 export function _summaryCollapsedPref() {
-  try { return localStorage.getItem(_SUMMARY_COLLAPSED_KEY) === '1'; } catch { return false; }
+  try {
+    return localStorage.getItem(_SUMMARY_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 export function _setSummaryCollapsedPref(v) {
-  try { localStorage.setItem(_SUMMARY_COLLAPSED_KEY, v ? '1' : '0'); } catch {}
+  try {
+    localStorage.setItem(_SUMMARY_COLLAPSED_KEY, v ? '1' : '0');
+  } catch {}
 }
 
 function _showCachedSummary(reader, summary, btn) {
@@ -6055,12 +6514,12 @@ function _showCachedSummary(reader, summary, btn) {
   panel.className = 'email-summary-panel';
   if (_summaryCollapsedPref()) panel.classList.add('collapsed');
   panel.innerHTML =
-    '<div class="email-summary-header email-summary-toggle" role="button" tabindex="0">'
-    +   '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0L14.59 8.41L23 12L14.59 15.59L12 24L9.41 15.59L1 12L9.41 8.41Z"/></svg>'
-    +   '<span>Summary</span>'
-    +   '<svg class="email-summary-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;transition:transform .15s ease;"><polyline points="6 9 12 15 18 9"/></svg>'
-    + '</div>'
-    + '<div class="email-summary-content"></div>';
+    '<div class="email-summary-header email-summary-toggle" role="button" tabindex="0">' +
+    '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0L14.59 8.41L23 12L14.59 15.59L12 24L9.41 15.59L1 12L9.41 8.41Z"/></svg>' +
+    '<span>Summary</span>' +
+    '<svg class="email-summary-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;transition:transform .15s ease;"><polyline points="6 9 12 15 18 9"/></svg>' +
+    '</div>' +
+    '<div class="email-summary-content"></div>';
   panel.querySelector('.email-summary-content').textContent = summary;
   body.insertBefore(panel, body.firstChild);
   const toggle = panel.querySelector('.email-summary-toggle');
@@ -6071,9 +6530,15 @@ function _showCachedSummary(reader, summary, btn) {
     _setSummaryCollapsedPref(panel.classList.contains('collapsed'));
   };
   if (toggle) {
-    toggle.addEventListener('click', (ev) => { ev.stopPropagation(); _flip(); });
+    toggle.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      _flip();
+    });
     toggle.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); _flip(); }
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        _flip();
+      }
     });
   }
   if (btn) {
@@ -6082,7 +6547,6 @@ function _showCachedSummary(reader, summary, btn) {
     if (label) label.textContent = 'Summary';
   }
 }
-
 
 export async function _translateEmail(reader, language, opts = {}) {
   const body = reader?.querySelector?.('.email-reader-body');
@@ -6095,27 +6559,35 @@ export async function _translateEmail(reader, language, opts = {}) {
   const targetLanguage = language || 'English';
   const sourceText = _emailBodyTextForTranslate(reader);
   if (!sourceText) {
-    try { uiModule?.showError?.('No email body to translate'); } catch {}
+    try {
+      uiModule?.showError?.('No email body to translate');
+    } catch {}
     return;
   }
 
-  body.querySelectorAll('.email-translation-panel').forEach(p => p.remove());
+  body.querySelectorAll('.email-translation-panel').forEach((p) => p.remove());
   const panel = document.createElement('div');
   panel.className = 'email-summary-panel email-translation-panel';
   panel.innerHTML =
-    '<div class="email-summary-header email-summary-toggle" role="button" tabindex="0">'
-    +   '<svg class="email-translation-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>'
-    +   `<span>Translation · ${_esc(targetLanguage)}</span>`
-    +   '<svg class="email-summary-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;transition:transform .15s ease;"><polyline points="6 9 12 15 18 9"/></svg>'
-    + '</div>'
-    + '<div class="email-summary-content email-translation-loading"><span class="email-translation-busy"><span class="email-translation-spinner"></span><span class="email-translation-loading-text">Translating...</span></span></div>';
+    '<div class="email-summary-header email-summary-toggle" role="button" tabindex="0">' +
+    '<svg class="email-translation-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>' +
+    `<span>Translation · ${_esc(targetLanguage)}</span>` +
+    '<svg class="email-summary-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;transition:transform .15s ease;"><polyline points="6 9 12 15 18 9"/></svg>' +
+    '</div>' +
+    '<div class="email-summary-content email-translation-loading"><span class="email-translation-busy"><span class="email-translation-spinner"></span><span class="email-translation-loading-text">Translating...</span></span></div>';
   body.insertBefore(panel, body.firstChild);
   const translationToggle = panel.querySelector('.email-summary-toggle');
   if (translationToggle) {
     const flip = () => panel.classList.toggle('collapsed');
-    translationToggle.addEventListener('click', (ev) => { ev.stopPropagation(); flip(); });
+    translationToggle.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      flip();
+    });
     translationToggle.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); flip(); }
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        flip();
+      }
     });
   }
 
@@ -6146,12 +6618,16 @@ export async function _translateEmail(reader, language, opts = {}) {
         .trim();
     } else {
       panel.remove();
-      try { uiModule?.showError?.(result.error || 'Failed to translate'); } catch {}
+      try {
+        uiModule?.showError?.(result.error || 'Failed to translate');
+      } catch {}
     }
   } catch (_) {
     sp.destroy();
     panel.remove();
-    try { uiModule?.showError?.('Failed to translate'); } catch {}
+    try {
+      uiModule?.showError?.('Failed to translate');
+    } catch {}
   }
 }
 
@@ -6182,12 +6658,17 @@ export function _fitEmailDropdown(dropdown, rect) {
     const dh = dropdown.offsetHeight;
     const below = window.innerHeight - rect.bottom - margin;
     const above = rect.top - margin;
-    if (dh <= below) return;                 // fits below as-is
-    if (above > below) {                     // flip upward
+    if (dh <= below) return; // fits below as-is
+    if (above > below) {
+      // flip upward
       dropdown.style.top = 'auto';
-      dropdown.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
-      if (dh > above) { dropdown.style.maxHeight = above + 'px'; dropdown.style.overflowY = 'auto'; }
-    } else {                                 // keep below, cap + scroll
+      dropdown.style.bottom = window.innerHeight - rect.top + 4 + 'px';
+      if (dh > above) {
+        dropdown.style.maxHeight = above + 'px';
+        dropdown.style.overflowY = 'auto';
+      }
+    } else {
+      // keep below, cap + scroll
       dropdown.style.maxHeight = below + 'px';
       dropdown.style.overflowY = 'auto';
     }
@@ -6197,26 +6678,31 @@ export function _fitEmailDropdown(dropdown, rect) {
 function _fitReaderActions(meta) {
   const row = meta?.querySelector(':scope > .email-reader-actions-inline');
   if (!row) return;
-  const candidates = row.querySelectorAll(':scope > .reader-icon-btn:not([data-act="more"]), :scope > :not(.email-reader-more-wrap) > .reader-icon-btn');
-  candidates.forEach(button => button.classList.remove('reader-action-overflowed'));
+  const candidates = row.querySelectorAll(
+    ':scope > .reader-icon-btn:not([data-act="more"]), :scope > :not(.email-reader-more-wrap) > .reader-icon-btn',
+  );
+  candidates.forEach((button) => button.classList.remove('reader-action-overflowed'));
   row.classList.remove('email-reader-actions-compact');
-  const buttonsWidth = Array.from(row.children).reduce((sum, child) => sum + child.getBoundingClientRect().width, 0)
-    + Math.max(0, row.children.length - 1) * 4;
+  const buttonsWidth =
+    Array.from(row.children).reduce((sum, child) => sum + child.getBoundingClientRect().width, 0) +
+    Math.max(0, row.children.length - 1) * 4;
   const compact = buttonsWidth > Math.max(190, meta.clientWidth - 150);
   row.classList.toggle('email-reader-actions-compact', compact);
   if (compact) {
     // Keep the two common drafting actions visible on narrow screens. Put
     // the less frequent recipient variants in More first.
-    row.querySelectorAll('[data-act="reply-all"], [data-act="forward"]')
-      .forEach(button => button.classList.add('reader-action-overflowed'));
+    row
+      .querySelectorAll('[data-act="reply-all"], [data-act="forward"]')
+      .forEach((button) => button.classList.add('reader-action-overflowed'));
   }
 }
 
-const _readerActionFitObserver = typeof ResizeObserver === 'function'
-  ? new ResizeObserver(entries => {
-      for (const entry of entries) _fitReaderActions(entry.target);
-    })
-  : null;
+const _readerActionFitObserver =
+  typeof ResizeObserver === 'function'
+    ? new ResizeObserver((entries) => {
+        for (const entry of entries) _fitReaderActions(entry.target);
+      })
+    : null;
 
 export function _wireReaderActionOverflow(reader) {
   const meta = reader?.querySelector('.email-reader-meta');
@@ -6225,9 +6711,7 @@ export function _wireReaderActionOverflow(reader) {
   _readerActionFitObserver?.observe(meta);
 }
 
-
 // _extractName lives in ./emailLibrary/utils.js
-
 
 // Sanitize untrusted HTML email bodies before injecting via innerHTML.
 //

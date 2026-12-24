@@ -5,7 +5,15 @@ import { chromium } from 'playwright';
 
 const base = process.env.BASE_URL || 'http://127.0.0.1:7011';
 const owner = 'sft_alex_creator';
-const sessions = JSON.parse(fs.readFileSync(process.env.ODYSSEUS_AUTH_SESSION_FILE || (() => { throw new Error("ODYSSEUS_AUTH_SESSION_FILE is required"); })(), 'utf8'));
+const sessions = JSON.parse(
+  fs.readFileSync(
+    process.env.ODYSSEUS_AUTH_SESSION_FILE ||
+      (() => {
+        throw new Error('ODYSSEUS_AUTH_SESSION_FILE is required');
+      })(),
+    'utf8',
+  ),
+);
 const token = Object.entries(sessions).find(([, value]) => value?.username === owner)?.[0];
 if (!token) throw Error(`No active ${owner} session`);
 
@@ -21,20 +29,32 @@ try {
     const button = document.querySelector('#tool-notes-btn');
     if (!history || !button) return { passed: false, error: 'required DOM missing' };
     let activations = 0;
-    button.addEventListener('click', () => { activations += 1; });
+    button.addEventListener('click', () => {
+      activations += 1;
+    });
     const bubble = document.createElement('div');
     bubble.className = 'msg msg-ai streaming';
     bubble.innerHTML = '<a href="#notes">Open notes</a>';
     history.appendChild(bubble);
     const anchor = bubble.querySelector('a');
-    anchor.dispatchEvent(new PointerEvent('pointerdown', {
-      bubbles: true, pointerId: 77, clientX: 10, clientY: 10,
-    }));
+    anchor.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        pointerId: 77,
+        clientX: 10,
+        clientY: 10,
+      }),
+    );
     bubble.innerHTML = '<span>next streamed token</span>';
-    document.body.dispatchEvent(new PointerEvent('pointerup', {
-      bubbles: true, pointerId: 77, clientX: 10, clientY: 10,
-    }));
-    await new Promise(resolve => setTimeout(resolve, 50));
+    document.body.dispatchEvent(
+      new PointerEvent('pointerup', {
+        bubbles: true,
+        pointerId: 77,
+        clientX: 10,
+        clientY: 10,
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
     bubble.remove();
     return { passed: activations === 1, activations };
   });

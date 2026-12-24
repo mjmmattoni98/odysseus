@@ -8,30 +8,30 @@ migrated.
 
 ## A. Current implicit-resource inventory
 
-| Boundary / locator | Existing authority | Resource still interpreted later |
-| --- | --- | --- |
-| `src/agent_runtime/authority.py`: `ExactOperation`, `OperationGrant`, `RequestAuthority` | Immutable request, owner/session/workspace, action/input limits, policy denials | Workspace is a string; no root incarnation, object, destination or backend binding. |
-| `src/turn_contract.py`: `TurnContract`, `canonical_tool` | Inventory narrows operations; email aliases share policy identity | Inventory/selection does not resolve resources. Bare/qualified email names can address one server. Transcription/OCR/tasks remain narrow. |
-| `src/tool_execution.py`: `_tool_path_roots`, `_resolve_tool_path`, `_resolve_search_root` | Operation admission and deployment/public/admin policy | Data, system temp and configured extra roots are an access allowlist; relative paths may use process cwd; empty search path uses mutable defaults. An allowlist is not a request resource grant. |
-| Same: `_resolve_tool_path_in_workspace`, `vet_workspace`, `_display_tool_path` | Trusted workspace string, sensitive-path deny policy | `/workspace`, relative/host paths and symlinks resolve later; root/object replacement is not represented. Display/evidence aliases do not confer access. |
-| `src/path_confinement.py`: `canonical_root`, `confine` | Canonical inside-root check | Non-strict realpath intentionally supports missing destinations; it does not identify an existing object or grant a root. |
-| `src/agent_tools/filesystem_tools.py`: read/write/edit, `ApplyPatchTool`, ls/glob/grep | Dispatcher gate and shared resolver | Handlers reparse paths; writes create parent directories; patches resolve each target and stage/backup by pathname. Different selectors may identify the same target. Patch moves are explicitly unsupported. Search binds a directory but derives descendants later. |
-| `src/agent_runtime/identity.py`: `artifact_identity`, `artifact_version` | Evidence bookkeeping only | Workspace/absolute string identities and content hashes are completion evidence, not execution identities or authority. |
-| `src/agent_tools/subprocess_tools.py`: `_owned_spec`, `_run_owned_command`, Bash/Python/host shell | Request operation grant then Wave 3-S containment | Cwd, environment, mount recipe and workspace aliases are interpreted at execution. Opaque scripts cannot be treated as an enumerated file operation. Host-shell endpoint/jobs belong to an external executor. |
-| `src/containment.py`: `ContainmentSpec`, `ContainmentGrant`, `agent_spec`, `declare_external_bridge` | Frozen enforcement requirements | Receipt ID, owner label, PID/namespace PID and endpoint attest boundaries. They do not supply user permission or a request resource grant. |
-| `src/process_ownership.py`: `capture`, `verify`, `start_token` | PID plus OS start token, Linux boot identity | A numeric PID alone is a reused slot. Tokens are inspection identities, not permissions. No new teardown/lifecycle algorithm belongs in Wave 3. |
-| `src/bg_jobs.py`: `launch`, `get`, `kill`; `src/agent_tools/bg_job_tools.py` | Session check; verified process teardown | Job ID resolves through a mutable store. Supervisor PID/token, containment ID and namespace identity are separate. Session ownership is implicit rather than typed. |
-| `src/agent_runtime/authority.py`: task/job snapshots; `src/bg_monitor.py`; `src/task_scheduler.py` | Parent intersection, sealed task input, continuation owner/session checks | Persisted workspace string can resolve to a replacement root. Missing snapshots fail closed. Session rebinding must not create resources. |
-| `src/agent_tools/web_tools.py`: `_scoped_browser_session`, private-browser execution; `src/browser_lifecycle.py`: `BrowserSession`, `session_for`, `receipt` | Browser action class; server session hashing; producer locks | Namespace/session hash identifies a producer name, not its incarnation. Navigation generation, current URL, failed navigation and element references are mutable page state. URL/element selectors are not page identity. Receipts are not semantic verification. |
-| `src/builtin_mcp.py`, `src/mcp_manager.py`: `call_tool`, reconnect, builtin browser | Qualified tool and policy gates | Server ID maps to a mutable connection/configuration; reconnect replaces producer. Builtin Playwright has a shared global browser. Stdio locally launches a third-party server but does not prove containment of its operations. |
-| `src/tool_execution.py`: `AgentExecutionBridge`, `_client_bridge`, `_route_tool_via_bridge`, `_apply_patch_via_tui_host_bridge`, `_call_mcp_tool` | Explicit bridge routing after authority; exact approvals | Bridge callback/name, endpoint and context are resolved later; MCP-to-native fallback changes backend. Transport selection and availability must not authorize a backend/resource. External paths need the remote owner's contract, not local realpath or invented remote containment. |
-| `src/agent_tools/document_tools.py`: `_get_owned_document`, `_most_recent_owned_document`, update/edit/suggest/manage | Owner-filtered DB lookup; approved ID/version/digest | Context target, process-global active document, model ID aliases and most-recent selection can choose targets late. Ownership alone does not establish that the request selected a document. |
-| `src/agent_tools/media_tools.py`: `_resolve_workspace_path`, media/OCR/transcription implementations | Narrow operation class and local/upload checks | Workspace URI, local paths, confined host aliases, attachment URI and export/output aliases are separate resolution paths. Exports require source plus destinations; attachment IDs require owner-checked index identity. |
-| `src/upload_handler.py`: `reserve_upload`, `resolve_upload`; `src/document_processor.py` | Ownership/index consistency and path confinement | Upload ID/hash/index aliases map to files; row/path/owner binding must be captured before consumption. Owner migration and cleanup can mutate mappings. |
-| `src/agent_tools/session_tools.py`, `src/session_actions.py`, `src/session_search.py`, `src/tools/search.py` | Owner-filtered thread/history lookup | `current`, IDs, list/search result sets, fork targets and DB rows are reconstructed during execution. Null-owner handling differs by API and must remain explicit. A child thread never inherits authority by copying history. |
-| `src/agent_tools/coding_tools.py`: `TodoWriteTool` | Tool/session context | Session text is sanitized into a filename and can fall back to model input/`current`; different strings may collide. This is private storage, not an ordinary workspace file. |
-| `src/tools/notes.py`, `calendar.py`, `contacts.py`, `vault.py`, `research.py`, `image.py`, `system.py`, `cookbook.py`; admin tools and `app_api` | Owner/admin filters, operation gates, scheduled-task snapshots | Record ID/title/query/default account, task/action, model/server ID, preset, endpoint and API path select resources later. User collections and service credentials are private namespaces; installed tools/endpoints do not grant access. Broad app API and opaque host/script calls require dedicated backend contracts. |
-| `src/tool_approvals.py`: pending digest, `matches`, `claim`; nested invocation tests | Exact one-use input, owner/session/workspace/document and original authority | File path is exact text but its alias/object can change between proposal and claim. Children may only intersect operation and resource scopes. No approval grants a later operation implicitly. |
+| Boundary / locator                                                                                                                                           | Existing authority                                                              | Resource still interpreted later                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/agent_runtime/authority.py`: `ExactOperation`, `OperationGrant`, `RequestAuthority`                                                                     | Immutable request, owner/session/workspace, action/input limits, policy denials | Workspace is a string; no root incarnation, object, destination or backend binding.                                                                                                                                                                                                                                        |
+| `src/turn_contract.py`: `TurnContract`, `canonical_tool`                                                                                                     | Inventory narrows operations; email aliases share policy identity               | Inventory/selection does not resolve resources. Bare/qualified email names can address one server. Transcription/OCR/tasks remain narrow.                                                                                                                                                                                  |
+| `src/tool_execution.py`: `_tool_path_roots`, `_resolve_tool_path`, `_resolve_search_root`                                                                    | Operation admission and deployment/public/admin policy                          | Data, system temp and configured extra roots are an access allowlist; relative paths may use process cwd; empty search path uses mutable defaults. An allowlist is not a request resource grant.                                                                                                                           |
+| Same: `_resolve_tool_path_in_workspace`, `vet_workspace`, `_display_tool_path`                                                                               | Trusted workspace string, sensitive-path deny policy                            | `/workspace`, relative/host paths and symlinks resolve later; root/object replacement is not represented. Display/evidence aliases do not confer access.                                                                                                                                                                   |
+| `src/path_confinement.py`: `canonical_root`, `confine`                                                                                                       | Canonical inside-root check                                                     | Non-strict realpath intentionally supports missing destinations; it does not identify an existing object or grant a root.                                                                                                                                                                                                  |
+| `src/agent_tools/filesystem_tools.py`: read/write/edit, `ApplyPatchTool`, ls/glob/grep                                                                       | Dispatcher gate and shared resolver                                             | Handlers reparse paths; writes create parent directories; patches resolve each target and stage/backup by pathname. Different selectors may identify the same target. Patch moves are explicitly unsupported. Search binds a directory but derives descendants later.                                                      |
+| `src/agent_runtime/identity.py`: `artifact_identity`, `artifact_version`                                                                                     | Evidence bookkeeping only                                                       | Workspace/absolute string identities and content hashes are completion evidence, not execution identities or authority.                                                                                                                                                                                                    |
+| `src/agent_tools/subprocess_tools.py`: `_owned_spec`, `_run_owned_command`, Bash/Python/host shell                                                           | Request operation grant then Wave 3-S containment                               | Cwd, environment, mount recipe and workspace aliases are interpreted at execution. Opaque scripts cannot be treated as an enumerated file operation. Host-shell endpoint/jobs belong to an external executor.                                                                                                              |
+| `src/containment.py`: `ContainmentSpec`, `ContainmentGrant`, `agent_spec`, `declare_external_bridge`                                                         | Frozen enforcement requirements                                                 | Receipt ID, owner label, PID/namespace PID and endpoint attest boundaries. They do not supply user permission or a request resource grant.                                                                                                                                                                                 |
+| `src/process_ownership.py`: `capture`, `verify`, `start_token`                                                                                               | PID plus OS start token, Linux boot identity                                    | A numeric PID alone is a reused slot. Tokens are inspection identities, not permissions. No new teardown/lifecycle algorithm belongs in Wave 3.                                                                                                                                                                            |
+| `src/bg_jobs.py`: `launch`, `get`, `kill`; `src/agent_tools/bg_job_tools.py`                                                                                 | Session check; verified process teardown                                        | Job ID resolves through a mutable store. Supervisor PID/token, containment ID and namespace identity are separate. Session ownership is implicit rather than typed.                                                                                                                                                        |
+| `src/agent_runtime/authority.py`: task/job snapshots; `src/bg_monitor.py`; `src/task_scheduler.py`                                                           | Parent intersection, sealed task input, continuation owner/session checks       | Persisted workspace string can resolve to a replacement root. Missing snapshots fail closed. Session rebinding must not create resources.                                                                                                                                                                                  |
+| `src/agent_tools/web_tools.py`: `_scoped_browser_session`, private-browser execution; `src/browser_lifecycle.py`: `BrowserSession`, `session_for`, `receipt` | Browser action class; server session hashing; producer locks                    | Namespace/session hash identifies a producer name, not its incarnation. Navigation generation, current URL, failed navigation and element references are mutable page state. URL/element selectors are not page identity. Receipts are not semantic verification.                                                          |
+| `src/builtin_mcp.py`, `src/mcp_manager.py`: `call_tool`, reconnect, builtin browser                                                                          | Qualified tool and policy gates                                                 | Server ID maps to a mutable connection/configuration; reconnect replaces producer. Builtin Playwright has a shared global browser. Stdio locally launches a third-party server but does not prove containment of its operations.                                                                                           |
+| `src/tool_execution.py`: `AgentExecutionBridge`, `_client_bridge`, `_route_tool_via_bridge`, `_apply_patch_via_tui_host_bridge`, `_call_mcp_tool`            | Explicit bridge routing after authority; exact approvals                        | Bridge callback/name, endpoint and context are resolved later; MCP-to-native fallback changes backend. Transport selection and availability must not authorize a backend/resource. External paths need the remote owner's contract, not local realpath or invented remote containment.                                     |
+| `src/agent_tools/document_tools.py`: `_get_owned_document`, `_most_recent_owned_document`, update/edit/suggest/manage                                        | Owner-filtered DB lookup; approved ID/version/digest                            | Context target, process-global active document, model ID aliases and most-recent selection can choose targets late. Ownership alone does not establish that the request selected a document.                                                                                                                               |
+| `src/agent_tools/media_tools.py`: `_resolve_workspace_path`, media/OCR/transcription implementations                                                         | Narrow operation class and local/upload checks                                  | Workspace URI, local paths, confined host aliases, attachment URI and export/output aliases are separate resolution paths. Exports require source plus destinations; attachment IDs require owner-checked index identity.                                                                                                  |
+| `src/upload_handler.py`: `reserve_upload`, `resolve_upload`; `src/document_processor.py`                                                                     | Ownership/index consistency and path confinement                                | Upload ID/hash/index aliases map to files; row/path/owner binding must be captured before consumption. Owner migration and cleanup can mutate mappings.                                                                                                                                                                    |
+| `src/agent_tools/session_tools.py`, `src/session_actions.py`, `src/session_search.py`, `src/tools/search.py`                                                 | Owner-filtered thread/history lookup                                            | `current`, IDs, list/search result sets, fork targets and DB rows are reconstructed during execution. Null-owner handling differs by API and must remain explicit. A child thread never inherits authority by copying history.                                                                                             |
+| `src/agent_tools/coding_tools.py`: `TodoWriteTool`                                                                                                           | Tool/session context                                                            | Session text is sanitized into a filename and can fall back to model input/`current`; different strings may collide. This is private storage, not an ordinary workspace file.                                                                                                                                              |
+| `src/tools/notes.py`, `calendar.py`, `contacts.py`, `vault.py`, `research.py`, `image.py`, `system.py`, `cookbook.py`; admin tools and `app_api`             | Owner/admin filters, operation gates, scheduled-task snapshots                  | Record ID/title/query/default account, task/action, model/server ID, preset, endpoint and API path select resources later. User collections and service credentials are private namespaces; installed tools/endpoints do not grant access. Broad app API and opaque host/script calls require dedicated backend contracts. |
+| `src/tool_approvals.py`: pending digest, `matches`, `claim`; nested invocation tests                                                                         | Exact one-use input, owner/session/workspace/document and original authority    | File path is exact text but its alias/object can change between proposal and claim. Children may only intersect operation and resource scopes. No approval grants a later operation implicitly.                                                                                                                            |
 
 The inventory is of execution/resource-resolution seams. Internal renderer and
 temporary implementation files are not independent user authority targets. Their
@@ -42,25 +42,25 @@ identity derives from the admitted operation's bounded root/backend contract.
 Identity is inert, immutable server data. Model arguments remain selectors.
 There is no model-facing deserializer that mints grants.
 
-* Filesystem: a root with scope (`workspace`, `scratch`, `external`, `private`),
+- Filesystem: a root with scope (`workspace`, `scratch`, `external`, `private`),
   canonical location and observed device/inode/type. An object has that root,
   canonical path, target observation (or explicit absence) and existing ancestor
   observations. Missing destinations retain their existing parent identity;
   they are not imaginary inodes. Private roots additionally bind an owner.
   Server execution-control stores and background authority sidecars cannot be
   addressed as user filesystem resources, even beneath an admitted root.
-* Process: backend/ownership namespace, producer incarnation, PID/start token,
+- Process: backend/ownership namespace, producer incarnation, PID/start token,
   optional namespace PID/start token, background job ID and containment receipt
   linkage. A receipt reference is attribution only. New process execution first
   binds its execution root/backend; PID identity only exists after spawn.
-* Browser producer: backend namespace, owner/thread, producer session and
+- Browser producer: backend namespace, owner/thread, producer session and
   incarnation. Page observation: that producer plus navigation generation,
   observed page ID/URL and producer reference. Lifecycle state is distinct from
   page semantics, and neither establishes semantic correctness.
-* External execution: backend namespace, endpoint identity, server/tool and
+- External execution: backend namespace, endpoint identity, server/tool and
   connection incarnation. Always explicitly external. Endpoint identities must
   be sanitized identifiers, never credentials. No containment is inferred.
-* Owned records: ownership namespace, exact owner, thread, collection and
+- Owned records: ownership namespace, exact owner, thread, collection and
   record/document ID; revision when the producer supplies it. Collections used
   for list/search are explicit owner-bound resources, not unknown record IDs.
 
@@ -154,24 +154,24 @@ boundaries. This slice does not attest those paths as enforcing the new contract
 
 ## H. Exact tests required
 
-* Root/target canonicalization: relative, host, `/workspace`, symlink aliases;
+- Root/target canonicalization: relative, host, `/workspace`, symlink aliases;
   sibling/traversal/symlink escapes; sensitive files; malformed path/JSON/type.
-* Existing files and directories; absent destination plus parent identity;
+- Existing files and directories; absent destination plus parent identity;
   replacement of root, target or existing ancestor invalidates the binding.
-* No roots means no migrated native execution, even with an offered handler,
+- No roots means no migrated native execution, even with an offered handler,
   configured allowlist, selected tool, valid operation grant or result receipt.
-* Every patch target binds before dispatch; canonical target collisions and
+- Every patch target binds before dispatch; canonical target collisions and
   unsupported moves refuse before partial writes. Dual-resource move contract.
-* Canonical input reaches the handler; shared resolvers reject undeclared
+- Canonical input reaches the handler; shared resolvers reject undeclared
   targets; directory searches allow only bounded descendants.
-* Parent/child root intersection, mismatch of owners/sessions, context cleanup,
+- Parent/child root intersection, mismatch of owners/sessions, context cleanup,
   concurrent calls, task/background persistence, malformed/legacy snapshots.
-* Approval alias/target/parent replacement, immutable digest, missing resource
+- Approval alias/target/parent replacement, immutable digest, missing resource
   snapshot, exact original input, one-use replay and nested restriction.
-* Regression suites: request authority, approvals, nested ownership, workspace
+- Regression suites: request authority, approvals, nested ownership, workspace
   confinement, path policy, filesystem tools, execution bridges, TurnContract
   (including transcription/OCR/tasks), frozen containment/native/background.
-* Future adapters require job PID reuse/receipt mismatches, browser incarnation/
+- Future adapters require job PID reuse/receipt mismatches, browser incarnation/
   page generation distinction, MCP reconnect/endpoint changes, cross-owner
   attachment/record/thread rejection and exact dual-resource exports/moves.
 
@@ -191,13 +191,13 @@ never authority or semantic verification.
 
 Executed locally with `/usr/bin/python3` on 2026-10-02:
 
-* Integrated focused run: **1,649 passed, 2 skipped, 1 warning**. This includes
+- Integrated focused run: **1,649 passed, 2 skipped, 1 warning**. This includes
   request identity linkage and approval matching, before the final hardlink
   collision and resource-context unwind additions.
-* Final follow-up after those additions: **109 passed, 1 warning** across
+- Final follow-up after those additions: **109 passed, 1 warning** across
   `test_resource_identity.py`, `test_apply_patch_transaction.py`,
   `test_workspace_confine.py` and `test_tool_approvals.py`.
-* `compileall -q` on the five changed/new production Python modules and the two
+- `compileall -q` on the five changed/new production Python modules and the two
   changed/new test modules passed. `git diff --check` passed.
 
 Counts overlap and must not be added. No full Python suite was executed. The

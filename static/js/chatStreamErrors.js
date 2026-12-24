@@ -1,11 +1,10 @@
 /** Build a terminal stream error while preserving provider-supplied text. */
 export function createTerminalStreamError(payload = {}) {
   const rawError = payload.error;
-  const message = (
-    payload.text
-    || (typeof rawError === 'string' ? rawError : rawError?.message)
-    || `Error ${payload.status || 'unknown'}`
-  );
+  const message =
+    payload.text ||
+    (typeof rawError === 'string' ? rawError : rawError?.message) ||
+    `Error ${payload.status || 'unknown'}`;
   const error = new Error(message);
   error.name = 'TerminalStreamError';
   error.terminalStreamError = true;

@@ -25,8 +25,12 @@ class FakeEvent {
     this.defaultPrevented = false;
     this.propagationStopped = false;
   }
-  preventDefault() { this.defaultPrevented = true; }
-  stopPropagation() { this.propagationStopped = true; }
+  preventDefault() {
+    this.defaultPrevented = true;
+  }
+  stopPropagation() {
+    this.propagationStopped = true;
+  }
 }
 
 function matchesSimple(el, sel) {
@@ -39,7 +43,7 @@ function matchesSimple(el, sel) {
   }
   return true;
 }
-const matches = (el, sel) => sel.split(',').some(s => matchesSimple(el, s));
+const matches = (el, sel) => sel.split(',').some((s) => matchesSimple(el, s));
 
 class FakeElement {
   constructor(doc, tag) {
@@ -55,27 +59,52 @@ class FakeElement {
     this._classes = new Set();
     const self = this;
     this.classList = {
-      add: (...c) => c.forEach(x => self._classes.add(x)),
-      remove: (...c) => c.forEach(x => self._classes.delete(x)),
+      add: (...c) => c.forEach((x) => self._classes.add(x)),
+      remove: (...c) => c.forEach((x) => self._classes.delete(x)),
       contains: (c) => self._classes.has(c),
       toggle: (c, force) => {
         const on = force === undefined ? !self._classes.has(c) : !!force;
-        if (on) self._classes.add(c); else self._classes.delete(c);
+        if (on) self._classes.add(c);
+        else self._classes.delete(c);
         return on;
       },
     };
   }
-  get id() { return this.attrs.get('id') || ''; }
-  set id(v) { this.attrs.set('id', v); }
-  get className() { return [...this._classes].join(' '); }
-  set className(v) { this._classes = new Set(String(v).split(/\s+/).filter(Boolean)); }
-  setAttribute(k, v) { if (k === 'class') this.className = v; else this.attrs.set(k, String(v)); }
-  getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
-  hasAttribute(k) { return this.attrs.has(k); }
-  get title() { return this.getAttribute('title') || ''; }
-  set title(v) { this.setAttribute('title', v); }
-  get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
-  set textContent(v) { this.children = []; this._text = String(v); }
+  get id() {
+    return this.attrs.get('id') || '';
+  }
+  set id(v) {
+    this.attrs.set('id', v);
+  }
+  get className() {
+    return [...this._classes].join(' ');
+  }
+  set className(v) {
+    this._classes = new Set(String(v).split(/\s+/).filter(Boolean));
+  }
+  setAttribute(k, v) {
+    if (k === 'class') this.className = v;
+    else this.attrs.set(k, String(v));
+  }
+  getAttribute(k) {
+    return this.attrs.has(k) ? this.attrs.get(k) : null;
+  }
+  hasAttribute(k) {
+    return this.attrs.has(k);
+  }
+  get title() {
+    return this.getAttribute('title') || '';
+  }
+  set title(v) {
+    this.setAttribute('title', v);
+  }
+  get textContent() {
+    return this._text + this.children.map((c) => c.textContent).join('');
+  }
+  set textContent(v) {
+    this.children = [];
+    this._text = String(v);
+  }
   set innerHTML(html) {
     this.children = [];
     this._text = '';
@@ -87,7 +116,9 @@ class FakeElement {
       this.appendChild(child);
     }
   }
-  get lastChild() { return this.children[this.children.length - 1] || null; }
+  get lastChild() {
+    return this.children[this.children.length - 1] || null;
+  }
   get nextSibling() {
     const sib = this.parentNode ? this.parentNode.children : [];
     return sib[sib.indexOf(this) + 1] || null;
@@ -101,12 +132,15 @@ class FakeElement {
     while (n.parentNode) n = n.parentNode;
     return n === this.ownerDocument.root;
   }
-  appendChild(child) { return this.insertBefore(child, null); }
+  appendChild(child) {
+    return this.insertBefore(child, null);
+  }
   insertBefore(child, ref) {
     if (child.parentNode) child.parentNode.children.splice(child.parentNode.children.indexOf(child), 1);
     child.parentNode = this;
     const i = ref ? this.children.indexOf(ref) : -1;
-    if (i === -1) this.children.push(child); else this.children.splice(i, 0, child);
+    if (i === -1) this.children.push(child);
+    else this.children.splice(i, 0, child);
     return child;
   }
   remove() {
@@ -117,16 +151,27 @@ class FakeElement {
     for (let n = el; n; n = n.parentNode) if (n === this) return true;
     return false;
   }
-  *descendants() { for (const c of this.children) { yield c; yield* c.descendants(); } }
-  querySelectorAll(sel) { return [...this.descendants()].filter(el => matches(el, sel)); }
-  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+  *descendants() {
+    for (const c of this.children) {
+      yield c;
+      yield* c.descendants();
+    }
+  }
+  querySelectorAll(sel) {
+    return [...this.descendants()].filter((el) => matches(el, sel));
+  }
+  querySelector(sel) {
+    return this.querySelectorAll(sel)[0] || null;
+  }
   closest(sel) {
     for (let n = this; n; n = n.parentNode) if (n.tagName && matches(n, sel)) return n;
     return null;
   }
-  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  addEventListener(type, fn) {
+    (this.listeners[type] ||= []).push(fn);
+  }
   removeEventListener(type, fn) {
-    this.listeners[type] = (this.listeners[type] || []).filter(f => f !== fn);
+    this.listeners[type] = (this.listeners[type] || []).filter((f) => f !== fn);
   }
   dispatchEvent(evt) {
     evt.target ||= this;
@@ -136,9 +181,15 @@ class FakeElement {
     }
     return !evt.defaultPrevented;
   }
-  click() { this.dispatchEvent(new FakeEvent('click')); }
-  focus() { this.ownerDocument.activeElement = this; }
-  getBoundingClientRect() { return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
+  click() {
+    this.dispatchEvent(new FakeEvent('click'));
+  }
+  focus() {
+    this.ownerDocument.activeElement = this;
+  }
+  getBoundingClientRect() {
+    return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+  }
 }
 
 class FakeDocument {
@@ -149,19 +200,32 @@ class FakeDocument {
     this.defaultView = { innerWidth: 1280, innerHeight: 800 };
     this.listeners = {};
   }
-  createElement(tag) { return new FakeElement(this, tag); }
-  getElementById(id) { return [...this.root.descendants()].find(el => el.id === id) || null; }
-  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  createElement(tag) {
+    return new FakeElement(this, tag);
+  }
+  getElementById(id) {
+    return [...this.root.descendants()].find((el) => el.id === id) || null;
+  }
+  addEventListener(type, fn) {
+    (this.listeners[type] ||= []).push(fn);
+  }
   removeEventListener(type, fn) {
-    this.listeners[type] = (this.listeners[type] || []).filter(f => f !== fn);
+    this.listeners[type] = (this.listeners[type] || []).filter((f) => f !== fn);
   }
 }
 
 // The shipped Tools section and icon rail, reduced to what the controller reads.
 const TOOLS = [
-  ['calendar', 'Calendar'], ['compare', 'Compare'], ['cookbook', 'Cookbook'],
-  ['research', 'Deep Research'], ['gallery', 'Gallery'], ['library', 'Library'],
-  ['memory', 'Memory'], ['notes', 'Notes'], ['skills', 'Skills'], ['tasks', 'Tasks'],
+  ['calendar', 'Calendar'],
+  ['compare', 'Compare'],
+  ['cookbook', 'Cookbook'],
+  ['research', 'Deep Research'],
+  ['gallery', 'Gallery'],
+  ['library', 'Library'],
+  ['memory', 'Memory'],
+  ['notes', 'Notes'],
+  ['skills', 'Skills'],
+  ['tasks', 'Tasks'],
   ['theme', 'Theme'],
 ];
 
@@ -210,7 +274,9 @@ function memoryStorage(initial = {}) {
     KEYS: { TOOL_PINS: 'odysseus-tool-pins' },
     data,
     getJSON: (k, fallback) => (k in data ? JSON.parse(data[k]) : fallback),
-    setJSON: (k, v) => { data[k] = JSON.stringify(v); },
+    setJSON: (k, v) => {
+      data[k] = JSON.stringify(v);
+    },
   };
 }
 
@@ -224,10 +290,16 @@ function recordingFetch(remote = null) {
   return impl;
 }
 
-const sidebarOrder = (doc) => doc.getElementById('tools-section').children
-  .filter(el => el.id).map(el => toolKeyFromId(el.id));
-const railOrder = (doc) => doc.getElementById('icon-rail').children
-  .filter(el => el.id).map(el => el.id.replace(/^rail-/, ''));
+const sidebarOrder = (doc) =>
+  doc
+    .getElementById('tools-section')
+    .children.filter((el) => el.id)
+    .map((el) => toolKeyFromId(el.id));
+const railOrder = (doc) =>
+  doc
+    .getElementById('icon-rail')
+    .children.filter((el) => el.id)
+    .map((el) => el.id.replace(/^rail-/, ''));
 
 // ── Pure state ─────────────────────────────────────────────────────────────
 
@@ -238,7 +310,11 @@ test('default pins are the chat-centric everyday tools, including Decisions', ()
 });
 
 test('pins are stored as deltas against the defaults and garbage is dropped', () => {
-  let s = normalizeToolPinState({ pin: ['compare', 'notes', 7, 'compare'], unpin: ['theme', 'memory'], moreExpanded: 'yes' });
+  let s = normalizeToolPinState({
+    pin: ['compare', 'notes', 7, 'compare'],
+    unpin: ['theme', 'memory'],
+    moreExpanded: 'yes',
+  });
   assert.deepEqual(s, { pin: ['compare'], unpin: ['memory'], moreExpanded: false });
   s = setToolPinned(s, 'memory', true);
   s = setToolPinned(s, 'notes', false);
@@ -263,8 +339,18 @@ test('first run pins the everyday tools and collapses the rest, on the sidebar a
   initToolPins(memoryStorage(), { doc, fetchImpl: null });
 
   assert.deepEqual(sidebarOrder(doc), [
-    'calendar', 'research', 'library', 'memory', 'notes', 'tools-more-toggle',
-    'compare', 'cookbook', 'gallery', 'skills', 'tasks', 'theme',
+    'calendar',
+    'research',
+    'library',
+    'memory',
+    'notes',
+    'tools-more-toggle',
+    'compare',
+    'cookbook',
+    'gallery',
+    'skills',
+    'tasks',
+    'theme',
   ]);
   const section = doc.getElementById('tools-section');
   const toggle = doc.getElementById('tools-more-toggle');
@@ -276,8 +362,22 @@ test('first run pins the everyday tools and collapses the rest, on the sidebar a
   assert.ok(!doc.getElementById('tool-notes-btn').classList.contains('tool-unpinned'));
 
   assert.deepEqual(railOrder(doc), [
-    'search-btn', 'new-session', 'calendar', 'research', 'archive', 'memory', 'notes', 'email',
-    'more-tools', 'compare', 'cookbook', 'gallery', 'skills', 'tasks', 'theme', 'settings',
+    'search-btn',
+    'new-session',
+    'calendar',
+    'research',
+    'archive',
+    'memory',
+    'notes',
+    'email',
+    'more-tools',
+    'compare',
+    'cookbook',
+    'gallery',
+    'skills',
+    'tasks',
+    'theme',
+    'settings',
   ]);
   assert.ok(doc.getElementById('icon-rail').classList.contains('rail-more-collapsed'));
   assert.ok(doc.getElementById('rail-compare').classList.contains('tool-unpinned'));
@@ -319,10 +419,16 @@ test('right-click Pin to top moves a tool up, persists it, and syncs the prefere
   item.click();
   assert.equal(doc.body.querySelector('.tool-pin-menu'), null);
   assert.deepEqual(sidebarOrder(doc).slice(0, 7), [
-    'calendar', 'compare', 'research', 'library', 'memory', 'notes', 'tools-more-toggle',
+    'calendar',
+    'compare',
+    'research',
+    'library',
+    'memory',
+    'notes',
+    'tools-more-toggle',
   ]);
   assert.deepEqual(JSON.parse(storage.data['odysseus-tool-pins']).pin, ['compare']);
-  const put = fetchImpl.calls.find(c => c.method === 'PUT');
+  const put = fetchImpl.calls.find((c) => c.method === 'PUT');
   assert.equal(put.url, '/api/prefs/tool-pins');
   assert.deepEqual(put.body, { value: { pin: ['compare'], unpin: [] } });
   assert.ok(railOrder(doc).indexOf('compare') < railOrder(doc).indexOf('more-tools'));
@@ -340,8 +446,11 @@ test('Shift+F10 opens the same menu from the keyboard and Enter unpins', () => {
   menu.dispatchEvent(new FakeEvent('keydown', { key: 'Enter', target: doc.activeElement }));
   assert.deepEqual(JSON.parse(storage.data['odysseus-tool-pins']).unpin, ['notes']);
   assert.ok(notes.classList.contains('tool-unpinned'));
-  assert.equal(doc.activeElement, doc.getElementById('tools-more-toggle'),
-    'focus lands on More tools when the unpinned row is now collapsed away');
+  assert.equal(
+    doc.activeElement,
+    doc.getElementById('tools-more-toggle'),
+    'focus lands on More tools when the unpinned row is now collapsed away',
+  );
 });
 
 test('a tool added later participates without code changes (Decisions is pinned by default)', () => {

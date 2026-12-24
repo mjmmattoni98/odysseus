@@ -15,28 +15,32 @@ import documentModule from './document.js?v=20260916docctx2';
 // button is polymorphic: with an empty composer it can mean New chat or Record
 // voice instead of Send. Intercept only the programmatic approval click and
 // route it through the form submit path, which already reaches chat.js directly.
-document.addEventListener('odysseus:tool-approval', () => {
-  const sendButton = document.querySelector('.send-btn');
-  const chatForm = document.getElementById('chat-form');
-  if (!sendButton || !chatForm) return;
+document.addEventListener(
+  'odysseus:tool-approval',
+  () => {
+    const sendButton = document.querySelector('.send-btn');
+    const chatForm = document.getElementById('chat-form');
+    if (!sendButton || !chatForm) return;
 
-  const interceptApprovalClick = (event) => {
-    // A real user click must retain the normal send/new-chat/STT behavior.
-    if (event.isTrusted) return;
-    sendButton.removeEventListener('click', interceptApprovalClick, true);
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (chatForm.requestSubmit) chatForm.requestSubmit();
-    else chatForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-  };
+    const interceptApprovalClick = (event) => {
+      // A real user click must retain the normal send/new-chat/STT behavior.
+      if (event.isTrusted) return;
+      sendButton.removeEventListener('click', interceptApprovalClick, true);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (chatForm.requestSubmit) chatForm.requestSubmit();
+      else chatForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    };
 
-  sendButton.addEventListener('click', interceptApprovalClick, true);
-  // Fail-safe cleanup if the approval continuation never reaches its deferred
-  // synthetic click (for example because the surrounding view is torn down).
-  setTimeout(() => {
-    sendButton.removeEventListener('click', interceptApprovalClick, true);
-  }, 60000);
-}, true);
+    sendButton.addEventListener('click', interceptApprovalClick, true);
+    // Fail-safe cleanup if the approval continuation never reaches its deferred
+    // synthetic click (for example because the surrounding view is torn down).
+    setTimeout(() => {
+      sendButton.removeEventListener('click', interceptApprovalClick, true);
+    }, 60000);
+  },
+  true,
+);
 
 /**
  * Handle a ui_control SSE event — AI-driven UI manipulation.
@@ -52,11 +56,16 @@ export function handleUIControl(uiData) {
       // A model-produced UI event must not override an Off selection.
       if (uiData.toggle_name === 'web') return;
       var toggleMap = {
-        web: 'web-toggle', bash: 'bash-toggle', rag: 'rag-toggle',
-        research: 'research-toggle', incognito: 'incognito-toggle',
+        web: 'web-toggle',
+        bash: 'bash-toggle',
+        rag: 'rag-toggle',
+        research: 'research-toggle',
+        incognito: 'incognito-toggle',
       };
       var btnMap = {
-        web: 'web-toggle-btn', bash: 'bash-toggle-btn', rag: 'rag-indicator-btn',
+        web: 'web-toggle-btn',
+        bash: 'bash-toggle-btn',
+        rag: 'rag-indicator-btn',
       };
       var chkId = toggleMap[uiData.toggle_name];
       var btnId = btnMap[uiData.toggle_name];
@@ -75,7 +84,6 @@ export function handleUIControl(uiData) {
       var ts = Storage.getJSON(Storage.KEYS.TOGGLES, {});
       ts[uiData.toggle_name] = !!uiData.state;
       Storage.setJSON(Storage.KEYS.TOGGLES, ts);
-
     } else if (uiEvent === 'set_mode' || uiData.ui_event === 'set_mode') {
       var modeVal = uiData.mode;
       if (window.__odysseusSetChatMode) {
@@ -91,16 +99,14 @@ export function handleUIControl(uiData) {
       var ts2 = Storage.getJSON(Storage.KEYS.TOGGLES, {});
       ts2.mode = modeVal;
       Storage.setJSON(Storage.KEYS.TOGGLES, ts2);
-
     } else if (uiEvent === 'switch_model' || uiData.ui_event === 'switch_model') {
       var modelDisplay = document.querySelector('.current-model-name, #current-model');
       if (modelDisplay) modelDisplay.textContent = uiData.model;
-
     } else if (uiEvent === 'set_theme' || uiData.ui_event === 'set_theme') {
       var tm = themeModule;
       if (tm && tm.THEMES && tm.applyColors && tm.save) {
         var themeName = uiData.theme_name;
-        if (themeName === 'chatgpt') themeName = 'gpt';  // renamed preset
+        if (themeName === 'chatgpt') themeName = 'gpt'; // renamed preset
         var customThemes = tm.getCustomThemes ? tm.getCustomThemes() : {};
         var colors = tm.THEMES[themeName] || customThemes[themeName] || uiData.colors;
         if (colors) {
@@ -108,13 +114,14 @@ export function handleUIControl(uiData) {
           tm.save(themeName, colors);
           var grid = document.getElementById('themeGrid');
           if (grid) {
-            grid.querySelectorAll('.theme-swatch').forEach(function(s) { s.classList.remove('active'); });
+            grid.querySelectorAll('.theme-swatch').forEach(function (s) {
+              s.classList.remove('active');
+            });
             var sw = grid.querySelector('[data-theme="' + themeName + '"]');
             if (sw) sw.classList.add('active');
           }
         }
       }
-
     } else if (uiEvent === 'create_theme' || uiData.ui_event === 'create_theme') {
       var tm2 = themeModule;
       if (tm2 && tm2.applyColors && tm2.save) {
@@ -129,20 +136,41 @@ export function handleUIControl(uiData) {
           var bg = uiData.bg || null;
           var opts = {};
           if (bg) {
-            if (bg.pattern && tm2.applyBgPattern) { tm2.applyBgPattern(bg.pattern); opts.bgPattern = bg.pattern; }
-            if (bg.effectColor && tm2.applyBgEffectColor) { tm2.applyBgEffectColor(bg.effectColor); opts.bgEffectColor = bg.effectColor; }
-            if (bg.effectIntensity != null && tm2.applyBgEffectIntensity) { tm2.applyBgEffectIntensity(bg.effectIntensity); opts.bgEffectIntensity = bg.effectIntensity; }
-            if (bg.effectSize != null && tm2.applyBgEffectSize) { tm2.applyBgEffectSize(bg.effectSize); opts.bgEffectSize = bg.effectSize; }
-            if (bg.effectSpeed != null && tm2.applyBgEffectSpeed) { tm2.applyBgEffectSpeed(bg.effectSpeed); opts.bgEffectSpeed = bg.effectSpeed; }
-            if (bg.frosted != null && tm2.applyFrostedGlass) { tm2.applyFrostedGlass(bg.frosted); opts.frosted = bg.frosted; }
+            if (bg.pattern && tm2.applyBgPattern) {
+              tm2.applyBgPattern(bg.pattern);
+              opts.bgPattern = bg.pattern;
+            }
+            if (bg.effectColor && tm2.applyBgEffectColor) {
+              tm2.applyBgEffectColor(bg.effectColor);
+              opts.bgEffectColor = bg.effectColor;
+            }
+            if (bg.effectIntensity != null && tm2.applyBgEffectIntensity) {
+              tm2.applyBgEffectIntensity(bg.effectIntensity);
+              opts.bgEffectIntensity = bg.effectIntensity;
+            }
+            if (bg.effectSize != null && tm2.applyBgEffectSize) {
+              tm2.applyBgEffectSize(bg.effectSize);
+              opts.bgEffectSize = bg.effectSize;
+            }
+            if (bg.effectSpeed != null && tm2.applyBgEffectSpeed) {
+              tm2.applyBgEffectSpeed(bg.effectSpeed);
+              opts.bgEffectSpeed = bg.effectSpeed;
+            }
+            if (bg.frosted != null && tm2.applyFrostedGlass) {
+              tm2.applyFrostedGlass(bg.frosted);
+              opts.frosted = bg.frosted;
+            }
           }
           if (tm2.saveCustomTheme) tm2.saveCustomTheme(name, colors2, Object.keys(opts).length ? opts : undefined);
         }
       }
-
     } else if (uiEvent === 'highlight' || uiData.ui_event === 'highlight') {
-      document.querySelectorAll('.odysseus-highlight').forEach(function(e) { e.classList.remove('odysseus-highlight'); });
-      document.querySelectorAll('.odysseus-hl-label').forEach(function(e) { e.remove(); });
+      document.querySelectorAll('.odysseus-highlight').forEach(function (e) {
+        e.classList.remove('odysseus-highlight');
+      });
+      document.querySelectorAll('.odysseus-hl-label').forEach(function (e) {
+        e.remove();
+      });
       var target = document.querySelector(uiData.selector);
       if (target) {
         target.classList.add('odysseus-highlight');
@@ -155,107 +183,133 @@ export function handleUIControl(uiData) {
           target.appendChild(lbl);
         }
       }
-
     } else if (uiEvent === 'clear_highlight' || uiData.ui_event === 'clear_highlight') {
-      document.querySelectorAll('.odysseus-highlight').forEach(function(e) { e.classList.remove('odysseus-highlight'); });
-      document.querySelectorAll('.odysseus-hl-label').forEach(function(e) { e.remove(); });
-
+      document.querySelectorAll('.odysseus-highlight').forEach(function (e) {
+        e.classList.remove('odysseus-highlight');
+      });
+      document.querySelectorAll('.odysseus-hl-label').forEach(function (e) {
+        e.remove();
+      });
     } else if (uiEvent === 'research_started' || uiData.ui_event === 'research_started') {
       // Agent kicked off deep research — adopt the session into the
       // sidebar immediately so the user sees it without waiting for
       // the 12s active-poll.
       var rsid = uiData.research_session_id || uiData.session_id;
       if (rsid) {
-        import('./research/jobs.js?v=20261012researchversions1').then(function(mod) {
-          var fn = mod.adoptSession || (mod.default && mod.default.adoptSession);
-          if (fn) fn(rsid);
-        }).catch(function(){});
+        import('./research/jobs.js?v=20261012researchversions1')
+          .then(function (mod) {
+            var fn = mod.adoptSession || (mod.default && mod.default.adoptSession);
+            if (fn) fn(rsid);
+          })
+          .catch(function () {});
         // The clickable "Open in Deep Research" link is now emitted by the
         // agent loop as a `#research-<id>` markdown anchor in the assistant's
         // response text — it renders as a regular clickable chat link AND
         // persists across refresh (saved with the message). No ephemeral
         // chip injection needed here anymore.
       }
-
     } else if (uiEvent === 'open_panel' || uiData.ui_event === 'open_panel') {
       var panel = uiData.panel;
       if (panel === 'documents') {
-        import('./documentLibrary.js?v=20260911librarybulkdelete1').then(function(mod) {
-          var fn = mod.openLibrary || (mod.default && mod.default.openLibrary);
-          if (fn) fn();
-        }).catch(function(){});
+        import('./documentLibrary.js?v=20260911librarybulkdelete1')
+          .then(function (mod) {
+            var fn = mod.openLibrary || (mod.default && mod.default.openLibrary);
+            if (fn) fn();
+          })
+          .catch(function () {});
       } else if (panel === 'gallery') {
-        import('./gallery.js?v=20260910promptcopy1').then(function(mod) {
-          var fn = mod.openGallery || (mod.default && mod.default.openGallery);
-          if (fn) fn();
-        }).catch(function(){});
+        import('./gallery.js?v=20260910promptcopy1')
+          .then(function (mod) {
+            var fn = mod.openGallery || (mod.default && mod.default.openGallery);
+            if (fn) fn();
+          })
+          .catch(function () {});
       } else if (panel === 'calendar') {
-        import('./calendar.js?v=20260914emailsource11').then(function(mod) {
-          var viewFn = mod.openCalendarView || (mod.default && mod.default.openCalendarView);
-          var fn = mod.openCalendar || (mod.default && mod.default.openCalendar);
-          if (viewFn && (uiData.view || uiData.target_date)) viewFn(uiData.view || 'month', uiData.target_date || '');
-          else if (fn) fn();
-        }).catch(function(){});
+        import('./calendar.js?v=20260914emailsource11')
+          .then(function (mod) {
+            var viewFn = mod.openCalendarView || (mod.default && mod.default.openCalendarView);
+            var fn = mod.openCalendar || (mod.default && mod.default.openCalendar);
+            if (viewFn && (uiData.view || uiData.target_date)) viewFn(uiData.view || 'month', uiData.target_date || '');
+            else if (fn) fn();
+          })
+          .catch(function () {});
       } else if (panel === 'email') {
-        import('./emailLibrary.js?v=20260915trashmove2').then(function(mod) {
-          var fn = mod.openEmailLibrary || (mod.default && mod.default.openEmailLibrary);
-          if (fn) fn();
-        }).catch(function(){});
+        import('./emailLibrary.js?v=20260915trashmove2')
+          .then(function (mod) {
+            var fn = mod.openEmailLibrary || (mod.default && mod.default.openEmailLibrary);
+            if (fn) fn();
+          })
+          .catch(function () {});
       } else if (panel === 'sessions') {
-        import('./sessions.js').then(function(mod) {
-          var fn = mod.openLibrary || (mod.default && mod.default.openLibrary);
-          if (fn) fn();
-        }).catch(function(){});
+        import('./sessions.js')
+          .then(function (mod) {
+            var fn = mod.openLibrary || (mod.default && mod.default.openLibrary);
+            if (fn) fn();
+          })
+          .catch(function () {});
       } else if (panel === 'cookbook') {
-        import('./cookbook.js').then(function(mod) {
-          var fn = mod.open || (mod.default && mod.default.open);
-          if (fn) fn(uiData.view ? { tab: uiData.view } : undefined);
-        }).catch(function(){});
+        import('./cookbook.js')
+          .then(function (mod) {
+            var fn = mod.open || (mod.default && mod.default.open);
+            if (fn) fn(uiData.view ? { tab: uiData.view } : undefined);
+          })
+          .catch(function () {});
       } else if (panel === 'notes') {
-        import('./notes.js?v=20260911notesselectioncancel1').then(function(mod) {
-          var fn = mod.openPanel || mod.openNotes || (mod.default && (mod.default.openPanel || mod.default.openNotes));
-          if (fn) fn();
-        }).catch(function(){});
+        import('./notes.js?v=20260911notesselectioncancel1')
+          .then(function (mod) {
+            var fn =
+              mod.openPanel || mod.openNotes || (mod.default && (mod.default.openPanel || mod.default.openNotes));
+            if (fn) fn();
+          })
+          .catch(function () {});
       } else if (panel === 'tasks') {
         document.getElementById('tool-tasks-btn')?.click();
       } else if (panel === 'theme' || panel === 'themes') {
-        import('./theme.js?v=20260911organsrain1').then(function(mod) {
-          var fn = mod.togglePopup || (mod.default && mod.default.togglePopup);
-          var modal = document.getElementById('theme-modal');
-          if (modal && modal.classList.contains('hidden') && fn) fn();
-          else if (!modal && fn) fn();
-          else if (modal) modal.classList.remove('hidden');
-        }).catch(function(){
-          var btn = document.getElementById('tool-theme-btn') || document.getElementById('rail-theme');
-          if (btn) btn.click();
-        });
+        import('./theme.js?v=20260911organsrain1')
+          .then(function (mod) {
+            var fn = mod.togglePopup || (mod.default && mod.default.togglePopup);
+            var modal = document.getElementById('theme-modal');
+            if (modal && modal.classList.contains('hidden') && fn) fn();
+            else if (!modal && fn) fn();
+            else if (modal) modal.classList.remove('hidden');
+          })
+          .catch(function () {
+            var btn = document.getElementById('tool-theme-btn') || document.getElementById('rail-theme');
+            if (btn) btn.click();
+          });
       } else if (panel === 'memories' || panel === 'skills' || panel === 'settings') {
         // These live in the sidebar / settings drawer — most just need
         // an existing button click.
         var ids = { memories: 'tool-memory-btn', skills: 'tool-skills-btn', settings: 'open-settings-btn' };
         var btn = document.getElementById(ids[panel]);
         if (panel === 'settings') {
-          import('./settings.js?v=20261015noprofiles1').then(function(mod) {
-            var fn = mod.open || (mod.default && mod.default.open);
-            if (fn) fn();
-            else if (btn) btn.click();
-          }).catch(function(){ if (btn) btn.click(); });
+          import('./settings.js?v=20261015noprofiles1')
+            .then(function (mod) {
+              var fn = mod.open || (mod.default && mod.default.open);
+              if (fn) fn();
+              else if (btn) btn.click();
+            })
+            .catch(function () {
+              if (btn) btn.click();
+            });
         } else if (btn) btn.click();
       }
-
     } else if (uiEvent === 'open_email_reply' || uiData.ui_event === 'open_email_reply') {
       try {
-        var activeCtx = documentModule && documentModule.getActiveEmailComposerContext
-          ? documentModule.getActiveEmailComposerContext()
-          : null;
-        var sameActiveDraft = activeCtx
-          && String(activeCtx.sourceUid || '') === String(uiData.uid || '')
-          && String(activeCtx.sourceFolder || 'INBOX') === String(uiData.folder || 'INBOX');
-        var existingDocId = sameActiveDraft && activeCtx.docId
-          ? activeCtx.docId
-          : (documentModule && documentModule.findEmailDocId
-            ? documentModule.findEmailDocId(uiData.uid, uiData.folder || 'INBOX')
-            : null);
+        var activeCtx =
+          documentModule && documentModule.getActiveEmailComposerContext
+            ? documentModule.getActiveEmailComposerContext()
+            : null;
+        var sameActiveDraft =
+          activeCtx &&
+          String(activeCtx.sourceUid || '') === String(uiData.uid || '') &&
+          String(activeCtx.sourceFolder || 'INBOX') === String(uiData.folder || 'INBOX');
+        var existingDocId =
+          sameActiveDraft && activeCtx.docId
+            ? activeCtx.docId
+            : documentModule && documentModule.findEmailDocId
+              ? documentModule.findEmailDocId(uiData.uid, uiData.folder || 'INBOX')
+              : null;
         if (existingDocId && documentModule.replaceEmailReplyBody) {
           if (documentModule.loadDocument) documentModule.loadDocument(existingDocId);
           documentModule.replaceEmailReplyBody(existingDocId, uiData.body || '', { force: true });
@@ -265,14 +319,16 @@ export function handleUIControl(uiData) {
       } catch (e) {
         console.warn('open_email_reply existing draft update failed:', e);
       }
-        import('./emailInbox.js?v=20260914aireply4').then(function(mod) {
-        var fn = mod.openReplyDraft || (mod.default && mod.default.openReplyDraft);
-        if (fn) fn(uiData.uid, uiData.folder || 'INBOX', uiData.mode || 'reply', uiData.body || '');
-      }).catch(function(e) {
-        console.warn('open_email_reply failed:', e);
-      });
+      import('./emailInbox.js?v=20260914aireply4')
+        .then(function (mod) {
+          var fn = mod.openReplyDraft || (mod.default && mod.default.openReplyDraft);
+          if (fn) fn(uiData.uid, uiData.folder || 'INBOX', uiData.mode || 'reply', uiData.body || '');
+        })
+        .catch(function (e) {
+          console.warn('open_email_reply failed:', e);
+        });
     }
-  } catch(e) {
+  } catch (e) {
     console.warn('ui_control handler error:', e);
   }
 }
@@ -290,43 +346,46 @@ export function notifyStreamComplete(sessionId, query) {
     body: body,
     tag: 'stream-' + sessionId,
   });
-  notification.onclick = function() {
+  notification.onclick = function () {
     window.focus();
     if (isOtherSession && sessionModule) {
       sessionModule.selectSession(sessionId);
     }
     notification.close();
   };
-  setTimeout(function() { notification.close(); }, 10000);
+  setTimeout(function () {
+    notification.close();
+  }, 10000);
 }
 
 /**
  * Insert a clickable in-chat toast when a background stream finishes.
  */
 export function insertStreamDoneToast(sessionId, query) {
-  if (
-    sessionModule
-    && sessionModule.getCurrentSessionId
-    && sessionModule.getCurrentSessionId() !== sessionId
-  ) {
+  if (sessionModule && sessionModule.getCurrentSessionId && sessionModule.getCurrentSessionId() !== sessionId) {
     if (uiModule && uiModule.showToast) uiModule.showToast('Response ready in another chat', 4000);
     return;
   }
   var box = document.getElementById('chat-history');
   if (!box) return;
   var sessions = sessionModule ? sessionModule.getSessions() : [];
-  var sess = sessions.find(function(s) { return s.id === sessionId; });
+  var sess = sessions.find(function (s) {
+    return s.id === sessionId;
+  });
   var name = sess ? sess.name : 'another session';
   var preview = query ? '"' + query.substring(0, 50) + (query.length > 50 ? '...' : '') + '"' : '';
   var div = document.createElement('div');
   div.className = 'msg msg-system stream-done-toast';
-  div.innerHTML = '<div class="body">'
-    + '<span class="stream-done-indicator">●</span>'
-    + '<span>Response ready in <strong>' + (name || 'session').replace(/</g, '&lt;') + '</strong>'
-    + (preview ? ' &mdash; ' + preview.replace(/</g, '&lt;') : '')
-    + '</span>'
-    + '</div>';
-  div.addEventListener('click', function() {
+  div.innerHTML =
+    '<div class="body">' +
+    '<span class="stream-done-indicator">●</span>' +
+    '<span>Response ready in <strong>' +
+    (name || 'session').replace(/</g, '&lt;') +
+    '</strong>' +
+    (preview ? ' &mdash; ' + preview.replace(/</g, '&lt;') : '') +
+    '</span>' +
+    '</div>';
+  div.addEventListener('click', function () {
     if (sessionModule) sessionModule.selectSession(sessionId);
   });
   box.appendChild(div);
@@ -346,14 +405,16 @@ export function notifyResearchComplete(sessionId, query) {
     body: body,
     tag: 'research-' + sessionId,
   });
-  notification.onclick = function() {
+  notification.onclick = function () {
     window.focus();
     if (isOtherSession && sessionModule) {
       sessionModule.selectSession(sessionId);
     }
     notification.close();
   };
-  setTimeout(function() { notification.close(); }, 10000);
+  setTimeout(function () {
+    notification.close();
+  }, 10000);
 }
 
 const chatStream = {

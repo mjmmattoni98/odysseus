@@ -12,13 +12,18 @@ import { _htmlToPlainText } from '../document/domain/documentKinds.js';
 // Multilingual on purpose: a typed "wrote:" line is locale-bound, and
 // people forward / reply across language settings all the time.
 
-export const _TALON_WROTE = '(?:wrote|écrit|escribió|scrisse|schrieb|skrev|schreef|napisał|написал|napsal|написа|έγραψε|katselivat|napisao|написав|napisała|napisali|hat geschrieben|kirjoitti|написала|escreveu|napisao|написа|написала)';
+export const _TALON_WROTE =
+  '(?:wrote|écrit|escribió|scrisse|schrieb|skrev|schreef|napisał|написал|napsal|написа|έγραψε|katselivat|napisao|написав|napisała|napisali|hat geschrieben|kirjoitti|написала|escreveu|napisao|написа|написала)';
 
-export const _TALON_FROM = '(?:From|Från|Von|De|Da|От|Od|Van|差出人|发件人|寄件人|Ut|Frá|Lähettäjä|Avsender|Pošiljatelj|Од|Від|Posiljatelj|Frå)';
-export const _TALON_SENT = '(?:Sent|Skickat|Gesendet|Envoy[ée]|Inviato|Enviado|Verzonden|Отправлено|Wysłane|Date|送信日時|发送时间|寄件日期|Sendt|Lähetetty|Tarih|Datum|Data|Datum)';
-export const _TALON_SUBJ = '(?:Subject|Ämne|Betreff|Objet|Oggetto|Asunto|Onderwerp|Тема|Temat|件名|主题|主旨|Emne|Aihe|Onderwerp|Konu)';
-export const _TALON_TO   = '(?:To|Till|An|À|A|Voor|Para|Naar|Кому|Do|宛先|收件人|Emri|Komu)';
-export const _TALON_ORIG_RE = /(?:^|\n)[\s>]*[-_=]{3,}\s*(?:Original\s+Message|Forwarded\s+message|Ursprüngliche\s+Nachricht|Mensaje\s+original|Messaggio\s+originale|Message\s+d['’]origine|Oorspronkelijk\s+bericht|Original\s+meddelande|Vor[ ]asal[a]\s+meddelande|原文|原始邮件|転送)\s*[-_=]{3,}/i;
+export const _TALON_FROM =
+  '(?:From|Från|Von|De|Da|От|Od|Van|差出人|发件人|寄件人|Ut|Frá|Lähettäjä|Avsender|Pošiljatelj|Од|Від|Posiljatelj|Frå)';
+export const _TALON_SENT =
+  '(?:Sent|Skickat|Gesendet|Envoy[ée]|Inviato|Enviado|Verzonden|Отправлено|Wysłane|Date|送信日時|发送时间|寄件日期|Sendt|Lähetetty|Tarih|Datum|Data|Datum)';
+export const _TALON_SUBJ =
+  '(?:Subject|Ämne|Betreff|Objet|Oggetto|Asunto|Onderwerp|Тема|Temat|件名|主题|主旨|Emne|Aihe|Onderwerp|Konu)';
+export const _TALON_TO = '(?:To|Till|An|À|A|Voor|Para|Naar|Кому|Do|宛先|收件人|Emri|Komu)';
+export const _TALON_ORIG_RE =
+  /(?:^|\n)[\s>]*[-_=]{3,}\s*(?:Original\s+Message|Forwarded\s+message|Ursprüngliche\s+Nachricht|Mensaje\s+original|Messaggio\s+originale|Message\s+d['’]origine|Oorspronkelijk\s+bericht|Original\s+meddelande|Vor[ ]asal[a]\s+meddelande|原文|原始邮件|転送)\s*[-_=]{3,}/i;
 
 // Minimum plain-text length of a "signature" before we bother folding it.
 // Short closings ("Cheers, John") stay inline — folding them would add
@@ -67,23 +72,24 @@ function _isDangerousUrl(value) {
 }
 
 function _isDangerousSrcset(value) {
-  return String(value || '').split(',').some(candidate => _isDangerousUrl(candidate));
+  return String(value || '')
+    .split(',')
+    .some((candidate) => _isDangerousUrl(candidate));
 }
 
 // Escape + linkify URLs and email addresses. Returns innerHTML-safe markup.
 export function _escLinkify(text) {
   const raw = String(text || '');
   // Match raw text once so generated anchors are never linkified again.
-  const tokenRe = /\b((?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]])|\b([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g;
+  const tokenRe =
+    /\b((?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]])|\b([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g;
   const parts = [];
   let offset = 0;
   for (const match of raw.matchAll(tokenRe)) {
     parts.push(_esc(raw.slice(offset, match.index)));
     const token = match[0];
     const isUrl = !!match[1];
-    const href = isUrl
-      ? (token.startsWith('www.') ? `https://${token}` : token)
-      : `mailto:${token}`;
+    const href = isUrl ? (token.startsWith('www.') ? `https://${token}` : token) : `mailto:${token}`;
     const attrs = isUrl ? ' target="_blank" rel="noopener noreferrer"' : '';
     parts.push(`<a href="${_attrEsc(_esc(href))}"${attrs}>${_esc(token)}</a>`);
     offset = match.index + token.length;
@@ -106,11 +112,11 @@ export function _extractName(addr) {
 export function _parseTurnMeta(meta) {
   if (!meta) return { author: '', email: '', date: '' };
   const m = String(meta);
-  const eMatch = m.match(/<([^<>\s]+@[^<>\s]+)>/) ||
-                 m.match(/\b([\w.+-]+@[\w.-]+\.[A-Za-z]{2,})\b/);
+  const eMatch = m.match(/<([^<>\s]+@[^<>\s]+)>/) || m.match(/\b([\w.+-]+@[\w.-]+\.[A-Za-z]{2,})\b/);
   const email = eMatch ? eMatch[1].toLowerCase().trim() : '';
   const parts = m.split(/\s+[·•]\s+/);
-  let author = '', date = '';
+  let author = '',
+    date = '';
   if (parts.length >= 2) {
     author = _htmlToPlainText(parts[0]).trim();
     date = parts.slice(1).join(' · ').trim();
@@ -128,9 +134,14 @@ export function _formatBubbleDate(iso) {
   if (!d || isNaN(d.getTime())) return '';
   try {
     return d.toLocaleString(undefined, {
-      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
     });
-  } catch (_) { return ''; }
+  } catch (_) {
+    return '';
+  }
 }
 
 // Format a raw "to" address string ("Foo <foo@x.com>, bar@y.com") into a
@@ -138,9 +149,12 @@ export function _formatBubbleDate(iso) {
 // of the email otherwise, and ", +N" once there are more than 2 recipients.
 export function _formatRecipients(raw) {
   if (!raw) return '';
-  const addrs = String(raw).split(',').map(s => s.trim()).filter(Boolean);
+  const addrs = String(raw)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   if (!addrs.length) return '';
-  const friendly = addrs.map(a => {
+  const friendly = addrs.map((a) => {
     const m = a.match(/^\s*"?([^"<]+?)"?\s*<[^>]+>\s*$/);
     if (m && m[1].trim()) return m[1].trim();
     const em = a.replace(/[<>]/g, '').trim();
@@ -168,7 +182,9 @@ export function _senderColor(name) {
 // 1- or 2-letter initials for an avatar bubble. Unicode-friendly.
 export function _initials(s) {
   if (!s) return '?';
-  const clean = _htmlToPlainText(String(s)).replace(/[^\p{L}\s]/gu, ' ').trim();
+  const clean = _htmlToPlainText(String(s))
+    .replace(/[^\p{L}\s]/gu, ' ')
+    .trim();
   const parts = clean.split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
   const first = parts[0][0] || '';
@@ -183,27 +199,44 @@ export function _initials(s) {
 // inline tags in <mark> so they render legibly across themes.
 function _sanitizeHtmlOnce(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  doc.querySelectorAll(
-    'script, iframe, object, embed, form, style, link, ' +
-    'svg, math, base, meta, noscript, frame, frameset, applet, portal'
-  ).forEach(el => el.remove());
+  doc
+    .querySelectorAll(
+      'script, iframe, object, embed, form, style, link, ' +
+        'svg, math, base, meta, noscript, frame, frameset, applet, portal',
+    )
+    .forEach((el) => el.remove());
 
   const URL_ATTRS = ['href', 'src', 'xlink:href', 'srcset', 'action', 'formaction', 'background', 'poster', 'data'];
 
-  const STRIP_CSS_PROPS = ['color', 'background', 'background-color',
-                           'font-family', 'font', '-webkit-text-fill-color',
-                           'position', 'z-index'];
-  const HIGHLIGHT_INLINE_TAGS = new Set(['SPAN', 'FONT', 'EM', 'B', 'I',
-                                         'STRONG', 'SMALL', 'U']);
+  const STRIP_CSS_PROPS = [
+    'color',
+    'background',
+    'background-color',
+    'font-family',
+    'font',
+    '-webkit-text-fill-color',
+    'position',
+    'z-index',
+  ];
+  const HIGHLIGHT_INLINE_TAGS = new Set(['SPAN', 'FONT', 'EM', 'B', 'I', 'STRONG', 'SMALL', 'U']);
   const HAS_BG_COLOR = /background(?:-color)?\s*:\s*(?!\s*(?:transparent|none|inherit|initial)\b)[^;]+/i;
   const _markedForHighlight = [];
 
-  doc.querySelectorAll('*').forEach(el => {
+  doc.querySelectorAll('*').forEach((el) => {
     for (const attr of [...el.attributes]) {
       const name = attr.name.toLowerCase();
-      if (name.startsWith('on')) { el.removeAttribute(attr.name); continue; }
-      if (name === 'srcdoc') { el.removeAttribute(attr.name); continue; }
-      if (URL_ATTRS.includes(name) && (name === 'srcset' ? _isDangerousSrcset(attr.value) : _isDangerousUrl(attr.value))) {
+      if (name.startsWith('on')) {
+        el.removeAttribute(attr.name);
+        continue;
+      }
+      if (name === 'srcdoc') {
+        el.removeAttribute(attr.name);
+        continue;
+      }
+      if (
+        URL_ATTRS.includes(name) &&
+        (name === 'srcset' ? _isDangerousSrcset(attr.value) : _isDangerousUrl(attr.value))
+      ) {
         el.removeAttribute(attr.name);
         continue;
       }
@@ -218,13 +251,22 @@ function _sanitizeHtmlOnce(html) {
       ((style && HAS_BG_COLOR.test(style)) || (bgcolor && bgcolor !== 'transparent'));
     if (hadHighlight) _markedForHighlight.push(el);
     if (style) {
-      const kept = style.split(';').map(s => s.trim()).filter(decl => {
-        if (!decl) return false;
-        const lower = compactUrlSchemeValue(decl);
-        if (lower.includes('javascript:') || lower.includes('vbscript:') || lower.includes('data:') || lower.includes('expression(')) return false;
-        const prop = decl.split(':', 1)[0].trim().toLowerCase();
-        return !STRIP_CSS_PROPS.includes(prop);
-      });
+      const kept = style
+        .split(';')
+        .map((s) => s.trim())
+        .filter((decl) => {
+          if (!decl) return false;
+          const lower = compactUrlSchemeValue(decl);
+          if (
+            lower.includes('javascript:') ||
+            lower.includes('vbscript:') ||
+            lower.includes('data:') ||
+            lower.includes('expression(')
+          )
+            return false;
+          const prop = decl.split(':', 1)[0].trim().toLowerCase();
+          return !STRIP_CSS_PROPS.includes(prop);
+        });
       if (kept.length) el.setAttribute('style', kept.join('; '));
       else el.removeAttribute('style');
     }
@@ -234,7 +276,7 @@ function _sanitizeHtmlOnce(html) {
     }
   });
 
-  _markedForHighlight.forEach(el => {
+  _markedForHighlight.forEach((el) => {
     if (el.tagName === 'MARK' || !el.firstChild) return;
     const mark = doc.createElement('mark');
     while (el.firstChild) mark.appendChild(el.firstChild);

@@ -31,10 +31,11 @@ export function perspectiveCropSize(corners, srcW = 0, srcH = 0) {
 
 /** Normalise document-space corners to source fractions for warpRgba. */
 export function normalizeCropCorners(corners, srcW, srcH) {
-  const w = clampDim(srcW), h = clampDim(srcH);
+  const w = clampDim(srcW),
+    h = clampDim(srcH);
   const c = Array.isArray(corners) ? corners.slice(0, 4) : [];
   while (c.length < 4) c.push({ x: 0, y: 0 });
-  return c.map(point => ({
+  return c.map((point) => ({
     x: Math.max(0, Math.min(1, (Number(point?.x) || 0) / w)),
     y: Math.max(0, Math.min(1, (Number(point?.y) || 0) / h)),
   }));
@@ -86,8 +87,10 @@ export function perspectiveCropCanvas(sourceCanvas, corners, outW, outH) {
 
 /** Default corner set: inset a little from the document corners. */
 export function defaultPerspectiveCorners(srcW, srcH, inset = 0.06) {
-  const w = clampDim(srcW), h = clampDim(srcH);
-  const dx = Math.round(w * inset), dy = Math.round(h * inset);
+  const w = clampDim(srcW),
+    h = clampDim(srcH);
+  const dx = Math.round(w * inset),
+    dy = Math.round(h * inset);
   return [
     { x: dx, y: dy },
     { x: w - dx, y: dy },

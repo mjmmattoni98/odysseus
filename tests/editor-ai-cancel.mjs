@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
-  await page.route('http://editor.test/**', async route => {
+  await page.route('http://editor.test/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<button id="run">Generate</button>' });
     const body = await readFile(new URL('../static/js/editor/' + path.slice(1), import.meta.url), 'utf8');
@@ -22,17 +22,28 @@ try {
     const messages = [];
     window.fetch = (_url, { signal }) => {
       requests++;
-      return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true }));
+      return new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true }),
+      );
     };
     const run = createApplyImageTool({
-      flatten: () => document.createElement('canvas'), saveState() {},
-      createLayer() { layers++; }, composite() {}, renderLayerPanel() {},
-      deriveBusyLabel: () => 'Generating', getSelectedAIEndpoint: () => ({}),
-      spinnerModule: {}, uiModule: { showToast: message => messages.push(message) },
+      flatten: () => document.createElement('canvas'),
+      saveState() {},
+      createLayer() {
+        layers++;
+      },
+      composite() {},
+      renderLayerPanel() {},
+      deriveBusyLabel: () => 'Generating',
+      getSelectedAIEndpoint: () => ({}),
+      spinnerModule: {},
+      uiModule: { showToast: (message) => messages.push(message) },
     });
     const button = document.querySelector('button');
     let pending;
-    button.addEventListener('click', () => { pending = run('/test', {}, 'Test', button); });
+    button.addEventListener('click', () => {
+      pending = run('/test', {}, 'Test', button);
+    });
     button.click();
     const cancellable = !button.disabled && button.getAttribute('aria-busy') === 'true';
     button.click();
@@ -44,8 +55,11 @@ try {
     const controller = new AbortController();
     controller.abort();
     let decodeCancelled = false;
-    try { await decodeAIImage('invalid', controller.signal); }
-    catch (error) { decodeCancelled = error.name === 'AbortError'; }
+    try {
+      await decodeAIImage('invalid', controller.signal);
+    } catch (error) {
+      decodeCancelled = error.name === 'AbortError';
+    }
     return { requests, layers, messages, cancellable, restored, decodeCancelled };
   });
   assert.equal(result.requests, 2);

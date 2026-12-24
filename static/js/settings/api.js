@@ -25,9 +25,9 @@ export async function postSettings(body) {
       body: JSON.stringify(body),
     });
     if (!response.ok) {
-      const error = new Error(response.status === 403
-        ? 'Admin access is required to change these settings.'
-        : 'Failed to save');
+      const error = new Error(
+        response.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save',
+      );
       error.status = response.status;
       if (response.status === 403) uiModule.showError(error.message);
       throw error;

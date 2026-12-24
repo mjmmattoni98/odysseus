@@ -43,29 +43,29 @@ export async function initDefaultChat({ catalog, cards }) {
     fallbackMsg.textContent = message;
     fallbackMsg.style.color = failed ? 'var(--red)' : 'var(--fg)';
     if (!failed && message) {
-      setTimeout(function() {
+      setTimeout(function () {
         if (fallbackMsg.textContent === message) fallbackMsg.textContent = '';
       }, 1800);
     }
   }
 
   var fallbackPreferenceWriter = createForegroundPreferenceSaveQueue(
-    async function(key, value) {
+    async function (key, value) {
       var response = await fetch('/api/prefs/' + key, {
-          method: 'PUT',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ value: value }),
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: value }),
       });
       if (!response.ok) throw new Error('HTTP ' + response.status);
     },
-    function() {
+    function () {
       fallbackPrefsLoaded = false;
       if (fallbackToggle) fallbackToggle.disabled = true;
       syncFallbackEditorReadiness();
       syncFallbackRetry();
       applyFallbackVisibility();
-    }
+    },
   );
 
   function saveForegroundPref(key, value) {
@@ -74,9 +74,7 @@ export async function initDefaultChat({ catalog, cards }) {
 
   function syncFallbackEditorReadiness() {
     if (fallbackWidget && fallbackWidget.setDisabled) {
-      fallbackWidget.setDisabled(
-        !fallbackPrefsLoaded || !fallbackCatalogLoaded
-      );
+      fallbackWidget.setDisabled(!fallbackPrefsLoaded || !fallbackCatalogLoaded);
     }
   }
 
@@ -97,29 +95,26 @@ export async function initDefaultChat({ catalog, cards }) {
     var candidates = fallbackWidget ? fallbackWidget.getCurrent() : [];
     var count = candidates.length;
     var eligibility = fallbackCatalogLoaded
-      ? summarizeForegroundFallbackCandidateEligibility(
-          candidates,
-          _foregroundFallbackEndpoints
-        )
+      ? summarizeForegroundFallbackCandidateEligibility(candidates, _foregroundFallbackEndpoints)
       : null;
     var stateText = enabled
-      ? (
-          !count
-            ? 'No fallback candidates configured; the selected model remains strict.'
-            : eligibility && eligibility.eligible === 0 && eligibility.unknown === 0
-              ? count + (count === 1 ? ' fallback candidate is configured' : ' fallback candidates are configured')
-                + ', but none is currently eligible; the selected model remains strict.'
-              : eligibility && eligibility.eligible === 0
-                ? count + (count === 1 ? ' fallback candidate is configured' : ' fallback candidates are configured')
-                  + ', but eligibility cannot be verified from the current model catalog; saved routes may still be attempted.'
-              : eligibility && (eligibility.eligible < count)
-                ? count + (count === 1 ? ' fallback candidate is configured; ' : ' fallback candidates are configured; ')
-                  + eligibility.eligible + (eligibility.eligible === 1 ? ' is currently eligible' : ' are currently eligible')
-                  + (eligibility.unknown
-                    ? ', and ' + eligibility.unknown + ' cannot be verified.'
-                    : '.')
-                : count + (count === 1 ? ' fallback candidate configured.' : ' fallback candidates configured.')
-      )
+      ? !count
+        ? 'No fallback candidates configured; the selected model remains strict.'
+        : eligibility && eligibility.eligible === 0 && eligibility.unknown === 0
+          ? count +
+            (count === 1 ? ' fallback candidate is configured' : ' fallback candidates are configured') +
+            ', but none is currently eligible; the selected model remains strict.'
+          : eligibility && eligibility.eligible === 0
+            ? count +
+              (count === 1 ? ' fallback candidate is configured' : ' fallback candidates are configured') +
+              ', but eligibility cannot be verified from the current model catalog; saved routes may still be attempted.'
+            : eligibility && eligibility.eligible < count
+              ? count +
+                (count === 1 ? ' fallback candidate is configured; ' : ' fallback candidates are configured; ') +
+                eligibility.eligible +
+                (eligibility.eligible === 1 ? ' is currently eligible' : ' are currently eligible') +
+                (eligibility.unknown ? ', and ' + eligibility.unknown + ' cannot be verified.' : '.')
+              : count + (count === 1 ? ' fallback candidate configured.' : ' fallback candidates configured.')
       : 'The selected foreground model remains strict.';
     if (!fallbackCatalogLoaded) {
       stateText += ' Model choices are unavailable; retry to refresh the eligible endpoint list.';
@@ -131,10 +126,10 @@ export async function initDefaultChat({ catalog, cards }) {
     if (!fallbackRetry) return;
     var shouldHide = fallbackPrefsLoaded && fallbackCatalogLoaded;
     if (
-      shouldHide
-      && document.activeElement === fallbackRetry
-      && fallbackToggle
-      && typeof fallbackToggle.focus === 'function'
+      shouldHide &&
+      document.activeElement === fallbackRetry &&
+      fallbackToggle &&
+      typeof fallbackToggle.focus === 'function'
     ) {
       fallbackToggle.focus();
     }
@@ -170,12 +165,14 @@ export async function initDefaultChat({ catalog, cards }) {
 
   // Fill any <select> with the models for a given endpoint id.
   function fillModels(selectEl, epId, selected) {
-    var ep = _endpoints.find(function(e) { return e.id === epId; });
+    var ep = _endpoints.find(function (e) {
+      return e.id === epId;
+    });
     _fillModelSelect(selectEl, _selectableEndpointModels(ep), selected, false);
   }
 
   var personalDefault = false;
-  var defaultSource = cards.createSource('default chat', function(endpoints, store) {
+  var defaultSource = cards.createSource('default chat', function (endpoints, store) {
     personalDefault = store.personal;
     // A personal default can be left unset. Whether a server default then
     // applies depends on the server's sharing setting, so the label only says
@@ -194,14 +191,23 @@ export async function initDefaultChat({ catalog, cards }) {
     modelSel.disabled = !epSel.value || !(defaultLoader && defaultLoader.isLoaded());
   }
   function refreshEndpointOptions(selectedEndpoint, selectedModel) {
-    _fillEndpointSelect(epSel, _endpoints, selectedEndpoint !== undefined ? selectedEndpoint : epSel.value, personalDefault);
+    _fillEndpointSelect(
+      epSel,
+      _endpoints,
+      selectedEndpoint !== undefined ? selectedEndpoint : epSel.value,
+      personalDefault,
+    );
     refreshModels(selectedModel !== undefined ? selectedModel : modelSel.value);
   }
 
   function applyStoredDefault(stored) {
     var endpointId = stored.default_endpoint_id || '';
-    if (endpointId
-        && _endpoints.some(function(ep) { return ep.id === endpointId && ep.is_enabled; })) {
+    if (
+      endpointId &&
+      _endpoints.some(function (ep) {
+        return ep.id === endpointId && ep.is_enabled;
+      })
+    ) {
       epSel.value = endpointId;
     } else if (personalDefault) {
       epSel.value = '';
@@ -212,7 +218,9 @@ export async function initDefaultChat({ catalog, cards }) {
 
   var defaultLoader = cards.createLoader({
     label: 'default chat model',
-    controls: function() { return [epSel, modelSel]; },
+    controls: function () {
+      return [epSel, modelSel];
+    },
     msgEl: msg,
     load: defaultSource.load,
     apply: applyStoredDefault,
@@ -223,17 +231,20 @@ export async function initDefaultChat({ catalog, cards }) {
     try {
       await defaultSource.store().save({
         default_endpoint_id: epSel.value,
-        default_model: modelSel.value
+        default_model: modelSel.value,
       });
       cards.showMessage(msg, 'Saved', false);
     } catch (e) {
       // Show what is actually stored instead of the choice that was not saved.
-      var restored = (e && e.serverSaved) ? true : await defaultLoader.run();
+      var restored = e && e.serverSaved ? true : await defaultLoader.run();
       if (restored) cards.showMessage(msg, modelDefaultSaveError(e), true);
     }
   }
 
-  epSel.addEventListener('change', function() { refreshModels(''); saveDefault(); });
+  epSel.addEventListener('change', function () {
+    refreshModels('');
+    saveDefault();
+  });
   modelSel.addEventListener('change', saveDefault);
 
   await defaultLoader.run();
@@ -248,7 +259,9 @@ export async function initDefaultChat({ catalog, cards }) {
   fallbackWidget = _bindFallbackWidget({
     containerId: 'set-foregroundFallbacks',
     addBtnId: 'set-foregroundAddFallback',
-    endpoints: function() { return _foregroundFallbackEndpoints; },
+    endpoints: function () {
+      return _foregroundFallbackEndpoints;
+    },
     initial: foregroundPolicy ? foregroundPolicy.candidates : [],
     cleanCandidates: true,
     requireModel: true,
@@ -256,21 +269,18 @@ export async function initDefaultChat({ catalog, cards }) {
     allowReorder: true,
     maxItems: MAX_FOREGROUND_FALLBACKS,
     preserveUnavailable: true,
-    saveList: function(list) {
+    saveList: function (list) {
       return saveForegroundPref('foreground_model_fallbacks', list);
     },
-    onSaved: function() {
+    onSaved: function () {
       showFallbackMessage('Fallback order saved', false);
     },
-    onError: function(error) {
+    onError: function (error) {
       console.warn('Failed to save foreground fallback list', error);
       showFallbackMessage('Failed to save fallback order', true);
     },
-    onReordered: function(event) {
-      showFallbackMessage(
-        'Fallback moved to position ' + (event.to + 1) + ' of ' + event.total,
-        false
-      );
+    onReordered: function (event) {
+      showFallbackMessage('Fallback moved to position ' + (event.to + 1) + ' of ' + event.total, false);
     },
     onRender: applyFallbackVisibility,
   });
@@ -279,7 +289,7 @@ export async function initDefaultChat({ catalog, cards }) {
   syncFallbackRetry();
 
   if (fallbackRetry) {
-    fallbackRetry.addEventListener('click', async function() {
+    fallbackRetry.addEventListener('click', async function () {
       fallbackRetry.disabled = true;
       showFallbackMessage('Loading fallback settings…', false);
       if (!fallbackCatalogLoaded) await loadForegroundEndpointCatalog();
@@ -307,7 +317,7 @@ export async function initDefaultChat({ catalog, cards }) {
   }
 
   if (fallbackToggle) {
-    fallbackToggle.addEventListener('change', async function() {
+    fallbackToggle.addEventListener('change', async function () {
       if (!fallbackPrefsLoaded) return;
       var requested = fallbackToggle.checked === true;
       fallbackToggle.disabled = true;
@@ -326,17 +336,15 @@ export async function initDefaultChat({ catalog, cards }) {
     });
   }
 
-  catalog.registerAiEndpointRefresh(function(endpoints) {
+  catalog.registerAiEndpointRefresh(function (endpoints) {
     _endpoints = endpoints;
     refreshEndpointOptions(epSel.value, modelSel.value);
   });
-  catalog.registerForegroundFallbackEndpointRefresh(function(endpoints, error) {
+  catalog.registerForegroundFallbackEndpointRefresh(function (endpoints, error) {
     if (error) {
       var fallbackList = el('set-foregroundFallbacks');
       var focusWasInList = Boolean(
-        fallbackList
-        && document.activeElement
-        && fallbackList.contains(document.activeElement)
+        fallbackList && document.activeElement && fallbackList.contains(document.activeElement),
       );
       fallbackCatalogLoaded = false;
       syncFallbackEditorReadiness();

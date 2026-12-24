@@ -30,12 +30,14 @@ export function createMoveTool({ activeLayer, saveState, composite, onPositionCh
       zoom: state.zoom,
       canvasW: state.imgWidth,
       canvasH: state.imgHeight,
-      otherLayers: state.layers.filter(l => !selectedIds.has(l.id)).map(l => ({
-        visible: l.visible,
-        id: l.id,
-        canvas: l.canvas,
-        offset: state.layerOffsets.get(l.id) || { x: 0, y: 0 },
-      })),
+      otherLayers: state.layers
+        .filter((l) => !selectedIds.has(l.id))
+        .map((l) => ({
+          visible: l.visible,
+          id: l.id,
+          canvas: l.canvas,
+          offset: state.layerOffsets.get(l.id) || { x: 0, y: 0 },
+        })),
       verticalGuides: state.guides?.vertical || [],
       horizontalGuides: state.guides?.horizontal || [],
       snapToGrid: !!state.snapToGrid,
@@ -47,8 +49,9 @@ export function createMoveTool({ activeLayer, saveState, composite, onPositionCh
     begin(e) {
       const layer = activeLayer();
       if (!layer || isLayerPositionLocked(state, layer)) return;
-      const activeMask = (layer.masks || []).find(mask =>
-        mask.id === layer.activeMaskId && mask.mode === 'layer' && mask.linked === false);
+      const activeMask = (layer.masks || []).find(
+        (mask) => mask.id === layer.activeMaskId && mask.mode === 'layer' && mask.linked === false,
+      );
       state.moving = true;
       state.moveHistorySaved = false;
       const coords = canvasCoords(e, state.mainCanvas);
@@ -60,15 +63,16 @@ export function createMoveTool({ activeLayer, saveState, composite, onPositionCh
       state.moveMaskTarget = activeMask || null;
       state.moveMaskOffsetX = Number(activeMask?.offset?.x) || 0;
       state.moveMaskOffsetY = Number(activeMask?.offset?.y) || 0;
-      state.moveLayerOffsets = new Map(selectedLayers(state)
-        .filter(item => !isLayerPositionLocked(state, item))
-        .map(item => [
-        item.id,
-        { ...(state.layerOffsets.get(item.id) || { x: 0, y: 0 }) },
-      ]));
-      state.movePlacedSources = new Map(selectedLayers(state)
-        .filter(item => item.kind === 'placed' && item.placed)
-        .map(item => [item.id, clonePlacedData(item.placed)]));
+      state.moveLayerOffsets = new Map(
+        selectedLayers(state)
+          .filter((item) => !isLayerPositionLocked(state, item))
+          .map((item) => [item.id, { ...(state.layerOffsets.get(item.id) || { x: 0, y: 0 }) }]),
+      );
+      state.movePlacedSources = new Map(
+        selectedLayers(state)
+          .filter((item) => item.kind === 'placed' && item.placed)
+          .map((item) => [item.id, clonePlacedData(item.placed)]),
+      );
       state.moveUnlinkedMaskOffsets = new Map();
       for (const item of selectedLayers(state)) {
         for (const mask of item.masks || []) {
@@ -131,7 +135,7 @@ export function createMoveTool({ activeLayer, saveState, composite, onPositionCh
       for (const [id, start] of state.moveLayerOffsets) {
         state.layerOffsets.set(id, { x: start.x + appliedDx, y: start.y + appliedDy });
         const placedStart = state.movePlacedSources?.get(id);
-        const movedLayer = state.layers.find(item => item.id === id);
+        const movedLayer = state.layers.find((item) => item.id === id);
         if (placedStart && movedLayer) movedLayer.placed = translatePlacedData(placedStart, appliedDx, appliedDy);
       }
       // An unlinked mask stays in the same document position while its layer

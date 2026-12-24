@@ -23,25 +23,44 @@
 // view the user has since navigated away to.
 
 export function stripLiveThinkingTags(text) {
-  return String(text ?? '').replace(
-    /<\/?(?:think(?:ing)?|thought)(?:\s+[^>]*)?>/gi,
-    '',
-  );
+  return String(text ?? '').replace(/<\/?(?:think(?:ing)?|thought)(?:\s+[^>]*)?>/gi, '');
 }
 
-const THINKING_BOUNDARY_RE = /<\/?(?:(?:mm:)?think(?:ing)?|thought)(?:\s+[^>]*)?>|<\|channel>(?:thought|response)|<channel\|>/gi;
-const REPLY_PREFIX_SOURCE = "(?:Hey|Hi |Hi!|Hello|Sure|Yes|No |No,|Yo|OK|Here|Absolutely|Of course|Great|Alright|Thanks|Welcome|Good |I'm happy|I'd be)";
+const THINKING_BOUNDARY_RE =
+  /<\/?(?:(?:mm:)?think(?:ing)?|thought)(?:\s+[^>]*)?>|<\|channel>(?:thought|response)|<channel\|>/gi;
+const REPLY_PREFIX_SOURCE =
+  "(?:Hey|Hi |Hi!|Hello|Sure|Yes|No |No,|Yo|OK|Here|Absolutely|Of course|Great|Alright|Thanks|Welcome|Good |I'm happy|I'd be)";
 const REPLY_LINE_RE = new RegExp('(?:^|\\n)\\s*' + REPLY_PREFIX_SOURCE, 'gi');
 const REPLY_INLINE_RE = new RegExp('[.!?]\\s*' + REPLY_PREFIX_SOURCE, 'gi');
 const REASONING_PREFIX_CANDIDATES = [
-  'thinking:', 'thinking process:', 'the user ', 'user wants', 'we need ',
-  'i need ', 'i should ', 'i will ', "i'll ", 'i am going ', 'let me think',
-  'let me look', 'let me see', 'let me check', 'let me read', 'let me review',
-  'let me analyze', 'let me parse', 'let me figure', 'let me draft', 'let me write',
-  'they are ', 'the question ', 'i can ',
+  'thinking:',
+  'thinking process:',
+  'the user ',
+  'user wants',
+  'we need ',
+  'i need ',
+  'i should ',
+  'i will ',
+  "i'll ",
+  'i am going ',
+  'let me think',
+  'let me look',
+  'let me see',
+  'let me check',
+  'let me read',
+  'let me review',
+  'let me analyze',
+  'let me parse',
+  'let me figure',
+  'let me draft',
+  'let me write',
+  'they are ',
+  'the question ',
+  'i can ',
 ];
 
-const DISPLAY_FILTER_BOUNDARY_RE = /\[\/?TOOL_CALL\]|```(?:create_document|documen(?:t)?)(?:\s|$)|```[\w-]+[ \t]*[\[{]|<(?:[\w]+:)?(?:tool_call|function_call)>|<invoke\b|<\s*\/?\s*[｜|]+\s*DSML\s*[｜|]+|(?:\[\s*)?\{\s*"function"\s*:|<\/?\|(?:assistant|assistan|user|system|tool|end)\|?>|(?:^|[\r\n])\s*(?:stdout|stderr|exit_code):/i;
+const DISPLAY_FILTER_BOUNDARY_RE =
+  /\[\/?TOOL_CALL\]|```(?:create_document|documen(?:t)?)(?:\s|$)|```[\w-]+[ \t]*[\[{]|<(?:[\w]+:)?(?:tool_call|function_call)>|<invoke\b|<\s*\/?\s*[｜|]+\s*DSML\s*[｜|]+|(?:\[\s*)?\{\s*"function"\s*:|<\/?\|(?:assistant|assistan|user|system|tool|end)\|?>|(?:^|[\r\n])\s*(?:stdout|stderr|exit_code):/i;
 
 function hasFreshMatch(text, regex, cursor, minStart = 0) {
   regex.lastIndex = 0;
@@ -67,11 +86,7 @@ export function createThinkingAnalysisGate({
   let prefixProbe = '';
 
   return {
-    shouldAnalyze(text, {
-      isThinking = false,
-      nonTagThinking = false,
-      recheckAt = 0,
-    } = {}) {
+    shouldAnalyze(text, { isThinking = false, nonTagThinking = false, recheckAt = 0 } = {}) {
       const fullText = String(text ?? '');
       if (fullText.length < cursor) {
         cursor = 0;
@@ -83,18 +98,16 @@ export function createThinkingAnalysisGate({
         // Build the initial probe from deltas so arbitrary leading whitespace
         // cannot strand the gate in its undecided state. The retained state is
         // bounded even if a provider emits a very large whitespace prefix.
-        prefixProbe = (prefixProbe + fullText.slice(previousCursor))
-          .trimStart()
-          .slice(0, overlap);
+        prefixProbe = (prefixProbe + fullText.slice(previousCursor)).trimStart().slice(0, overlap);
       }
       const scanStart = Math.max(0, previousCursor - overlap);
       const freshText = fullText.slice(scanStart);
       const relativeCursor = previousCursor - scanStart;
       const hasBoundary = hasFreshMatch(freshText, THINKING_BOUNDARY_RE, relativeCursor);
-      const hasReplyBoundary = nonTagThinking && (
-        hasFreshMatch(freshText, REPLY_LINE_RE, relativeCursor)
-        || hasFreshMatch(freshText, REPLY_INLINE_RE, relativeCursor, Math.max(0, 20 - scanStart))
-      );
+      const hasReplyBoundary =
+        nonTagThinking &&
+        (hasFreshMatch(freshText, REPLY_LINE_RE, relativeCursor) ||
+          hasFreshMatch(freshText, REPLY_INLINE_RE, relativeCursor, Math.max(0, 20 - scanStart)));
       cursor = fullText.length;
 
       if (hasBoundary || hasReplyBoundary) return true;
@@ -136,9 +149,7 @@ export function createIncrementalDisplayProjector(filter, { overlap = 512 } = {}
       const raw = String(fullText ?? '');
       if (raw.length < rawLength) this.reset();
       const boundaryProbe = boundaryTail + chunk;
-      const boundaryMatch = !structuredTailHidden
-        ? DISPLAY_FILTER_BOUNDARY_RE.exec(boundaryProbe)
-        : null;
+      const boundaryMatch = !structuredTailHidden ? DISPLAY_FILTER_BOUNDARY_RE.exec(boundaryProbe) : null;
       if (boundaryMatch) {
         // Filter the visible prefix, not the incomplete marker itself: several
         // compatibility regexes intentionally match only completed blocks.
@@ -164,12 +175,15 @@ export function createIncrementalDisplayProjector(filter, { overlap = 512 } = {}
   };
 }
 
-export function createLiveThinkingThrottle(commit, {
-  delay = 100,
-  prepare = (value) => String(value ?? ''),
-  schedule = (callback, ms) => setTimeout(callback, ms),
-  cancel = (timer) => clearTimeout(timer),
-} = {}) {
+export function createLiveThinkingThrottle(
+  commit,
+  {
+    delay = 100,
+    prepare = (value) => String(value ?? ''),
+    schedule = (callback, ms) => setTimeout(callback, ms),
+    cancel = (timer) => clearTimeout(timer),
+  } = {},
+) {
   let timer = null;
   let latest = null;
   let dirty = false;

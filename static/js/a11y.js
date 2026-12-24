@@ -23,7 +23,7 @@
     '#user-bar-profile',
     '.sidebar-brand',
     '.export-dropdown-item',
-    '.dropdown-item'
+    '.dropdown-item',
   ].join(',');
 
   // Native interactive descendants. If a row contains one of these we must
@@ -37,8 +37,7 @@
     if (!el || el.nodeType !== 1 || el.dataset.a11yEnhanced === '1') return;
     var tag = el.tagName;
     // Leave genuine native controls alone.
-    if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' ||
-        tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
 
     el.dataset.a11yEnhanced = '1';
     if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
@@ -50,9 +49,7 @@
 
     // Guarantee an accessible name. Visible text normally supplies it; fall
     // back to the title attribute for icon-only rows.
-    if (!el.getAttribute('aria-label') &&
-        !(el.textContent || '').trim() &&
-        el.getAttribute('title')) {
+    if (!el.getAttribute('aria-label') && !(el.textContent || '').trim() && el.getAttribute('title')) {
       el.setAttribute('aria-label', el.getAttribute('title'));
     }
   }
@@ -81,7 +78,7 @@
         }
       }
       if (!control || control.closest('label')) return;
-      if (!control.id) control.id = 'a11y-settings-' + (++settingsLabelSeq);
+      if (!control.id) control.id = 'a11y-settings-' + ++settingsLabelSeq;
       if (!control.getAttribute('aria-label')) label.setAttribute('for', control.id);
     });
   }
@@ -99,12 +96,15 @@
   var MODAL_KINDS = [
     {
       sel: '.modal-content',
-      heading: '.modal-header h1, .modal-header h2, .modal-header h3, ' +
-               '.modal-header h4, .modal-header h5, .modal-header h6'
+      heading:
+        '.modal-header h1, .modal-header h2, .modal-header h3, ' +
+        '.modal-header h4, .modal-header h5, .modal-header h6',
     },
-    { sel: '.notes-pane', heading: '.notes-pane-title' }
+    { sel: '.notes-pane', heading: '.notes-pane-title' },
   ];
-  var MODAL_SEL = MODAL_KINDS.map(function (k) { return k.sel; }).join(',');
+  var MODAL_SEL = MODAL_KINDS.map(function (k) {
+    return k.sel;
+  }).join(',');
 
   function enhanceModal(mc, headingSel) {
     if (!mc || mc.nodeType !== 1 || mc.dataset.a11yDialog === '1') return;
@@ -114,7 +114,7 @@
 
     var heading = headingSel && mc.querySelector(headingSel);
     if (heading) {
-      if (!heading.id) heading.id = 'a11y-modal-title-' + (++titleSeq);
+      if (!heading.id) heading.id = 'a11y-modal-title-' + ++titleSeq;
       if (!mc.hasAttribute('aria-labelledby')) {
         mc.setAttribute('aria-labelledby', heading.id);
       }
@@ -135,7 +135,9 @@
   function enhanceModals(root) {
     var scope = root || document;
     MODAL_KINDS.forEach(function (k) {
-      scope.querySelectorAll(k.sel).forEach(function (mc) { enhanceModal(mc, k.heading); });
+      scope.querySelectorAll(k.sel).forEach(function (mc) {
+        enhanceModal(mc, k.heading);
+      });
     });
   }
 
@@ -162,7 +164,7 @@
   var DISCLOSURE_MAP = [
     { button: 'session-sort-btn', menu: 'session-sort-dropdown' },
     { button: 'export-dl-btn', menu: 'export-dropdown-menu' },
-    { button: 'overflow-plus-btn', menu: 'overflow-menu' }
+    { button: 'overflow-plus-btn', menu: 'overflow-menu' },
   ];
 
   function syncDisclosures() {

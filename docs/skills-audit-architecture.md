@@ -9,18 +9,18 @@ this boundary change under [issue #6710](https://github.com/odysseus-dev/odysseu
 
 ## Responsibilities and dependency boundaries
 
-| Module | Responsibility |
-| --- | --- |
-| `routes/skills_routes.py` | FastAPI request models, endpoint declarations, authentication, ownership, HTTP errors, exact approval validation and Python compatibility bindings |
-| `services/skills/job_coordinator.py` | Transient job creation, continuation after approval validation, candidate selection, public polling projections and cancellation requests |
-| `services/skills/agent_runner.py` | Manual execution, audit arms, agent loop integration, transcripts, authority propagation, approval pauses and same-task stream closure |
-| `services/skills/audit_workflow.py` | Per-skill audit sequencing, self-edit retries, teacher escalation, sequential batches and scheduled execution |
-| `services/skills/evaluation.py` | Model grading, verdict parsing, necessity and retrieval checks, efficiency fields and markdown improvement generation |
-| `services/skills/publication.py` | Confidence and publishing policy, duplicate rules, batch finalization and markdown updates through SkillsManager |
-| `services/skills/model_selection.py` | Owner-scoped worker/teacher resolution, utility fallback, endpoint selection and credential lookup |
-| `services/skills/prompts.py` | Shared task construction and explicitly untrusted skill context |
-| `services/skills/dependencies.py` | Frozen `AuditDependencies` containing callable bindings and transient registry references |
-| `services/memory/skills.py` | Canonical skill identity, owner isolation, durable storage, indexing, retrieval and lifecycle state |
+| Module                               | Responsibility                                                                                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `routes/skills_routes.py`            | FastAPI request models, endpoint declarations, authentication, ownership, HTTP errors, exact approval validation and Python compatibility bindings |
+| `services/skills/job_coordinator.py` | Transient job creation, continuation after approval validation, candidate selection, public polling projections and cancellation requests          |
+| `services/skills/agent_runner.py`    | Manual execution, audit arms, agent loop integration, transcripts, authority propagation, approval pauses and same-task stream closure             |
+| `services/skills/audit_workflow.py`  | Per-skill audit sequencing, self-edit retries, teacher escalation, sequential batches and scheduled execution                                      |
+| `services/skills/evaluation.py`      | Model grading, verdict parsing, necessity and retrieval checks, efficiency fields and markdown improvement generation                              |
+| `services/skills/publication.py`     | Confidence and publishing policy, duplicate rules, batch finalization and markdown updates through SkillsManager                                   |
+| `services/skills/model_selection.py` | Owner-scoped worker/teacher resolution, utility fallback, endpoint selection and credential lookup                                                 |
+| `services/skills/prompts.py`         | Shared task construction and explicitly untrusted skill context                                                                                    |
+| `services/skills/dependencies.py`    | Frozen `AuditDependencies` containing callable bindings and transient registry references                                                          |
+| `services/memory/skills.py`          | Canonical skill identity, owner isolation, durable storage, indexing, retrieval and lifecycle state                                                |
 
 The package initializer identifies the domain without adding a service facade.
 Evaluation does not schedule jobs or persist skills. Publication computes policy
@@ -159,12 +159,12 @@ and registered fallback credentials.
 Owner reasoning effort is resolved for each evaluation or rewrite call. Workload
 flags, credentials, retries, prompts and permissive parsing remain unchanged:
 
-| Phase | Token budget | Timeout in seconds |
-| --- | --- | --- |
-| Run review, up to two attempts | 32768 | 180 |
-| Necessity | 8192 | 120 |
-| Retrieval precision | 4096 | 90 |
-| Markdown improvement | 16384 | 180 |
+| Phase                          | Token budget | Timeout in seconds |
+| ------------------------------ | ------------ | ------------------ |
+| Run review, up to two attempts | 32768        | 180                |
+| Necessity                      | 8192         | 120                |
+| Retrieval precision            | 4096         | 90                 |
+| Markdown improvement           | 16384        | 180                |
 
 Review parsing retains think-block stripping, trailing-comma recovery, last
 usable verdict selection, prose fallback, bounded fields and unknown outcomes.
@@ -177,30 +177,30 @@ Request models and endpoint declaration order remain fixed. A frozen
 OpenAPI and declaration-order fixture records
 the baseline contract independently of the extracted implementation.
 
-| Method and suffix | Successful response | Authorization and errors |
-| --- | --- | --- |
-| GET empty | `skills,count` | Owner-filtered load |
-| GET `/index` | `index,count` | Owner-scoped eligible index |
-| GET `/slash-catalog` | `skills,count` | Owner-scoped index; sorted slash entries |
-| GET `/builtin` | `builtin,count` and optional `error` | Existing shared capability text |
-| GET `/builtin/{name}` | `name,text,default,is_overridden` | 404 missing tool; 500 import failure |
-| PUT `/builtin/{name}` | `ok,name,is_overridden` | Admin; 404 unknown, 400 missing text |
-| DELETE `/builtin/{name}` | `ok,name,is_overridden` | Admin |
-| POST `/import-from-url` | `ok,skill,files` | Admin and current owner; 400 import, 502 HTTP, 500 other failure |
-| POST `/add` | `ok,deduped,skill` | Current owner passed to manager; unchanged old/new request fields |
-| POST `/{skill_id}/invoke` | `ok,type,name,command,message` | Eligible owner index only; 404 unavailable/source missing |
-| GET `/{skill_id}` | Full skill dictionary | Owner load; 404 missing |
-| GET `/{skill_id}/markdown` | `name,markdown` | Owner verification; 404 missing/source missing |
-| POST `/{skill_id}/test` | `ok,status,skill,model` | Owner verification, HTTP request authority, registered fallback credentials; 400 missing/invalid model |
-| POST `/{skill_id}/test-approval` | `ok,status,decision` | User approval request, owner verification, pending ID/owner/empty session match; 400 invalid body/decision, 409 stale/mismatch/consumed |
-| GET `/{skill_id}/test-status` | `status` or `status,task,model,log,verdict,approval` | Owner-keyed lookup; server continuation/credentials omitted |
-| POST `/audit-all` | `ok,status,total` plus running `done,model` or empty `results,log` | Owner-keyed singleton; 400 model resolution |
-| GET `/audit-all/status` | `status` or job progress/result/log/timestamps | Owner-keyed lookup; task and credentials omitted |
-| POST `/audit-all/cancel` | `ok,status` | Owner-keyed lookup and cancellation |
-| POST `/{skill_id}/markdown` | `ok,name` | Owner verification; 400 missing/parse, 404 missing, 500 update |
-| PUT `/{skill_id}` | `ok` | Owner verification and scoped manager update; 404 missing |
-| DELETE `/{skill_id}` | `ok` | Owner verification and scoped manager deletion; 404 missing |
-| POST `/search` | `skills,query,count` | Owner-filtered input; 400 empty query |
+| Method and suffix                | Successful response                                                | Authorization and errors                                                                                                                |
+| -------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| GET empty                        | `skills,count`                                                     | Owner-filtered load                                                                                                                     |
+| GET `/index`                     | `index,count`                                                      | Owner-scoped eligible index                                                                                                             |
+| GET `/slash-catalog`             | `skills,count`                                                     | Owner-scoped index; sorted slash entries                                                                                                |
+| GET `/builtin`                   | `builtin,count` and optional `error`                               | Existing shared capability text                                                                                                         |
+| GET `/builtin/{name}`            | `name,text,default,is_overridden`                                  | 404 missing tool; 500 import failure                                                                                                    |
+| PUT `/builtin/{name}`            | `ok,name,is_overridden`                                            | Admin; 404 unknown, 400 missing text                                                                                                    |
+| DELETE `/builtin/{name}`         | `ok,name,is_overridden`                                            | Admin                                                                                                                                   |
+| POST `/import-from-url`          | `ok,skill,files`                                                   | Admin and current owner; 400 import, 502 HTTP, 500 other failure                                                                        |
+| POST `/add`                      | `ok,deduped,skill`                                                 | Current owner passed to manager; unchanged old/new request fields                                                                       |
+| POST `/{skill_id}/invoke`        | `ok,type,name,command,message`                                     | Eligible owner index only; 404 unavailable/source missing                                                                               |
+| GET `/{skill_id}`                | Full skill dictionary                                              | Owner load; 404 missing                                                                                                                 |
+| GET `/{skill_id}/markdown`       | `name,markdown`                                                    | Owner verification; 404 missing/source missing                                                                                          |
+| POST `/{skill_id}/test`          | `ok,status,skill,model`                                            | Owner verification, HTTP request authority, registered fallback credentials; 400 missing/invalid model                                  |
+| POST `/{skill_id}/test-approval` | `ok,status,decision`                                               | User approval request, owner verification, pending ID/owner/empty session match; 400 invalid body/decision, 409 stale/mismatch/consumed |
+| GET `/{skill_id}/test-status`    | `status` or `status,task,model,log,verdict,approval`               | Owner-keyed lookup; server continuation/credentials omitted                                                                             |
+| POST `/audit-all`                | `ok,status,total` plus running `done,model` or empty `results,log` | Owner-keyed singleton; 400 model resolution                                                                                             |
+| GET `/audit-all/status`          | `status` or job progress/result/log/timestamps                     | Owner-keyed lookup; task and credentials omitted                                                                                        |
+| POST `/audit-all/cancel`         | `ok,status`                                                        | Owner-keyed lookup and cancellation                                                                                                     |
+| POST `/{skill_id}/markdown`      | `ok,name`                                                          | Owner verification; 400 missing/parse, 404 missing, 500 update                                                                          |
+| PUT `/{skill_id}`                | `ok`                                                               | Owner verification and scoped manager update; 404 missing                                                                               |
+| DELETE `/{skill_id}`             | `ok`                                                               | Owner verification and scoped manager deletion; 404 missing                                                                             |
+| POST `/search`                   | `skills,query,count`                                               | Owner-filtered input; 400 empty query                                                                                                   |
 
 Strict owner verification allows an ownerless builtin but denies an ownerless
 ordinary skill for an authenticated user. The existing ownerless deployment

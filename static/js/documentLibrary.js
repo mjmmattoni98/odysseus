@@ -9,10 +9,7 @@ import sessionModule from './sessions.js';
 import markdownModule from './markdown.js';
 import { makeWindowDraggable } from './windowDrag.js';
 import { langIcon } from './langIcons.js?v=20260831richtexttools91';
-import {
-  enhanceLibrarySortSelect,
-  closeLibrarySortMenus,
-} from './document/ui/library/sortPicker.js';
+import { enhanceLibrarySortSelect, closeLibrarySortMenus } from './document/ui/library/sortPicker.js';
 import { createTabCascadeTracker } from './document/ui/library/cardMenus.js';
 import { createDocumentActions } from './document/ui/library/documentActions.js';
 import { createDocumentsView } from './document/ui/library/documentsView.js';
@@ -22,9 +19,9 @@ import { createArchiveView } from './document/ui/library/archiveView.js';
 
 // ── Injected references from documentModule ──
 let API_BASE = '';
-let _esc;          // HTML-escape function
-let _getDocs;      // () => Map of open docs
-let _isOpenFn;     // () => boolean: is doc panel open
+let _esc; // HTML-escape function
+let _getDocs; // () => Map of open docs
+let _isOpenFn; // () => boolean: is doc panel open
 let _createDocument;
 let _newDocument;
 let _loadDocument;
@@ -78,11 +75,15 @@ if (!_libScrollBound) {
       break;
     }
   };
-  document.addEventListener('scroll', () => {
-    if (_tick) return;
-    _tick = true;
-    requestAnimationFrame(_maybeAutoLoad);
-  }, true);
+  document.addEventListener(
+    'scroll',
+    () => {
+      if (_tick) return;
+      _tick = true;
+      requestAnimationFrame(_maybeAutoLoad);
+    },
+    true,
+  );
 }
 
 const _TAB_HEADERS = {
@@ -277,7 +278,9 @@ function _setupModalDrag(modal) {
     content.style.borderRadius = '0';
     content.style.margin = '0';
     content.style.transform = 'none';
-    try { localStorage.setItem('doclib-pos', JSON.stringify({ fullscreen: true })); } catch {}
+    try {
+      localStorage.setItem('doclib-pos', JSON.stringify({ fullscreen: true }));
+    } catch {}
   };
   const exitFullscreen = (cx, cy) => {
     if (!modal.classList.contains(FS_CLASS)) return;
@@ -304,7 +307,9 @@ function _setupModalDrag(modal) {
     onExitFullscreen: exitFullscreen,
     enableFullscreen: false,
     onDragEnd: () => {
-      try { localStorage.setItem('doclib-pos', JSON.stringify({ left: content.style.left, top: content.style.top })); } catch {}
+      try {
+        localStorage.setItem('doclib-pos', JSON.stringify({ left: content.style.left, top: content.style.top }));
+      } catch {}
     },
   });
 }
@@ -329,7 +334,8 @@ export function openLibrary(opts) {
   modal.innerHTML = _buildLibraryModalHtml();
   document.body.appendChild(modal);
 
-  modal.querySelectorAll('#doclib-chats-sort, #doclib-arc-sort, #doclib-research-sort, #doclib-sort')
+  modal
+    .querySelectorAll('#doclib-chats-sort, #doclib-arc-sort, #doclib-research-sort, #doclib-sort')
     .forEach(enhanceLibrarySortSelect);
   modal.addEventListener('click', (event) => {
     if (event.target.closest('.library-sort-picker')) return;
@@ -424,8 +430,8 @@ export function openLibrary(opts) {
 
   function switchLibTab(tab) {
     _activeLibTab = tab;
-    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.doclibTab === tab));
-    tabPanels.forEach(p => {
+    tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.doclibTab === tab));
+    tabPanels.forEach((p) => {
       p.style.display = p.dataset.doclibPanel === tab ? 'flex' : 'none';
     });
     const hdr = _TAB_HEADERS[tab];
@@ -440,7 +446,7 @@ export function openLibrary(opts) {
     else if (tab === 'research') researchView.load();
   }
 
-  tabBtns.forEach(btn => {
+  tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => switchLibTab(btn.dataset.doclibTab));
   });
 
@@ -485,7 +491,9 @@ export function closeLibrary() {
     if (content) {
       content.classList.add('modal-closing');
       content.addEventListener('animationend', () => modal.remove(), { once: true });
-      setTimeout(() => { if (modal.parentElement) modal.remove(); }, 250);
+      setTimeout(() => {
+        if (modal.parentElement) modal.remove();
+      }, 250);
     } else {
       modal.remove();
     }

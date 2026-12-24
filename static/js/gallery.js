@@ -99,8 +99,11 @@ function _readActiveEditorSession() {
     const raw = sessionStorage.getItem(ACTIVE_EDITOR_SESSION_KEY);
     if (!raw) return null;
     const value = JSON.parse(raw);
-    if (!value || (!value.draftId && !value.imageUrl && !value.imageId
-      && !(Number(value.width) > 0 && Number(value.height) > 0))) return null;
+    if (
+      !value ||
+      (!value.draftId && !value.imageUrl && !value.imageId && !(Number(value.width) > 0 && Number(value.height) > 0))
+    )
+      return null;
     return value;
   } catch (_) {
     return null;
@@ -119,13 +122,13 @@ async function _restoreActiveEditorAfterRefresh() {
     // mount a few frames to complete before treating the restore as failed.
     for (let attempt = 0; attempt < 12 && !editorTab; attempt += 1) {
       editorTab = document.querySelector('#gallery-modal .gallery-tab[data-tab="editor"]');
-      if (!editorTab) await new Promise(resolve => requestAnimationFrame(resolve));
+      if (!editorTab) await new Promise((resolve) => requestAnimationFrame(resolve));
     }
     if (!editorTab) return;
     editorTab.click();
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await openEditor(
-      saved.draftId ? null : (saved.imageUrl || null),
+      saved.draftId ? null : saved.imageUrl || null,
       saved.imageId || null,
       saved.width > 0 && saved.height > 0 ? { w: saved.width, h: saved.height } : null,
       saved.draftName || null,
@@ -167,7 +170,7 @@ let _search = '';
 let _activeTags = [];
 let _activeModel = null;
 let _activeAlbum = null;
-let _galleryCascaded = false;   // play the domino-in cascade once per open
+let _galleryCascaded = false; // play the domino-in cascade once per open
 let _favoritesOnly = false;
 let _sort = 'recent';
 let _shuffleSeed = Math.floor(Math.random() * 2 ** 31);
@@ -217,7 +220,9 @@ async function _fetchLibrary(append) {
   // message, which read as glitchy.
   if (!append && _items.length === 0) {
     let _knownEmpty = false;
-    try { _knownEmpty = localStorage.getItem('gallery-known-empty') === '1'; } catch (_) {}
+    try {
+      _knownEmpty = localStorage.getItem('gallery-known-empty') === '1';
+    } catch (_) {}
     if (!_knownEmpty) _renderSkeletons(limit);
   }
   const params = new URLSearchParams({ sort: _sort, offset, limit });
@@ -265,8 +270,13 @@ async function _fetchLibrary(append) {
     // Only the latest request may touch the grid, and only while it still
     // shows this load's skeletons; existing cards, stats and pagination stay.
     const grid = document.getElementById('gallery-grid');
-    if (seq === _libraryFetchSeq && !append && _items.length === 0
-        && grid && grid.querySelector('.gallery-card-skeleton')) {
+    if (
+      seq === _libraryFetchSeq &&
+      !append &&
+      _items.length === 0 &&
+      grid &&
+      grid.querySelector('.gallery-card-skeleton')
+    ) {
       renderGalleryLoadError(grid, document.getElementById('gallery-load-more'), () => _fetchLibrary(false));
     }
   }
@@ -278,9 +288,10 @@ async function _fetchAlbums() {
     const data = await res.json();
     _albums = data.albums || [];
     _renderAlbums();
-  } catch (e) { console.error('Albums fetch error:', e); }
+  } catch (e) {
+    console.error('Albums fetch error:', e);
+  }
 }
-
 
 // v2 review HIGH-7: return a boolean so callers can stop showing
 // "Tags saved" / "Photo deleted" toasts when the server actually
@@ -332,12 +343,12 @@ async function _bulkUpload(filesOrItems, fallbackAlbumId) {
   const status = document.getElementById('gallery-upload-status');
   if (!bar) return;
 
-  const items = filesOrItems.map(it =>
-    it instanceof File ? { file: it, albumId: fallbackAlbumId } : it
-  );
+  const items = filesOrItems.map((it) => (it instanceof File ? { file: it, albumId: fallbackAlbumId } : it));
 
   bar.style.display = '';
-  let done = 0, dupes = 0, errors = 0;
+  let done = 0,
+    dupes = 0,
+    errors = 0;
   const total = items.length;
 
   // Concurrency pool — N workers pulling from the queue. 4 is a reasonable
@@ -356,12 +367,16 @@ async function _bulkUpload(filesOrItems, fallbackAlbumId) {
       if (it.albumId) fd.append('album_id', it.albumId);
       try {
         const res = await fetch(`${API_BASE}/api/gallery/upload`, {
-          method: 'POST', body: fd, credentials: 'same-origin',
+          method: 'POST',
+          body: fd,
+          credentials: 'same-origin',
         });
         const data = await res.json();
         if (data.duplicate) dupes++;
         else if (!data.ok) errors++;
-      } catch (e) { errors++; }
+      } catch (e) {
+        errors++;
+      }
       done++;
       if (progress) progress.style.width = `${(done / total) * 100}%`;
       if (status) status.textContent = `${done}/${total}${dupes ? ` (${dupes} duplicates)` : ''}`;
@@ -369,12 +384,15 @@ async function _bulkUpload(filesOrItems, fallbackAlbumId) {
   }
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, worker));
 
-  const msg = `${done - dupes - errors} imported` +
+  const msg =
+    `${done - dupes - errors} imported` +
     (dupes ? `, ${dupes} duplicates skipped` : '') +
     (errors ? `, ${errors} errors` : '');
   if (status) status.textContent = msg;
   uiModule.showToast(msg);
-  setTimeout(() => { bar.style.display = 'none'; }, 3000);
+  setTimeout(() => {
+    bar.style.display = 'none';
+  }, 3000);
   // Auto-switch to Recent so the just-uploaded photos are immediately
   // visible at the top (otherwise Shuffle would scatter them).
   if (done - dupes - errors > 0 && _sort !== 'recent') {
@@ -393,16 +411,16 @@ function _isMediaFile(f) {
   // Some Linux file managers and older browsers leave .type blank; fall
   // back to the extension.
   const ext = (f?.name || '').toLowerCase().split('.').pop() || '';
-  return ['png','jpg','jpeg','webp','gif','mp4','mov','webm','mkv','m4v'].includes(ext);
+  return ['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4', 'mov', 'webm', 'mkv', 'm4v'].includes(ext);
 }
 
 // Recursively walk a webkit FileSystemEntry, returning all media Files under it.
 async function _walkEntryForImages(entry) {
   if (entry.isFile) {
-    return new Promise(res => {
+    return new Promise((res) => {
       entry.file(
-        f => res(_isMediaFile(f) ? [f] : []),
-        () => res([])
+        (f) => res(_isMediaFile(f) ? [f] : []),
+        () => res([]),
       );
     });
   }
@@ -410,10 +428,10 @@ async function _walkEntryForImages(entry) {
   const reader = entry.createReader();
   const out = [];
   while (true) {
-    const batch = await new Promise(res => reader.readEntries(res, () => res([])));
+    const batch = await new Promise((res) => reader.readEntries(res, () => res([])));
     if (!batch.length) break;
     const subs = await Promise.all(batch.map(_walkEntryForImages));
-    subs.forEach(s => out.push(...s));
+    subs.forEach((s) => out.push(...s));
   }
   return out;
 }
@@ -423,7 +441,7 @@ async function _walkEntryForImages(entry) {
 async function _handleGalleryDrop(e) {
   const dtItems = [...(e.dataTransfer?.items || [])];
   const entries = dtItems
-    .map(it => (typeof it.webkitGetAsEntry === 'function' ? it.webkitGetAsEntry() : null))
+    .map((it) => (typeof it.webkitGetAsEntry === 'function' ? it.webkitGetAsEntry() : null))
     .filter(Boolean);
 
   const uploadItems = [];
@@ -432,7 +450,7 @@ async function _handleGalleryDrop(e) {
   for (const entry of entries) {
     if (entry.isDirectory) {
       sawFolderEntry = true;
-      let album = _albums.find(a => a.name === entry.name);
+      let album = _albums.find((a) => a.name === entry.name);
       if (!album) {
         try {
           const res = await fetch(`${API_BASE}/api/gallery/albums`, {
@@ -443,13 +461,15 @@ async function _handleGalleryDrop(e) {
           });
           const data = await res.json();
           if (data && data.id) album = { id: data.id, name: data.name || entry.name };
-        } catch (err) { console.error('Failed to create album for', entry.name, err); }
+        } catch (err) {
+          console.error('Failed to create album for', entry.name, err);
+        }
       }
       if (!album) continue;
       const files = await _walkEntryForImages(entry);
-      files.forEach(f => uploadItems.push({ file: f, albumId: album.id }));
+      files.forEach((f) => uploadItems.push({ file: f, albumId: album.id }));
     } else if (entry.isFile) {
-      const f = await new Promise(res => entry.file(res, () => res(null)));
+      const f = await new Promise((res) => entry.file(res, () => res(null)));
       if (f && _isMediaFile(f)) {
         uploadItems.push({ file: f, albumId: _activeAlbum });
       }
@@ -461,7 +481,7 @@ async function _handleGalleryDrop(e) {
   // dataTransfer.files for loose files. Pick those up too.
   if (!uploadItems.length) {
     const files = [...(e.dataTransfer?.files || [])].filter(_isMediaFile);
-    files.forEach(f => uploadItems.push({ file: f, albumId: _activeAlbum }));
+    files.forEach((f) => uploadItems.push({ file: f, albumId: _activeAlbum }));
   }
 
   if (uploadItems.length) {
@@ -473,13 +493,13 @@ async function _handleGalleryDrop(e) {
   // non-image drop. If the dataTransfer types hint at a folder/URI drop,
   // explain the limitation and point at the Upload album button.
   const types = [...(e.dataTransfer?.types || [])];
-  const looksLikeFolderUri = !sawFolderEntry && (
-    types.includes('text/uri-list') ||
-    types.includes('text/x-moz-url') ||
-    dtItems.some(it => it.kind === 'string')
-  );
+  const looksLikeFolderUri =
+    !sawFolderEntry &&
+    (types.includes('text/uri-list') || types.includes('text/x-moz-url') || dtItems.some((it) => it.kind === 'string'));
   if (looksLikeFolderUri) {
-    uiModule.showError('Browsers can’t read folders dropped from native file managers (Thunar/Nautilus). Use the "Upload album" tile in the Albums tab instead.');
+    uiModule.showError(
+      'Browsers can’t read folders dropped from native file managers (Thunar/Nautilus). Use the "Upload album" tile in the Albums tab instead.',
+    );
   } else if (entries.length || dtItems.length) {
     uiModule.showToast('No images found in that drop');
   }
@@ -510,7 +530,7 @@ function _renderModels(models) {
   const sel = document.getElementById('gallery-model-filter');
   if (!sel) return;
   let html = '<option value="">All sources</option>';
-  models.forEach(m => {
+  models.forEach((m) => {
     const selected = _activeModel === m ? ' selected' : '';
     html += `<option value="${_esc(m)}"${selected}>${_esc(m)}</option>`;
   });
@@ -518,8 +538,8 @@ function _renderModels(models) {
 }
 
 function _renderAlbums() {
-  const container = document.getElementById('gallery-album-chips');   // above search: active-filter indicators
-  const filterC = document.getElementById('gallery-filter-chips');    // below search: All / Favorites
+  const container = document.getElementById('gallery-album-chips'); // above search: active-filter indicators
+  const filterC = document.getElementById('gallery-filter-chips'); // below search: All / Favorites
   if (!container && !filterC) return;
   // Below the search bar: the All / Favorites filters PLUS any active tag chips
   // (so a tag you searched/clicked sits right next to All and the heart).
@@ -533,11 +553,11 @@ function _renderAlbums() {
     }
     if (_search) fhtml += _filterPill('Search', `Search: ${_search}`, 'data-clear="search"');
     if (_activeModel) fhtml += _filterPill('Source', _activeModel, 'data-clear="model"');
-    _activeTags.forEach(t => {
+    _activeTags.forEach((t) => {
       fhtml += _filterPill('Tag', `#${t}`, `data-clear-tag="${_esc(t)}"`);
     });
     if (_activeAlbum) {
-      const a = _albums.find(x => x.id === _activeAlbum);
+      const a = _albums.find((x) => x.id === _activeAlbum);
       if (a) {
         fhtml += _filterPill('Album', a.name, 'data-clear="album"');
       }
@@ -595,11 +615,11 @@ function _renderAlbums() {
       _fetchLibrary(false);
       _renderAlbums();
     });
-    filterC.querySelectorAll('.gallery-chip-clear[data-clear-tag]').forEach(x => {
+    filterC.querySelectorAll('.gallery-chip-clear[data-clear-tag]').forEach((x) => {
       x.addEventListener('click', (e) => {
         e.stopPropagation();
         const tag = x.dataset.clearTag;
-        _activeTags = _activeTags.filter(t => t !== tag);
+        _activeTags = _activeTags.filter((t) => t !== tag);
         _fetchLibrary(false);
         _renderAlbums();
       });
@@ -625,7 +645,7 @@ function _renderAlbumsTab() {
 function _filteredAlbums() {
   const q = _albumSearch.trim().toLowerCase();
   if (!q) return _albums;
-  return _albums.filter(a => (a.name || '').toLowerCase().includes(q));
+  return _albums.filter((a) => (a.name || '').toLowerCase().includes(q));
 }
 
 function _ensureAlbumsToolbar(container) {
@@ -667,13 +687,16 @@ function _ensureAlbumsToolbar(container) {
   container.querySelector('#gallery-albums-bulk-all').addEventListener('change', (e) => {
     const on = e.target.checked;
     const list = _filteredAlbums();
-    if (on) list.forEach(a => _albumSelected.add(a.id));
+    if (on) list.forEach((a) => _albumSelected.add(a.id));
     else _albumSelected.clear();
     _renderAlbumsGrid();
   });
   container.querySelector('#gallery-albums-bulk-delete').addEventListener('click', (e) => {
     e.stopPropagation();
-    if (!_albumSelected.size) { uiModule.showToast('Select albums first'); return; }
+    if (!_albumSelected.size) {
+      uiModule.showToast('Select albums first');
+      return;
+    }
     _bulkDeleteAlbums([..._albumSelected]);
   });
 }
@@ -696,7 +719,10 @@ function _updateAlbumBulkCount() {
   if (cnt) cnt.textContent = sel + ' selected';
   const all = container.querySelector('#gallery-albums-bulk-all');
   const total = _filteredAlbums().length;
-  if (all) { all.checked = total > 0 && sel === total; all.indeterminate = sel > 0 && sel < total; }
+  if (all) {
+    all.checked = total > 0 && sel === total;
+    all.indeterminate = sel > 0 && sel < total;
+  }
   const del = container.querySelector('#gallery-albums-bulk-delete');
   if (del) del.style.opacity = sel > 0 ? '1' : '0.5';
 }
@@ -741,20 +767,22 @@ function _renderAlbumsGrid() {
   if (!_albumSelectMode) {
     html += _albumActionTiles();
   }
-  albums.forEach(a => {
+  albums.forEach((a) => {
     // Empty albums get the placeholder icon even if cover_url is set —
     // a stale cover from before the album was emptied looks like the
     // album still has photos in it.
-    const cover = (a.cover_url && a.count > 0)
-      ? `<img src="${_esc(a.cover_url)}" alt="" loading="lazy" />`
-      : `<div class="gallery-album-placeholder">
+    const cover =
+      a.cover_url && a.count > 0
+        ? `<img src="${_esc(a.cover_url)}" alt="" loading="lazy" />`
+        : `<div class="gallery-album-placeholder">
            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
          </div>`;
     const isSel = _albumSelected.has(a.id);
     const dot = _albumSelectMode
       ? `<span class="gallery-select-dot${isSel ? ' selected' : ''}" style="display:flex;"></span>`
       : '';
-    const cls = 'gallery-album-card' + (_albumSelectMode ? ' gallery-card-selectable' : '') + (isSel ? ' selected' : '');
+    const cls =
+      'gallery-album-card' + (_albumSelectMode ? ' gallery-card-selectable' : '') + (isSel ? ' selected' : '');
     html += `
       <div class="${cls}" data-album="${_esc(a.id)}">
         ${dot}
@@ -795,7 +823,7 @@ function _wireAlbumsEvents(scope) {
   const container = document.getElementById('gallery-albums-container');
   if (!container) return;
 
-  container.querySelectorAll('.gallery-album-card[data-album]').forEach(card => {
+  container.querySelectorAll('.gallery-album-card[data-album]').forEach((card) => {
     card.addEventListener('click', (e) => {
       // Clicks on the menu button or any pop-menu item are handled below;
       // don't navigate into the album in that case.
@@ -830,13 +858,15 @@ function _wireAlbumsEvents(scope) {
   });
 
   // Hover menu: toggle the per-card pop on ⋯ click, close any others.
-  container.querySelectorAll('.gallery-album-menu-btn').forEach(btn => {
+  container.querySelectorAll('.gallery-album-menu-btn').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const id = btn.dataset.album;
       const pop = container.querySelector(`.gallery-album-menu-pop[data-album="${CSS.escape(id)}"]`);
       const wasOpen = pop && !pop.hidden;
-      container.querySelectorAll('.gallery-album-menu-pop').forEach(p => { p.hidden = true; });
+      container.querySelectorAll('.gallery-album-menu-pop').forEach((p) => {
+        p.hidden = true;
+      });
       if (pop && !wasOpen) pop.hidden = false;
     });
   });
@@ -845,12 +875,14 @@ function _wireAlbumsEvents(scope) {
     document.addEventListener('click', (e) => {
       if (e.target.closest('.gallery-album-menu-btn')) return;
       if (e.target.closest('.gallery-album-menu-pop')) return;
-      container.querySelectorAll('.gallery-album-menu-pop').forEach(p => { p.hidden = true; });
+      container.querySelectorAll('.gallery-album-menu-pop').forEach((p) => {
+        p.hidden = true;
+      });
     });
     container._popDismissWired = true;
   }
 
-  container.querySelectorAll('.gallery-album-menu-pop').forEach(pop => {
+  container.querySelectorAll('.gallery-album-menu-pop').forEach((pop) => {
     const id = pop.dataset.album;
     pop.querySelector('[data-action="upload"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -872,12 +904,14 @@ function _wireAlbumsEvents(scope) {
     pop.querySelector('[data-action="rename"]')?.addEventListener('click', async (e) => {
       e.stopPropagation();
       pop.hidden = true;
-      const album = _albums.find(a => a.id === id);
+      const album = _albums.find((a) => a.id === id);
       const newName = prompt('Rename album:', album?.name || '');
       if (!newName || !newName.trim() || newName.trim() === album?.name) return;
       const r = await fetch(`${API_BASE}/api/gallery/albums/${id}`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin', body: JSON.stringify({ name: newName.trim() }),
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ name: newName.trim() }),
       });
       if (r.ok) {
         await _fetchAlbums();
@@ -890,14 +924,15 @@ function _wireAlbumsEvents(scope) {
     pop.querySelector('[data-action="delete"]')?.addEventListener('click', async (e) => {
       e.stopPropagation();
       pop.hidden = true;
-      const album = _albums.find(a => a.id === id);
+      const album = _albums.find((a) => a.id === id);
       const ok = await uiModule.styledConfirm(
         `Delete album "${album?.name || ''}"? Photos inside will stay in your library.`,
         { confirmText: 'Delete', danger: true },
       );
       if (!ok) return;
       const r = await fetch(`${API_BASE}/api/gallery/albums/${id}`, {
-        method: 'DELETE', credentials: 'same-origin',
+        method: 'DELETE',
+        credentials: 'same-origin',
       });
       if (r.ok) {
         if (_activeAlbum === id) _activeAlbum = null;
@@ -912,13 +947,19 @@ function _wireAlbumsEvents(scope) {
   });
 
   document.getElementById('gallery-albums-new')?.addEventListener('click', async () => {
-    const name = (uiModule.styledPrompt
-      ? await uiModule.styledPrompt('Name your new album.', { title: 'New album', placeholder: 'e.g. Vacation 2026', confirmText: 'Create' })
-      : prompt('Album name:'));
+    const name = uiModule.styledPrompt
+      ? await uiModule.styledPrompt('Name your new album.', {
+          title: 'New album',
+          placeholder: 'e.g. Vacation 2026',
+          confirmText: 'Create',
+        })
+      : prompt('Album name:');
     if (!name?.trim()) return;
     await fetch(`${API_BASE}/api/gallery/albums`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin', body: JSON.stringify({ name: name.trim() }),
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ name: name.trim() }),
     });
     await _fetchAlbums();
     _renderAlbumsTab();
@@ -949,11 +990,13 @@ function _wireAlbumsEvents(scope) {
         if (!folderName.trim()) return;
       }
       // Reuse an existing album with the same name; otherwise create one.
-      let album = _albums.find(a => a.name === folderName);
+      let album = _albums.find((a) => a.name === folderName);
       if (!album) {
         const r = await fetch(`${API_BASE}/api/gallery/albums`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin', body: JSON.stringify({ name: folderName }),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ name: folderName }),
         });
         const data = await r.json().catch(() => ({}));
         if (data?.id) {
@@ -984,7 +1027,8 @@ async function _bulkDeleteAlbums(ids) {
   let failed = 0;
   for (const id of ids) {
     const r = await fetch(`${API_BASE}/api/gallery/albums/${id}`, {
-      method: 'DELETE', credentials: 'same-origin',
+      method: 'DELETE',
+      credentials: 'same-origin',
     });
     if (!r.ok) failed++;
     else if (_activeAlbum === id) _activeAlbum = null;
@@ -1023,7 +1067,7 @@ function _draftsShowLoading(section) {
   // assumed a short header and ended up covering half the search/select).
   const _grid = section.querySelector('.gallery-editor-drafts-grid');
   const _hdr = section.querySelector('.gallery-editor-drafts-header');
-  const _top = _grid ? _grid.offsetTop : (_hdr ? _hdr.offsetHeight : 30);
+  const _top = _grid ? _grid.offsetTop : _hdr ? _hdr.offsetHeight : 30;
   ov.style.top = _top + 'px';
   ov.style.display = '';
 }
@@ -1040,8 +1084,11 @@ let _draftsSelectMode = false;
 let _draftsSelected = new Set();
 let _draftsCascaded = false;
 let _draftsView = (() => {
-  try { return localStorage.getItem('gallery-drafts-view') === 'list' ? 'list' : 'grid'; }
-  catch (_) { return 'grid'; }
+  try {
+    return localStorage.getItem('gallery-drafts-view') === 'list' ? 'list' : 'grid';
+  } catch (_) {
+    return 'grid';
+  }
 })();
 
 async function _renderEditorDrafts() {
@@ -1073,7 +1120,7 @@ async function _renderEditorDrafts() {
   }
   section.hidden = false;
   // Drop selections for drafts that no longer exist.
-  const present = new Set(_draftsCache.map(d => d.id));
+  const present = new Set(_draftsCache.map((d) => d.id));
   for (const id of [..._draftsSelected]) if (!present.has(id)) _draftsSelected.delete(id);
   _draftsPaint();
   if (!_draftsCascaded) {
@@ -1090,29 +1137,30 @@ function _draftsPaint() {
   const grid = document.getElementById('gallery-editor-drafts-grid');
   if (!grid) return;
   grid.classList.toggle('list-view', _draftsView === 'list');
-  document.querySelectorAll('#gallery-editor-drafts-view [data-view]').forEach(btn => {
+  document.querySelectorAll('#gallery-editor-drafts-view [data-view]').forEach((btn) => {
     const active = btn.dataset.view === _draftsView;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
   const q = _draftsSearch.trim().toLowerCase();
-  const filtered = _draftsCache.filter(d => {
+  const filtered = _draftsCache.filter((d) => {
     if (!q) return true;
     const name = String(d.name || '').toLowerCase();
     return name.includes(q);
   });
-  grid.innerHTML = filtered.map(d => {
-    const updatedAt = parseUtcTimestamp(d.updated_at);
-    const updated = updatedAt ? _humanRelativeDate(updatedAt) : '';
-    const dims = (d.width && d.height) ? `${d.width}×${d.height}` : '';
-    const thumb = d.thumbnail
-      ? `<img class="gallery-editor-draft-thumb" src="${_esc(d.thumbnail)}" alt="" />`
-      : '<div class="gallery-editor-draft-thumb gallery-editor-draft-thumb-empty"></div>';
-    const checked = _draftsSelected.has(d.id);
-    const checkbox = _draftsSelectMode
-      ? `<span class="gallery-select-dot${checked ? ' selected' : ''}" data-draft-id="${_esc(d.id)}"></span>`
-      : '';
-    return `
+  grid.innerHTML = filtered
+    .map((d) => {
+      const updatedAt = parseUtcTimestamp(d.updated_at);
+      const updated = updatedAt ? _humanRelativeDate(updatedAt) : '';
+      const dims = d.width && d.height ? `${d.width}×${d.height}` : '';
+      const thumb = d.thumbnail
+        ? `<img class="gallery-editor-draft-thumb" src="${_esc(d.thumbnail)}" alt="" />`
+        : '<div class="gallery-editor-draft-thumb gallery-editor-draft-thumb-empty"></div>';
+      const checked = _draftsSelected.has(d.id);
+      const checkbox = _draftsSelectMode
+        ? `<span class="gallery-select-dot${checked ? ' selected' : ''}" data-draft-id="${_esc(d.id)}"></span>`
+        : '';
+      return `
       <div class="gallery-editor-draft-card${checked ? ' selected' : ''}${_draftsSelectMode ? ' select-mode' : ''}" data-draft-id="${_esc(d.id)}" tabindex="0" title="Resume ${_esc(d.name || 'project')}">
         ${checkbox}
         ${thumb}
@@ -1122,8 +1170,9 @@ function _draftsPaint() {
         </div>
         <button class="gallery-editor-draft-delete" data-draft-id="${_esc(d.id)}" title="Delete project" aria-label="Delete project"><span class="gallery-editor-draft-delete-x">×</span><svg class="gallery-editor-draft-delete-trash" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
       </div>`;
-  }).join('');
-  grid.querySelectorAll('.gallery-editor-draft-card').forEach(card => {
+    })
+    .join('');
+  grid.querySelectorAll('.gallery-editor-draft-card').forEach((card) => {
     card.addEventListener('click', (e) => {
       if (e.target.closest('.gallery-editor-draft-delete')) return;
       const id = card.dataset.draftId;
@@ -1137,20 +1186,20 @@ function _draftsPaint() {
       }
       // Pass the cached dims as the preset size so the editor can show a
       // correctly-proportioned placeholder while the draft loads.
-      const draft = _draftsCache.find(d => d.id === id);
-      const presetSize = (draft && draft.width && draft.height)
-        ? { w: draft.width, h: draft.height }
-        : null;
+      const draft = _draftsCache.find((d) => d.id === id);
+      const presetSize = draft && draft.width && draft.height ? { w: draft.width, h: draft.height } : null;
       openEditor(null, null, presetSize, draft?.name || null, id);
     });
   });
-  grid.querySelectorAll('.gallery-editor-draft-delete').forEach(btn => {
+  grid.querySelectorAll('.gallery-editor-draft-delete').forEach((btn) => {
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const id = btn.dataset.draftId;
       if (!id) return;
       const ok = await uiModule.styledConfirm('Delete this project?', {
-        confirmText: 'Delete', cancelText: 'Cancel', danger: true,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        danger: true,
       });
       if (!ok) return;
       // Graceful exit: fade + shrink the card before the grid re-renders.
@@ -1158,10 +1207,13 @@ function _draftsPaint() {
       if (card) card.classList.add('gallery-draft-removing');
       try {
         await fetch(`${API_BASE}/api/editor-drafts/${encodeURIComponent(id)}`, {
-          method: 'DELETE', credentials: 'same-origin',
+          method: 'DELETE',
+          credentials: 'same-origin',
         });
-      } catch (_) { /* swallow — refresh below */ }
-      await new Promise(r => setTimeout(r, 240));   // let the animation finish
+      } catch (_) {
+        /* swallow — refresh below */
+      }
+      await new Promise((r) => setTimeout(r, 240)); // let the animation finish
       _draftsSelected.delete(id);
       _renderEditorDrafts();
     });
@@ -1184,8 +1236,14 @@ function _draftsSyncBulkBar() {
   const all = document.getElementById('gallery-editor-drafts-select-all');
   if (all) {
     const q = _draftsSearch.trim().toLowerCase();
-    const visible = _draftsCache.filter(d => !q || String(d.name || '').toLowerCase().includes(q));
-    const selVis = visible.filter(d => _draftsSelected.has(d.id)).length;
+    const visible = _draftsCache.filter(
+      (d) =>
+        !q ||
+        String(d.name || '')
+          .toLowerCase()
+          .includes(q),
+    );
+    const selVis = visible.filter((d) => _draftsSelected.has(d.id)).length;
     all.checked = visible.length > 0 && selVis === visible.length;
     all.indeterminate = selVis > 0 && selVis < visible.length;
   }
@@ -1201,10 +1259,12 @@ function _draftsWireOnce() {
     _draftsSearch = e.target.value || '';
     _draftsPaint();
   });
-  document.querySelectorAll('#gallery-editor-drafts-view [data-view]').forEach(btn => {
+  document.querySelectorAll('#gallery-editor-drafts-view [data-view]').forEach((btn) => {
     btn.addEventListener('click', () => {
       _draftsView = btn.dataset.view === 'list' ? 'list' : 'grid';
-      try { localStorage.setItem('gallery-drafts-view', _draftsView); } catch (_) {}
+      try {
+        localStorage.setItem('gallery-drafts-view', _draftsView);
+      } catch (_) {}
       _draftsPaint();
     });
   });
@@ -1217,7 +1277,13 @@ function _draftsWireOnce() {
     // Same "All" checkbox behavior as Photos: checked selects every visible
     // draft, unchecked clears them (respects the search filter).
     const q = _draftsSearch.trim().toLowerCase();
-    const visible = _draftsCache.filter(d => !q || String(d.name || '').toLowerCase().includes(q));
+    const visible = _draftsCache.filter(
+      (d) =>
+        !q ||
+        String(d.name || '')
+          .toLowerCase()
+          .includes(q),
+    );
     if (e.target.checked) for (const d of visible) _draftsSelected.add(d.id);
     else for (const d of visible) _draftsSelected.delete(d.id);
     _draftsPaint();
@@ -1231,19 +1297,31 @@ function _draftsWireOnce() {
     if (!_draftsSelected.size) return;
     const n = _draftsSelected.size;
     const ok = await uiModule.styledConfirm(`Delete ${n} project${n === 1 ? '' : 's'}?`, {
-      confirmText: 'Delete', cancelText: 'Cancel', danger: true,
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      danger: true,
     });
     if (!ok) return;
     const ids = [..._draftsSelected];
     // Graceful exit on the selected cards before they're removed.
     const grid = document.getElementById('gallery-editor-drafts-grid');
-    if (grid) ids.forEach(id => grid.querySelector(`.gallery-editor-draft-card[data-draft-id="${(window.CSS && CSS.escape) ? CSS.escape(id) : id}"]`)?.classList.add('gallery-draft-removing'));
-    await new Promise(r => setTimeout(r, 240));
-    await Promise.allSettled(ids.map(id =>
-      fetch(`${API_BASE}/api/editor-drafts/${encodeURIComponent(id)}`, {
-        method: 'DELETE', credentials: 'same-origin',
-      })
-    ));
+    if (grid)
+      ids.forEach((id) =>
+        grid
+          .querySelector(
+            `.gallery-editor-draft-card[data-draft-id="${window.CSS && CSS.escape ? CSS.escape(id) : id}"]`,
+          )
+          ?.classList.add('gallery-draft-removing'),
+      );
+    await new Promise((r) => setTimeout(r, 240));
+    await Promise.allSettled(
+      ids.map((id) =>
+        fetch(`${API_BASE}/api/editor-drafts/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        }),
+      ),
+    );
     _draftsSelected.clear();
     _draftsSelectMode = false;
     _renderEditorDrafts();
@@ -1333,7 +1411,7 @@ function _renderEditorLanding() {
   _draftsWired = false;
   _draftsCascaded = false;
   _renderEditorDrafts();
-  document.querySelectorAll('.gallery-editor-template-option').forEach(btn => {
+  document.querySelectorAll('.gallery-editor-template-option').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = parseInt(btn.dataset.templateIndex, 10);
       if (Number.isNaN(idx)) return;
@@ -1411,11 +1489,7 @@ function _wireUploadTile() {
 }
 
 function _renderSkeletons(n) {
-  renderGallerySkeletons(
-    document.getElementById('gallery-grid'),
-    document.getElementById('gallery-load-more'),
-    n,
-  );
+  renderGallerySkeletons(document.getElementById('gallery-grid'), document.getElementById('gallery-load-more'), n);
 }
 
 // Card activation opens the detail view, except while bulk selection is on:
@@ -1446,12 +1520,13 @@ async function _downloadGridPhoto(btn) {
 async function _toggleGridFavorite(btn) {
   const id = btn.dataset.id;
   const res = await fetch(`${API_BASE}/api/gallery/${id}/favorite`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
   });
   const data = await res.json();
   if (data.ok) {
     btn.classList.toggle('gallery-fav-active', data.favorite);
-    const item = _items.find(i => i.id === id);
+    const item = _items.find((i) => i.id === id);
     if (item) item.favorite = data.favorite;
   }
 }
@@ -1495,11 +1570,26 @@ function _openDetail(img) {
     const secs = (Date.now() - d.getTime()) / 1000;
     if (secs < 0) return '';
     if (secs < 60) return 'just now';
-    if (secs < 3600) { const m = Math.floor(secs / 60); return `${m} minute${m !== 1 ? 's' : ''} ago`; }
-    if (secs < 86400) { const h = Math.floor(secs / 3600); return `${h} hour${h !== 1 ? 's' : ''} ago`; }
-    if (secs < 86400 * 7) { const d2 = Math.floor(secs / 86400); return `${d2} day${d2 !== 1 ? 's' : ''} ago`; }
-    if (secs < 86400 * 30) { const w = Math.floor(secs / (86400 * 7)); return `${w} week${w !== 1 ? 's' : ''} ago`; }
-    if (secs < 86400 * 365) { const mo = Math.floor(secs / (86400 * 30)); return `${mo} month${mo !== 1 ? 's' : ''} ago`; }
+    if (secs < 3600) {
+      const m = Math.floor(secs / 60);
+      return `${m} minute${m !== 1 ? 's' : ''} ago`;
+    }
+    if (secs < 86400) {
+      const h = Math.floor(secs / 3600);
+      return `${h} hour${h !== 1 ? 's' : ''} ago`;
+    }
+    if (secs < 86400 * 7) {
+      const d2 = Math.floor(secs / 86400);
+      return `${d2} day${d2 !== 1 ? 's' : ''} ago`;
+    }
+    if (secs < 86400 * 30) {
+      const w = Math.floor(secs / (86400 * 7));
+      return `${w} week${w !== 1 ? 's' : ''} ago`;
+    }
+    if (secs < 86400 * 365) {
+      const mo = Math.floor(secs / (86400 * 30));
+      return `${mo} month${mo !== 1 ? 's' : ''} ago`;
+    }
     const y = Math.floor(secs / (86400 * 365));
     return `${y} year${y !== 1 ? 's' : ''} ago`;
   };
@@ -1513,7 +1603,7 @@ function _openDetail(img) {
   // Size and Edited are recomputed after an in-place edit (rotate), so
   // they read from `img` on each call.
   const _sizeLabel = () => {
-    const dims = img.width && img.height ? `${img.width} x ${img.height}` : (img.size || 'Unknown');
+    const dims = img.width && img.height ? `${img.width} x ${img.height}` : img.size || 'Unknown';
     const fileSize = img.file_size ? _humanSize(img.file_size) : '';
     return `${dims}${fileSize ? ` · ${fileSize}` : ''}`;
   };
@@ -1525,7 +1615,7 @@ function _openDetail(img) {
   };
   const fallbackName = derivePhotoFallbackName(img.filename);
   const displayTitle = (img.prompt || img.caption || fallbackName || 'Photo').trim();
-  const sourceLabel = img.model === 'imported' ? 'Imported' : (img.model || 'Unknown');
+  const sourceLabel = img.model === 'imported' ? 'Imported' : img.model || 'Unknown';
   const sessionLabel = img.session_name || (img.session_id ? 'Source chat' : '');
 
   detail.innerHTML = `
@@ -1561,10 +1651,14 @@ function _openDetail(img) {
             <span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
             ${aiTags ? 'Clear AI tags' : 'AI Tag'}
           </button>
-          ${img.album_id ? `<button class="dropdown-item-compact" id="gallery-set-cover-btn">
+          ${
+            img.album_id
+              ? `<button class="dropdown-item-compact" id="gallery-set-cover-btn">
             <span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
             Set as album cover
-          </button>` : ''}
+          </button>`
+              : ''
+          }
           <div class="dropdown-divider"></div>
           <button class="dropdown-item-compact dropdown-item-danger" id="gallery-delete-btn">
             <span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></span>
@@ -1585,9 +1679,11 @@ function _openDetail(img) {
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <div class="gallery-detail-img-frame">
-          ${isVideoUrl(img.url)
-            ? `<video id="gallery-detail-img" src="${_esc(img.url)}" controls preload="metadata" playsinline></video>`
-            : `<img id="gallery-detail-img" src="${_esc(img.url)}" alt="${_esc(img.prompt)}" />`}
+          ${
+            isVideoUrl(img.url)
+              ? `<video id="gallery-detail-img" src="${_esc(img.url)}" controls preload="metadata" playsinline></video>`
+              : `<img id="gallery-detail-img" src="${_esc(img.url)}" alt="${_esc(img.prompt)}" />`
+          }
           <div id="gallery-detail-face-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none"></div>
         </div>
         <button class="gallery-detail-nav gallery-detail-nav-next" id="gallery-detail-next" title="Next (→)" aria-label="Next">
@@ -1618,10 +1714,30 @@ function _openDetail(img) {
         ${_editedHtml()}
         ${img.camera ? `<div class="gallery-detail-section"><label>Camera</label><div>${_esc(img.camera)}</div></div>` : ''}
         ${img.gps ? `<div class="gallery-detail-section"><label>Location</label><div>${_esc(img.gps.lat)}, ${_esc(img.gps.lng)}</div></div>` : ''}
-        ${aiTags ? `<div class="gallery-detail-section"><label>AI Tags</label><div class="gallery-ai-tags">${aiTags.split(',').map(t => t.trim()).filter(Boolean).map(t => `<button class="gallery-ai-chip gallery-aitag-chip" data-tag-filter="${_esc(t)}" title="AI-generated tag — click to filter to photos tagged “${_esc(t)}”"><span class="gallery-aitag-mark" aria-hidden="true">✦</span>${_esc(t)}</button>`).join('')}</div></div>` : ''}
+        ${
+          aiTags
+            ? `<div class="gallery-detail-section"><label>AI Tags</label><div class="gallery-ai-tags">${aiTags
+                .split(',')
+                .map((t) => t.trim())
+                .filter(Boolean)
+                .map(
+                  (t) =>
+                    `<button class="gallery-ai-chip gallery-aitag-chip" data-tag-filter="${_esc(t)}" title="AI-generated tag — click to filter to photos tagged “${_esc(t)}”"><span class="gallery-aitag-mark" aria-hidden="true">✦</span>${_esc(t)}</button>`,
+                )
+                .join('')}</div></div>`
+            : ''
+        }
         <div class="gallery-detail-section">
           <label>Tags</label>
-          <div class="gallery-ai-tags" id="gallery-user-tag-chips">${userTags.split(',').map(t => t.trim()).filter(Boolean).map(t => `<button class="gallery-ai-chip gallery-user-chip" data-tag-filter="${_esc(t)}" title="Filter to photos tagged “${_esc(t)}”">${_esc(t)}<span class="gallery-tag-x" title="Remove tag" aria-label="Remove tag">×</span></button>`).join('')}</div>
+          <div class="gallery-ai-tags" id="gallery-user-tag-chips">${userTags
+            .split(',')
+            .map((t) => t.trim())
+            .filter(Boolean)
+            .map(
+              (t) =>
+                `<button class="gallery-ai-chip gallery-user-chip" data-tag-filter="${_esc(t)}" title="Filter to photos tagged “${_esc(t)}”">${_esc(t)}<span class="gallery-tag-x" title="Remove tag" aria-label="Remove tag">×</span></button>`,
+            )
+            .join('')}</div>
           <div class="gallery-tag-input-wrap">
             <input type="text" class="gallery-tag-input" id="gallery-tag-input"
               value="" placeholder="Add a tag" title="Type a tag and press Enter to add it" />
@@ -1632,7 +1748,7 @@ function _openDetail(img) {
           <label>Album</label>
           <select id="gallery-detail-album" class="gallery-tag-input" style="padding:4px 6px;">
             <option value="">None</option>
-            ${_albums.map(a => `<option value="${_esc(a.id)}" ${img.album_id === a.id ? 'selected' : ''}>${_esc(a.name)}</option>`).join('')}
+            ${_albums.map((a) => `<option value="${_esc(a.id)}" ${img.album_id === a.id ? 'selected' : ''}>${_esc(a.name)}</option>`).join('')}
           </select>
         </div>
         <div class="gallery-detail-section" id="gallery-detail-people-section" style="display:none">
@@ -1740,20 +1856,29 @@ function _openDetail(img) {
   // re-fetches so the user sees other photos with that tag.
   // Remove a user tag from this photo (the × on a tag chip).
   const _removeUserTag = async (tag, chip) => {
-    const existing = (img.user_tags || img.tags || '').split(',').map(t => t.trim()).filter(Boolean);
-    const remaining = existing.filter(e => e.toLowerCase() !== String(tag).toLowerCase());
+    const existing = (img.user_tags || img.tags || '')
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const remaining = existing.filter((e) => e.toLowerCase() !== String(tag).toLowerCase());
     const cleaned = remaining.join(', ');
     const ok = await _patchImage(img.id, { tags: cleaned });
-    if (!ok) { if (uiModule) uiModule.showError('Failed to remove tag'); return; }
+    if (!ok) {
+      if (uiModule) uiModule.showError('Failed to remove tag');
+      return;
+    }
     img.tags = cleaned;
     img.user_tags = cleaned;
     chip.remove();
   };
-  detail.querySelectorAll('[data-tag-filter]').forEach(chip => {
+  detail.querySelectorAll('[data-tag-filter]').forEach((chip) => {
     chip.addEventListener('click', (e) => {
       e.stopPropagation();
       // × removes the tag (user chips only) instead of filtering.
-      if (e.target.closest('.gallery-tag-x')) { _removeUserTag(chip.dataset.tagFilter, chip); return; }
+      if (e.target.closest('.gallery-tag-x')) {
+        _removeUserTag(chip.dataset.tagFilter, chip);
+        return;
+      }
       const tag = chip.dataset.tagFilter;
       if (!tag) return;
       if (!_activeTags.includes(tag)) _activeTags.push(tag);
@@ -1774,13 +1899,18 @@ function _openDetail(img) {
   const menu = document.getElementById('gallery-detail-menu');
   if (menuBtn && menu) {
     // `.dropdown { display:none }` isn't tied to [hidden] — set inline display.
-    const _setMenu = (show) => { menu.hidden = !show; menu.style.display = show ? 'block' : 'none'; };
+    const _setMenu = (show) => {
+      menu.hidden = !show;
+      menu.style.display = show ? 'block' : 'none';
+    };
     _setMenu(false);
     menuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       _setMenu(menu.hidden);
     });
-    menu.addEventListener('click', () => { _setMenu(false); });
+    menu.addEventListener('click', () => {
+      _setMenu(false);
+    });
     // Click outside closes the menu.
     document.addEventListener('click', (e) => {
       if (!menu.hidden && !menu.contains(e.target) && e.target !== menuBtn) _setMenu(false);
@@ -1789,7 +1919,8 @@ function _openDetail(img) {
 
   const _toggleDetailFavorite = async () => {
     const res = await fetch(`${API_BASE}/api/gallery/${img.id}/favorite`, {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
     });
     const data = await res.json();
     if (!data.ok) return;
@@ -1812,11 +1943,15 @@ function _openDetail(img) {
     const clearMode = e.currentTarget.dataset.mode === 'clear';
     // The button lives in the ⋮ menu which closes on click, so its text never
     // shows — surface a whirlpool overlay on the image instead.
-    const stage = document.getElementById('gallery-detail-image-wrap') || document.getElementById('gallery-detail-img')?.parentElement;
-    let overlay = null, spinner = null;
+    const stage =
+      document.getElementById('gallery-detail-image-wrap') ||
+      document.getElementById('gallery-detail-img')?.parentElement;
+    let overlay = null,
+      spinner = null;
     if (stage) {
       overlay = document.createElement('div');
-      overlay.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;background:color-mix(in srgb, var(--bg) 55%, transparent);z-index:5;';
+      overlay.style.cssText =
+        'position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;background:color-mix(in srgb, var(--bg) 55%, transparent);z-index:5;';
       try {
         spinner = spinnerModule.createWhirlpool(36);
         spinner.element.style.cssText = 'width:36px;height:36px;margin:0;';
@@ -1825,11 +1960,18 @@ function _openDetail(img) {
         label.textContent = clearMode ? 'Clearing…' : 'AI tagging…';
         label.style.cssText = 'font-size:11px;opacity:0.7;';
         overlay.appendChild(label);
-      } catch (_) { overlay.textContent = clearMode ? 'Clearing…' : 'AI tagging…'; }
+      } catch (_) {
+        overlay.textContent = clearMode ? 'Clearing…' : 'AI tagging…';
+      }
       if (getComputedStyle(stage).position === 'static') stage.style.position = 'relative';
       stage.appendChild(overlay);
     }
-    const cleanup = () => { try { spinner?.destroy?.(); } catch {} overlay?.remove(); };
+    const cleanup = () => {
+      try {
+        spinner?.destroy?.();
+      } catch {}
+      overlay?.remove();
+    };
     try {
       const url = clearMode
         ? `${API_BASE}/api/gallery/clear-ai-tags?image_id=${encodeURIComponent(img.id)}`
@@ -1872,17 +2014,27 @@ function _openDetail(img) {
   const _frame = detail.querySelector('.gallery-detail-img-frame');
   if (_imgEl && _frame && _imgEl.tagName === 'IMG' && !_imgEl.complete) {
     const ld = document.createElement('div');
-    ld.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, var(--bg) 40%, transparent);z-index:4;pointer-events:none;border-radius:6px;';
+    ld.style.cssText =
+      'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, var(--bg) 40%, transparent);z-index:4;pointer-events:none;border-radius:6px;';
     let _sp = null;
-    try { _sp = spinnerModule.createWhirlpool(34); _sp.element.style.cssText = 'width:34px;height:34px;margin:0;'; ld.appendChild(_sp.element); } catch (_) {}
+    try {
+      _sp = spinnerModule.createWhirlpool(34);
+      _sp.element.style.cssText = 'width:34px;height:34px;margin:0;';
+      ld.appendChild(_sp.element);
+    } catch (_) {}
     _frame.appendChild(ld);
-    const _done = () => { try { _sp?.destroy?.(); } catch {} ld.remove(); };
+    const _done = () => {
+      try {
+        _sp?.destroy?.();
+      } catch {}
+      ld.remove();
+    };
     _imgEl.addEventListener('load', _done, { once: true });
     _imgEl.addEventListener('error', _done, { once: true });
   }
 
   // Prev/Next navigation
-  const curIdx = _items.findIndex(i => i.id === img.id);
+  const curIdx = _items.findIndex((i) => i.id === img.id);
   const prevBtn = document.getElementById('gallery-detail-prev');
   const nextBtn = document.getElementById('gallery-detail-next');
   if (curIdx <= 0) prevBtn.classList.add('gallery-detail-nav-disabled');
@@ -1902,28 +2054,47 @@ function _openDetail(img) {
   // controls handle their own touches.
   const wrap = document.getElementById('gallery-detail-image-wrap');
   if (wrap) {
-    let sx = 0, sy = 0, st = 0, tracking = false;
-    wrap.addEventListener('touchstart', (e) => {
-      if (e.touches.length !== 1) { tracking = false; return; }
-      if (e.target.closest('video, button')) { tracking = false; return; }
-      const t = e.touches[0];
-      sx = t.clientX; sy = t.clientY; st = Date.now();
-      tracking = true;
-    }, { passive: true });
-    wrap.addEventListener('touchend', (e) => {
-      if (!tracking) return;
+    let sx = 0,
+      sy = 0,
+      st = 0,
       tracking = false;
-      const t = e.changedTouches[0];
-      const dx = t.clientX - sx;
-      const dy = t.clientY - sy;
-      const dt = Date.now() - st;
-      // Horizontal flick: > 40px, dominantly horizontal, under 800ms.
-      if (dt > 800) return;
-      if (Math.abs(dx) < 40) return;
-      if (Math.abs(dx) < Math.abs(dy) * 1.2) return;
-      if (dx < 0 && curIdx < _items.length - 1) _openDetail(_items[curIdx + 1]);
-      else if (dx > 0 && curIdx > 0) _openDetail(_items[curIdx - 1]);
-    }, { passive: true });
+    wrap.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length !== 1) {
+          tracking = false;
+          return;
+        }
+        if (e.target.closest('video, button')) {
+          tracking = false;
+          return;
+        }
+        const t = e.touches[0];
+        sx = t.clientX;
+        sy = t.clientY;
+        st = Date.now();
+        tracking = true;
+      },
+      { passive: true },
+    );
+    wrap.addEventListener(
+      'touchend',
+      (e) => {
+        if (!tracking) return;
+        tracking = false;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - sx;
+        const dy = t.clientY - sy;
+        const dt = Date.now() - st;
+        // Horizontal flick: > 40px, dominantly horizontal, under 800ms.
+        if (dt > 800) return;
+        if (Math.abs(dx) < 40) return;
+        if (Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        if (dx < 0 && curIdx < _items.length - 1) _openDetail(_items[curIdx + 1]);
+        else if (dx > 0 && curIdx > 0) _openDetail(_items[curIdx - 1]);
+      },
+      { passive: true },
+    );
   }
 
   const _openInEditor = () => {
@@ -1931,7 +2102,7 @@ function _openDetail(img) {
       detail.style.display = 'none';
       const modal = document.getElementById('gallery-modal');
       if (modal) {
-        modal.querySelectorAll('.gallery-tab').forEach(t => t.classList.remove('active'));
+        modal.querySelectorAll('.gallery-tab').forEach((t) => t.classList.remove('active'));
         modal.querySelector('.gallery-tab[data-tab="editor"]')?.classList.add('active');
       }
       const imagesContainer = document.getElementById('gallery-images-container');
@@ -1974,23 +2145,30 @@ function _openDetail(img) {
   // whirlpool over the detail image while the request + reload are in
   // flight so the user sees the action is processing.
   const _rotate = async (angle) => {
-    const stage = document.querySelector('.gallery-detail-img-stage') || document.getElementById('gallery-detail-img')?.parentElement;
+    const stage =
+      document.querySelector('.gallery-detail-img-stage') ||
+      document.getElementById('gallery-detail-img')?.parentElement;
     let overlay = null;
     let spinner = null;
     if (stage) {
       overlay = document.createElement('div');
       overlay.className = 'gallery-detail-rotate-loading';
-      overlay.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, var(--bg) 55%, transparent);z-index:5;pointer-events:none;';
+      overlay.style.cssText =
+        'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, var(--bg) 55%, transparent);z-index:5;pointer-events:none;';
       try {
         spinner = spinnerModule.createWhirlpool(36);
         spinner.element.style.cssText = 'width:36px;height:36px;margin:0;';
         overlay.appendChild(spinner.element);
-      } catch (_) { overlay.textContent = 'Rotating…'; }
+      } catch (_) {
+        overlay.textContent = 'Rotating…';
+      }
       if (getComputedStyle(stage).position === 'static') stage.style.position = 'relative';
       stage.appendChild(overlay);
     }
     const cleanup = () => {
-      try { spinner?.destroy?.(); } catch {}
+      try {
+        spinner?.destroy?.();
+      } catch {}
       overlay?.remove();
     };
     // Captured before the request so a photo the user navigates to
@@ -2003,14 +2181,18 @@ function _openDetail(img) {
         credentials: 'same-origin',
         body: JSON.stringify({ angle }),
       });
-      if (!r.ok) { cleanup(); uiModule.showError('Rotate failed'); return; }
+      if (!r.ok) {
+        cleanup();
+        uiModule.showError('Rotate failed');
+        return;
+      }
       // The response carries the rotated record (dimensions, file size,
       // updated_at, and a url versioned by the new content hash); fold it
       // into the detail object and the library copy.
       const previousUrl = img.url;
       const data = await r.json().catch(() => null);
       applyImageEdit(img, data);
-      const listed = _items.find(i => i.id === img.id);
+      const listed = _items.find((i) => i.id === img.id);
       if (listed && listed !== img) applyImageEdit(listed, data);
       // No new version (unparseable response): cache-bust by hand so the
       // browser can't serve the immutable-cached pre-rotation file.
@@ -2022,7 +2204,11 @@ function _openDetail(img) {
       // spinner so the user doesn't see a flash of the old/blank image.
       if (imgEl?.isConnected) {
         await new Promise((resolve) => {
-          imgEl.onload = imgEl.onerror = () => { imgEl.onload = null; imgEl.onerror = null; resolve(); };
+          imgEl.onload = imgEl.onerror = () => {
+            imgEl.onload = null;
+            imgEl.onerror = null;
+            resolve();
+          };
           imgEl.src = img.url;
         });
       }
@@ -2060,14 +2246,20 @@ function _openDetail(img) {
   });
 
   document.getElementById('gallery-delete-btn').addEventListener('click', async () => {
-    if (!await uiModule.styledConfirm('Delete this photo? This cannot be undone.', { confirmText: 'Delete', danger: true })) return;
+    if (
+      !(await uiModule.styledConfirm('Delete this photo? This cannot be undone.', {
+        confirmText: 'Delete',
+        danger: true,
+      }))
+    )
+      return;
     const ok = await _deleteImage(img.id);
     if (!ok) {
       uiModule.showError('Failed to delete photo');
       return;
     }
     detail.style.display = 'none';
-    _items = _items.filter(i => i.id !== img.id);
+    _items = _items.filter((i) => i.id !== img.id);
     _total = Math.max(0, _total - 1);
     _renderGrid();
     _renderStats();
@@ -2099,7 +2291,11 @@ function _openDetail(img) {
       }
     };
     _nameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); _saveName(); _nameInput.blur(); }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        _saveName();
+        _nameInput.blur();
+      }
     });
     _nameInput.addEventListener('blur', _saveName);
   }
@@ -2110,7 +2306,10 @@ function _openDetail(img) {
     const _wireTagChip = (chip) => {
       chip.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (e.target.closest('.gallery-tag-x')) { _removeUserTag(chip.dataset.tagFilter, chip); return; }
+        if (e.target.closest('.gallery-tag-x')) {
+          _removeUserTag(chip.dataset.tagFilter, chip);
+          return;
+        }
         const tag = chip.dataset.tagFilter;
         if (!tag) return;
         if (!_activeTags.includes(tag)) _activeTags.push(tag);
@@ -2125,24 +2324,36 @@ function _openDetail(img) {
     // The input is an ADD field: type a tag, press Enter → it's appended to the
     // photo's tags, the field clears, and a chip appears immediately. No re-render.
     const _addTags = async () => {
-      const newTags = _tagInput.value.split(',').map(t => t.trim().replace(/^#+/, '').trim()).filter(Boolean);
+      const newTags = _tagInput.value
+        .split(',')
+        .map((t) => t.trim().replace(/^#+/, '').trim())
+        .filter(Boolean);
       _tagInput.value = '';
       if (!newTags.length) return;
-      const existing = (img.user_tags || img.tags || '').split(',').map(t => t.trim()).filter(Boolean);
+      const existing = (img.user_tags || img.tags || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
       const merged = existing.slice();
       const added = [];
       for (const t of newTags) {
-        if (!merged.some(e => e.toLowerCase() === t.toLowerCase())) { merged.push(t); added.push(t); }
+        if (!merged.some((e) => e.toLowerCase() === t.toLowerCase())) {
+          merged.push(t);
+          added.push(t);
+        }
       }
       if (!added.length) return;
       const cleaned = merged.join(', ');
       const ok = await _patchImage(img.id, { tags: cleaned });
-      if (!ok) { if (uiModule) uiModule.showError('Failed to save tags'); return; }
+      if (!ok) {
+        if (uiModule) uiModule.showError('Failed to save tags');
+        return;
+      }
       img.tags = cleaned;
       img.user_tags = cleaned;
       const chips = document.getElementById('gallery-user-tag-chips');
       if (chips) {
-        added.forEach(t => {
+        added.forEach((t) => {
           const b = document.createElement('button');
           b.className = 'gallery-ai-chip gallery-user-chip';
           b.dataset.tagFilter = t;
@@ -2160,21 +2371,28 @@ function _openDetail(img) {
       }
     };
     _tagInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); _addTags(); }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        _addTags();
+      }
     });
     // Tap-away on mobile still adds whatever's typed.
-    _tagInput.addEventListener('blur', () => { if (_tagInput.value.trim()) _addTags(); });
+    _tagInput.addEventListener('blur', () => {
+      if (_tagInput.value.trim()) _addTags();
+    });
   }
 
   document.getElementById('gallery-detail-album').addEventListener('change', async (e) => {
     const albumId = e.target.value;
     const ok = await _patchImage(img.id, { album_id: albumId || '' });
-    if (!ok) { uiModule.showError('Failed to update album'); return; }
+    if (!ok) {
+      uiModule.showError('Failed to update album');
+      return;
+    }
     img.album_id = albumId || null;
     uiModule.showToast(albumId ? 'Added to album' : 'Removed from album');
   });
 }
-
 
 function _makeGalleryDraggable(content) {
   if (!content) return;
@@ -2191,10 +2409,10 @@ import * as Modals from './modalManager.js';
 
 // Module-owned listeners resolve the current picker; closed modals are never retained.
 window.addEventListener('ge-ai-command-model-change', (e) => {
-  let val = (e && e.detail && typeof e.detail.value === 'string') ? e.detail.value : '';
+  let val = e && e.detail && typeof e.detail.value === 'string' ? e.detail.value : '';
   const imageModelSelect = document.getElementById('gallery-image-model');
   if (imageModelSelect && imageModelSelect._modelsReady) {
-    if (val && ![...imageModelSelect.options].some(o => o.value === val)) {
+    if (val && ![...imageModelSelect.options].some((o) => o.value === val)) {
       if (localStorage.getItem('ge-ai-command-model') === val) localStorage.removeItem('ge-ai-command-model');
       val = '';
     }
@@ -2212,7 +2430,7 @@ window.addEventListener('storage', (e) => {
   const imageModelSelect = document.getElementById('gallery-image-model');
   if (e && e.key === 'ge-ai-command-model' && imageModelSelect?._modelsReady) {
     let val = e.newValue || '';
-    if (val && ![...imageModelSelect.options].some(o => o.value === val)) {
+    if (val && ![...imageModelSelect.options].some((o) => o.value === val)) {
       if (localStorage.getItem('ge-ai-command-model') === val) localStorage.removeItem('ge-ai-command-model');
       val = '';
     }
@@ -2222,7 +2440,6 @@ window.addEventListener('storage', (e) => {
     }
   }
 });
-
 
 export function openGallery() {
   // If already minimized — restore in place, preserve all state
@@ -2242,7 +2459,7 @@ export function openGallery() {
     _open = false;
   }
   _open = true;
-  _galleryCascaded = false;   // replay the domino-in cascade on each open
+  _galleryCascaded = false; // replay the domino-in cascade on each open
   let _freshChatUpload = false;
   try {
     const ts = Number(localStorage.getItem('gallery-fresh-chat-upload') || '0');
@@ -2376,10 +2593,10 @@ export function openGallery() {
 
   document.getElementById('gallery-close').addEventListener('click', async () => {
     if (isEditorOpen()) {
-      const ok = await uiModule.styledConfirm(
-        'Close Gallery and the active edit?',
-        { confirmText: 'Close', danger: true },
-      );
+      const ok = await uiModule.styledConfirm('Close Gallery and the active edit?', {
+        confirmText: 'Close',
+        danger: true,
+      });
       if (!ok) return;
       window.__galleryAllowCloseEditor = true;
     }
@@ -2400,10 +2617,10 @@ export function openGallery() {
       // switches to its neighbour; the editor itself stays open.
       if (window.geEditorCloseActiveDocument?.()) return;
       if (isEditorOpen()) {
-        const ok = await uiModule.styledConfirm(
-          'Close the edit? Any unsaved changes will be lost.',
-          { confirmText: 'Close', danger: true },
-        );
+        const ok = await uiModule.styledConfirm('Close the edit? Any unsaved changes will be lost.', {
+          confirmText: 'Close',
+          danger: true,
+        });
         if (!ok) return;
       }
       window.__galleryAllowCloseEditor = true;
@@ -2442,16 +2659,22 @@ export function openGallery() {
       };
       input.addEventListener('blur', () => finish(true));
       input.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
-        if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          input.blur();
+        }
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          finish(false);
+        }
       });
     });
   }
 
   // ── Tab switching ──
-  modal.querySelectorAll('.gallery-tab').forEach(tab => {
+  modal.querySelectorAll('.gallery-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
-      modal.querySelectorAll('.gallery-tab').forEach(t => t.classList.remove('active'));
+      modal.querySelectorAll('.gallery-tab').forEach((t) => t.classList.remove('active'));
       tab.classList.add('active');
       const target = tab.dataset.tab;
       // Always close the photo detail when changing tabs — leaving it open
@@ -2540,19 +2763,26 @@ export function openGallery() {
     _scrollTick = false;
     if (!_open || _loadingMore || _items.length >= _total) return;
     const btn = document.getElementById('gallery-load-more');
-    if (!btn || btn.style.display === 'none' || !btn.offsetParent) return;  // hidden / nothing more
+    if (!btn || btn.style.display === 'none' || !btn.offsetParent) return; // hidden / nothing more
     const r = btn.getBoundingClientRect();
-    if (r.top <= window.innerHeight + 600) {   // within 600px of the viewport bottom
+    if (r.top <= window.innerHeight + 600) {
+      // within 600px of the viewport bottom
       _loadingMore = true;
       _offset = _items.length;
-      Promise.resolve(_fetchLibrary(true)).finally(() => { _loadingMore = false; });
+      Promise.resolve(_fetchLibrary(true)).finally(() => {
+        _loadingMore = false;
+      });
     }
   };
-  document.addEventListener('scroll', () => {
-    if (_scrollTick) return;
-    _scrollTick = true;
-    requestAnimationFrame(_maybeAutoLoad);
-  }, true);
+  document.addEventListener(
+    'scroll',
+    () => {
+      if (_scrollTick) return;
+      _scrollTick = true;
+      requestAnimationFrame(_maybeAutoLoad);
+    },
+    true,
+  );
 
   // When the window grows (e.g. entering fullscreen), the visible grid
   // can hold more photos than the last page fetched — top up so there's
@@ -2563,7 +2793,7 @@ export function openGallery() {
     clearTimeout(_resizeTopUpTimer);
     _resizeTopUpTimer = setTimeout(() => {
       if (!_open) return;
-      if (_items.length >= _total) return;        // already have everything
+      if (_items.length >= _total) return; // already have everything
       if (_computeFetchLimit() <= _items.length) return; // viewport not bigger than current load
       _offset = _items.length;
       _fetchLibrary(true);
@@ -2581,17 +2811,19 @@ export function openGallery() {
   if (visionLink) {
     visionLink.addEventListener('click', (e) => {
       e.preventDefault();
-      import('./settings.js?v=20261015noprofiles1').then(m => {
-        m.open('ai');
-        // The gallery modal gets a bumped z-index from modalManager; settings
-        // opens with its lower static z-index and lands BEHIND it. Raise it above.
-        const sm = document.getElementById('settings-modal');
-        const gm = document.getElementById('gallery-modal');
-        if (sm) {
-          const gz = gm ? (parseInt(getComputedStyle(gm).zIndex) || 0) : 0;
-          sm.style.setProperty('z-index', String(Math.max(gz + 1, 10050)), 'important');
-        }
-      }).catch(() => {});
+      import('./settings.js?v=20261015noprofiles1')
+        .then((m) => {
+          m.open('ai');
+          // The gallery modal gets a bumped z-index from modalManager; settings
+          // opens with its lower static z-index and lands BEHIND it. Raise it above.
+          const sm = document.getElementById('settings-modal');
+          const gm = document.getElementById('gallery-modal');
+          if (sm) {
+            const gz = gm ? parseInt(getComputedStyle(gm).zIndex) || 0 : 0;
+            sm.style.setProperty('z-index', String(Math.max(gz + 1, 10050)), 'important');
+          }
+        })
+        .catch(() => {});
     });
   }
 
@@ -2606,7 +2838,7 @@ export function openGallery() {
       try {
         const r = await fetch(`${API_BASE}/api/editor/image-models`, { credentials: 'same-origin' });
         const data = r.ok ? await r.json() : null;
-        const models = (data && Array.isArray(data.models)) ? data.models : [];
+        const models = data && Array.isArray(data.models) ? data.models : [];
         const rawSaved = localStorage.getItem(_GE_MODEL_KEY) || '';
         let saved = rawSaved;
         imageModelSelect.innerHTML = '';
@@ -2616,18 +2848,27 @@ export function openGallery() {
         imageModelSelect.appendChild(def);
         for (const m of models) {
           const opt = document.createElement('option');
-          const endpointKey = m.endpoint_id ? String(m.endpoint_id) : (m.source === 'local' ? 'local' : '');
+          const endpointKey = m.endpoint_id ? String(m.endpoint_id) : m.source === 'local' ? 'local' : '';
           opt.value = endpointKey ? `${endpointKey}::${m.id}` : m.id;
           opt.textContent = `${m.id} · ${m.provider || ''} (${m.kind || 'edit'})`.trim();
           imageModelSelect.appendChild(opt);
         }
         imageModelSelect._modelsReady = true;
         // Invalidate or migrate legacy localStorage values containing URLs or leading ::
-        if (saved.startsWith('http://') || saved.startsWith('https://') || saved.includes('://') || saved.startsWith('::')) {
+        if (
+          saved.startsWith('http://') ||
+          saved.startsWith('https://') ||
+          saved.includes('://') ||
+          saved.startsWith('::')
+        ) {
           const modelPart = saved.includes('::') ? saved.split('::').pop() : '';
-          const matching = models.filter(m => m.id === modelPart);
+          const matching = models.filter((m) => m.id === modelPart);
           if (matching.length === 1) {
-            const epKey = matching[0].endpoint_id ? String(matching[0].endpoint_id) : (matching[0].source === 'local' ? 'local' : '');
+            const epKey = matching[0].endpoint_id
+              ? String(matching[0].endpoint_id)
+              : matching[0].source === 'local'
+                ? 'local'
+                : '';
             saved = epKey ? `${epKey}::${matching[0].id}` : matching[0].id;
           } else {
             saved = '';
@@ -2642,7 +2883,9 @@ export function openGallery() {
         if (imageModelSelect.value !== rawSaved) {
           if (imageModelSelect.value) localStorage.setItem(_GE_MODEL_KEY, imageModelSelect.value);
           else localStorage.removeItem(_GE_MODEL_KEY);
-          window.dispatchEvent(new CustomEvent('ge-ai-command-model-change', { detail: { value: imageModelSelect.value } }));
+          window.dispatchEvent(
+            new CustomEvent('ge-ai-command-model-change', { detail: { value: imageModelSelect.value } }),
+          );
         }
       } catch (e) {
         imageModelSelect.innerHTML = '<option value="">Default (configured provider)</option>';
@@ -2658,7 +2901,6 @@ export function openGallery() {
     });
     _fillImageModels();
   }
-
 
   // ── Tag All Untagged ──
   let _tagCancelRequested = false;
@@ -2677,28 +2919,33 @@ export function openGallery() {
         return;
       }
       if (tagAllBtn.disabled) return;
-      const scope = _activeAlbum
-        ? (_albums.find(a => a.id === _activeAlbum)?.name || 'this album')
-        : 'entire gallery';
+      const scope = _activeAlbum ? _albums.find((a) => a.id === _activeAlbum)?.name || 'this album' : 'entire gallery';
       const params = new URLSearchParams();
       if (_activeAlbum) params.set('album_id', _activeAlbum);
       let listRes;
       try {
         const r = await fetch(`${API_BASE}/api/gallery/ai-tag-batch?${params.toString()}`, {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
         });
         listRes = await r.json();
-      } catch (e) { uiModule.showError('Failed to fetch tag queue'); return; }
+      } catch (e) {
+        uiModule.showError('Failed to fetch tag queue');
+        return;
+      }
       if (!listRes.ok || !Array.isArray(listRes.image_ids) || listRes.image_ids.length === 0) {
         uiModule.showToast(`No untagged photos in ${scope}`);
         return;
       }
       const total = listRes.image_ids.length;
       const untagged = listRes.total_untagged || total;
-      if (!await uiModule.styledConfirm(
-        `Tag ${total} of ${untagged} untagged photo${total > 1 ? 's' : ''} in ${scope}?`,
-        { confirmText: 'Tag All' }
-      )) return;
+      if (
+        !(await uiModule.styledConfirm(
+          `Tag ${total} of ${untagged} untagged photo${total > 1 ? 's' : ''} in ${scope}?`,
+          { confirmText: 'Tag All' },
+        ))
+      )
+        return;
 
       const bar = document.getElementById('gallery-tag-bar');
       const progEl = document.getElementById('gallery-tag-progress');
@@ -2712,19 +2959,26 @@ export function openGallery() {
       _tagCancelRequested = false;
       tagAllBtn.classList.add('active', 'gallery-tag-cancelling');
       tagAllBtn.textContent = 'Cancel';
-      if (cancelBtn) cancelBtn.style.display = 'none';   // start button covers it now
-      cancelBtn.onclick = () => { _tagCancelRequested = true; statusEl.textContent = 'Cancelling...'; };
+      if (cancelBtn) cancelBtn.style.display = 'none'; // start button covers it now
+      cancelBtn.onclick = () => {
+        _tagCancelRequested = true;
+        statusEl.textContent = 'Cancelling...';
+      };
 
-      let done = 0, failed = 0;
+      let done = 0,
+        failed = 0;
       for (const id of listRes.image_ids) {
         if (_tagCancelRequested) break;
         try {
           const r = await fetch(`${API_BASE}/api/gallery/${id}/ai-tag`, {
-            method: 'POST', credentials: 'same-origin',
+            method: 'POST',
+            credentials: 'same-origin',
           });
           const d = await r.json();
           if (!d.ok) failed++;
-        } catch (_) { failed++; }
+        } catch (_) {
+          failed++;
+        }
         done++;
         progEl.style.width = `${Math.round((done / total) * 100)}%`;
         statusEl.textContent = `Tagging ${done}/${total}${failed ? ` — ${failed} failed` : ''}`;
@@ -2739,9 +2993,11 @@ export function openGallery() {
       tagAllBtn.classList.remove('active', 'gallery-tag-cancelling');
       tagAllBtn.innerHTML = _tagAllOrigHTML;
       if (cancelBtn) cancelBtn.style.display = '';
-      setTimeout(() => { bar.style.display = 'none'; }, 3000);
+      setTimeout(() => {
+        bar.style.display = 'none';
+      }, 3000);
       await _fetchLibrary(false);
-      if (uiModule) uiModule.showToast(`Tagged ${done - failed} photo${(done - failed) !== 1 ? 's' : ''}`);
+      if (uiModule) uiModule.showToast(`Tagged ${done - failed} photo${done - failed !== 1 ? 's' : ''}`);
     });
   }
 
@@ -2751,7 +3007,10 @@ export function openGallery() {
   if (moreBtn && moreMenu) {
     // `.dropdown { display:none }` isn't tied to [hidden], so toggling the
     // attribute alone won't reveal it — set inline display too (inline wins).
-    const _setMore = (show) => { moreMenu.hidden = !show; moreMenu.style.display = show ? 'block' : 'none'; };
+    const _setMore = (show) => {
+      moreMenu.hidden = !show;
+      moreMenu.style.display = show ? 'block' : 'none';
+    };
     _setMore(false);
     moreBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2767,15 +3026,22 @@ export function openGallery() {
   if (clearAiTagsBtn) {
     clearAiTagsBtn.addEventListener('click', async () => {
       if (clearAiTagsBtn.disabled) return;
-      if (moreMenu) { moreMenu.hidden = true; moreMenu.style.display = 'none'; }
-      if (!await uiModule.styledConfirm(
-        'Remove all AI-generated tags from every photo? Your own tags are kept.',
-        { confirmText: 'Clear AI Tags', danger: true }
-      )) return;
+      if (moreMenu) {
+        moreMenu.hidden = true;
+        moreMenu.style.display = 'none';
+      }
+      if (
+        !(await uiModule.styledConfirm('Remove all AI-generated tags from every photo? Your own tags are kept.', {
+          confirmText: 'Clear AI Tags',
+          danger: true,
+        }))
+      )
+        return;
       clearAiTagsBtn.disabled = true;
       try {
         const r = await fetch(`${API_BASE}/api/gallery/clear-ai-tags`, {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
         });
         const d = await r.json();
         if (!d.ok) throw new Error(d.error || 'Clear failed');
@@ -2789,14 +3055,16 @@ export function openGallery() {
     });
   }
 
-
   // ── Select mode + bulk delete ──
   let _selectMode = false;
   const selectBtn = document.getElementById('gallery-select-btn');
   const bulkBar = document.getElementById('gallery-bulk-bar');
 
   const _selectedDots = () => [...document.querySelectorAll('.gallery-select-dot.selected')];
-  const _selectedIds = () => _selectedDots().map(d => d.closest('.gallery-card')?.dataset.id).filter(Boolean);
+  const _selectedIds = () =>
+    _selectedDots()
+      .map((d) => d.closest('.gallery-card')?.dataset.id)
+      .filter(Boolean);
 
   function _updateBulkCount() {
     const sel = document.querySelectorAll('.gallery-select-dot.selected').length;
@@ -2804,7 +3072,10 @@ export function openGallery() {
     const el = document.getElementById('gallery-bulk-count');
     if (el) el.textContent = sel + ' selected';
     const all = document.getElementById('gallery-bulk-select-all');
-    if (all) { all.checked = total > 0 && sel === total; all.indeterminate = sel > 0 && sel < total; }
+    if (all) {
+      all.checked = total > 0 && sel === total;
+      all.indeterminate = sel > 0 && sel < total;
+    }
     // When something's selected, brighten Actions to the same full --fg color as
     // the "N selected" count (the button is a dimmer 60% --fg by default).
     const actions = document.getElementById('gallery-bulk-actions');
@@ -2823,16 +3094,18 @@ export function openGallery() {
     // buttons (favorite/download) applies to every card — including cards
     // rendered after select mode was already on (load-more etc).
     document.body.classList.toggle('gallery-selecting', on);
-    document.querySelectorAll('.gallery-select-dot').forEach(d => {
+    document.querySelectorAll('.gallery-select-dot').forEach((d) => {
       d.style.display = on ? '' : 'none';
       if (!on) d.classList.remove('selected');
       d.closest('.gallery-card')?.classList.toggle('gallery-card-selectable', on);
     });
-    if (!on) document.querySelectorAll('.gallery-bulk-menu').forEach(m => m.remove());
+    if (!on) document.querySelectorAll('.gallery-bulk-menu').forEach((m) => m.remove());
     _updateBulkCount();
   }
 
-  function _exitSelectMode() { _setSelectMode(false); }
+  function _exitSelectMode() {
+    _setSelectMode(false);
+  }
 
   // Gallery has three bulk-select surfaces. Escape leaves whichever one is
   // active before the app-level modal handler can close the Gallery itself.
@@ -2860,7 +3133,7 @@ export function openGallery() {
   // Select all / none.
   document.getElementById('gallery-bulk-select-all')?.addEventListener('change', (e) => {
     const on = e.target.checked;
-    document.querySelectorAll('.gallery-select-dot').forEach(d => d.classList.toggle('selected', on));
+    document.querySelectorAll('.gallery-select-dot').forEach((d) => d.classList.toggle('selected', on));
     _updateBulkCount();
   });
 
@@ -2870,7 +3143,10 @@ export function openGallery() {
     if (!card) return;
     e.stopPropagation();
     const dot = card.querySelector('.gallery-select-dot');
-    if (dot) { dot.classList.toggle('selected'); _updateBulkCount(); }
+    if (dot) {
+      dot.classList.toggle('selected');
+      _updateBulkCount();
+    }
   });
 
   // Mobile: long-press on a thumbnail enters select mode and marks that
@@ -2880,36 +3156,52 @@ export function openGallery() {
     const gridEl = document.getElementById('gallery-grid');
     let lpTimer = null;
     let lpCard = null;
-    let lpStartX = 0, lpStartY = 0;
+    let lpStartX = 0,
+      lpStartY = 0;
     let lpFired = false;
     const LONG_PRESS_MS = 380;
     const MOVE_CANCEL_PX = 10;
-    const cancel = () => { clearTimeout(lpTimer); lpTimer = null; lpCard = null; };
-    gridEl.addEventListener('touchstart', (e) => {
-      const card = e.target.closest('.gallery-card');
-      if (!card) return;
-      const t = e.touches[0];
-      lpCard = card;
-      lpStartX = t.clientX; lpStartY = t.clientY;
-      lpFired = false;
-      lpTimer = setTimeout(() => {
+    const cancel = () => {
+      clearTimeout(lpTimer);
+      lpTimer = null;
+      lpCard = null;
+    };
+    gridEl.addEventListener(
+      'touchstart',
+      (e) => {
+        const card = e.target.closest('.gallery-card');
+        if (!card) return;
+        const t = e.touches[0];
+        lpCard = card;
+        lpStartX = t.clientX;
+        lpStartY = t.clientY;
+        lpFired = false;
+        lpTimer = setTimeout(() => {
+          if (!lpCard) return;
+          lpFired = true;
+          try {
+            if (navigator.vibrate) navigator.vibrate(15);
+          } catch {}
+          if (!_selectMode) _setSelectMode(true);
+          const dot = lpCard.querySelector('.gallery-select-dot');
+          if (dot && !dot.classList.contains('selected')) {
+            dot.classList.add('selected');
+            _updateBulkCount();
+          }
+        }, LONG_PRESS_MS);
+      },
+      { passive: true },
+    );
+    gridEl.addEventListener(
+      'touchmove',
+      (e) => {
         if (!lpCard) return;
-        lpFired = true;
-        try { if (navigator.vibrate) navigator.vibrate(15); } catch {}
-        if (!_selectMode) _setSelectMode(true);
-        const dot = lpCard.querySelector('.gallery-select-dot');
-        if (dot && !dot.classList.contains('selected')) {
-          dot.classList.add('selected');
-          _updateBulkCount();
-        }
-      }, LONG_PRESS_MS);
-    }, { passive: true });
-    gridEl.addEventListener('touchmove', (e) => {
-      if (!lpCard) return;
-      const t = e.touches[0];
-      if (Math.abs(t.clientX - lpStartX) > MOVE_CANCEL_PX
-        || Math.abs(t.clientY - lpStartY) > MOVE_CANCEL_PX) cancel();
-    }, { passive: true });
+        const t = e.touches[0];
+        if (Math.abs(t.clientX - lpStartX) > MOVE_CANCEL_PX || Math.abs(t.clientY - lpStartY) > MOVE_CANCEL_PX)
+          cancel();
+      },
+      { passive: true },
+    );
     gridEl.addEventListener('touchend', (e) => {
       if (lpFired) {
         // Swallow the synthesized click that follows the long-press so the
@@ -2924,39 +3216,48 @@ export function openGallery() {
   // Drag-and-drop import
   const grid = document.getElementById('gallery-grid');
   const imagesContainer = document.getElementById('gallery-images-container');
-  ['dragenter', 'dragover'].forEach(ev => {
-    imagesContainer.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); grid.classList.add('gallery-dragover'); });
+  ['dragenter', 'dragover'].forEach((ev) => {
+    imagesContainer.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      grid.classList.add('gallery-dragover');
+    });
   });
-  ['dragleave', 'drop'].forEach(ev => {
-    imagesContainer.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); grid.classList.remove('gallery-dragover'); });
+  ['dragleave', 'drop'].forEach((ev) => {
+    imagesContainer.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      grid.classList.remove('gallery-dragover');
+    });
   });
   imagesContainer.addEventListener('drop', (e) => {
-    _handleGalleryDrop(e).catch(err => console.error('Gallery drop error:', err));
+    _handleGalleryDrop(e).catch((err) => console.error('Gallery drop error:', err));
   });
 
   // Same drop handling on the Albums tab: dropped folders become new albums,
   // loose files go into whatever album is currently active (or stay loose).
   const albumsContainer = document.getElementById('gallery-albums-container');
   if (albumsContainer) {
-    ['dragenter', 'dragover'].forEach(ev => {
+    ['dragenter', 'dragover'].forEach((ev) => {
       albumsContainer.addEventListener(ev, (e) => {
-        e.preventDefault(); e.stopPropagation();
+        e.preventDefault();
+        e.stopPropagation();
         albumsContainer.classList.add('gallery-dragover');
       });
     });
-    ['dragleave', 'drop'].forEach(ev => {
+    ['dragleave', 'drop'].forEach((ev) => {
       albumsContainer.addEventListener(ev, (e) => {
-        e.preventDefault(); e.stopPropagation();
+        e.preventDefault();
+        e.stopPropagation();
         albumsContainer.classList.remove('gallery-dragover');
       });
     });
     albumsContainer.addEventListener('drop', (e) => {
       _handleGalleryDrop(e)
         .then(() => _renderAlbumsTab())
-        .catch(err => console.error('Gallery drop error:', err));
+        .catch((err) => console.error('Gallery drop error:', err));
     });
   }
-
 
   // ── Bulk actions menu (Favorite / Add tag / Delete on the selection) ──
   // Built dynamically like the email library's _showBulkActionsMenu so it
@@ -2973,11 +3274,16 @@ export function openGallery() {
     // Inline the standard dropdown look so it renders correctly even where the
     // `.dropdown` rule is scoped out (e.g. hover-only media queries on mobile).
     dropdown.style.cssText = `position:fixed;display:block;z-index:${topPortalZ()};top:${rect.bottom + 6}px;left:${Math.max(8, left)}px;right:auto;min-width:180px;background:var(--panel,var(--bg));border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.3);padding:6px;font-size:11px;`;
-    const _favIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-6.7-4.35-9.33-8.04C.9 10.3 1.4 6.9 4.1 5.6c1.9-.9 4 .03 5 1.7 1-1.67 3.1-2.6 5-1.7 2.7 1.3 3.2 4.7 1.43 7.36C18.7 16.65 12 21 12 21z"/></svg>';
-    const _tagIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>';
-    const _dlIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
-    const _delIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
-    const _cancelIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    const _favIco =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-6.7-4.35-9.33-8.04C.9 10.3 1.4 6.9 4.1 5.6c1.9-.9 4 .03 5 1.7 1-1.67 3.1-2.6 5-1.7 2.7 1.3 3.2 4.7 1.43 7.36C18.7 16.65 12 21 12 21z"/></svg>';
+    const _tagIco =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>';
+    const _dlIco =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+    const _delIco =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+    const _cancelIco =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
     const items = [
       { label: 'Favorite', icon: _favIco, action: () => _bulkFavorite(_selectedIds()) },
       { label: 'Add tag…', icon: _tagIco, action: () => _bulkTag(_selectedIds()) },
@@ -2997,11 +3303,21 @@ export function openGallery() {
       const it = document.createElement('div');
       it.className = 'dropdown-item-compact' + (a.danger ? ' dropdown-item-danger' : '');
       it.innerHTML = `<span class="dropdown-icon">${a.icon}</span><span>${a.label}</span>`;
-      it.addEventListener('click', (e) => { e.stopPropagation(); close(); a.action(); });
+      it.addEventListener('click', (e) => {
+        e.stopPropagation();
+        close();
+        a.action();
+      });
       dropdown.appendChild(it);
     }
     document.body.appendChild(dropdown);
-    const close = bindMenuDismiss(dropdown, () => { dropdown.remove(); }, (ev) => !dropdown.contains(ev.target) && ev.target !== anchor);
+    const close = bindMenuDismiss(
+      dropdown,
+      () => {
+        dropdown.remove();
+      },
+      (ev) => !dropdown.contains(ev.target) && ev.target !== anchor,
+    );
   }
 
   _bulkActionsBtn?.addEventListener('click', (e) => {
@@ -3010,8 +3326,14 @@ export function openGallery() {
     // should close it. The outside-click handler explicitly skips clicks on
     // the anchor, so the button itself has to do its own dismiss.
     const existing = document.querySelector('.gallery-bulk-menu');
-    if (existing) { dismissOrRemove(existing); return; }
-    if (!_selectedIds().length) { uiModule.showToast('Select photos first'); return; }
+    if (existing) {
+      dismissOrRemove(existing);
+      return;
+    }
+    if (!_selectedIds().length) {
+      uiModule.showToast('Select photos first');
+      return;
+    }
     _showGalleryBulkMenu(e.currentTarget);
   });
   document.getElementById('gallery-bulk-delete')?.addEventListener('click', () => {
@@ -3020,11 +3342,21 @@ export function openGallery() {
 
   async function _bulkDelete(ids) {
     if (!ids.length) return;
-    if (!await uiModule.styledConfirm(`Delete ${ids.length} photo${ids.length > 1 ? 's' : ''}? This cannot be undone.`, { confirmText: 'Delete', danger: true })) return;
-    const deleted = [], failed = [];
-    for (const id of ids) { const ok = await _deleteImage(id); (ok ? deleted : failed).push(id); }
+    if (
+      !(await uiModule.styledConfirm(`Delete ${ids.length} photo${ids.length > 1 ? 's' : ''}? This cannot be undone.`, {
+        confirmText: 'Delete',
+        danger: true,
+      }))
+    )
+      return;
+    const deleted = [],
+      failed = [];
+    for (const id of ids) {
+      const ok = await _deleteImage(id);
+      (ok ? deleted : failed).push(id);
+    }
     if (failed.length) uiModule.showError(`Failed to delete ${failed.length} of ${ids.length} photos`);
-    _items = _items.filter(i => !deleted.includes(i.id));
+    _items = _items.filter((i) => !deleted.includes(i.id));
     _total = Math.max(0, _total - deleted.length);
     _exitSelectMode();
     if (uiModule) uiModule.showToast(`${deleted.length} photo${deleted.length > 1 ? 's' : ''} deleted`);
@@ -3039,7 +3371,8 @@ export function openGallery() {
       _renderAlbums();
       return;
     }
-    _renderGrid(); _renderStats();
+    _renderGrid();
+    _renderStats();
   }
 
   async function _bulkDownload(ids) {
@@ -3050,7 +3383,8 @@ export function openGallery() {
       try {
         if (uiModule) uiModule.showToast(`Zipping ${ids.length} photos…`);
         const res = await fetch(`${API_BASE}/api/gallery/download-zip`, {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ids }),
         });
@@ -3067,7 +3401,7 @@ export function openGallery() {
     // 5 or fewer → individual downloads.
     let n = 0;
     for (const id of ids) {
-      const it = _items.find(i => i.id === id);
+      const it = _items.find((i) => i.id === id);
       if (!it) continue;
       try {
         const res = await fetch(it.url, { credentials: 'same-origin' });
@@ -3075,8 +3409,10 @@ export function openGallery() {
         downloadBlob(blob, it.filename || `image-${it.id}.png`, 1000);
         n++;
         // Stagger so the browser doesn't drop simultaneous downloads.
-        await new Promise(r => setTimeout(r, 250));
-      } catch (_) { /* skip failures */ }
+        await new Promise((r) => setTimeout(r, 250));
+      } catch (_) {
+        /* skip failures */
+      }
     }
     _exitSelectMode();
     if (uiModule) uiModule.showToast(`Downloading ${n} photo${n === 1 ? '' : 's'}`);
@@ -3087,25 +3423,45 @@ export function openGallery() {
     for (const id of ids) {
       if (await _patchImage(id, { favorite: true })) {
         n++;
-        const it = _items.find(i => i.id === id); if (it) it.favorite = true;
+        const it = _items.find((i) => i.id === id);
+        if (it) it.favorite = true;
       }
     }
-    _renderGrid(); _exitSelectMode();
+    _renderGrid();
+    _exitSelectMode();
     if (uiModule) uiModule.showToast(`Favorited ${n} photo${n > 1 ? 's' : ''}`);
   }
 
   async function _bulkTag(ids) {
-    const tag = (await uiModule.styledPrompt('', { title: 'Add tag to selected', placeholder: 'tag', confirmText: 'Add', maxLength: 60 }) || '').trim().replace(/^#+/, '').trim();
+    const tag = (
+      (await uiModule.styledPrompt('', {
+        title: 'Add tag to selected',
+        placeholder: 'tag',
+        confirmText: 'Add',
+        maxLength: 60,
+      })) || ''
+    )
+      .trim()
+      .replace(/^#+/, '')
+      .trim();
     if (!tag) return;
     let n = 0;
     for (const id of ids) {
-      const it = _items.find(i => i.id === id);
-      const existing = (it?.user_tags || it?.tags || '').split(',').map(t => t.trim()).filter(Boolean);
-      if (existing.includes(tag)) { continue; }
+      const it = _items.find((i) => i.id === id);
+      const existing = (it?.user_tags || it?.tags || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      if (existing.includes(tag)) {
+        continue;
+      }
       const merged = [...existing, tag].join(', ');
       if (await _patchImage(id, { tags: merged })) {
         n++;
-        if (it) { it.tags = merged; it.user_tags = merged; }
+        if (it) {
+          it.tags = merged;
+          it.user_tags = merged;
+        }
       }
     }
     _exitSelectMode();
@@ -3139,7 +3495,9 @@ export function openGallery() {
         // The Gallery owns the earliest capture listener, so delegate to the
         // editor before swallowing Escape. This lets an active transform
         // cancel without allowing the surrounding Gallery modal to close.
-        try { window.__galleryEditorHandleEscape?.(); } catch {}
+        try {
+          window.__galleryEditorHandleEscape?.();
+        } catch {}
         e.preventDefault();
         e.stopImmediatePropagation();
         return;
@@ -3153,7 +3511,8 @@ export function openGallery() {
         e.preventDefault();
         e.stopImmediatePropagation();
         const back = document.getElementById('gallery-detail-back');
-        if (back) back.click(); else detail.style.display = 'none';
+        if (back) back.click();
+        else detail.style.display = 'none';
       } else {
         closeGallery();
       }
@@ -3203,7 +3562,7 @@ export function openGallery() {
 function _showImagesTab() {
   const modal = document.getElementById('gallery-modal');
   if (!modal) return;
-  modal.querySelectorAll('.gallery-tab').forEach(t => t.classList.remove('active'));
+  modal.querySelectorAll('.gallery-tab').forEach((t) => t.classList.remove('active'));
   modal.querySelector('.gallery-tab[data-tab="images"]')?.classList.add('active');
   const imagesContainer = document.getElementById('gallery-images-container');
   const albumsContainer = document.getElementById('gallery-albums-container');
@@ -3237,7 +3596,7 @@ export async function openGalleryImage(imageId) {
 
   try {
     await _fetchLibrary(false);
-    let img = _items.find(i => String(i.id) === String(imageId));
+    let img = _items.find((i) => String(i.id) === String(imageId));
     if (!img) {
       const res = await fetch(`${API_BASE}/api/gallery/${encodeURIComponent(imageId)}`, { credentials: 'same-origin' });
       if (res.ok) {
@@ -3279,8 +3638,7 @@ function _registerGalleryModal() {
 // close refused because an edit is live still leaves Modals.close() hiding
 // the node. Either way the edit is alive behind a hidden sheet.
 function _isHiddenWithLiveEdit(modal) {
-  return !!modal && modal.classList.contains('hidden')
-    && !modal.classList.contains('modal-minimized') && _isEditLive();
+  return !!modal && modal.classList.contains('hidden') && !modal.classList.contains('modal-minimized') && _isEditLive();
 }
 
 function _reshowGallery(modal) {
@@ -3320,7 +3678,9 @@ function _doCloseGallery() {
     if (content) {
       content.classList.add('modal-closing');
       content.addEventListener('animationend', () => modal.remove(), { once: true });
-      setTimeout(() => { if (modal.parentElement) modal.remove(); }, 250);
+      setTimeout(() => {
+        if (modal.parentElement) modal.remove();
+      }, 250);
     } else {
       modal.remove();
     }
@@ -3366,7 +3726,10 @@ function _humanSize(bytes) {
   const units = ['B', 'KB', 'MB', 'GB'];
   let i = 0;
   let size = bytes;
-  while (size >= 1024 && i < units.length - 1) { size /= 1024; i++; }
+  while (size >= 1024 && i < units.length - 1) {
+    size /= 1024;
+    i++;
+  }
   return `${size.toFixed(i > 0 ? 1 : 0)} ${units[i]}`;
 }
 

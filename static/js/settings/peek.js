@@ -27,7 +27,7 @@ export function applySettingsPeek(modalEl, on) {
     content.style.setProperty('background', bgMix, 'important');
     content.style.setProperty('backdrop-filter', 'none', 'important');
     content.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
-    cards.forEach(c => {
+    cards.forEach((c) => {
       c.style.setProperty('background', panelMix, 'important');
       c.style.setProperty('backdrop-filter', 'none', 'important');
       c.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
@@ -36,7 +36,7 @@ export function applySettingsPeek(modalEl, on) {
     content.style.removeProperty('background');
     content.style.removeProperty('backdrop-filter');
     content.style.removeProperty('-webkit-backdrop-filter');
-    cards.forEach(c => {
+    cards.forEach((c) => {
       c.style.removeProperty('background');
       c.style.removeProperty('backdrop-filter');
       c.style.removeProperty('-webkit-backdrop-filter');

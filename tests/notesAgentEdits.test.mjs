@@ -11,24 +11,40 @@ const edit = (at, undoable = true) => ({ at, session_id: 's1', undoable });
 
 function harness({ server = {}, undoError = null, getError = null } = {}) {
   const app = createNotesState();
-  app.replaceNotes([{ id: 'n1', ...BEFORE, updated_at: 't0', agent_edit: null }, { id: 'n2', title: 'Other', content: 'x', updated_at: 't0' }]);
+  app.replaceNotes([
+    { id: 'n1', ...BEFORE, updated_at: 't0', agent_edit: null },
+    { id: 'n2', title: 'Other', content: 'x', updated_at: 't0' },
+  ]);
   const calls = [];
   const effects = { toasts: [], errors: [], rendered: [] };
   const api = {
-    getNote: async id => { calls.push(['get', id]); if (getError) throw getError; return { id, ...AGENT, updated_at: 't1', agent_edit: edit('a1'), ...server }; },
-    agentUndo: async id => { calls.push(['undo', id]); if (undoError) throw undoError; return { id, ...BEFORE, updated_at: 't2', agent_edit: null }; },
+    getNote: async (id) => {
+      calls.push(['get', id]);
+      if (getError) throw getError;
+      return { id, ...AGENT, updated_at: 't1', agent_edit: edit('a1'), ...server };
+    },
+    agentUndo: async (id) => {
+      calls.push(['undo', id]);
+      if (undoError) throw undoError;
+      return { id, ...BEFORE, updated_at: 't2', agent_edit: null };
+    },
   };
   const followed = [];
   const noteWindow = {
-    settle: async id => { calls.push(['settle', id]); },
-    followServer: note => followed.push({ ...note }),
+    settle: async (id) => {
+      calls.push(['settle', id]);
+    },
+    followServer: (note) => followed.push({ ...note }),
   };
   const agentEdits = createAgentEdits({
-    api, app, state: app.state, noteWindow,
+    api,
+    app,
+    state: app.state,
+    noteWindow,
     effects: {
-      renderNote: id => effects.rendered.push(id),
+      renderNote: (id) => effects.rendered.push(id),
       showToast: (message, options) => effects.toasts.push({ message, options }),
-      showError: message => effects.errors.push(message),
+      showError: (message) => effects.errors.push(message),
       undoIcon: '<svg/>',
     },
   });
@@ -56,7 +72,10 @@ test('Undo from the toast saves pending typing first, then restores the exact by
   const { app, agentEdits, calls, effects, followed } = harness();
   await agentEdits.edited('n1');
   await effects.toasts[0].options.onAction();
-  assert.deepEqual(calls.slice(1), [['settle', 'n1'], ['undo', 'n1']]);
+  assert.deepEqual(calls.slice(1), [
+    ['settle', 'n1'],
+    ['undo', 'n1'],
+  ]);
   const note = app.state.notes[0];
   assert.equal(note.title, BEFORE.title);
   assert.equal(note.content, BEFORE.content);
@@ -67,7 +86,13 @@ test('Undo from the toast saves pending typing first, then restores the exact by
 });
 
 test('Undo after a later change restores nothing and shows the note as it is', async () => {
-  const later = { id: 'n1', title: 'Trip', content: 'typed after the agent', updated_at: 't3', agent_edit: edit('a1', false) };
+  const later = {
+    id: 'n1',
+    title: 'Trip',
+    content: 'typed after the agent',
+    updated_at: 't3',
+    agent_edit: edit('a1', false),
+  };
   const error = Object.assign(new Error('409'), { status: 409, body: { detail: { message: 'changed', note: later } } });
   const { app, agentEdits, effects } = harness({ undoError: error });
   assert.equal(await agentEdits.undo('n1'), false);
@@ -88,13 +113,22 @@ test('no toast for an edit that is no longer undoable, or for a note that is not
 
 test('a list re-read announces edits made from the chat, but not ones already on screen', () => {
   const { agentEdits, effects } = harness();
-  const before = agentEdits.agentEditsOf([{ id: 'n1', agent_edit: null }, { id: 'n2', agent_edit: edit('old') }]);
-  agentEdits.noticeInList([
-    { id: 'n1', ...AGENT, agent_edit: edit('a9') },
-    { id: 'n2', title: 'Other', content: 'x', agent_edit: edit('old') },
-    { id: 'n3', title: 'New to this list', content: 'y', agent_edit: edit('a3') },
-  ], before);
-  assert.deepEqual(effects.toasts.map(t => t.message), ['Agent edited this note']);
+  const before = agentEdits.agentEditsOf([
+    { id: 'n1', agent_edit: null },
+    { id: 'n2', agent_edit: edit('old') },
+  ]);
+  agentEdits.noticeInList(
+    [
+      { id: 'n1', ...AGENT, agent_edit: edit('a9') },
+      { id: 'n2', title: 'Other', content: 'x', agent_edit: edit('old') },
+      { id: 'n3', title: 'New to this list', content: 'y', agent_edit: edit('a3') },
+    ],
+    before,
+  );
+  assert.deepEqual(
+    effects.toasts.map((t) => t.message),
+    ['Agent edited this note'],
+  );
 });
 
 test('a failed read after an edit changes nothing', async () => {
@@ -118,14 +152,32 @@ test('Undo that fails says so, except when the note is gone; a failed save first
 
   const { app, agentEdits, calls, effects } = harness();
   const failingSave = createAgentEdits({
-    api: { agentUndo: async id => { calls.push(['undo', id]); return { id, ...BEFORE, updated_at: 't2', agent_edit: null }; } },
-    app, state: app.state,
-    noteWindow: { settle: async () => { throw new Error('save failed'); }, followServer() {} },
-    effects: { renderNote() {}, showToast: message => effects.toasts.push({ message }), showError: message => effects.errors.push(message) },
+    api: {
+      agentUndo: async (id) => {
+        calls.push(['undo', id]);
+        return { id, ...BEFORE, updated_at: 't2', agent_edit: null };
+      },
+    },
+    app,
+    state: app.state,
+    noteWindow: {
+      settle: async () => {
+        throw new Error('save failed');
+      },
+      followServer() {},
+    },
+    effects: {
+      renderNote() {},
+      showToast: (message) => effects.toasts.push({ message }),
+      showError: (message) => effects.errors.push(message),
+    },
   });
   assert.equal(await failingSave.undo('n1'), true);
   assert.deepEqual(calls, [['undo', 'n1']]);
-  assert.deepEqual(effects.toasts.map(t => t.message), ['Agent edit undone']);
+  assert.deepEqual(
+    effects.toasts.map((t) => t.message),
+    ['Agent edit undone'],
+  );
   assert.equal(agentEdits.announce(null), false);
 });
 
@@ -134,9 +186,16 @@ test('the toast offers See what changed, on the chat of the edit, when the histo
   const seen = [];
   const toasts = [];
   const agentEdits = createAgentEdits({
-    api: { getNote: async id => ({ id, ...AGENT, updated_at: 't1', agent_edit: { at: 'a9', undoable: true } }) },
-    app, state: app.state, noteWindow: { followServer() {} },
-    effects: { renderNote() {}, showToast: (message, options) => toasts.push(options), showError() {}, seeChanges: (id, sid) => seen.push([id, sid]) },
+    api: { getNote: async (id) => ({ id, ...AGENT, updated_at: 't1', agent_edit: { at: 'a9', undoable: true } }) },
+    app,
+    state: app.state,
+    noteWindow: { followServer() {} },
+    effects: {
+      renderNote() {},
+      showToast: (message, options) => toasts.push(options),
+      showError() {},
+      seeChanges: (id, sid) => seen.push([id, sid]),
+    },
   });
   await agentEdits.edited('n1');
   assert.equal(toasts[0].secondaryAction, 'See what changed');

@@ -8,8 +8,14 @@ import { installDom, mount, createElement } from './documentLaneDom.mjs';
 
 const { body } = installDom();
 const frames = [];
-globalThis.requestAnimationFrame = callback => { frames.push(callback); return frames.length; };
-globalThis.setTimeout = callback => { callback(); return 1; };
+globalThis.requestAnimationFrame = (callback) => {
+  frames.push(callback);
+  return frames.length;
+};
+globalThis.setTimeout = (callback) => {
+  callback();
+  return 1;
+};
 
 const actions = mount('doc-editor-actions');
 const wrapper = mount('doc-overflow-wrapper');
@@ -34,7 +40,10 @@ actions.appendChild(exportButton);
 actions.appendChild(save);
 
 delete globalThis._syncOverflow;
-const entryPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../frontend/src/features/documents/ui/header/overflow.js');
+const entryPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../frontend/src/features/documents/ui/header/overflow.js',
+);
 const source = fs.readFileSync(entryPath, 'utf8');
 const entrySource = source + '\nexport { initActionOverflow };';
 const entryUrl = pathToFileURL(entryPath).href;
@@ -42,10 +51,16 @@ const entry = new SourceTextModule(entrySource, { identifier: entryUrl });
 await entry.link(async (specifier) => {
   assert.equal(specifier, '../exportDocx.js', 'overflow should only depend on the export menu owner');
   const dependencyUrl = pathToFileURL(path.resolve(path.dirname(entryPath), specifier)).href;
-  const dependency = new SyntheticModule(['showExportMenu'], function () {
-    this.setExport('showExportMenu', () => {});
-  }, { identifier: dependencyUrl });
-  await dependency.link(() => { throw new Error('Unexpected export menu dependency'); });
+  const dependency = new SyntheticModule(
+    ['showExportMenu'],
+    function () {
+      this.setExport('showExportMenu', () => {});
+    },
+    { identifier: dependencyUrl },
+  );
+  await dependency.link(() => {
+    throw new Error('Unexpected export menu dependency');
+  });
   return dependency;
 });
 await entry.evaluate();

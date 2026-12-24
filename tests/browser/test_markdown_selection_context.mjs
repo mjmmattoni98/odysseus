@@ -4,7 +4,10 @@ import { chromium } from 'playwright';
 
 // No default: a missing origin must never fall back to a service already running on this machine.
 const origin = process.env.ODYSSEUS_VALIDATION_ORIGIN;
-assert.ok(origin, 'ODYSSEUS_VALIDATION_ORIGIN is required (scripts/run_real_playwright_validation.py starts an isolated server)');
+assert.ok(
+  origin,
+  'ODYSSEUS_VALIDATION_ORIGIN is required (scripts/run_real_playwright_validation.py starts an isolated server)',
+);
 const browser = await chromium.launch({ headless: true });
 
 try {
@@ -37,7 +40,7 @@ try {
   const docB = await createB.json();
 
   // Load Doc A
-  await page.evaluate(async id => {
+  await page.evaluate(async (id) => {
     const app = await import('/static/js/document.js');
     await app.openPanel();
     await app.loadDocument(id);
@@ -114,7 +117,7 @@ try {
   assert.ok(capturedForDocA, 'selection captured in Doc A');
 
   // Switch to Doc B
-  await page.evaluate(async id => {
+  await page.evaluate(async (id) => {
     const app = await import('/static/js/document.js');
     await app.loadDocument(id);
   }, docB.id);

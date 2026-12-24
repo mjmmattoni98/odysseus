@@ -5,12 +5,7 @@
  * disk file import, archive/restore, and single-card delete.
  */
 
-import {
-  ensureXLSX,
-  readFileContent,
-  EXT_TO_LANG,
-  SPREADSHEET_EXTENSIONS,
-} from '../fileProcessing.js';
+import { ensureXLSX, readFileContent, EXT_TO_LANG, SPREADSHEET_EXTENSIONS } from '../fileProcessing.js';
 
 export const DOCUMENT_EXPORT_EXT_MAP = Object.freeze({
   javascript: '.js',
@@ -46,20 +41,23 @@ export function documentExport(doc, extMap = DOCUMENT_EXPORT_EXT_MAP, format = '
   const requestedFormat = String(format || 'original').toLowerCase();
   const forcedMarkdown = requestedFormat === 'markdown' || requestedFormat === 'md';
   const forcedText = requestedFormat === 'text' || requestedFormat === 'txt';
-  const ext = forcedMarkdown ? '.md' : forcedText ? '.txt'
-    : email ? '.eml' : (extMap[doc?.language] || '.txt');
+  const ext = forcedMarkdown ? '.md' : forcedText ? '.txt' : email ? '.eml' : extMap[doc?.language] || '.txt';
   const title = String(doc?.title || 'document').trim() || 'document';
   const filename = title.toLowerCase().endsWith(ext) ? title : title + ext;
   // Email drafts use an internal header/body separator for the editor. Turn it
   // into the blank line required by RFC 5322 when exporting as .eml.
-  const content = email && !forcedMarkdown && !forcedText
-    ? String(doc?.current_content || '').replace(/\r?\n---\r?\n/, '\r\n\r\n')
-    : String(doc?.current_content || '');
+  const content =
+    email && !forcedMarkdown && !forcedText
+      ? String(doc?.current_content || '').replace(/\r?\n---\r?\n/, '\r\n\r\n')
+      : String(doc?.current_content || '');
   return {
     filename,
     content,
-    type: forcedMarkdown ? 'text/markdown;charset=utf-8'
-      : email && !forcedText ? 'message/rfc822' : 'text/plain;charset=utf-8',
+    type: forcedMarkdown
+      ? 'text/markdown;charset=utf-8'
+      : email && !forcedText
+        ? 'message/rfc822'
+        : 'text/plain;charset=utf-8',
   };
 }
 
@@ -133,7 +131,7 @@ export function createDocumentActions(deps) {
   }
 
   async function importDocument(doc, { newSession = false } = {}) {
-    let sessionId = newSession ? null : (sessionModule && sessionModule.getCurrentSessionId());
+    let sessionId = newSession ? null : sessionModule && sessionModule.getCurrentSessionId();
     if (!sessionId) {
       // "Open here" may target an already prepared new chat. "Open in new
       // chat" always creates a distinct session, even when a chat is active.
@@ -145,11 +143,12 @@ export function createDocumentActions(deps) {
         const curModel = sessionModule?.getCurrentModel ? sessionModule.getCurrentModel() : null;
         const sessions = sessionModule ? sessionModule.getSessions() : [];
         const currentId = sessionModule?.getCurrentSessionId ? sessionModule.getCurrentSessionId() : null;
-        const current = sessions.find(s => s.id === currentId);
-        const withModel = sessions.filter(s => s.endpoint_url && s.model);
-        const match = (current?.endpoint_url && current?.model ? current : null)
-          || (curModel && withModel.find(s => s.model === curModel))
-          || withModel[0];
+        const current = sessions.find((s) => s.id === currentId);
+        const withModel = sessions.filter((s) => s.endpoint_url && s.model);
+        const match =
+          (current?.endpoint_url && current?.model ? current : null) ||
+          (curModel && withModel.find((s) => s.model === curModel)) ||
+          withModel[0];
         if (match) {
           sessionModule.createDirectChat(match.endpoint_url, match.model, match.endpoint_id);
           const ok = await sessionModule.materializePendingSession();
@@ -231,7 +230,10 @@ export function createDocumentActions(deps) {
           });
           if (!res.ok) {
             let errDetail = `HTTP ${res.status}`;
-            try { const j = await res.json(); errDetail = j.detail || j.error || errDetail; } catch {}
+            try {
+              const j = await res.json();
+              errDetail = j.detail || j.error || errDetail;
+            } catch {}
             throw new Error('PDF import failed: ' + errDetail);
           }
           imported++;
@@ -247,7 +249,10 @@ export function createDocumentActions(deps) {
           });
           if (!res.ok) {
             let errDetail = `HTTP ${res.status}`;
-            try { const j = await res.json(); errDetail = j.detail || j.error || errDetail; } catch {}
+            try {
+              const j = await res.json();
+              errDetail = j.detail || j.error || errDetail;
+            } catch {}
             throw new Error('DOCX import failed: ' + errDetail);
           }
           imported++;
@@ -261,8 +266,7 @@ export function createDocumentActions(deps) {
           for (const sheetName of wb.SheetNames) {
             const csv = window.XLSX.utils.sheet_to_csv(wb.Sheets[sheetName]);
             if (!csv.trim()) continue;
-            const sheetTitle = wb.SheetNames.length > 1
-              ? `${baseTitle} - ${sheetName}` : baseTitle;
+            const sheetTitle = wb.SheetNames.length > 1 ? `${baseTitle} - ${sheetName}` : baseTitle;
             const res = await fetch(`${_apiBase()}/api/document`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -288,7 +292,8 @@ export function createDocumentActions(deps) {
       }
     }
 
-    const msg = `Imported ${imported} file${imported !== 1 ? 's' : ''}` +
+    const msg =
+      `Imported ${imported} file${imported !== 1 ? 's' : ''}` +
       (failed ? `, ${failed} failed${firstErr ? ' — ' + firstErr : ''}` : '');
     if (failed && uiModule) uiModule.showError(msg);
     else if (uiModule) uiModule.showToast(msg);
@@ -323,13 +328,18 @@ export function createDocumentActions(deps) {
       });
       if (!res.ok) {
         let detail = `HTTP ${res.status}`;
-        try { const j = await res.json(); if (j?.detail) detail = j.detail; } catch {}
+        try {
+          const j = await res.json();
+          if (j?.detail) detail = j.detail;
+        } catch {}
         throw new Error(detail);
       }
       if (card) {
         card.classList.add('doclib-card-deleting');
         card.addEventListener('transitionend', () => card.remove(), { once: true });
-        setTimeout(() => { if (card.parentElement) card.remove(); }, 400);
+        setTimeout(() => {
+          if (card.parentElement) card.remove();
+        }, 400);
       }
       onRemoved?.(docId);
       if (uiModule) uiModule.showToast('Document deleted');

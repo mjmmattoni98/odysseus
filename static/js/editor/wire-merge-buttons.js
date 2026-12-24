@@ -29,7 +29,7 @@ import { groupForLayer, normalizeLayerGroups } from './layer-groups.js';
 function _renderSource(layer, renderLayer) {
   if (!layer) return null;
   try {
-    return typeof renderLayer === 'function' ? (renderLayer(layer) || layer.canvas) : layer.canvas;
+    return typeof renderLayer === 'function' ? renderLayer(layer) || layer.canvas : layer.canvas;
   } catch {
     return layer.canvas;
   }
@@ -58,7 +58,7 @@ export function mergeLayerDownAtIndex(idx, renderLayer = null) {
   merged.width = state.imgWidth;
   merged.height = state.imgHeight;
   const mctx = merged.getContext('2d');
-  drawLayerStack(mctx, state, [lower, upper], layer => _renderSource(layer, renderLayer));
+  drawLayerStack(mctx, state, [lower, upper], (layer) => _renderSource(layer, renderLayer));
   lower.canvas = merged;
   lower.ctx = lower.canvas.getContext('2d');
   lower.opacity = 1;
@@ -68,7 +68,7 @@ export function mergeLayerDownAtIndex(idx, renderLayer = null) {
   _markBakedRaster(lower);
   state.layers.splice(idx, 1);
   state.layerOffsets.delete(upper.id);
-  for (const group of state.layerGroups || []) group.layerIds = group.layerIds.filter(id => id !== upper.id);
+  for (const group of state.layerGroups || []) group.layerIds = group.layerIds.filter((id) => id !== upper.id);
   normalizeLayerGroups(state);
   normalizeLayerClipping(state);
   state.activeLayerId = lower.id;
@@ -77,14 +77,14 @@ export function mergeLayerDownAtIndex(idx, renderLayer = null) {
 
 /** Merge an arbitrary set of selected layers into the lowest one (Layer > Merge Layers). */
 export function mergeLayersByIds(ids, renderLayer = null) {
-  const targets = (state.layers || []).filter(layer => ids.includes(layer.id));
+  const targets = (state.layers || []).filter((layer) => ids.includes(layer.id));
   if (targets.length < 2) return null;
   const base = targets[0];
   const merged = document.createElement('canvas');
   merged.width = state.imgWidth;
   merged.height = state.imgHeight;
-  drawLayerStack(merged.getContext('2d'), state, targets, layer => _renderSource(layer, renderLayer));
-  const absorbed = new Set(targets.slice(1).map(layer => layer.id));
+  drawLayerStack(merged.getContext('2d'), state, targets, (layer) => _renderSource(layer, renderLayer));
+  const absorbed = new Set(targets.slice(1).map((layer) => layer.id));
   base.canvas = merged;
   base.ctx = merged.getContext('2d');
   base.opacity = 1;
@@ -95,9 +95,9 @@ export function mergeLayersByIds(ids, renderLayer = null) {
   for (const layer of state.layers) {
     if (!absorbed.has(layer.id)) continue;
     state.layerOffsets.delete(layer.id);
-    for (const group of state.layerGroups || []) group.layerIds = group.layerIds.filter(id => id !== layer.id);
+    for (const group of state.layerGroups || []) group.layerIds = group.layerIds.filter((id) => id !== layer.id);
   }
-  state.layers = state.layers.filter(layer => !absorbed.has(layer.id));
+  state.layers = state.layers.filter((layer) => !absorbed.has(layer.id));
   normalizeLayerGroups(state);
   normalizeLayerClipping(state);
   state.activeLayerId = base.id;
@@ -105,14 +105,28 @@ export function mergeLayersByIds(ids, renderLayer = null) {
   return base;
 }
 
-export function wireMergeButtons({ saveState, createLayer, renderLayerPanel, composite, renderLayer, flatten, uiModule }) {
+export function wireMergeButtons({
+  saveState,
+  createLayer,
+  renderLayerPanel,
+  composite,
+  renderLayer,
+  flatten,
+  uiModule,
+}) {
   // Flatten Copy.
   document.getElementById('ge-flatten')?.addEventListener('click', () => {
     if (state.layers.length < 2) return;
     saveState('Flatten copy');
     const merged = createLayer('Flattened', state.imgWidth, state.imgHeight);
     if (typeof flatten === 'function') merged.ctx.drawImage(flatten(), 0, 0);
-    else drawLayerStack(merged.ctx, state, state.layers.filter(layer => layer.visible), layer => _renderSource(layer, renderLayer));
+    else
+      drawLayerStack(
+        merged.ctx,
+        state,
+        state.layers.filter((layer) => layer.visible),
+        (layer) => _renderSource(layer, renderLayer),
+      );
     _markBakedRaster(merged);
     state.layers.push(merged);
     state.activeLayerId = merged.id;
@@ -123,7 +137,7 @@ export function wireMergeButtons({ saveState, createLayer, renderLayerPanel, com
 
   // Merge All — drop hidden layers; base = lowest visible.
   document.getElementById('ge-merge-all')?.addEventListener('click', () => {
-    const visibleLayers = state.layers.filter(l => l.visible);
+    const visibleLayers = state.layers.filter((l) => l.visible);
     if (visibleLayers.length < 2) {
       if (uiModule) uiModule.showToast('Need at least two visible layers to merge');
       return;
@@ -134,7 +148,7 @@ export function wireMergeButtons({ saveState, createLayer, renderLayerPanel, com
     if (typeof flatten !== 'function') {
       merged.width = state.imgWidth;
       merged.height = state.imgHeight;
-      drawLayerStack(merged.getContext('2d'), state, visibleLayers, layer => _renderSource(layer, renderLayer));
+      drawLayerStack(merged.getContext('2d'), state, visibleLayers, (layer) => _renderSource(layer, renderLayer));
     }
     base.canvas = merged;
     base.ctx = base.canvas.getContext('2d');
@@ -158,7 +172,7 @@ export function wireMergeButtons({ saveState, createLayer, renderLayerPanel, com
 
   // Merge Down.
   document.getElementById('ge-merge-down')?.addEventListener('click', () => {
-    const idx = state.layers.findIndex(l => l.id === state.activeLayerId);
+    const idx = state.layers.findIndex((l) => l.id === state.activeLayerId);
     if (idx < 1) return; // can't merge the bottom layer
     const upper = state.layers[idx];
     const lower = state.layers[idx - 1];

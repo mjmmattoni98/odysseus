@@ -11,11 +11,15 @@ export const AUTOSAVE_DELAY_MS = 600;
 // serialize the whole document every time.
 export const DRAFT_BACKUP_INTERVAL_MS = 300;
 // A new note with nothing but empty checkboxes in it is still empty.
-const isBlank = text => !String(text || '').replace(/^[ \t]*[-*+][ \t]+\[[ xX]\][ \t]*$/gm, '').trim();
+const isBlank = (text) =>
+  !String(text || '')
+    .replace(/^[ \t]*[-*+][ \t]+\[[ xX]\][ \t]*$/gm, '')
+    .trim();
 // The text a window shows for a stored note it has not edited: the editor
 // reads CRLF as LF and drops blank lines at either end and runs of them
 // between blocks. Only for comparing; nothing is saved from it.
-const asShown = text => joinSegments(splitMarkdownBlocks(text).map((block, group) => ({ group, source: block.source })));
+const asShown = (text) =>
+  joinSegments(splitMarkdownBlocks(text).map((block, group) => ({ group, source: block.source })));
 
 /** The task indices whose box differs between two versions of a note, when that is all that differs; null otherwise. */
 export function taskFlips(before, after) {
@@ -75,9 +79,11 @@ export function createNoteSession({
 
   // Every write goes through one queue, so a colour change can never land
   // between a content save and its response.
-  const enqueue = work => {
+  const enqueue = (work) => {
     inFlight++;
-    const run = pending.then(work).finally(() => { inFlight--; });
+    const run = pending.then(work).finally(() => {
+      inFlight--;
+    });
     pending = run.catch(() => {});
     return run;
   };
@@ -88,7 +94,10 @@ export function createNoteSession({
   let holding = false;
   function hold(draft) {
     const now = draft.unsaved != null;
-    if (now !== holding) { holding = now; effects.unsaved?.(now); }
+    if (now !== holding) {
+      holding = now;
+      effects.unsaved?.(now);
+    }
     return now;
   }
 
@@ -97,12 +106,19 @@ export function createNoteSession({
       const own = persistence.getItem(key());
       if (own) return JSON.parse(own);
       return JSON.parse(persistence.getItem(persistence._draftKey(id || '__new__')) || 'null');
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
 
   function draftText(draft) {
     if (!draft || typeof draft !== 'object') return null;
-    const content = typeof draft.content === 'string' ? draft.content : (Array.isArray(draft.items) ? itemsToMarkdown(draft.items) : null);
+    const content =
+      typeof draft.content === 'string'
+        ? draft.content
+        : Array.isArray(draft.items)
+          ? itemsToMarkdown(draft.items)
+          : null;
     if (content === null) return null;
     return { title: typeof draft.title === 'string' ? draft.title : saved.title, content };
   }
@@ -110,7 +126,9 @@ export function createNoteSession({
   function clearSavedBackup(draftKey, record) {
     try {
       if (persistence.getItem(draftKey) === record) persistence.removeItem(draftKey);
-    } catch { effects.backupUnavailable?.(); }
+    } catch {
+      effects.backupUnavailable?.();
+    }
   }
 
   // Only this window's draft: one another tab left on the same note stays.
@@ -124,7 +142,14 @@ export function createNoteSession({
   // The draft remembers the version it was typed against. A draft left by
   // another tab is kept for recovery rather than overwritten.
   function backup(draft = collect()) {
-    const record = JSON.stringify({ _ts: clock.now(), _draftWriter: writer, title: draft.title, content: draft.unsaved ?? draft.content, body_revision: revision, base_updated_at: base });
+    const record = JSON.stringify({
+      _ts: clock.now(),
+      _draftWriter: writer,
+      title: draft.title,
+      content: draft.unsaved ?? draft.content,
+      body_revision: revision,
+      base_updated_at: base,
+    });
     try {
       const previous = readDraft();
       if (previous && typeof previous === 'object' && previous._draftWriter !== writer) {
@@ -134,7 +159,9 @@ export function createNoteSession({
         }
       }
       persistence.setItem(key(), record);
-    } catch { effects.backupUnavailable?.(); }
+    } catch {
+      effects.backupUnavailable?.();
+    }
     return record;
   }
 
@@ -147,7 +174,10 @@ export function createNoteSession({
   }
 
   function scheduleBackup() {
-    if (backupTimer !== null) { backupPending = true; return; }
+    if (backupTimer !== null) {
+      backupPending = true;
+      return;
+    }
     backup();
     backupTimer = scheduler.setTimeout(flushBackup, DRAFT_BACKUP_INTERVAL_MS);
   }
@@ -171,14 +201,21 @@ export function createNoteSession({
     base = serverNote.updated_at ?? base;
     revision = serverNote.body_revision ?? revision;
     savedIsBase = true;
-    saved = { title: serverNote.title ?? fallback?.title ?? saved.title, content: serverNote.content ?? fallback?.content ?? saved.content };
+    saved = {
+      title: serverNote.title ?? fallback?.title ?? saved.title,
+      content: serverNote.content ?? fallback?.content ?? saved.content,
+    };
   }
 
   // The newer copy a 409 carries, or the note read again when it carries none.
   async function serverCopy(error) {
     const carried = error?.body?.detail?.note;
     if (carried && typeof carried === 'object') return carried;
-    try { return await api.getNote(id); } catch { return null; /* offline: Keep mine reads it again */ }
+    try {
+      return await api.getNote(id);
+    } catch {
+      return null; /* offline: Keep mine reads it again */
+    }
   }
 
   // The note now has an id, but a held edit, or typing done while the
@@ -187,17 +224,33 @@ export function createNoteSession({
   // the note a second time; it moves to this note, on the version just made.
   function settleNewDraft(draftKey, record, held) {
     let left = null;
-    try { left = persistence.getItem(draftKey); persistence.removeItem(draftKey); } catch { effects.backupUnavailable?.(); return; }
+    try {
+      left = persistence.getItem(draftKey);
+      persistence.removeItem(draftKey);
+    } catch {
+      effects.backupUnavailable?.();
+      return;
+    }
     if (left == null || (left === record && !held)) return;
     let moved = null;
-    try { moved = JSON.parse(left); } catch { return; }
+    try {
+      moved = JSON.parse(left);
+    } catch {
+      return;
+    }
     if (!moved || typeof moved !== 'object') return;
-    try { persistence.setItem(key(), JSON.stringify({ ...moved, body_revision: revision, base_updated_at: base })); }
-    catch { effects.backupUnavailable?.(); }
+    try {
+      persistence.setItem(key(), JSON.stringify({ ...moved, body_revision: revision, base_updated_at: base }));
+    } catch {
+      effects.backupUnavailable?.();
+    }
   }
 
   async function save(rebased = false) {
-    if (readOnly()) { dirty = false; return; }
+    if (readOnly()) {
+      dirty = false;
+      return;
+    }
     if (!dirty || conflict || gone) return;
     const draft = collect();
     const held = hold(draft);
@@ -207,7 +260,10 @@ export function createNoteSession({
       else clearOwnDraft();
       return;
     }
-    if (!id && !draft.title.trim() && isBlank(draft.content)) { dirty = false; return; }
+    if (!id && !draft.title.trim() && isBlank(draft.content)) {
+      dirty = false;
+      return;
+    }
     backupPending = false;
     const record = backup(draft);
     const draftKey = key();
@@ -240,9 +296,11 @@ export function createNoteSession({
         // Only the colour, tag, pin or another field outside the text moved
         // on: the body this edit started from is still the stored one, so
         // writing it on the newer version overwrites nothing. Once.
-        const bodyUnchanged = server && (server.body_revision && revision
-          ? server.body_revision === revision
-          : server.title === saved.title && server.content === saved.content);
+        const bodyUnchanged =
+          server &&
+          (server.body_revision && revision
+            ? server.body_revision === revision
+            : server.title === saved.title && server.content === saved.content);
         if (!rebased && savedIsBase && bodyUnchanged && server.updated_at && server.updated_at !== base) {
           base = server.updated_at;
           revision = server.body_revision ?? revision;
@@ -253,11 +311,17 @@ export function createNoteSession({
         effects.conflict?.(conflict);
         return;
       }
-      if (error?.status === 404 && id) { markGone(); return; }
+      if (error?.status === 404 && id) {
+        markGone();
+        return;
+      }
       // The window never sends an owner-only field for a collaborator, so a
       // 403 on a text save means the note is now view only for this account.
       // Retrying cannot help; the draft stays on this device.
-      if (error?.status === 403 && id) { effects.viewOnly?.(error); return; }
+      if (error?.status === 403 && id) {
+        effects.viewOnly?.(error);
+        return;
+      }
       dirty = true;
       effects.failed?.(error);
     }
@@ -278,12 +342,18 @@ export function createNoteSession({
     scheduleBackup();
     if (conflict) return;
     scheduler.clearTimeout(timer);
-    timer = scheduler.setTimeout(() => { timer = null; enqueue(save); }, delay);
+    timer = scheduler.setTimeout(() => {
+      timer = null;
+      enqueue(save);
+    }, delay);
   }
 
   /** Colour, tags, reminder, archive: never conflict-checked. A new note keeps them for its first save. */
   function patchMeta(patch) {
-    if (!id) { Object.assign(pendingMeta, patch); return Promise.resolve(null); }
+    if (!id) {
+      Object.assign(pendingMeta, patch);
+      return Promise.resolve(null);
+    }
     return enqueue(async () => {
       const result = await api.patchNote(id, patch);
       // Only move the base on when the content is still what this session
@@ -318,8 +388,9 @@ export function createNoteSession({
       // was written since the last save.
       const before = { title: saved.title, content: saved.content };
       let result;
-      try { result = await api.toggleTask(id, index, text, done, revision); }
-      catch (error) {
+      try {
+        result = await api.toggleTask(id, index, text, done, revision);
+      } catch (error) {
         if (error?.status === 404) markGone();
         if (error?.status === 409) {
           // The note changed elsewhere: Reload or Keep mine, as for a save.
@@ -345,8 +416,11 @@ export function createNoteSession({
 
   function tickOnly(before, index, note) {
     if (!note || (note.title ?? before.title) !== before.title) return false;
-    try { return note.content === toggleTaskLine(before.content, index).content; }
-    catch { return false; }
+    try {
+      return note.content === toggleTaskLine(before.content, index).content;
+    } catch {
+      return false;
+    }
   }
 
   function resolveConflict(choice) {
@@ -359,8 +433,12 @@ export function createNoteSession({
         if (conflict !== activeConflict) return;
         let current = server;
         if (!current) {
-          try { current = await api.getNote(id); }
-          catch (error) { effects.failed?.(error); return; }
+          try {
+            current = await api.getNote(id);
+          } catch (error) {
+            effects.failed?.(error);
+            return;
+          }
         }
         if (!current || conflict !== activeConflict) return;
         adopt(current);
@@ -375,7 +453,13 @@ export function createNoteSession({
     dirty = true;
     return enqueue(async () => {
       let current = server;
-      if (!current) { try { current = await api.getNote(id); } catch { current = null; } }
+      if (!current) {
+        try {
+          current = await api.getNote(id);
+        } catch {
+          current = null;
+        }
+      }
       if (current) saved = { title: current.title ?? '', content: current.content ?? '' };
       base = current?.updated_at ?? base;
       revision = current?.body_revision ?? revision;
@@ -404,7 +488,7 @@ export function createNoteSession({
     }
     const targetId = id || '__new__';
     const recovered = (persistence._loadDraftRecovery?.(targetId) || [])
-      .filter(entry => entry._draftWriter !== writer)
+      .filter((entry) => entry._draftWriter !== writer)
       .map(draftText)
       .filter(Boolean);
     if (!draft && !recovered.length) return null;
@@ -427,8 +511,14 @@ export function createNoteSession({
    */
   function restoreDraft() {
     const draft = readDraft();
-    if (typeof draft?.base_updated_at === 'string' && draft.base_updated_at) { base = draft.base_updated_at; savedIsBase = false; }
-    if (typeof draft?.body_revision === 'string' && draft.body_revision) { revision = draft.body_revision; savedIsBase = false; }
+    if (typeof draft?.base_updated_at === 'string' && draft.base_updated_at) {
+      base = draft.base_updated_at;
+      savedIsBase = false;
+    }
+    if (typeof draft?.body_revision === 'string' && draft.body_revision) {
+      revision = draft.body_revision;
+      savedIsBase = false;
+    }
   }
 
   /** Stop without saving: the note is being deleted. */
@@ -466,12 +556,24 @@ export function createNoteSession({
         revision = serverNote.body_revision ?? revision;
         return 'base';
       }
-      if (dirty || inFlight > 0 || conflict || gone || holding || current?.title !== saved.title || typeof current?.content !== 'string' || asShown(current.content) !== asShown(saved.content)) return 'keep';
+      if (
+        dirty ||
+        inFlight > 0 ||
+        conflict ||
+        gone ||
+        holding ||
+        current?.title !== saved.title ||
+        typeof current?.content !== 'string' ||
+        asShown(current.content) !== asShown(saved.content)
+      )
+        return 'keep';
       adopt(serverNote);
       return 'take';
     },
     /** Take a newer server copy while nothing local is pending or in flight. */
-    replace: serverNote => { if (!dirty && inFlight === 0) adopt(serverNote); },
+    replace: (serverNote) => {
+      if (!dirty && inFlight === 0) adopt(serverNote);
+    },
     flush,
     /** The page is going away: write a pending draft backup now. */
     flushBackup,
@@ -507,14 +609,32 @@ export function createNoteSession({
       } catch {}
     },
     close: () => flush(),
-    get id() { return id; },
-    get base() { return base; },
-    get revision() { return revision; },
-    get saved() { return { ...saved }; },
-    get dirty() { return dirty; },
-    get saving() { return inFlight > 0; },
-    get conflict() { return conflict; },
-    get gone() { return gone; },
-    get meta() { return { ...pendingMeta }; },
+    get id() {
+      return id;
+    },
+    get base() {
+      return base;
+    },
+    get revision() {
+      return revision;
+    },
+    get saved() {
+      return { ...saved };
+    },
+    get dirty() {
+      return dirty;
+    },
+    get saving() {
+      return inFlight > 0;
+    },
+    get conflict() {
+      return conflict;
+    },
+    get gone() {
+      return gone;
+    },
+    get meta() {
+      return { ...pendingMeta };
+    },
   };
 }

@@ -10,11 +10,15 @@ const IMAGE_SIZES = [
 /** Image files in a paste or drop, in order. Text and other files are left to the caller. */
 export function imageFiles(transfer) {
   let files = Array.from(transfer?.files || []);
-  if (!files.length) files = Array.from(transfer?.items || []).filter(item => item.kind === 'file').map(item => item.getAsFile()).filter(Boolean);
-  return files.filter(file => /^image\//i.test(file.type || ''));
+  if (!files.length)
+    files = Array.from(transfer?.items || [])
+      .filter((item) => item.kind === 'file')
+      .map((item) => item.getAsFile())
+      .filter(Boolean);
+  return files.filter((file) => /^image\//i.test(file.type || ''));
 }
 
-const imageWidth = img => {
+const imageWidth = (img) => {
   const width = parseInt(img.dataset.w, 10);
   return Number.isFinite(width) ? width : 100;
 };
@@ -51,7 +55,7 @@ export function createImageMenu({ bindMenuDismiss, dismissOrRemove, portalZ = ()
     menu.className = 'note-reminder-menu note-image-menu';
     menu.setAttribute('role', 'menu');
     menu.innerHTML = `<div class="note-reminder-menu-title">Image size</div>
-      <div class="note-image-menu-sizes">${IMAGE_SIZES.map(size => `<button type="button" class="note-reminder-menu-item${size.width === current ? ' active' : ''}" data-w="${size.width}" title="${size.name}" aria-label="${size.name}" aria-pressed="${size.width === current}"><span>${size.label}</span></button>`).join('')}</div>
+      <div class="note-image-menu-sizes">${IMAGE_SIZES.map((size) => `<button type="button" class="note-reminder-menu-item${size.width === current ? ' active' : ''}" data-w="${size.width}" title="${size.name}" aria-label="${size.name}" aria-pressed="${size.width === current}"><span>${size.label}</span></button>`).join('')}</div>
       <div class="note-reminder-menu-divider"></div>
       <button type="button" class="note-reminder-menu-item" data-act="remove"><span>Remove</span></button>`;
     // Above the note window, whose z-index climbs with every bring-to-front.
@@ -68,9 +72,9 @@ export function createImageMenu({ bindMenuDismiss, dismissOrRemove, portalZ = ()
       menu.remove();
       if (hadFocus) returnFocus();
     });
-    menu.addEventListener('mousedown', event => event.preventDefault());
+    menu.addEventListener('mousedown', (event) => event.preventDefault());
     // A menu: the arrow keys move between its items (Safari does not Tab to buttons).
-    menu.addEventListener('keydown', event => {
+    menu.addEventListener('keydown', (event) => {
       const items = Array.from(menu.querySelectorAll('button'));
       const at = items.indexOf(document.activeElement);
       const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -79,12 +83,14 @@ export function createImageMenu({ bindMenuDismiss, dismissOrRemove, portalZ = ()
       items[(at + step + items.length) % items.length].focus();
     });
     if (keyboard) (menu.querySelector('[data-w].active') || menu.querySelector('button'))?.focus();
-    menu.querySelectorAll('[data-w]').forEach(button => button.addEventListener('click', event => {
-      event.stopPropagation();
-      close();
-      onResize(Number(button.dataset.w));
-    }));
-    menu.querySelector('[data-act="remove"]').addEventListener('click', event => {
+    menu.querySelectorAll('[data-w]').forEach((button) =>
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        close();
+        onResize(Number(button.dataset.w));
+      }),
+    );
+    menu.querySelector('[data-act="remove"]').addEventListener('click', (event) => {
       event.stopPropagation();
       close();
       onRemove();
@@ -101,7 +107,8 @@ export function createImageMenu({ bindMenuDismiss, dismissOrRemove, portalZ = ()
 // Remove still works; the placeholder itself is never written.
 const NOTE_IMAGES = 'img.md-note-image, img.note-card-image';
 const MISSING_IMAGE_CLASS = 'note-image-missing';
-const MISSING_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>';
+const MISSING_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>';
 
 /** The placeholder shown for `img`, or null. */
 export function missingPlaceholder(img) {
@@ -140,10 +147,18 @@ function adoptLocalUpload(img) {
 
 /** Watch every note image on the page: `error` and `load` do not bubble, so this listens in the capture phase. */
 export function watchNoteImages(root = document) {
-  root.addEventListener('error', event => {
-    if (event.target?.matches?.(NOTE_IMAGES)) showMissingImage(event.target);
-  }, true);
-  root.addEventListener('load', event => {
-    if (event.target?.matches?.('img.md-note-image[data-md-upload]')) adoptLocalUpload(event.target);
-  }, true);
+  root.addEventListener(
+    'error',
+    (event) => {
+      if (event.target?.matches?.(NOTE_IMAGES)) showMissingImage(event.target);
+    },
+    true,
+  );
+  root.addEventListener(
+    'load',
+    (event) => {
+      if (event.target?.matches?.('img.md-note-image[data-md-upload]')) adoptLocalUpload(event.target);
+    },
+    true,
+  );
 }

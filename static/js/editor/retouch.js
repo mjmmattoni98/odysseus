@@ -22,7 +22,7 @@ export function boxBlurRGB(src, width, height, radius) {
     const row = y * width * 4;
     for (let c = 0; c < 4; c++) {
       let sum = 0;
-      for (let k = -r; k <= r; k++) sum += src[row + clamp255(0) * 0 + (Math.min(width - 1, Math.max(0, k)) * 4) + c];
+      for (let k = -r; k <= r; k++) sum += src[row + clamp255(0) * 0 + Math.min(width - 1, Math.max(0, k)) * 4 + c];
       for (let x = 0; x < width; x++) {
         tmp[row + x * 4 + c] = sum / win;
         const add = clampX(x + r + 1, width) * 4 + c;
@@ -47,10 +47,16 @@ export function boxBlurRGB(src, width, height, radius) {
   return out;
 }
 
-function clampX(v, w) { return v < 0 ? 0 : v >= w ? w - 1 : v; }
-function clampY(v, h) { return v < 0 ? 0 : v >= h ? h - 1 : v; }
+function clampX(v, w) {
+  return v < 0 ? 0 : v >= w ? w - 1 : v;
+}
+function clampY(v, h) {
+  return v < 0 ? 0 : v >= h ? h - 1 : v;
+}
 
-function toGray(data, i) { return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; }
+function toGray(data, i) {
+  return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+}
 
 // Camera-Raw-style auto analysis: per-channel clipped black/white points,
 // gray-world + white-patch blended white balance gains, and an exposure/contrast
@@ -59,35 +65,84 @@ export function analyzeAutoTone(data, width, height, opts = {}) {
   const clipPct = opts.clipPct != null ? opts.clipPct : 0.006;
   const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
   const lumHist = new Uint32Array(256);
-  let sr = 0, sg = 0, sb = 0, total = 0;
-  let midR = 0, midG = 0, midB = 0, midN = 0;
+  let sr = 0,
+    sg = 0,
+    sb = 0,
+    total = 0;
+  let midR = 0,
+    midG = 0,
+    midB = 0,
+    midN = 0;
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 8) continue;
-    const r = data[i], g = data[i + 1], b = data[i + 2];
-    hist[0][r]++; hist[1][g]++; hist[2][b]++;
+    const r = data[i],
+      g = data[i + 1],
+      b = data[i + 2];
+    hist[0][r]++;
+    hist[1][g]++;
+    hist[2][b]++;
     const luma = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
     lumHist[luma]++;
-    sr += r; sg += g; sb += b;
+    sr += r;
+    sg += g;
+    sb += b;
     // gray-world only on mid-tone, reasonably-coloured pixels (skip near-black /
     // near-white / neon) so dark or vivid images do not flip the whole cast.
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const mx = Math.max(r, g, b),
+      mn = Math.min(r, g, b);
     const sat = mx <= 0 ? 0 : (mx - mn) / mx;
-    if (luma > 40 && luma < 225 && sat < 0.6) { midR += r; midG += g; midB += b; midN++; }
+    if (luma > 40 && luma < 225 && sat < 0.6) {
+      midR += r;
+      midG += g;
+      midB += b;
+      midN++;
+    }
     total++;
   }
-  if (!total) return { levels: { r: [0, 255], g: [0, 255], b: [0, 255] }, gains: { r: 1, g: 1, b: 1 }, brightness: 0, contrast: 1 };
+  if (!total)
+    return {
+      levels: { r: [0, 255], g: [0, 255], b: [0, 255] },
+      gains: { r: 1, g: 1, b: 1 },
+      brightness: 0,
+      contrast: 1,
+    };
   const clip = Math.max(1, Math.floor(total * clipPct));
-  const pctLo = (h) => { let acc = 0, l = 0; for (; l < 256; l++) { acc += h[l]; if (acc >= clip) break; } return l; };
-  const pctHi = (h) => { let acc = 0, hh = 255; for (; hh >= 0; hh--) { acc += h[hh]; if (acc >= clip) break; } return hh; };
-  const lumLo = pctLo(lumHist), lumHi = pctHi(lumHist);
-  const mr0 = sr / total, mg0 = sg / total, mb0 = sb / total;
-  const mean = (0.299 * mr0 + 0.587 * mg0 + 0.114 * mb0);
+  const pctLo = (h) => {
+    let acc = 0,
+      l = 0;
+    for (; l < 256; l++) {
+      acc += h[l];
+      if (acc >= clip) break;
+    }
+    return l;
+  };
+  const pctHi = (h) => {
+    let acc = 0,
+      hh = 255;
+    for (; hh >= 0; hh--) {
+      acc += h[hh];
+      if (acc >= clip) break;
+    }
+    return hh;
+  };
+  const lumLo = pctLo(lumHist),
+    lumHi = pctHi(lumHist);
+  const mr0 = sr / total,
+    mg0 = sg / total,
+    mb0 = sb / total;
+  const mean = 0.299 * mr0 + 0.587 * mg0 + 0.114 * mb0;
   const lowKey = mean < 70; // very dark photos: never stretch (amplifies noise -> false colour)
-  const lo = [0, 0, 0], hi = [255, 255, 255];
+  const lo = [0, 0, 0],
+    hi = [255, 255, 255];
   if (!lowKey) {
     for (let c = 0; c < 3; c++) {
-      let cl = pctLo(hist[c]), ch = pctHi(hist[c]);
-      if (ch - cl < 24) { const mid = (cl + ch) / 2; cl = Math.max(0, Math.round(mid - 32)); ch = Math.min(255, Math.round(mid + 32)); }
+      let cl = pctLo(hist[c]),
+        ch = pctHi(hist[c]);
+      if (ch - cl < 24) {
+        const mid = (cl + ch) / 2;
+        cl = Math.max(0, Math.round(mid - 32));
+        ch = Math.min(255, Math.round(mid + 32));
+      }
       // blend each channel's points toward the luminance points and bound the
       // divergence, so channels cannot be stretched independently (avoids the
       // heavy colour casts / false colour that independent per-channel levels cause).
@@ -98,14 +153,21 @@ export function analyzeAutoTone(data, width, height, opts = {}) {
       let l = Math.max(0, Math.min(cl, 250));
       let h2 = Math.min(255, Math.max(ch, l + 8));
       // bound the stretch to ~1.5x so dark/noisy regions are not amplified.
-      if (h2 - l < 170) { const mid = (l + h2) / 2; l = Math.max(0, Math.round(mid - 85)); h2 = Math.min(255, Math.round(mid + 85)); }
-      lo[c] = l; hi[c] = h2;
+      if (h2 - l < 170) {
+        const mid = (l + h2) / 2;
+        l = Math.max(0, Math.round(mid - 85));
+        h2 = Math.min(255, Math.round(mid + 85));
+      }
+      lo[c] = l;
+      hi[c] = h2;
     }
   }
   // gentle gray-world white balance (mid-tones only), blended toward identity.
   let gains = { r: 1, g: 1, b: 1 };
   if (!lowKey && midN > total * 0.05) {
-    const mr = midR / midN, mg = midG / midN, mb = midB / midN;
+    const mr = midR / midN,
+      mg = midG / midN,
+      mb = midB / midN;
     const gray = (mr + mg + mb) / 3 || 1;
     const blendW = 0.4;
     gains = {
@@ -116,8 +178,8 @@ export function analyzeAutoTone(data, width, height, opts = {}) {
   }
   let brightness = clampRange((128 - mean) / 255, -0.08, 0.08);
   let gamma = 1;
-  const dyn = ((hi[0] - lo[0]) + (hi[1] - lo[1]) + (hi[2] - lo[2])) / (3 * 255);
-  let contrast = (!lowKey && dyn < 0.9) ? clampRange(1 + (0.92 - dyn) * 0.35, 1.0, 1.15) : 1.0;
+  const dyn = (hi[0] - lo[0] + (hi[1] - lo[1]) + (hi[2] - lo[2])) / (3 * 255);
+  let contrast = !lowKey && dyn < 0.9 ? clampRange(1 + (0.92 - dyn) * 0.35, 1.0, 1.15) : 1.0;
   if (lowKey) {
     // Dark photos: a gamma lift is visible but monotonic (255 stays 255) so it
     // barely clips highlights, unlike a levels stretch which amplifies noise.
@@ -129,7 +191,9 @@ export function analyzeAutoTone(data, width, height, opts = {}) {
   return { levels: { r: [lo[0], hi[0]], g: [lo[1], hi[1]], b: [lo[2], hi[2]] }, gains, brightness, contrast, gamma };
 }
 
-function clampRange(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+function clampRange(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
 
 export function applyAutoTone(data, width, height, params) {
   const out = new Uint8ClampedArray(data.length);
@@ -140,7 +204,8 @@ export function applyAutoTone(data, width, height, params) {
   const gm = params.gamma || 1;
   const lut = [0, 1, 2].map((c) => {
     const key = c === 0 ? 'r' : c === 1 ? 'g' : 'b';
-    const [lo, hi] = L[key], gain = G[key];
+    const [lo, hi] = L[key],
+      gain = G[key];
     const span = Math.max(1, hi - lo);
     const t = new Uint8ClampedArray(256);
     for (let v = 0; v < 256; v++) {
@@ -167,12 +232,19 @@ export function skinMaskFromData(data, width, height, regionMask = null) {
     const a = data[i + 3];
     if (a < 8) continue;
     if (regionMask && regionMask[i + 3] < 64) continue;
-    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const r = data[i],
+      g = data[i + 1],
+      b = data[i + 2];
     let y = 0.299 * r + 0.587 * g + 0.114 * b;
     const cr = (r - y) * 0.713 + 128;
     const cb = (b - y) * 0.564 + 128;
     const skin = cr >= 133 && cr <= 176 && cb >= 77 && cb <= 130 && y > 40;
-    if (skin) { mask[i] = 255; mask[i + 1] = 255; mask[i + 2] = 255; mask[i + 3] = 255; }
+    if (skin) {
+      mask[i] = 255;
+      mask[i + 1] = 255;
+      mask[i + 2] = 255;
+      mask[i + 3] = 255;
+    }
   }
   return mask;
 }
@@ -186,7 +258,7 @@ export function skinMaskFromData(data, width, height, regionMask = null) {
 // ghost-white / washed-out artifacts a reconstruction-based split produced.
 export function frequencySeparationSmooth(src, width, height, mask, opts = {}) {
   const r = Math.max(2, Math.min(24, Math.round(opts.smoothRadius || 8)));
-  const opacity = opts.opacity != null ? opts.opacity : 0.35;  // gentle default (Photoshop Skin Smoothing is subtle)
+  const opacity = opts.opacity != null ? opts.opacity : 0.35; // gentle default (Photoshop Skin Smoothing is subtle)
   const maxDown = opts.maxDown != null ? opts.maxDown : 18;
   const maxUp = opts.maxUp != null ? opts.maxUp : 0;
   const blur = boxBlurRGB(src, width, height, r);
@@ -197,8 +269,9 @@ export function frequencySeparationSmooth(src, width, height, mask, opts = {}) {
     const w = m * opacity;
     for (let c = 0; c < 3; c++) {
       let d = (blur[i + c] - src[i + c]) * w;
-      if (d > maxUp) d = maxUp;               // tiny lift to soften dark pores, never a whitening blow
-      else if (d < -maxDown) d = -maxDown;    // may soften bright blotches a little
+      if (d > maxUp)
+        d = maxUp; // tiny lift to soften dark pores, never a whitening blow
+      else if (d < -maxDown) d = -maxDown; // may soften bright blotches a little
       out[i + c] = clamp255(src[i + c] + d);
     }
   }
@@ -210,7 +283,8 @@ export function frequencySeparationSmooth(src, width, height, mask, opts = {}) {
 // region's mean luminance. Callers dilate this and subtract it from the skin mask.
 export function featureExclusionMask(data, width, height, regionMask = null) {
   const mask = new Uint8ClampedArray(width * height * 4);
-  let sum = 0, n = 0;
+  let sum = 0,
+    n = 0;
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 8) continue;
     if (regionMask && regionMask[i + 3] < 64) continue;
@@ -222,11 +296,18 @@ export function featureExclusionMask(data, width, height, regionMask = null) {
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 8) continue;
     if (regionMask && regionMask[i + 3] < 64) continue;
-    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const r = data[i],
+      g = data[i + 1],
+      b = data[i + 2];
     const y = 0.299 * r + 0.587 * g + 0.114 * b;
     const dark = y < darkT;
-    const red = (r - g) > 26 && (r - b) > 22 && r > 90;
-    if (dark || red) { mask[i] = 255; mask[i + 1] = 255; mask[i + 2] = 255; mask[i + 3] = 255; }
+    const red = r - g > 26 && r - b > 22 && r > 90;
+    if (dark || red) {
+      mask[i] = 255;
+      mask[i + 1] = 255;
+      mask[i + 2] = 255;
+      mask[i + 3] = 255;
+    }
   }
   return mask;
 }
@@ -242,16 +323,31 @@ export function dilateAlpha(mask, width, height, radius) {
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       let m = 0;
-      for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < width) { const v = a[y * width + xx]; if (v > m) m = v; } }
+      for (let k = -r; k <= r; k++) {
+        const xx = x + k;
+        if (xx >= 0 && xx < width) {
+          const v = a[y * width + xx];
+          if (v > m) m = v;
+        }
+      }
       tmp[y * width + x] = m;
     }
   }
   for (let x = 0; x < width; x++) {
     for (let y = 0; y < height; y++) {
       let m = 0;
-      for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < height) { const v = tmp[yy * width + x]; if (v > m) m = v; } }
+      for (let k = -r; k <= r; k++) {
+        const yy = y + k;
+        if (yy >= 0 && yy < height) {
+          const v = tmp[yy * width + x];
+          if (v > m) m = v;
+        }
+      }
       const p = y * width + x;
-      out[p * 4] = 255; out[p * 4 + 1] = 255; out[p * 4 + 2] = 255; out[p * 4 + 3] = m;
+      out[p * 4] = 255;
+      out[p * 4 + 1] = 255;
+      out[p * 4 + 2] = 255;
+      out[p * 4 + 3] = m;
     }
   }
   return out;
@@ -279,15 +375,20 @@ export function blemishRemoval(src, width, height, mask, opts = {}) {
     if (data_alpha(src, i) < 8) continue;
     const m = mask ? mask[i + 3] : 255;
     if (m < 64) continue;
-    const dev = (Math.abs(src[i] - smooth[i]) + Math.abs(src[i + 1] - smooth[i + 1]) + Math.abs(src[i + 2] - smooth[i + 2])) / 3;
+    const dev =
+      (Math.abs(src[i] - smooth[i]) + Math.abs(src[i + 1] - smooth[i + 1]) + Math.abs(src[i + 2] - smooth[i + 2])) / 3;
     if (dev >= threshold) {
-      out[i] = smooth[i]; out[i + 1] = smooth[i + 1]; out[i + 2] = smooth[i + 2];
+      out[i] = smooth[i];
+      out[i + 1] = smooth[i + 1];
+      out[i + 2] = smooth[i + 2];
     }
   }
   return out;
 }
 
-function data_alpha(d, i) { return d[i + 3]; }
+function data_alpha(d, i) {
+  return d[i + 3];
+}
 
 // Reduce yellow cast + lift brightness inside a teeth mask.
 export function teethWhitening(src, width, height, mask, opts = {}) {
@@ -300,7 +401,9 @@ export function teethWhitening(src, width, height, mask, opts = {}) {
   for (let i = 0; i < src.length; i += 4) {
     const m = mask ? mask[i + 3] / 255 : 1;
     if (m <= 0) continue;
-    const r = src[i], g = src[i + 1], b = src[i + 2];
+    const r = src[i],
+      g = src[i + 1],
+      b = src[i + 2];
     const y = 0.299 * r + 0.587 * g + 0.114 * b;
     const yellow = Math.max(0, Math.min(1, (Math.min(r, g) - b) / 70));
     const w = m * yellow;
@@ -317,7 +420,10 @@ export function teethWhitening(src, width, height, mask, opts = {}) {
 function boxBlurFloat(src, width, height, radius) {
   const r = Math.max(0, Math.round(radius));
   const out = new Float32Array(src.length);
-  if (!r) { out.set(src); return out; }
+  if (!r) {
+    out.set(src);
+    return out;
+  }
   const tmp = new Float32Array(src.length);
   const win = r * 2 + 1;
   for (let y = 0; y < height; y++) {
@@ -361,7 +467,11 @@ export function guidedClarity(src, width, height, opts = {}) {
   const guidedBase = (get) => {
     const I = new Float32Array(n);
     const II = new Float32Array(n);
-    for (let p = 0; p < n; p++) { const v = get(p); I[p] = v; II[p] = v * v; }
+    for (let p = 0; p < n; p++) {
+      const v = get(p);
+      I[p] = v;
+      II[p] = v * v;
+    }
     const meanI = boxBlurFloat(I, width, height, radius);
     const meanII = boxBlurFloat(II, width, height, radius);
     const a = new Float32Array(n);
@@ -386,7 +496,11 @@ export function guidedClarity(src, width, height, opts = {}) {
   // suppression covers the edge flank.
   const gray = new Float32Array(n);
   const grayII = new Float32Array(n);
-  for (let p = 0, i = 0; p < n; p++, i += 4) { const v = src[i] * 0.299 + src[i + 1] * 0.587 + src[i + 2] * 0.114; gray[p] = v; grayII[p] = v * v; }
+  for (let p = 0, i = 0; p < n; p++, i += 4) {
+    const v = src[i] * 0.299 + src[i + 1] * 0.587 + src[i + 2] * 0.114;
+    gray[p] = v;
+    grayII[p] = v * v;
+  }
   const meanG = boxBlurFloat(gray, width, height, radius);
   const meanGII = boxBlurFloat(grayII, width, height, radius);
   const edgeVar = Number.isFinite(Number(opts.edgeVariance)) ? Number(opts.edgeVariance) : 220;
@@ -396,9 +510,9 @@ export function guidedClarity(src, width, height, opts = {}) {
     weight[p] = edgeVar / (varG + edgeVar);
   }
 
-  const qR = guidedBase(p => src[p * 4]);
-  const qG = guidedBase(p => src[p * 4 + 1]);
-  const qB = guidedBase(p => src[p * 4 + 2]);
+  const qR = guidedBase((p) => src[p * 4]);
+  const qG = guidedBase((p) => src[p * 4 + 1]);
+  const qB = guidedBase((p) => src[p * 4 + 2]);
   for (let p = 0, i = 0; p < n; p++, i += 4) {
     const w = weight[p];
     let dr = (src[i] - qR[p]) * strength * w;
@@ -418,7 +532,8 @@ export function guidedClarity(src, width, height, opts = {}) {
 // Mean absolute RGB delta in 0..1, used to flag imperceptible edits.
 export function meanAbsDelta(a, b, width, height) {
   const len = Math.min(a.length, b.length);
-  let sum = 0, n = 0;
+  let sum = 0,
+    n = 0;
   for (let i = 0; i < len; i += 4) {
     sum += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
     n += 3;
@@ -427,7 +542,13 @@ export function meanAbsDelta(a, b, width, height) {
 }
 
 export default {
-  boxBlurRGB, analyzeAutoTone, applyAutoTone, skinMaskFromData,
-  frequencySeparationSmooth, blemishRemoval, teethWhitening, meanAbsDelta,
+  boxBlurRGB,
+  analyzeAutoTone,
+  applyAutoTone,
+  skinMaskFromData,
+  frequencySeparationSmooth,
+  blemishRemoval,
+  teethWhitening,
+  meanAbsDelta,
   guidedClarity,
 };

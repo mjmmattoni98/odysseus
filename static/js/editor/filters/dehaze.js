@@ -75,10 +75,11 @@ function boxFilter(src, width, height, radius) {
       const x0 = Math.max(0, x - radius);
       const x1 = Math.min(width - 1, x + radius);
       const area = (x1 - x0 + 1) * (y1 - y0 + 1);
-      const sum = integral[(y1 + 1) * stride + (x1 + 1)]
-        - integral[y0 * stride + (x1 + 1)]
-        - integral[(y1 + 1) * stride + x0]
-        + integral[y0 * stride + x0];
+      const sum =
+        integral[(y1 + 1) * stride + (x1 + 1)] -
+        integral[y0 * stride + (x1 + 1)] -
+        integral[(y1 + 1) * stride + x0] +
+        integral[y0 * stride + x0];
       out[y * width + x] = sum / area;
     }
   }
@@ -130,7 +131,7 @@ export function dehazeImageData(src, width, height, options = {}) {
   const sw = Math.max(2, Math.round(width * scale));
   const sh = Math.max(2, Math.round(height * scale));
   // Radius that yields a ~patch-pixel window at the working resolution.
-  const radius = Math.max(1, Math.round((patch - 1) / 2 * scale));
+  const radius = Math.max(1, Math.round(((patch - 1) / 2) * scale));
 
   // Block down-sample: the darkest per-pixel min(R,G,B) in each cell, its colour
   // (for the atmospheric light) and the mean luminance (the guided-filter guide).
@@ -158,7 +159,12 @@ export function dehazeImageData(src, width, height, options = {}) {
           const g = src[i + 1];
           const b = src[i + 2];
           const mn = Math.min(r, g, b);
-          if (mn < best) { best = mn; br = r; bg = g; bb = b; }
+          if (mn < best) {
+            best = mn;
+            br = r;
+            bg = g;
+            bb = b;
+          }
           lumSum += (r * 0.299 + g * 0.587 + b * 0.114) / 255;
           count += 1;
         }

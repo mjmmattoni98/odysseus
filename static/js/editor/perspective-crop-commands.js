@@ -4,7 +4,10 @@
  * coordinator functions it calls and the corner tool.
  */
 import { state } from './state.js';
-import { perspectiveCropSize as _perspectiveCropSize, perspectiveCropCanvas as _perspectiveCropCanvas } from './perspective-crop.js';
+import {
+  perspectiveCropSize as _perspectiveCropSize,
+  perspectiveCropCanvas as _perspectiveCropCanvas,
+} from './perspective-crop.js';
 
 export function createPerspectiveCropCommands({
   _perspectiveCropTool,
@@ -30,11 +33,24 @@ export function createPerspectiveCropCommands({
       colorMode: state.colorMode || 'rgb',
       bitDepth: 8,
       activeLayerId: id,
-      layers: [{ id, name: 'Perspective Crop', canvasW: size.width, canvasH: size.height, offset: { x: 0, y: 0 }, dataUrl: warped.toDataURL('image/png'), visible: true, opacity: 1 }],
+      layers: [
+        {
+          id,
+          name: 'Perspective Crop',
+          canvasW: size.width,
+          canvasH: size.height,
+          offset: { x: 0, y: 0 },
+          dataUrl: warped.toDataURL('image/png'),
+          visible: true,
+          opacity: 1,
+        },
+      ],
       groups: [],
       savedSelections: [],
     });
-    try { _fitZoom(); } catch (_) {}
+    try {
+      _fitZoom();
+    } catch (_) {}
     composite();
     _renderLayerPanel();
     return { width: size.width, height: size.height };

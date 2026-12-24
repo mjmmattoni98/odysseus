@@ -50,19 +50,27 @@ export async function getEphemeralPort(excludePorts = new Set(), maxAttempts = 1
       return port;
     }
   }
-  throw new Error(`Failed to allocate an ephemeral port not in [${Array.from(excluded).join(', ')}] after ${maxAttempts} attempts.`);
+  throw new Error(
+    `Failed to allocate an ephemeral port not in [${Array.from(excluded).join(', ')}] after ${maxAttempts} attempts.`,
+  );
 }
 
 export async function fetchChromaToolCount(host = '127.0.0.1', port = 8100, timeoutMs = 1000) {
   try {
     const hbRes = await fetch(`http://${host}:${port}/api/v2/heartbeat`, { signal: AbortSignal.timeout(timeoutMs) });
     if (!hbRes.ok) return null;
-    const colRes = await fetch(`http://${host}:${port}/api/v2/tenants/default_tenant/databases/default_database/collections`, { signal: AbortSignal.timeout(timeoutMs) });
+    const colRes = await fetch(
+      `http://${host}:${port}/api/v2/tenants/default_tenant/databases/default_database/collections`,
+      { signal: AbortSignal.timeout(timeoutMs) },
+    );
     if (!colRes.ok) return null;
     const cols = await colRes.json();
     const toolCol = cols.find((c) => c.name && c.name.includes('tool_index'));
     if (!toolCol) return 0;
-    const countRes = await fetch(`http://${host}:${port}/api/v2/tenants/default_tenant/databases/default_database/collections/${toolCol.id}/count`, { signal: AbortSignal.timeout(timeoutMs) });
+    const countRes = await fetch(
+      `http://${host}:${port}/api/v2/tenants/default_tenant/databases/default_database/collections/${toolCol.id}/count`,
+      { signal: AbortSignal.timeout(timeoutMs) },
+    );
     if (!countRes.ok) return null;
     return await countRes.json();
   } catch (_) {
@@ -79,7 +87,9 @@ function resolvePython() {
     join(REPO_ROOT, 'venv', 'bin', 'python'),
     join(REPO_ROOT, '.venv', 'bin', 'python'),
     join(homedir(), '.cache', 'odysseus-ci-baseline-py311', 'bin', 'python'),
-    homedir().includes('.local/share') ? join(homedir().split('/.local/share')[0], '.cache', 'odysseus-ci-baseline-py311', 'bin', 'python') : null,
+    homedir().includes('.local/share')
+      ? join(homedir().split('/.local/share')[0], '.cache', 'odysseus-ci-baseline-py311', 'bin', 'python')
+      : null,
     'python3',
     'python',
   ].filter(Boolean);
@@ -106,7 +116,9 @@ function initTestEnvironment() {
   mkdirSync(RUNTIME_DIR, { recursive: true });
 
   if (existsSync(DB_PATH)) {
-    try { unlinkSync(DB_PATH); } catch (_) {}
+    try {
+      unlinkSync(DB_PATH);
+    } catch (_) {}
   }
 
   const initSql = `
@@ -152,15 +164,21 @@ let browserInstance = null;
 
 function cleanup() {
   if (browserInstance) {
-    try { browserInstance.close(); } catch (_) {}
+    try {
+      browserInstance.close();
+    } catch (_) {}
     browserInstance = null;
   }
   if (serverProc) {
     const pid = serverProc.pid;
     try {
       if (isPosix && pid) {
-        try { process.kill(-pid, 'SIGTERM'); } catch (_) {}
-        try { process.kill(-pid, 'SIGKILL'); } catch (_) {}
+        try {
+          process.kill(-pid, 'SIGTERM');
+        } catch (_) {}
+        try {
+          process.kill(-pid, 'SIGKILL');
+        } catch (_) {}
       } else {
         serverProc.kill('SIGKILL');
       }
@@ -168,15 +186,31 @@ function cleanup() {
     serverProc = null;
   }
   if (TEST_TEMP_DIR && existsSync(TEST_TEMP_DIR)) {
-    try { rmSync(TEST_TEMP_DIR, { recursive: true, force: true }); } catch (_) {}
+    try {
+      rmSync(TEST_TEMP_DIR, { recursive: true, force: true });
+    } catch (_) {}
   }
 }
 
 process.on('exit', cleanup);
-process.on('SIGINT', () => { cleanup(); process.exit(130); });
-process.on('SIGTERM', () => { cleanup(); process.exit(143); });
-process.on('uncaughtException', (err) => { console.error(err); cleanup(); process.exit(1); });
-process.on('unhandledRejection', (err) => { console.error(err); cleanup(); process.exit(1); });
+process.on('SIGINT', () => {
+  cleanup();
+  process.exit(130);
+});
+process.on('SIGTERM', () => {
+  cleanup();
+  process.exit(143);
+});
+process.on('uncaughtException', (err) => {
+  console.error(err);
+  cleanup();
+  process.exit(1);
+});
+process.on('unhandledRejection', (err) => {
+  console.error(err);
+  cleanup();
+  process.exit(1);
+});
 
 async function waitForServer(url, timeoutMs = 25000) {
   const start = Date.now();
@@ -203,7 +237,9 @@ export async function runBrowserTests() {
   }
 
   const pythonBin = resolvePython();
-  console.log(`Starting isolated Odysseus test instance on port ${port} (Chroma guard port ${chromaGuardPort}) using ${pythonBin}...`);
+  console.log(
+    `Starting isolated Odysseus test instance on port ${port} (Chroma guard port ${chromaGuardPort}) using ${pythonBin}...`,
+  );
 
   const serverEnv = {
     ...process.env,
@@ -242,7 +278,7 @@ export async function runBrowserTests() {
       cwd: REPO_ROOT,
       detached: isPosix,
       stdio: ['ignore', 'pipe', 'pipe'],
-    }
+    },
   );
 
   serverProc.stdout.on('data', (d) => {
@@ -357,7 +393,9 @@ export async function runBrowserTests() {
     let resolvePendingPatch = null;
     await page.route('**/api/model-endpoints/*', async (route) => {
       if (route.request().method() === 'PATCH') {
-        await new Promise((r) => { resolvePendingPatch = r; });
+        await new Promise((r) => {
+          resolvePendingPatch = r;
+        });
       }
       await route.continue();
     });
@@ -414,7 +452,7 @@ export async function runBrowserTests() {
         const t = document.getElementById('toast');
         return t && t.classList.contains('show') && t.textContent.includes('Administrator privilege required');
       },
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
     const reportedError = await page.evaluate(() => document.getElementById('toast')?.textContent.trim());
     console.log(`Reported UI toast error on 403: "${reportedError}"`);
@@ -450,7 +488,9 @@ export async function runBrowserTests() {
 
     const postNetErrorText = (await page.locator('[data-adm-tools-ep="ep-ollama-local"]').textContent()).trim();
     if (postNetErrorText !== preNetErrorText) {
-      throw new Error(`Expected button state to remain "${preNetErrorText}" after network rejection, got: "${postNetErrorText}"`);
+      throw new Error(
+        `Expected button state to remain "${preNetErrorText}" after network rejection, got: "${postNetErrorText}"`,
+      );
     }
     await page.unroute('**/api/model-endpoints/*');
     console.log('Verified: Network rejection during PATCH is handled, button is re-enabled, and focus is restored.');
@@ -463,22 +503,22 @@ export async function runBrowserTests() {
     // Previous tests may leave the endpoint On or Off.
     // Restore Auto through the real UI before exercising this regression.
     for (let attempt = 0; attempt < 3; attempt++) {
-      const previous = await page.locator(toggleSelector)
-        .getAttribute('data-adm-tools-state');
+      const previous = await page.locator(toggleSelector).getAttribute('data-adm-tools-state');
 
       if (previous === 'auto') break;
 
       await page.locator(toggleSelector).click();
 
-      await page.waitForFunction(({ selector, previous }) => {
-        const button = document.querySelector(selector);
-        return button && !button.disabled &&
-          button.dataset.admToolsState !== previous;
-      }, { selector: toggleSelector, previous });
+      await page.waitForFunction(
+        ({ selector, previous }) => {
+          const button = document.querySelector(selector);
+          return button && !button.disabled && button.dataset.admToolsState !== previous;
+        },
+        { selector: toggleSelector, previous },
+      );
     }
 
-    const startingState = await page.locator(toggleSelector)
-      .getAttribute('data-adm-tools-state');
+    const startingState = await page.locator(toggleSelector).getAttribute('data-adm-tools-state');
 
     if (startingState !== 'auto') {
       throw new Error(`Expected Auto before regression, got ${startingState}`);
@@ -507,17 +547,17 @@ export async function runBrowserTests() {
 
     await page.waitForFunction((selector) => {
       const button = document.querySelector(selector);
-      return button && !button.disabled &&
+      return (
+        button &&
+        !button.disabled &&
         button.dataset.admToolsState === 'on' &&
         button.textContent.trim() === 'Tools: On' &&
-        button.getAttribute('aria-label') === 'Native tool calling: On';
+        button.getAttribute('aria-label') === 'Native tool calling: On'
+      );
     }, toggleSelector);
 
-    if (observedPayloads.length !== 1 ||
-        observedPayloads[0] !== true) {
-      throw new Error(
-        `Expected first PATCH supports_tools=true, got ${JSON.stringify(observedPayloads)}`
-      );
+    if (observedPayloads.length !== 1 || observedPayloads[0] !== true) {
+      throw new Error(`Expected first PATCH supports_tools=true, got ${JSON.stringify(observedPayloads)}`);
     }
 
     console.log('Verified: Successful PATCH retained Tools: On despite failed GET.');
@@ -529,41 +569,36 @@ export async function runBrowserTests() {
 
     await page.waitForFunction((selector) => {
       const button = document.querySelector(selector);
-      return button && !button.disabled &&
+      return (
+        button &&
+        !button.disabled &&
         button.dataset.admToolsState === 'off' &&
-        button.textContent.trim() === 'Tools: Off';
+        button.textContent.trim() === 'Tools: Off'
+      );
     }, toggleSelector);
 
-    if (observedPayloads.length !== 2 ||
-        observedPayloads[1] !== false) {
-      throw new Error(
-        `Expected second PATCH supports_tools=false, got ${JSON.stringify(observedPayloads)}`
-      );
+    if (observedPayloads.length !== 2 || observedPayloads[1] !== false) {
+      throw new Error(`Expected second PATCH supports_tools=false, got ${JSON.stringify(observedPayloads)}`);
     }
 
     await page.unroute('**/api/model-endpoints/*');
 
     // Verify the final value was persisted, not merely rendered.
-    const persistedResponse = await page.request.get(
-      `${baseUrl}/api/model-endpoints`
-    );
+    const persistedResponse = await page.request.get(`${baseUrl}/api/model-endpoints`);
 
     if (!persistedResponse.ok()) {
       throw new Error(`Endpoint verification GET failed: ${persistedResponse.status()}`);
     }
 
     const persistedEndpoints = await persistedResponse.json();
-    const persistedEndpoint = persistedEndpoints.find(
-      (ep) => ep.id === 'ep-ollama-local'
-    );
+    const persistedEndpoint = persistedEndpoints.find((ep) => ep.id === 'ep-ollama-local');
 
     if (!persistedEndpoint || persistedEndpoint.supports_tools !== false) {
       throw new Error('Expected persisted supports_tools=false after retry');
     }
 
     console.log(
-      'Verified: Auto -> On (reload failed) -> Off; ' +
-      'PATCH payloads, UI state, and persistence are correct.'
+      'Verified: Auto -> On (reload failed) -> Off; ' + 'PATCH payloads, UI state, and persistence are correct.',
     );
 
     // 8. Ordinary endpoint refresh must not reject when its GET fails.
@@ -590,8 +625,7 @@ export async function runBrowserTests() {
       await Promise.all([
         page.waitForEvent('requestfailed', {
           predicate: (request) =>
-            new URL(request.url()).pathname === '/api/model-endpoints' &&
-            request.method() === 'GET',
+            new URL(request.url()).pathname === '/api/model-endpoints' && request.method() === 'GET',
           timeout: 10000,
         }),
         page.locator('#adm-epSelectBtn').click(),
@@ -600,17 +634,13 @@ export async function runBrowserTests() {
       // Allow the unhandledrejection event to be dispatched if present.
       await page.waitForTimeout(200);
 
-      const unhandled = await page.evaluate(
-        () => window.__endpointLoadUnhandled
-      );
+      const unhandled = await page.evaluate(() => window.__endpointLoadUnhandled);
 
       if (unhandled.length !== 0) {
-        throw new Error(
-          `Ordinary endpoint refresh produced unhandled rejections: ${JSON.stringify(unhandled)}`
-        );
+        throw new Error(`Ordinary endpoint refresh produced unhandled rejections: ${JSON.stringify(unhandled)}`);
       }
 
-      if (await page.locator('[data-adm-ep-id="ep-ollama-local"]').count() !== 1) {
+      if ((await page.locator('[data-adm-ep-id="ep-ollama-local"]').count()) !== 1) {
         throw new Error('Failed refresh removed the previously mounted endpoint');
       }
     } finally {
@@ -626,15 +656,12 @@ export async function runBrowserTests() {
     }
 
     await page.waitForFunction(() => {
-      const button = document.querySelector(
-        '[data-adm-tools-ep="ep-ollama-local"]'
-      );
+      const button = document.querySelector('[data-adm-tools-ep="ep-ollama-local"]');
       return button && !button.disabled;
     });
 
     console.log(
-      'Verified: Ordinary endpoint refresh failure preserves the DOM ' +
-      'without unhandled promise rejections.'
+      'Verified: Ordinary endpoint refresh failure preserves the DOM ' + 'without unhandled promise rejections.',
     );
 
     // Capture desktop screenshot if evidence directory configured
@@ -698,9 +725,13 @@ export async function runBrowserTests() {
       if (postChromaCount === null) {
         console.warn('[isolation-check] Live ChromaDB at 8100 became unreachable during post-test check.');
       } else if (postChromaCount !== preChromaCount) {
-        throw new Error(`Isolation breach: ChromaDB tool_index count changed from ${preChromaCount} to ${postChromaCount}`);
+        throw new Error(
+          `Isolation breach: ChromaDB tool_index count changed from ${preChromaCount} to ${postChromaCount}`,
+        );
       } else {
-        console.log(`[isolation-check] Verified: Persistent ChromaDB count unchanged (${postChromaCount}). Zero mutations detected.`);
+        console.log(
+          `[isolation-check] Verified: Persistent ChromaDB count unchanged (${postChromaCount}). Zero mutations detected.`,
+        );
       }
     }
 
@@ -710,9 +741,7 @@ export async function runBrowserTests() {
   }
 }
 
-const isMainScript = Boolean(
-  process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
-);
+const isMainScript = Boolean(process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url)));
 
 if (isMainScript) {
   runBrowserTests().catch((err) => {

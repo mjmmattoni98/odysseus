@@ -22,14 +22,16 @@ function _scoreFilterOption(opt, needle) {
 }
 
 export function _rankSuggestions(needle, filterOptions, contacts, emails, clock, limit = 10) {
-  const n = String(needle || '').trim().toLowerCase();
+  const n = String(needle || '')
+    .trim()
+    .toLowerCase();
   if (!n) return [];
   const filterMatches = filterOptions
-    .map(opt => ({ s: { kind: 'filter', value: opt.value, label: opt.label }, score: _scoreFilterOption(opt, n) }))
-    .filter(x => x.score > 0);
+    .map((opt) => ({ s: { kind: 'filter', value: opt.value, label: opt.label }, score: _scoreFilterOption(opt, n) }))
+    .filter((x) => x.score > 0);
   const contactMatches = contacts
-    .map(s => ({ s: { kind: 'contact', ...s }, score: _scoreSuggestion(s, n) }))
-    .filter(x => x.score > 0);
+    .map((s) => ({ s: { kind: 'contact', ...s }, score: _scoreSuggestion(s, n) }))
+    .filter((x) => x.score > 0);
   // Label the first four matches in traversal order, even if the final limit
   // drops some of them. Each valid date reads the supplied clock here.
   const emailMatches = [];
@@ -54,8 +56,10 @@ export function _rankSuggestions(needle, filterOptions, contacts, emails, clock,
     if (emailMatches.length >= 4) break;
   }
   // Stable sorting preserves filter, contact, then email order on ties.
-  return filterMatches.concat(contactMatches).concat(emailMatches)
+  return filterMatches
+    .concat(contactMatches)
+    .concat(emailMatches)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
-    .map(x => x.s);
+    .map((x) => x.s);
 }

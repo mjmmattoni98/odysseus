@@ -85,7 +85,9 @@
   padding: 4px;
   line-height: 0;
   border-radius: 4px;
-  transition: background .15s, opacity .15s;
+  transition:
+    background 0.15s,
+    opacity 0.15s;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -140,18 +142,18 @@
    here makes the panel bounded and scrollable as designed. Scoped to
    the editor view (matched via the container's inline `display:flex`)
    so the Photos/Albums views keep sizing to their content. */
-.gallery-modal-content:has(#gallery-editor-container[style*="flex"]) {
+.gallery-modal-content:has(#gallery-editor-container[style*='flex']) {
   height: 92vh;
 }
 /* The editor tab owns the modal body's scroll context. Keep the landing
    chooser and the mounted editor inside the available sheet height so a long
    saved-project list cannot push the launch controls below the viewport. */
-.gallery-modal-content:has(#gallery-editor-container[style*="flex"]) > .modal-body {
+.gallery-modal-content:has(#gallery-editor-container[style*='flex']) > .modal-body {
   display: flex;
   min-height: 0;
   overflow: hidden;
 }
-.gallery-modal-content:has(#gallery-editor-container[style*="flex"]) #gallery-editor-container {
+.gallery-modal-content:has(#gallery-editor-container[style*='flex']) #gallery-editor-container {
   min-height: 0;
   overflow: hidden;
 }
@@ -173,10 +175,10 @@
    via the detail element's inline `display:flex` so the grid / albums views
    keep sizing to their own content. Works on both desktop and the mobile
    full-screen sheet. */
-#gallery-images-container:has(> #gallery-detail[style*="flex"]) > *:not(#gallery-detail) {
+#gallery-images-container:has(> #gallery-detail[style*='flex']) > *:not(#gallery-detail) {
   display: none !important;
 }
-#gallery-images-container:has(> #gallery-detail[style*="flex"]) > #gallery-detail {
+#gallery-images-container:has(> #gallery-detail[style*='flex']) > #gallery-detail {
   position: static;
 }
 /* Containing block for the photo-detail overlay — keeps it inside the body
@@ -198,16 +200,24 @@
   margin-bottom: 4px;
   align-items: center;
 }
-.gallery-toolbar-break { display: none; }
+.gallery-toolbar-break {
+  display: none;
+}
 /* Keep the hint anchored while independently seating the input in the row. */
-.gallery-search-wrap { position: relative; flex: 1; min-width: 0; display: flex; top: 0; }
+.gallery-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  top: 0;
+}
 .gallery-search {
   position: relative;
   top: 4px;
   flex: 1;
   width: 100%;
   padding: 4px 8px;
-  padding-right: 78px;   /* room for the enter hint */
+  padding-right: 78px; /* room for the enter hint */
   background: var(--bg);
   color: var(--fg);
   border: 1px solid var(--border);
@@ -233,7 +243,9 @@
   white-space: nowrap;
 }
 /* Show the hint only once the user has typed something (placeholder gone). */
-.gallery-search:not(:placeholder-shown) ~ .gallery-search-enter-hint { opacity: 0.95; }
+.gallery-search:not(:placeholder-shown) ~ .gallery-search-enter-hint {
+  opacity: 0.95;
+}
 .gallery-search:focus {
   border-color: var(--red);
 }
@@ -277,7 +289,9 @@
   background: none;
   color: var(--fg);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .gallery-chip:hover {
   border-color: var(--red);
@@ -289,15 +303,29 @@
 }
 /* Album chips row */
 .gallery-album-chips {
-  display: flex; gap: 4px; flex-wrap: wrap; padding: 0 0 3px;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 0 0 3px;
 }
-.gallery-chip-fav { color: var(--red); }
-.gallery-chip-fav.active { background: color-mix(in srgb, var(--red) 15%, transparent); border-color: var(--red); }
-.gallery-chip-add { opacity: 0.5; font-size: 14px; padding: 2px 10px; }
+.gallery-chip-fav {
+  color: var(--red);
+}
+.gallery-chip-fav.active {
+  background: color-mix(in srgb, var(--red) 15%, transparent);
+  border-color: var(--red);
+}
+.gallery-chip-add {
+  opacity: 0.5;
+  font-size: 14px;
+  padding: 2px 10px;
+}
 /* Active-album indicator — appears when the Photos grid is filtered to one album. */
 .gallery-chip-active-album,
 .gallery-active-filter-pill {
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: color-mix(in srgb, var(--red) 14%, transparent);
   border-color: color-mix(in srgb, var(--red) 45%, transparent);
   position: relative;
@@ -335,9 +363,9 @@
   position: relative;
   top: -4px;
 }
-.gallery-chip-clear:hover { opacity: 1; }
-
-
+.gallery-chip-clear:hover {
+  opacity: 1;
+}
 
 /* Favorite button on card */
 /* Video cards: <video> fills the same slot as <img>, plus a small play badge
@@ -351,39 +379,74 @@
 }
 .gallery-card-play {
   position: absolute;
-  left: 50%; top: 50%;
+  left: 50%;
+  top: 50%;
   transform: translate(-50%, -50%);
-  width: 36px; height: 36px;
-  display: flex; align-items: center; justify-content: center;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
   border-radius: 50%;
   pointer-events: none;
   z-index: 1;
 }
-.gallery-card-play svg { margin-left: 2px; }
+.gallery-card-play svg {
+  margin-left: 2px;
+}
 
 .gallery-fav-btn {
-  position: absolute; top: 0px; right: 4px; z-index: 2;
-  background: rgba(0,0,0,0.4); border: none; border-radius: 50%;
-  width: 26px; height: 26px; font-size: 14px;
-  color: rgba(255,255,255,0.6); cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0; transition: opacity 0.15s;
+  position: absolute;
+  top: 0px;
+  right: 4px;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.4);
+  border: none;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s;
   padding: 0;
 }
-.gallery-fav-btn.gallery-fav-active { opacity: 1; color: var(--red); }
+.gallery-fav-btn.gallery-fav-active {
+  opacity: 1;
+  color: var(--red);
+}
 
 .gallery-dl-btn {
-  position: absolute; top: 0px; left: 4px; z-index: 2;
-  background: rgba(0,0,0,0.4); border: none; border-radius: 50%;
-  width: 26px; height: 26px;
-  color: rgba(255,255,255,0.75); cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0; transition: opacity 0.15s, background 0.15s;
+  position: absolute;
+  top: 0px;
+  left: 4px;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.4);
+  border: none;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  color: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
   padding: 0;
 }
-.gallery-dl-btn:hover { background: rgba(0,0,0,0.7); color: #fff; }
+.gallery-dl-btn:hover {
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+}
 /* In select mode the per-thumbnail hover buttons (favorite + download) just
    get in the way of picking — hide them so the card is a clean select target.
    `body.gallery-selecting` is the authoritative signal (one class for the
@@ -397,15 +460,26 @@ body.gallery-selecting .gallery-dl-btn,
 }
 
 /* AI tag chips in detail view */
-.gallery-ai-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.gallery-ai-tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
 .gallery-ai-chip {
   background: color-mix(in srgb, var(--accent, var(--red)) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent, var(--red)) 25%, transparent);
-  border-radius: 10px; padding: 3px 8px; font-size: 10px;
-  color: var(--fg); opacity: 0.8;
-  font: inherit; font-size: 10px;
+  border-radius: 10px;
+  padding: 3px 8px;
+  font-size: 10px;
+  color: var(--fg);
+  opacity: 0.8;
+  font: inherit;
+  font-size: 10px;
   cursor: pointer;
-  transition: background 0.12s, opacity 0.12s, border-color 0.12s;
+  transition:
+    background 0.12s,
+    opacity 0.12s,
+    border-color 0.12s;
 }
 .gallery-ai-chip:hover {
   opacity: 1;
@@ -447,7 +521,10 @@ body.gallery-selecting .gallery-dl-btn,
   font-size: 12px;
   line-height: 1;
   opacity: 0.55;
-  transition: opacity 0.12s, background 0.12s, color 0.12s;
+  transition:
+    opacity 0.12s,
+    background 0.12s,
+    color 0.12s;
 }
 .gallery-tag-x:hover {
   opacity: 1;
@@ -463,7 +540,9 @@ body.gallery-selecting .gallery-dl-btn,
   max-height: calc(92vh - 165px);
   overflow-y: auto;
   padding: 2px;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .gallery-grid.gallery-dragover {
   border: 2px dashed var(--red);
@@ -477,7 +556,10 @@ body.gallery-selecting .gallery-dl-btn,
   overflow: hidden;
   border: 1px solid var(--border);
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
 }
 .gallery-card.gallery-card-focus {
   border-color: var(--accent);
@@ -489,7 +571,10 @@ body.gallery-selecting .gallery-dl-btn,
   border-style: dashed;
   background: color-mix(in srgb, var(--fg) 3%, var(--bg));
   opacity: 0.75;
-  transition: opacity 0.12s, border-color 0.15s, transform 0.15s;
+  transition:
+    opacity 0.12s,
+    border-color 0.15s,
+    transform 0.15s;
 }
 /* The "Start AI tag" button turns into a Cancel control during a tag run. */
 .gallery-tag-cancelling {
@@ -499,33 +584,48 @@ body.gallery-selecting .gallery-dl-btn,
 /* Skeleton/shimmer placeholder tiles shown while the first page of photos loads. */
 .gallery-card-skeleton {
   cursor: default;
-  background: linear-gradient(100deg,
+  background: linear-gradient(
+    100deg,
     color-mix(in srgb, var(--fg) 4%, var(--panel)) 30%,
     color-mix(in srgb, var(--fg) 12%, var(--panel)) 50%,
-    color-mix(in srgb, var(--fg) 4%, var(--panel)) 70%);
+    color-mix(in srgb, var(--fg) 4%, var(--panel)) 70%
+  );
   background-size: 200% 100%;
   animation: gallery-skeleton-shimmer 1.25s ease-in-out infinite;
 }
-.gallery-card-skeleton:hover { transform: none; box-shadow: none; border-color: var(--border); }
+.gallery-card-skeleton:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--border);
+}
 /* Chat attachment image: shimmer skeleton + centered whirlpool shown while a
    sent photo uploads / its thumbnail loads (see chatRenderer buildAttachCards). */
 .attach-image-skeleton {
   position: relative;
-  width: 160px; height: 120px;
+  width: 160px;
+  height: 120px;
   border-radius: 6px;
-  display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(100deg,
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    100deg,
     color-mix(in srgb, var(--fg) 4%, var(--panel)) 30%,
     color-mix(in srgb, var(--fg) 12%, var(--panel)) 50%,
-    color-mix(in srgb, var(--fg) 4%, var(--panel)) 70%);
+    color-mix(in srgb, var(--fg) 4%, var(--panel)) 70%
+  );
   background-size: 200% 100%;
   animation: gallery-skeleton-shimmer 1.25s ease-in-out infinite;
 }
-.attach-image-skeleton > .spinner-whirlpool { margin: 0 !important; }
+.attach-image-skeleton > .spinner-whirlpool {
+  margin: 0 !important;
+}
 
 /* Corner "Aa" button on a chat photo thumbnail — opens the vision/OCR editor
    so the user can correct what the vision model fed to the LLM. */
-.attach-image-preview { position: relative; }
+.attach-image-preview {
+  position: relative;
+}
 .attach-vision-model,
 .attach-image-name {
   max-width: 300px;
@@ -545,34 +645,59 @@ body.gallery-selecting .gallery-dl-btn,
   margin-top: 1px;
 }
 .attach-ocr-btn {
-  position: absolute; top: 4px; right: 4px;
-  z-index: 5;  /* sit above msg-action overlays so the click lands here */
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 5; /* sit above msg-action overlays so the click lands here */
   height: 22px;
-  background: rgba(0,0,0,0.55); color: #fff;
-  border: 1px solid rgba(255,255,255,0.2); border-radius: 4px;
-  padding: 0 8px 0 6px; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  font-size: 11px; font-weight: 500; line-height: 1;
-  opacity: 0.75; transition: opacity 0.15s;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  padding: 0 8px 0 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  opacity: 0.75;
+  transition: opacity 0.15s;
 }
-.attach-ocr-btn:hover { opacity: 1; }
-.attach-ocr-btn svg { display: block; }
+.attach-ocr-btn:hover {
+  opacity: 1;
+}
+.attach-ocr-btn svg {
+  display: block;
+}
 /* On mobile keep just the (larger) edit icon — the "Caption" label crowds
    the corner of the small chat photo. */
 @media (max-width: 768px) {
-  .attach-ocr-btn .attach-ocr-label { display: none; }
+  .attach-ocr-btn .attach-ocr-label {
+    display: none;
+  }
   .attach-ocr-btn {
-    width: 28px; height: 28px;
+    width: 28px;
+    height: 28px;
     padding: 0;
   }
-  .attach-ocr-btn svg { width: 16px; height: 16px; }
+  .attach-ocr-btn svg {
+    width: 16px;
+    height: 16px;
+  }
 }
 
 /* Vision/OCR text editor modal — opened from the "Aa" button above. */
 .vision-editor-overlay {
-  position: fixed; inset: 0; z-index: 9999;
-  background: rgba(0,0,0,0.55);
-  display: flex; align-items: center; justify-content: center;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 16px;
 }
 .vision-editor-panel {
@@ -582,69 +707,128 @@ body.gallery-selecting .gallery-dl-btn,
   padding: 14px 16px;
   width: min(560px, 92vw);
   max-height: 88vh;
-  display: flex; flex-direction: column; gap: 8px;
-  box-shadow: 0 14px 40px rgba(0,0,0,0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4);
 }
 .vision-editor-title {
-  font-size: 13px; font-weight: 600; color: var(--fg);
-  display: flex; align-items: center; gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.vision-editor-desc { font-size: 11px; opacity: 0.6; line-height: 1.4; }
+.vision-editor-desc {
+  font-size: 11px;
+  opacity: 0.6;
+  line-height: 1.4;
+}
 .vision-editor-text {
-  width: 100%; min-height: 180px;
-  background: var(--panel); color: var(--fg);
-  border: 1px solid var(--border); border-radius: 6px;
+  width: 100%;
+  min-height: 180px;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
   padding: 8px 10px;
-  font-family: inherit; font-size: 12px; line-height: 1.5;
-  resize: vertical; outline: none;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
 }
-.vision-editor-text:focus { border-color: var(--accent-primary, var(--red)); }
-.vision-editor-hint { font-size: 10.5px; opacity: 0.55; line-height: 1.4; }
+.vision-editor-text:focus {
+  border-color: var(--accent-primary, var(--red));
+}
+.vision-editor-hint {
+  font-size: 10.5px;
+  opacity: 0.55;
+  line-height: 1.4;
+}
 .vision-editor-actions {
-  display: flex; gap: 8px; justify-content: flex-end;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
   margin-top: 4px;
 }
 .vision-editor-btn {
-  background: var(--panel); color: var(--fg);
-  border: 1px solid var(--border); border-radius: 6px;
-  padding: 6px 14px; font-size: 12px; cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
-.vision-editor-btn svg { display: block; }
+.vision-editor-btn svg {
+  display: block;
+}
 /* Optical nudge: the button text sits 1px higher than the SVG glyphs
    alongside it. Drop the text down 1px so they line up. */
-.vision-editor-btn .vision-btn-label { position: relative; top: 1px; }
-.vision-editor-btn:hover { border-color: color-mix(in srgb, var(--fg) 40%, var(--border)); }
+.vision-editor-btn .vision-btn-label {
+  position: relative;
+  top: 1px;
+}
+.vision-editor-btn:hover {
+  border-color: color-mix(in srgb, var(--fg) 40%, var(--border));
+}
 .vision-editor-btn-primary {
   background: var(--accent-primary, var(--red));
-  color: #fff; border-color: transparent;
+  color: #fff;
+  border-color: transparent;
 }
-.vision-editor-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.vision-editor-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 
 /* Quick full-size lightbox shown when the user taps a chat photo thumbnail. */
 .attach-lightbox {
-  position: fixed; inset: 0; z-index: 9998;
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
   background: rgba(0, 0, 0, 0.85);
-  display: flex; align-items: center; justify-content: center;
-  padding: 16px; cursor: zoom-out;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  cursor: zoom-out;
   animation: attach-lightbox-fade 0.12s ease-out;
 }
 .attach-lightbox img {
-  max-width: 100%; max-height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   border-radius: 6px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
   object-fit: contain;
 }
 .attach-lightbox-err {
-  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-  background: var(--bg); color: var(--fg);
-  border: 1px solid var(--border); border-radius: 6px;
-  padding: 6px 10px; font-size: 12px;
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
 }
 @keyframes attach-lightbox-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .gallery-card-upload:hover {
@@ -679,7 +863,7 @@ body.gallery-selecting .gallery-dl-btn,
   flex-direction: column;
   justify-content: space-between;
   padding: 8px;
-  background: linear-gradient(180deg, rgba(0,0,0,0.42), transparent 34%, rgba(0,0,0,0.22));
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.42), transparent 34%, rgba(0, 0, 0, 0.22));
   color: #fff;
   opacity: 0;
   pointer-events: none;
@@ -708,22 +892,42 @@ body.gallery-selecting .gallery-dl-btn,
   color: #ff5f6f;
 }
 .gallery-select-dot {
-  position: absolute; top: 6px; left: 6px; z-index: 2;
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
   display: block;
-  width: 10px; height: 10px; border-radius: 50%; cursor: pointer;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  cursor: pointer;
   background: color-mix(in srgb, var(--fg) 30%, transparent);
   border: 1px solid color-mix(in srgb, var(--fg) 50%, transparent);
   transition: background 0.15s;
 }
-.gallery-select-dot.selected { background: var(--red); border-color: var(--red); }
-.gallery-select-dot:hover { background: color-mix(in srgb, var(--red) 50%, transparent); }
+.gallery-select-dot.selected {
+  background: var(--red);
+  border-color: var(--red);
+}
+.gallery-select-dot:hover {
+  background: color-mix(in srgb, var(--red) 50%, transparent);
+}
 .gallery-select-btn {
-  padding: 9px 10px 11px; background: transparent; color: var(--fg);
-  border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
-  font-size: 11px; font-family: inherit; opacity: 0.6; transition: all 0.15s;
+  padding: 9px 10px 11px;
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  font-family: inherit;
+  opacity: 0.6;
+  transition: all 0.15s;
   margin-top: -4px !important;
 }
-.gallery-select-btn:hover { opacity: 1; }
+.gallery-select-btn:hover {
+  opacity: 1;
+}
 /* Match the library Select toggle's red tint (.memory-toolbar-btn.active).
    Bumped contrast so the toggled state actually reads on mobile — the prior
    15% red on transparent was nearly invisible against the page background. */
@@ -744,27 +948,57 @@ body.gallery-selecting .gallery-dl-btn,
   gap: 2px;
 }
 .gallery-bulk-bar {
-  display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 12px;
   justify-content: flex-end;
 }
-.gallery-bulk-bar.hidden { display: none; }
+.gallery-bulk-bar.hidden {
+  display: none;
+}
 .gallery-bulk-all {
-  display: inline-flex; align-items: center; gap: 4px;
-  font-size: 11px; opacity: 0.75; cursor: pointer; margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  opacity: 0.75;
+  cursor: pointer;
+  margin-right: auto;
 }
-.gallery-bulk-all input { accent-color: var(--accent, var(--red)); cursor: pointer; }
+.gallery-bulk-all input {
+  accent-color: var(--accent, var(--red));
+  cursor: pointer;
+}
 .gallery-bulk-delete {
-  padding: 3px 10px; background: transparent; color: var(--red);
-  border: 1px solid var(--red); border-radius: 4px; cursor: pointer;
-  font-size: 11px; font-family: inherit;
+  padding: 3px 10px;
+  background: transparent;
+  color: var(--red);
+  border: 1px solid var(--red);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-family: inherit;
 }
-.gallery-bulk-delete:hover { background: var(--red); color: #fff; }
+.gallery-bulk-delete:hover {
+  background: var(--red);
+  color: #fff;
+}
 .gallery-bulk-cancel {
-  padding: 3px 10px; background: transparent; color: var(--fg);
-  border: 1px solid var(--border); border-radius: 4px; cursor: pointer;
-  font-size: 11px; font-family: inherit; opacity: 0.6;
+  padding: 3px 10px;
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-family: inherit;
+  opacity: 0.6;
 }
-.gallery-bulk-cancel:hover { opacity: 1; }
+.gallery-bulk-cancel:hover {
+  opacity: 1;
+}
 .gallery-card img {
   width: 100%;
   height: 100%;
@@ -777,7 +1011,7 @@ body.gallery-selecting .gallery-dl-btn,
   left: 0;
   right: 0;
   padding: 6px 8px;
-  background: linear-gradient(transparent, rgba(0,0,0,0.75));
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
   color: #fff;
 }
 .gallery-card-prompt {
@@ -798,7 +1032,7 @@ body.gallery-selecting .gallery-dl-btn,
 .gallery-card-model {
   padding: 1px 5px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.15);
+  background: rgba(255, 255, 255, 0.15);
 }
 .gallery-empty {
   text-align: center;
@@ -818,7 +1052,9 @@ body.gallery-selecting .gallery-dl-btn,
   cursor: pointer;
   font: inherit;
   font-size: 11px;
-  transition: border-color 0.15s, color 0.15s;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
 }
 .gallery-load-more:hover {
   border-color: var(--red);
@@ -876,7 +1112,10 @@ body.gallery-selecting .gallery-dl-btn,
   top: -2px;
 }
 /* Slightly larger header icons (back/edit/heart/⋮) — override the inline 14px. */
-.gallery-detail-header svg { width: 16px; height: 16px; }
+.gallery-detail-header svg {
+  width: 16px;
+  height: 16px;
+}
 .gallery-detail-back:hover {
   background: color-mix(in srgb, var(--fg) 10%, transparent);
 }
@@ -899,7 +1138,9 @@ body.gallery-selecting .gallery-dl-btn,
 }
 /* Overflow menu — replaces the seven individual action buttons that used
    to crowd the right side of the detail header. */
-.gallery-detail-menu-wrap { position: relative; }
+.gallery-detail-menu-wrap {
+  position: relative;
+}
 .gallery-detail-menu-btn {
   display: inline-flex;
   align-items: center;
@@ -925,7 +1166,9 @@ body.gallery-selecting .gallery-dl-btn,
   flex-direction: column;
   gap: 0;
 }
-.gallery-detail-menu[hidden] { display: none; }
+.gallery-detail-menu[hidden] {
+  display: none;
+}
 .gallery-detail-menu .dropdown-item-compact {
   width: 100%;
   background: none;
@@ -987,13 +1230,22 @@ body.gallery-selecting .gallery-dl-btn,
   justify-content: center;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s, background 0.15s;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
   z-index: 3;
   padding: 0;
 }
-.gallery-detail-nav:hover { opacity: 1 !important; background: rgba(0, 0, 0, 0.7); }
-.gallery-detail-nav-prev { left: 8px; }
-.gallery-detail-nav-next { right: 8px; }
+.gallery-detail-nav:hover {
+  opacity: 1 !important;
+  background: rgba(0, 0, 0, 0.7);
+}
+.gallery-detail-nav-prev {
+  left: 8px;
+}
+.gallery-detail-nav-next {
+  right: 8px;
+}
 
 /* Rotate buttons — same pattern as the prev/next arrows but pinned to the
    top corners. Hover-revealed so they don't clutter the image. */
@@ -1011,13 +1263,22 @@ body.gallery-selecting .gallery-dl-btn,
   justify-content: center;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s, background 0.15s;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
   z-index: 3;
   padding: 0;
 }
-.gallery-detail-rotate:hover { opacity: 1 !important; background: rgba(0, 0, 0, 0.7); }
-.gallery-detail-rotate-ccw { left: 8px; }
-.gallery-detail-rotate-cw  { right: 8px; }
+.gallery-detail-rotate:hover {
+  opacity: 1 !important;
+  background: rgba(0, 0, 0, 0.7);
+}
+.gallery-detail-rotate-ccw {
+  left: 8px;
+}
+.gallery-detail-rotate-cw {
+  right: 8px;
+}
 /* Inline heart that lives next to the "Date" label in the sidebar.
    Tiny outline icon by default; fills red when favorited. */
 .gallery-detail-date-row {
@@ -1041,7 +1302,9 @@ body.gallery-selecting .gallery-dl-btn,
   align-items: center;
   justify-content: center;
   line-height: 1;
-  transition: opacity 0.15s, color 0.15s;
+  transition:
+    opacity 0.15s,
+    color 0.15s;
 }
 /* Shrink the SVG so the heart matches the height of the small uppercase
    Date label sitting next to it. */
@@ -1199,23 +1462,30 @@ body.gallery-selecting .gallery-dl-btn,
 }
 /* ↵ enter hint inside the Add-a-tag field (accent), replacing the "press Enter"
    placeholder text. */
-.gallery-tag-input-wrap { position: relative; }
+.gallery-tag-input-wrap {
+  position: relative;
+}
 .gallery-tag-enter-hint {
   position: absolute;
   right: 8px;
   top: 50%;
   transform: translateY(-50%);
-  margin-top: -2px;  /* the input has 4px bottom margin; center on the box */
+  margin-top: -2px; /* the input has 4px bottom margin; center on the box */
   color: var(--accent, var(--red));
   font-size: 13px;
   line-height: 1;
   pointer-events: none;
   opacity: 0.8;
 }
-.gallery-detail-name-input { font-size: 13px; font-weight: 500; }
+.gallery-detail-name-input {
+  font-size: 13px;
+  font-weight: 500;
+}
 /* ↵ enter hint on the image name field — accent, shown while editing to signal
    that Enter saves. */
-.gallery-name-wrap { position: relative; }
+.gallery-name-wrap {
+  position: relative;
+}
 .gallery-name-enter {
   position: absolute;
   right: 8px;
@@ -1236,7 +1506,9 @@ body.gallery-selecting .gallery-dl-btn,
   font-size: 10px;
   padding: 3px 10px;
   border-radius: 4px;
-  transition: border-color 0.15s, color 0.15s;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
 }
 .gallery-tag-save:hover {
   border-color: var(--red);
@@ -1263,9 +1535,13 @@ body.gallery-selecting .gallery-dl-btn,
      hide the hint on mobile (below) so the input can use its full width. */
     padding-right: 8px;
   }
-  .gallery-search-enter-hint { display: none; }
+  .gallery-search-enter-hint {
+    display: none;
+  }
   /* Disable the row break so the filters stay inline with search. */
-  .gallery-toolbar-break { display: none; }
+  .gallery-toolbar-break {
+    display: none;
+  }
   .gallery-model-filter,
   .gallery-sort {
     flex: 0 0 auto;
@@ -1293,8 +1569,12 @@ body.gallery-selecting .gallery-dl-btn,
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
-  .gallery-tabs::-webkit-scrollbar { display: none; }
-  .gallery-tab { flex-shrink: 0; }
+  .gallery-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .gallery-tab {
+    flex-shrink: 0;
+  }
   /* Album chips also scroll horizontally so they don't stack. */
   .gallery-album-chips {
     overflow-x: auto;
@@ -1303,8 +1583,12 @@ body.gallery-selecting .gallery-dl-btn,
     scrollbar-width: none;
     padding-bottom: 4px;
   }
-  .gallery-album-chips::-webkit-scrollbar { display: none; }
-  .gallery-chip { flex-shrink: 0; }
+  .gallery-album-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .gallery-chip {
+    flex-shrink: 0;
+  }
   /* Tasks filter chips — same horizontal-swipe behaviour as the gallery
      albums / library chips on mobile: one row, slide-to-see-more. */
   .tasks-activity-filters {
@@ -1314,8 +1598,12 @@ body.gallery-selecting .gallery-dl-btn,
     scrollbar-width: none;
     padding-bottom: 4px;
   }
-  .tasks-activity-filters::-webkit-scrollbar { display: none; }
-  .tasks-activity-filters > * { flex-shrink: 0; }
+  .tasks-activity-filters::-webkit-scrollbar {
+    display: none;
+  }
+  .tasks-activity-filters > * {
+    flex-shrink: 0;
+  }
   /* Detail view */
   .gallery-detail-body {
     flex-direction: column;
@@ -1342,7 +1630,6 @@ body.gallery-selecting .gallery-dl-btn,
     gap: 8px;
   }
 }
-
 
 /* ── Scoreboard table ── */
 .scoreboard-table {

@@ -59,7 +59,7 @@ export function isNativeBlendMode(mode) {
 
 export function isKnownBlendMode(mode) {
   if (!mode) return true;
-  return isNativeBlendMode(mode) || EXTRA_BLEND_MODES.some(entry => entry.value === mode);
+  return isNativeBlendMode(mode) || EXTRA_BLEND_MODES.some((entry) => entry.value === mode);
 }
 
 function clamp01(value) {
@@ -110,16 +110,25 @@ function blendChannel(mode, cb, cs) {
       return clamp01(cb + cs);
     case 'vivid-light':
       return cs <= 0.5
-        ? (cs === 0 ? 0 : 1 - Math.min(1, (1 - cb) / (2 * cs)))
-        : (cs === 1 ? 1 : Math.min(1, cb / (2 * (1 - cs))));
+        ? cs === 0
+          ? 0
+          : 1 - Math.min(1, (1 - cb) / (2 * cs))
+        : cs === 1
+          ? 1
+          : Math.min(1, cb / (2 * (1 - cs)));
     case 'linear-light':
       return clamp01(cb + 2 * cs - 1);
     case 'pin-light':
       return cs <= 0.5 ? Math.min(cb, 2 * cs) : Math.max(cb, 2 * cs - 1);
     case 'hard-mix': {
-      const vivid = cs <= 0.5
-        ? (cs === 0 ? 0 : 1 - Math.min(1, (1 - cb) / (2 * cs)))
-        : (cs === 1 ? 1 : Math.min(1, cb / (2 * (1 - cs))));
+      const vivid =
+        cs <= 0.5
+          ? cs === 0
+            ? 0
+            : 1 - Math.min(1, (1 - cb) / (2 * cs))
+          : cs === 1
+            ? 1
+            : Math.min(1, cb / (2 * (1 - cs)));
       return vivid < 0.5 ? 0 : 1;
     }
     case 'subtract':
@@ -180,7 +189,7 @@ function blendCustom(ctx, source, mode, alpha, dx, dy) {
       const ba = dd[di + 3] / 255;
 
       if (dissolve) {
-        const seed = (y + dy0) * 73856093 ^ (x + dx0) * 19349663;
+        const seed = ((y + dy0) * 73856093) ^ ((x + dx0) * 19349663);
         if (dissolveRandom(seed) >= sa) continue;
         dd[di] = sd[si];
         dd[di + 1] = sd[si + 1];

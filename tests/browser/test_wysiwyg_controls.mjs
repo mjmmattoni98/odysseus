@@ -4,7 +4,10 @@ import { chromium } from 'playwright';
 
 // No default: a missing origin must never fall back to a service already running on this machine.
 const origin = process.env.ODYSSEUS_VALIDATION_ORIGIN;
-assert.ok(origin, 'ODYSSEUS_VALIDATION_ORIGIN is required (scripts/run_real_playwright_validation.py starts an isolated server)');
+assert.ok(
+  origin,
+  'ODYSSEUS_VALIDATION_ORIGIN is required (scripts/run_real_playwright_validation.py starts an isolated server)',
+);
 const browser = await chromium.launch({ headless: true });
 
 try {
@@ -34,7 +37,7 @@ try {
   });
   assert.ok(create.ok(), `document creation returned ${create.status()}`);
   const doc = await create.json();
-  await page.evaluate(async id => {
+  await page.evaluate(async (id) => {
     const app = await import('/static/js/document.js');
     await app.openPanel();
     await app.loadDocument(id);
@@ -42,23 +45,24 @@ try {
 
   const rich = page.locator('#doc-email-richbody.markdown-visual-mode');
   await rich.waitFor({ state: 'visible' });
-  const selectText = async (text) => rich.evaluate((root, requested) => {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      const start = node.data.indexOf(requested);
-      if (start < 0) continue;
-      const range = document.createRange();
-      range.setStart(node, start);
-      range.setEnd(node, start + requested.length);
-      const selection = getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      root.focus();
-      return;
-    }
-    throw new Error(`Text not found: ${requested}`);
-  }, text);
+  const selectText = async (text) =>
+    rich.evaluate((root, requested) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const start = node.data.indexOf(requested);
+        if (start < 0) continue;
+        const range = document.createRange();
+        range.setStart(node, start);
+        range.setEnd(node, start + requested.length);
+        const selection = getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        root.focus();
+        return;
+      }
+      throw new Error(`Text not found: ${requested}`);
+    }, text);
   const openMenu = async (kind) => {
     await page.locator(`#doc-md-toolbar [data-dd="${kind}"]`).click();
     await page.locator('#doc-md-dd-menu').waitFor({ state: 'visible' });
@@ -67,10 +71,11 @@ try {
     await page.locator('#doc-md-dd-menu .doc-overflow-item').filter({ hasText: label }).click();
     await page.waitForTimeout(100);
   };
-  const readMarkdown = () => page.evaluate(async id => {
-    const { docs } = await import('/static/js/document/application/documentState.js');
-    return docs.get(id)?.content;
-  }, doc.id);
+  const readMarkdown = () =>
+    page.evaluate(async (id) => {
+      const { docs } = await import('/static/js/document/application/documentState.js');
+      return docs.get(id)?.content;
+    }, doc.id);
 
   await selectText('Alert body');
   await openMenu('alert');
@@ -101,7 +106,7 @@ try {
   assert.equal((await read.json()).current_content, content, 'all control changes persist through the backend');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !document.getElementById('app-loader'));
-  await page.evaluate(async id => {
+  await page.evaluate(async (id) => {
     const app = await import('/static/js/document.js');
     await app.openPanel();
     await app.loadDocument(id);
@@ -109,7 +114,13 @@ try {
   await rich.waitFor({ state: 'visible' });
   assert.equal(await rich.locator('blockquote.markdown-alert').getAttribute('data-alert'), 'WARNING');
   assert.equal(await rich.locator('pre code').getAttribute('data-lang'), 'python');
-  assert.equal(await rich.locator('table th').first().evaluate(cell => cell.style.textAlign), 'center');
+  assert.equal(
+    await rich
+      .locator('table th')
+      .first()
+      .evaluate((cell) => cell.style.textAlign),
+    'center',
+  );
   assert.equal(await rich.locator('h1').textContent(), 'Keep this heading');
   console.log('Alert switching, table column alignment, code language, and backend persistence passed.');
   await context.close();

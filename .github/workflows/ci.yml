@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 10
     continue-on-error: true
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -75,15 +75,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: "3.12"
-      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7  # v10.2.0
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
-          version: "0.13.5"
+          version: '0.13.5'
       - name: Verify resolved dependency graphs contain no orjson or chromadb
         run: python scripts/check_no_orjson.py --resolve --python-versions 3.11.5 3.12 3.14
 
@@ -92,12 +92,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: "3.11"
+          python-version: '3.11'
       # Byte-compile sources — catches syntax errors without installing deps.
       - run: python -m compileall -q app.py backend core routes src services scripts tests
       - name: Check committed frontend deployment modules
@@ -108,13 +108,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: "22.23.4"
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+          node-version: '22.23.4'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
       - run: bun ci --ignore-scripts
@@ -167,9 +167,9 @@ jobs:
         # Shards partition the suite by test file, so the matrix runs every
         # test exactly once. tests/_shards.py owns the partition and
         # tests/test_shards.py pins this list to its DEFAULT_SHARD_COUNT.
-        shard: ["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]
+        shard: ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6']
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -204,10 +204,10 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: printf 'tag=%s\n' "$SHARD" | tr '/' '-' >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         if: steps.docs-check.outputs.docs_only != 'true'
         with:
-          python-version: "3.11"
+          python-version: '3.11'
       # Establish system trust before dependency installers or their hooks run.
       # Keep one apt pass for FFmpeg and bubblewrap; containment is checked later.
       # The ubuntu-24.04 image ships neither tool, so this pass runs on every
@@ -223,7 +223,7 @@ jobs:
         run: |
           packages_hash=$(printf '%s' "$APT_PACKAGES" | sha256sum | cut -c1-16)
           printf 'key=apt-debs-v1-%s-%s-%s-%s\n' "$RUNNER_OS" "${ImageOS:-unknown}" "${ImageVersion:-unknown}" "$packages_hash" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.docs-check.outputs.docs_only != 'true'
         id: apt-cache
         with:
@@ -297,7 +297,7 @@ jobs:
       # Save right after the download, not in a post step, so the set is cached
       # even when the shard's tests fail. Concurrent shards race on the same key;
       # the losers only log a warning.
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.docs-check.outputs.docs_only != 'true' && steps.apt-install.outputs.save == 'true'
         with:
           path: ~/.cache/ci-apt-debs
@@ -305,12 +305,12 @@ jobs:
 
       # uv resolves the same versions as pip but installs ~5x faster, and its
       # cache keeps each shard from re-downloading the whole requirement set.
-      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7  # v10.2.0
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         if: steps.docs-check.outputs.docs_only != 'true'
         with:
-          version: "0.13.5"
+          version: '0.13.5'
           enable-cache: true
-          cache-dependency-glob: "requirements*.txt"
+          cache-dependency-glob: 'requirements*.txt'
           prune-cache: false
       - run: |
           uv pip install --system --require-hashes --only-binary=:all: --no-deps -r requirements-bootstrap.txt
@@ -323,11 +323,11 @@ jobs:
         run: |
           python -m pip download --require-hashes --no-deps --only-binary=:all: \
             --dest "$RUNNER_TEMP/test-wheelhouse" -r tests/requirements-wheel-build.txt
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         if: steps.docs-check.outputs.docs_only != 'true'
         with:
-          node-version: "22.23.4"
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+          node-version: '22.23.4'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: steps.docs-check.outputs.docs_only != 'true'
         with:
           bun-version-file: .bun-version
@@ -337,7 +337,7 @@ jobs:
       # Ubuntu 24.04 runner images already provide all required Chromium system
       # libraries; installing chromium directly skips redundant apt passes and
       # completes in <1s on cache hits.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.docs-check.outputs.docs_only != 'true'
         with:
           path: ~/.cache/ms-playwright
@@ -348,7 +348,7 @@ jobs:
           npx playwright install chromium
           node -e "const { chromium } = require('playwright'); (async () => { const b = await chromium.launch(); await b.close(); })()"
           python -c "from playwright.sync_api import sync_playwright; p = sync_playwright().start(); b = p.chromium.launch(); b.close(); p.stop()"
-      - run: mkdir -p data  # sqlite DB lives at ./data/app.db
+      - run: mkdir -p data # sqlite DB lives at ./data/app.db
         if: steps.docs-check.outputs.docs_only != 'true'
       - name: Validate Python and system CA trust
         if: steps.docs-check.outputs.docs_only != 'true'
@@ -486,7 +486,7 @@ jobs:
 
       - name: Upload shard test report
         if: always() && steps.docs-check.outputs.docs_only != 'true'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: pytest-junit-${{ steps.shard-id.outputs.tag }}
           path: |
@@ -507,12 +507,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: "3.11"
+          python-version: '3.11'
       # Test-only renderer, pinned independently of application requirements.
       - name: Install GitHub Flavored Markdown renderer
         run: |

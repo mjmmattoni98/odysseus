@@ -23,11 +23,7 @@ export {
 export * as documentLibrary from '/static/js/documentLibrary.js?v=20260911librarybulkdelete1';
 export { default as signatureModule } from '/static/js/signature.js';
 export * as Modals from '/static/js/modalManager.js';
-export {
-  bindMenuDismiss,
-  dismissOrRemove,
-  dismissTopMenu,
-} from '/static/js/escMenuStack.js';
+export { bindMenuDismiss, dismissOrRemove, dismissTopMenu } from '/static/js/escMenuStack.js';
 export { topPortalZ } from '/static/js/toolWindowZOrder.js';
 export { getDocumentStats } from '/static/js/documentStats.js?v=20260831richtexttools91';
 export { parseMarkdownOutline } from '/static/js/documentOutline.js?v=20260831richtexttools91';

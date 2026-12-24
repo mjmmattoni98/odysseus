@@ -28,15 +28,19 @@ import { resizeTransformFrame, skewTransformFrame, distortTransformFrame } from 
 import { createDirectManipulationSession } from '../direct-manipulation-session.js';
 
 export function createTransformDragTool({
-  composite, drawTransformHandles, reapplyTransform,
-  getTransformHandle, cursorForHandle, pointInTransformFrame,
+  composite,
+  drawTransformHandles,
+  reapplyTransform,
+  getTransformHandle,
+  cursorForHandle,
+  pointInTransformFrame,
   snapTransformFrame,
 }) {
   const gesture = createDirectManipulationSession({
     name: 'transform-frame',
     getContext: () => ({ canvas: state.mainCanvas, items: state.transformItems }),
-    isContextCurrent: context => state.transformActive &&
-      context.canvas === state.mainCanvas && context.items === state.transformItems,
+    isContextCurrent: (context) =>
+      state.transformActive && context.canvas === state.mainCanvas && context.items === state.transformItems,
     onCancel: () => {
       state.transformHandle = null;
       state.activeSnapGuides = null;
@@ -106,7 +110,9 @@ export function createTransformDragTool({
         const bodyHovered = !hovered && pointInTransformFrame?.(coords.x, coords.y);
         state.mainCanvas.style.cursor = hovered
           ? cursorForHandle(hovered, state.transformPendingRot)
-          : bodyHovered ? 'move' : 'default';
+          : bodyHovered
+            ? 'move'
+            : 'default';
         if (hovered !== state.hoveredHandle) {
           state.hoveredHandle = hovered;
           composite();
@@ -125,13 +131,16 @@ export function createTransformDragTool({
         const modifier = e.ctrlKey || e.metaKey;
         const snapping = state.snapEnabled ? !modifier : modifier;
         if (snapping && snapTransformFrame) {
-          const snapped = snapTransformFrame({
-            centerX: state.transformStartCenter.x,
-            centerY: state.transformStartCenter.y,
-            width: state.transformPendingW,
-            height: state.transformPendingH,
-            rotation: state.transformPendingRot,
-          }, center);
+          const snapped = snapTransformFrame(
+            {
+              centerX: state.transformStartCenter.x,
+              centerY: state.transformStartCenter.y,
+              width: state.transformPendingW,
+              height: state.transformPendingH,
+              rotation: state.transformPendingRot,
+            },
+            center,
+          );
           center = { x: snapped.centerX, y: snapped.centerY };
           state.activeSnapGuides = snapped.guides || null;
         } else {
@@ -165,18 +174,24 @@ export function createTransformDragTool({
       // two corners together. Size, centre, rotation and skew are left
       // untouched — distort is a separate slot on the transform target.
       if (e.ctrlKey || e.metaKey) {
-        const distorted = distortTransformFrame({
-          centerX: state.transformStartCenter.x,
-          centerY: state.transformStartCenter.y,
-          width: state.transformOrigW,
-          height: state.transformOrigH,
-          rotation: state.transformStartRotation,
-        }, state.transformHandle, {
-          x: state.transformStartX,
-          y: state.transformStartY,
-        }, coords, {
-          startDistort: state.transformStartDistort || null,
-        });
+        const distorted = distortTransformFrame(
+          {
+            centerX: state.transformStartCenter.x,
+            centerY: state.transformStartCenter.y,
+            width: state.transformOrigW,
+            height: state.transformOrigH,
+            rotation: state.transformStartRotation,
+          },
+          state.transformHandle,
+          {
+            x: state.transformStartX,
+            y: state.transformStartY,
+          },
+          coords,
+          {
+            startDistort: state.transformStartDistort || null,
+          },
+        );
         if (distorted) {
           state.transformPendingDistort = distorted;
           reapplyTransform();
@@ -186,19 +201,25 @@ export function createTransformDragTool({
       // Ctrl/Cmd with no distortable handle (rotation knob) keeps the old
       // edge-shear skew so the popup's Skew X / Skew Y fields stay live.
       if ((e.ctrlKey || e.metaKey) && state.transformHandle === 'rot') {
-        const skewed = skewTransformFrame({
-          centerX: state.transformStartCenter.x,
-          centerY: state.transformStartCenter.y,
-          width: state.transformOrigW,
-          height: state.transformOrigH,
-          rotation: state.transformStartRotation,
-        }, state.transformHandle, {
-          x: state.transformStartX,
-          y: state.transformStartY,
-        }, coords, {
-          startSkewX: state.transformStartSkewX || 0,
-          startSkewY: state.transformStartSkewY || 0,
-        });
+        const skewed = skewTransformFrame(
+          {
+            centerX: state.transformStartCenter.x,
+            centerY: state.transformStartCenter.y,
+            width: state.transformOrigW,
+            height: state.transformOrigH,
+            rotation: state.transformStartRotation,
+          },
+          state.transformHandle,
+          {
+            x: state.transformStartX,
+            y: state.transformStartY,
+          },
+          coords,
+          {
+            startSkewX: state.transformStartSkewX || 0,
+            startSkewY: state.transformStartSkewY || 0,
+          },
+        );
         state.transformPendingSkewX = skewed.skewX;
         state.transformPendingSkewY = skewed.skewY;
         reapplyTransform();
@@ -212,21 +233,27 @@ export function createTransformDragTool({
       }
       // Resize in the frame's LOCAL axes. This keeps rotated side handles
       // attached to the pointer and fixes the opposite edge in document space.
-      const resized = resizeTransformFrame({
-        centerX: state.transformStartCenter.x,
-        centerY: state.transformStartCenter.y,
-        width: state.transformOrigW,
-        height: state.transformOrigH,
-        rotation: state.transformStartRotation,
-      }, state.transformHandle, {
-        x: state.transformStartX,
-        y: state.transformStartY,
-      }, coords, {
-        centered: !!e.altKey,
-        lockAspect: !!e.shiftKey,
-        flipH: state.transformStartFlipH,
-        flipV: state.transformStartFlipV,
-      });
+      const resized = resizeTransformFrame(
+        {
+          centerX: state.transformStartCenter.x,
+          centerY: state.transformStartCenter.y,
+          width: state.transformOrigW,
+          height: state.transformOrigH,
+          rotation: state.transformStartRotation,
+        },
+        state.transformHandle,
+        {
+          x: state.transformStartX,
+          y: state.transformStartY,
+        },
+        coords,
+        {
+          centered: !!e.altKey,
+          lockAspect: !!e.shiftKey,
+          flipH: state.transformStartFlipH,
+          flipV: state.transformStartFlipV,
+        },
+      );
       state.transformPendingW = resized.width;
       state.transformPendingH = resized.height;
       state.transformPendingFlipH = resized.flipH;

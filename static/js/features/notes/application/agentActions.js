@@ -1,5 +1,11 @@
 /** Agent runs started from a note: create a session, link it to the note, and drain its background stream. */
-import { _noteToAgentPrompt, askNotePrompt, askTaskPrompt, canRunNoteAgent, taskAgentPrompt } from '../domain/noteRules.js';
+import {
+  _noteToAgentPrompt,
+  askNotePrompt,
+  askTaskPrompt,
+  canRunNoteAgent,
+  taskAgentPrompt,
+} from '../domain/noteRules.js';
 
 const LABEL_MAX = 40;
 
@@ -39,9 +45,18 @@ export function createRunStream() {
       const parsed = noteEditsInStream(text);
       rest = parsed.rest;
       // The complete lines only: the text before `rest` ends with a newline.
-      for (const line of text.slice(0, text.length - rest.length).split('\n').slice(0, -1)) {
-        if (line === 'event: error') { errorNext = true; continue; }
-        if (!line) { errorNext = false; continue; }
+      for (const line of text
+        .slice(0, text.length - rest.length)
+        .split('\n')
+        .slice(0, -1)) {
+        if (line === 'event: error') {
+          errorNext = true;
+          continue;
+        }
+        if (!line) {
+          errorNext = false;
+          continue;
+        }
         if (!errorNext || !line.startsWith('data: ')) continue;
         errorNext = false;
         let detail = '';
@@ -62,17 +77,8 @@ export function createRunStream() {
  * `createFormData`, `sessions` ({ markStreamComplete, open }), `closeNotes`,
  * and `effects` ({ render, showToast, showError, agentEdited }).
  */
-export function createAgentActions({
-  api,
-  app,
-  state,
-  patchNote,
-  createFormData,
-  sessions,
-  closeNotes,
-  effects
-}) {
-  const findNote = id => state.notes.find(n => n.id === id);
+export function createAgentActions({ api, app, state, patchNote, createFormData, sessions, closeNotes, effects }) {
+  const findNote = (id) => state.notes.find((n) => n.id === id);
 
   /**
    * Start one agent run for a note. Resolves to the new session id, or null when nothing started.
@@ -83,10 +89,16 @@ export function createAgentActions({
   async function runNoteAgent({ noteId, prompt, label, focusTask = '' }) {
     const note = findNote(noteId);
     if (!note || !canRunNoteAgent(note)) return null;
-    if (!prompt) { effects.showToast('Nothing to ask: the note is empty'); return null; }
+    if (!prompt) {
+      effects.showToast('Nothing to ask: the note is empty');
+      return null;
+    }
     try {
       const dc = await (await api.defaultChat()).json();
-      if (!dc.endpoint_url || !dc.model) { effects.showError('No default chat model configured'); return null; }
+      if (!dc.endpoint_url || !dc.model) {
+        effects.showError('No default chat model configured');
+        return null;
+      }
 
       // 1. Create the session server-side (no UI switch). skip_validation
       //    avoids re-probing: the default-chat endpoint is already known good.
@@ -101,7 +113,10 @@ export function createAgentActions({
       csFd.append('note_id', noteId);
       if (focusTask) csFd.append('note_focus_task', focusTask);
       const csRes = await api.createSession(csFd);
-      if (!csRes.ok) { effects.showError('Could not create agent session'); return null; }
+      if (!csRes.ok) {
+        effects.showError('Could not create agent session');
+        return null;
+      }
       const sid = (await csRes.json()).id;
 
       // 2. Link the session to the note right away so "Agent chat" appears.
@@ -112,7 +127,9 @@ export function createAgentActions({
       // takes the new version as its own instead of reporting a conflict on
       // its next save, and the run reads the note after this write, so its
       // edit is not refused as based on an older version.
-      await patchNote(noteId, { agent_session_id: sid }).then(() => effects.render()).catch(() => {});
+      await patchNote(noteId, { agent_session_id: sid })
+        .then(() => effects.render())
+        .catch(() => {});
 
       // 3. Run the agent in the background: POST to chat_stream in agent mode
       //    and drain the SSE so the server runs the loop to completion and
@@ -125,12 +142,16 @@ export function createAgentActions({
       fd.append('session', sid);
       fd.append('mode', 'agent');
       fd.append('selected_note_ids', JSON.stringify([noteId]));
-      const failed = reason => effects.showError(`Agent failed: ${reason}`);
-      api.startChat(fd)
+      const failed = (reason) => effects.showError(`Agent failed: ${reason}`);
+      api
+        .startChat(fd)
         .then(async (res) => {
           if (!res.ok) {
             let detail = '';
-            try { const body = await res.json(); detail = body?.detail?.message || body?.detail || body?.error || ''; } catch {}
+            try {
+              const body = await res.json();
+              detail = body?.detail?.message || body?.detail || body?.error || '';
+            } catch {}
             failed(typeof detail === 'string' && detail.trim() ? detail.trim() : `HTTP ${res.status}`);
             return;
           }
@@ -150,7 +171,11 @@ export function createAgentActions({
         })
         .catch(() => failed('the connection to the server was lost'));
 
-      effects.showToast('Agent working in the background', { duration: 6000, action: 'Open chat', onAction: () => openAgentChat(noteId) });
+      effects.showToast('Agent working in the background', {
+        duration: 6000,
+        action: 'Open chat',
+        onAction: () => openAgentChat(noteId),
+      });
       return sid;
     } catch (e) {
       effects.showError('Agent failed: ' + (e.message || e));
@@ -164,7 +189,11 @@ export function createAgentActions({
     if (!note) return Promise.resolve(null);
     const context = draft ? { ...note, ...draft } : note;
     const firstTask = Array.isArray(note.items) ? note.items[0]?.text : '';
-    return runNoteAgent({ noteId: id, prompt: _noteToAgentPrompt(context), label: context.title || firstTask || 'todo' });
+    return runNoteAgent({
+      noteId: id,
+      prompt: _noteToAgentPrompt(context),
+      label: context.title || firstTask || 'todo',
+    });
   }
 
   /** One checklist item. `title` is the title as shown, which may be ahead of the saved one; it only names the run. */
@@ -172,7 +201,12 @@ export function createAgentActions({
     const note = findNote(noteId);
     if (!note) return Promise.resolve(null);
     const context = title === undefined ? note : { ...note, title };
-    return runNoteAgent({ noteId, prompt: taskAgentPrompt(context, text), label: text, focusTask: String(text || '').trim() });
+    return runNoteAgent({
+      noteId,
+      prompt: taskAgentPrompt(context, text),
+      label: text,
+      focusTask: String(text || '').trim(),
+    });
   }
 
   /** "Ask about this item": a preset or a typed request about one checklist item. `title` is the title as shown; it only names the run. */
@@ -181,7 +215,12 @@ export function createAgentActions({
     if (!note) return Promise.resolve(null);
     const context = title === undefined ? note : { ...note, title };
     const item = String(text || '').trim();
-    return runNoteAgent({ noteId, prompt: askTaskPrompt(context, request), label: `${label || request}: ${item}`, focusTask: item });
+    return runNoteAgent({
+      noteId,
+      prompt: askTaskPrompt(context, request),
+      label: `${label || request}: ${item}`,
+      focusTask: item,
+    });
   }
 
   /** "Ask about this note": a preset or a typed request. `draft` is the title and content as shown; it names the run. */
@@ -189,7 +228,11 @@ export function createAgentActions({
     const note = findNote(noteId);
     if (!note) return Promise.resolve(null);
     const context = draft ? { ...note, ...draft } : note;
-    return runNoteAgent({ noteId, prompt: askNotePrompt(context, request), label: `${label || request}: ${context.title || 'note'}` });
+    return runNoteAgent({
+      noteId,
+      prompt: askNotePrompt(context, request),
+      label: `${label || request}: ${context.title || 'note'}`,
+    });
   }
 
   /** Leave Notes for the chat of the note's latest agent run. */

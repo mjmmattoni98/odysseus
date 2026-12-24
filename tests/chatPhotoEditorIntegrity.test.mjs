@@ -68,7 +68,12 @@ test('Chat Photo Editor Action Integrity and Turn Scoping', async () => {
       const hooks = window.__chatPhotoEditorTestHooks;
       if (!hooks) throw new Error('Test hooks not exposed on window.__chatPhotoEditorTestHooks');
 
-      const { _isAuthorizedImageUrl, _findOriginatingUserMessage, _attachedImageForTurn, renderPhotoEditorApplyButton } = hooks;
+      const {
+        _isAuthorizedImageUrl,
+        _findOriginatingUserMessage,
+        _attachedImageForTurn,
+        renderPhotoEditorApplyButton,
+      } = hooks;
 
       // --- Scenario 1: Authorization checks ---
       const authValidUpload = _isAuthorizedImageUrl('/api/upload/img_123');
@@ -76,11 +81,14 @@ test('Chat Photo Editor Action Integrity and Turn Scoping', async () => {
       const authBlob = _isAuthorizedImageUrl('blob:http://photo-test.local/550e8400-e29b-41d4-a716-446655440000');
       const authCrossOriginBlob = _isAuthorizedImageUrl('blob:https://evil.com/550e8400-e29b-41d4-a716-446655440000');
       const authMalformedBlob = _isAuthorizedImageUrl('blob:javascript:alert(1)');
-      const pixel = document.createElement('canvas'); pixel.width = pixel.height = 1;
+      const pixel = document.createElement('canvas');
+      pixel.width = pixel.height = 1;
       const authDataPng = _isAuthorizedImageUrl(pixel.toDataURL('image/png'));
       const authDataJpeg = _isAuthorizedImageUrl(pixel.toDataURL('image/jpeg'));
       const authDataWebp = _isAuthorizedImageUrl(pixel.toDataURL('image/webp'));
-      const authDataGif = _isAuthorizedImageUrl('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
+      const authDataGif = _isAuthorizedImageUrl(
+        'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+      );
       const authDataSvg = _isAuthorizedImageUrl('data:image/svg+xml;base64,PHN2Zz4=');
       const authDataHtml = _isAuthorizedImageUrl('data:text/html;base64,PGgxPlRlc3Q=');
       const authDataMalformed = _isAuthorizedImageUrl('data:image/png;base64,invalid!@#$');
@@ -95,7 +103,8 @@ test('Chat Photo Editor Action Integrity and Turn Scoping', async () => {
       // Build Turn 1: User attaches img_turn1
       const user1 = document.createElement('div');
       user1.className = 'msg msg-user';
-      user1.innerHTML = '<div class="body">Turn 1 text</div><div class="attach-image-preview" data-file-id="img_turn1"><img src="/api/upload/img_turn1" /></div>';
+      user1.innerHTML =
+        '<div class="body">Turn 1 text</div><div class="attach-image-preview" data-file-id="img_turn1"><img src="/api/upload/img_turn1" /></div>';
       box.appendChild(user1);
 
       const ai1 = document.createElement('div');
@@ -117,7 +126,8 @@ test('Chat Photo Editor Action Integrity and Turn Scoping', async () => {
       // Build Turn 3: User attaches img_turn3
       const user3 = document.createElement('div');
       user3.className = 'msg msg-user';
-      user3.innerHTML = '<div class="body">Turn 3 text</div><div class="attach-card" data-file-id="img_turn3"><img src="/api/upload/img_turn3" /></div>';
+      user3.innerHTML =
+        '<div class="body">Turn 3 text</div><div class="attach-card" data-file-id="img_turn3"><img src="/api/upload/img_turn3" /></div>';
       box.appendChild(user3);
 
       const ai3 = document.createElement('div');
@@ -133,7 +143,10 @@ test('Chat Photo Editor Action Integrity and Turn Scoping', async () => {
       // Action with explicit imageId should honor explicit id
       const explicitActionResolved = _attachedImageForTurn(ai2, { kind: 'open_and_apply', imageId: 'explicit_999' });
       const filenameResolved = _attachedImageForTurn(ai2, { kind: 'open_and_apply', imageId: 'explicit_999.png' });
-      const invalidExplicitResolved = _attachedImageForTurn(ai1, { kind: 'open_and_apply', imageUrl: 'data:image/png;base64,=' });
+      const invalidExplicitResolved = _attachedImageForTurn(ai1, {
+        kind: 'open_and_apply',
+        imageUrl: 'data:image/png;base64,=',
+      });
 
       // Action on container with no user message above
       const detachedAi = document.createElement('div');
@@ -211,7 +224,9 @@ test('Chat Photo Editor Action Integrity and Turn Scoping', async () => {
 
       let errorsShown = [];
       const fakeUi = {
-        showError(msg) { errorsShown.push(msg); },
+        showError(msg) {
+          errorsShown.push(msg);
+        },
         showToast(msg) {},
       };
 
@@ -226,7 +241,8 @@ test('Chat Photo Editor Action Integrity and Turn Scoping', async () => {
       // Case B: Deleted upload (server returns 404)
       const userDel = document.createElement('div');
       userDel.className = 'msg msg-user';
-      userDel.innerHTML = '<div class="attach-image-preview" data-file-id="img_deleted"><img src="/api/upload/img_deleted" /></div>';
+      userDel.innerHTML =
+        '<div class="attach-image-preview" data-file-id="img_deleted"><img src="/api/upload/img_deleted" /></div>';
       document.getElementById('chat-history').appendChild(userDel);
 
       const aiDel = document.createElement('div');
@@ -298,7 +314,8 @@ test('Chat Photo Editor Action Integrity and Turn Scoping', async () => {
     const forbiddenResults = await page.evaluate(async () => {
       const userForbidden = document.createElement('div');
       userForbidden.className = 'msg msg-user';
-      userForbidden.innerHTML = '<div class="attach-image-preview" data-file-id="img_forbidden"><img src="/api/upload/img_forbidden" /></div>';
+      userForbidden.innerHTML =
+        '<div class="attach-image-preview" data-file-id="img_forbidden"><img src="/api/upload/img_forbidden" /></div>';
       document.getElementById('chat-history').appendChild(userForbidden);
 
       const aiForbidden = document.createElement('div');
@@ -327,76 +344,153 @@ test('editor actions validate raster bytes, dimensions, decode and reject all un
   try {
     const page = await browser.newPage();
     const apiRequests = [];
-    await page.route('http://raster.local/**', async route => {
+    await page.route('http://raster.local/**', async (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<div id="chat-history"></div>' });
-      if (path === '/api/gallery/owned') { apiRequests.push(path); return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ id: 'owned', url: '/api/generated-image/owned.png' }) }); }
-      if (path === '/api/gallery/foreign') { apiRequests.push(path); return route.fulfill({ status: 404, body: '' }); }
-      if (path.startsWith('/api/upload/')) { apiRequests.push(path); return route.fulfill({ status: 200, headers: { 'Content-Type': 'image/png' }, body: '' }); }
+      if (path === '/api/gallery/owned') {
+        apiRequests.push(path);
+        return route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({ id: 'owned', url: '/api/generated-image/owned.png' }),
+        });
+      }
+      if (path === '/api/gallery/foreign') {
+        apiRequests.push(path);
+        return route.fulfill({ status: 404, body: '' });
+      }
+      if (path.startsWith('/api/upload/')) {
+        apiRequests.push(path);
+        return route.fulfill({ status: 200, headers: { 'Content-Type': 'image/png' }, body: '' });
+      }
       if (path.startsWith('/api/')) return route.fulfill({ contentType: 'application/json', body: '{}' });
-      try { return route.fulfill({ contentType: 'text/javascript', body: await readFile(new URL('..' + path, import.meta.url), 'utf8') }); }
-      catch { return route.fulfill({ status: 404, body: '' }); }
+      try {
+        return route.fulfill({
+          contentType: 'text/javascript',
+          body: await readFile(new URL('..' + path, import.meta.url), 'utf8'),
+        });
+      } catch {
+        return route.fulfill({ status: 404, body: '' });
+      }
     });
     await page.goto('http://raster.local/');
     const results = await page.evaluate(async () => {
       await import('/static/js/chat.js');
       const { renderPhotoEditorApplyButton } = window.__chatPhotoEditorTestHooks;
-      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 2;
       canvas.getContext('2d').fillRect(0, 0, 2, 2);
       const png = canvas.toDataURL('image/png');
-      const bytes = Uint8Array.from(atob(png.split(',')[1]), ch => ch.charCodeAt(0));
-      const encode = bytes => { let text = ''; for (const byte of bytes) text += String.fromCharCode(byte); return 'data:image/png;base64,' + btoa(text); };
-      const headerDimensions = (w, h) => { const b = bytes.slice(); const v = new DataView(b.buffer); v.setUint32(16, w); v.setUint32(20, h); return encode(b); };
+      const bytes = Uint8Array.from(atob(png.split(',')[1]), (ch) => ch.charCodeAt(0));
+      const encode = (bytes) => {
+        let text = '';
+        for (const byte of bytes) text += String.fromCharCode(byte);
+        return 'data:image/png;base64,' + btoa(text);
+      };
+      const headerDimensions = (w, h) => {
+        const b = bytes.slice();
+        const v = new DataView(b.buffer);
+        v.setUint32(16, w);
+        v.setUint32(20, h);
+        return encode(b);
+      };
       const invalidDecode = bytes.slice(0, 33); // valid signature/dimensions but no pixel data
       const ownBlob = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
-      const revoked = URL.createObjectURL(new Blob([bytes], { type: 'image/png' })); URL.revokeObjectURL(revoked);
+      const revoked = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+      URL.revokeObjectURL(revoked);
       // This action intentionally has no blob registration API. Even application-created
       // object URLs must use their authorized server attachment or raster data source.
       const cases = [
-        ['upload', '/api/upload/owned', true], ['gallery', '/api/gallery/owned', true],
-        ['png', png, true], ['jpeg', canvas.toDataURL('image/jpeg'), true], ['webp', canvas.toDataURL('image/webp'), true],
+        ['upload', '/api/upload/owned', true],
+        ['gallery', '/api/gallery/owned', true],
+        ['png', png, true],
+        ['jpeg', canvas.toDataURL('image/jpeg'), true],
+        ['webp', canvas.toDataURL('image/webp'), true],
         ['gif', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', true],
-        ['padding-one', 'data:image/png;base64,=', false], ['padding-length', 'data:image/png;base64,A', false],
-        ['padding-middle', 'data:image/png;base64,AA=AA', false], ['padding-excess', 'data:image/png;base64,AAAA====', false], ['foreign-gallery', '/api/gallery/foreign', false],
-        ['pad-bits', 'data:image/png;base64,AB==', false], ['bytes', 'data:image/png;base64,AAAA', false],
-        ['mismatch', png.replace('image/png', 'image/jpeg'), false], ['truncated-image', encode(invalidDecode), false],
-        ['svg', 'data:image/svg+xml;base64,PHN2Zy8+', false], ['html', 'data:text/html;base64,PGgxLz4=', false],
+        ['padding-one', 'data:image/png;base64,=', false],
+        ['padding-length', 'data:image/png;base64,A', false],
+        ['padding-middle', 'data:image/png;base64,AA=AA', false],
+        ['padding-excess', 'data:image/png;base64,AAAA====', false],
+        ['foreign-gallery', '/api/gallery/foreign', false],
+        ['pad-bits', 'data:image/png;base64,AB==', false],
+        ['bytes', 'data:image/png;base64,AAAA', false],
+        ['mismatch', png.replace('image/png', 'image/jpeg'), false],
+        ['truncated-image', encode(invalidDecode), false],
+        ['svg', 'data:image/svg+xml;base64,PHN2Zy8+', false],
+        ['html', 'data:text/html;base64,PGgxLz4=', false],
         ['svg-disguised', 'data:image/png;base64,PHN2Zy8+', false],
-        ['foreign-blob', 'blob:https://foreign.invalid/deadbeef', false], ['arbitrary-blob', 'blob:http://raster.local/deadbeef', false],
-        ['application-created-blob', ownBlob, false], ['revoked-blob', revoked, false],
+        ['foreign-blob', 'blob:https://foreign.invalid/deadbeef', false],
+        ['arbitrary-blob', 'blob:http://raster.local/deadbeef', false],
+        ['application-created-blob', ownBlob, false],
+        ['revoked-blob', revoked, false],
         ['oversized-url', 'data:image/png;base64,' + 'A'.repeat(10 * 1024 * 1024), false],
-        ['oversized-decoded-bytes', 'data:image/png;base64,' + 'A'.repeat(4 * Math.ceil((7 * 1024 * 1024 + 3) / 3)), false],
-        ['dimension', headerDimensions(8193, 1), false], ['pixel-budget', headerDimensions(8192, 8192), false],
-        ['scheme-relative', '//raster.local/api/upload/owned', false], ['encoded-traversal', '/api/upload/%2e%2e/owned', false],
+        [
+          'oversized-decoded-bytes',
+          'data:image/png;base64,' + 'A'.repeat(4 * Math.ceil((7 * 1024 * 1024 + 3) / 3)),
+          false,
+        ],
+        ['dimension', headerDimensions(8193, 1), false],
+        ['pixel-budget', headerDimensions(8192, 8192), false],
+        ['scheme-relative', '//raster.local/api/upload/owned', false],
+        ['encoded-traversal', '/api/upload/%2e%2e/owned', false],
       ];
-      const oldDecode = window.createImageBitmap; let decodes = 0;
-      window.createImageBitmap = (...args) => { decodes++; return oldDecode(...args); };
-      let launches = []; window.gePhotoEditorApply = async opts => launches.push(opts.imageUrl);
+      const oldDecode = window.createImageBitmap;
+      let decodes = 0;
+      window.createImageBitmap = (...args) => {
+        decodes++;
+        return oldDecode(...args);
+      };
+      let launches = [];
+      window.gePhotoEditorApply = async (opts) => launches.push(opts.imageUrl);
       const output = [];
       for (const [name, url, accepted] of cases) {
-        const host = document.createElement('div'); document.body.append(host);
+        const host = document.createElement('div');
+        document.body.append(host);
         renderPhotoEditorApplyButton(host, { kind: 'open_and_apply', imageUrl: url, prompt: 'synthetic edit' });
-        const btn = host.querySelector('button'); const before = launches.length; const decodeBefore = decodes;
-        btn.click(); btn.click(); btn.click();
-        while (btn.disabled) await new Promise(resolve => setTimeout(resolve, 5));
-        output.push({ name, accepted, launches: launches.length - before, decodes: decodes - decodeBefore }); host.remove();
+        const btn = host.querySelector('button');
+        const before = launches.length;
+        const decodeBefore = decodes;
+        btn.click();
+        btn.click();
+        btn.click();
+        while (btn.disabled) await new Promise((resolve) => setTimeout(resolve, 5));
+        output.push({ name, accepted, launches: launches.length - before, decodes: decodes - decodeBefore });
+        host.remove();
       }
       // Cache reuse across repeated activation of the same complete inline image.
-      const host = document.createElement('div'); document.body.append(host);
+      const host = document.createElement('div');
+      document.body.append(host);
       renderPhotoEditorApplyButton(host, { kind: 'open_and_apply', imageUrl: png, prompt: 'repeat' });
-      const btn = host.querySelector('button'); const before = decodes;
-      for (let i = 0; i < 3; i++) { btn.click(); while (btn.disabled) await new Promise(resolve => setTimeout(resolve, 5)); }
+      const btn = host.querySelector('button');
+      const before = decodes;
+      for (let i = 0; i < 3; i++) {
+        btn.click();
+        while (btn.disabled) await new Promise((resolve) => setTimeout(resolve, 5));
+      }
       const cachedDecodes = decodes - before;
       URL.revokeObjectURL(ownBlob);
       return { cases: output, cachedDecodes, launches };
     });
-    assert.deepEqual(results.cases.filter(item => item.launches !== (item.accepted ? 1 : 0)).map(item => item.name), [], 'every raster authorization case must match');
+    assert.deepEqual(
+      results.cases.filter((item) => item.launches !== (item.accepted ? 1 : 0)).map((item) => item.name),
+      [],
+      'every raster authorization case must match',
+    );
     for (const name of ['dimension', 'pixel-budget', 'oversized-url', 'oversized-decoded-bytes', 'bytes', 'mismatch']) {
-      assert.equal(results.cases.find(item => item.name === name).decodes, 0, name + ' rejected before browser allocation');
+      assert.equal(
+        results.cases.find((item) => item.name === name).decodes,
+        0,
+        name + ' rejected before browser allocation',
+      );
     }
-    assert.equal(results.cases.find(item => item.name === 'truncated-image').decodes, 1, 'actual decoder rejects incomplete image');
+    assert.equal(
+      results.cases.find((item) => item.name === 'truncated-image').decodes,
+      1,
+      'actual decoder rejects incomplete image',
+    );
     assert.equal(results.cachedDecodes, 1, 'same image only decoded once for repeated activation');
     assert.deepEqual(apiRequests, ['/api/upload/owned', '/api/gallery/owned', '/api/gallery/foreign']);
     assert.ok(results.launches.includes('http://raster.local/api/generated-image/owned.png'));
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
 });

@@ -32,9 +32,7 @@ async function entries() {
     try {
       await readFile(entry.path);
     } catch {
-      throw new Error(
-        `index.html links a stylesheet that does not exist: ${entry.path}`,
-      );
+      throw new Error(`index.html links a stylesheet that does not exist: ${entry.path}`);
     }
   }
 
@@ -42,17 +40,15 @@ async function entries() {
 }
 
 export async function stylesheetPaths() {
-  return (await entries()).map(entry => entry.path);
+  return (await entries()).map((entry) => entry.path);
 }
 
 export async function stylesheetUrls() {
-  return (await entries()).map(entry => entry.url);
+  return (await entries()).map((entry) => entry.url);
 }
 
 export async function stylesheetLinkTags() {
-  return (await stylesheetUrls())
-    .map(url => `<link rel="stylesheet" href="${url}">`)
-    .join('');
+  return (await stylesheetUrls()).map((url) => `<link rel="stylesheet" href="${url}">`).join('');
 }
 
 export async function appCss() {

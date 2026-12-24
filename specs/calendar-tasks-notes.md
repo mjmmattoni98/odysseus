@@ -171,12 +171,12 @@ The owner's note payload carries `version_count`.
 
 A note has one owner, `Note.owner`, and any number of collaborators, one `NoteShare` row each (`note_shares`: `id`, `note_id` with a foreign key to `notes.id` `ON DELETE CASCADE`, `shared_with` as a lowercased username, `permission` `view` or `edit`, timestamps; unique index `ux_note_shares_note_user` on `(note_id, shared_with)`). The table is created by `create_all`; nothing in `notes` changes. `core.notes_sharing.note_access()` is the one place that turns this into capabilities, and the routes and the agent tool both ask it:
 
-| Caller | read | write (content, title, tasks) | manage (pin, archive, order, delete, owner-only fields) | share |
-| --- | --- | --- | --- | --- |
-| Owner | yes | yes | yes | yes |
-| `edit` collaborator | yes | yes | no | no |
-| `view` collaborator | yes | no | no | no |
-| Anyone else | no | no | no | no |
+| Caller              | read | write (content, title, tasks) | manage (pin, archive, order, delete, owner-only fields) | share |
+| ------------------- | ---- | ----------------------------- | ------------------------------------------------------- | ----- |
+| Owner               | yes  | yes                           | yes                                                     | yes   |
+| `edit` collaborator | yes  | yes                           | no                                                      | no    |
+| `view` collaborator | yes  | no                            | no                                                      | no    |
+| Anyone else         | no   | no                            | no                                                      | no    |
 
 Access checks (`note_access`) and grants compare usernames trimmed and lowercased, and `""` and `None` are the same "no user" value. Listing the caller's own notes (`GET /api/notes`) and the owner side of an account rename match `Note.owner` exactly as stored.
 
@@ -214,7 +214,7 @@ Note cards and the note window render content with `mdToHtml(content, {tasks: 'i
 - The same pass removes every `on*` attribute and keeps a link target (`href`, `xlink:href`, `action`, `formaction`) only when it is `http`, `https`, `mailto`, `tel`, a path or an anchor (`NOTE_LINK_SCHEMES`), so an escape such as `javascript\:` cannot carry a scheme past the sanitizer. In the note window a plain click or a tap on a link opens it in a new tab (`noopener,noreferrer`), only when its target passes the link menu's check (`normaliseLinkUrl`); a drag, a click that leaves a selection and a Shift or Alt click stay edits, and the caret gets into a link with a click beside it or the arrow keys, where Cmd/Ctrl+K opens the link menu. An image shown as a link chip opens on Cmd/Ctrl+click only, so a stray click never loads it.
 - `color` is one of the palette names (`NOTE_COLORS`: red, orange, yellow, green, blue, purple; the same list as `COLORS` in `ui/colors.js`), empty for none, or `bg:/api/upload/<id>` for a picture background (`normalize_note_color`). A `bg:` value with an `http(s)` origin in front, as older clients wrote it, is stored as the bare path. Anything else is 400 from the routes, a tool error from `manage_notes` and a non-zero exit from the CLI. Cards turn only a palette name into a class and only an upload path into a style, so a value stored before this check is ignored.
 - A note image's title `w=N` is its width in percent of the note, clamped to 5..100 and rendered as `data-w` plus an inline width (`noteImageSize`); 100 writes nothing, and any other title stays a title. Note images get `class="md-note-image"`, `loading="lazy"` and `decoding="async"`.
-- `dialect: 'notes'` is what the note editor writes back. A backslash escapes one markdown character (`` \ ` * ~ # - + . > | $ < _ ! [ ] : ``), so typed `2 \* 3 \* 4` stays text; code spans and `\[ … \]` / `\( … \)` math keep their backslashes. Indented `- ` and `* ` bullets nest (two spaces per level, up to three), and an ordered list that starts at a number other than 1 keeps it as `<ol start>`.
+- `dialect: 'notes'` is what the note editor writes back. A backslash escapes one markdown character (``\ ` * ~ # - + . > | $ < _ ! [ ] :``), so typed `2 \* 3 \* 4` stays text; code spans and `\[ … \]` / `\( … \)` math keep their backslashes. Indented `- ` and `* ` bullets nest (two spaces per level, up to three), and an ordered list that starts at a number other than 1 keeps it as `<ol start>`.
 
 Reminder policy:
 

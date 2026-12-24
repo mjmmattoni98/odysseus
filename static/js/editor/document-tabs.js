@@ -9,12 +9,7 @@
  */
 import { state } from './state.js';
 
-export function wireDocumentTabs({
-  _openDocuments,
-  _promptCanvasSize,
-  _syncActiveDocument,
-  _setSuppressDocSync,
-}) {
+export function wireDocumentTabs({ _openDocuments, _promptCanvasSize, _syncActiveDocument, _setSuppressDocSync }) {
   // ── Multi-document tabs, rendered in the GALLERY tab bar ──────────────────
   // The active document is the primary #gallery-editor-tab; every other open
   // document renders as an extra "Edit: <name>" tab beside it (plus a "+" to
@@ -41,8 +36,9 @@ export function wireDocumentTabs({
         b.className = 'gallery-tab';
         b.dataset.tab = 'editor';
         b.dataset.docId = doc.id;
-        b.innerHTML = '<span class="gallery-tab-label"></span><span class="gallery-tab-close" title="Close tab" aria-label="Close tab">×</span>';
-        b.querySelector('.gallery-tab-label').textContent = 'Edit: ' + (String(doc.name || 'Untitled').slice(0, 24));
+        b.innerHTML =
+          '<span class="gallery-tab-label"></span><span class="gallery-tab-close" title="Close tab" aria-label="Close tab">×</span>';
+        b.querySelector('.gallery-tab-label').textContent = 'Edit: ' + String(doc.name || 'Untitled').slice(0, 24);
         b.addEventListener('click', (e) => {
           if (e.target.closest('.gallery-tab-close')) return;
           window.geEditorControl?.invoke('document.switch', { id: doc.id });
@@ -87,7 +83,9 @@ export function wireDocumentTabs({
       _openDocuments.splice(idx, 1);
       if (!_openDocuments.length) {
         window.__galleryAllowCloseEditor = true;
-        try { window.geGalleryCloseEditor?.(); } catch (_) {}
+        try {
+          window.geGalleryCloseEditor?.();
+        } catch (_) {}
         window.__galleryAllowCloseEditor = false;
         return;
       }
@@ -96,8 +94,9 @@ export function wireDocumentTabs({
         if (next) {
           state.documentId = next.id;
           _setSuppressDocSync(true);
-          Promise.resolve(window.geEditorControl?.invoke('document.switch', { id: next.id }))
-            .finally(() => { _setSuppressDocSync(false); });
+          Promise.resolve(window.geEditorControl?.invoke('document.switch', { id: next.id })).finally(() => {
+            _setSuppressDocSync(false);
+          });
         }
       } else {
         _renderEditorDocTabs();
@@ -118,7 +117,11 @@ export function wireDocumentTabs({
       const _origInvoke = window.geEditorControl.invoke.bind(window.geEditorControl);
       window.geEditorControl.invoke = async (op, params) => {
         const r = await _origInvoke(op, params);
-        if (typeof op === 'string' && op.indexOf('document.') === 0) { try { _renderEditorDocTabs(); } catch (_) {} }
+        if (typeof op === 'string' && op.indexOf('document.') === 0) {
+          try {
+            _renderEditorDocTabs();
+          } catch (_) {}
+        }
         return r;
       };
       window.geEditorControl.__docTabsPatched = true;

@@ -7,20 +7,19 @@ const { defineConfig } = require('@playwright/test');
 const repositoryRoot = path.resolve(__dirname, '../..');
 const port = Number(process.env.ODYSSEUS_LAYOUT_PORT || '17739');
 const baseURL = `http://127.0.0.1:${port}`;
-const defaultPython = process.platform === 'win32'
-  ? path.join(repositoryRoot, '.venv', 'Scripts', 'python.exe')
-  : path.join(repositoryRoot, '.venv', 'bin', 'python');
-const python = process.env.ODYSSEUS_TEST_PYTHON
-  || (fs.existsSync(defaultPython) ? defaultPython : 'python3');
+const defaultPython =
+  process.platform === 'win32'
+    ? path.join(repositoryRoot, '.venv', 'Scripts', 'python.exe')
+    : path.join(repositoryRoot, '.venv', 'bin', 'python');
+const python = process.env.ODYSSEUS_TEST_PYTHON || (fs.existsSync(defaultPython) ? defaultPython : 'python3');
 
-const dataDirectory = process.env.ODYSSEUS_LAYOUT_DATA_DIR
-  || fs.mkdtempSync(path.join(os.tmpdir(), 'odysseus-ios-layout-'));
+const dataDirectory =
+  process.env.ODYSSEUS_LAYOUT_DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'odysseus-ios-layout-'));
 process.env.ODYSSEUS_LAYOUT_DATA_DIR = dataDirectory;
 
 // Default evidence directory to repository-relative test-results/ios-layout
 // while preserving the environment-variable override if provided.
-const evidenceDir = process.env.ODYSSEUS_LAYOUT_EVIDENCE_DIR
-  || path.join(repositoryRoot, 'test-results', 'ios-layout');
+const evidenceDir = process.env.ODYSSEUS_LAYOUT_EVIDENCE_DIR || path.join(repositoryRoot, 'test-results', 'ios-layout');
 const outputDir = path.join(repositoryRoot, 'test-results', 'ios-layout-traces');
 
 // Emergency process-exit cleanup for disposable application runtime state
@@ -29,8 +28,8 @@ const cleanDataDirSync = () => {
   if (!dir || typeof dir !== 'string') return;
   try {
     const resolved = path.resolve(dir);
-    const allowed = [os.tmpdir(), '/var/tmp', '/tmp'].map(b => path.resolve(b));
-    if (allowed.some(base => resolved.startsWith(base + path.sep))) {
+    const allowed = [os.tmpdir(), '/var/tmp', '/tmp'].map((b) => path.resolve(b));
+    if (allowed.some((base) => resolved.startsWith(base + path.sep))) {
       const baseName = path.basename(resolved);
       if (baseName.startsWith('odysseus-ios-layout-') || baseName.startsWith('odysseus-pr6396-')) {
         if (fs.existsSync(resolved)) {
@@ -41,8 +40,14 @@ const cleanDataDirSync = () => {
   } catch (_) {}
 };
 
-process.once('SIGINT', () => { cleanDataDirSync(); process.exit(130); });
-process.once('SIGTERM', () => { cleanDataDirSync(); process.exit(143); });
+process.once('SIGINT', () => {
+  cleanDataDirSync();
+  process.exit(130);
+});
+process.once('SIGTERM', () => {
+  cleanDataDirSync();
+  process.exit(143);
+});
 
 function isWebKitInstalled() {
   try {
@@ -97,7 +102,7 @@ if (requestedBrowser === 'chromium') {
   selectedProjects = webkitProjects;
 } else {
   // 'all': Include chromium always; include webkit if installed or if explicitly targeted via cli args
-  const hasCliWebKitTarget = process.argv.some(arg => arg.toLowerCase().includes('webkit'));
+  const hasCliWebKitTarget = process.argv.some((arg) => arg.toLowerCase().includes('webkit'));
   if (isWebKitInstalled() || hasCliWebKitTarget) {
     selectedProjects = [...chromiumProjects, ...webkitProjects];
   } else {

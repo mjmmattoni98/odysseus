@@ -14,10 +14,22 @@ import { renderShapeLayer as _renderShapeLayer } from './shape-layer.js';
 export function createPsdExport({ uiModule }) {
   function _blendKeyFor(blend) {
     const map = {
-      'source-over': 'norm', multiply: 'mul ', screen: 'scrn', overlay: 'over',
-      darken: 'dark', lighten: 'lite', 'color-dodge': 'div ', 'color-burn': 'idiv',
-      'hard-light': 'hLit', 'soft-light': 'sLit', difference: 'diff', exclusion: 'smud',
-      hue: 'hue ', saturation: 'sat ', color: 'colr', luminosity: 'lum ',
+      'source-over': 'norm',
+      multiply: 'mul ',
+      screen: 'scrn',
+      overlay: 'over',
+      darken: 'dark',
+      lighten: 'lite',
+      'color-dodge': 'div ',
+      'color-burn': 'idiv',
+      'hard-light': 'hLit',
+      'soft-light': 'sLit',
+      difference: 'diff',
+      exclusion: 'smud',
+      hue: 'hue ',
+      saturation: 'sat ',
+      color: 'colr',
+      luminosity: 'lum ',
     };
     return map[blend] || 'norm';
   }
@@ -59,7 +71,9 @@ export function createPsdExport({ uiModule }) {
         }
         dataUrl = 'data:image/vnd.adobe.photoshop;base64,' + btoa(bin);
       }
-    } catch (_) { dataUrl = null; }
+    } catch (_) {
+      dataUrl = null;
+    }
     return { bytes, blob, filename, psb, dataUrl, layerNames: descriptors.map((d) => d.name) };
   }
 

@@ -30,8 +30,8 @@ function clearFreshComposerRestore() {
   if (!msgInput) return;
   markComposerUserEdited();
   const hash = window.location.hash || '';
-  const isEntityHash = /^#(?:document|note|image|email|event|task|skill|research)-/.test(hash)
-    || /^#open=notes&note=/.test(hash);
+  const isEntityHash =
+    /^#(?:document|note|image|email|event|task|skill|research)-/.test(hash) || /^#open=notes&note=/.test(hash);
   const hasSessionTarget = !!(hash && !isEntityHash);
   if (hasSessionTarget) return;
   if (window.__odysseusComposerUserEdited || document.activeElement === msgInput) return;
@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', markComposerUserEdited, { once: tr
         const k = localStorage.key(i);
         if (k && !_keepKeys.has(k)) toRemove.push(k);
       }
-      toRemove.forEach(k => localStorage.removeItem(k));
+      toRemove.forEach((k) => localStorage.removeItem(k));
       sessionStorage.clear();
       clearFreshComposerRestore();
     }
@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', markComposerUserEdited, { once: tr
       const privs = (data && data.privileges) || {};
       const hideOn = (selector, allowed) => {
         if (allowed === undefined || allowed === true) return;
-        document.querySelectorAll(selector).forEach(el => {
+        document.querySelectorAll(selector).forEach((el) => {
           el.style.display = 'none';
         });
       };
@@ -97,10 +97,17 @@ document.addEventListener('DOMContentLoaded', markComposerUserEdited, { once: tr
         const _agent = document.getElementById('mode-agent-btn');
         const _chat = document.getElementById('mode-chat-btn');
         if (_agent) _agent.style.display = 'none';
-        if (_chat) { _chat.classList.add('active'); _chat.click?.(); }
+        if (_chat) {
+          _chat.classList.add('active');
+          _chat.click?.();
+        }
       }
-    } catch (_) { /* DOM not ready or unexpected shape — UI gates are non-fatal */ }
-  } catch (_) { /* anonymous / loopback mode — nothing to do */ }
+    } catch (_) {
+      /* DOM not ready or unexpected shape — UI gates are non-fatal */
+    }
+  } catch (_) {
+    /* anonymous / loopback mode — nothing to do */
+  }
 })();
 
 /* Sidebar section default-collapsed setup. The click-to-toggle handlers
@@ -114,7 +121,7 @@ document.addEventListener('DOMContentLoaded', markComposerUserEdited, { once: tr
   document.querySelectorAll('.sidebar .section').forEach((section) => {
     const id = section.id;
     if (!id) return;
-    const shouldCollapse = (id in saved) ? saved[id] : !!_defaultCollapsed[id];
+    const shouldCollapse = id in saved ? saved[id] : !!_defaultCollapsed[id];
     if (shouldCollapse) section.classList.add('collapsed');
   });
   // Sessions-section notification dot: clear when the section becomes
@@ -234,135 +241,132 @@ document.addEventListener('DOMContentLoaded', markComposerUserEdited, { once: tr
   const railHandle = document.getElementById('rail-resize-handle');
   const iconRail = document.getElementById('icon-rail');
   if (sidebar && handle) {
+    const STORAGE_KEY = Storage.KEYS.SIDEBAR_WIDTH;
+    const MIN_WIDTH = 200;
+    const MAX_WIDTH = 700;
+    const COLLAPSE_THRESHOLD = 150;
 
-  const STORAGE_KEY = Storage.KEYS.SIDEBAR_WIDTH;
-  const MIN_WIDTH = 200;
-  const MAX_WIDTH = 700;
-  const COLLAPSE_THRESHOLD = 150;
+    function getSavedWidth() {
+      const w = parseInt(Storage.get(STORAGE_KEY, '340'), 10);
+      return w >= MIN_WIDTH && w <= MAX_WIDTH ? w : 340;
+    }
 
-  function getSavedWidth() {
-    const w = parseInt(Storage.get(STORAGE_KEY, '340'), 10);
-    return (w >= MIN_WIDTH && w <= MAX_WIDTH) ? w : 340;
-  }
+    // Restore saved width
+    const savedWidth = Storage.get(STORAGE_KEY);
+    if (savedWidth) {
+      const w = parseInt(savedWidth, 10);
+      if (w >= MIN_WIDTH && w <= MAX_WIDTH) sidebar.style.width = w + 'px';
+    }
 
-  // Restore saved width
-  const savedWidth = Storage.get(STORAGE_KEY);
-  if (savedWidth) {
-    const w = parseInt(savedWidth, 10);
-    if (w >= MIN_WIDTH && w <= MAX_WIDTH) sidebar.style.width = w + 'px';
-  }
+    let startX, startWidth, isRight, collapsed, expanding;
 
-  let startX, startWidth, isRight, collapsed, expanding;
-
-  // --- Drag from sidebar edge to resize / collapse ---
-  handle.addEventListener('mousedown', (e) => {
-    e.preventDefault();
-    expanding = false;
-    isRight = sidebar.classList.contains('right-side');
-    startX = e.clientX;
-    startWidth = sidebar.getBoundingClientRect().width;
-    collapsed = false;
-    sidebar.classList.add('resizing');
-    handle.classList.add('dragging');
-    document.addEventListener('mousemove', onDrag);
-    document.addEventListener('mouseup', stopDrag);
-  });
-
-  // --- Drag from icon rail edge to expand sidebar ---
-  if (railHandle) {
-    railHandle.addEventListener('mousedown', (e) => {
+    // --- Drag from sidebar edge to resize / collapse ---
+    handle.addEventListener('mousedown', (e) => {
       e.preventDefault();
-      expanding = true;
-      isRight = sidebar.classList.contains('right-side') ||
-                iconRail.classList.contains('right-side');
+      expanding = false;
+      isRight = sidebar.classList.contains('right-side');
       startX = e.clientX;
+      startWidth = sidebar.getBoundingClientRect().width;
       collapsed = false;
-
-      // Unhide sidebar at 0 width so we can grow it
-      sidebar.classList.remove('hidden');
       sidebar.classList.add('resizing');
-      sidebar.style.width = '0px';
-      sidebar.style.opacity = '0.3';
-      railHandle.classList.add('dragging');
-
-      document.addEventListener('mousemove', onExpandDrag);
-      document.addEventListener('mouseup', stopExpandDrag);
+      handle.classList.add('dragging');
+      document.addEventListener('mousemove', onDrag);
+      document.addEventListener('mouseup', stopDrag);
     });
-  }
 
-  function onDrag(e) {
-    const delta = isRight ? (startX - e.clientX) : (e.clientX - startX);
-    const rawWidth = startWidth + delta;
+    // --- Drag from icon rail edge to expand sidebar ---
+    if (railHandle) {
+      railHandle.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        expanding = true;
+        isRight = sidebar.classList.contains('right-side') || iconRail.classList.contains('right-side');
+        startX = e.clientX;
+        collapsed = false;
 
-    if (rawWidth < COLLAPSE_THRESHOLD) {
-      sidebar.style.width = Math.max(0, rawWidth) + 'px';
-      sidebar.style.opacity = Math.max(0.2, rawWidth / COLLAPSE_THRESHOLD);
-      collapsed = true;
-    } else {
-      const newWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, rawWidth));
-      sidebar.style.width = newWidth + 'px';
-      sidebar.style.opacity = '';
-      collapsed = false;
+        // Unhide sidebar at 0 width so we can grow it
+        sidebar.classList.remove('hidden');
+        sidebar.classList.add('resizing');
+        sidebar.style.width = '0px';
+        sidebar.style.opacity = '0.3';
+        railHandle.classList.add('dragging');
+
+        document.addEventListener('mousemove', onExpandDrag);
+        document.addEventListener('mouseup', stopExpandDrag);
+      });
     }
-  }
 
-  function stopDrag() {
-    sidebar.classList.remove('resizing');
-    handle.classList.remove('dragging');
-    sidebar.style.opacity = '';
-    document.removeEventListener('mousemove', onDrag);
-    document.removeEventListener('mouseup', stopDrag);
+    function onDrag(e) {
+      const delta = isRight ? startX - e.clientX : e.clientX - startX;
+      const rawWidth = startWidth + delta;
 
-    if (collapsed) {
-      sidebar.style.width = '';
-      sidebar.classList.add('hidden');
-      if (typeof syncRailSide === 'function') syncRailSide();
-    } else {
-      const finalWidth = parseInt(sidebar.style.width, 10);
-      if (finalWidth >= MIN_WIDTH) {
-        Storage.set(STORAGE_KEY, String(finalWidth));
+      if (rawWidth < COLLAPSE_THRESHOLD) {
+        sidebar.style.width = Math.max(0, rawWidth) + 'px';
+        sidebar.style.opacity = Math.max(0.2, rawWidth / COLLAPSE_THRESHOLD);
+        collapsed = true;
+      } else {
+        const newWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, rawWidth));
+        sidebar.style.width = newWidth + 'px';
+        sidebar.style.opacity = '';
+        collapsed = false;
       }
     }
-  }
 
-  function onExpandDrag(e) {
-    const delta = isRight ? (startX - e.clientX) : (e.clientX - startX);
-    const rawWidth = Math.max(0, delta);
-
-    if (rawWidth < COLLAPSE_THRESHOLD) {
-      sidebar.style.width = rawWidth + 'px';
-      sidebar.style.opacity = Math.max(0.3, rawWidth / COLLAPSE_THRESHOLD);
-      collapsed = true;
-    } else {
-      const newWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, rawWidth));
-      sidebar.style.width = newWidth + 'px';
+    function stopDrag() {
+      sidebar.classList.remove('resizing');
+      handle.classList.remove('dragging');
       sidebar.style.opacity = '';
-      collapsed = false;
-    }
-  }
+      document.removeEventListener('mousemove', onDrag);
+      document.removeEventListener('mouseup', stopDrag);
 
-  function stopExpandDrag() {
-    sidebar.classList.remove('resizing');
-    sidebar.style.opacity = '';
-    if (railHandle) railHandle.classList.remove('dragging');
-    document.removeEventListener('mousemove', onExpandDrag);
-    document.removeEventListener('mouseup', stopExpandDrag);
-
-    if (collapsed) {
-      // Didn't drag far enough — snap back to icon rail
-      sidebar.style.width = '';
-      sidebar.classList.add('hidden');
-      if (typeof syncRailSide === 'function') syncRailSide();
-    } else {
-      // Expanded — save width and sync
-      const finalWidth = parseInt(sidebar.style.width, 10);
-      if (finalWidth >= MIN_WIDTH) {
-        Storage.set(STORAGE_KEY, String(finalWidth));
+      if (collapsed) {
+        sidebar.style.width = '';
+        sidebar.classList.add('hidden');
+        if (typeof syncRailSide === 'function') syncRailSide();
+      } else {
+        const finalWidth = parseInt(sidebar.style.width, 10);
+        if (finalWidth >= MIN_WIDTH) {
+          Storage.set(STORAGE_KEY, String(finalWidth));
+        }
       }
-      if (typeof syncRailSide === 'function') syncRailSide();
     }
-  }
 
+    function onExpandDrag(e) {
+      const delta = isRight ? startX - e.clientX : e.clientX - startX;
+      const rawWidth = Math.max(0, delta);
+
+      if (rawWidth < COLLAPSE_THRESHOLD) {
+        sidebar.style.width = rawWidth + 'px';
+        sidebar.style.opacity = Math.max(0.3, rawWidth / COLLAPSE_THRESHOLD);
+        collapsed = true;
+      } else {
+        const newWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, rawWidth));
+        sidebar.style.width = newWidth + 'px';
+        sidebar.style.opacity = '';
+        collapsed = false;
+      }
+    }
+
+    function stopExpandDrag() {
+      sidebar.classList.remove('resizing');
+      sidebar.style.opacity = '';
+      if (railHandle) railHandle.classList.remove('dragging');
+      document.removeEventListener('mousemove', onExpandDrag);
+      document.removeEventListener('mouseup', stopExpandDrag);
+
+      if (collapsed) {
+        // Didn't drag far enough — snap back to icon rail
+        sidebar.style.width = '';
+        sidebar.classList.add('hidden');
+        if (typeof syncRailSide === 'function') syncRailSide();
+      } else {
+        // Expanded — save width and sync
+        const finalWidth = parseInt(sidebar.style.width, 10);
+        if (finalWidth >= MIN_WIDTH) {
+          Storage.set(STORAGE_KEY, String(finalWidth));
+        }
+        if (typeof syncRailSide === 'function') syncRailSide();
+      }
+    }
   } // end if (sidebar && handle)
 }
 
@@ -372,7 +376,7 @@ document.addEventListener('DOMContentLoaded', markComposerUserEdited, { once: tr
     const root = document.documentElement;
     // iOS overlays the keyboard without resizing the layout viewport and scrolls
     // the page to reveal the field, leaving it shifted after the keyboard closes.
-    const _syncKeyboardViewport = function() {
+    const _syncKeyboardViewport = function () {
       const vv = window.visualViewport;
       if (vv.scale > 1.01) return;
       const keyboardOpen = window.innerHeight - vv.height > 120;
@@ -399,21 +403,20 @@ document.addEventListener('DOMContentLoaded', markComposerUserEdited, { once: tr
     document.addEventListener('focusout', _syncThroughKeyboardAnimation);
 
     let _lastVVHeight = window.visualViewport.height;
-    window.visualViewport.addEventListener('resize', function() {
+    window.visualViewport.addEventListener('resize', function () {
       const vv = window.visualViewport;
       const keyboardOpened = vv.height < _lastVVHeight - 50;
       _lastVVHeight = vv.height;
       if (keyboardOpened) {
         var chatHistory = document.getElementById('chat-history');
         if (chatHistory) {
-          requestAnimationFrame(function() {
+          requestAnimationFrame(function () {
             chatHistory.scrollTop = chatHistory.scrollHeight;
           });
         }
       }
     });
   }
-
 }
 
 /* ── Release welcome-screen entrance animations once the page is settled ──
@@ -429,12 +432,12 @@ document.addEventListener('DOMContentLoaded', markComposerUserEdited, { once: tr
   function release() {
     if (fired) return;
     fired = true;
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => document.body.classList.add('welcome-ready'))
-    );
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('welcome-ready')));
   }
-  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(release); } catch (_) {}
+  try {
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(release);
+  } catch (_) {}
   if (document.readyState === 'complete') release();
   else window.addEventListener('load', release);
-  setTimeout(release, 1200);  // hard fallback — never leave the splash hidden
+  setTimeout(release, 1200); // hard fallback — never leave the splash hidden
 })();

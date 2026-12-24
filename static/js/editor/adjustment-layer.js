@@ -33,9 +33,10 @@ function clone(value) {
 export function normalizeAdjustmentData(value) {
   const type = TYPES.has(value?.type) ? value.type : 'levels';
   const defaults = defaultAdjParams(type);
-  const params = value?.params && typeof value.params === 'object'
-    ? { ...clone(defaults), ...clone(value.params) }
-    : clone(defaults);
+  const params =
+    value?.params && typeof value.params === 'object'
+      ? { ...clone(defaults), ...clone(value.params) }
+      : clone(defaults);
   if (type === 'levels') {
     params.channels = {
       ...clone(defaults.channels),
@@ -96,9 +97,7 @@ export function drawAdjustmentLayer(target, editorState, layer, clippingBase, re
   // marked only while its popup is open; committed rendering stays full-size
   // so export and reopen remain pixel-accurate.
   const maxPreviewEdge = 1400;
-  const previewScale = layer._adjPreview
-    ? Math.min(1, maxPreviewEdge / Math.max(width, height))
-    : 1;
+  const previewScale = layer._adjPreview ? Math.min(1, maxPreviewEdge / Math.max(width, height)) : 1;
   const sourceWidth = Math.max(1, Math.round(width * previewScale));
   const sourceHeight = Math.max(1, Math.round(height * previewScale));
   const source = documentCanvas(sourceWidth, sourceHeight);
@@ -128,15 +127,20 @@ export function drawAdjustmentLayer(target, editorState, layer, clippingBase, re
 }
 
 /** Async adjustment rendering for live previews and large documents. */
-export async function drawAdjustmentLayerAsync(target, editorState, layer, clippingBase, renderLayer, shouldContinue = () => true) {
+export async function drawAdjustmentLayerAsync(
+  target,
+  editorState,
+  layer,
+  clippingBase,
+  renderLayer,
+  shouldContinue = () => true,
+) {
   if (!layer?.visible || layer.kind !== 'adjustment' || !target?.canvas || !shouldContinue()) return false;
   if (layer._adjCompare) return true;
   const width = editorState.imgWidth;
   const height = editorState.imgHeight;
   const maxPreviewEdge = 1400;
-  const previewScale = layer._adjPreview
-    ? Math.min(1, maxPreviewEdge / Math.max(width, height))
-    : 1;
+  const previewScale = layer._adjPreview ? Math.min(1, maxPreviewEdge / Math.max(width, height)) : 1;
   const sourceWidth = Math.max(1, Math.round(width * previewScale));
   const sourceHeight = Math.max(1, Math.round(height * previewScale));
   const source = documentCanvas(sourceWidth, sourceHeight);
@@ -170,7 +174,11 @@ export async function drawAdjustmentLayerAsync(target, editorState, layer, clipp
 }
 
 async function renderAdjustmentAsync(source, adjustment, shouldContinue) {
-  if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') {
+  if (
+    typeof Worker === 'undefined' ||
+    typeof OffscreenCanvas === 'undefined' ||
+    typeof createImageBitmap !== 'function'
+  ) {
     return applyAdjustment(source, adjustment);
   }
   let sourceBitmap;
@@ -189,16 +197,16 @@ async function renderAdjustmentAsync(source, adjustment, shouldContinue) {
   } catch {
     return shouldContinue() ? applyAdjustment(source, adjustment) : null;
   }
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     let settled = false;
-    const finish = result => {
+    const finish = (result) => {
       if (settled) return;
       settled = true;
       worker.terminate();
       sourceBitmap.close?.();
       resolve(result);
     };
-    worker.onmessage = event => {
+    worker.onmessage = (event) => {
       const { bitmap, error } = event.data || {};
       if (error || !bitmap || !shouldContinue()) {
         bitmap?.close?.();

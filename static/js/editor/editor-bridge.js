@@ -50,9 +50,15 @@ export function startEditorBridge({
     try {
       const shot = await control.invoke('screenshot');
       screenshot = shot && shot.result ? shot.result.dataUrl : null;
-    } catch (_) { /* screenshot is best-effort */ }
+    } catch (_) {
+      /* screenshot is best-effort */
+    }
     const payload = { id, ok, result, error, screenshot, ms: Date.now() - started };
-    if (onCommand) { try { onCommand(payload, cmd); } catch (_) {} }
+    if (onCommand) {
+      try {
+        onCommand(payload, cmd);
+      } catch (_) {}
+    }
     if (doFetch) {
       try {
         await doFetch(resultUrl, {
@@ -60,25 +66,39 @@ export function startEditorBridge({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
-      } catch (_) { /* the agent may have timed out; ignore */ }
+      } catch (_) {
+        /* the agent may have timed out; ignore */
+      }
     }
     return payload;
   }
 
   function connect() {
     if (stopped || !ES) return;
-    try { source = new ES(eventUrl); } catch (_) { return; }
-    source.onopen = () => { retry = 0; };
+    try {
+      source = new ES(eventUrl);
+    } catch (_) {
+      return;
+    }
+    source.onopen = () => {
+      retry = 0;
+    };
     source.onmessage = (ev) => {
       retry = 0;
       let cmd = null;
-      try { cmd = JSON.parse(ev.data); } catch (_) { return; }
+      try {
+        cmd = JSON.parse(ev.data);
+      } catch (_) {
+        return;
+      }
       if (!cmd || !cmd.op) return;
       // Fire-and-forget; results go back over /result, not the SSE stream.
       runAndReport(cmd);
     };
     source.onerror = () => {
-      try { source && source.close(); } catch (_) {}
+      try {
+        source && source.close();
+      } catch (_) {}
       if (stopped) return;
       retry += 1;
       timer = setTimeout(connect, Math.min(5000, 500 * retry));
@@ -95,7 +115,9 @@ export function startEditorBridge({
     runAndReport,
     stop() {
       stopped = true;
-      try { source && source.close(); } catch (_) {}
+      try {
+        source && source.close();
+      } catch (_) {}
       if (timer) clearTimeout(timer);
     },
   };

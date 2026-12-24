@@ -10,7 +10,10 @@ for (const name of ['NOTES_QA_ORIGIN', 'NOTES_ORIGIN']) {
   if (/:7860\b/.test(value)) throw new Error(`${name} points at :7860; use a scratch instance`);
 }
 
-const browsers = (process.env.NOTES_QA_BROWSERS || 'chromium').split(',').map(name => name.trim()).filter(Boolean);
+const browsers = (process.env.NOTES_QA_BROWSERS || 'chromium')
+  .split(',')
+  .map((name) => name.trim())
+  .filter(Boolean);
 
 module.exports = defineConfig({
   testDir: __dirname,
@@ -28,5 +31,5 @@ module.exports = defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
-  projects: browsers.map(name => ({ name, use: { browserName: name } })),
+  projects: browsers.map((name) => ({ name, use: { browserName: name } })),
 });

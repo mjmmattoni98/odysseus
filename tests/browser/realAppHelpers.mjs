@@ -15,9 +15,13 @@ assert.ok(origin, 'ODYSSEUS_VALIDATION_ORIGIN is required');
  * Authenticated runs (the logout suite) never use this.
  */
 export async function tolerateNoAuthNotificationLogs(context) {
-  await context.route('**/api/tasks/notification-logs', (route) => route.fulfill({
-    status: 200, contentType: 'application/json', body: '{"success":false,"skipped":true}',
-  }));
+  await context.route('**/api/tasks/notification-logs', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '{"success":false,"skipped":true}',
+    }),
+  );
 }
 
 export async function openApp(page) {
@@ -41,7 +45,9 @@ export async function reopenApp(context, oldPage, configure = () => {}) {
 }
 
 export async function createMarkdownDocument(context, title, content) {
-  const response = await context.request.post(`${origin}/api/document`, { data: { title, content, language: 'markdown' } });
+  const response = await context.request.post(`${origin}/api/document`, {
+    data: { title, content, language: 'markdown' },
+  });
   assert.equal(response.status(), 200, await response.text());
   return response.json();
 }
@@ -59,7 +65,9 @@ export async function openDocument(page, id, { visual = true } = {}) {
 
 export async function saveAndWait(page, id) {
   const [response] = await Promise.all([
-    page.waitForResponse((res) => res.request().method() === 'PUT' && new URL(res.url()).pathname === `/api/document/${id}`),
+    page.waitForResponse(
+      (res) => res.request().method() === 'PUT' && new URL(res.url()).pathname === `/api/document/${id}`,
+    ),
     page.locator('#doc-footer-copy-btn').click(),
   ]);
   assert.ok(response.ok(), 'backend acknowledges the save');
@@ -85,7 +93,9 @@ export async function placeCaretAtEnd(page, selector = '#doc-email-richbody') {
 export function semanticSummary(page, selector) {
   return page.locator(selector).evaluate((root) => {
     const clone = root.cloneNode(true);
-    clone.querySelectorAll('button, .doc-preview-hover-edit, [contenteditable="false"][data-alert-label]').forEach((el) => el.remove());
+    clone
+      .querySelectorAll('button, .doc-preview-hover-edit, [contenteditable="false"][data-alert-label]')
+      .forEach((el) => el.remove());
     const text = (node) => (node.textContent || '').replace(/\s+/g, ' ').trim();
     const blocks = [];
     const walk = (node) => {

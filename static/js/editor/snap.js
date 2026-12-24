@@ -30,8 +30,10 @@ export function computeSnap(layer, nx, ny, ctx) {
   if (!layer || !layer.canvas || !ctx) return { x: nx, y: ny, guides: [] };
   const zoom = Number.isFinite(Number(ctx.zoom)) ? Number(ctx.zoom) : 1;
   const SNAP_PX = 6 / Math.max(zoom, 0.0001);
-  const cw = Number(ctx.canvasW) || 0, ch = Number(ctx.canvasH) || 0;
-  const w = layer.canvas.width, h = layer.canvas.height;
+  const cw = Number(ctx.canvasW) || 0,
+    ch = Number(ctx.canvasH) || 0;
+  const w = layer.canvas.width,
+    h = layer.canvas.height;
 
   const vTargets = [
     { x: 0, label: 'canvas-l' },
@@ -53,19 +55,22 @@ export function computeSnap(layer, nx, ny, ctx) {
   for (const other of otherLayers) {
     if (!other.visible || other.id === layer.id) continue;
     const o = other.offset || { x: 0, y: 0 };
-    const ow = other.canvas.width, oh = other.canvas.height;
-    vTargets.push({ x: o.x,            label: 'layer-l' });
-    vTargets.push({ x: o.x + ow,       label: 'layer-r' });
-    vTargets.push({ x: o.x + ow / 2,   label: 'layer-cx' });
-    hTargets.push({ y: o.y,            label: 'layer-t' });
-    hTargets.push({ y: o.y + oh,       label: 'layer-b' });
-    hTargets.push({ y: o.y + oh / 2,   label: 'layer-cy' });
+    const ow = other.canvas.width,
+      oh = other.canvas.height;
+    vTargets.push({ x: o.x, label: 'layer-l' });
+    vTargets.push({ x: o.x + ow, label: 'layer-r' });
+    vTargets.push({ x: o.x + ow / 2, label: 'layer-cx' });
+    hTargets.push({ y: o.y, label: 'layer-t' });
+    hTargets.push({ y: o.y + oh, label: 'layer-b' });
+    hTargets.push({ y: o.y + oh / 2, label: 'layer-cy' });
   }
 
   const myEdgesX = { l: nx, cx: nx + w / 2, r: nx + w };
   const myEdgesY = { t: ny, cy: ny + h / 2, b: ny + h };
-  let bestX = null, bestDx = Infinity;
-  let bestY = null, bestDy = Infinity;
+  let bestX = null,
+    bestDx = Infinity;
+  let bestY = null,
+    bestDy = Infinity;
   for (const [src, val] of Object.entries(myEdgesX)) {
     for (const t of vTargets) {
       const d = Math.abs(t.x - val);
@@ -104,7 +109,8 @@ export function computeSnap(layer, nx, ny, ctx) {
   }
 
   const guides = [];
-  let snappedX = nx, snappedY = ny;
+  let snappedX = nx,
+    snappedY = ny;
   if (bestX) {
     if (bestX.src === 'l') snappedX = bestX.snapTo;
     else if (bestX.src === 'cx') snappedX = bestX.snapTo - w / 2;
@@ -130,10 +136,10 @@ export function computeTransformSnap(frame, proposedCenter, ctx = {}) {
     centerY: proposedCenter.y,
   });
   const points = Object.values(geometry.corners);
-  const minX = Math.min(...points.map(point => point.x));
-  const maxX = Math.max(...points.map(point => point.x));
-  const minY = Math.min(...points.map(point => point.y));
-  const maxY = Math.max(...points.map(point => point.y));
+  const minX = Math.min(...points.map((point) => point.x));
+  const maxX = Math.max(...points.map((point) => point.x));
+  const minY = Math.min(...points.map((point) => point.y));
+  const maxY = Math.max(...points.map((point) => point.y));
   const sourcesX = [minX, geometry.centerX, maxX];
   const sourcesY = [minY, geometry.centerY, maxY];
   const vertical = [0, Number(ctx.canvasW) || 0, (Number(ctx.canvasW) || 0) / 2];
@@ -179,7 +185,6 @@ export function computeTransformSnap(frame, proposedCenter, ctx = {}) {
   };
 }
 
-
 /**
  * CSS cursor name for each transform-tool handle.
  *
@@ -190,11 +195,17 @@ export function computeTransformSnap(frame, proposedCenter, ctx = {}) {
 export function cursorForHandle(id, rotation = 0) {
   if (id === 'rot') return 'grab';
   const localAngles = {
-    r: 0, br: 45, b: 90, bl: 135,
-    l: 180, tl: 225, t: 270, tr: 315,
+    r: 0,
+    br: 45,
+    b: 90,
+    bl: 135,
+    l: 180,
+    tl: 225,
+    t: 270,
+    tr: 315,
   };
   if (!(id in localAngles)) return 'default';
-  const angle = ((localAngles[id] + Number(rotation || 0)) % 180 + 180) % 180;
+  const angle = (((localAngles[id] + Number(rotation || 0)) % 180) + 180) % 180;
   const direction = Math.round(angle / 45) % 4;
   if (direction === 0) return 'ew-resize';
   if (direction === 1) return 'nwse-resize';

@@ -48,7 +48,9 @@ async function refreshSttProvider() {
  * Format seconds as MM:SS
  */
 function formatTime(seconds) {
-  const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+  const mins = Math.floor(seconds / 60)
+    .toString()
+    .padStart(2, '0');
   const secs = (seconds % 60).toString().padStart(2, '0');
   return `${mins}:${secs}`;
 }
@@ -103,7 +105,11 @@ function startBrowserSTT() {
 
 function stopBrowserSTT() {
   if (_recognition) {
-    try { _recognition.stop(); } catch (e) { /* ignore */ }
+    try {
+      _recognition.stop();
+    } catch (e) {
+      /* ignore */
+    }
     _recognition = null;
   }
   return _browserTranscript.trim();
@@ -177,18 +183,19 @@ export function startRecording(onFileCreated, showToast, showError) {
 
   audioChunks = [];
 
-  navigator.mediaDevices.getUserMedia({ audio: true })
-    .then(stream => {
+  navigator.mediaDevices
+    .getUserMedia({ audio: true })
+    .then((stream) => {
       mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
 
-      mediaRecorder.ondataavailable = event => {
+      mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
           audioChunks.push(event.data);
         }
       };
 
       mediaRecorder.onstop = async () => {
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach((track) => track.stop());
 
         const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
         const provider = _sttProvider;
@@ -241,7 +248,7 @@ export function startRecording(onFileCreated, showToast, showError) {
         showToast('Recording...');
       }
     })
-    .catch(error => {
+    .catch((error) => {
       console.error('Microphone access error:', error);
       if (showError) {
         if (error.name === 'NotAllowedError') {
@@ -291,8 +298,12 @@ const voiceRecorderModule = {
   refreshSttProvider,
   transcribeOnServer,
   browserSttLang,
-  get _sttProvider() { return _sttProvider; },
-  set _sttProvider(v) { _sttProvider = v; },
+  get _sttProvider() {
+    return _sttProvider;
+  },
+  set _sttProvider(v) {
+    _sttProvider = v;
+  },
 };
 
 // settings.js updates the provider/language here after an STT settings save.

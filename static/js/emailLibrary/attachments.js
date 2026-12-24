@@ -27,7 +27,7 @@ function _wireAttachmentHandlers(reader, folder) {
   // a ReferenceError when this fn is called from contexts that don't have
   // _isMobileUA in scope (e.g. _openEmailAsTab, _openEmailWindow).
   const _isMobileUA = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  reader.querySelectorAll('.email-attachments-download-all').forEach(btn => {
+  reader.querySelectorAll('.email-attachments-download-all').forEach((btn) => {
     if (btn.dataset.wired === '1') return;
     btn.dataset.wired = '1';
     btn.addEventListener('click', async (ev) => {
@@ -72,10 +72,15 @@ function _wireAttachmentHandlers(reader, folder) {
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-        try { uiModule.showToast && uiModule.showToast(`Downloading ${count || 'all'} attachments`); } catch (_) {}
+        try {
+          uiModule.showToast && uiModule.showToast(`Downloading ${count || 'all'} attachments`);
+        } catch (_) {}
       } catch (e) {
         console.error('attachments zip download error', e);
-        try { const { showError } = await import('../ui.js?v=20260916largetoolscroll1'); showError('Could not download attachments'); } catch (_) {}
+        try {
+          const { showError } = await import('../ui.js?v=20260916largetoolscroll1');
+          showError('Could not download attachments');
+        } catch (_) {}
       } finally {
         delete btn.dataset.downloading;
         btn.classList.remove('is-loading');
@@ -84,7 +89,7 @@ function _wireAttachmentHandlers(reader, folder) {
       }
     });
   });
-  reader.querySelectorAll('.email-attachment-calendar-open').forEach(openBtn => {
+  reader.querySelectorAll('.email-attachment-calendar-open').forEach((openBtn) => {
     if (openBtn.dataset.wired === '1') return;
     openBtn.dataset.wired = '1';
     openBtn.addEventListener('click', async (ev) => {
@@ -112,7 +117,9 @@ function _wireAttachmentHandlers(reader, folder) {
         const fd = new FormData();
         fd.append('file', blob, name);
         const importRes = await fetch(`${API_BASE}/api/calendar/import`, {
-          method: 'POST', body: fd, credentials: 'same-origin',
+          method: 'POST',
+          body: fd,
+          credentials: 'same-origin',
         });
         const result = await importRes.json().catch(() => ({}));
         if (!importRes.ok || !result.ok) {
@@ -122,7 +129,12 @@ function _wireAttachmentHandlers(reader, folder) {
         if (existingEventUid && Number(result.imported || 0) === 0 && Number(result.skipped || 0) > 0) {
           _openCalendarEventFromEmail(existingEventUid);
         }
-        try { uiModule.showToast && uiModule.showToast(`${result.imported || 0} event${result.imported === 1 ? '' : 's'} added to ${result.calendar || 'calendar'}`); } catch (_) {}
+        try {
+          uiModule.showToast &&
+            uiModule.showToast(
+              `${result.imported || 0} event${result.imported === 1 ? '' : 's'} added to ${result.calendar || 'calendar'}`,
+            );
+        } catch (_) {}
         window.dispatchEvent(new CustomEvent('calendar-refresh'));
       } catch (e) {
         console.error('calendar attachment import failed', e);
@@ -137,7 +149,7 @@ function _wireAttachmentHandlers(reader, folder) {
       }
     });
   });
-  reader.querySelectorAll('.email-attachment-open').forEach(openBtn => {
+  reader.querySelectorAll('.email-attachment-open').forEach((openBtn) => {
     if (openBtn.dataset.wired === '1') return;
     openBtn.dataset.wired = '1';
     openBtn.addEventListener('click', async (ev) => {
@@ -164,7 +176,7 @@ function _wireAttachmentHandlers(reader, folder) {
         try {
           res = await fetch(
             `${API_BASE}/api/email/attachment-as-doc/${encodeURIComponent(uid)}/${encodeURIComponent(index)}?folder=${folderQs}${_acct()}`,
-            { method: 'POST', credentials: 'same-origin', signal: controller.signal }
+            { method: 'POST', credentials: 'same-origin', signal: controller.signal },
           );
         } finally {
           clearTimeout(timeout);
@@ -172,7 +184,12 @@ function _wireAttachmentHandlers(reader, folder) {
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.doc_id) {
           const msg = (json && json.error) || `HTTP ${res.status}`;
-          try { const { showError } = await import('../ui.js?v=20260916largetoolscroll1'); showError(`Couldn't open ${name}: ${msg}`); } catch (_) { alert(`Couldn't open ${name}: ${msg}`); }
+          try {
+            const { showError } = await import('../ui.js?v=20260916largetoolscroll1');
+            showError(`Couldn't open ${name}: ${msg}`);
+          } catch (_) {
+            alert(`Couldn't open ${name}: ${msg}`);
+          }
           return;
         }
         try {
@@ -197,14 +214,21 @@ function _wireAttachmentHandlers(reader, folder) {
           }
         } catch (e) {
           console.error('Open document failed:', e);
-          try { const { showError } = await import('../ui.js?v=20260916largetoolscroll1'); showError('Document opened but panel could not mount'); } catch (_) {}
+          try {
+            const { showError } = await import('../ui.js?v=20260916largetoolscroll1');
+            showError('Document opened but panel could not mount');
+          } catch (_) {}
         }
       } catch (e) {
         console.error('attachment-as-doc error', e);
-        const msg = e && e.name === 'AbortError'
-          ? `Opening ${name} timed out. Try downloading it instead.`
-          : `Couldn't open ${name}`;
-        try { const { showError } = await import('../ui.js?v=20260916largetoolscroll1'); showError(msg); } catch (_) {}
+        const msg =
+          e && e.name === 'AbortError'
+            ? `Opening ${name} timed out. Try downloading it instead.`
+            : `Couldn't open ${name}`;
+        try {
+          const { showError } = await import('../ui.js?v=20260916largetoolscroll1');
+          showError(msg);
+        } catch (_) {}
       } finally {
         delete openBtn.dataset.opening;
         openBtn.classList.remove('is-loading');
@@ -213,7 +237,7 @@ function _wireAttachmentHandlers(reader, folder) {
     });
   });
 
-  reader.querySelectorAll('.email-attachment-download').forEach(downloadBtn => {
+  reader.querySelectorAll('.email-attachment-download').forEach((downloadBtn) => {
     if (downloadBtn.dataset.wired === '1') return;
     downloadBtn.dataset.wired = '1';
     downloadBtn.addEventListener('click', (ev) => {
@@ -234,11 +258,12 @@ function _wireAttachmentHandlers(reader, folder) {
     });
   });
 
-  reader.querySelectorAll('.email-attachment-chip').forEach(chip => {
+  reader.querySelectorAll('.email-attachment-chip').forEach((chip) => {
     if (chip.dataset.wired === '1') return;
     chip.dataset.wired = '1';
     chip.addEventListener('click', async (ev) => {
-      if (ev.target.closest('.email-attachment-open, .email-attachment-calendar-open, .email-attachment-download')) return;
+      if (ev.target.closest('.email-attachment-open, .email-attachment-calendar-open, .email-attachment-download'))
+        return;
       ev.stopPropagation();
       ev.preventDefault();
       const uid = chip.dataset.attUid;
@@ -247,7 +272,7 @@ function _wireAttachmentHandlers(reader, folder) {
       const sourceFolder = chip.dataset.attFolder || useFolder;
       if (!uid || index == null) return;
       if (!chip.classList.contains('is-expanded')) {
-        reader.querySelectorAll('.email-attachment-chip.is-expanded').forEach(other => {
+        reader.querySelectorAll('.email-attachment-chip.is-expanded').forEach((other) => {
           if (other !== chip) other.classList.remove('is-expanded');
         });
         chip.classList.add('is-expanded');
@@ -274,7 +299,8 @@ function _wireAttachmentHandlers(reader, folder) {
         _wp = sp.createWhirlpool(12);
         _spinnerHost = document.createElement('span');
         _spinnerHost.className = 'email-attachment-spinner';
-        _spinnerHost.style.cssText = 'display:inline-flex;width:12px;height:12px;align-items:center;justify-content:center;flex-shrink:0;position:relative;top:-2px;';
+        _spinnerHost.style.cssText =
+          'display:inline-flex;width:12px;height:12px;align-items:center;justify-content:center;flex-shrink:0;position:relative;top:-2px;';
         _spinnerHost.appendChild(_wp.element);
         if (iconSvg) iconSvg.replaceWith(_spinnerHost);
       } catch (_) {}
@@ -308,7 +334,11 @@ function _wireAttachmentHandlers(reader, folder) {
           const restored = tmp.firstChild;
           if (restored) _spinnerHost.replaceWith(restored);
         }
-        if (_wp) { try { _wp.destroy(); } catch (_) {} }
+        if (_wp) {
+          try {
+            _wp.destroy();
+          } catch (_) {}
+        }
       }
     });
   });
@@ -343,9 +373,9 @@ export function _buildAttsHtmlFor(uid, data) {
   const currentAttachments = Array.isArray(data.attachments) ? data.attachments : [];
   const relatedAttachments = Array.isArray(data.related_attachments) ? data.related_attachments : [];
   if (!currentAttachments.length && !relatedAttachments.length) return '';
-  const visible = currentAttachments.filter(a => !_isLikelySignatureImage(a));
-  const hidden = currentAttachments.filter(a => _isLikelySignatureImage(a));
-  const related = relatedAttachments.filter(a => !_isLikelySignatureImage(a));
+  const visible = currentAttachments.filter((a) => !_isLikelySignatureImage(a));
+  const hidden = currentAttachments.filter((a) => _isLikelySignatureImage(a));
+  const related = relatedAttachments.filter((a) => !_isLikelySignatureImage(a));
   if (!visible.length && !related.length && state._libViewInlineImages === false) return '';
   const renderChip = (a, extraClass = '') => {
     const calendarAttachment = _CALENDAR_RE.test(a.filename || '');
@@ -355,23 +385,26 @@ export function _buildAttsHtmlFor(uid, data) {
     const openBtn = calendarAttachment
       ? `<span class="email-attachment-calendar-open" role="button" tabindex="0" aria-label="Add to calendar" title="Add to calendar" data-open-uid="${_esc(chipUid)}" data-open-index="${a.index}" data-open-name="${_esc(a.filename)}" data-open-folder="${_esc(chipFolder)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m8 15 2 2 5-5"/></svg></span>`
       : openable
-      ? `<span class="email-attachment-open" role="button" tabindex="0" aria-label="Open in document editor" title="Open in document editor" data-open-uid="${_esc(chipUid)}" data-open-index="${a.index}" data-open-name="${_esc(a.filename)}" data-open-folder="${_esc(chipFolder)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><line x1="8" y1="9" x2="10" y2="9"/></svg></span>`
-      : '';
+        ? `<span class="email-attachment-open" role="button" tabindex="0" aria-label="Open in document editor" title="Open in document editor" data-open-uid="${_esc(chipUid)}" data-open-index="${a.index}" data-open-name="${_esc(a.filename)}" data-open-folder="${_esc(chipFolder)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><line x1="8" y1="9" x2="10" y2="9"/></svg></span>`
+        : '';
     const downloadBtn = `<span class="email-attachment-download" role="button" tabindex="0" aria-label="Download attachment" title="Download attachment"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>`;
-    return `<button type="button" class="email-attachment-chip${extraClass}" data-att-uid="${_esc(chipUid)}" data-att-index="${a.index}" data-att-name="${_esc(a.filename)}" data-att-folder="${_esc(chipFolder)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 17.93 8.8l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span>${_esc(a.filename)}</span><span class="att-size">${Math.round((a.size||0)/1024)} KB</span>${openBtn}${downloadBtn}</button>`;
+    return `<button type="button" class="email-attachment-chip${extraClass}" data-att-uid="${_esc(chipUid)}" data-att-index="${a.index}" data-att-name="${_esc(a.filename)}" data-att-folder="${_esc(chipFolder)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 17.93 8.8l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span>${_esc(a.filename)}</span><span class="att-size">${Math.round((a.size || 0) / 1024)} KB</span>${openBtn}${downloadBtn}</button>`;
   };
-  const chips = visible.map(a => renderChip(a)).join('');
-  const hiddenChips = hidden.map(a => renderChip(a, ' email-attachment-chip-muted')).join('');
-  const relatedChips = related.map(a => renderChip(a, ' email-attachment-chip-related')).join('');
-  const visibleSection = visible.length
-    ? '<div class="email-reader-atts">' + chips + '</div>'
-    : '';
+  const chips = visible.map((a) => renderChip(a)).join('');
+  const hiddenChips = hidden.map((a) => renderChip(a, ' email-attachment-chip-muted')).join('');
+  const relatedChips = related.map((a) => renderChip(a, ' email-attachment-chip-related')).join('');
+  const visibleSection = visible.length ? '<div class="email-reader-atts">' + chips + '</div>' : '';
   const relatedSection = related.length
-    ? '<div class="email-reader-atts-hidden-note">From earlier in this thread</div><div class="email-reader-atts email-reader-atts-related">' + relatedChips + '</div>'
+    ? '<div class="email-reader-atts-hidden-note">From earlier in this thread</div><div class="email-reader-atts email-reader-atts-related">' +
+      relatedChips +
+      '</div>'
     : '';
-  const hiddenSection = hidden.length && state._libViewInlineImages !== false
-    ? '<div class="email-reader-atts-hidden-note">Filtered inline images / signature files</div><div class="email-reader-atts email-reader-atts-hidden">' + hiddenChips + '</div>'
-    : '';
+  const hiddenSection =
+    hidden.length && state._libViewInlineImages !== false
+      ? '<div class="email-reader-atts-hidden-note">Filtered inline images / signature files</div><div class="email-reader-atts email-reader-atts-hidden">' +
+        hiddenChips +
+        '</div>'
+      : '';
   const label = visible.length
     ? `Attachments (${visible.length + related.length})`
     : related.length
@@ -380,21 +413,22 @@ export function _buildAttsHtmlFor(uid, data) {
         ? 'Attachments'
         : `Hidden inline attachments (${hidden.length})`;
   const startCollapsed = !visible.length && !related.length;
-  const downloadAllBtn = visible.length > 4
-    ? `<button type="button" class="email-attachments-download-all" title="Download all attachments" data-att-uid="${_esc(uid)}" data-att-folder="${_esc(data.folder || state._libFolder || 'INBOX')}" data-att-count="${visible.length}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>All</span></button>`
-    : '';
+  const downloadAllBtn =
+    visible.length > 4
+      ? `<button type="button" class="email-attachments-download-all" title="Download all attachments" data-att-uid="${_esc(uid)}" data-att-folder="${_esc(data.folder || state._libFolder || 'INBOX')}" data-att-count="${visible.length}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>All</span></button>`
+      : '';
   return (
-    `<div class="email-reader-atts-wrap${startCollapsed ? ' collapsed' : ''}">`
-    +   '<div class="email-reader-atts-header email-summary-toggle" role="button" tabindex="0">'
-    +     '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 17.93 8.8l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>'
-    +     `<span>${label}</span>`
-    +     downloadAllBtn
-    +     '<svg class="email-summary-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;transition:transform .15s ease;"><polyline points="6 9 12 15 18 9"/></svg>'
-    +   '</div>'
-    +   visibleSection
-    +   relatedSection
-    +   hiddenSection
-    + '</div>'
+    `<div class="email-reader-atts-wrap${startCollapsed ? ' collapsed' : ''}">` +
+    '<div class="email-reader-atts-header email-summary-toggle" role="button" tabindex="0">' +
+    '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 17.93 8.8l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>' +
+    `<span>${label}</span>` +
+    downloadAllBtn +
+    '<svg class="email-summary-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;transition:transform .15s ease;"><polyline points="6 9 12 15 18 9"/></svg>' +
+    '</div>' +
+    visibleSection +
+    relatedSection +
+    hiddenSection +
+    '</div>'
   );
 }
 
@@ -405,7 +439,9 @@ async function _ensureEmailAttachmentData(uid, folder, data, knownHasAttachments
   const shouldFetch = data.attachments_deferred || (knownHasAttachments && !current.length && !related.length);
   if (!shouldFetch) return data;
   try {
-    const metaRes = await fetch(`${API_BASE}/api/email/attachments/${encodeURIComponent(uid)}?folder=${encodeURIComponent(folder || 'INBOX')}${_acct()}`);
+    const metaRes = await fetch(
+      `${API_BASE}/api/email/attachments/${encodeURIComponent(uid)}?folder=${encodeURIComponent(folder || 'INBOX')}${_acct()}`,
+    );
     const meta = await metaRes.json().catch(() => ({}));
     if (metaRes.ok && Array.isArray(meta.attachments)) {
       return {
@@ -442,7 +478,9 @@ export function _wireEmailAttachmentWrap(reader, folder) {
       });
     }
   }
-  try { _wireAttachmentHandlers(reader, folder); } catch {}
+  try {
+    _wireAttachmentHandlers(reader, folder);
+  } catch {}
 }
 
 export function _loadDeferredAttachmentsIntoReader(reader, uid, folder, data, knownHasAttachments = false) {
@@ -454,7 +492,8 @@ export function _loadDeferredAttachmentsIntoReader(reader, uid, folder, data, kn
   if (!body) return;
   const loading = document.createElement('div');
   loading.className = 'email-reader-atts-wrap email-reader-atts-loading';
-  loading.style.cssText = 'min-height:34px;display:flex;flex-direction:row;align-items:center;gap:7px;padding:6px 14px;color:var(--fg);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;opacity:.7;';
+  loading.style.cssText =
+    'min-height:34px;display:flex;flex-direction:row;align-items:center;gap:7px;padding:6px 14px;color:var(--fg);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;opacity:.7;';
   const loadingSpinner = spinnerModule.createWhirlpool(12);
   loadingSpinner.element.style.margin = '0';
   loading.appendChild(loadingSpinner.element);
@@ -462,32 +501,40 @@ export function _loadDeferredAttachmentsIntoReader(reader, uid, folder, data, kn
   const existingWrap = reader.querySelector('.email-reader-atts-wrap');
   if (existingWrap) existingWrap.replaceWith(loading);
   else body.insertAdjacentElement('beforebegin', loading);
-  _ensureEmailAttachmentData(uid, folder, data, knownHasAttachments).then(fullData => {
-    if (!reader.isConnected || !fullData) return;
-    loading.remove();
-    try { loadingSpinner.destroy(); } catch (_) {}
-    const visibleCurrent = (fullData.attachments || []).filter(a => !_isLikelySignatureImage(a));
-    const matchingEmail = (state._libEmails || []).find(em => (
-      String(em.uid) === String(uid)
-      && String(em.account_id || state._libAccountId || '') === String(reader.closest('[data-email-account]')?.dataset.emailAccount || state._libAccountId || '')
-    ));
-    if (matchingEmail) matchingEmail.has_attachments = visibleCurrent.length > 0;
-    if (!visibleCurrent.length) {
-      reader.closest('.doclib-card')?.querySelector('.email-card-attachment')?.remove();
-    }
-    const attsHtml = _buildAttsHtmlFor(uid, fullData);
-    if (!attsHtml) return;
-    const oldWrap = reader.querySelector('.email-reader-atts-wrap');
-    if (oldWrap) {
-      const tmp = document.createElement('div');
-      tmp.innerHTML = attsHtml;
-      oldWrap.replaceWith(tmp.firstElementChild);
-    } else {
-      body.insertAdjacentHTML('beforebegin', attsHtml);
-    }
-    _wireEmailAttachmentWrap(reader, folder);
-  }).catch(() => {
-    loading.remove();
-    try { loadingSpinner.destroy(); } catch (_) {}
-  });
+  _ensureEmailAttachmentData(uid, folder, data, knownHasAttachments)
+    .then((fullData) => {
+      if (!reader.isConnected || !fullData) return;
+      loading.remove();
+      try {
+        loadingSpinner.destroy();
+      } catch (_) {}
+      const visibleCurrent = (fullData.attachments || []).filter((a) => !_isLikelySignatureImage(a));
+      const matchingEmail = (state._libEmails || []).find(
+        (em) =>
+          String(em.uid) === String(uid) &&
+          String(em.account_id || state._libAccountId || '') ===
+            String(reader.closest('[data-email-account]')?.dataset.emailAccount || state._libAccountId || ''),
+      );
+      if (matchingEmail) matchingEmail.has_attachments = visibleCurrent.length > 0;
+      if (!visibleCurrent.length) {
+        reader.closest('.doclib-card')?.querySelector('.email-card-attachment')?.remove();
+      }
+      const attsHtml = _buildAttsHtmlFor(uid, fullData);
+      if (!attsHtml) return;
+      const oldWrap = reader.querySelector('.email-reader-atts-wrap');
+      if (oldWrap) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = attsHtml;
+        oldWrap.replaceWith(tmp.firstElementChild);
+      } else {
+        body.insertAdjacentHTML('beforebegin', attsHtml);
+      }
+      _wireEmailAttachmentWrap(reader, folder);
+    })
+    .catch(() => {
+      loading.remove();
+      try {
+        loadingSpinner.destroy();
+      } catch (_) {}
+    });
 }

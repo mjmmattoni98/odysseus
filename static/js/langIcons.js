@@ -85,9 +85,7 @@ const ICONS = {
     '<line x1="15.5" y1="15.7" x2="17" y2="15.7"/>' +
     '<line x1="15.5" y1="14" x2="15.5" y2="17.5"/>',
   // Email — bold envelope
-  email:
-    '<rect x="2" y="4" width="20" height="16" rx="2"/>' +
-    '<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  email: '<rect x="2" y="4" width="20" height="16" rx="2"/>' + '<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
   // XML — angle brackets like HTML
   xml:
     '<polyline points="8 5 2 12 8 19"/>' +
@@ -116,8 +114,7 @@ const ICONS = {
     '<path d="M9 4c0 1.2-1 1.8-1 3s1 1.8 1 3"/>' +
     '<path d="M13 4c0 1.2-1 1.8-1 3s1 1.8 1 3"/>',
   // C — bold open arc
-  c:
-    '<path d="M18 7a7 7 0 1 0 0 10"/>',
+  c: '<path d="M18 7a7 7 0 1 0 0 10"/>',
   // C++ — C + two plus signs
   cpp:
     '<path d="M10 7a5 5 0 1 0 0 10"/>' +
@@ -147,9 +144,7 @@ const ICONS = {
     '<path d="M18 12c1 0 1.5-.7 1.5-1.5"/>' +
     '<circle cx="7" cy="11" r="0.6" fill="currentColor"/>',
   // Generic code fallback (used by toml/ini already; left as-is)
-  code:
-    '<polyline points="8 6 2 12 8 18"/>' +
-    '<polyline points="16 6 22 12 16 18"/>',
+  code: '<polyline points="8 6 2 12 8 18"/>' + '<polyline points="16 6 22 12 16 18"/>',
 };
 
 const ALIASES = {
@@ -181,8 +176,8 @@ export function langIcon(lang, size = 14, opts = {}) {
   const key = String(lang).toLowerCase();
   const inner = ICONS[key] || ICONS[ALIASES[key]] || '';
   if (!inner) return '';
-  const cls = (opts && opts.className) ? ` class="${opts.className}"` : '';
-  const style = (opts && opts.style) ? ` style="${opts.style}"` : '';
+  const cls = opts && opts.className ? ` class="${opts.className}"` : '';
+  const style = opts && opts.style ? ` style="${opts.style}"` : '';
   return (
     `<svg${cls}${style} width="${size}" height="${size}" viewBox="0 0 24 24" ` +
     `fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` +

@@ -4,14 +4,14 @@ Roles clarify who is accountable. They do not create a management chain or autom
 
 ## Responsibility and typical access
 
-| Responsibility | Typical GitHub access | Purpose |
-|---|---|---|
-| Product Owner | No automatic repository access implied | Product direction |
-| Organization Owner | Organization Owner | Organization administration and continuity |
-| Repository Admin | Admin | Repository settings, permissions, and protection rules |
-| Maintainer | Write by default | Implement, review, merge, and maintain |
-| Triage | Triage | Organize intake, de-duplicate, and prepare work |
-| Contributor / Platform Tester | Public / Read as appropriate | Contribute code or provide validation |
+| Responsibility                | Typical GitHub access                  | Purpose                                                |
+| ----------------------------- | -------------------------------------- | ------------------------------------------------------ |
+| Product Owner                 | No automatic repository access implied | Product direction                                      |
+| Organization Owner            | Organization Owner                     | Organization administration and continuity             |
+| Repository Admin              | Admin                                  | Repository settings, permissions, and protection rules |
+| Maintainer                    | Write by default                       | Implement, review, merge, and maintain                 |
+| Triage                        | Triage                                 | Organize intake, de-duplicate, and prepare work        |
+| Contributor / Platform Tester | Public / Read as appropriate           | Contribute code or provide validation                  |
 
 Maintain access may be granted when repository-management duties require it.
 

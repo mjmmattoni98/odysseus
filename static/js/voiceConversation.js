@@ -25,7 +25,7 @@ const IDLE_RESTART_MS = 20000;
 const RECOGNITION_STOP_TIMEOUT_MS = 2000;
 
 let state = 'off';
-let session = 0;                 // bumps on every enable; stale async results are dropped
+let session = 0; // bumps on every enable; stale async results are dropped
 let stream = null;
 let audioCtx = null;
 let analyser = null;
@@ -54,17 +54,25 @@ function showError(msg) {
   else toast(msg);
 }
 
-function sttProvider() { return voiceRecorderModule._sttProvider || 'disabled'; }
-function usesBrowserStt() { return sttProvider() === 'browser'; }
-function ttsManager() { return window.aiTTSManager || null; }
+function sttProvider() {
+  return voiceRecorderModule._sttProvider || 'disabled';
+}
+function usesBrowserStt() {
+  return sttProvider() === 'browser';
+}
+function ttsManager() {
+  return window.aiTTSManager || null;
+}
 function ttsBusy() {
   const mgr = ttsManager();
   return !!(mgr && typeof mgr.isBusy === 'function' && mgr.isBusy());
 }
 function chatBusy() {
-  return !!window.__odysseusChatBusy
-    || Date.now() < (window.__odysseusChatBusyUntil || 0)
-    || !!document.querySelector('.send-btn[data-mode="streaming"], .send-btn.send-pending');
+  return (
+    !!window.__odysseusChatBusy ||
+    Date.now() < (window.__odysseusChatBusyUntil || 0) ||
+    !!document.querySelector('.send-btn[data-mode="streaming"], .send-btn.send-pending')
+  );
 }
 
 // ── State machine plumbing ──
@@ -155,8 +163,10 @@ function startCapture() {
   }
   if (!stream) return;
   recorderChunks = [];
-  const options = (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm'))
-    ? { mimeType: 'audio/webm' } : undefined;
+  const options =
+    window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm')
+      ? { mimeType: 'audio/webm' }
+      : undefined;
   try {
     recorder = new MediaRecorder(stream, options);
   } catch (e) {
@@ -164,7 +174,9 @@ function startCapture() {
     showError('Microphone recorder unavailable: ' + e.message);
     return;
   }
-  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recorderChunks.push(e.data); };
+  recorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) recorderChunks.push(e.data);
+  };
   recorder.start();
 }
 
@@ -174,7 +186,11 @@ function stopCapture() {
     recorder = null;
     rec.ondataavailable = null;
     rec.onstop = null;
-    try { if (rec.state !== 'inactive') rec.stop(); } catch (_) { /* ignore */ }
+    try {
+      if (rec.state !== 'inactive') rec.stop();
+    } catch (_) {
+      /* ignore */
+    }
   }
   stopRecognition();
 }
@@ -183,9 +199,16 @@ function stopRecorderForBlob() {
   return new Promise((resolve) => {
     const rec = recorder;
     recorder = null;
-    if (!rec || rec.state === 'inactive') { resolve(null); return; }
+    if (!rec || rec.state === 'inactive') {
+      resolve(null);
+      return;
+    }
     rec.onstop = () => resolve(new Blob(recorderChunks, { type: rec.mimeType || 'audio/webm' }));
-    try { rec.stop(); } catch (_) { resolve(null); }
+    try {
+      rec.stop();
+    } catch (_) {
+      resolve(null);
+    }
   });
 }
 
@@ -228,15 +251,28 @@ function startRecognition() {
     if (e.error !== 'no-speech' && e.error !== 'aborted') console.warn('Conversation STT error:', e.error);
   };
   rec.onend = () => {
-    if (rec._onStopped) { rec._onStopped(); return; }
+    if (rec._onStopped) {
+      rec._onStopped();
+      return;
+    }
     // Chrome ends continuous recognition on its own after a while; keep
     // listening as long as we still want it.
     if (recognition === rec && recognitionWanted && (state === 'listening' || state === 'recording')) {
-      setTimeout(() => { if (recognition === rec && recognitionWanted) { try { rec.start(); } catch (_) {} } }, 250);
+      setTimeout(() => {
+        if (recognition === rec && recognitionWanted) {
+          try {
+            rec.start();
+          } catch (_) {}
+        }
+      }, 250);
     }
   };
   recognition = rec;
-  try { rec.start(); } catch (e) { console.warn('Conversation STT start failed:', e); }
+  try {
+    rec.start();
+  } catch (e) {
+    console.warn('Conversation STT start failed:', e);
+  }
 }
 
 function stopRecognition() {
@@ -244,7 +280,11 @@ function stopRecognition() {
   if (!recognition) return;
   const rec = recognition;
   recognition = null;
-  try { rec.abort(); } catch (_) { /* ignore */ }
+  try {
+    rec.abort();
+  } catch (_) {
+    /* ignore */
+  }
 }
 
 function stopRecognitionForText() {
@@ -252,12 +292,22 @@ function stopRecognitionForText() {
     const rec = recognition;
     recognitionWanted = false;
     recognition = null;
-    if (!rec) { resolve(recognitionText); return; }
+    if (!rec) {
+      resolve(recognitionText);
+      return;
+    }
     // Final results can arrive after stop(); wait for onend (bounded).
-    const done = () => { clearTimeout(timer); resolve(recognitionText); };
+    const done = () => {
+      clearTimeout(timer);
+      resolve(recognitionText);
+    };
     const timer = setTimeout(done, RECOGNITION_STOP_TIMEOUT_MS);
     rec._onStopped = done;
-    try { rec.stop(); } catch (_) { done(); }
+    try {
+      rec.stop();
+    } catch (_) {
+      done();
+    }
   });
 }
 
@@ -307,7 +357,11 @@ async function enable() {
     else showError('Microphone error: ' + error.message);
     return;
   }
-  if (token !== session) { stream.getTracks().forEach((t) => t.stop()); stream = null; return; }
+  if (token !== session) {
+    stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+    return;
+  }
 
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -341,17 +395,30 @@ function disable() {
 
 function teardown() {
   session++;
-  if (frameTimer) { clearInterval(frameTimer); frameTimer = null; }
+  if (frameTimer) {
+    clearInterval(frameTimer);
+    frameTimer = null;
+  }
   stopCapture();
-  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
-  if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; }
+  if (stream) {
+    stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+  }
+  if (audioCtx) {
+    try {
+      audioCtx.close();
+    } catch (_) {}
+    audioCtx = null;
+  }
   analyser = null;
   samples = null;
   vad = null;
   const mgr = ttsManager();
   if (mgr && prevAutoPlay !== null) mgr.autoPlay = prevAutoPlay;
   prevAutoPlay = null;
-  if (state !== 'off') { state = 'off'; }
+  if (state !== 'off') {
+    state = 'off';
+  }
   render();
 }
 
@@ -409,7 +476,9 @@ function init() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state !== 'off') disable();
   });
-  window.addEventListener('beforeunload', () => { if (state !== 'off') disable(); });
+  window.addEventListener('beforeunload', () => {
+    if (state !== 'off') disable();
+  });
   syncVisibility();
   // The STT provider arrives asynchronously and can change from Settings.
   setInterval(syncVisibility, 2000);
@@ -422,7 +491,9 @@ else init();
 const voiceConversationModule = {
   enable,
   disable,
-  get state() { return state; },
+  get state() {
+    return state;
+  },
 };
 window.voiceConversationModule = voiceConversationModule;
 export default voiceConversationModule;

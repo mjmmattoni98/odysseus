@@ -80,7 +80,11 @@ test('group retained effects export the visible composite and survive reopen', a
     state.brushSoftness = 0;
   });
   await dragOnCanvas(page, { x: 0.2, y: 0.3 }, { x: 0.8, y: 0.7 });
-  await page.locator('.ge-layer-item[data-layer-id]').filter({ hasText: 'Background' }).first().click({ modifiers: ['Control'] });
+  await page
+    .locator('.ge-layer-item[data-layer-id]')
+    .filter({ hasText: 'Background' })
+    .first()
+    .click({ modifiers: ['Control'] });
   await page.locator('#ge-group-selected').click();
 
   await chooseFilterAction(page, 'effect-color-overlay', '.ge-layer-controls:visible .ge-layer-btn[title*="effect"]');

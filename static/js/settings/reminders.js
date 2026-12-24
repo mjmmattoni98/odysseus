@@ -33,10 +33,15 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
           if (pubUrlMsg) {
             pubUrlMsg.textContent = val ? 'Saved' : 'Cleared (deep-links disabled)';
             pubUrlMsg.style.color = 'var(--green,#50fa7b)';
-            setTimeout(() => { pubUrlMsg.textContent = ''; }, 2000);
+            setTimeout(() => {
+              pubUrlMsg.textContent = '';
+            }, 2000);
           }
         } catch (_) {
-          if (pubUrlMsg) { pubUrlMsg.textContent = 'Save failed'; pubUrlMsg.style.color = 'var(--red)'; }
+          if (pubUrlMsg) {
+            pubUrlMsg.textContent = 'Save failed';
+            pubUrlMsg.style.color = 'var(--red)';
+          }
         }
       }, 600);
     });
@@ -68,11 +73,8 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
   // what the Integrations panel manages. Treat the email channel as
   // configured if there's at least one account with SMTP set.
   let emailAccounts = [];
-  const smtpAccountReady = (account) => !!(
-    account.smtp_host
-    && account.smtp_user
-    && (account.has_smtp_password || account.oauth_provider === 'google')
-  );
+  const smtpAccountReady = (account) =>
+    !!(account.smtp_host && account.smtp_user && (account.has_smtp_password || account.oauth_provider === 'google'));
   try {
     const res = await fetch('/api/email/accounts', { credentials: 'same-origin' });
     if (res.ok) {
@@ -100,7 +102,7 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
     if (res && res.ok) {
       const data = await res.json();
       ntfyConfigured = (data.integrations || []).some(
-        i => (i.preset === 'ntfy' || (i.name || '').toLowerCase() === 'ntfy') && i.enabled !== false && i.base_url
+        (i) => (i.preset === 'ntfy' || (i.name || '').toLowerCase() === 'ntfy') && i.enabled !== false && i.base_url,
       );
     } else if (res && !res.ok && res.status !== 401 && res.status !== 403) {
       console.warn('[settings] unexpected response from /api/auth/integrations: HTTP ' + res.status);
@@ -132,7 +134,7 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
     }
     if (res && res.ok) {
       const data = await res.json();
-      allIntegrations = (data.integrations || []).filter(i => i.base_url && i.enabled !== false);
+      allIntegrations = (data.integrations || []).filter((i) => i.base_url && i.enabled !== false);
       webhookConfigured = allIntegrations.length > 0;
     } else if (res && !res.ok && res.status !== 401 && res.status !== 403) {
       console.warn('[settings] unexpected response from /api/auth/integrations: HTTP ' + res.status);
@@ -156,19 +158,22 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
 
   function populateReminderEmailAccounts(selectedId = '') {
     if (!emailAcctSel) return;
-    emailAcctSel.innerHTML = emailAccounts.map(a =>
-      `<option value="${a.id}">${esc(a.name || a.from_address || a.imap_user || 'Unnamed')}${a.is_default ? ' (default)' : ''}</option>`
-    ).join('');
-    const fallback = (emailAccounts.find(a => a.is_default) || emailAccounts[0] || {}).id || '';
-    emailAcctSel.value = (selectedId && emailAccounts.some(a => a.id === selectedId)) ? selectedId : fallback;
+    emailAcctSel.innerHTML = emailAccounts
+      .map(
+        (a) =>
+          `<option value="${a.id}">${esc(a.name || a.from_address || a.imap_user || 'Unnamed')}${a.is_default ? ' (default)' : ''}</option>`,
+      )
+      .join('');
+    const fallback = (emailAccounts.find((a) => a.is_default) || emailAccounts[0] || {}).id || '';
+    emailAcctSel.value = selectedId && emailAccounts.some((a) => a.id === selectedId) ? selectedId : fallback;
   }
 
   function populateWebhookIntegrations(selectedId = '') {
     if (!webhookIntgSel) return;
     webhookIntgSel.innerHTML = allIntegrations.length
-      ? allIntegrations.map(i => `<option value="${esc(i.id)}">${esc(i.name || i.id)}</option>`).join('')
+      ? allIntegrations.map((i) => `<option value="${esc(i.id)}">${esc(i.name || i.id)}</option>`).join('')
       : '<option value="">No integrations configured</option>';
-    if (selectedId && allIntegrations.some(i => i.id === selectedId)) webhookIntgSel.value = selectedId;
+    if (selectedId && allIntegrations.some((i) => i.id === selectedId)) webhookIntgSel.value = selectedId;
   }
 
   function applyReminderChannelAvailability() {
@@ -205,9 +210,9 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
       if (res.ok) {
         const data = await res.json();
         ntfyConfigured = (data.integrations || []).some(
-          i => (i.preset === 'ntfy' || (i.name || '').toLowerCase() === 'ntfy') && i.enabled !== false && i.base_url
+          (i) => (i.preset === 'ntfy' || (i.name || '').toLowerCase() === 'ntfy') && i.enabled !== false && i.base_url,
         );
-        allIntegrations = (data.integrations || []).filter(i => i.base_url && i.enabled !== false);
+        allIntegrations = (data.integrations || []).filter((i) => i.base_url && i.enabled !== false);
         webhookConfigured = allIntegrations.length > 0;
       }
     } catch (_) {}
@@ -236,7 +241,7 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
   function syncChannelRows() {
     const isEmail = channelSel.value === 'email';
     const isWebhook = channelSel.value === 'webhook';
-    if (emailFromRow) emailFromRow.style.display = (isEmail && emailAccounts.length > 1) ? 'flex' : 'none';
+    if (emailFromRow) emailFromRow.style.display = isEmail && emailAccounts.length > 1 ? 'flex' : 'none';
     if (emailToRow) emailToRow.style.display = isEmail ? 'flex' : 'none';
     if (ntfyTopicRow) ntfyTopicRow.style.display = channelSel.value === 'ntfy' ? 'flex' : 'none';
     if (webhookIntgRow) webhookIntgRow.style.display = isWebhook ? 'flex' : 'none';
@@ -251,14 +256,15 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
     browser: 'Reminders appear as browser notifications inside Odysseus.',
     email: 'Reminders are emailed and shown as a browser notification.',
     ntfy: 'Reminders are pushed via ntfy AND shown as a browser notification.',
-    webhook: 'Reminders are POSTed to the selected integration AND shown as a browser notification. Use {{title}} and {{message}} in the payload template.',
+    webhook:
+      'Reminders are POSTed to the selected integration AND shown as a browser notification. Use {{title}} and {{message}} in the payload template.',
   };
 
   applyReminderChannelAvailability();
   if (!channelSel.dataset.integrationRefreshWired) {
     channelSel.dataset.integrationRefreshWired = '1';
     window.addEventListener('odysseus-integrations-changed', () => {
-      refreshReminderChannelAvailability().catch(e => console.warn('Failed to refresh reminder channels', e));
+      refreshReminderChannelAvailability().catch((e) => console.warn('Failed to refresh reminder channels', e));
     });
   }
 
@@ -288,7 +294,7 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
       try {
         const presetsMod = await import('../presets.js?v=20260908personaname1');
         const tpl = presetsMod.PROMPT_TEMPLATES || [];
-        const chars = tpl.filter(t => t.isCharacter);
+        const chars = tpl.filter((t) => t.isCharacter);
         for (const c of chars) {
           const opt = document.createElement('option');
           opt.value = c.id;
@@ -319,9 +325,12 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
       // If an integration is already selected but no template was ever saved,
       // auto-fill with the preset default so the first test works out of the box.
       if (!webhookTemplateIn.value && webhookIntgSel?.value) {
-        const intg = allIntegrations.find(i => i.id === webhookIntgSel.value);
+        const intg = allIntegrations.find((i) => i.id === webhookIntgSel.value);
         const tpl = WEBHOOK_PRESET_TEMPLATES[intg?.preset] || '';
-        if (tpl) { webhookTemplateIn.value = tpl; save({ reminder_webhook_payload_template: tpl }); }
+        if (tpl) {
+          webhookTemplateIn.value = tpl;
+          save({ reminder_webhook_payload_template: tpl });
+        }
       }
     }
     // Restore the previously-picked email account (if any), otherwise
@@ -339,7 +348,9 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
     }
     if (hint) hint.textContent = CHANNEL_HINTS[channelSel.value] || '';
     syncChannelRows();
-  } catch (e) { console.warn('Failed to load reminder settings', e); }
+  } catch (e) {
+    console.warn('Failed to load reminder settings', e);
+  }
 
   async function save(patch) {
     try {
@@ -359,7 +370,11 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
     save({ reminder_channel: channelSel.value });
     // Email reminder bell visibility tracks this — broadcast so the
     // email library can re-evaluate without waiting for a re-open.
-    try { window.dispatchEvent(new CustomEvent('odysseus-reminder-channel-changed', { detail: { channel: channelSel.value } })); } catch (_) {}
+    try {
+      window.dispatchEvent(
+        new CustomEvent('odysseus-reminder-channel-changed', { detail: { channel: channelSel.value } }),
+      );
+    } catch (_) {}
   });
   if (emailToIn) {
     let emailDebounce;
@@ -386,7 +401,7 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
       // If the template is empty and we recognise the integration's preset,
       // pre-fill with a sensible default so users can test immediately.
       if (webhookTemplateIn && !webhookTemplateIn.value.trim()) {
-        const intg = allIntegrations.find(i => i.id === webhookIntgSel.value);
+        const intg = allIntegrations.find((i) => i.id === webhookIntgSel.value);
         const tpl = WEBHOOK_PRESET_TEMPLATES[intg?.preset] || '';
         if (tpl) {
           webhookTemplateIn.value = tpl;
@@ -399,7 +414,10 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
     let templateDebounce;
     webhookTemplateIn.addEventListener('input', () => {
       clearTimeout(templateDebounce);
-      templateDebounce = setTimeout(() => save({ reminder_webhook_payload_template: webhookTemplateIn.value.trim() }), 600);
+      templateDebounce = setTimeout(
+        () => save({ reminder_webhook_payload_template: webhookTemplateIn.value.trim() }),
+        600,
+      );
     });
   }
   // Dim the whole AI Synthesis card when off (matches Vision/Utility/etc.).
@@ -419,16 +437,25 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
   if (testBtn) {
     testBtn.addEventListener('click', async () => {
       testBtn.disabled = true;
-      if (testMsg) { testMsg.textContent = 'Sending'; testMsg.style.color = 'var(--fg)'; }
+      if (testMsg) {
+        testMsg.textContent = 'Sending';
+        testMsg.style.color = 'var(--fg)';
+      }
       // Whirlpool loader right next to the "Sending" text while it sends.
       let _testSpin = null;
       try {
         const _sp = (await import('../spinner.js')).default;
         _testSpin = _sp.createWhirlpool(14);
-        _testSpin.element.style.cssText = 'width:14px;height:14px;margin:0 0 0 7px;display:inline-block;vertical-align:middle;';
+        _testSpin.element.style.cssText =
+          'width:14px;height:14px;margin:0 0 0 7px;display:inline-block;vertical-align:middle;';
         (testMsg || testBtn).insertAdjacentElement('afterend', _testSpin.element);
       } catch (_) {}
-      const _stopTestSpin = () => { try { _testSpin && _testSpin.stop(); _testSpin && _testSpin.element.remove(); } catch (_) {} };
+      const _stopTestSpin = () => {
+        try {
+          _testSpin && _testSpin.stop();
+          _testSpin && _testSpin.element.remove();
+        } catch (_) {}
+      };
       try {
         // Persona picker is in a different scope (Reminders init), look it up
         // by id so we can pass whatever is currently selected on screen.
@@ -447,10 +474,12 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
             // hitting Save.
             llm_synthesis: !!(llmToggle && llmToggle.checked),
             llm_persona: (personaSel && personaSel.value) || '',
-            ...(channelSel.value === 'webhook' ? {
-              webhook_integration_id: webhookIntgSel?.value || '',
-              webhook_payload_template: webhookTemplateIn?.value.trim() || '',
-            } : {}),
+            ...(channelSel.value === 'webhook'
+              ? {
+                  webhook_integration_id: webhookIntgSel?.value || '',
+                  webhook_payload_template: webhookTemplateIn?.value.trim() || '',
+                }
+              : {}),
           }),
         });
         const data = await res.json();
@@ -470,7 +499,10 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
         if (data.email_sent) status += ' — email sent';
         if (data.ntfy_sent) status += ' — ntfy sent';
         if (data.webhook_sent) status += ' — webhook sent';
-        if (testMsg) { testMsg.textContent = status; testMsg.style.color = 'var(--green, #50fa7b)'; }
+        if (testMsg) {
+          testMsg.textContent = status;
+          testMsg.style.color = 'var(--green, #50fa7b)';
+        }
         // Also fire a browser notification so user can see it
         if ('Notification' in window && Notification.permission === 'granted') {
           try {
@@ -482,7 +514,10 @@ export async function initReminderSettings(modalEl, { canManage, restricted = ()
           } catch {}
         }
       } catch (e) {
-        if (testMsg) { testMsg.textContent = 'Failed: ' + e.message; testMsg.style.color = 'var(--red)'; }
+        if (testMsg) {
+          testMsg.textContent = 'Failed: ' + e.message;
+          testMsg.style.color = 'var(--red)';
+        }
       } finally {
         _stopTestSpin();
         testBtn.disabled = false;

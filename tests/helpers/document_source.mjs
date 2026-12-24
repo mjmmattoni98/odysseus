@@ -11,11 +11,13 @@ const ENTRY = join(JS, 'document.js');
 const IMPL_DIR = join(JS, 'document');
 
 function walk(dir) {
-  return readdirSync(dir).sort().flatMap(name => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return walk(path);
-    return name.endsWith('.js') ? [path] : [];
-  });
+  return readdirSync(dir)
+    .sort()
+    .flatMap((name) => {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) return walk(path);
+      return name.endsWith('.js') ? [path] : [];
+    });
 }
 
 /** Every file holding document-editor implementation, entry first. */
@@ -28,5 +30,7 @@ export function documentSourcePaths() {
 
 /** The whole implementation set as one string, entry first. */
 export function documentSource() {
-  return documentSourcePaths().map(path => readFileSync(path, 'utf8')).join('\n');
+  return documentSourcePaths()
+    .map((path) => readFileSync(path, 'utf8'))
+    .join('\n');
 }

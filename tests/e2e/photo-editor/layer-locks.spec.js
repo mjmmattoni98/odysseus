@@ -13,7 +13,7 @@ test('independent layer locks enforce operations and survive undo and reopen', a
   expect(opacityBox).toBeTruthy();
   expect(lockBox.y + lockBox.height).toBeLessThanOrEqual(opacityBox.y + 1);
 
-  const toggleLock = async type => {
+  const toggleLock = async (type) => {
     await lockButton.click();
     const menu = page.locator('#ge-layer-lock-menu');
     await expect(menu).toBeVisible();
@@ -21,46 +21,48 @@ test('independent layer locks enforce operations and survive undo and reopen', a
   };
 
   await toggleLock('position');
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').locks.position).toBe(true);
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').locks.position).toBe(true);
   await expect(lockButton).toHaveClass(/active/);
 
   await selectTool(page, 'move');
-  await dragOnCanvas(page, { x: 0.35, y: 0.35 }, { x: 0.55, y: 0.50 });
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').offset).toEqual({ x: 0, y: 0 });
+  await dragOnCanvas(page, { x: 0.35, y: 0.35 }, { x: 0.55, y: 0.5 });
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').offset).toEqual({ x: 0, y: 0 });
 
   await page.locator('#ge-undo').click();
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').locks.position).toBe(false);
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').locks.position).toBe(false);
   await page.locator('#ge-redo').click();
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').locks.position).toBe(true);
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').locks.position).toBe(true);
   await toggleLock('position');
 
   await toggleLock('pixels');
-  const emptyHash = (await editorState(page)).layers.find(layer => layer.name === 'Edit').pixelHash;
+  const emptyHash = (await editorState(page)).layers.find((layer) => layer.name === 'Edit').pixelHash;
   await selectTool(page, 'brush');
-  await dragOnCanvas(page, { x: 0.42, y: 0.42 }, { x: 0.58, y: 0.50 });
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').pixelHash).toBe(emptyHash);
+  await dragOnCanvas(page, { x: 0.42, y: 0.42 }, { x: 0.58, y: 0.5 });
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').pixelHash).toBe(emptyHash);
   await toggleLock('pixels');
 
   await toggleLock('transparency');
-  await dragOnCanvas(page, { x: 0.42, y: 0.42 }, { x: 0.58, y: 0.50 });
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').pixelHash).toBe(emptyHash);
+  await dragOnCanvas(page, { x: 0.42, y: 0.42 }, { x: 0.58, y: 0.5 });
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').pixelHash).toBe(emptyHash);
   await toggleLock('transparency');
 
-  await dragOnCanvas(page, { x: 0.42, y: 0.42 }, { x: 0.58, y: 0.50 });
-  expect((await editorState(page)).layers.find(layer => layer.name === 'Edit').pixelHash).not.toBe(emptyHash);
+  await dragOnCanvas(page, { x: 0.42, y: 0.42 }, { x: 0.58, y: 0.5 });
+  expect((await editorState(page)).layers.find((layer) => layer.name === 'Edit').pixelHash).not.toBe(emptyHash);
 
   await toggleLock('pixels');
   await toggleLock('transparency');
   await toggleLock('position');
   const beforeReopen = await editorState(page);
-  const expectedLocks = beforeReopen.layers.find(layer => layer.name === 'Edit').locks;
+  const expectedLocks = beforeReopen.layers.find((layer) => layer.name === 'Edit').locks;
   expect(expectedLocks).toEqual({ pixels: true, transparency: true, position: true });
 
   const draftId = await waitForDraft(page);
   await reopenDraft(page, draftId);
   const reopened = await editorState(page);
-  expect(reopened.layers.find(layer => layer.name === 'Edit').locks).toEqual(expectedLocks);
-  await expect(page.locator('.ge-layer-item[data-layer-id]').filter({ hasText: 'Edit' }).first().locator('.ge-layer-lock-btn')).toHaveClass(/active/);
+  expect(reopened.layers.find((layer) => layer.name === 'Edit').locks).toEqual(expectedLocks);
+  await expect(
+    page.locator('.ge-layer-item[data-layer-id]').filter({ hasText: 'Edit' }).first().locator('.ge-layer-lock-btn'),
+  ).toHaveClass(/active/);
 
   await request.delete(`/api/editor-drafts/${encodeURIComponent(draftId)}`);
 });

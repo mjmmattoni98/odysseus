@@ -12,11 +12,7 @@
     "longDescription": "Connects Codex terminal sessions to Odysseus through user-controlled scoped API tokens. Codex must use /api/codex/* endpoints so Odysseus Settings can enforce tool access.",
     "developerName": "Odysseus",
     "category": "Productivity",
-    "capabilities": [
-      "todos",
-      "email",
-      "scoped-api"
-    ],
+    "capabilities": ["todos", "email", "scoped-api"],
     "defaultPrompt": "Use Odysseus only through configured scoped access. Check capabilities before reading or writing data."
   }
 }

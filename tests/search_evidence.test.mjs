@@ -14,13 +14,22 @@ test('failures and fallbacks have visible explanations', () => {
   assert.match(searchStatusText({ state: 'failed' }), /could not be verified/);
   assert.match(searchStatusText({ state: 'empty' }), /no usable results/);
   assert.match(searchStatusText({ state: 'ok', results: 2, pages_read: 0, pages_failed: 2 }), /Only search snippets/);
-  assert.match(searchStatusText({ state: 'ok', results: 5, pages_read: 2, fallback: true, provider: 'duckduckgo' }), /5 sources; retrieved text from 2 pages.*fallback provider duckduckgo/);
+  assert.match(
+    searchStatusText({ state: 'ok', results: 5, pages_read: 2, fallback: true, provider: 'duckduckgo' }),
+    /5 sources; retrieved text from 2 pages.*fallback provider duckduckgo/,
+  );
 });
 
 test('search status distinguishes Always, Off, and historical search decisions', () => {
-  assert.equal(searchStatusText({ state: 'decision', mode: 'always', needs_search: true }), 'Web: Always — searching before answering.');
+  assert.equal(
+    searchStatusText({ state: 'decision', mode: 'always', needs_search: true }),
+    'Web: Always — searching before answering.',
+  );
   assert.equal(searchStatusText({ state: 'decision', mode: 'auto', needs_search: true }), 'Web search was requested.');
-  assert.equal(searchStatusText({ state: 'decision', mode: 'off', needs_search: false }), 'Answered without search · Web: Off');
+  assert.equal(
+    searchStatusText({ state: 'decision', mode: 'off', needs_search: false }),
+    'Answered without search · Web: Off',
+  );
   assert.equal(searchStatusText({ state: 'decision', mode: 'auto', needs_search: false }), 'Answered without search');
   assert.equal(searchStatusText({ state: 'decision', needs_search: null }), 'Search decision unavailable.');
 });
@@ -45,23 +54,54 @@ test('searchProviders saveSearch parses Response JSON and preserves keys and fal
   const makeEl = (id, extra = {}) => {
     const listeners = {};
     const obj = {
-      id, value: '', textContent: '', innerHTML: '', placeholder: '', disabled: false,
-      style: {}, dataset: {}, options: [], selectedOptions: [], children: [],
-      classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } },
-      addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
-      async trigger(ev) { for (const fn of (listeners[ev] || [])) await fn({ target: obj }); },
-      querySelector() { return null; },
-      querySelectorAll() { return []; },
-      appendChild(c) { this.children.push(c); return c; },
+      id,
+      value: '',
+      textContent: '',
+      innerHTML: '',
+      placeholder: '',
+      disabled: false,
+      style: {},
+      dataset: {},
+      options: [],
+      selectedOptions: [],
+      children: [],
+      classList: {
+        toggle() {},
+        add() {},
+        remove() {},
+        contains() {
+          return false;
+        },
+      },
+      addEventListener(ev, fn) {
+        (listeners[ev] ||= []).push(fn);
+      },
+      async trigger(ev) {
+        for (const fn of listeners[ev] || []) await fn({ target: obj });
+      },
+      querySelector() {
+        return null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+      appendChild(c) {
+        this.children.push(c);
+        return c;
+      },
       setAttribute() {},
-      closest() { return null; },
+      closest() {
+        return null;
+      },
       ...extra,
     };
     elements.set(id, obj);
     return obj;
   };
   const provOpts = ['brave', 'tavily', 'serper', 'exa_mcp', 'bing_news_rss', 'searxng'].map((v) => ({
-    value: v, textContent: v, dataset: { searchLogo: v },
+    value: v,
+    textContent: v,
+    dataset: { searchLogo: v },
   }));
   const provSel = makeEl('set-searchProvider', { options: provOpts });
   makeEl('set-searchResultCount', { value: '5' });
@@ -174,16 +214,45 @@ test('searchProviders overlapping saves never let an older switch response erase
   const makeEl = (id, extra = {}) => {
     const listeners = {};
     const obj = {
-      id, value: '', textContent: '', innerHTML: '', placeholder: '', disabled: false,
-      style: {}, dataset: {}, options: [], selectedOptions: [], children: [],
-      classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } },
-      addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
-      trigger(ev) { return Promise.all((listeners[ev] || []).map((fn) => fn({ target: obj }))); },
-      querySelector() { return null; },
-      querySelectorAll() { return []; },
-      appendChild(c) { this.children.push(c); return c; },
+      id,
+      value: '',
+      textContent: '',
+      innerHTML: '',
+      placeholder: '',
+      disabled: false,
+      style: {},
+      dataset: {},
+      options: [],
+      selectedOptions: [],
+      children: [],
+      classList: {
+        toggle() {},
+        add() {},
+        remove() {},
+        contains() {
+          return false;
+        },
+      },
+      addEventListener(ev, fn) {
+        (listeners[ev] ||= []).push(fn);
+      },
+      trigger(ev) {
+        return Promise.all((listeners[ev] || []).map((fn) => fn({ target: obj })));
+      },
+      querySelector() {
+        return null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+      appendChild(c) {
+        this.children.push(c);
+        return c;
+      },
       setAttribute() {},
-      closest() { return null; },
+      closest() {
+        return null;
+      },
       ...extra,
     };
     elements.set(id, obj);
@@ -229,7 +298,9 @@ test('searchProviders overlapping saves never let an older switch response erase
         const myNum = postCount;
         const body = JSON.parse(opts.body);
         if (myNum === 1) {
-          await new Promise((r) => { releaseFirstPost = r; });
+          await new Promise((r) => {
+            releaseFirstPost = r;
+          });
         }
         for (const [k, v] of Object.entries(body)) {
           if (v === MASK) continue;
@@ -296,23 +367,54 @@ test('searchProviders delayed refreshStatus timer during in-flight POST never dr
   const makeEl = (id, extra = {}) => {
     const listeners = {};
     const obj = {
-      id, value: '', textContent: '', innerHTML: '', placeholder: '', disabled: false,
-      style: {}, dataset: {}, options: [], selectedOptions: [], children: [],
-      classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } },
-      addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
-      trigger(ev) { return Promise.all((listeners[ev] || []).map((fn) => fn({ target: obj }))); },
-      querySelector() { return null; },
-      querySelectorAll() { return []; },
-      appendChild(c) { this.children.push(c); return c; },
+      id,
+      value: '',
+      textContent: '',
+      innerHTML: '',
+      placeholder: '',
+      disabled: false,
+      style: {},
+      dataset: {},
+      options: [],
+      selectedOptions: [],
+      children: [],
+      classList: {
+        toggle() {},
+        add() {},
+        remove() {},
+        contains() {
+          return false;
+        },
+      },
+      addEventListener(ev, fn) {
+        (listeners[ev] ||= []).push(fn);
+      },
+      trigger(ev) {
+        return Promise.all((listeners[ev] || []).map((fn) => fn({ target: obj })));
+      },
+      querySelector() {
+        return null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+      appendChild(c) {
+        this.children.push(c);
+        return c;
+      },
       setAttribute() {},
-      closest() { return null; },
+      closest() {
+        return null;
+      },
       ...extra,
     };
     elements.set(id, obj);
     return obj;
   };
   const provOpts = ['brave', 'serper', 'exa_mcp', 'bing_news_rss', 'duckduckgo'].map((v) => ({
-    value: v, textContent: v, dataset: { searchLogo: v },
+    value: v,
+    textContent: v,
+    dataset: { searchLogo: v },
   }));
   const provSel = makeEl('set-searchProvider', { options: provOpts });
   makeEl('set-searchResultCount', { value: '5' });
@@ -369,9 +471,13 @@ test('searchProviders delayed refreshStatus timer during in-flight POST never dr
         const myIdx = postIndex;
         const body = JSON.parse(opts.body);
         if (myIdx === 2) {
-          await new Promise((r) => { releaseKeyPost = r; });
+          await new Promise((r) => {
+            releaseKeyPost = r;
+          });
         } else if (myIdx === 5) {
-          await new Promise((r) => { releaseFallbackPost = r; });
+          await new Promise((r) => {
+            releaseFallbackPost = r;
+          });
         }
         for (const [k, v] of Object.entries(body)) {
           if (v === MASK) continue;
@@ -468,23 +574,54 @@ test('searchProviders stalled status GET never blocks a subsequent save POST and
   const makeEl = (id, extra = {}) => {
     const listeners = {};
     const obj = {
-      id, value: '', textContent: '', innerHTML: '', placeholder: '', disabled: false,
-      style: {}, dataset: {}, options: [], selectedOptions: [], children: [],
-      classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } },
-      addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
-      trigger(ev) { return Promise.all((listeners[ev] || []).map((fn) => fn({ target: obj }))); },
-      querySelector() { return null; },
-      querySelectorAll() { return []; },
-      appendChild(c) { this.children.push(c); return c; },
+      id,
+      value: '',
+      textContent: '',
+      innerHTML: '',
+      placeholder: '',
+      disabled: false,
+      style: {},
+      dataset: {},
+      options: [],
+      selectedOptions: [],
+      children: [],
+      classList: {
+        toggle() {},
+        add() {},
+        remove() {},
+        contains() {
+          return false;
+        },
+      },
+      addEventListener(ev, fn) {
+        (listeners[ev] ||= []).push(fn);
+      },
+      trigger(ev) {
+        return Promise.all((listeners[ev] || []).map((fn) => fn({ target: obj })));
+      },
+      querySelector() {
+        return null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+      appendChild(c) {
+        this.children.push(c);
+        return c;
+      },
       setAttribute() {},
-      closest() { return null; },
+      closest() {
+        return null;
+      },
       ...extra,
     };
     elements.set(id, obj);
     return obj;
   };
   const provOpts = ['brave', 'serper', 'exa_mcp', 'duckduckgo'].map((v) => ({
-    value: v, textContent: v, dataset: { searchLogo: v },
+    value: v,
+    textContent: v,
+    dataset: { searchLogo: v },
   }));
   const provSel = makeEl('set-searchProvider', { options: provOpts });
   makeEl('set-searchResultCount', { value: '5' });
@@ -545,7 +682,9 @@ test('searchProviders stalled status GET never blocks a subsequent save POST and
             ok: true,
             status: 200,
             async json() {
-              await new Promise((r) => { releaseFallbackJson = r; });
+              await new Promise((r) => {
+                releaseFallbackJson = r;
+              });
               return snapshot;
             },
           };
@@ -559,7 +698,9 @@ test('searchProviders stalled status GET never blocks a subsequent save POST and
       if (getCount === 2) {
         // The startup refreshStatus() GET stalls indefinitely while user saves.
         const staleSnapshot = { ...serverState };
-        await new Promise((r) => { releaseStalledGet = r; });
+        await new Promise((r) => {
+          releaseStalledGet = r;
+        });
         return new Response(JSON.stringify(staleSnapshot), {
           status: 200,
           headers: { 'content-type': 'application/json' },

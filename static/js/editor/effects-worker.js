@@ -46,7 +46,7 @@ function maskedContribution(effectCanvas, mask) {
 function gradientColor(value, alpha = 1) {
   const raw = String(value || '').replace(/^#/, '');
   if (!/^[0-9a-f]{6}$/i.test(raw)) return `rgba(0,0,0,${alpha})`;
-  const channels = [0, 2, 4].map(offset => parseInt(raw.slice(offset, offset + 2), 16));
+  const channels = [0, 2, 4].map((offset) => parseInt(raw.slice(offset, offset + 2), 16));
   return `rgba(${channels.join(',')},${alpha})`;
 }
 
@@ -67,13 +67,13 @@ function renderEffects(source, effects, masks) {
       ctx.drawImage(sharpenCanvas(current, effect.params.amount), 0, 0);
     } else if (effect.type === 'motion-blur') {
       const dist = effect.params.distance;
-      const rad = (effect.params.angle || 0) * Math.PI / 180;
+      const rad = ((effect.params.angle || 0) * Math.PI) / 180;
       const dx = Math.cos(rad);
       const dy = Math.sin(rad);
       const samples = Math.max(1, Math.min(64, Math.round(dist) || 1));
       ctx.globalAlpha = 1 / samples;
       for (let s = 0; s < samples; s += 1) {
-        const t = (samples > 1 ? (s / (samples - 1) - 0.5) : 0) * dist;
+        const t = (samples > 1 ? s / (samples - 1) - 0.5 : 0) * dist;
         ctx.drawImage(current, dx * t, dy * t);
       }
       ctx.globalAlpha = 1;
@@ -116,10 +116,12 @@ function renderEffects(source, effects, masks) {
       ctx.drawImage(current, 0, 0);
     } else if (effect.type === 'linear-gradient' || effect.type === 'radial-gradient') {
       const p = effect.params;
-      const gradient = effect.type === 'radial-gradient'
-        ? ctx.createRadialGradient(p.x1, p.y1, 0, p.x1, p.y1, Math.max(0.5, Math.hypot(p.x2 - p.x1, p.y2 - p.y1)))
-        : ctx.createLinearGradient(p.x1, p.y1, p.x2, p.y2);
-      for (const stop of p.stops || []) gradient.addColorStop(stop.position / 100, gradientColor(stop.color, stop.alpha));
+      const gradient =
+        effect.type === 'radial-gradient'
+          ? ctx.createRadialGradient(p.x1, p.y1, 0, p.x1, p.y1, Math.max(0.5, Math.hypot(p.x2 - p.x1, p.y2 - p.y1)))
+          : ctx.createLinearGradient(p.x1, p.y1, p.x2, p.y2);
+      for (const stop of p.stops || [])
+        gradient.addColorStop(stop.position / 100, gradientColor(stop.color, stop.alpha));
       ctx.globalAlpha = p.opacity;
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, next.width, next.height);
@@ -141,7 +143,7 @@ function renderEffects(source, effects, masks) {
   return current;
 }
 
-self.onmessage = event => {
+self.onmessage = (event) => {
   if (event.origin && event.origin !== self.location.origin) return;
   try {
     const { source, effects, masks } = event.data;

@@ -13,15 +13,26 @@ const MAX_VISIBLE = 14;
 // own row when relevant — /toggle web, /chats new, etc).
 // Commands intentionally excluded from the autocomplete popup (pure easter
 // eggs with no productivity value, or internal machinery).
-const EXCLUDED = new Set(['flip','roll','8ball','fortune','odyssey','ascii']);
+const EXCLUDED = new Set(['flip', 'roll', '8ball', 'fortune', 'odyssey', 'ascii']);
 
 // Important legacy aliases to promote to their own rows in the popup. These
 // are the short forms people will actually type (/new, /clear, /web, etc.)
 // rather than the full /chats new, /toggle web equivalents.
 const PROMOTED_ALIASES = new Set([
-  'new','clear','rename','fork','export','archive','favorite','unfavorite',
-  'web','bash','research','doc',
-  'memories','forget',
+  'new',
+  'clear',
+  'rename',
+  'fork',
+  'export',
+  'archive',
+  'favorite',
+  'unfavorite',
+  'web',
+  'bash',
+  'research',
+  'doc',
+  'memories',
+  'forget',
 ]);
 
 function _flatten() {
@@ -36,7 +47,7 @@ function _flatten() {
       seen.add(`/${name}`);
       out.push({
         token: `/${name}`,
-        aliases: (def.alias || []).map(a => `/${a}`),
+        aliases: (def.alias || []).map((a) => `/${a}`),
         category: def.category || '',
         help: def.help || '',
         usage: def.usage || '',
@@ -50,7 +61,7 @@ function _flatten() {
         seen.add(tok);
         out.push({
           token: tok,
-          aliases: (sdef.alias || []).map(a => `/${name} ${a}`),
+          aliases: (sdef.alias || []).map((a) => `/${name} ${a}`),
           category: def.category || '',
           help: sdef.help || '',
           usage: sdef.usage || '',
@@ -87,13 +98,15 @@ async function _loadSkillEntries() {
     const res = await fetch('/api/skills/slash-catalog', { credentials: 'same-origin' });
     if (!res.ok) return [];
     const data = await res.json();
-    return (Array.isArray(data.skills) ? data.skills : []).map(s => ({
-      token: s.token || `/${s.name}`,
-      aliases: [],
-      category: s.category || 'Skills',
-      help: s.help || 'Run skill',
-      usage: s.usage || `${s.token || `/${s.name}`} <request>`,
-    })).filter(e => e.token && e.token.startsWith('/'));
+    return (Array.isArray(data.skills) ? data.skills : [])
+      .map((s) => ({
+        token: s.token || `/${s.name}`,
+        aliases: [],
+        category: s.category || 'Skills',
+        help: s.help || 'Run skill',
+        usage: s.usage || `${s.token || `/${s.name}`} <request>`,
+      }))
+      .filter((e) => e.token && e.token.startsWith('/'));
   } catch {
     return [];
   }
@@ -112,17 +125,17 @@ function _scoreMatch(entry, query) {
     if (al.startsWith(q)) return 400;
   }
   if (t.includes(q)) return 100;
-  if (entry.help.toLowerCase().includes(q.slice(1))) return 25;  // help text
+  if (entry.help.toLowerCase().includes(q.slice(1))) return 25; // help text
   return 0;
 }
 
 function _exactCommandGroupItems(all, query) {
   const q = query.toLowerCase();
   if (!/^\/[a-z0-9_-]+$/i.test(q)) return [];
-  const parent = all.find(entry => entry.token.toLowerCase() === q);
+  const parent = all.find((entry) => entry.token.toLowerCase() === q);
   if (!parent) return [];
   const prefix = q + ' ';
-  const children = all.filter(entry => entry.token.toLowerCase().startsWith(prefix));
+  const children = all.filter((entry) => entry.token.toLowerCase().startsWith(prefix));
   if (!children.length) return [];
   return children.concat(parent);
 }
@@ -149,10 +162,10 @@ function _position(popup, textarea) {
   // Place above when there's enough room, otherwise below.
   const aboveSpace = r.top;
   if (aboveSpace > maxH + 20) {
-    popup.style.bottom = (window.innerHeight - r.top + 6) + 'px';
+    popup.style.bottom = window.innerHeight - r.top + 6 + 'px';
     popup.style.top = '';
   } else {
-    popup.style.top = (r.bottom + 6) + 'px';
+    popup.style.top = r.bottom + 6 + 'px';
     popup.style.bottom = '';
   }
 }
@@ -173,11 +186,12 @@ function _render(popup, items, selectedIdx, query) {
     }
     const sel = i === selectedIdx ? ' slash-ac-row-sel' : '';
     const usage = it.usage && it.usage !== it.token ? ` <span class="slash-ac-usage">${_esc(it.usage)}</span>` : '';
-    html += `<div class="slash-ac-row${sel}" role="option" data-idx="${i}" data-token="${_esc(it.token)}">`
-         +    `<span class="slash-ac-token">${_esc(it.token)}</span>`
-         +    `<span class="slash-ac-help">${_esc(it.help)}</span>`
-         +    usage
-         + `</div>`;
+    html +=
+      `<div class="slash-ac-row${sel}" role="option" data-idx="${i}" data-token="${_esc(it.token)}">` +
+      `<span class="slash-ac-token">${_esc(it.token)}</span>` +
+      `<span class="slash-ac-help">${_esc(it.help)}</span>` +
+      usage +
+      `</div>`;
   }
   popup.innerHTML = html;
   // Scroll selected into view
@@ -186,7 +200,10 @@ function _render(popup, items, selectedIdx, query) {
 }
 
 function _esc(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;' }[c]));
+  return String(s).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
 }
 
 export function initSlashAutocomplete(textarea) {
@@ -218,20 +235,26 @@ export function initSlashAutocomplete(textarea) {
     // contains at most one space after the command (so subcommands work).
     // If the user has moved past the slash command (newline, longer prose),
     // the menu hides — we don't autocomplete mid-sentence.
-    if (!v.startsWith('/') || v.includes('\n')) { hide(); return; }
+    if (!v.startsWith('/') || v.includes('\n')) {
+      hide();
+      return;
+    }
     const query = v.trim();
     const groupItems = _exactCommandGroupItems(all, query);
     if (groupItems.length) {
       items = groupItems.slice(0, MAX_VISIBLE);
     } else {
       items = all
-      .map(e => ({ e, s: _scoreMatch(e, query) }))
-      .filter(x => x.s > 0)
-      .sort((a, b) => b.s - a.s)
-      .slice(0, MAX_VISIBLE)
-      .map(x => x.e);
+        .map((e) => ({ e, s: _scoreMatch(e, query) }))
+        .filter((x) => x.s > 0)
+        .sort((a, b) => b.s - a.s)
+        .slice(0, MAX_VISIBLE)
+        .map((x) => x.e);
     }
-    if (!items.length && query.length > 1) { hide(); return; }
+    if (!items.length && query.length > 1) {
+      hide();
+      return;
+    }
     if (!items.length) {
       // Just "/" with no matches — fall back to showing everything up to MAX_VISIBLE
       items = all.slice(0, MAX_VISIBLE);
@@ -241,9 +264,9 @@ export function initSlashAutocomplete(textarea) {
     _render(popup, items, selectedIdx, query);
   };
 
-  _loadSkillEntries().then(skillEntries => {
+  _loadSkillEntries().then((skillEntries) => {
     if (!skillEntries.length) return;
-    const seen = new Set(all.map(e => e.token));
+    const seen = new Set(all.map((e) => e.token));
     const merged = all.slice();
     for (const entry of skillEntries) {
       if (seen.has(entry.token)) continue;
@@ -264,8 +287,12 @@ export function initSlashAutocomplete(textarea) {
   };
 
   textarea.addEventListener('input', refresh);
-  textarea.addEventListener('focus', () => { if (textarea.value.startsWith('/')) refresh(); });
-  textarea.addEventListener('blur', () => { setTimeout(hide, 120); });  // delay so click works
+  textarea.addEventListener('focus', () => {
+    if (textarea.value.startsWith('/')) refresh();
+  });
+  textarea.addEventListener('blur', () => {
+    setTimeout(hide, 120);
+  }); // delay so click works
 
   textarea.addEventListener('keydown', (e) => {
     if (!visible || !items.length) return;
@@ -282,7 +309,7 @@ export function initSlashAutocomplete(textarea) {
       // typed a full command + args — i.e. the popup is still in completion
       // mode, not in "ready to submit a typed-out command" mode.
       const v = textarea.value.trim();
-      const exactHit = items.find(it => it.token === v || it.aliases.includes(v));
+      const exactHit = items.find((it) => it.token === v || it.aliases.includes(v));
       if (e.key === 'Enter' && exactHit) {
         // User typed the whole command — let the normal submit path handle it
         hide();
@@ -297,7 +324,9 @@ export function initSlashAutocomplete(textarea) {
   });
 
   // Re-position on window resize / scroll
-  window.addEventListener('resize', () => { if (visible) _position(popup, textarea); });
+  window.addEventListener('resize', () => {
+    if (visible) _position(popup, textarea);
+  });
 
   // Click handler on the popup (delegated)
   document.addEventListener('mousedown', (e) => {

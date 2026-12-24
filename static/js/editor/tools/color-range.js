@@ -1,10 +1,16 @@
 // Color Range selection — pure helpers.
 
 export function hexToRgb(hex) {
-  const value = String(hex || '').trim().replace(/^#/, '');
-  const full = value.length === 3
-    ? value.split('').map(ch => ch + ch).join('')
-    : value.padEnd(6, '0').slice(0, 6);
+  const value = String(hex || '')
+    .trim()
+    .replace(/^#/, '');
+  const full =
+    value.length === 3
+      ? value
+          .split('')
+          .map((ch) => ch + ch)
+          .join('')
+      : value.padEnd(6, '0').slice(0, 6);
   const int = parseInt(full, 16);
   if (Number.isNaN(int)) return { r: 0, g: 0, b: 0 };
   return { r: (int >> 16) & 255, g: (int >> 8) & 255, b: int & 255 };

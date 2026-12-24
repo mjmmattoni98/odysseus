@@ -7,9 +7,15 @@ const elements = new Map();
 function createClassList() {
   const names = new Set();
   return {
-    add(...values) { values.forEach(name => name && names.add(name)); },
-    remove(...values) { values.forEach(name => names.delete(name)); },
-    contains(name) { return names.has(name); },
+    add(...values) {
+      values.forEach((name) => name && names.add(name));
+    },
+    remove(...values) {
+      values.forEach((name) => names.delete(name));
+    },
+    contains(name) {
+      return names.has(name);
+    },
     toggle(name, force) {
       const next = force === undefined ? !names.has(name) : Boolean(force);
       if (next) names.add(name);
@@ -37,8 +43,12 @@ export function createElement(tag) {
     parentElement: null,
     attributes: new Map(),
     listeners: [],
-    setAttribute(name, value) { this.attributes.set(name, String(value)); },
-    getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; },
+    setAttribute(name, value) {
+      this.attributes.set(name, String(value));
+    },
+    getAttribute(name) {
+      return this.attributes.has(name) ? this.attributes.get(name) : null;
+    },
     appendChild(child) {
       child.parentElement = this;
       this.children.push(child);
@@ -53,7 +63,7 @@ export function createElement(tag) {
     },
     remove() {
       if (this.parentElement) {
-        this.parentElement.children = this.parentElement.children.filter(item => item !== this);
+        this.parentElement.children = this.parentElement.children.filter((item) => item !== this);
       }
       this.parentElement = null;
     },
@@ -64,7 +74,9 @@ export function createElement(tag) {
       sibling.parentElement = parent;
       parent.children.splice(index + 1, 0, sibling);
     },
-    closest() { return null; },
+    closest() {
+      return null;
+    },
     querySelector(selector) {
       return queryAll(this, selector)[0] || null;
     },
@@ -75,14 +87,16 @@ export function createElement(tag) {
       this.listeners.push({ type, handler });
     },
     removeEventListener(type, handler) {
-      this.listeners = this.listeners.filter(entry => entry.type !== type || entry.handler !== handler);
+      this.listeners = this.listeners.filter((entry) => entry.type !== type || entry.handler !== handler);
     },
     click() {
       for (const entry of [...this.listeners]) {
         if (entry.type === 'click') entry.handler({ stopPropagation() {}, preventDefault() {}, target: this });
       }
     },
-    focus() { this.focused = true; },
+    focus() {
+      this.focused = true;
+    },
     getBoundingClientRect() {
       return { top: 0, bottom: 20, left: 0, right: 40, width: 40, height: 20 };
     },
@@ -135,12 +149,20 @@ export function installDom() {
   const document = {
     body,
     documentElement,
-    getElementById(id) { return elements.get(id) || findById(body, id); },
-    createElement(tag) { return createElement(tag); },
+    getElementById(id) {
+      return elements.get(id) || findById(body, id);
+    },
+    createElement(tag) {
+      return createElement(tag);
+    },
     addEventListener() {},
     removeEventListener() {},
-    querySelector() { return null; },
-    querySelectorAll() { return []; },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
   };
   const window = {
     document,
@@ -148,23 +170,38 @@ export function installDom() {
     innerHeight: 800,
     addEventListener() {},
     removeEventListener() {},
-    getSelection() { return null; },
-    getComputedStyle() { return { display: 'block', visibility: 'visible', opacity: '1' }; },
+    getSelection() {
+      return null;
+    },
+    getComputedStyle() {
+      return { display: 'block', visibility: 'visible', opacity: '1' };
+    },
   };
   installGlobal('document', document);
   installGlobal('window', window);
   installGlobal('navigator', { clipboard: { writeText: async () => {} } });
   installGlobal('localStorage', {
     store: new Map(),
-    getItem(key) { return this.store.has(key) ? this.store.get(key) : null; },
-    setItem(key, value) { this.store.set(key, String(value)); },
-    removeItem(key) { this.store.delete(key); },
+    getItem(key) {
+      return this.store.has(key) ? this.store.get(key) : null;
+    },
+    setItem(key, value) {
+      this.store.set(key, String(value));
+    },
+    removeItem(key) {
+      this.store.delete(key);
+    },
   });
   installGlobal('getComputedStyle', () => ({ display: 'block', visibility: 'visible', opacity: '1' }));
   installGlobal('CSS', { highlights: new Map() });
-  installGlobal('Highlight', class Highlight {
-    constructor(...ranges) { this.ranges = ranges; }
-  });
+  installGlobal(
+    'Highlight',
+    class Highlight {
+      constructor(...ranges) {
+        this.ranges = ranges;
+      }
+    },
+  );
   return { elements, body };
 }
 

@@ -23,11 +23,11 @@ export async function initAgentSettings() {
     if (approvalEnvNote) {
       if (settings.tool_approval_gate_env_retired) {
         approvalEnvNote.textContent =
-          'ODYSSEUS_TOOL_APPROVAL_GATE is set on this server but is retired: it no longer turns the approval gate off. Use a chat\'s Auto or YOLO policy instead.';
+          "ODYSSEUS_TOOL_APPROVAL_GATE is set on this server but is retired: it no longer turns the approval gate off. Use a chat's Auto or YOLO policy instead.";
         approvalEnvNote.style.display = 'block';
       } else if (settings.tool_approval_mode_off_retired) {
         approvalEnvNote.textContent =
-          'Tool approval was set to Off on this server. That setting is retired: approval cards are back for every chat. Use a chat\'s Auto or YOLO policy instead.';
+          "Tool approval was set to Off on this server. That setting is retired: approval cards are back for every chat. Use a chat's Auto or YOLO policy instead.";
         approvalEnvNote.style.display = 'block';
       } else {
         approvalEnvNote.textContent = '';
@@ -47,27 +47,31 @@ export async function initAgentSettings() {
   async function save() {
     var tools = clampInt(toolsInput.value, 0, 1000, 0);
     var rounds = roundsInput ? clampInt(roundsInput.value, 1, 200, 20) : null;
-    toolsInput.value = tools;                       // reflect the clamped value
+    toolsInput.value = tools; // reflect the clamped value
     if (roundsInput) roundsInput.value = rounds;
     var payload = { agent_max_tool_calls: tools };
     if (rounds != null) payload.agent_max_rounds = rounds;
     if (supInput) payload.agent_supervisor_ladder = !!supInput.checked;
     try {
       await _postSettings(payload);
-      msg.textContent = (tools > 0 ? 'Limit: ' + tools + ' tool calls' : 'Unlimited tool calls') +
+      msg.textContent =
+        (tools > 0 ? 'Limit: ' + tools + ' tool calls' : 'Unlimited tool calls') +
         (rounds != null ? ' · ' + rounds + ' steps/message' : '') +
         (supInput && supInput.checked ? ' · supervisor on' : '');
       msg.style.color = 'var(--fg)';
-    } catch (e) { msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save'; msg.style.color = 'var(--red)'; }
+    } catch (e) {
+      msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save';
+      msg.style.color = 'var(--red)';
+    }
   }
 
   toolsInput.addEventListener('change', save);
   if (roundsInput) roundsInput.addEventListener('change', save);
   if (supInput) supInput.addEventListener('change', save);
   var cur = parseInt(toolsInput.value, 10) || 0;
-  var curR = roundsInput ? (parseInt(roundsInput.value, 10) || 20) : null;
-  msg.textContent = (cur > 0 ? 'Limit: ' + cur + ' tool calls' : 'Unlimited tool calls') +
+  var curR = roundsInput ? parseInt(roundsInput.value, 10) || 20 : null;
+  msg.textContent =
+    (cur > 0 ? 'Limit: ' + cur + ' tool calls' : 'Unlimited tool calls') +
     (curR != null ? ' · ' + curR + ' steps/message' : '') +
     (supInput && supInput.checked ? ' · supervisor on' : '');
-
 }

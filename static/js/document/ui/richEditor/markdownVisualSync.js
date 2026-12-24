@@ -26,15 +26,8 @@ import {
   serializeVisualNodesToBlocks,
   serializeVisualNodesWithFidelity,
 } from '../../domain/markdownVisualCodec.js';
-import {
-  applyLocalizedEdits,
-  computeSourceRevision,
-  matches,
-} from '../../domain/sourceFidelity.js';
-import {
-  extractBlockSegments,
-  segmentMarkdown,
-} from '../../domain/sourceSegmentation.js';
+import { applyLocalizedEdits, computeSourceRevision, matches } from '../../domain/sourceFidelity.js';
+import { extractBlockSegments, segmentMarkdown } from '../../domain/sourceSegmentation.js';
 import { MARKDOWN_DOCUMENT_RENDER_OPTIONS } from '../../domain/documentKinds.js';
 import { _isFormBackedDoc } from '../pdf/annotations.js';
 
@@ -50,8 +43,15 @@ const REWRITE_REASON = 'formatting the visual editor would rewrite';
  * @returns {string}
  */
 function _rewriteReasonFor(original, canonical) {
-  const before = String(original ?? '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').trimEnd().split('\n');
-  const after = String(canonical ?? '').replace(/^\n+/, '').trimEnd().split('\n');
+  const before = String(original ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/^\n+/, '')
+    .trimEnd()
+    .split('\n');
+  const after = String(canonical ?? '')
+    .replace(/^\n+/, '')
+    .trimEnd()
+    .split('\n');
   for (let index = 0; index < Math.max(before.length, after.length); index++) {
     if (before[index] !== after[index]) return `formatting on line ${index + 1} that Visual editing would rewrite`;
   }
@@ -88,7 +88,7 @@ function getRichBlockCache(rich) {
   let cache = _richBlockCaches.get(rich);
   if (!cache) {
     const blocks = new WeakMap();
-    const observer = new MutationObserver(records => invalidateBlocks(records, rich, blocks));
+    const observer = new MutationObserver((records) => invalidateBlocks(records, rich, blocks));
     observer.observe(rich, {
       childList: true,
       subtree: true,
@@ -105,9 +105,16 @@ function getRichBlockCache(rich) {
 // Identity evidence must not keep detached editor DOM alive across documents.
 function visualRootBlockIdentities(rich) {
   const nodes = Array.from(rich?.childNodes || []);
-  if (nodes.some(node => node.nodeType !== 1 || !node.matches(_visualRootBlockSelector)
-      || (/^(P|DIV)$/.test(node.tagName) && node.querySelector(_visualRootBlockSelector)))) return null;
-  return nodes.map(node => {
+  if (
+    nodes.some(
+      (node) =>
+        node.nodeType !== 1 ||
+        !node.matches(_visualRootBlockSelector) ||
+        (/^(P|DIV)$/.test(node.tagName) && node.querySelector(_visualRootBlockSelector)),
+    )
+  )
+    return null;
+  return nodes.map((node) => {
     if (!_visualNodeIdentities.has(node)) _visualNodeIdentities.set(node, ++_nextVisualNodeIdentity);
     return _visualNodeIdentities.get(node);
   });
@@ -167,7 +174,19 @@ function domElementToVisualNode(child) {
     for (let j = 0; j < child.attributes.length; j++) {
       const attr = child.attributes[j];
       const name = String(attr.name || '').toLowerCase();
-      if (name === 'href' || name === 'src' || name === 'alt' || name === 'data-checked' || name === 'data-lang' || name === 'start' || name === 'colspan' || name === 'rowspan' || name === 'data-alert' || name === 'data-alert-label' || name === 'contenteditable') {
+      if (
+        name === 'href' ||
+        name === 'src' ||
+        name === 'alt' ||
+        name === 'data-checked' ||
+        name === 'data-lang' ||
+        name === 'start' ||
+        name === 'colspan' ||
+        name === 'rowspan' ||
+        name === 'data-alert' ||
+        name === 'data-alert-label' ||
+        name === 'contenteditable'
+      ) {
         attrs[name] = attr.value;
       }
     }
@@ -226,10 +245,14 @@ export function visualRichToMarkdownWithFidelity(rich) {
   if (!rich) return { markdown: '', blocks: [], lossless: true, reasons: [] };
   const cache = getRichBlockCache(rich);
   const nodes = Array.from(rich.childNodes || []);
-  const isAllRootBlocks = nodes.length > 0 && nodes.every(n =>
-    n.nodeType === 1 && n.matches(_visualRootBlockSelector) &&
-    !(/^(P|DIV)$/.test(n.tagName) && n.querySelector(_visualRootBlockSelector))
-  );
+  const isAllRootBlocks =
+    nodes.length > 0 &&
+    nodes.every(
+      (n) =>
+        n.nodeType === 1 &&
+        n.matches(_visualRootBlockSelector) &&
+        !(/^(P|DIV)$/.test(n.tagName) && n.querySelector(_visualRootBlockSelector)),
+    );
 
   if (cache && isAllRootBlocks) {
     const blocks = [];
@@ -275,7 +298,12 @@ export function extractVisualBlocks(rich) {
  * @param {{ stableBlockPositions?: boolean }} [options] Runtime evidence that root blocks did not move.
  * @returns {Array<object>|null}
  */
-export function diffBlockOperations(baselineBlocks, currentBlocks, blockSegments = null, { stableBlockPositions = false } = {}) {
+export function diffBlockOperations(
+  baselineBlocks,
+  currentBlocks,
+  blockSegments = null,
+  { stableBlockPositions = false } = {},
+) {
   if (!Array.isArray(baselineBlocks) || !Array.isArray(currentBlocks)) return null;
 
   // Identity check
@@ -293,7 +321,7 @@ export function diffBlockOperations(baselineBlocks, currentBlocks, blockSegments
   // Canonical equality cannot distinguish repeated source spellings. A
   // deletion/replacement may otherwise target a different identical block.
   if (!stableBlockPositions) {
-    const counts = blocks => {
+    const counts = (blocks) => {
       const result = new Map();
       for (const block of blocks) result.set(block, (result.get(block) || 0) + 1);
       return result;
@@ -459,9 +487,10 @@ export function resolveMarkdownEditorMode(doc) {
   const compat = assessMarkdownVisualSupport(doc.content || '');
   doc._visualCompatReasons = compat.supported ? [] : compat.reasons;
   if (!compat.supported) return 'markdown';
-  const preferred = doc._markdownEditorMode === 'markdown' || doc._markdownEditorMode === 'visual'
-    ? doc._markdownEditorMode
-    : getMarkdownModePreference();
+  const preferred =
+    doc._markdownEditorMode === 'markdown' || doc._markdownEditorMode === 'visual'
+      ? doc._markdownEditorMode
+      : getMarkdownModePreference();
   doc._markdownEditorMode = preferred;
   return preferred;
 }
@@ -521,7 +550,12 @@ export function syncVisualMarkdownToDoc(rich, { doc = null } = {}) {
     return targetDoc?.content || '';
   }
 
-  const { markdown: serialized, blocks: currentBlocks, lossless, reasons: fidelityReasons } = visualRichToMarkdownWithFidelity(rich);
+  const {
+    markdown: serialized,
+    blocks: currentBlocks,
+    lossless,
+    reasons: fidelityReasons,
+  } = visualRichToMarkdownWithFidelity(rich);
   const currentNodeIds = visualRootBlockIdentities(rich);
   const blockSync = (reasons) => {
     targetDoc._visualCompatReasons = reasons;
@@ -533,13 +567,16 @@ export function syncVisualMarkdownToDoc(rich, { doc = null } = {}) {
     return targetDoc.content;
   };
   if (!lossless) return blockSync(fidelityReasons.length ? fidelityReasons : ['unsupported visual formatting']);
-  if (typeof targetDoc._visualBaselineMarkdown === 'string'
-      && targetDoc.content !== targetDoc._visualBaselineMarkdown) {
+  if (
+    typeof targetDoc._visualBaselineMarkdown === 'string' &&
+    targetDoc.content !== targetDoc._visualBaselineMarkdown
+  ) {
     return blockSync(['document source changed while visual edits were pending']);
   }
-  const unchanged = typeof targetDoc._visualBaselineMarkdown === 'string'
-    && typeof targetDoc._visualBaselineCanonical === 'string'
-    && serialized === targetDoc._visualBaselineCanonical;
+  const unchanged =
+    typeof targetDoc._visualBaselineMarkdown === 'string' &&
+    typeof targetDoc._visualBaselineCanonical === 'string' &&
+    serialized === targetDoc._visualBaselineCanonical;
 
   let nextMarkdown = targetDoc._visualBaselineMarkdown;
   let nextBlockSegments = targetDoc._visualBlockSegments;
@@ -553,10 +590,13 @@ export function syncVisualMarkdownToDoc(rich, { doc = null } = {}) {
     }
 
     const baselineNodeIds = targetDoc._visualBlockNodeIds;
-    const stableBlockPositions = Array.isArray(baselineNodeIds) && Array.isArray(currentNodeIds)
-      && baselineNodeIds.length === baselineBlocks.length && currentNodeIds.length === currentBlocks.length
-      && baselineNodeIds.length === currentNodeIds.length
-      && baselineNodeIds.every((id, index) => id === currentNodeIds[index]);
+    const stableBlockPositions =
+      Array.isArray(baselineNodeIds) &&
+      Array.isArray(currentNodeIds) &&
+      baselineNodeIds.length === baselineBlocks.length &&
+      currentNodeIds.length === currentBlocks.length &&
+      baselineNodeIds.length === currentNodeIds.length &&
+      baselineNodeIds.every((id, index) => id === currentNodeIds[index]);
     const ops = diffBlockOperations(baselineBlocks, currentBlocks, blockSegments, { stableBlockPositions });
     if (!ops) return blockSync(['source ranges could not be verified for this visual edit']);
 
@@ -568,9 +608,10 @@ export function syncVisualMarkdownToDoc(rich, { doc = null } = {}) {
       allowCanonicalFallback: false,
     });
     if (result.status !== 'preserved') {
-      const reason = result.reason === 'semantic-verification-error'
-        ? 'the Markdown would change the meaning of this visual edit'
-        : 'source ranges could not be verified for this visual edit';
+      const reason =
+        result.reason === 'semantic-verification-error'
+          ? 'the Markdown would change the meaning of this visual edit'
+          : 'source ranges could not be verified for this visual edit';
       return blockSync([reason]);
     }
     nextMarkdown = result.markdown;
@@ -626,7 +667,7 @@ export function cleanMarkdownPasteHtml(cleanedHtml) {
 
   // Unwrap inline tags that cannot round-trip cleanly into Markdown
   const unwrapTags = new Set(['U', 'SUP', 'SUB']);
-  Array.from(body.querySelectorAll('*')).forEach(el => {
+  Array.from(body.querySelectorAll('*')).forEach((el) => {
     const tag = String(el.tagName || '').toUpperCase();
     if (unwrapTags.has(tag)) {
       el.replaceWith(...Array.from(el.childNodes));
@@ -673,7 +714,8 @@ export function renderMarkdownCompatBanner(reasons = []) {
   const iconWrap = document.createElement('span');
   iconWrap.className = 'doc-visual-compat-icon';
   iconWrap.setAttribute('aria-hidden', 'true');
-  iconWrap.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+  iconWrap.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
 
   const msg = document.createElement('span');
   msg.className = 'doc-visual-compat-text';
@@ -703,8 +745,12 @@ export function renderMarkdownSyncWarningBanner(reasons = []) {
     return;
   }
   const summary = list.slice(0, 3).join(', ') + (list.length > 3 ? `, and ${list.length - 3} more` : '');
-  if (banner.classList.contains('is-sync-warning') && banner.dataset.reason === summary
-      && banner.style.display !== 'none') return;
+  if (
+    banner.classList.contains('is-sync-warning') &&
+    banner.dataset.reason === summary &&
+    banner.style.display !== 'none'
+  )
+    return;
   banner.classList.add('is-sync-warning');
   banner.dataset.reason = summary;
   banner.textContent = '';
@@ -712,7 +758,8 @@ export function renderMarkdownSyncWarningBanner(reasons = []) {
   const iconWrap = document.createElement('span');
   iconWrap.className = 'doc-visual-compat-icon';
   iconWrap.setAttribute('aria-hidden', 'true');
-  iconWrap.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+  iconWrap.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
 
   const msg = document.createElement('span');
   msg.className = 'doc-visual-compat-text';
@@ -727,7 +774,7 @@ export function renderMarkdownSyncWarningBanner(reasons = []) {
     const rich = document.getElementById('doc-email-richbody');
     if (!isVisualSurfaceBoundTo(rich, doc) || !doc._visualSyncBlocked) return;
     try {
-      const text = doc._visualDraftHtml != null ? rich.innerText : doc._visualRecoveryMarkdown ?? rich.innerText;
+      const text = doc._visualDraftHtml != null ? rich.innerText : (doc._visualRecoveryMarkdown ?? rich.innerText);
       await navigator.clipboard.writeText(text);
       copyBtn.textContent = 'Copied';
     } catch (_) {
@@ -759,7 +806,14 @@ export function hideMarkdownSyncWarningBanner(force = false) {
   const banner = document.getElementById('doc-visual-compat-banner');
   if (!banner) return;
   const doc = activeDocId ? docs.get(activeDocId) : null;
-  if (!force && doc && !isMarkdownVisualModeActive() && Array.isArray(doc._visualCompatReasons) && doc._visualCompatReasons.length) return;
+  if (
+    !force &&
+    doc &&
+    !isMarkdownVisualModeActive() &&
+    Array.isArray(doc._visualCompatReasons) &&
+    doc._visualCompatReasons.length
+  )
+    return;
   banner.style.display = 'none';
   banner.textContent = '';
 }
@@ -805,8 +859,10 @@ export function renderMarkdownIntoVisualRich(rich, doc) {
     const baseline = document.createElement('div');
     baseline.innerHTML = markdownToVisualHtml(doc._visualBaselineMarkdown ?? doc.content ?? '');
     captureVisualBaseline(baseline, doc);
-    const draft = typeof doc._visualDraftHtml === 'string' ? doc._visualDraftHtml
-      : markdownToVisualHtml(doc._visualRecoveryMarkdown ?? doc.content ?? '');
+    const draft =
+      typeof doc._visualDraftHtml === 'string'
+        ? doc._visualDraftHtml
+        : markdownToVisualHtml(doc._visualRecoveryMarkdown ?? doc.content ?? '');
     rich.innerHTML = markdownModule.sanitizeAllowedHtml(draft);
     doc._visualDraftHtml = rich.innerHTML;
     rich.dataset.visualDocId = String(doc.id);
@@ -874,8 +930,8 @@ export function getVisualCaretBlockInfo(rich) {
   let inInlineGroup = false;
   for (let i = 0; i < children.length; i++) {
     const child = children[i];
-    const isBlock = child.nodeType === Node.ELEMENT_NODE &&
-      /^(P|H[1-6]|UL|OL|BLOCKQUOTE|PRE|TABLE|HR|DIV)$/i.test(child.tagName);
+    const isBlock =
+      child.nodeType === Node.ELEMENT_NODE && /^(P|H[1-6]|UL|OL|BLOCKQUOTE|PRE|TABLE|HR|DIV)$/i.test(child.tagName);
     if (isBlock) {
       if (inInlineGroup) {
         blockIndex++;
@@ -913,8 +969,8 @@ export function restoreVisualCaret(rich, blockIndex, offsetInBlock = 0) {
   const blocks = [];
   let currentGroup = [];
   for (const child of children) {
-    const isBlock = child.nodeType === Node.ELEMENT_NODE &&
-      /^(P|H[1-6]|UL|OL|BLOCKQUOTE|PRE|TABLE|HR|DIV)$/i.test(child.tagName);
+    const isBlock =
+      child.nodeType === Node.ELEMENT_NODE && /^(P|H[1-6]|UL|OL|BLOCKQUOTE|PRE|TABLE|HR|DIV)$/i.test(child.tagName);
     if (isBlock) {
       if (currentGroup.length) {
         blocks.push(currentGroup[0]);

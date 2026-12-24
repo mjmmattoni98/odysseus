@@ -28,14 +28,20 @@ function fakeButton() {
     innerHTML: '',
     title: '',
     classList: {
-      add: (...names) => names.forEach(name => classes.add(name)),
-      remove: (...names) => names.forEach(name => classes.delete(name)),
-      contains: name => classes.has(name),
+      add: (...names) => names.forEach((name) => classes.add(name)),
+      remove: (...names) => names.forEach((name) => classes.delete(name)),
+      contains: (name) => classes.has(name),
     },
-    setAttribute(name, value) { attrs.set(name, String(value)); },
-    getAttribute(name) { return attrs.has(name) ? attrs.get(name) : null; },
+    setAttribute(name, value) {
+      attrs.set(name, String(value));
+    },
+    getAttribute(name) {
+      return attrs.has(name) ? attrs.get(name) : null;
+    },
     addEventListener() {},
-    get offsetWidth() { return 0; },
+    get offsetWidth() {
+      return 0;
+    },
   };
 }
 
@@ -47,8 +53,13 @@ function assertAnnounces(btn, label) {
 function timerQueue() {
   const pending = [];
   return {
-    setTimeout: (fn) => { pending.push(fn); return pending.length; },
-    flush: () => { while (pending.length) pending.shift()(); },
+    setTimeout: (fn) => {
+      pending.push(fn);
+      return pending.length;
+    },
+    flush: () => {
+      while (pending.length) pending.shift()();
+    },
   };
 }
 
@@ -73,14 +84,16 @@ function appComposer({ welcome = false, stt = false, group = false } = {}) {
   const ctx = {
     sendBtn,
     messageInput,
-    _sendIcon: 'SEND', _micIcon: 'MIC', _stopIcon: 'STOP', _newChatIcon: 'PLUS',
+    _sendIcon: 'SEND',
+    _micIcon: 'MIC',
+    _stopIcon: 'STOP',
+    _newChatIcon: 'PLUS',
     _isSttEnabled: () => stt,
     _hasAttachments: () => false,
     groupModule: { isActive: () => group },
     document: {
-      getElementById: id => (id === 'chat-container'
-        ? { classList: { contains: name => name === 'welcome-active' && welcome } }
-        : null),
+      getElementById: (id) =>
+        id === 'chat-container' ? { classList: { contains: (name) => name === 'welcome-active' && welcome } } : null,
     },
     setTimeout: timers.setTimeout,
     clearTimeout() {},

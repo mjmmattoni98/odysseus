@@ -38,7 +38,8 @@ async function _runAiReplyFromButton(btn, em, data, mode, noteHint = '') {
   let wp = null;
   try {
     wp = spinnerModule.createWhirlpool(14);
-    wp.element.style.cssText = 'width:14px;height:14px;display:inline-block;vertical-align:middle;position:relative;top:-2px;';
+    wp.element.style.cssText =
+      'width:14px;height:14px;display:inline-block;vertical-align:middle;position:relative;top:-2px;';
     btn.innerHTML = '';
     btn.appendChild(wp.element);
   } catch (_) {}
@@ -48,7 +49,9 @@ async function _runAiReplyFromButton(btn, em, data, mode, noteHint = '') {
     }
     return false;
   } finally {
-    try { wp && wp.stop(); } catch (_) {}
+    try {
+      wp && wp.stop();
+    } catch (_) {}
     btn.disabled = false;
     btn.innerHTML = orig;
   }
@@ -62,13 +65,19 @@ function _aiReplyContextDraftKey(em, data) {
   const folder = data?.folder || em?.folder || state._libFolder || 'INBOX';
   const uid = data?.uid || em?.uid || data?.message_id || em?.message_id || '';
   if (!uid) return '';
-  return _AI_REPLY_CONTEXT_DRAFT_PREFIX
-    + [accountId, folder, uid].map(value => encodeURIComponent(String(value || ''))).join(':');
+  return (
+    _AI_REPLY_CONTEXT_DRAFT_PREFIX +
+    [accountId, folder, uid].map((value) => encodeURIComponent(String(value || ''))).join(':')
+  );
 }
 
 function _loadAiReplyContextDraft(key) {
   if (!key) return '';
-  try { return localStorage.getItem(key) || ''; } catch (_) { return ''; }
+  try {
+    return localStorage.getItem(key) || '';
+  } catch (_) {
+    return '';
+  }
 }
 
 function _saveAiReplyContextDraft(key, value) {
@@ -82,7 +91,9 @@ function _saveAiReplyContextDraft(key, value) {
 
 function _clearAiReplyContextDraft(key) {
   if (!key) return;
-  try { localStorage.removeItem(key); } catch (_) {}
+  try {
+    localStorage.removeItem(key);
+  } catch (_) {}
 }
 
 function _closeAiReplyChoice() {
@@ -90,7 +101,7 @@ function _closeAiReplyChoice() {
     document.removeEventListener('click', _aiReplyChoiceOutsideClose, true);
     _aiReplyChoiceOutsideClose = null;
   }
-  document.querySelectorAll('.email-ai-reply-choice').forEach(el => {
+  document.querySelectorAll('.email-ai-reply-choice').forEach((el) => {
     const input = el.querySelector('[data-note-input]');
     _saveAiReplyContextDraft(el.dataset.contextDraftKey || '', input?.value || '');
     el.remove();
@@ -211,17 +222,15 @@ export function _hasMultipleRecipients(data) {
   const myAddress = (window._myEmailAddress || '').toLowerCase();
   const extractEmails = (str) => {
     if (!str) return [];
-    return str.split(',')
-      .map(s => {
+    return str
+      .split(',')
+      .map((s) => {
         const m = s.match(/<([^>]+)>/);
         return (m ? m[1] : s).trim().toLowerCase();
       })
-      .filter(e => e && e !== myAddress);
+      .filter((e) => e && e !== myAddress);
   };
-  const recipients = new Set([
-    ...extractEmails(data.to),
-    ...extractEmails(data.cc),
-  ]);
+  const recipients = new Set([...extractEmails(data.to), ...extractEmails(data.cc)]);
   // Sender counts as one other person too
   if (data.from_address && data.from_address.toLowerCase() !== myAddress) {
     recipients.add(data.from_address.toLowerCase());
@@ -235,7 +244,8 @@ export function _showEmailTranslateSubmenu(reader, parentDropdown) {
   parentDropdown.innerHTML = '';
   const header = document.createElement('div');
   header.className = 'dropdown-item-compact';
-  header.style.cssText = 'opacity:0.5;font-size:10px;pointer-events:none;text-transform:uppercase;letter-spacing:0.5px;padding-top:6px;';
+  header.style.cssText =
+    'opacity:0.5;font-size:10px;pointer-events:none;text-transform:uppercase;letter-spacing:0.5px;padding-top:6px;';
   header.innerHTML = '<span>Translate to</span>';
   parentDropdown.appendChild(header);
 
@@ -258,21 +268,23 @@ export function _showEmailTranslateSubmenu(reader, parentDropdown) {
     parentDropdown.remove();
     await _translateEmail(reader, language);
   };
-  customRow.addEventListener('click', e => e.stopPropagation());
-  go?.addEventListener('click', async e => {
+  customRow.addEventListener('click', (e) => e.stopPropagation());
+  go?.addEventListener('click', async (e) => {
     e.stopPropagation();
     await runCustom();
   });
-  input?.addEventListener('keydown', async e => {
+  input?.addEventListener('keydown', async (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       e.stopPropagation();
       await runCustom();
     }
   });
-  _emailTranslateLanguage().then(language => {
-    if (input && !input.value) input.value = language || 'English';
-  }).catch(() => {});
+  _emailTranslateLanguage()
+    .then((language) => {
+      if (input && !input.value) input.value = language || 'English';
+    })
+    .catch(() => {});
 
   const languages = ['English', 'Swedish', 'Japanese', 'Spanish', 'French', 'German'];
   for (const language of languages) {
@@ -293,23 +305,39 @@ export function _showLibRemindSubmenu(em, parentDropdown) {
   parentDropdown.innerHTML = '';
   const header = document.createElement('div');
   header.className = 'dropdown-item-compact';
-  header.style.cssText = 'opacity:0.5;font-size:10px;pointer-events:none;text-transform:uppercase;letter-spacing:0.5px;padding-top:6px;';
+  header.style.cssText =
+    'opacity:0.5;font-size:10px;pointer-events:none;text-transform:uppercase;letter-spacing:0.5px;padding-top:6px;';
   header.innerHTML = '<span>Remind me</span>';
   parentDropdown.appendChild(header);
 
   const now = new Date();
   const laterToday = new Date(now);
   const sixPm = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18, 0);
-  if (sixPm - now < 60*60*1000) laterToday.setTime(now.getTime() + 3*60*60*1000);
+  if (sixPm - now < 60 * 60 * 1000) laterToday.setTime(now.getTime() + 3 * 60 * 60 * 1000);
   else laterToday.setTime(sixPm.getTime());
-  const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate()+1); tomorrow.setHours(8,0,0,0);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(8, 0, 0, 0);
   const daysUntilMon = (8 - now.getDay()) % 7 || 7;
-  const nextWeek = new Date(now); nextWeek.setDate(now.getDate()+daysUntilMon); nextWeek.setHours(8,0,0,0);
+  const nextWeek = new Date(now);
+  nextWeek.setDate(now.getDate() + daysUntilMon);
+  nextWeek.setHours(8, 0, 0, 0);
 
   const presets = [
-    { label: 'Later today', sub: laterToday.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }), date: laterToday },
-    { label: 'Tomorrow', sub: tomorrow.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }), date: tomorrow },
-    { label: 'Next week', sub: nextWeek.toLocaleDateString([], { weekday:'short' }) + ' ' + nextWeek.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }), date: nextWeek },
+    {
+      label: 'Later today',
+      sub: laterToday.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      date: laterToday,
+    },
+    { label: 'Tomorrow', sub: tomorrow.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), date: tomorrow },
+    {
+      label: 'Next week',
+      sub:
+        nextWeek.toLocaleDateString([], { weekday: 'short' }) +
+        ' ' +
+        nextWeek.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      date: nextWeek,
+    },
   ];
   for (const p of presets) {
     const item = document.createElement('div');
@@ -331,12 +359,17 @@ export function _showLibRemindSubmenu(em, parentDropdown) {
     const tmp = document.createElement('input');
     tmp.type = 'datetime-local';
     const def = new Date(tomorrow);
-    const pad = n => String(n).padStart(2,'0');
-    tmp.value = `${def.getFullYear()}-${pad(def.getMonth()+1)}-${pad(def.getDate())}T${pad(def.getHours())}:${pad(def.getMinutes())}`;
-    tmp.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:13px;';
+    const pad = (n) => String(n).padStart(2, '0');
+    tmp.value = `${def.getFullYear()}-${pad(def.getMonth() + 1)}-${pad(def.getDate())}T${pad(def.getHours())}:${pad(def.getMinutes())}`;
+    tmp.style.cssText =
+      'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:13px;';
     document.body.appendChild(tmp);
     tmp.focus();
-    if (typeof tmp.showPicker === 'function') { try { tmp.showPicker(); } catch {} }
+    if (typeof tmp.showPicker === 'function') {
+      try {
+        tmp.showPicker();
+      } catch {}
+    }
     tmp.addEventListener('change', async () => {
       if (tmp.value) await _createEmailReplyReminder(em, new Date(tmp.value));
       tmp.remove();
@@ -359,9 +392,11 @@ export function _showLibRemindSubmenu(em, parentDropdown) {
 
 function _promptEmailNote(em) {
   const overlay = document.createElement('div');
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;padding:16px;';
+  overlay.style.cssText =
+    'position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;padding:16px;';
   const card = document.createElement('div');
-  card.style.cssText = 'background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;min-width:280px;max-width:min(420px, 92vw);display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 32px rgba(0,0,0,0.4);';
+  card.style.cssText =
+    'background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;min-width:280px;max-width:min(420px, 92vw);display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 32px rgba(0,0,0,0.4);';
   const subject = em.subject || '(no subject)';
   card.innerHTML = `
     <div style="font-size:11px;opacity:0.6;">Note about ${_esc(subject)}</div>
@@ -376,11 +411,16 @@ function _promptEmailNote(em) {
   const ta = card.querySelector('[data-note]');
   setTimeout(() => ta.focus(), 0);
   const close = () => overlay.remove();
-  overlay.addEventListener('click', (ev) => { if (ev.target === overlay) close(); });
+  overlay.addEventListener('click', (ev) => {
+    if (ev.target === overlay) close();
+  });
   card.querySelector('[data-act="cancel"]').addEventListener('click', close);
   card.querySelector('[data-act="save"]').addEventListener('click', async () => {
     const text = (ta.value || '').trim();
-    if (!text) { ta.focus(); return; }
+    if (!text) {
+      ta.focus();
+      return;
+    }
     close();
     await _createEmailReplyReminder(em, null, text);
   });
@@ -391,9 +431,9 @@ function _promptEmailNote(em) {
 }
 
 async function _createEmailReplyReminder(em, dueDate, customText = '') {
-  const pad = n => String(n).padStart(2,'0');
+  const pad = (n) => String(n).padStart(2, '0');
   const iso = dueDate
-    ? `${dueDate.getFullYear()}-${pad(dueDate.getMonth()+1)}-${pad(dueDate.getDate())}T${pad(dueDate.getHours())}:${pad(dueDate.getMinutes())}`
+    ? `${dueDate.getFullYear()}-${pad(dueDate.getMonth() + 1)}-${pad(dueDate.getDate())}T${pad(dueDate.getHours())}:${pad(dueDate.getMinutes())}`
     : null;
   const fullFrom = em.from || em.sender || '';
   // Extract just the first name from "First Last <email@x>" or fall back to email local part
@@ -402,7 +442,11 @@ async function _createEmailReplyReminder(em, dueDate, customText = '') {
     const fullName = _extractName(fullFrom);
     if (fullName) {
       // Strip quotes, take the first whitespace-separated word, capitalize
-      const first = fullName.replace(/^["']|["']$/g, '').trim().split(/[\s,]+/)[0] || '';
+      const first =
+        fullName
+          .replace(/^["']|["']$/g, '')
+          .trim()
+          .split(/[\s,]+/)[0] || '';
       if (first) from = first.charAt(0).toUpperCase() + first.slice(1);
     }
   }
@@ -413,9 +457,7 @@ async function _createEmailReplyReminder(em, dueDate, customText = '') {
   const payload = {
     title: `Reply: ${subject}`,
     note_type: 'todo',
-    items: [
-      { text: itemText, checked: false },
-    ],
+    items: [{ text: itemText, checked: false }],
     content: `Open email: ${deepLink}`,
     label: 'email reminder',
     source: 'email',
@@ -423,20 +465,23 @@ async function _createEmailReplyReminder(em, dueDate, customText = '') {
   if (iso) payload.due_date = iso;
   try {
     const res = await fetch(`${API_BASE}/api/notes`, {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
     if (!res.ok) throw new Error('Failed');
     const { showToast } = await import('../ui.js?v=20260916largetoolscroll1');
     if (dueDate) {
-      const fmt = dueDate.toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+      const fmt = dueDate.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
       showToast(`Todo reminder set for ${fmt}`);
     } else {
       showToast('Reply note saved');
     }
     if ('Notification' in window && Notification.permission === 'default') {
-      try { Notification.requestPermission(); } catch {}
+      try {
+        Notification.requestPermission();
+      } catch {}
     }
   } catch (e) {
     const { showError } = await import('../ui.js?v=20260916largetoolscroll1');

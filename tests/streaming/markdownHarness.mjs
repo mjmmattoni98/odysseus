@@ -20,9 +20,17 @@ export async function loadMarkdown({ templates = null } = {}) {
       if (tag !== 'template') throw new Error(`unsupported element: ${tag}`);
       return {
         _html: '',
-        content: { querySelectorAll() { return []; } },
-        set innerHTML(v) { this._html = v; },
-        get innerHTML() { return this._html; },
+        content: {
+          querySelectorAll() {
+            return [];
+          },
+        },
+        set innerHTML(v) {
+          this._html = v;
+        },
+        get innerHTML() {
+          return this._html;
+        },
       };
     },
   };
@@ -36,19 +44,27 @@ export async function loadMarkdown({ templates = null } = {}) {
         return {
           body: {
             childNodes: [],
-            querySelectorAll() { return []; },
-            get innerHTML() { return str; },
+            querySelectorAll() {
+              return [];
+            },
+            get innerHTML() {
+              return str;
+            },
           },
         };
       }
     };
   }
-  globalThis.MutationObserver = class { observe() {} };
+  globalThis.MutationObserver = class {
+    observe() {}
+  };
 
   const miniDomUrl = new URL('../helpers/miniDom.mjs', import.meta.url).href;
   let src = fs.readFileSync(path.join(REPO, 'static/js/markdown.js'), 'utf8');
-  src = src.replace(/from '(\.\/shared\/domain\/[^']+)'/g, (_match, specifier) =>
-    `from '${new URL(specifier, new URL('../../static/js/', import.meta.url)).href}'`);
+  src = src.replace(
+    /from '(\.\/shared\/domain\/[^']+)'/g,
+    (_match, specifier) => `from '${new URL(specifier, new URL('../../static/js/', import.meta.url)).href}'`,
+  );
   src = src.replace(
     /import DOMPurify from ['"]\.\.\/lib\/dompurify\/purify\.es\.mjs['"];?/,
     templates
@@ -58,7 +74,8 @@ export async function loadMarkdown({ templates = null } = {}) {
   src = src.replace(/import uiModule from ['"]\.\/ui\.js(?:[?#][^'"]*)?['"];?/, '');
   src = src.replace(
     /import \{ splitTableRow \} from ['"]\.\/markdown\/tableRow\.js['"];/,
-    () => `function splitTableRow(row){return (row||'').replace(/^\\s*\\|/,'').replace(/\\|\\s*$/,'').split('|').map((c)=>c.trim());}`,
+    () =>
+      `function splitTableRow(row){return (row||'').replace(/^\\s*\\|/,'').replace(/\\|\\s*$/,'').split('|').map((c)=>c.trim());}`,
   );
   const emoji = fs
     .readFileSync(path.join(REPO, 'static/js/emojiShortcodes.js'), 'utf8')

@@ -213,7 +213,7 @@ export function _composePdfPaneMarkdown(docId) {
     const encName = _encodeFieldName(ref.name);
     const re = new RegExp(
       `^(\\s*-\\s+)(.*?)(\\s*<!--\\s*field=${encName.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')}\\s+type=\\w+\\s*-->\\s*)$`,
-      'm'
+      'm',
     );
     const m = md.match(re);
     if (!m) continue;
@@ -238,29 +238,32 @@ export function _composePdfPaneMarkdown(docId) {
     }
   }
   if (hasAnnotations) {
-    md = _writeAnnotations(md, annotations.map(a => {
-      let value = '';
-      if (a.kind === 'check') {
-        value = '✓';
-      } else if (a.kind === 'signature') {
-        const sid = a.el && a.el.dataset && a.el.dataset.signatureId;
-        value = sid ? `signature:${sid}` : '';
-      } else {
-        value = (a.el && typeof a.el.value === 'string') ? a.el.value : '';
-      }
-      return {
-        id: a.id,
-        page: a.page,
-        x: a.x,
-        y: a.y,
-        w: a.w,
-        h: a.h,
-        kind: a.kind || 'text',
-        lineHeight: a.lineHeight || 1.3,
-        fontSize: a.fontSize || 11,
-        value,
-      };
-    }));
+    md = _writeAnnotations(
+      md,
+      annotations.map((a) => {
+        let value = '';
+        if (a.kind === 'check') {
+          value = '✓';
+        } else if (a.kind === 'signature') {
+          const sid = a.el && a.el.dataset && a.el.dataset.signatureId;
+          value = sid ? `signature:${sid}` : '';
+        } else {
+          value = a.el && typeof a.el.value === 'string' ? a.el.value : '';
+        }
+        return {
+          id: a.id,
+          page: a.page,
+          x: a.x,
+          y: a.y,
+          w: a.w,
+          h: a.h,
+          kind: a.kind || 'text',
+          lineHeight: a.lineHeight || 1.3,
+          fontSize: a.fontSize || 11,
+          value,
+        };
+      }),
+    );
   }
   return { doc, md, changed: md !== doc.content };
 }
@@ -322,8 +325,8 @@ export async function _savePdfPaneToMarkdown(targetDocId = _getActiveDocId(), op
   if (!docId) return false;
   _cancelPdfPaneSave(docId);
   const doc = _getDoc(docId);
-  const composed = _composePdfPaneMarkdown(docId)
-    || (opts.persistDraft && doc ? { doc, md: doc.content, changed: false } : null);
+  const composed =
+    _composePdfPaneMarkdown(docId) || (opts.persistDraft && doc ? { doc, md: doc.content, changed: false } : null);
   if (!composed) return false;
   if (!composed.changed && !opts.persistDraft && !['dirty', 'error'].includes(doc?._saveState)) {
     _setPdfSaveStatus('idle', undefined, docId);
@@ -343,7 +346,7 @@ export async function _savePdfPaneToMarkdown(targetDocId = _getActiveDocId(), op
     _setPdfSaveStatus('saved', undefined, docId);
     return true;
   } catch (e) {
-    const msg = e?.status ? `Save failed: ${e.status}` : (e.message || 'Save failed');
+    const msg = e?.status ? `Save failed: ${e.status}` : e.message || 'Save failed';
     _setPdfSaveStatus('error', msg, docId);
     console.warn('PDF-pane save failed:', e);
     return false;

@@ -33,7 +33,7 @@ For the relevant change, ask what happens with malformed input, missing auth sta
 
 Prioritize boundaries that can lose data or authority: identity, delegated API tokens, filesystem confinement, email deletion, persistence versioning, network/SSRF destinations, secrets, and agent tool execution.
 
-For security claims, demonstrate the source-to-sink path and the *actual* guard. Tests must represent production middleware or transport where a unit mock could conceal a bypass.
+For security claims, demonstrate the source-to-sink path and the _actual_ guard. Tests must represent production middleware or transport where a unit mock could conceal a bypass.
 
 ## 3. Correct without obscuring contributor work
 

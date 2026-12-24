@@ -11,7 +11,7 @@ services:
       - ${SEARXNG_VALIDATION_CHECKS:?}:/opt/odysseus-checks:ro
     networks: !override
       - default
-    restart: "no"
+    restart: 'no'
 
 networks:
   default: {}

@@ -7,7 +7,7 @@ const { openBlankEditor, selectTool } = require('./helpers.js');
 async function trackGlobalListeners(page) {
   await page.addInitScript(() => {
     const live = new Map();
-    const targetName = target => (target === window ? 'window' : target === document ? 'document' : null);
+    const targetName = (target) => (target === window ? 'window' : target === document ? 'document' : null);
     const keyOf = (name, type, options) => {
       const capture = typeof options === 'boolean' ? options : !!(options && options.capture);
       return `${name}|${type}|${capture}`;
@@ -46,25 +46,33 @@ async function closeEditor(page) {
     const editor = await window.__photoEditorImport('/static/js/galleryEditor.js');
     editor.closeEditor({ force: true });
   });
-  await expect.poll(async () => page.evaluate(async () => {
-    const editor = await window.__photoEditorImport('/static/js/galleryEditor.js');
-    return editor.isEditorOpen();
-  })).toBe(false);
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => {
+        const editor = await window.__photoEditorImport('/static/js/galleryEditor.js');
+        return editor.isEditorOpen();
+      }),
+    )
+    .toBe(false);
 }
 
 async function reopenEditor(page, name) {
-  await page.evaluate(async nextName => {
+  await page.evaluate(async (nextName) => {
     const editor = await window.__photoEditorImport('/static/js/galleryEditor.js');
     editor.openEditor(null, null, { w: 320, h: 240 }, nextName);
   }, name);
   await page.locator('.ge-main-canvas').waitFor({ state: 'visible', timeout: 20_000 });
-  await expect.poll(async () => page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return state.layers.length;
-  })).toBe(2);
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => {
+        const { state } = await import('/static/js/editor/state.js');
+        return state.layers.length;
+      }),
+    )
+    .toBe(2);
 }
 
-const paletteCount = page => page.evaluate(() => document.querySelectorAll('.ge-command-palette').length);
+const paletteCount = (page) => page.evaluate(() => document.querySelectorAll('.ge-command-palette').length);
 
 test('closing the editor removes its global listeners and command palette', async ({ page }) => {
   await trackGlobalListeners(page);
@@ -95,16 +103,17 @@ test('Escape still cancels crop, transform and lasso after reopening the editor'
   }
   const canvas = page.locator('.ge-main-canvas');
   const box = await canvas.boundingBox();
-  const editorState = () => page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return {
-      cropping: state.cropping,
-      cropRect: state.cropRect,
-      transformActive: state.transformActive,
-      lassoActive: state.lassoActive,
-      lassoPoints: state.lassoPoints.length,
-    };
-  });
+  const editorState = () =>
+    page.evaluate(async () => {
+      const { state } = await import('/static/js/editor/state.js');
+      return {
+        cropping: state.cropping,
+        cropRect: state.cropRect,
+        transformActive: state.transformActive,
+        lassoActive: state.lassoActive,
+        lassoPoints: state.lassoPoints.length,
+      };
+    });
 
   await selectTool(page, 'crop');
   await page.mouse.move(box.x + 40, box.y + 35);
@@ -112,10 +121,12 @@ test('Escape still cancels crop, transform and lasso after reopening the editor'
   await page.mouse.move(box.x + 190, box.y + 150, { steps: 4 });
   await page.keyboard.press('Escape');
   await page.mouse.up();
-  await expect.poll(async () => {
-    const current = await editorState();
-    return { cropping: current.cropping, cropRect: current.cropRect };
-  }).toEqual({ cropping: false, cropRect: null });
+  await expect
+    .poll(async () => {
+      const current = await editorState();
+      return { cropping: current.cropping, cropRect: current.cropRect };
+    })
+    .toEqual({ cropping: false, cropRect: null });
 
   await selectTool(page, 'transform');
   await expect(page.locator('#ge-transform-section')).toBeVisible();
@@ -129,10 +140,12 @@ test('Escape still cancels crop, transform and lasso after reopening the editor'
   await page.mouse.move(box.x + 120, box.y + 160, { steps: 4 });
   await page.keyboard.press('Escape');
   await page.mouse.up();
-  await expect.poll(async () => {
-    const current = await editorState();
-    return { lassoActive: current.lassoActive, lassoPoints: current.lassoPoints };
-  }).toEqual({ lassoActive: false, lassoPoints: 0 });
+  await expect
+    .poll(async () => {
+      const current = await editorState();
+      return { lassoActive: current.lassoActive, lassoPoints: current.lassoPoints };
+    })
+    .toEqual({ lassoActive: false, lassoPoints: 0 });
 });
 
 test('a refused close leaves the open editor untouched', async ({ page }) => {
@@ -143,19 +156,24 @@ test('a refused close leaves the open editor untouched', async ({ page }) => {
   // cancelled it before deciding it was not allowed to close.
   await selectTool(page, 'pen');
   const box = await page.locator('.ge-main-canvas').boundingBox();
-  for (const [x, y] of [[40, 40], [200, 50], [150, 180]]) {
+  for (const [x, y] of [
+    [40, 40],
+    [200, 50],
+    [150, 180],
+  ]) {
     await page.mouse.click(box.x + x, box.y + y);
   }
 
-  const snapshot = () => page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return {
-      open: state.editorOpen,
-      bridge: !!window.__geEditorBridge,
-      bodyClass: document.body.classList.contains('ge-editor-open'),
-      listeners: window.__globalListenerCount(),
-    };
-  });
+  const snapshot = () =>
+    page.evaluate(async () => {
+      const { state } = await import('/static/js/editor/state.js');
+      return {
+        open: state.editorOpen,
+        bridge: !!window.__geEditorBridge,
+        bodyClass: document.body.classList.contains('ge-editor-open'),
+        listeners: window.__globalListenerCount(),
+      };
+    });
   const before = await snapshot();
   expect(before).toMatchObject({ open: true, bridge: true, bodyClass: true });
 
@@ -168,10 +186,11 @@ test('a refused close leaves the open editor untouched', async ({ page }) => {
   expect(await snapshot()).toEqual(before);
 
   // The pen path survived: Enter still closes it into a selection.
-  const hasSelection = () => page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return !!state.wandMask;
-  });
+  const hasSelection = () =>
+    page.evaluate(async () => {
+      const { state } = await import('/static/js/editor/state.js');
+      return !!state.wandMask;
+    });
   expect(await hasSelection()).toBe(false);
   await page.keyboard.press('Enter');
   await expect.poll(hasSelection).toBe(true);
@@ -185,9 +204,11 @@ test('a refused close leaves the open editor untouched', async ({ page }) => {
 
   // A forced close still tears everything down.
   await closeEditor(page);
-  expect(await page.evaluate(() => ({
-    bridge: window.__geEditorBridge,
-    bodyClass: document.body.classList.contains('ge-editor-open'),
-    palettes: document.querySelectorAll('.ge-command-palette').length,
-  }))).toEqual({ bridge: null, bodyClass: false, palettes: 0 });
+  expect(
+    await page.evaluate(() => ({
+      bridge: window.__geEditorBridge,
+      bodyClass: document.body.classList.contains('ge-editor-open'),
+      palettes: document.querySelectorAll('.ge-command-palette').length,
+    })),
+  ).toEqual({ bridge: null, bodyClass: false, palettes: 0 });
 });

@@ -78,9 +78,18 @@ for (const [rname, renderFn] of RENDERERS) {
 // or across a think block that processWithThinking floats to the top.
 const THINKING_CORPUS = [
   ['leading think then answer', '<think>Let me reason about it.</think>\n\nThe answer is 42.'],
-  ['think with internal blank lines', '<think>Step one.\n\nStep two.\n\nStep three.</think>\n\nDone — the result follows.'],
-  ['think then several paragraphs', '<thinking>analyzing the request</thinking>\n\nFirst point made here.\n\nSecond point made here.\n\nThird and final point.'],
-  ['think then code block', '<think>I should show code.</think>\n\nHere:\n\n```python\nprint("hi")\n```\n\nThat is the snippet.'],
+  [
+    'think with internal blank lines',
+    '<think>Step one.\n\nStep two.\n\nStep three.</think>\n\nDone — the result follows.',
+  ],
+  [
+    'think then several paragraphs',
+    '<thinking>analyzing the request</thinking>\n\nFirst point made here.\n\nSecond point made here.\n\nThird and final point.',
+  ],
+  [
+    'think then code block',
+    '<think>I should show code.</think>\n\nHere:\n\n```python\nprint("hi")\n```\n\nThat is the snippet.',
+  ],
 ];
 for (const [name, text] of THINKING_CORPUS) {
   test(`invariant (processWithThinking) — char-by-char — ${name}`, () => {

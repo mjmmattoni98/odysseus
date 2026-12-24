@@ -7,9 +7,19 @@
 
 import uiModule from './ui.js?v=20260916largetoolscroll1';
 import {
-  formatBytes, formatContext, aggregatePullProgress, parseSseEvents, vramInfo,
-  formatExpiresIn, capabilityBadges, allocatedContext, modelKvBytes, validPresetName,
-  suggestPresetName, parseStopSequences, sameOllamaRoot,
+  formatBytes,
+  formatContext,
+  aggregatePullProgress,
+  parseSseEvents,
+  vramInfo,
+  formatExpiresIn,
+  capabilityBadges,
+  allocatedContext,
+  modelKvBytes,
+  validPresetName,
+  suggestPresetName,
+  parseStopSequences,
+  sameOllamaRoot,
 } from './cookbookOllamaFormat.js';
 
 const SERVER_KEY = 'cookbook_ollama_server_v1';
@@ -19,21 +29,25 @@ const API = '/api/cookbook/ollama';
 
 let _servers = null;
 let _serversAt = 0;
-let _installedCache = new Map();   // server id -> { at, data }
-let _pull = null;                   // { controller, model, serverId, state }
+let _installedCache = new Map(); // server id -> { at, data }
+let _pull = null; // { controller, model, serverId, state }
 let _pollTimer = null;
 let _lastInstalled = [];
 let _defaultContext = 0;
 
 function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
 }
 
 async function _json(res) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const detail = data?.detail;
-    const msg = typeof detail === 'string' ? detail : (detail?.message || data?.error || res.statusText || `HTTP ${res.status}`);
+    const msg =
+      typeof detail === 'string' ? detail : detail?.message || data?.error || res.statusText || `HTTP ${res.status}`;
     const err = new Error(msg);
     err.status = res.status;
     err.detail = detail;
@@ -44,7 +58,8 @@ async function _json(res) {
 
 function _post(path, body) {
   return fetch(`${API}${path}`, {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   }).then(_json);
@@ -77,23 +92,29 @@ function _connectHost(host) {
 // ('' = local). Local prefers the discovered local daemon, then endpoints on
 // loopback / host.docker.internal.
 export function pickServerForHost(servers, host) {
-  const list = (servers || []).filter(s => s && s.reachable);
+  const list = (servers || []).filter((s) => s && s.reachable);
   const want = _connectHost(host);
   if (!want) {
     const localHosts = new Set(['127.0.0.1', 'localhost', '::1', 'host.docker.internal']);
-    return list.find(s => s.source === 'local') || list.find(s => localHosts.has(String(s.host || '').toLowerCase())) || null;
+    return (
+      list.find((s) => s.source === 'local') ||
+      list.find((s) => localHosts.has(String(s.host || '').toLowerCase())) ||
+      null
+    );
   }
-  return list.find(s => String(s.host || '').toLowerCase() === want) || null;
+  return list.find((s) => String(s.host || '').toLowerCase() === want) || null;
 }
 
 export function findServerByUrl(servers, url) {
-  return (servers || []).find(s => s && s.reachable && sameOllamaRoot(s.url, url)) || null;
+  return (servers || []).find((s) => s && s.reachable && sameOllamaRoot(s.url, url)) || null;
 }
 
 export async function fetchInstalled(serverId, force = false) {
   const hit = _installedCache.get(serverId);
   if (!force && hit && Date.now() - hit.at < INSTALLED_TTL_MS) return hit.data;
-  const data = await fetch(`${API}/models?server=${encodeURIComponent(serverId)}`, { credentials: 'same-origin' }).then(_json);
+  const data = await fetch(`${API}/models?server=${encodeURIComponent(serverId)}`, { credentials: 'same-origin' }).then(
+    _json,
+  );
   _installedCache.set(serverId, { at: Date.now(), data });
   return data;
 }
@@ -126,7 +147,9 @@ export async function unloadOnServerUrl(url, model) {
 
 // ── Panel ──
 
-function _panel() { return document.getElementById('cookbook-ollama-panel'); }
+function _panel() {
+  return document.getElementById('cookbook-ollama-panel');
+}
 
 function _selectedServerId() {
   return document.getElementById('cookbook-ollama-server')?.value || '';
@@ -197,7 +220,7 @@ function _notice(text, isError = false) {
 
 function _badgesHtml(caps) {
   return capabilityBadges(caps)
-    .map(b => `<span class="cookbook-ollama-badge cookbook-ollama-badge-${esc(b.key)}">${esc(b.label)}</span>`)
+    .map((b) => `<span class="cookbook-ollama-badge cookbook-ollama-badge-${esc(b.key)}">${esc(b.label)}</span>`)
     .join('');
 }
 
@@ -208,16 +231,19 @@ function _renderRunning(models) {
     el.innerHTML = '<div class="cookbook-ollama-empty">No model is loaded right now.</div>';
     return;
   }
-  el.innerHTML = models.map(m => {
-    const v = vramInfo(m);
-    const meta = [
-      formatBytes(m.size),
-      v.label,
-      m.context_length ? `ctx ${formatContext(m.context_length)}` : '',
-      formatExpiresIn(m.expires_at),
-    ].filter(Boolean).join(' · ');
-    const kept = formatExpiresIn(m.expires_at) === 'kept loaded';
-    return `<div class="cookbook-ollama-row" data-model="${esc(m.name)}">
+  el.innerHTML = models
+    .map((m) => {
+      const v = vramInfo(m);
+      const meta = [
+        formatBytes(m.size),
+        v.label,
+        m.context_length ? `ctx ${formatContext(m.context_length)}` : '',
+        formatExpiresIn(m.expires_at),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const kept = formatExpiresIn(m.expires_at) === 'kept loaded';
+      return `<div class="cookbook-ollama-row" data-model="${esc(m.name)}">
       <div class="cookbook-ollama-row-main"><span class="cookbook-ollama-name">${esc(m.name)}</span></div>
       <div class="cookbook-ollama-vram${v.onGpu ? ' is-full' : ''}" title="${esc(`${formatBytes(m.size_vram)} of ${formatBytes(m.size)} in VRAM`)}"><div class="cookbook-ollama-vram-fill" style="width:${v.pct}%"></div></div>
       <div class="cookbook-ollama-meta">${esc(meta)}</div>
@@ -226,7 +252,8 @@ function _renderRunning(models) {
         <button type="button" class="memory-toolbar-btn" data-act="unload">Unload</button>
       </div>
     </div>`;
-  }).join('');
+    })
+    .join('');
 }
 
 function _renderInstalled(models) {
@@ -238,19 +265,22 @@ function _renderInstalled(models) {
     el.innerHTML = '<div class="cookbook-ollama-empty">No models installed on this server yet.</div>';
     return;
   }
-  el.innerHTML = models.map(m => {
-    const ctx = allocatedContext(m, _defaultContext);
-    const kv = modelKvBytes(m, ctx);
-    const meta = [
-      formatBytes(m.size),
-      m.quantization,
-      m.parameter_size,
-      m.context_length ? `ctx max ${formatContext(m.context_length)}` : '',
-      m.parameters?.num_ctx ? `preset ctx ${formatContext(m.parameters.num_ctx)}` : '',
-      kv ? `KV@${formatContext(ctx)} ≤ ${formatBytes(kv)}` : '',
-    ].filter(Boolean).join(' · ');
-    const isEmbed = (m.capabilities || []).includes('embedding');
-    return `<div class="cookbook-ollama-row" data-model="${esc(m.name)}">
+  el.innerHTML = models
+    .map((m) => {
+      const ctx = allocatedContext(m, _defaultContext);
+      const kv = modelKvBytes(m, ctx);
+      const meta = [
+        formatBytes(m.size),
+        m.quantization,
+        m.parameter_size,
+        m.context_length ? `ctx max ${formatContext(m.context_length)}` : '',
+        m.parameters?.num_ctx ? `preset ctx ${formatContext(m.parameters.num_ctx)}` : '',
+        kv ? `KV@${formatContext(ctx)} ≤ ${formatBytes(kv)}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const isEmbed = (m.capabilities || []).includes('embedding');
+      return `<div class="cookbook-ollama-row" data-model="${esc(m.name)}">
       <div class="cookbook-ollama-row-main"><span class="cookbook-ollama-name">${esc(m.name)}</span>${_badgesHtml(m.capabilities)}</div>
       <div class="cookbook-ollama-meta" title="KV estimate is f16 (upper bound); q8_0 KV cache is about half.">${esc(meta)}</div>
       <div class="cookbook-ollama-actions">
@@ -259,16 +289,17 @@ function _renderInstalled(models) {
         <button type="button" class="memory-toolbar-btn danger" data-act="delete">Delete</button>
       </div>
     </div>`;
-  }).join('');
+    })
+    .join('');
 }
 
 function _fillPresetBase(models) {
   const sel = document.querySelector('#cookbook-ollama-preset [data-p="from"]');
   if (!sel) return;
   const prev = sel.value;
-  const chat = models.filter(m => !(m.capabilities || []).includes('embedding'));
-  sel.innerHTML = chat.map(m => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join('');
-  if (prev && chat.some(m => m.name === prev)) sel.value = prev;
+  const chat = models.filter((m) => !(m.capabilities || []).includes('embedding'));
+  sel.innerHTML = chat.map((m) => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join('');
+  if (prev && chat.some((m) => m.name === prev)) sel.value = prev;
   _syncPresetPlaceholders();
 }
 
@@ -278,7 +309,7 @@ function _presetField(name) {
 
 function _syncPresetPlaceholders() {
   const base = _presetField('from')?.value || '';
-  const model = _lastInstalled.find(m => m.name === base);
+  const model = _lastInstalled.find((m) => m.name === base);
   const params = model?.parameters || {};
   for (const key of ['num_ctx', 'temperature', 'top_p', 'top_k', 'min_p', 'repeat_penalty']) {
     const input = _presetField(key);
@@ -287,7 +318,8 @@ function _syncPresetPlaceholders() {
   const ctxInput = _presetField('num_ctx');
   if (ctxInput && model?.context_length) ctxInput.max = String(model.context_length);
   const hint = document.getElementById('cookbook-ollama-preset-hint');
-  if (hint) hint.textContent = model?.context_length ? `Max context for ${base}: ${formatContext(model.context_length)}` : '';
+  if (hint)
+    hint.textContent = model?.context_length ? `Max context for ${base}: ${formatContext(model.context_length)}` : '';
   const nameInput = _presetField('name');
   if (nameInput && !nameInput.dataset.touched) {
     nameInput.value = base ? suggestPresetName(base, Number(ctxInput?.value) || 0) : '';
@@ -298,23 +330,38 @@ async function _refreshServers(force = false) {
   const sel = document.getElementById('cookbook-ollama-server');
   const servers = await fetchOllamaServers(force);
   if (!sel) return servers;
-  const saved = (() => { try { return localStorage.getItem(SERVER_KEY) || ''; } catch { return ''; } })();
+  const saved = (() => {
+    try {
+      return localStorage.getItem(SERVER_KEY) || '';
+    } catch {
+      return '';
+    }
+  })();
   const prev = sel.value || saved;
   sel.innerHTML = servers.length
-    ? servers.map(s => `<option value="${esc(s.id)}">${esc(s.label)}${s.reachable ? '' : ' (offline)'}</option>`).join('')
+    ? servers
+        .map((s) => `<option value="${esc(s.id)}">${esc(s.label)}${s.reachable ? '' : ' (offline)'}</option>`)
+        .join('')
     : '<option value="">No Ollama server found</option>';
-  const pick = servers.find(s => s.id === prev && s.reachable) || servers.find(s => s.reachable) || servers[0];
+  const pick = servers.find((s) => s.id === prev && s.reachable) || servers.find((s) => s.reachable) || servers[0];
   if (pick) sel.value = pick.id;
   return servers;
 }
 
 async function _refreshData({ force = false } = {}) {
   const serverId = _selectedServerId();
-  const server = (_servers || []).find(s => s.id === serverId);
+  const server = (_servers || []).find((s) => s.id === serverId);
   const ver = document.getElementById('cookbook-ollama-version');
-  if (ver) ver.textContent = server ? (server.reachable ? `Ollama ${server.version} · ${server.url}` : `${server.url} — offline`) : '';
+  if (ver)
+    ver.textContent = server
+      ? server.reachable
+        ? `Ollama ${server.version} · ${server.url}`
+        : `${server.url} — offline`
+      : '';
   if (!server) {
-    _notice('No Ollama server is registered or reachable. Start Ollama on this machine, or add it in Settings → Models (native URL, e.g. http://host.docker.internal:11434).');
+    _notice(
+      'No Ollama server is registered or reachable. Start Ollama on this machine, or add it in Settings → Models (native URL, e.g. http://host.docker.internal:11434).',
+    );
     _renderRunning([]);
     _renderInstalled([]);
     return;
@@ -345,15 +392,23 @@ async function _refreshRunningOnly() {
   const serverId = _selectedServerId();
   if (!serverId) return;
   try {
-    const running = await fetch(`${API}/running?server=${encodeURIComponent(serverId)}`, { credentials: 'same-origin' }).then(_json);
+    const running = await fetch(`${API}/running?server=${encodeURIComponent(serverId)}`, {
+      credentials: 'same-origin',
+    }).then(_json);
     _renderRunning(running?.models || []);
-  } catch { /* transient */ }
+  } catch {
+    /* transient */
+  }
 }
 
 function _startPolling() {
   if (_pollTimer) return;
   _pollTimer = setInterval(() => {
-    if (!_panel()?.isConnected || !_panelVisible()) { clearInterval(_pollTimer); _pollTimer = null; return; }
+    if (!_panel()?.isConnected || !_panelVisible()) {
+      clearInterval(_pollTimer);
+      _pollTimer = null;
+      return;
+    }
     _refreshRunningOnly();
   }, 10000);
 }
@@ -402,11 +457,18 @@ export async function startOllamaPull(serverId, model) {
     return false;
   }
   const controller = new AbortController();
-  _pull = { controller, model: name, serverId, state: aggregatePullProgress(null, { event: 'progress', data: {} }), finished: false };
+  _pull = {
+    controller,
+    model: name,
+    serverId,
+    state: aggregatePullProgress(null, { event: 'progress', data: {} }),
+    finished: false,
+  };
   _renderPullState();
   try {
     const res = await fetch(`${API}/pull`, {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ server: serverId, model: name }),
       signal: controller.signal,
@@ -424,7 +486,8 @@ export async function startOllamaPull(serverId, model) {
       for (const ev of parsed.events) _pull.state = aggregatePullProgress(_pull.state, ev);
       _renderPullState();
     }
-    if (!_pull.state.done && !_pull.state.error) _pull.state = { ..._pull.state, error: 'Connection closed before the pull finished.' };
+    if (!_pull.state.done && !_pull.state.error)
+      _pull.state = { ..._pull.state, error: 'Connection closed before the pull finished.' };
   } catch (e) {
     if (e?.name === 'AbortError') _pull.cancelled = true;
     else _pull.state = { ..._pull.state, error: e.message || String(e) };
@@ -441,15 +504,25 @@ export async function startOllamaPull(serverId, model) {
 }
 
 async function _deleteModel(serverId, model) {
-  const ok = await uiModule.styledConfirm(`Delete ${model} from this Ollama server? Its weights are removed from disk (shared layers used by other models are kept).`, { title: 'Delete model', confirmText: 'Delete', danger: true });
+  const ok = await uiModule.styledConfirm(
+    `Delete ${model} from this Ollama server? Its weights are removed from disk (shared layers used by other models are kept).`,
+    { title: 'Delete model', confirmText: 'Delete', danger: true },
+  );
   if (!ok) return;
-  const url = (force) => `${API}/models?server=${encodeURIComponent(serverId)}&model=${encodeURIComponent(model)}${force ? '&force=true' : ''}`;
+  const url = (force) =>
+    `${API}/models?server=${encodeURIComponent(serverId)}&model=${encodeURIComponent(model)}${force ? '&force=true' : ''}`;
   try {
     await fetch(url(false), { method: 'DELETE', credentials: 'same-origin' }).then(_json);
   } catch (e) {
-    if (e.status !== 409) { uiModule.showError(`Delete failed: ${e.message}`); return; }
-    const uses = (e.detail?.in_use || []).map(u => u.setting).join(', ');
-    const again = await uiModule.styledConfirm(`${model} is currently configured as: ${uses}. Those features will fail until you pick another model. Delete anyway?`, { title: 'Model in use', confirmText: 'Delete anyway', danger: true });
+    if (e.status !== 409) {
+      uiModule.showError(`Delete failed: ${e.message}`);
+      return;
+    }
+    const uses = (e.detail?.in_use || []).map((u) => u.setting).join(', ');
+    const again = await uiModule.styledConfirm(
+      `${model} is currently configured as: ${uses}. Those features will fail until you pick another model. Delete anyway?`,
+      { title: 'Model in use', confirmText: 'Delete anyway', danger: true },
+    );
     if (!again) return;
     try {
       await fetch(url(true), { method: 'DELETE', credentials: 'same-origin' }).then(_json);
@@ -465,7 +538,10 @@ async function _deleteModel(serverId, model) {
 
 async function _keepAlive(serverId, model, keepAlive, confirmLoad) {
   if (confirmLoad) {
-    const ok = await uiModule.styledConfirm(`Load ${model} and keep it in memory? With OLLAMA_MAX_LOADED_MODELS=1 this evicts the currently loaded model.`, { title: 'Load model', confirmText: 'Load' });
+    const ok = await uiModule.styledConfirm(
+      `Load ${model} and keep it in memory? With OLLAMA_MAX_LOADED_MODELS=1 this evicts the currently loaded model.`,
+      { title: 'Load model', confirmText: 'Load' },
+    );
     if (!ok) return;
     uiModule.showToast(`Loading ${model}…`);
   }
@@ -496,9 +572,14 @@ function _presetBody(serverId, overwrite) {
 
 async function _createPreset(serverId) {
   const body = _presetBody(serverId, false);
-  if (!body.from) { uiModule.showError('Pick a base model.'); return; }
+  if (!body.from) {
+    uiModule.showError('Pick a base model.');
+    return;
+  }
   if (!validPresetName(body.name)) {
-    uiModule.showError('Preset name: lowercase letters, digits, ".", "_" or "-", with one optional ":tag" (e.g. qwen3:8b-64k).');
+    uiModule.showError(
+      'Preset name: lowercase letters, digits, ".", "_" or "-", with one optional ":tag" (e.g. qwen3:8b-64k).',
+    );
     return;
   }
   const btn = document.getElementById('cookbook-ollama-preset-create');
@@ -508,7 +589,11 @@ async function _createPreset(serverId) {
       await _post('/create', body);
     } catch (e) {
       if (e.status !== 409) throw e;
-      const ok = await uiModule.styledConfirm(`${body.name} already exists. Replace it?`, { title: 'Replace preset', confirmText: 'Replace', danger: true });
+      const ok = await uiModule.styledConfirm(`${body.name} already exists. Replace it?`, {
+        title: 'Replace preset',
+        confirmText: 'Replace',
+        danger: true,
+      });
       if (!ok) return;
       await _post('/create', { ...body, overwrite: true });
     }
@@ -526,7 +611,9 @@ async function _createPreset(serverId) {
 
 function _wirePanel(panel) {
   panel.querySelector('#cookbook-ollama-server')?.addEventListener('change', (e) => {
-    try { localStorage.setItem(SERVER_KEY, e.target.value || ''); } catch {}
+    try {
+      localStorage.setItem(SERVER_KEY, e.target.value || '');
+    } catch {}
     _refreshData();
   });
   panel.querySelector('#cookbook-ollama-refresh')?.addEventListener('click', async () => {
@@ -536,7 +623,12 @@ function _wirePanel(panel) {
   const pullInput = panel.querySelector('#cookbook-ollama-pull-input');
   const doPull = () => startOllamaPull(_selectedServerId(), pullInput?.value || '');
   panel.querySelector('#cookbook-ollama-pull-btn')?.addEventListener('click', doPull);
-  pullInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doPull(); } });
+  pullInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      doPull();
+    }
+  });
   panel.querySelector('#cookbook-ollama-pull-cancel')?.addEventListener('click', () => {
     if (_pull && !_pull.finished) _pull.controller.abort();
   });
@@ -558,15 +650,22 @@ function _wirePanel(panel) {
       const nameInput = _presetField('name');
       if (nameInput) delete nameInput.dataset.touched;
       _syncPresetPlaceholders();
-      if (details) { details.open = true; details.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      if (details) {
+        details.open = true;
+        details.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
     }
   };
   panel.querySelector('#cookbook-ollama-running')?.addEventListener('click', onRowAction);
   panel.querySelector('#cookbook-ollama-installed')?.addEventListener('click', onRowAction);
   _presetField('from')?.addEventListener('change', _syncPresetPlaceholders);
   _presetField('num_ctx')?.addEventListener('input', _syncPresetPlaceholders);
-  _presetField('name')?.addEventListener('input', (e) => { e.target.dataset.touched = '1'; });
-  panel.querySelector('#cookbook-ollama-preset-create')?.addEventListener('click', () => _createPreset(_selectedServerId()));
+  _presetField('name')?.addEventListener('input', (e) => {
+    e.target.dataset.touched = '1';
+  });
+  panel
+    .querySelector('#cookbook-ollama-preset-create')
+    ?.addEventListener('click', () => _createPreset(_selectedServerId()));
 }
 
 export async function renderOllamaPanel({ force = false } = {}) {
@@ -601,5 +700,11 @@ export async function pullViaApiForHost(host, model) {
 }
 
 if (typeof window !== 'undefined') {
-  window.cookbookOllama = { renderOllamaPanel, pullViaApiForHost, fetchInstalledForHost, unloadOnServerUrl, invalidateOllamaCache };
+  window.cookbookOllama = {
+    renderOllamaPanel,
+    pullViaApiForHost,
+    fetchInstalledForHost,
+    unloadOnServerUrl,
+    invalidateOllamaCache,
+  };
 }

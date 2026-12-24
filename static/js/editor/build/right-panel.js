@@ -43,22 +43,31 @@ export function buildRightPanel({ controlsHTML, layerPanelHTML, extraPanels = []
   // the sheet back. Only the top ~40 px (grab handle area) initiates
   // the gesture so taps on inputs/sliders inside the panel still work.
   {
-    let sy = 0, dragging = false;
-    controls.addEventListener('touchstart', (e) => {
-      if (window.innerWidth > 700) return;
-      const rect = controls.getBoundingClientRect();
-      const t = e.touches[0];
-      // Only engage if touch starts in the top grab zone.
-      if (t.clientY - rect.top > 40) return;
-      sy = t.clientY;
-      dragging = true;
-      controls.style.transition = 'none';
-    }, { passive: true });
-    controls.addEventListener('touchmove', (e) => {
-      if (!dragging) return;
-      const dy = e.touches[0].clientY - sy;
-      if (dy > 0) controls.style.transform = `translateY(${dy}px)`;
-    }, { passive: true });
+    let sy = 0,
+      dragging = false;
+    controls.addEventListener(
+      'touchstart',
+      (e) => {
+        if (window.innerWidth > 700) return;
+        const rect = controls.getBoundingClientRect();
+        const t = e.touches[0];
+        // Only engage if touch starts in the top grab zone.
+        if (t.clientY - rect.top > 40) return;
+        sy = t.clientY;
+        dragging = true;
+        controls.style.transition = 'none';
+      },
+      { passive: true },
+    );
+    controls.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!dragging) return;
+        const dy = e.touches[0].clientY - sy;
+        if (dy > 0) controls.style.transform = `translateY(${dy}px)`;
+      },
+      { passive: true },
+    );
     controls.addEventListener('touchend', (e) => {
       if (!dragging) return;
       dragging = false;
@@ -95,7 +104,7 @@ export function buildRightPanel({ controlsHTML, layerPanelHTML, extraPanels = []
   // Move every slider-row's value chip out of its <label> and place
   // it AFTER the slider, so the value sits on the right edge of the
   // row instead of being smashed against the slider track on the left.
-  controls.querySelectorAll('.ge-eraser-row').forEach(row => {
+  controls.querySelectorAll('.ge-eraser-row').forEach((row) => {
     const valueSpan = row.querySelector('label > span[id$="-label"]');
     const slider = row.querySelector('input[type="range"]');
     if (valueSpan && slider) {
@@ -118,15 +127,22 @@ export function buildRightPanel({ controlsHTML, layerPanelHTML, extraPanels = []
       const claimLayerSheet = () => {
         if (window.innerWidth <= 700) controls.classList.add('dismissed');
       };
-      let sy = 0, sx = 0, dragging = false, didSwipe = false;
-      header.addEventListener('touchstart', (e) => {
-        if (window.innerWidth > 700) return;
-        if (e.target.closest('button')) return;
-        sy = e.touches[0].clientY;
-        sx = e.touches[0].clientX;
-        dragging = true;
+      let sy = 0,
+        sx = 0,
+        dragging = false,
         didSwipe = false;
-      }, { passive: true });
+      header.addEventListener(
+        'touchstart',
+        (e) => {
+          if (window.innerWidth > 700) return;
+          if (e.target.closest('button')) return;
+          sy = e.touches[0].clientY;
+          sx = e.touches[0].clientX;
+          dragging = true;
+          didSwipe = false;
+        },
+        { passive: true },
+      );
       header.addEventListener('touchend', (e) => {
         if (!dragging) return;
         dragging = false;
@@ -159,7 +175,10 @@ export function buildRightPanel({ controlsHTML, layerPanelHTML, extraPanels = []
       header.addEventListener('click', (e) => {
         if (window.innerWidth > 700) return;
         if (e.target.closest('button')) return;
-        if (didSwipe) { didSwipe = false; return; }
+        if (didSwipe) {
+          didSwipe = false;
+          return;
+        }
         claimLayerSheet();
         // Click cycles between peek and expanded; minimized comes
         // back to peek (so a tap on the handle always reveals at
@@ -204,7 +223,9 @@ export function buildRightPanel({ controlsHTML, layerPanelHTML, extraPanels = []
     head.append(title, closeBtn);
     overlay.append(head, mDock.dock);
     rightPanel.appendChild(overlay);
-    closeBtn.addEventListener('click', () => { overlay.hidden = true; });
+    closeBtn.addEventListener('click', () => {
+      overlay.hidden = true;
+    });
 
     const hdr = layerPanel.querySelector('.ge-layers-header');
     if (hdr) {
@@ -230,9 +251,7 @@ export function buildRightPanel({ controlsHTML, layerPanelHTML, extraPanels = []
   let dock = null;
   if (Array.isArray(extraPanels) && extraPanels.length) {
     dock = buildDock({
-      entries: [
-        ...(Array.isArray(extraPanels) ? extraPanels : []),
-      ],
+      entries: [...(Array.isArray(extraPanels) ? extraPanels : [])],
       defaultId: (Array.isArray(extraPanels) && extraPanels[0]?.id) || null,
       persistKey: 'ge-dock-active',
       // Narrow desktop columns get the compact selector fallback; the
@@ -272,23 +291,31 @@ export function buildRightPanel({ controlsHTML, layerPanelHTML, extraPanels = []
     e.preventDefault();
     document.body.style.cursor = 'ew-resize';
   });
-  document.addEventListener('mousemove', (e) => {
-    if (!panelResizing) return;
-    // Dragging left → wider panel (the panel sits on the right of
-    // the editor, so a leftward drag pulls its left edge left).
-    const delta = panelStartX - e.clientX;
-    const next = Math.max(160, Math.min(window.innerWidth - 200, panelStartW + delta));
-    rightPanel.style.flex = `0 0 ${next}px`;
-  }, { signal });
-  document.addEventListener('mouseup', () => {
-    if (!panelResizing) return;
-    panelResizing = false;
-    document.body.style.cursor = '';
-    try {
-      const w = Math.round(rightPanel.getBoundingClientRect().width);
-      localStorage.setItem('ge-right-panel-width', String(w));
-    } catch {}
-  }, { signal });
+  document.addEventListener(
+    'mousemove',
+    (e) => {
+      if (!panelResizing) return;
+      // Dragging left → wider panel (the panel sits on the right of
+      // the editor, so a leftward drag pulls its left edge left).
+      const delta = panelStartX - e.clientX;
+      const next = Math.max(160, Math.min(window.innerWidth - 200, panelStartW + delta));
+      rightPanel.style.flex = `0 0 ${next}px`;
+    },
+    { signal },
+  );
+  document.addEventListener(
+    'mouseup',
+    () => {
+      if (!panelResizing) return;
+      panelResizing = false;
+      document.body.style.cursor = '';
+      try {
+        const w = Math.round(rightPanel.getBoundingClientRect().width);
+        localStorage.setItem('ge-right-panel-width', String(w));
+      } catch {}
+    },
+    { signal },
+  );
 
   return { rightPanel, controls, layerPanel, panelResize, dock, mobilePanels };
 }

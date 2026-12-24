@@ -12,7 +12,8 @@ const STRIP_ID = 'notes-context-strip';
 const HISTORY_ID = 'chat-history';
 // Saves from the note window come in bursts while typing.
 const CHANGE_DELAY_MS = 300;
-const REMOVE_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+const REMOVE_ICON =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
 /**
  * Open a note in the note window, over the chat. The window reads the note
@@ -69,12 +70,16 @@ export function createContextStrip({
     const excerpt = noteExcerpt(note);
     const body = excerpt ? renderMarkdown(excerpt) : '';
     const label = title || 'Untitled note';
-    return `<div class="note-card notes-context-card${colorClass(note)}" role="button" tabindex="0" data-context-note-id="${esc(id)}" aria-label="Open note: ${esc(label)}">`
-      + `<div class="note-card-header"><div class="note-card-title${title ? '' : ' empty'}">${esc(title)}</div>`
-      + (removable ? `<button type="button" class="notes-context-remove" data-context-remove="${esc(id)}" title="Remove from this chat's context" aria-label="Remove ${esc(label)} from this chat's context">${REMOVE_ICON}</button>` : '')
-      + '</div>'
-      + (body ? `<div class="note-content-preview note-md-preview notes-context-excerpt">${body}</div>` : '')
-      + '</div>';
+    return (
+      `<div class="note-card notes-context-card${colorClass(note)}" role="button" tabindex="0" data-context-note-id="${esc(id)}" aria-label="Open note: ${esc(label)}">` +
+      `<div class="note-card-header"><div class="note-card-title${title ? '' : ' empty'}">${esc(title)}</div>` +
+      (removable
+        ? `<button type="button" class="notes-context-remove" data-context-remove="${esc(id)}" title="Remove from this chat's context" aria-label="Remove ${esc(label)} from this chat's context">${REMOVE_ICON}</button>`
+        : '') +
+      '</div>' +
+      (body ? `<div class="note-content-preview note-md-preview notes-context-excerpt">${body}</div>` : '') +
+      '</div>'
+    );
   }
 
   // The chat's note at the top of the conversation. Loading a chat empties
@@ -82,19 +87,27 @@ export function createContextStrip({
   // as long as it is still this chat's note.
   function placeHeader() {
     if (!header || !history) return;
-    if (header.dataset.chatNoteId !== String(scopeNoteId() || '')) { header.remove(); header = null; return; }
+    if (header.dataset.chatNoteId !== String(scopeNoteId() || '')) {
+      header.remove();
+      header = null;
+      return;
+    }
     if (history.firstChild !== header) history.insertBefore(header, history.firstChild);
   }
 
   function renderHeader(entry) {
     if (!history) return;
-    if (!entry) { header?.remove(); header = null; return; }
+    if (!entry) {
+      header?.remove();
+      header = null;
+      return;
+    }
     if (!header) {
       header = doc.createElement('div');
       header.className = 'notes-chat-note';
       header.setAttribute('role', 'note');
       header.setAttribute('aria-label', "This chat's note");
-      header.addEventListener('click', event => activate(event.target));
+      header.addEventListener('click', (event) => activate(event.target));
       header.addEventListener('keydown', onKey);
     }
     header.dataset.chatNoteId = entry.id;
@@ -105,10 +118,13 @@ export function createContextStrip({
   /** The cards for the notes in context that are loaded. */
   function render() {
     if (!strip) return;
-    const shown = entries().filter(entry => notes.has(entry.id));
-    renderHeader(shown.find(entry => !entry.removable) || null);
-    const selectedCards = shown.filter(entry => entry.removable);
-    if (!selectedCards.length) { hide(); return; }
+    const shown = entries().filter((entry) => notes.has(entry.id));
+    renderHeader(shown.find((entry) => !entry.removable) || null);
+    const selectedCards = shown.filter((entry) => entry.removable);
+    if (!selectedCards.length) {
+      hide();
+      return;
+    }
     strip.innerHTML = selectedCards.map(cardHtml).join('');
     strip.hidden = false;
   }
@@ -117,19 +133,34 @@ export function createContextStrip({
   async function sync({ reload = false } = {}) {
     if (!strip) return;
     const mine = ++seq;
-    const wanted = entries().map(entry => entry.id);
-    const toLoad = wanted.filter(id => reload || (!notes.has(id) && !missing.has(id)));
+    const wanted = entries().map((entry) => entry.id);
+    const toLoad = wanted.filter((id) => reload || (!notes.has(id) && !missing.has(id)));
     for (const id of toLoad) {
       const local = localNote(id);
-      if (local) { notes.set(id, { ...local }); missing.delete(id); }
+      if (local) {
+        notes.set(id, { ...local });
+        missing.delete(id);
+      }
     }
-    const remote = toLoad.filter(id => !localNote(id));
+    const remote = toLoad.filter((id) => !localNote(id));
     if (remote.length) {
-      const loaded = await Promise.all(remote.map(id => api.getNote(id).then(note => [id, note], () => [id, null])));
+      const loaded = await Promise.all(
+        remote.map((id) =>
+          api.getNote(id).then(
+            (note) => [id, note],
+            () => [id, null],
+          ),
+        ),
+      );
       if (mine !== seq) return;
       for (const [id, note] of loaded) {
-        if (note) { notes.set(id, note); missing.delete(id); }
-        else { notes.delete(id); missing.add(id); }
+        if (note) {
+          notes.set(id, note);
+          missing.delete(id);
+        } else {
+          notes.delete(id);
+          missing.add(id);
+        }
       }
     }
     render();
@@ -145,18 +176,28 @@ export function createContextStrip({
   function changed() {
     if (!strip) return;
     scheduler.clearTimeout(changeTimer);
-    changeTimer = scheduler.setTimeout(() => { changeTimer = null; sync({ reload: true }); }, CHANGE_DELAY_MS);
+    changeTimer = scheduler.setTimeout(() => {
+      changeTimer = null;
+      sync({ reload: true });
+    }, CHANGE_DELAY_MS);
   }
 
   /** What the message about to be sent carries: the notes on screen, as a sent message records them. */
   function current() {
     if (!strip) return [];
-    return contextNoteRecord(entries().filter(entry => notes.has(entry.id)).map(entry => notes.get(entry.id)));
+    return contextNoteRecord(
+      entries()
+        .filter((entry) => notes.has(entry.id))
+        .map((entry) => notes.get(entry.id)),
+    );
   }
 
   function activate(target) {
     const remove = target.closest('[data-context-remove]');
-    if (remove) { removeFromContext(remove.dataset.contextRemove); return; }
+    if (remove) {
+      removeFromContext(remove.dataset.contextRemove);
+      return;
+    }
     const card = target.closest('[data-context-note-id]');
     if (card) openNote(card.dataset.contextNoteId, notes.get(card.dataset.contextNoteId) || null);
   }
@@ -174,9 +215,9 @@ export function createContextStrip({
     if (!strip) return;
     history = doc.getElementById(HISTORY_ID);
     if (history && Observer) new Observer(placeHeader).observe(history, { childList: true });
-    strip.addEventListener('click', event => activate(event.target));
+    strip.addEventListener('click', (event) => activate(event.target));
     strip.addEventListener('keydown', onKey);
-    win.addEventListener('odysseus:notes-context-changed', event => setSelected(event.detail?.noteIds));
+    win.addEventListener('odysseus:notes-context-changed', (event) => setSelected(event.detail?.noteIds));
     // The chat's own note comes from the sessions list: a new chat, or the
     // list arriving after the chat was opened.
     win.addEventListener('odysseus:session-changed', () => sync());
@@ -184,5 +225,14 @@ export function createContextStrip({
     sync();
   }
 
-  return { start, sync, render, changed, current, setSelected, isShowing: () => !!strip && !strip.hidden, hasChatNote: () => !!header };
+  return {
+    start,
+    sync,
+    render,
+    changed,
+    current,
+    setSelected,
+    isShowing: () => !!strip && !strip.hidden,
+    hasChatNote: () => !!header,
+  };
 }

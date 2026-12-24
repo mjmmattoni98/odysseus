@@ -1,44 +1,55 @@
 /** Mobile card long press, placeholder drag and reorder persistence. */
-export function createMobileReorder({
-  lifecycle,
-  _applyMasonry,
-  _enterSelectMode,
-  commitMobileOrder,
-  app,
-}) {
+export function createMobileReorder({ lifecycle, _applyMasonry, _enterSelectMode, commitMobileOrder, app }) {
   function _bindLongPressDrag(card) {
     let pressTimer = null;
-    let startX = 0, startY = 0;
+    let startX = 0,
+      startY = 0;
     let armed = false;
     const CANCEL_PX = 8;
     const HOLD_MS = 450;
 
-    card.addEventListener('touchstart', (e) => {
-      // Don't fight scroll on touchpoints over real interactive children
-      // (in mobile-mode they're CSS-hidden anyway, but be defensive).
-      if (e.target.closest('button, input, a')) return;
-      if (e.touches.length !== 1) return;
-      armed = true;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-      pressTimer = setTimeout(() => {
+    card.addEventListener(
+      'touchstart',
+      (e) => {
+        // Don't fight scroll on touchpoints over real interactive children
+        // (in mobile-mode they're CSS-hidden anyway, but be defensive).
+        if (e.target.closest('button, input, a')) return;
+        if (e.touches.length !== 1) return;
+        armed = true;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        pressTimer = setTimeout(() => {
+          if (!armed) return;
+          try {
+            navigator.vibrate?.(15);
+          } catch {}
+          app.setSuppressNextNoteTapId(card.dataset.noteId);
+          _enterSelectMode(card.dataset.noteId);
+        }, HOLD_MS);
+      },
+      { passive: true },
+    );
+    card.addEventListener(
+      'touchmove',
+      (e) => {
         if (!armed) return;
-        try { navigator.vibrate?.(15); } catch {}
-        app.setSuppressNextNoteTapId(card.dataset.noteId);
-        _enterSelectMode(card.dataset.noteId);
-      }, HOLD_MS);
-    }, { passive: true });
-    card.addEventListener('touchmove', (e) => {
-      if (!armed) return;
-      const t = e.touches[0];
-      if (Math.abs(t.clientX - startX) > CANCEL_PX || Math.abs(t.clientY - startY) > CANCEL_PX) {
-        armed = false;
-        if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
-      }
-    }, { passive: true });
+        const t = e.touches[0];
+        if (Math.abs(t.clientX - startX) > CANCEL_PX || Math.abs(t.clientY - startY) > CANCEL_PX) {
+          armed = false;
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        }
+      },
+      { passive: true },
+    );
     const cancel = () => {
       armed = false;
-      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
     };
     lifecycle.onDispose(card, cancel);
     card.addEventListener('touchend', cancel, { passive: true });
@@ -53,9 +64,13 @@ export function createMobileReorder({
     document.body.classList.add('notes-drag-mode');
     document.querySelectorAll('.note-card').forEach(_setupDragForCard);
     if (!_docDragHandlersBound) {
-      lifecycle.listen(document.getElementById('notes-pane'), document, 'touchmove', _onDocTouchMove, { passive: false });
-      lifecycle.listen(document.getElementById('notes-pane'), document, 'touchend',  _onDocTouchEnd,  { passive: true });
-      lifecycle.listen(document.getElementById('notes-pane'), document, 'touchcancel', _onDocTouchEnd, { passive: true });
+      lifecycle.listen(document.getElementById('notes-pane'), document, 'touchmove', _onDocTouchMove, {
+        passive: false,
+      });
+      lifecycle.listen(document.getElementById('notes-pane'), document, 'touchend', _onDocTouchEnd, { passive: true });
+      lifecycle.listen(document.getElementById('notes-pane'), document, 'touchcancel', _onDocTouchEnd, {
+        passive: true,
+      });
       _docDragHandlersBound = true;
     }
     // Auto-grab the card the user long-pressed : they're already holding
@@ -78,14 +93,18 @@ export function createMobileReorder({
   function _setupDragForCard(card) {
     if (card.dataset.dragBound === '1') return;
     card.dataset.dragBound = '1';
-    card.addEventListener('touchstart', (e) => {
-      if (!document.body.classList.contains('notes-drag-mode')) return;
-      if (e.touches.length !== 1) return;
-      if (_dragState) return;
-      e.preventDefault();
-      e.stopPropagation();
-      _beginGrab(card, e.touches[0]);
-    }, { passive: false });
+    card.addEventListener(
+      'touchstart',
+      (e) => {
+        if (!document.body.classList.contains('notes-drag-mode')) return;
+        if (e.touches.length !== 1) return;
+        if (_dragState) return;
+        e.preventDefault();
+        e.stopPropagation();
+        _beginGrab(card, e.touches[0]);
+      },
+      { passive: false },
+    );
   }
 
   function _beginGrab(card, touch) {
@@ -105,8 +124,8 @@ export function createMobileReorder({
     card.classList.add('note-card-dragging');
     card.style.position = 'fixed';
     card.style.left = rect.left + 'px';
-    card.style.top  = rect.top + 'px';
-    card.style.width  = rect.width + 'px';
+    card.style.top = rect.top + 'px';
+    card.style.width = rect.width + 'px';
     card.style.height = rect.height + 'px';
     card.style.margin = '0';
     card.style.zIndex = '10001';
@@ -114,11 +133,16 @@ export function createMobileReorder({
     card.style.pointerEvents = 'none';
 
     _dragState = {
-      card, placeholder, grid, prevStyle,
+      card,
+      placeholder,
+      grid,
+      prevStyle,
       grabOffsetX: touch.clientX - rect.left,
       grabOffsetY: touch.clientY - rect.top,
     };
-    try { navigator.vibrate?.(8); } catch {}
+    try {
+      navigator.vibrate?.(8);
+    } catch {}
   }
 
   function _onDocTouchMove(e) {
@@ -127,7 +151,7 @@ export function createMobileReorder({
     e.preventDefault();
     const touch = e.touches[0];
     const { card, placeholder, grid } = _dragState;
-    card.style.left = (touch.clientX - _dragState.grabOffsetX) + 'px';
+    card.style.left = touch.clientX - _dragState.grabOffsetX + 'px';
     const quickAdd = grid.querySelector('.notes-quick-add');
     const minTop = quickAdd ? quickAdd.getBoundingClientRect().bottom + 4 : grid.getBoundingClientRect().top;
     const maxTop = Math.max(minTop, window.innerHeight - card.getBoundingClientRect().height - 8);
@@ -136,9 +160,7 @@ export function createMobileReorder({
 
     const hitY = Math.max(minTop + 1, Math.min(window.innerHeight - 1, touch.clientY));
     const under = document.elementFromPoint(touch.clientX, hitY);
-    const target = under && under.closest
-      ? under.closest('.note-card:not(.note-card-dragging)')
-      : null;
+    const target = under && under.closest ? under.closest('.note-card:not(.note-card-dragging)') : null;
     if (!target || target === card) return;
     if (target.parentNode !== grid) return;
 
@@ -170,7 +192,7 @@ export function createMobileReorder({
     const phRect = placeholder.getBoundingClientRect();
     card.style.transition = 'left 0.2s ease, top 0.2s ease';
     card.style.left = phRect.left + 'px';
-    card.style.top  = phRect.top + 'px';
+    card.style.top = phRect.top + 'px';
     setTimeout(() => {
       placeholder.parentNode.insertBefore(card, placeholder);
       placeholder.remove();
@@ -192,7 +214,9 @@ export function createMobileReorder({
   async function _commitNoteReorder() {
     const grid = document.querySelector('#notes-pane .notes-pane-body');
     if (!grid) return;
-    const ids = Array.from(grid.querySelectorAll('.note-card')).map(c => c.dataset.noteId).filter(Boolean);
+    const ids = Array.from(grid.querySelectorAll('.note-card'))
+      .map((c) => c.dataset.noteId)
+      .filter(Boolean);
     if (!ids.length) return;
     await commitMobileOrder(ids);
   }
@@ -210,5 +234,15 @@ export function createMobileReorder({
     document.body.classList.remove('notes-drag-mode');
     _docDragHandlersBound = false;
   }
-  return { dispose, _bindLongPressDrag, _enterDragMode, _exitDragMode, _setupDragForCard, _beginGrab, _onDocTouchMove, _onDocTouchEnd, _commitNoteReorder };
+  return {
+    dispose,
+    _bindLongPressDrag,
+    _enterDragMode,
+    _exitDragMode,
+    _setupDragForCard,
+    _beginGrab,
+    _onDocTouchMove,
+    _onDocTouchEnd,
+    _commitNoteReorder,
+  };
 }

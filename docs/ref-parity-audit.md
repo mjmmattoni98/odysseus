@@ -31,18 +31,18 @@ Roughly 30 seconds for a 100-commit window; it grows linearly, so bound a wide
 audit with `--since`. Add `--format json` for a machine-readable report and
 `--output PATH` to write it to a file.
 
-| Flag | Effect |
-|---|---|
-| `--source REF` | The ref whose commits are audited. Required. |
-| `--target REF` | The ref searched for traces of them. Required. |
-| `--since` / `--until` | Bound the commit range. Both filter **committer** date, which is also the date the report prints. |
-| `--traversal linear` | Default. Individual authored commits, merges dropped. Finds a fix that arrived on a side branch. |
-| `--traversal first-parent` | One row per merge into the source branch, which reads as one row per merged pull request. |
-| `--probes N` | Probe lines sampled per commit, default 4. |
-| `--exclude GLOB` | Extra path glob whose lines are not used as probes. Repeatable. |
-| `--no-default-excludes` | Drop the built-in vendored / lockfile / binary exclusions. |
-| `--top N` | Rows shown per file list, default 50. |
-| `--repo PATH` | Repository to run in. Defaults to this checkout. |
+| Flag                       | Effect                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `--source REF`             | The ref whose commits are audited. Required.                                                      |
+| `--target REF`             | The ref searched for traces of them. Required.                                                    |
+| `--since` / `--until`      | Bound the commit range. Both filter **committer** date, which is also the date the report prints. |
+| `--traversal linear`       | Default. Individual authored commits, merges dropped. Finds a fix that arrived on a side branch.  |
+| `--traversal first-parent` | One row per merge into the source branch, which reads as one row per merged pull request.         |
+| `--probes N`               | Probe lines sampled per commit, default 4.                                                        |
+| `--exclude GLOB`           | Extra path glob whose lines are not used as probes. Repeatable.                                   |
+| `--no-default-excludes`    | Drop the built-in vendored / lockfile / binary exclusions.                                        |
+| `--top N`                  | Rows shown per file list, default 50.                                                             |
+| `--repo PATH`              | Repository to run in. Defaults to this checkout.                                                  |
 
 ## How a verdict is reached
 
@@ -58,12 +58,12 @@ Probes are stripped of leading and trailing whitespace, so a change that was
 re-indented on the target still counts as present. The whole target tree is
 searched, not the same file, because a ported fix routinely moves.
 
-| Verdict | Meaning |
-|---|---|
-| **absent** | No probe found anywhere in the target. Treat as a real gap and read the diff. |
-| **partial** | Some probes found. **Inconclusive.** A line can be rewritten by a refactor on the target and still be the same change. |
-| **present** | Every probe found. The change is almost certainly there in some form. |
-| **no-probe** | Nothing to sample: a deletion-only commit, or one touching only excluded paths. No verdict. |
+| Verdict      | Meaning                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| **absent**   | No probe found anywhere in the target. Treat as a real gap and read the diff.                                          |
+| **partial**  | Some probes found. **Inconclusive.** A line can be rewritten by a refactor on the target and still be the same change. |
+| **present**  | Every probe found. The change is almost certainly there in some form.                                                  |
+| **no-probe** | Nothing to sample: a deletion-only commit, or one touching only excluded paths. No verdict.                            |
 
 ## What is exact and what is a heuristic
 

@@ -11,15 +11,19 @@ test('tool switching cancels incomplete crop and selection gestures without stal
   await page.mouse.move(box.x + 40, box.y + 35);
   await page.mouse.down();
   await page.mouse.move(box.x + 190, box.y + 150, { steps: 4 });
-  expect(await page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return { cropping: state.cropping, rect: state.cropRect };
-  })).toMatchObject({ cropping: true, rect: { w: 150, h: 115 } });
+  expect(
+    await page.evaluate(async () => {
+      const { state } = await import('/static/js/editor/state.js');
+      return { cropping: state.cropping, rect: state.cropRect };
+    }),
+  ).toMatchObject({ cropping: true, rect: { w: 150, h: 115 } });
   await selectTool(page, 'move');
-  expect(await page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return { tool: state.tool, cropping: state.cropping, moving: state.cropMoving, rect: state.cropRect };
-  })).toEqual({ tool: 'move', cropping: false, moving: false, rect: null });
+  expect(
+    await page.evaluate(async () => {
+      const { state } = await import('/static/js/editor/state.js');
+      return { tool: state.tool, cropping: state.cropping, moving: state.cropMoving, rect: state.cropRect };
+    }),
+  ).toEqual({ tool: 'move', cropping: false, moving: false, rect: null });
   await page.mouse.up();
   await expect(page.locator('.ge-crop-apply')).toHaveCount(0);
 
@@ -27,10 +31,7 @@ test('tool switching cancels incomplete crop and selection gestures without stal
   await dragOnCanvas(page, { x: 0.2, y: 0.2 }, { x: 0.55, y: 0.55 });
   const beforeMove = await editorState(page);
   const bounds = beforeMove.selection.bounds;
-  await page.mouse.move(
-    box.x + bounds.x + bounds.width / 2,
-    box.y + bounds.y + bounds.height / 2,
-  );
+  await page.mouse.move(box.x + bounds.x + bounds.width / 2, box.y + bounds.y + bounds.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + bounds.x + bounds.width / 2 + 35, box.y + bounds.y + bounds.height / 2 + 20);
   expect((await editorState(page)).selection.bounds).not.toEqual(bounds);
@@ -38,10 +39,12 @@ test('tool switching cancels incomplete crop and selection gestures without stal
   const afterSwitch = await editorState(page);
   expect(afterSwitch.selection.bounds).toEqual(bounds);
   expect(afterSwitch.undo).toBe(beforeMove.undo);
-  expect(await page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return { tool: state.tool, selectionMoving: state.selectionMoving, marqueeActive: state.marqueeActive };
-  })).toEqual({ tool: 'brush', selectionMoving: false, marqueeActive: false });
+  expect(
+    await page.evaluate(async () => {
+      const { state } = await import('/static/js/editor/state.js');
+      return { tool: state.tool, selectionMoving: state.selectionMoving, marqueeActive: state.marqueeActive };
+    }),
+  ).toEqual({ tool: 'brush', selectionMoving: false, marqueeActive: false });
   await page.mouse.up();
   expect((await editorState(page)).selection.bounds).toEqual(bounds);
 });
@@ -57,10 +60,14 @@ test('Escape cancels an active crop without changing the document', async ({ pag
   await page.keyboard.press('Escape');
   await page.mouse.up();
   await expect(page.locator('.ge-crop-apply')).toHaveCount(0);
-  await expect.poll(async () => page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return { cropping: state.cropping, moving: state.cropMoving, rect: state.cropRect };
-  })).toEqual({ cropping: false, moving: false, rect: null });
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => {
+        const { state } = await import('/static/js/editor/state.js');
+        return { cropping: state.cropping, moving: state.cropMoving, rect: state.cropRect };
+      }),
+    )
+    .toEqual({ cropping: false, moving: false, rect: null });
 });
 
 test('touch crop and selection gestures complete through the shared lifecycle', async ({ browser, browserName }) => {
@@ -75,10 +82,11 @@ test('touch crop and selection gestures complete through the shared lifecycle', 
   try {
     await openBlankEditor(page, { width: 320, height: 240 }, 'Touch gestures');
     const cdp = await context.newCDPSession(page);
-    const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 6, radiusY: 6 }],
-    });
+    const touch = async (type, x, y) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 6, radiusY: 6 }],
+      });
 
     await selectTool(page, 'crop');
     // Picking a tool minimizes the phone Layers sheet and refits the canvas;
@@ -88,10 +96,12 @@ test('touch crop and selection gestures complete through the shared lifecycle', 
     await touch('touchMove', canvasBox.x + 190, canvasBox.y + 145);
     await touch('touchEnd', canvasBox.x + 190, canvasBox.y + 145);
     await expect(page.locator('.ge-crop-apply')).toBeVisible();
-    expect(await page.evaluate(async () => {
-      const { state } = await import('/static/js/editor/state.js');
-      return state.cropRect;
-    })).toMatchObject({ w: 155, h: 115 });
+    expect(
+      await page.evaluate(async () => {
+        const { state } = await import('/static/js/editor/state.js');
+        return state.cropRect;
+      }),
+    ).toMatchObject({ w: 155, h: 115 });
 
     await selectTool(page, 'marquee');
     await touch('touchStart', canvasBox.x + 45, canvasBox.y + 40);
@@ -115,10 +125,11 @@ test('touch brush paints and undoes as one stroke', async ({ browser, browserNam
   try {
     await openBlankEditor(page, { width: 320, height: 240 }, 'Touch brush');
     const cdp = await context.newCDPSession(page);
-    const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 6, radiusY: 6 }],
-    });
+    const touch = async (type, x, y) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 6, radiusY: 6 }],
+      });
     await selectTool(page, 'brush');
     // Re-tapping the active tool collapses its controls sheet (canvas-first
     // phone editing), which also uncovers the Layers sheet grab handle.
@@ -164,10 +175,14 @@ test('touch cancellation rolls back a partial brush stroke', async ({ browser, b
       touchPoints: [{ x: canvasBox.x + 230, y: canvasBox.y + 110, id: 1 }],
     });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-    await expect.poll(async () => page.evaluate(async () => {
-      const { state } = await import('/static/js/editor/state.js');
-      return state.drawing;
-    })).toBe(false);
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const { state } = await import('/static/js/editor/state.js');
+          return state.drawing;
+        }),
+      )
+      .toBe(false);
     expect(await flattenedPixelDigest(page)).toEqual(before);
   } finally {
     await context.close();
@@ -181,20 +196,36 @@ test('pen input completes a crop gesture', async ({ page, context, browserName }
   const box = await page.locator('.ge-main-canvas').boundingBox();
   const cdp = await context.newCDPSession(page);
   await cdp.send('Input.dispatchMouseEvent', {
-    type: 'mousePressed', pointerType: 'pen', button: 'left', buttons: 1,
-    clickCount: 1, x: box.x + 30, y: box.y + 25,
+    type: 'mousePressed',
+    pointerType: 'pen',
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+    x: box.x + 30,
+    y: box.y + 25,
   });
   await cdp.send('Input.dispatchMouseEvent', {
-    type: 'mouseMoved', pointerType: 'pen', button: 'none', buttons: 1,
-    x: box.x + 175, y: box.y + 130,
+    type: 'mouseMoved',
+    pointerType: 'pen',
+    button: 'none',
+    buttons: 1,
+    x: box.x + 175,
+    y: box.y + 130,
   });
   await cdp.send('Input.dispatchMouseEvent', {
-    type: 'mouseReleased', pointerType: 'pen', button: 'left', buttons: 0,
-    clickCount: 1, x: box.x + 175, y: box.y + 130,
+    type: 'mouseReleased',
+    pointerType: 'pen',
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+    x: box.x + 175,
+    y: box.y + 130,
   });
   await expect(page.locator('.ge-crop-apply')).toBeVisible();
-  expect(await page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return { cropping: state.cropping, rect: state.cropRect };
-  })).toEqual({ cropping: false, rect: { x: 30, y: 25, w: 145, h: 105 } });
+  expect(
+    await page.evaluate(async () => {
+      const { state } = await import('/static/js/editor/state.js');
+      return { cropping: state.cropping, rect: state.cropRect };
+    }),
+  ).toEqual({ cropping: false, rect: { x: 30, y: 25, w: 145, h: 105 } });
 });

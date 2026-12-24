@@ -57,8 +57,16 @@ export function planDisplayName(planType) {
   if (typeof planType !== 'string' || !planType.trim()) return '';
   const key = planType.trim().toLowerCase();
   const known = {
-    free: 'Free', go: 'Go', plus: 'Plus', pro: 'Pro', prolite: 'Pro Lite', team: 'Team',
-    business: 'Business', enterprise: 'Enterprise', edu: 'Edu', education: 'Education',
+    free: 'Free',
+    go: 'Go',
+    plus: 'Plus',
+    pro: 'Pro',
+    prolite: 'Pro Lite',
+    team: 'Team',
+    business: 'Business',
+    enterprise: 'Enterprise',
+    edu: 'Edu',
+    education: 'Education',
     guest: 'Guest',
   };
   if (known[key]) return known[key];
@@ -98,7 +106,13 @@ export function buildUsageViewModel(payload, nowSeconds = Math.floor(Date.now() 
     label: typeof account.label === 'string' ? account.label : '',
     name: typeof account.name === 'string' ? account.name : '',
   };
-  if (!payload || typeof payload !== 'object' || payload.available !== true || !payload.usage || typeof payload.usage !== 'object') {
+  if (
+    !payload ||
+    typeof payload !== 'object' ||
+    payload.available !== true ||
+    !payload.usage ||
+    typeof payload.usage !== 'object'
+  ) {
     const reason = payload && typeof payload.reason === 'string' ? payload.reason : 'unavailable';
     const messages = {
       reauth: 'Usage unavailable — account may need reconnecting',
@@ -130,7 +144,7 @@ export function buildUsageViewModel(payload, nowSeconds = Math.floor(Date.now() 
     const limitName = typeof limit.limit_name === 'string' ? limit.limit_name : '';
     limits.push({
       limitId,
-      title: limitId === 'codex' ? '' : (limitName || limitId || 'Additional limit'),
+      title: limitId === 'codex' ? '' : limitName || limitId || 'Additional limit',
       modelSlug: typeof limit.normal_model_slug === 'string' ? limit.normal_model_slug : '',
       limitReached: limit.limit_reached === true,
       windows,
@@ -154,22 +168,22 @@ export function buildUsageViewModel(payload, nowSeconds = Math.floor(Date.now() 
 
 function _barHtml(win, esc) {
   const used = win.usedPercent === null ? 0 : win.usedPercent;
-  const tone = win.usedPercent === null ? 'unknown' : (used >= 90 ? 'critical' : (used >= 70 ? 'warn' : 'ok'));
+  const tone = win.usedPercent === null ? 'unknown' : used >= 90 ? 'critical' : used >= 70 ? 'warn' : 'ok';
   return (
     `<div class="adm-chatgpt-usage-row" data-usage-window="${esc(win.kind || win.name)}">` +
-      `<div class="adm-chatgpt-usage-head">` +
-        `<span class="adm-chatgpt-usage-name">${esc(win.name)}</span>` +
-        `<span class="adm-chatgpt-usage-remaining">${esc(win.remainingLabel || win.usedLabel)}</span>` +
-      `</div>` +
-      `<div class="adm-chatgpt-usage-bar adm-chatgpt-usage-${tone}" role="progressbar" aria-valuemin="0" aria-valuemax="100"` +
-        (win.usedPercent === null ? '' : ` aria-valuenow="${Math.round(used)}"`) +
-        ` aria-label="${esc(win.name)} ${esc(win.usedLabel)}">` +
-        `<span class="adm-chatgpt-usage-fill" style="width:${Math.max(0, Math.min(100, used)).toFixed(0)}%"></span>` +
-      `</div>` +
-      `<div class="adm-chatgpt-usage-meta">` +
-        `<span>${esc(win.usedLabel)}</span>` +
-        (win.resetLabel ? `<span>${esc(win.resetLabel)}</span>` : '') +
-      `</div>` +
+    `<div class="adm-chatgpt-usage-head">` +
+    `<span class="adm-chatgpt-usage-name">${esc(win.name)}</span>` +
+    `<span class="adm-chatgpt-usage-remaining">${esc(win.remainingLabel || win.usedLabel)}</span>` +
+    `</div>` +
+    `<div class="adm-chatgpt-usage-bar adm-chatgpt-usage-${tone}" role="progressbar" aria-valuemin="0" aria-valuemax="100"` +
+    (win.usedPercent === null ? '' : ` aria-valuenow="${Math.round(used)}"`) +
+    ` aria-label="${esc(win.name)} ${esc(win.usedLabel)}">` +
+    `<span class="adm-chatgpt-usage-fill" style="width:${Math.max(0, Math.min(100, used)).toFixed(0)}%"></span>` +
+    `</div>` +
+    `<div class="adm-chatgpt-usage-meta">` +
+    `<span>${esc(win.usedLabel)}</span>` +
+    (win.resetLabel ? `<span>${esc(win.resetLabel)}</span>` : '') +
+    `</div>` +
     `</div>`
   );
 }
@@ -188,33 +202,38 @@ export function renderUsageCardHtml(viewModel, options = {}) {
   const includeReconnect = options.includeReconnect !== false;
   const buttons =
     `<div class="adm-chatgpt-usage-actions">` +
-      `<button type="button" class="admin-btn-sm" data-adm-chatgpt-usage-refresh="${authId}" data-chatgpt-endpoint-id="${endpointId}">Refresh usage</button>` +
-      (includeReconnect ? `<button type="button" class="admin-btn-sm" data-adm-chatgpt-reconnect="${authId}" data-chatgpt-endpoint-id="${endpointId}">Reconnect</button>` : '') +
+    `<button type="button" class="admin-btn-sm" data-adm-chatgpt-usage-refresh="${authId}" data-chatgpt-endpoint-id="${endpointId}">Refresh usage</button>` +
+    (includeReconnect
+      ? `<button type="button" class="admin-btn-sm" data-adm-chatgpt-reconnect="${authId}" data-chatgpt-endpoint-id="${endpointId}">Reconnect</button>`
+      : '') +
     `</div>`;
   if (!vm.available) {
     return (
       `<div class="adm-chatgpt-usage adm-chatgpt-usage-unavailable" data-adm-chatgpt-usage="${authId}">` +
-        `<div class="adm-chatgpt-usage-status">${esc(vm.message || 'Usage unavailable')}</div>` +
-        buttons +
+      `<div class="adm-chatgpt-usage-status">${esc(vm.message || 'Usage unavailable')}</div>` +
+      buttons +
       `</div>`
     );
   }
   const plan = vm.plan ? `<span class="admin-badge adm-chatgpt-plan">${esc(vm.plan)}</span>` : '';
-  const limitsHtml = (vm.limits || []).map((limit) => {
-    const title = limit.title
-      ? `<div class="adm-chatgpt-usage-limit-title">${esc(limit.title)}${limit.modelSlug ? ` <span class="adm-chatgpt-usage-model">${esc(limit.modelSlug)}</span>` : ''}</div>`
+  const limitsHtml = (vm.limits || [])
+    .map((limit) => {
+      const title = limit.title
+        ? `<div class="adm-chatgpt-usage-limit-title">${esc(limit.title)}${limit.modelSlug ? ` <span class="adm-chatgpt-usage-model">${esc(limit.modelSlug)}</span>` : ''}</div>`
+        : '';
+      return `<div class="adm-chatgpt-usage-limit" data-usage-limit="${esc(limit.limitId)}">${title}${limit.windows.length ? limit.windows.map((w) => _barHtml(w, esc)).join('') : '<div class="adm-chatgpt-usage-status">No rate-limit windows reported</div>'}</div>`;
+    })
+    .join('');
+  const blocked =
+    vm.ordinaryUsageAllowed === false
+      ? `<div class="adm-chatgpt-usage-status adm-chatgpt-usage-blocked">Usage currently blocked${vm.rateLimitReachedType ? ` (${esc(vm.rateLimitReachedType.replace(/_/g, ' '))})` : ''}</div>`
       : '';
-    return `<div class="adm-chatgpt-usage-limit" data-usage-limit="${esc(limit.limitId)}">${title}${limit.windows.length ? limit.windows.map((w) => _barHtml(w, esc)).join('') : '<div class="adm-chatgpt-usage-status">No rate-limit windows reported</div>'}</div>`;
-  }).join('');
-  const blocked = vm.ordinaryUsageAllowed === false
-    ? `<div class="adm-chatgpt-usage-status adm-chatgpt-usage-blocked">Usage currently blocked${vm.rateLimitReachedType ? ` (${esc(vm.rateLimitReachedType.replace(/_/g, ' '))})` : ''}</div>`
-    : '';
   return (
     `<div class="adm-chatgpt-usage" data-adm-chatgpt-usage="${authId}">` +
-      (plan ? `<div class="adm-chatgpt-usage-plan">${plan}</div>` : '') +
-      blocked +
-      limitsHtml +
-      buttons +
+    (plan ? `<div class="adm-chatgpt-usage-plan">${plan}</div>` : '') +
+    blocked +
+    limitsHtml +
+    buttons +
     `</div>`
   );
 }

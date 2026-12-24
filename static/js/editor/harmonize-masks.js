@@ -33,11 +33,12 @@
  */
 export function layerUnionAlpha(w, h, layers) {
   if (!Array.isArray(layers)) return null;
-  const visible = layers.filter(l => l.visible);
+  const visible = layers.filter((l) => l.visible);
   if (visible.length < 2) return null;
   const bgId = visible[0].id;
   const alphaCanvas = document.createElement('canvas');
-  alphaCanvas.width = w; alphaCanvas.height = h;
+  alphaCanvas.width = w;
+  alphaCanvas.height = h;
   const actx = alphaCanvas.getContext('2d');
   let hasFg = false;
   for (const layer of visible) {
@@ -49,7 +50,8 @@ export function layerUnionAlpha(w, h, layers) {
   if (!hasFg) return null;
   const src = actx.getImageData(0, 0, w, h);
   const bin = document.createElement('canvas');
-  bin.width = w; bin.height = h;
+  bin.width = w;
+  bin.height = h;
   const bctx = bin.getContext('2d');
   const binImg = bctx.createImageData(w, h);
   let any = false;
@@ -64,7 +66,6 @@ export function layerUnionAlpha(w, h, layers) {
   return bin;
 }
 
-
 /**
  * Build a feathered seam mask along the alpha edges of all non-base
  * visible layers. Returns base64-encoded PNG (no `data:` prefix), or
@@ -74,7 +75,8 @@ export function seamMask(w, h, layers, featherPx = 12) {
   const bin = layerUnionAlpha(w, h, layers);
   if (!bin) return null;
   const blur = document.createElement('canvas');
-  blur.width = w; blur.height = h;
+  blur.width = w;
+  blur.height = h;
   const blctx = blur.getContext('2d');
   blctx.filter = `blur(${featherPx}px)`;
   blctx.drawImage(bin, 0, 0);
@@ -91,14 +93,14 @@ export function seamMask(w, h, layers, featherPx = 12) {
   }
   blctx.putImageData(mask, 0, 0);
   const soft = document.createElement('canvas');
-  soft.width = w; soft.height = h;
+  soft.width = w;
+  soft.height = h;
   const sctx = soft.getContext('2d');
   sctx.filter = `blur(${Math.max(2, Math.floor(featherPx / 4))}px)`;
   sctx.drawImage(blur, 0, 0);
   sctx.filter = 'none';
   return soft.toDataURL('image/png').split(',')[1];
 }
-
 
 /**
  * Build a feathered FULL-shape mask of every non-base visible layer.
@@ -108,7 +110,8 @@ export function layerBodyMask(w, h, layers, featherPx = 12) {
   const bin = layerUnionAlpha(w, h, layers);
   if (!bin) return null;
   const soft = document.createElement('canvas');
-  soft.width = w; soft.height = h;
+  soft.width = w;
+  soft.height = h;
   const sctx = soft.getContext('2d');
   sctx.filter = `blur(${featherPx}px)`;
   sctx.drawImage(bin, 0, 0);

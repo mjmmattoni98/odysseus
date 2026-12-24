@@ -3,57 +3,80 @@
 // Pure constants + zero-state helpers for the calendar UI.
 // No DOM, no fetch, no global mutable state — safe to import anywhere.
 
-export const WEEKDAYS     = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const WEEKDAYS_SUN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'];
+export const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 export const MON_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const CAL_PALETTE = [
-  'var(--accent)', '#5b8abf', '#bf6b5b', '#5bbf7a', '#bf9a5b',
-  '#9a5bbf', '#5bbfb8', '#bf8a5b', '#7070c0', '#bf5b8a',
+  'var(--accent)',
+  '#5b8abf',
+  '#bf6b5b',
+  '#5bbf7a',
+  '#bf9a5b',
+  '#9a5bbf',
+  '#5bbfb8',
+  '#bf8a5b',
+  '#7070c0',
+  '#bf5b8a',
 ];
 
 export const CAL_COLORS = [
   { name: 'default', hex: '' },
   // Pale/pastel palette — softer event tints.
-  { name: 'red',     hex: '#f0b5ba' },
-  { name: 'orange',  hex: '#e8ccb2' },
-  { name: 'yellow',  hex: '#f2dfbd' },
-  { name: 'green',   hex: '#cce0bc' },
-  { name: 'blue',    hex: '#b0d7f7' },
-  { name: 'purple',  hex: '#e2bcee' },
-  { name: 'teal',    hex: '#abdbe0' },
-  { name: 'pink',    hex: '#f0b5cc' },
+  { name: 'red', hex: '#f0b5ba' },
+  { name: 'orange', hex: '#e8ccb2' },
+  { name: 'yellow', hex: '#f2dfbd' },
+  { name: 'green', hex: '#cce0bc' },
+  { name: 'blue', hex: '#b0d7f7' },
+  { name: 'purple', hex: '#e2bcee' },
+  { name: 'teal', hex: '#abdbe0' },
+  { name: 'pink', hex: '#f0b5cc' },
   // Custom — mirrors the notes color picker. Clicking opens a file picker
   // and the chosen image URL is stored as a `bg:<url>` sentinel.
-  { name: 'custom',  hex: 'custom' },
+  { name: 'custom', hex: 'custom' },
 ];
 
-export const _CAL_CUSTOM_GRADIENT = 'conic-gradient(from 0deg, #e06c75, #d19a66, #e5c07b, #98c379, #61afef, #c678dd, #e06c75)';
+export const _CAL_CUSTOM_GRADIENT =
+  'conic-gradient(from 0deg, #e06c75, #d19a66, #e5c07b, #98c379, #61afef, #c678dd, #e06c75)';
 
 // Per-event-type accent palette. Used by the colored dots in month/year
 // grids and the chip stripe behind agenda rows.
 export const _TYPE_PALETTE = {
-  '!':      '#e5a33a',  // important — amber, less harsh than red
-  work:     '#5b8abf',
+  '!': '#e5a33a', // important — amber, less harsh than red
+  work: '#5b8abf',
   personal: '#a07ae0',
-  health:   '#e06c75',
-  travel:   '#e5a33a',
-  meal:     '#d8b974',
-  social:   '#82c882',
-  admin:    '#888888',
-  other:    '#6b9cb5',
+  health: '#e06c75',
+  travel: '#e5a33a',
+  meal: '#d8b974',
+  social: '#82c882',
+  admin: '#888888',
+  other: '#6b9cb5',
   untagged: '#555',
 };
 
 // SVG icon literals reused across the calendar UI.
-export const _trashIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
-export const _moreIcon  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
-export const _bellIcon  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+export const _trashIcon =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+export const _moreIcon =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+export const _bellIcon =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
 
 // ── background CSS helpers ──
 
@@ -83,7 +106,7 @@ export function _cssUrlEscape(s) {
 export function _calBgCss(c, fallback) {
   if (_isCalBgImage(c)) {
     const u = _calBgImageUrl(c);
-    return u ? `center/cover no-repeat url('${_cssUrlEscape(u)}')` : (fallback || 'var(--accent)');
+    return u ? `center/cover no-repeat url('${_cssUrlEscape(u)}')` : fallback || 'var(--accent)';
   }
   return c || fallback || 'var(--accent)';
 }
@@ -92,9 +115,13 @@ function _hexToRgb(c) {
   if (typeof c !== 'string') return null;
   const m = c.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if (!m) return null;
-  const hex = m[1].length === 3
-    ? m[1].split('').map(ch => ch + ch).join('')
-    : m[1];
+  const hex =
+    m[1].length === 3
+      ? m[1]
+          .split('')
+          .map((ch) => ch + ch)
+          .join('')
+      : m[1];
   return {
     r: parseInt(hex.slice(0, 2), 16),
     g: parseInt(hex.slice(2, 4), 16),
@@ -103,10 +130,12 @@ function _hexToRgb(c) {
 }
 
 function _relativeLuminance({ r, g, b }) {
-  return [r, g, b].map(v => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  return [r, g, b]
+    .map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    })
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
 }
 
 function _contrastRatio(a, b) {
@@ -170,8 +199,8 @@ export function _localDateOf(isoStr) {
   if (/[Zz]$|[+\-]\d{2}:?\d{2}$/.test(isoStr)) {
     const d = new Date(isoStr);
     if (!isNaN(d)) {
-      const y  = d.getFullYear();
-      const m  = String(d.getMonth() + 1).padStart(2, '0');
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
       const dd = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${dd}`;
     }

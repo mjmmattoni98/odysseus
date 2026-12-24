@@ -6,20 +6,20 @@ allowlist or proof that the artifacts are safe. No binary was downloaded or
 deserialized in this investigation. No SHA-256 value is inferred from size,
 name, tag, uploader, an unsigned first download or a mirror.
 
-| Registry ID | Publisher repository / release tag | Release ID | Asset ID | Asset filename | Bytes | Uploader |
-| --- | --- | ---: | ---: | --- | ---: | --- |
-| realesr-general-x4v3 | xinntao/Real-ESRGAN v0.2.5.0 | 65167840 | 76259217 | realesr-general-x4v3.pth | 4885111 | xinntao |
-| realesr-general-wdn-x4v3 | xinntao/Real-ESRGAN v0.2.5.0 | 65167840 | 78259470 | realesr-general-wdn-x4v3.pth | 4885111 | xinntao |
-| realesrgan-x4plus | xinntao/Real-ESRGAN v0.1.0 | 46632549 | 40831506 | RealESRGAN_x4plus.pth | 67040989 | xinntao |
-| gfpgan-v1.4 | TencentARC/GFPGAN v1.3.0 | 59459848 | 76823602 | GFPGANv1.4.pth | 348632874 | xinntao |
-| facexlib-retinaface-resnet50 | xinntao/facexlib v0.1.0 | 44203948 | 38201344 | detection_Resnet50_Final.pth | 109497761 | xinntao |
-| facexlib-parsenet | xinntao/facexlib v0.2.2 | 59435830 | 56701054 | parsing_parsenet.pth | 85331193 | xinntao |
-| rembg-u2net | danielgatis/rembg v0.0.0 | 84129341 | 85857932 | u2net.onnx | 175997641 | danielgatis |
+| Registry ID                  | Publisher repository / release tag | Release ID | Asset ID | Asset filename               |     Bytes | Uploader    |
+| ---------------------------- | ---------------------------------- | ---------: | -------: | ---------------------------- | --------: | ----------- |
+| realesr-general-x4v3         | xinntao/Real-ESRGAN v0.2.5.0       |   65167840 | 76259217 | realesr-general-x4v3.pth     |   4885111 | xinntao     |
+| realesr-general-wdn-x4v3     | xinntao/Real-ESRGAN v0.2.5.0       |   65167840 | 78259470 | realesr-general-wdn-x4v3.pth |   4885111 | xinntao     |
+| realesrgan-x4plus            | xinntao/Real-ESRGAN v0.1.0         |   46632549 | 40831506 | RealESRGAN_x4plus.pth        |  67040989 | xinntao     |
+| gfpgan-v1.4                  | TencentARC/GFPGAN v1.3.0           |   59459848 | 76823602 | GFPGANv1.4.pth               | 348632874 | xinntao     |
+| facexlib-retinaface-resnet50 | xinntao/facexlib v0.1.0            |   44203948 | 38201344 | detection_Resnet50_Final.pth | 109497761 | xinntao     |
+| facexlib-parsenet            | xinntao/facexlib v0.2.2            |   59435830 | 56701054 | parsing_parsenet.pth         |  85331193 | xinntao     |
+| rembg-u2net                  | danielgatis/rembg v0.0.0           |   84129341 | 85857932 | u2net.onnx                   | 175997641 | danielgatis |
 
 Release publication and asset update timestamps (UTC) from the same API:
 
-| Asset ID | Release published | Asset created | Asset updated |
-| ---: | --- | --- | --- |
+| Asset ID | Release published    | Asset created        | Asset updated        |
+| -------: | -------------------- | -------------------- | -------------------- |
 | 76259217 | 2022-04-24T12:09:56Z | 2022-08-30T03:47:59Z | 2022-08-30T03:48:07Z |
 | 78259470 | 2022-04-24T12:09:56Z | 2022-09-18T16:58:24Z | 2022-09-18T16:58:32Z |
 | 40831506 | 2021-07-22T19:15:38Z | 2021-07-22T19:08:50Z | 2021-07-22T19:09:08Z |

@@ -3,7 +3,16 @@ import { canvasCoords } from '../canvas-coords.js';
 
 // Holding Alt over these tools borrows the eyedropper (Photoshop parity).
 // Clone/Heal are excluded: Alt already sets their clone source.
-export const ALT_EYEDROPPER_TOOLS = new Set(['brush', 'pixel', 'eraser', 'smudge', 'dodge', 'burn', 'gradient', 'bucket']);
+export const ALT_EYEDROPPER_TOOLS = new Set([
+  'brush',
+  'pixel',
+  'eraser',
+  'smudge',
+  'dodge',
+  'burn',
+  'gradient',
+  'bucket',
+]);
 
 function hexByte(value) {
   return Math.max(0, Math.min(255, value)).toString(16).padStart(2, '0');
@@ -21,9 +30,17 @@ function averageBlock(ctx, cx, cy, size, width, height) {
   const h = y1 - y0 + 1;
   if (w <= 0 || h <= 0) return null;
   const data = ctx.getImageData(x0, y0, w, h).data;
-  let r = 0, g = 0, b = 0, a = 0;
+  let r = 0,
+    g = 0,
+    b = 0,
+    a = 0;
   const n = data.length / 4;
-  for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i + 1]; b += data[i + 2]; a += data[i + 3]; }
+  for (let i = 0; i < data.length; i += 4) {
+    r += data[i];
+    g += data[i + 1];
+    b += data[i + 2];
+    a += data[i + 3];
+  }
   return { r: Math.round(r / n), g: Math.round(g / n), b: Math.round(b / n), a: a / n };
 }
 
@@ -51,11 +68,17 @@ export function createEyedropperTool({ activeLayer, composite, syncColor, syncPr
     let r, g, b, a;
     if (size <= 1) {
       const pixel = ctx.getImageData(ix, iy, 1, 1).data;
-      r = pixel[0]; g = pixel[1]; b = pixel[2]; a = pixel[3];
+      r = pixel[0];
+      g = pixel[1];
+      b = pixel[2];
+      a = pixel[3];
     } else {
       const avg = averageBlock(ctx, ix, iy, size, canvas.width, canvas.height);
       if (!avg) return null;
-      r = avg.r; g = avg.g; b = avg.b; a = avg.a;
+      r = avg.r;
+      g = avg.g;
+      b = avg.b;
+      a = avg.a;
     }
     const rgb = [r, g, b];
     if (!a) return { color: null, rgb, canvas, x, y };

@@ -55,7 +55,8 @@ function showOutput(panel, text, isError) {
     cbtn.className = 'code-runner-copy-inline';
     cbtn.title = 'Copy output';
     cbtn.setAttribute('aria-label', 'Copy output');
-    cbtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    cbtn.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
     cbtn.addEventListener('click', (e) => {
       e.stopPropagation();
       e.preventDefault();
@@ -72,28 +73,42 @@ function showOutput(panel, text, isError) {
         ta.remove();
       } catch (_) {}
       if (!ok && navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(() => {
-          if (uiModule.showToast) uiModule.showToast('Copied');
-          cbtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
-          setTimeout(() => { cbtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'; }, 1500);
-        }).catch(() => { if (uiModule.showToast) uiModule.showToast('Copy failed'); });
+        navigator.clipboard
+          .writeText(text)
+          .then(() => {
+            if (uiModule.showToast) uiModule.showToast('Copied');
+            cbtn.innerHTML =
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+            setTimeout(() => {
+              cbtn.innerHTML =
+                '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+            }, 1500);
+          })
+          .catch(() => {
+            if (uiModule.showToast) uiModule.showToast('Copy failed');
+          });
         return;
       }
       if (uiModule.showToast) uiModule.showToast(ok ? 'Copied' : 'Copy failed');
       const orig = cbtn.innerHTML;
       if (ok) {
-        cbtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+        cbtn.innerHTML =
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
       } else {
         cbtn.textContent = 'Copy failed';
       }
-      setTimeout(() => { cbtn.innerHTML = orig; }, 1500);
+      setTimeout(() => {
+        cbtn.innerHTML = orig;
+      }, 1500);
     });
     // Button lives directly in the panel — no wrapping bar. The panel is
     // position:relative so the button can sit absolute-top-right of it.
     panel.appendChild(cbtn);
   }
   if (isError) {
-    setTimeout(() => { if (panel) panel.style.display = 'none'; }, 7000);
+    setTimeout(() => {
+      if (panel) panel.style.display = 'none';
+    }, 7000);
   }
 }
 
@@ -113,17 +128,18 @@ function loadPyodide() {
     const script = document.createElement('script');
     script.src = 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js';
     script.onload = () => {
-      window.loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/' })
-        .then(py => {
+      window
+        .loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/' })
+        .then((py) => {
           pyodideInstance = py;
           pyodideLoading = false;
-          pyodideQueue.forEach(q => q.resolve(py));
+          pyodideQueue.forEach((q) => q.resolve(py));
           pyodideQueue.length = 0;
           resolve(py);
         })
-        .catch(err => {
+        .catch((err) => {
           pyodideLoading = false;
-          pyodideQueue.forEach(q => q.reject(err));
+          pyodideQueue.forEach((q) => q.reject(err));
           pyodideQueue.length = 0;
           reject(err);
         });
@@ -131,7 +147,7 @@ function loadPyodide() {
     script.onerror = () => {
       pyodideLoading = false;
       const err = new Error('Failed to load Pyodide');
-      pyodideQueue.forEach(q => q.reject(err));
+      pyodideQueue.forEach((q) => q.reject(err));
       pyodideQueue.length = 0;
       reject(err);
     };
@@ -174,11 +190,11 @@ finally:
   try {
     const result = await Promise.race([
       py.runPythonAsync(wrapper),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Execution timed out (10 s)')), 10000))
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Execution timed out (10 s)')), 10000)),
     ]);
 
-    const stdout = result.toJs ? result.toJs()[0] : (result[0] || '');
-    const stderr = result.toJs ? result.toJs()[1] : (result[1] || '');
+    const stdout = result.toJs ? result.toJs()[0] : result[0] || '';
+    const stderr = result.toJs ? result.toJs()[1] : result[1] || '';
     if (result.destroy) result.destroy();
 
     panel.innerHTML = '';
@@ -294,7 +310,11 @@ export async function runServer(code, panel, lang) {
     } else if (data.stdout && data.stdout.trim()) {
       showOutput(panel, data.stdout, false);
     } else {
-      showOutput(panel, '(no output)' + (data.exit_code ? ' — exit code ' + data.exit_code : ''), !data.exit_code ? false : true);
+      showOutput(
+        panel,
+        '(no output)' + (data.exit_code ? ' — exit code ' + data.exit_code : ''),
+        !data.exit_code ? false : true,
+      );
     }
     if (data.exit_code && data.exit_code !== 0) {
       var exitEl = document.createElement('div');
@@ -318,7 +338,9 @@ export function runHTML(code, panel) {
     showOutput(panel, 'Popup blocked — please allow popups for this site.', true);
     return;
   }
-  try { win.opener = null; } catch (_) {}
+  try {
+    win.opener = null;
+  } catch (_) {}
   win.document.open();
   win.document.write(code);
   win.document.close();

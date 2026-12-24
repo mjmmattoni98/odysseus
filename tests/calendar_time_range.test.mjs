@@ -6,10 +6,16 @@ process.env.TZ = 'America/New_York';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  _fmtEventTimeRange, _eventTimeRangeTitle, _eventEndDayOffset, _calendarDayDiff, _endDayHint, _fmtShortDate,
+  _fmtEventTimeRange,
+  _eventTimeRangeTitle,
+  _eventEndDayOffset,
+  _calendarDayDiff,
+  _endDayHint,
+  _fmtShortDate,
 } from '../static/js/calendar/utils.js';
 
-const shortDate = (ds) => new Date(`${ds}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const shortDate = (ds) =>
+  new Date(`${ds}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
 test('same-day ranges have no marker', () => {
   const ev = { dtstart: '2026-10-12T12:00:00', dtend: '2026-10-12T13:00:00' };
@@ -50,7 +56,10 @@ test('tz-aware instants are bucketed by the local day, not the UTC day', () => {
   // 22:00Z–02:00Z crosses the UTC date line but is 18:00–22:00 in New York.
   assert.equal(_fmtEventTimeRange({ dtstart: '2026-10-12T22:00:00Z', dtend: '2026-10-13T02:00:00Z' }), '18:00 – 22:00');
   // Same UTC date, but 23:00 Oct 12 – 01:00 Oct 13 locally.
-  assert.equal(_fmtEventTimeRange({ dtstart: '2026-10-13T03:00:00Z', dtend: '2026-10-13T05:00:00Z' }), '23:00 – 01:00 (+1 day)');
+  assert.equal(
+    _fmtEventTimeRange({ dtstart: '2026-10-13T03:00:00Z', dtend: '2026-10-13T05:00:00Z' }),
+    '23:00 – 01:00 (+1 day)',
+  );
 });
 
 test('DST days are compared as calendar days, not 24-hour blocks', () => {
@@ -83,10 +92,22 @@ test('missing or partial events degrade gracefully', () => {
 
 test('event form hint says when the end rolls over to a later day', () => {
   const base = { startDate: '2026-10-12', startTime: '12:00' };
-  assert.equal(_endDayHint({ ...base, endDate: '2026-10-12', endTime: '11:00' }), `Ends the next day (${shortDate('2026-10-13')})`);
-  assert.equal(_endDayHint({ ...base, endDate: '2026-10-12', endTime: '12:00' }), `Ends the next day (${shortDate('2026-10-13')})`);
-  assert.equal(_endDayHint({ ...base, endDate: '2026-10-13', endTime: '11:00' }), `Ends the next day (${shortDate('2026-10-13')})`);
-  assert.equal(_endDayHint({ ...base, endDate: '2026-10-14', endTime: '13:00' }), `Ends 2 days later (${shortDate('2026-10-14')})`);
+  assert.equal(
+    _endDayHint({ ...base, endDate: '2026-10-12', endTime: '11:00' }),
+    `Ends the next day (${shortDate('2026-10-13')})`,
+  );
+  assert.equal(
+    _endDayHint({ ...base, endDate: '2026-10-12', endTime: '12:00' }),
+    `Ends the next day (${shortDate('2026-10-13')})`,
+  );
+  assert.equal(
+    _endDayHint({ ...base, endDate: '2026-10-13', endTime: '11:00' }),
+    `Ends the next day (${shortDate('2026-10-13')})`,
+  );
+  assert.equal(
+    _endDayHint({ ...base, endDate: '2026-10-14', endTime: '13:00' }),
+    `Ends 2 days later (${shortDate('2026-10-14')})`,
+  );
   assert.equal(_endDayHint({ ...base, endDate: '2026-10-12', endTime: '13:00' }), '');
   assert.equal(_endDayHint({ ...base, endDate: '2026-10-12', endTime: '11:00', allDay: true }), '');
   assert.equal(_endDayHint({}), '');

@@ -4,7 +4,7 @@
 const AUXILIARY = '.thinking-section, .sources-section, .rag-sources, .msg-footer, .code-copy-btn';
 const STRUCTURE = 'ul, ol, li, table, tr, th, td, pre, code, h1, h2, h3, h4, h5, h6, blockquote, strong, em';
 const EMPTY = '["",[],[]]';
-const normalize = text => text.replace(/\s+/g, ' ').trim();
+const normalize = (text) => text.replace(/\s+/g, ' ').trim();
 
 export function startsContinuationRound(event) {
   if (!event || event.type !== 'agent_step' || event.stage) return false;
@@ -25,7 +25,13 @@ function signature(root, live) {
       if (parent.tagName === 'DETAILS' && !parent.open && !parent.querySelector('summary')?.contains(el)) return false;
       if (live) {
         const style = view.getComputedStyle(parent);
-        if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse' || style.opacity === '0') return false;
+        if (
+          style.display === 'none' ||
+          style.visibility === 'hidden' ||
+          style.visibility === 'collapse' ||
+          style.opacity === '0'
+        )
+          return false;
       }
     }
     return !live || (el.isConnected && el.getClientRects().length > 0);
@@ -44,8 +50,13 @@ function signature(root, live) {
   }
   const targets = [...root.querySelectorAll('a[href], img[src]')]
     .filter(included)
-    .map(el => [el.tagName, el.getAttribute('href') || el.getAttribute('src'), normalize(el.textContent), el.getAttribute('alt') || '']);
-  const structure = [...root.querySelectorAll(STRUCTURE)].filter(included).map(el => el.tagName);
+    .map((el) => [
+      el.tagName,
+      el.getAttribute('href') || el.getAttribute('src'),
+      normalize(el.textContent),
+      el.getAttribute('alt') || '',
+    ]);
+  const structure = [...root.querySelectorAll(STRUCTURE)].filter(included).map((el) => el.tagName);
   return JSON.stringify([normalize(text), targets, structure]);
 }
 
@@ -57,8 +68,11 @@ export function createTurnRendering({ root, start }) {
   // explicitly restart streamed synthesis after an intermediate snapshot.
   function accepts(event) {
     if (start.parentNode !== root) return false;
-    if (event.render_owner === 'streamed' && event.replacement_scope === 'turn'
-        && (event.type === 'final_response' || (event.delta && !event.thinking))) {
+    if (
+      event.render_owner === 'streamed' &&
+      event.replacement_scope === 'turn' &&
+      (event.type === 'final_response' || (event.delta && !event.thinking))
+    ) {
       renderOwner = 'streamed';
       structuredBody = null;
     }
@@ -85,12 +99,16 @@ export function createTurnRendering({ root, start }) {
   }
 
   function bodies() {
-    return elements().filter(node => node.matches('.msg-ai')).map(node => node.querySelector('.body')).filter(Boolean);
+    return elements()
+      .filter((node) => node.matches('.msg-ai'))
+      .map((node) => node.querySelector('.body'))
+      .filter(Boolean);
   }
 
   function removeAnswer(body) {
-    const retained = [...body.querySelectorAll('.thinking-section, .sources-section, .rag-sources')]
-      .filter(el => !el.parentElement.closest(AUXILIARY));
+    const retained = [...body.querySelectorAll('.thinking-section, .sources-section, .rag-sources')].filter(
+      (el) => !el.parentElement.closest(AUXILIARY),
+    );
     const holder = body.closest('.msg-ai');
     if (retained.length) {
       body.replaceChildren(...retained);
@@ -104,7 +122,7 @@ export function createTurnRendering({ root, start }) {
   function settle(approvalQuestion = '') {
     const candidates = bodies();
     if (renderOwner === 'structured' && candidates.includes(structuredBody)) {
-      candidates.filter(body => body !== structuredBody).forEach(removeAnswer);
+      candidates.filter((body) => body !== structuredBody).forEach(removeAnswer);
     }
     // The exact approval card owns its question. Keep any distinct answer,
     // reasoning or sources and stay inside this turn's markers.
@@ -115,7 +133,7 @@ export function createTurnRendering({ root, start }) {
     }
     for (const element of elements()) {
       element.classList.remove('streaming');
-      element.querySelectorAll('.streaming').forEach(node => node.classList.remove('streaming'));
+      element.querySelectorAll('.streaming').forEach((node) => node.classList.remove('streaming'));
     }
   }
 
@@ -133,7 +151,8 @@ export function createTurnRendering({ root, start }) {
   function render({ body, html, raw, messageId, render_owner = renderOwner, replacement_scope }) {
     const candidates = bodies();
     if (!candidates.includes(body)) return { changed: false, accepted: false };
-    if (!accepts({ type: 'final_response', render_owner, replacement_scope })) return { changed: false, accepted: false };
+    if (!accepts({ type: 'final_response', render_owner, replacement_scope }))
+      return { changed: false, accepted: false };
     const wanted = expected(html);
     const changed = !isVisible(body, html);
     if (changed) body.innerHTML = html;
@@ -145,7 +164,11 @@ export function createTurnRendering({ root, start }) {
     // exact answers. Tool evidence and thinking/sources retain their nodes.
     if (wanted !== EMPTY || replacement_scope === 'turn') {
       for (const other of candidates) {
-        if (other === body || (renderOwner !== 'structured' && replacement_scope !== 'turn' && signature(other, true) !== wanted)) continue;
+        if (
+          other === body ||
+          (renderOwner !== 'structured' && replacement_scope !== 'turn' && signature(other, true) !== wanted)
+        )
+          continue;
         removeAnswer(other);
       }
     }

@@ -23,7 +23,7 @@ export function invalidateCanvasCoordsCache() {
 export function canvasCoords(e, canvas) {
   const now = performance.now();
   let rect;
-  if (_cachedCanvas === canvas && _cachedRect && (state.drawing || (now - _cachedRectTime < 64))) {
+  if (_cachedCanvas === canvas && _cachedRect && (state.drawing || now - _cachedRectTime < 64)) {
     rect = _cachedRect;
   } else {
     rect = canvas.getBoundingClientRect();

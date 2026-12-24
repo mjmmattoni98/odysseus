@@ -77,7 +77,7 @@ export function createCompositor({
   let _documentBackCanvas = null;
 
   function _drawDocumentLayers(ctx, shouldContinue = () => true) {
-    const renderLayer = layer => _renderLayerOutput(layer, shouldContinue);
+    const renderLayer = (layer) => _renderLayerOutput(layer, shouldContinue);
     _drawGroupedLayers(
       ctx,
       state,
@@ -89,7 +89,11 @@ export function createCompositor({
   }
 
   async function _renderLayerOutputAsync(layer, shouldContinue = () => true) {
-    const rendered = await _renderEffectsAsync(_renderLayerWithAdjLayers(layer), _effectsWithPreview(layer), shouldContinue);
+    const rendered = await _renderEffectsAsync(
+      _renderLayerWithAdjLayers(layer),
+      _effectsWithPreview(layer),
+      shouldContinue,
+    );
     return _renderWithLayerMasks(rendered, layer, state.layerOffsets.get(layer.id) || { x: 0, y: 0 });
   }
 
@@ -103,19 +107,20 @@ export function createCompositor({
   }
 
   async function _drawDocumentLayersAsync(ctx, shouldContinue = () => true) {
-    const renderLayer = layer => _renderLayerOutputAsync(layer, shouldContinue);
+    const renderLayer = (layer) => _renderLayerOutputAsync(layer, shouldContinue);
     await _drawGroupedLayersAsync(
       ctx,
       state,
       renderLayer,
-      (target, layer, base) => _drawAdjustmentLayerAsync(
-        target,
-        state,
-        layer,
-        base,
-        item => _renderLayerOutputAsync(item, shouldContinue),
-        shouldContinue,
-      ),
+      (target, layer, base) =>
+        _drawAdjustmentLayerAsync(
+          target,
+          state,
+          layer,
+          base,
+          (item) => _renderLayerOutputAsync(item, shouldContinue),
+          shouldContinue,
+        ),
       (base, group, renderGroupContinue) => _renderEffectsAsync(base, _effectsWithPreview(group), renderGroupContinue),
       shouldContinue,
     );
@@ -135,9 +140,8 @@ export function createCompositor({
       state.compareBaselineCanvas.height = documentCanvas.height;
       state.compareBaselineCanvas.getContext('2d').drawImage(documentCanvas, 0, 0);
     }
-    const displayCanvas = state.compareActive && state.compareBaselineCanvas
-      ? state.compareBaselineCanvas
-      : documentCanvas;
+    const displayCanvas =
+      state.compareActive && state.compareBaselineCanvas ? state.compareBaselineCanvas : documentCanvas;
     state.mainCtx.drawImage(displayCanvas, 0, 0);
     if (state.compareActive && state.compareBaselineCanvas) return;
     const inspectedMask = state.maskInspectMode ? _getActiveMaskLayer() : null;
@@ -146,13 +150,14 @@ export function createCompositor({
       // Layer masks use the same document-space placement as the compositor.
       const ctx = state.mainCtx;
       const parent = _activeParentLayer();
-      const layerOffset = parent ? (state.layerOffsets.get(parent.id) || { x: 0, y: 0 }) : { x: 0, y: 0 };
-      const maskOffset = inspectedMask.mode === 'layer' && inspectedMask.space !== 'document'
-        ? {
-            x: (Number(layerOffset.x) || 0) + (Number(inspectedMask.offset?.x) || 0),
-            y: (Number(layerOffset.y) || 0) + (Number(inspectedMask.offset?.y) || 0),
-          }
-        : { x: 0, y: 0 };
+      const layerOffset = parent ? state.layerOffsets.get(parent.id) || { x: 0, y: 0 } : { x: 0, y: 0 };
+      const maskOffset =
+        inspectedMask.mode === 'layer' && inspectedMask.space !== 'document'
+          ? {
+              x: (Number(layerOffset.x) || 0) + (Number(inspectedMask.offset?.x) || 0),
+              y: (Number(layerOffset.y) || 0) + (Number(inspectedMask.offset?.y) || 0),
+            }
+          : { x: 0, y: 0 };
       ctx.save();
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
@@ -220,11 +225,12 @@ export function createCompositor({
     // Interactive direct updates (brush/liquify strokes, layer dragging) render
     // synchronously: every pointer move invalidates the previous worker frame, so
     // an async composite would only ever paint once the gesture ends.
-    const asyncComposite = _hasRetainedEffects()
-      && !state.drawing
-      && !state.moving
-      && typeof Worker !== 'undefined'
-      && typeof OffscreenCanvas !== 'undefined';
+    const asyncComposite =
+      _hasRetainedEffects() &&
+      !state.drawing &&
+      !state.moving &&
+      typeof Worker !== 'undefined' &&
+      typeof OffscreenCanvas !== 'undefined';
     if (asyncComposite && _asyncCompositeInFlight) {
       // A slider or drag can invalidate many frames before the worker finishes.
       // Keep one latest-generation rerender queued instead of spawning another
@@ -275,21 +281,24 @@ export function createCompositor({
           copyBack();
         });
       const job = {};
-      job.promise = renderPromise.then(() => {
-        if (_asyncCompositeInFlight !== job) return;
-        _asyncCompositeInFlight = null;
-        if (_asyncCompositeQueued) {
-          _asyncCompositeQueued = false;
-          composite();
-        }
-      }, () => {
-        if (_asyncCompositeInFlight !== job) return;
-        _asyncCompositeInFlight = null;
-        if (_asyncCompositeQueued) {
-          _asyncCompositeQueued = false;
-          composite();
-        }
-      });
+      job.promise = renderPromise.then(
+        () => {
+          if (_asyncCompositeInFlight !== job) return;
+          _asyncCompositeInFlight = null;
+          if (_asyncCompositeQueued) {
+            _asyncCompositeQueued = false;
+            composite();
+          }
+        },
+        () => {
+          if (_asyncCompositeInFlight !== job) return;
+          _asyncCompositeInFlight = null;
+          if (_asyncCompositeQueued) {
+            _asyncCompositeQueued = false;
+            composite();
+          }
+        },
+      );
       _asyncCompositeInFlight = job;
       return;
     }
@@ -365,16 +374,23 @@ export function createCompositor({
     const area = state.container?.querySelector('.ge-canvas-area');
     if (!area) return;
     const existing = area.querySelector('.ge-crop-frame');
-    if (!state.cropRect || !state.mainCanvas) { if (existing) existing.remove(); return; }
+    if (!state.cropRect || !state.mainCanvas) {
+      if (existing) existing.remove();
+      return;
+    }
     let el = existing;
-    if (!el) { el = document.createElement('div'); el.className = 'ge-crop-frame'; area.appendChild(el); }
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'ge-crop-frame';
+      area.appendChild(el);
+    }
     const mRect = state.mainCanvas.getBoundingClientRect();
     const aRect = area.getBoundingClientRect();
-    const scaleX = state.mainCanvas.width ? (mRect.width / state.mainCanvas.width) : 1;
-    const scaleY = state.mainCanvas.height ? (mRect.height / state.mainCanvas.height) : 1;
+    const scaleX = state.mainCanvas.width ? mRect.width / state.mainCanvas.width : 1;
+    const scaleY = state.mainCanvas.height ? mRect.height / state.mainCanvas.height : 1;
     const { x, y, w, h } = state.cropRect;
-    el.style.left = (mRect.left - aRect.left + x * scaleX) + 'px';
-    el.style.top = (mRect.top - aRect.top + y * scaleY) + 'px';
+    el.style.left = mRect.left - aRect.left + x * scaleX + 'px';
+    el.style.top = mRect.top - aRect.top + y * scaleY + 'px';
     el.style.width = Math.max(0, w * scaleX) + 'px';
     el.style.height = Math.max(0, h * scaleY) + 'px';
   }

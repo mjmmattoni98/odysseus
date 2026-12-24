@@ -60,19 +60,19 @@ It is a single stop for Tab: move between its buttons with the arrow keys. On a
 phone it is one row: swipe it sideways for the rest, and while you type the
 colours, tags and note actions step aside until you are done.
 
-| Key | Does |
-| --- | --- |
-| Cmd/Ctrl+B, Cmd/Ctrl+I, Cmd/Ctrl+U | Bold, italic, underline |
-| Cmd/Ctrl+Shift+H | Highlight |
-| Enter in a checklist item | New item (text after the cursor moves with it) |
-| Enter on an empty item | Leaves the checklist |
-| Backspace at the start of an item | Turns it back into a paragraph |
-| Tab, Shift+Tab | Indent or outdent a checklist item or bullet |
-| Space or Enter on a focused checkbox | Ticks it |
-| Cmd/Ctrl+Z right after inserting an image | Removes the image |
-| Cmd/Ctrl+K | Adds a link, or changes the one the cursor is in |
-| Enter or Space on a focused image | Opens its size menu (arrow keys move through it) |
-| Esc | Closes the open menu, then the note (also from the tag field) |
+| Key                                       | Does                                                          |
+| ----------------------------------------- | ------------------------------------------------------------- |
+| Cmd/Ctrl+B, Cmd/Ctrl+I, Cmd/Ctrl+U        | Bold, italic, underline                                       |
+| Cmd/Ctrl+Shift+H                          | Highlight                                                     |
+| Enter in a checklist item                 | New item (text after the cursor moves with it)                |
+| Enter on an empty item                    | Leaves the checklist                                          |
+| Backspace at the start of an item         | Turns it back into a paragraph                                |
+| Tab, Shift+Tab                            | Indent or outdent a checklist item or bullet                  |
+| Space or Enter on a focused checkbox      | Ticks it                                                      |
+| Cmd/Ctrl+Z right after inserting an image | Removes the image                                             |
+| Cmd/Ctrl+K                                | Adds a link, or changes the one the cursor is in              |
+| Enter or Space on a focused image         | Opens its size menu (arrow keys move through it)              |
+| Esc                                       | Closes the open menu, then the note (also from the tag field) |
 
 A click on a link, or a tap on a phone, opens it in a new tab; a drag across
 it selects text instead. An image from elsewhere that shows as a link opens

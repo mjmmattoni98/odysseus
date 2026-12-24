@@ -10,9 +10,7 @@ import modalManager from './modalManager.js';
 import { canvasCoords as _canvasCoords } from './editor/canvas-coords.js';
 import { dilateMask as _dilateMask, applyInpaintFeather as _applyInpaintFeather } from './editor/mask-utils.js';
 import { drawHistogram as _drawHistogram } from './editor/fx/histogram.js';
-import {
-  applyAdjustment as _applyAdjToCanvas,
-} from './editor/fx/pixel-pass.js';
+import { applyAdjustment as _applyAdjToCanvas } from './editor/fx/pixel-pass.js';
 import {
   layerFilterString as _layerFilterString,
   fxFilterToSlider as _fxFilterToSlider,
@@ -51,7 +49,10 @@ import {
 import { createCanvasSizePrompt } from './editor/canvas-size-prompt.js';
 import { createCookbookPrompts } from './editor/cookbook-prompts.js';
 import { createExportCommands } from './editor/export-commands.js';
-import { mountEditorLoading as _mountEditorLoading, unmountEditorLoading as _unmountEditorLoading } from './editor/loading-shell.js';
+import {
+  mountEditorLoading as _mountEditorLoading,
+  unmountEditorLoading as _unmountEditorLoading,
+} from './editor/loading-shell.js';
 import { state } from './editor/state.js';
 import { createDraftPersistence } from './editor/draft-persistence.js';
 import { createPixelClipboard } from './editor/pixel-clipboard.js';
@@ -99,9 +100,7 @@ import {
 } from './editor/text-controls.js';
 import { createMoveTool } from './editor/tools/move.js';
 import { createLayerGeometryController } from './editor/layer-geometry.js';
-import {
-  isLayerTransparencyLocked as _isLayerTransparencyLocked,
-} from './editor/layer-groups.js';
+import { isLayerTransparencyLocked as _isLayerTransparencyLocked } from './editor/layer-groups.js';
 import { createCropTool } from './editor/tools/crop.js';
 import { createCropCommands } from './editor/crop-commands.js';
 import { createLassoTool } from './editor/tools/lasso.js';
@@ -129,9 +128,7 @@ import {
   isCursorLoupeVisible as _isCursorLoupeVisible,
 } from './editor/cursor-loupe.js';
 import { createSelectionCore } from './editor/selection-core.js';
-import {
-  selectionMaskForLayer as _selectionMaskForLayer,
-} from './editor/selection-mask.js';
+import { selectionMaskForLayer as _selectionMaskForLayer } from './editor/selection-mask.js';
 import { createCloneTool } from './editor/tools/clone.js';
 import { createEyedropperTool, ALT_EYEDROPPER_TOOLS as _altEyedropperTools } from './editor/tools/eyedropper.js';
 import { createBucketTool } from './editor/tools/bucket.js';
@@ -149,7 +146,10 @@ import {
   buildMergedMaskCanvas as _buildMergedMaskCanvas,
   hasRetainedEffects as _hasRetainedEffects,
 } from './editor/layer-model.js';
-import { showCanvasLoading as _showCanvasLoading, hideCanvasLoading as _hideCanvasLoading } from './editor/canvas-loading.js';
+import {
+  showCanvasLoading as _showCanvasLoading,
+  hideCanvasLoading as _hideCanvasLoading,
+} from './editor/canvas-loading.js';
 import {
   runQuickControlOp as _runQuickControlOp,
   detectAdjustmentType as _detectAdjustmentType,
@@ -218,11 +218,13 @@ const API_BASE = window.location.origin;
 //   otherwise - the server's own short reason, shown as-is
 const _GEN_OFFLINE_MSG = 'Image server is offline right now, so I cannot generate. Try again later.';
 const _GEN_DISABLED_MSG = 'Image generation is switched off on the server at the moment.';
-const _isGenOfflineMsg = (m) => m === _GEN_OFFLINE_MSG || m === _GEN_DISABLED_MSG || /^Could not generate/.test(String(m || ''));
+const _isGenOfflineMsg = (m) =>
+  m === _GEN_OFFLINE_MSG || m === _GEN_DISABLED_MSG || /^Could not generate/.test(String(m || ''));
 const _generationErrorMessage = ({ status = 0, detail = '', network = false, timedOut = false } = {}) => {
   const reason = String(detail || '').trim();
   const low = reason.toLowerCase();
-  const unreachable = /unreachable|offline|timed out|timeout|connection|connect |refused|no route|network|failed to fetch/.test(low);
+  const unreachable =
+    /unreachable|offline|timed out|timeout|connection|connect |refused|no route|network|failed to fetch/.test(low);
   if (network || timedOut || unreachable || status === 0) return _GEN_OFFLINE_MSG;
   if (status === 503) return _GEN_DISABLED_MSG;
   return reason ? `Could not generate: ${reason}` : 'Could not generate an image right now.';
@@ -237,21 +239,29 @@ const _TRANSFORM_OVERLAY_MARGIN = 60; // screen-space px of slack on each side
 // imported them under *Impl aliases but several call sites still use
 // the bare names. Without these, _startTransform threw a ReferenceError
 // before opening the popup, so Transform showed no handles / no popup.
-function _drawTransformHandles() { _drawTransformHandlesImpl(_TRANSFORM_OVERLAY_MARGIN); }
-function _getTransformHandle(x, y, options) { return _getTransformHandleImpl(x, y, options); }
-function _syncTransformOverlay() { _syncTransformOverlayImpl(_TRANSFORM_OVERLAY_MARGIN); }
+function _drawTransformHandles() {
+  _drawTransformHandlesImpl(_TRANSFORM_OVERLAY_MARGIN);
+}
+function _getTransformHandle(x, y, options) {
+  return _getTransformHandleImpl(x, y, options);
+}
+function _syncTransformOverlay() {
+  _syncTransformOverlayImpl(_TRANSFORM_OVERLAY_MARGIN);
+}
 function _computeTransformSnap(frame, center) {
   const selectedIds = new Set(state.selectedLayerIds || []);
   return _computeTransformSnapImpl(frame, center, {
     zoom: state.zoom,
     canvasW: state.imgWidth,
     canvasH: state.imgHeight,
-    otherLayers: state.layers.filter(layer => !selectedIds.has(layer.id)).map(layer => ({
-      visible: layer.visible,
-      id: layer.id,
-      canvas: layer.canvas,
-      offset: state.layerOffsets.get(layer.id) || { x: 0, y: 0 },
-    })),
+    otherLayers: state.layers
+      .filter((layer) => !selectedIds.has(layer.id))
+      .map((layer) => ({
+        visible: layer.visible,
+        id: layer.id,
+        canvas: layer.canvas,
+        offset: state.layerOffsets.get(layer.id) || { x: 0, y: 0 },
+      })),
     verticalGuides: state.guides?.vertical || [],
     horizontalGuides: state.guides?.horizontal || [],
     snapToGrid: !!state.snapToGrid,
@@ -284,159 +294,185 @@ function _galleryEditMounted() {
 
 if (!window.__galleryEditEscHardGuardInstalled) {
   window.__galleryEditEscHardGuardInstalled = true;
-  window.addEventListener('keydown', (e) => {
-    const filterPrompt = _getActiveFilterPrompt();
-    if (filterPrompt) {
-      filterPrompt.handleKey(e);
-      return;
-    }
-    if (_isRasterizePromptPending() && (e.key === 'Escape' || e.key === 'Enter')) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const target = e.key === 'Escape' ? 'styled-confirm-cancel'
-        : (e.target?.id === 'styled-confirm-cancel' ? 'styled-confirm-cancel' : 'styled-confirm-ok');
-      document.getElementById(target)?.click();
-      return;
-    }
-    if (e.target?.closest?.('#styled-confirm-overlay')) return;
-    if (e.key === 'Escape') {
-      const aiSettings = document.querySelector('.ge-ai-settings:not([hidden])');
-      if (aiSettings) {
-        e.preventDefault(); e.stopImmediatePropagation();
-        aiSettings.querySelector('[data-ai-settings-close]')?.click();
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      const filterPrompt = _getActiveFilterPrompt();
+      if (filterPrompt) {
+        filterPrompt.handleKey(e);
         return;
       }
-      // Floating dialogs/popups that live outside the editor modal must close on
-      // Escape reliably (their document-capture handlers can miss when focus is
-      // outside them). Close the top-most one and stop here.
-      const exportOverlay = document.querySelector('.ge-export-overlay');
-      if (exportOverlay) {
-        e.preventDefault(); e.stopImmediatePropagation();
-        (exportOverlay.querySelector('.ge-export-cancel') || exportOverlay.querySelector('.ge-export-close'))?.click();
+      if (_isRasterizePromptPending() && (e.key === 'Escape' || e.key === 'Enter')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const target =
+          e.key === 'Escape'
+            ? 'styled-confirm-cancel'
+            : e.target?.id === 'styled-confirm-cancel'
+              ? 'styled-confirm-cancel'
+              : 'styled-confirm-ok';
+        document.getElementById(target)?.click();
         return;
       }
-      const adjPopup = document.querySelector('.ge-adj-popup');
-      if (adjPopup) {
-        e.preventDefault(); e.stopImmediatePropagation();
-        adjPopup.querySelector('[data-adj-action="cancel"]')?.click();
+      if (e.target?.closest?.('#styled-confirm-overlay')) return;
+      if (e.key === 'Escape') {
+        const aiSettings = document.querySelector('.ge-ai-settings:not([hidden])');
+        if (aiSettings) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          aiSettings.querySelector('[data-ai-settings-close]')?.click();
+          return;
+        }
+        // Floating dialogs/popups that live outside the editor modal must close on
+        // Escape reliably (their document-capture handlers can miss when focus is
+        // outside them). Close the top-most one and stop here.
+        const exportOverlay = document.querySelector('.ge-export-overlay');
+        if (exportOverlay) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          (
+            exportOverlay.querySelector('.ge-export-cancel') || exportOverlay.querySelector('.ge-export-close')
+          )?.click();
+          return;
+        }
+        const adjPopup = document.querySelector('.ge-adj-popup');
+        if (adjPopup) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          adjPopup.querySelector('[data-adj-action="cancel"]')?.click();
+          return;
+        }
+        const filterOverlay = document.querySelector('.ge-filter-overlay');
+        if (filterOverlay) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          filterOverlay.querySelector('[data-action="cancel"]')?.click();
+          return;
+        }
+      }
+      if (
+        state.editorOpen &&
+        state.tool === 'pen' &&
+        !e.target?.closest?.('input, textarea, select, [contenteditable="true"]') &&
+        _penTool.key(e)
+      )
+        return;
+      if (
+        state.editorOpen &&
+        state.tool === 'path' &&
+        e.key === 'Enter' &&
+        !e.target?.closest?.('input, textarea, select, [contenteditable="true"]')
+      ) {
+        e.preventDefault();
+        if (_pathTool.hasDraft()) _pathTool.finish();
         return;
       }
-      const filterOverlay = document.querySelector('.ge-filter-overlay');
-      if (filterOverlay) {
-        e.preventDefault(); e.stopImmediatePropagation();
-        filterOverlay.querySelector('[data-action="cancel"]')?.click();
+      const isSamCancel =
+        _isSamQueryRunning() &&
+        (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'c'));
+      if (isSamCancel) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _cancelSamQuery();
         return;
       }
-    }
-    if (state.editorOpen && state.tool === 'pen' && !e.target?.closest?.('input, textarea, select, [contenteditable="true"]') && _penTool.key(e)) return;
-    if (state.editorOpen && state.tool === 'path' && e.key === 'Enter' && !e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) {
-      e.preventDefault();
-      if (_pathTool.hasDraft()) _pathTool.finish();
-      return;
-    }
-    const isSamCancel = _isSamQueryRunning()
-      && (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'c'));
-    if (isSamCancel) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _cancelSamQuery();
-      return;
-    }
-    if (e.key !== 'Escape') return;
-    // Quick Edit owns Escape while expanded. Dispatch a local close event
-    // before the gallery-level guard can consume it for the whole editor.
-    const quickEdit = e.target?.closest?.('#ge-ai-command');
-    if (quickEdit && !quickEdit.classList.contains('ge-ai-command-collapsed')) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      quickEdit.dispatchEvent(new CustomEvent('ge-ai-command-close'));
-      return;
-    }
-    const renameInput = e.target?.closest?.('.ge-layer-name-input');
-    if (renameInput) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      renameInput.dataset.cancelRename = 'true';
-      renameInput.blur();
-      return;
-    }
-    // Resolve the New Project prompt before any outer modal handler can hide
-    // it without completing the pending openEditor() promise.
-    const sizePrompt = e.target?.closest?.('#ge-canvas-size-overlay');
-    if (sizePrompt) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      sizePrompt._cancelCanvasSize?.();
-      return;
-    }
-    // Window capture runs before Gallery's document-level Escape guard. Handle
-    // the transform here so no surrounding modal can swallow the cancellation.
-    if (state.transformActive) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _cancelTransform();
-      return;
-    }
-    if (state.cropRect || state.cropping || state.cropMoving) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _cancelCrop('escape');
-      return;
-    }
-    if (state.marqueeActive || state.selectionMoving) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _marqueeTool.cancel('escape');
-      return;
-    }
-    if (state.lassoActive || state.lassoPoints.length) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _lassoTool.cancel();
-      return;
-    }
-    if (state.gradientActive) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _gradientTool.cancel();
-      return;
-    }
-    if (state.drawing) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _strokeTool.cancel();
-      return;
-    }
-    if (state.tool === 'path' && _pathTool.hasDraft()) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _pathTool.cancel();
-      return;
-    }
-    if (_hasShapeDraft()) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _cancelShapeDraft();
-      return;
-    }
-    if (window.__galleryEditLive || _galleryEditMounted()) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-    }
-  }, true);
+      if (e.key !== 'Escape') return;
+      // Quick Edit owns Escape while expanded. Dispatch a local close event
+      // before the gallery-level guard can consume it for the whole editor.
+      const quickEdit = e.target?.closest?.('#ge-ai-command');
+      if (quickEdit && !quickEdit.classList.contains('ge-ai-command-collapsed')) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        quickEdit.dispatchEvent(new CustomEvent('ge-ai-command-close'));
+        return;
+      }
+      const renameInput = e.target?.closest?.('.ge-layer-name-input');
+      if (renameInput) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        renameInput.dataset.cancelRename = 'true';
+        renameInput.blur();
+        return;
+      }
+      // Resolve the New Project prompt before any outer modal handler can hide
+      // it without completing the pending openEditor() promise.
+      const sizePrompt = e.target?.closest?.('#ge-canvas-size-overlay');
+      if (sizePrompt) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        sizePrompt._cancelCanvasSize?.();
+        return;
+      }
+      // Window capture runs before Gallery's document-level Escape guard. Handle
+      // the transform here so no surrounding modal can swallow the cancellation.
+      if (state.transformActive) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _cancelTransform();
+        return;
+      }
+      if (state.cropRect || state.cropping || state.cropMoving) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _cancelCrop('escape');
+        return;
+      }
+      if (state.marqueeActive || state.selectionMoving) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _marqueeTool.cancel('escape');
+        return;
+      }
+      if (state.lassoActive || state.lassoPoints.length) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _lassoTool.cancel();
+        return;
+      }
+      if (state.gradientActive) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _gradientTool.cancel();
+        return;
+      }
+      if (state.drawing) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _strokeTool.cancel();
+        return;
+      }
+      if (state.tool === 'path' && _pathTool.hasDraft()) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _pathTool.cancel();
+        return;
+      }
+      if (_hasShapeDraft()) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _cancelShapeDraft();
+        return;
+      }
+      if (window.__galleryEditLive || _galleryEditMounted()) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
 }
 
 // Document-level click-away handlers for topbar dropdowns. Each
@@ -721,7 +757,6 @@ const {
   uiModule,
 });
 
-
 // Adjustment layers and their popups live in editor/adjustment-layers.js.
 const _adjustmentLayers = createAdjustmentLayers({
   composite,
@@ -750,11 +785,21 @@ const _canvasTransforms = createCanvasTransforms({
   hideCanvasLoading: () => _hideCanvasLoading(),
   renderLayerPanel: () => _renderLayerPanel(),
 });
-function _rotateAllLayers(deg) { return _canvasTransforms.rotateAll(deg); }
-function _rotateAllLayersArbitrary(deg) { return _canvasTransforms.rotateAllArbitrary(deg); }
-function _flipAllLayers(axis)  { return _canvasTransforms.flipAll(axis); }
-function _rotateActiveLayer(deg) { return _canvasTransforms.rotateLayer(deg); }
-function _flipActiveLayer(axis)  { return _canvasTransforms.flipLayer(axis); }
+function _rotateAllLayers(deg) {
+  return _canvasTransforms.rotateAll(deg);
+}
+function _rotateAllLayersArbitrary(deg) {
+  return _canvasTransforms.rotateAllArbitrary(deg);
+}
+function _flipAllLayers(axis) {
+  return _canvasTransforms.flipAll(axis);
+}
+function _rotateActiveLayer(deg) {
+  return _canvasTransforms.rotateLayer(deg);
+}
+function _flipActiveLayer(axis) {
+  return _canvasTransforms.flipLayer(axis);
+}
 
 // ────────── Persistent edit drafts (server-backed) ──────────
 // Autosave, the draft status chip, the /api/editor-drafts reads and the
@@ -770,7 +815,9 @@ const _findDraftForImage = _draftPersistence.findDraftForImage;
 const _clearDraftServer = _draftPersistence.clearDraftServer;
 const _writeActiveEditorSession = _draftPersistence.writeActiveEditorSession;
 const _clearActiveEditorSession = _draftPersistence.clearActiveEditorSession;
-try { window.__geSetDraftStatus = _setDraftStatus; } catch (_) {}
+try {
+  window.__geSetDraftStatus = _setDraftStatus;
+} catch (_) {}
 
 // Draft and project restore (the read side of the project format) lives in
 // editor/draft-restore.js. The aliases keep the names this file and its
@@ -860,9 +907,9 @@ const _moveTool = createMoveTool({
     if (state.transformActive) _drawTransformHandles();
   },
 });
-const _beginMove    = _moveTool.begin;
+const _beginMove = _moveTool.begin;
 const _continueMove = _moveTool.drag;
-const _endMove      = _moveTool.end;
+const _endMove = _moveTool.end;
 
 // ── Crop tool ──
 
@@ -875,9 +922,9 @@ const _cropTool = createCropTool({
   snapFrame: (frame, center) => _computeTransformSnap(frame, center),
   syncCropFrame: () => _syncCropFrame(),
 });
-const _beginCrop    = _cropTool.begin;
+const _beginCrop = _cropTool.begin;
 const _continueCrop = _cropTool.drag;
-const _endCrop      = _cropTool.end;
+const _endCrop = _cropTool.end;
 
 // Apply panel, cancel and the crop itself live in editor/crop-commands.js.
 const _cropCommands = createCropCommands({
@@ -941,14 +988,14 @@ const _transformSession = createTransformSession({
   syncSelectionUi: () => _syncToolClearIndicators(),
   schedulePersist: () => _schedulePersist(),
 });
-const _startTransform      = _transformSession.startTransform;
+const _startTransform = _transformSession.startTransform;
 const _startSelectionTransform = _transformSession.startSelectionTransform;
-const _openTransformPopup  = _transformSession.openTransformPopup;
+const _openTransformPopup = _transformSession.openTransformPopup;
 const _closeTransformPopup = _transformSession.closeTransformPopup;
-const _reapplyTransform    = _transformSession.reapplyTransform;
-const _nudgeTransform      = _transformSession.nudgeTransform;
-const _confirmTransform    = _transformSession.confirmTransform;
-const _cancelTransform     = _transformSession.cancelTransform;
+const _reapplyTransform = _transformSession.reapplyTransform;
+const _nudgeTransform = _transformSession.nudgeTransform;
+const _confirmTransform = _transformSession.confirmTransform;
+const _cancelTransform = _transformSession.cancelTransform;
 window.__galleryEditorHandleEscape = () => {
   const aiSettings = document.querySelector('.ge-ai-settings:not([hidden])');
   if (aiSettings) {
@@ -1008,12 +1055,14 @@ const _lassoTool = createLassoTool({
   drawLassoOverlay: () => _drawLassoOverlay(),
   syncToolClearIndicators: () => _syncToolClearIndicators(),
 });
-const _beginLasso    = _lassoTool.begin;
+const _beginLasso = _lassoTool.begin;
 const _continueLasso = _lassoTool.drag;
-const _endLasso      = _lassoTool.end;
-const _cancelLasso   = _lassoTool.cancel;
+const _endLasso = _lassoTool.end;
+const _cancelLasso = _lassoTool.cancel;
 const _penTool = createPenSelectionTool({
-  activeLayer, saveState: _saveState, composite,
+  activeLayer,
+  saveState: _saveState,
+  composite,
   commitSelectionMask: _commitSelectionMask,
   syncSelectionUi: () => _syncToolClearIndicators(),
   // Repaint just the pen overlay while a path is being drawn instead of
@@ -1150,18 +1199,18 @@ const _cloneTool = createCloneTool({
   activeLayer,
   saveState: _saveState,
   beginStroke: (sample, tool) => _beginStroke(sample, tool),
-  showToast: (msg) => { if (uiModule) uiModule.showToast(msg); },
+  showToast: (msg) => {
+    if (uiModule) uiModule.showToast(msg);
+  },
   onSourceChanged: _syncCloneSourceUi,
-  getSampleCanvas: ({ layer, mode }) => mode === 'composite'
-    ? state.documentCompositeCanvas
-    : layer?.canvas,
+  getSampleCanvas: ({ layer, mode }) => (mode === 'composite' ? state.documentCompositeCanvas : layer?.canvas),
 });
 
 const _eyedropperTool = createEyedropperTool({
   activeLayer,
   composite,
   syncColor: (color) => {
-    state.container?.querySelectorAll('.ge-color-picker').forEach(input => {
+    state.container?.querySelectorAll('.ge-color-picker').forEach((input) => {
       input.value = color;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
@@ -1178,7 +1227,7 @@ const _eyedropperTool = createEyedropperTool({
     if (hslValue) {
       if (!rgb) hslValue.textContent = 'HSL --';
       else {
-        const [r, g, b] = rgb.map(channel => channel / 255);
+        const [r, g, b] = rgb.map((channel) => channel / 255);
         const max = Math.max(r, g, b);
         const min = Math.min(r, g, b);
         const delta = max - min;
@@ -1232,10 +1281,12 @@ const _gradientTool = createGradientTool({
     mid: document.getElementById('ge-gradient-mid')?.value || state.gradientMid,
     midPosition: document.getElementById('ge-gradient-mid-position')?.value ?? state.gradientMidPosition,
     midEnabled: document.getElementById('ge-gradient-mid-enabled')?.checked ?? state.gradientMidEnabled,
-    extraStops: [...(document.querySelectorAll('#ge-gradient-extra-stops [data-gradient-extra-stop]') || [])].map(row => ({
-      color: row.querySelector('[data-gradient-stop-color]')?.value,
-      position: row.querySelector('[data-gradient-stop-position]')?.value,
-    })),
+    extraStops: [...(document.querySelectorAll('#ge-gradient-extra-stops [data-gradient-extra-stop]') || [])].map(
+      (row) => ({
+        color: row.querySelector('[data-gradient-stop-color]')?.value,
+        position: row.querySelector('[data-gradient-stop-position]')?.value,
+      }),
+    ),
     end: document.getElementById('ge-gradient-end')?.value || state.gradientEnd,
     endAlpha: document.getElementById('ge-gradient-end-alpha')?.value ?? state.gradientEndAlpha,
     opacity: document.getElementById('ge-gradient-opacity')?.value ?? state.gradientOpacity,
@@ -1292,7 +1343,9 @@ function _setColorMode(mode) {
     _saveState(`Convert to ${mode === 'rgb' ? 'RGB' : 'Grayscale'}`);
     composite();
     _renderLayerPanel();
-    uiModule?.showToast?.(`Converted ${converted} layer${converted === 1 ? '' : 's'} to ${mode === 'rgb' ? 'RGB' : 'Grayscale'}`);
+    uiModule?.showToast?.(
+      `Converted ${converted} layer${converted === 1 ? '' : 's'} to ${mode === 'rgb' ? 'RGB' : 'Grayscale'}`,
+    );
   }
 }
 
@@ -1529,12 +1582,14 @@ const _resetSelectionNudge = _quickMask.resetSelectionNudge;
 
 function _buildEditor(container) {
   const signal = _editorSessionSignal();
-  document.querySelectorAll('body > #ge-save-menu').forEach(el => el.remove());
+  document.querySelectorAll('body > #ge-save-menu').forEach((el) => el.remove());
   container.innerHTML = '';
   container.className = 'gallery-editor';
   // Mark the page while the editor is open so shared overlays (e.g. toasts)
   // can avoid the editor's own top rows on small screens.
-  try { document.body.classList.add('ge-editor-open'); } catch (_) {}
+  try {
+    document.body.classList.add('ge-editor-open');
+  } catch (_) {}
 
   // Toolbar (left) — DOM construction lives in editor/build/toolbar.js;
   // the tool switch lives in editor/wire-toolbar.js.
@@ -1588,7 +1643,7 @@ function _buildEditor(container) {
   // arrow with black stroke for readability on light AND dark canvases.
   if (state.tool === 'move') {
     const svg = `data:image/svg+xml;utf8,${encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 L9 5 H11 V11 H5 V9 L2 12 L5 15 V13 H11 V19 H9 L12 22 L15 19 H13 V13 H19 V15 L22 12 L19 9 V11 H13 V5 H15 Z"/></svg>'
+      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 L9 5 H11 V11 H5 V9 L2 12 L5 15 V13 H11 V19 H9 L12 22 L15 19 H13 V13 H19 V15 L22 12 L19 9 V11 H13 V5 H15 Z"/></svg>',
     )}`;
     state.mainCanvas.style.cursor = `url("${svg}") 12 12, move`;
   } else {
@@ -1599,15 +1654,19 @@ function _buildEditor(container) {
     state,
     onInput: (layer, value, input, frameWidth) => {
       if (!layer?.text) return;
-      _rerenderTextLayer(layer, {
-        ...layer.text,
-        content: value,
-        frameWidth: frameWidth || layer.text.frameWidth,
-        autoWidth: false,
-      }, false);
+      _rerenderTextLayer(
+        layer,
+        {
+          ...layer.text,
+          content: value,
+          frameWidth: frameWidth || layer.text.frameWidth,
+          autoWidth: false,
+        },
+        false,
+      );
       _syncTextControls();
     },
-    onCommit: layer => {
+    onCommit: (layer) => {
       if (!layer) return;
       _renderLayerPanel();
       _syncTextControls();
@@ -1641,7 +1700,9 @@ function _buildEditor(container) {
   canvasArea.appendChild(_buildQuickMaskBar());
   canvasArea.appendChild(_buildAiCommandBox());
   _aiSettings = createAiSettings({ container });
-  try { window.geEditorAiSettings = _aiSettings; } catch (_) {}
+  try {
+    window.geEditorAiSettings = _aiSettings;
+  } catch (_) {}
   // On phones the rulers eat scarce canvas width; default them off.
   // The View > Rulers toggle still re-enables them.
   try {
@@ -1658,10 +1719,14 @@ function _buildEditor(container) {
   // Keep the transform handles glued to the photo while the canvas-area
   // scrolls (the overlay is anchored to the canvas's live rect, so a
   // re-draw on scroll re-reads its position).
-  canvasArea.addEventListener('scroll', () => {
-    _syncSelectionOverlay();
-    if (state.transformActive) _drawTransformHandles();
-  }, { passive: true });
+  canvasArea.addEventListener(
+    'scroll',
+    () => {
+      _syncSelectionOverlay();
+      if (state.transformActive) _drawTransformHandles();
+    },
+    { passive: true },
+  );
 
   // Canvas events (mouse + touch + pinch-zoom + pan) — full
   // implementation in editor/canvas-events.js.
@@ -1673,8 +1738,14 @@ function _buildEditor(container) {
     endDraw: _endDraw,
     cancelDraw: () => {
       if (_isCursorLoupeVisible()) _setCursorLoupe(false);
-      if (state.tool === 'pen') { _penTool.cancel(); return; }
-      if (state.tool === 'path') { _pathTool.cancel(); return; }
+      if (state.tool === 'pen') {
+        _penTool.cancel();
+        return;
+      }
+      if (state.tool === 'path') {
+        _pathTool.cancel();
+        return;
+      }
       if (state.transformActive) _cancelTransform();
       else if (state.drawing) _strokeTool.cancel();
       else if (state.gradientActive) _gradientTool.cancel();
@@ -1707,7 +1778,10 @@ function _buildEditor(container) {
     setColor: (hex) => {
       state.color = hex;
       const pick = document.querySelector('#ge-color-row .ge-color-picker');
-      if (pick) { pick.value = hex; pick.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (pick) {
+        pick.value = hex;
+        pick.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     },
     requestRender: () => composite(),
     zoomIn: () => document.getElementById('ge-zoom-in')?.click(),
@@ -1801,12 +1875,18 @@ function _buildEditor(container) {
   try {
     const savedWorkspace = localStorage.getItem('ge-active-workspace');
     if (savedWorkspace) {
-      const restoreWorkspace = () => _applyWorkspace(savedWorkspace, {
-        dock,
-        rightPanel: window.innerWidth > 700 ? rightPanel : null,
-        setPanelVisible: (id, visible) => panelVisibility.setVisible(id, visible),
+      const restoreWorkspace = () =>
+        _applyWorkspace(savedWorkspace, {
+          dock,
+          rightPanel: window.innerWidth > 700 ? rightPanel : null,
+          setPanelVisible: (id, visible) => panelVisibility.setVisible(id, visible),
+        });
+      requestAnimationFrame(() => {
+        try {
+          restoreWorkspace();
+          panelVisibility.apply();
+        } catch (_) {}
       });
-      requestAnimationFrame(() => { try { restoreWorkspace(); panelVisibility.apply(); } catch (_) {} });
     }
   } catch (_) {}
   container.appendChild(editorBody);
@@ -1824,7 +1904,9 @@ function _buildEditor(container) {
   }
   // Populate the docked History timeline now that the panel exists (it then
   // refreshes on every undo/redo/edit via refreshHistoryPanelIfOpen).
-  try { _refreshHistoryPanelIfOpen(); } catch (_) {}
+  try {
+    _refreshHistoryPanelIfOpen();
+  } catch (_) {}
   // Fade the overflowing edge of the menu row + tool rail so the off-screen
   // File…Help menus and tools are discoverable on phones (audit #5).
   try {
@@ -1849,7 +1931,9 @@ function _buildEditor(container) {
       footer.appendChild(aiBtn);
     }
   } catch (_) {}
-  try { _initControlKit(container); } catch (_) {}
+  try {
+    _initControlKit(container);
+  } catch (_) {}
   let _lastLayoutDesktop = null;
   const _syncResponsiveLayout = (force = false) => {
     _invalidateCoordsCaches();
@@ -1945,15 +2029,24 @@ function _buildEditor(container) {
           if (!(rect && rect.w > 5 && rect.h > 5)) {
             let w = cw;
             let h = w / ratio;
-            if (h > ch) { h = ch; w = h * ratio; }
+            if (h > ch) {
+              h = ch;
+              w = h * ratio;
+            }
             rect = { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
           }
           const cx = rect.x + rect.w / 2;
           const cy = rect.y + rect.h / 2;
           let w = rect.w;
           let h = w / ratio;
-          if (h > ch) { h = ch; w = h * ratio; }
-          if (w > cw) { w = cw; h = w / ratio; }
+          if (h > ch) {
+            h = ch;
+            w = h * ratio;
+          }
+          if (w > cw) {
+            w = cw;
+            h = w / ratio;
+          }
           state.cropRect = {
             x: Math.max(0, Math.min(cx - w / 2, cw - w)),
             y: Math.max(0, Math.min(cy - h / 2, ch - h)),
@@ -1987,7 +2080,10 @@ function _buildEditor(container) {
         };
         customRatioInput.addEventListener('change', applyCustomRatio);
         customRatioInput.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') { e.preventDefault(); applyCustomRatio(); }
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applyCustomRatio();
+          }
         });
       }
     }
@@ -2029,8 +2125,12 @@ function _buildEditor(container) {
     const fgSwatch = document.getElementById('ge-fg-color');
     const bgSwatch = document.getElementById('ge-bg-color');
     const mainPicker = controls.querySelector('.ge-color-picker');
-    const _syncMainPicker = (hex) => { if (mainPicker) mainPicker.value = hex; };
-    const _syncFgSwatch = (hex) => { if (fgSwatch) fgSwatch.value = hex; };
+    const _syncMainPicker = (hex) => {
+      if (mainPicker) mainPicker.value = hex;
+    };
+    const _syncFgSwatch = (hex) => {
+      if (fgSwatch) fgSwatch.value = hex;
+    };
     // The strip's Color swatch and the sidebar foreground swatch are the
     // same "current colour" — keep them mirrored in both directions.
     mainPicker?.addEventListener('input', (e) => {
@@ -2047,9 +2147,15 @@ function _buildEditor(container) {
         state.color = e.target.value;
         _syncMainPicker(e.target.value);
       });
-      try { attachColorPicker(fgSwatch); } catch (_) {}
+      try {
+        attachColorPicker(fgSwatch);
+      } catch (_) {}
     }
-    if (bgSwatch) { try { attachColorPicker(bgSwatch); } catch (_) {} }
+    if (bgSwatch) {
+      try {
+        attachColorPicker(bgSwatch);
+      } catch (_) {}
+    }
     const _swapColors = () => {
       if (!fgSwatch || !bgSwatch) return;
       const tmp = fgSwatch.value;
@@ -2082,17 +2188,25 @@ function _buildEditor(container) {
   const gradientEndAlpha = controls.querySelector('#ge-gradient-end-alpha');
   const gradientOpacity = controls.querySelector('#ge-gradient-opacity');
   const gradientType = controls.querySelector('#ge-gradient-type');
-  gradientType?.addEventListener('change', e => { state.gradientType = e.target.value; });
+  gradientType?.addEventListener('change', (e) => {
+    state.gradientType = e.target.value;
+  });
   if (gradientType) gradientType.value = state.gradientType || 'linear-gradient';
-  gradientStart?.addEventListener('input', e => { state.gradientStart = e.target.value; });
-  gradientEnd?.addEventListener('input', e => { state.gradientEnd = e.target.value; });
-  gradientMid?.addEventListener('input', e => { state.gradientMid = e.target.value; });
-  gradientMidEnabled?.addEventListener('change', e => {
+  gradientStart?.addEventListener('input', (e) => {
+    state.gradientStart = e.target.value;
+  });
+  gradientEnd?.addEventListener('input', (e) => {
+    state.gradientEnd = e.target.value;
+  });
+  gradientMid?.addEventListener('input', (e) => {
+    state.gradientMid = e.target.value;
+  });
+  gradientMidEnabled?.addEventListener('change', (e) => {
     state.gradientMidEnabled = e.target.checked;
     if (gradientMid) gradientMid.disabled = !state.gradientMidEnabled;
     if (gradientMidPosition) gradientMidPosition.disabled = !state.gradientMidEnabled;
   });
-  gradientMidPosition?.addEventListener('input', e => {
+  gradientMidPosition?.addEventListener('input', (e) => {
     state.gradientMidPosition = Number(e.target.value);
     const label = controls.querySelector('#ge-gradient-mid-position-label');
     if (label) label.textContent = `${state.gradientMidPosition}%`;
@@ -2104,19 +2218,24 @@ function _buildEditor(container) {
   if (gradientMidPosition) gradientMidPosition.disabled = !state.gradientMidEnabled;
   const gradientMidPositionLabel = controls.querySelector('#ge-gradient-mid-position-label');
   if (gradientMidPositionLabel) gradientMidPositionLabel.textContent = `${state.gradientMidPosition}%`;
-  const readGradientExtraStops = () => [...(gradientExtraStops?.querySelectorAll('[data-gradient-extra-stop]') || [])].map(row => ({
-    color: row.querySelector('[data-gradient-stop-color]')?.value || '#808080',
-    position: Number(row.querySelector('[data-gradient-stop-position]')?.value) || 50,
-  }));
+  const readGradientExtraStops = () =>
+    [...(gradientExtraStops?.querySelectorAll('[data-gradient-extra-stop]') || [])].map((row) => ({
+      color: row.querySelector('[data-gradient-stop-color]')?.value || '#808080',
+      position: Number(row.querySelector('[data-gradient-stop-position]')?.value) || 50,
+    }));
   const renderGradientExtraStops = () => {
     if (!gradientExtraStops) return;
     const stops = state.gradientStops?.length ? state.gradientStops : readGradientExtraStops();
-    gradientExtraStops.innerHTML = stops.map((stop, index) => `
+    gradientExtraStops.innerHTML = stops
+      .map(
+        (stop, index) => `
       <div class="ge-gradient-extra-stop" data-gradient-extra-stop>
         <label class="ge-text-field"><span>Stop ${index + 1}</span><input type="color" class="ge-color-picker" data-gradient-stop-color value="${String(stop.color).replace(/"/g, '&quot;')}" /></label>
         <label class="ge-text-field"><span>Position</span><input type="number" min="1" max="99" step="1" data-gradient-stop-position value="${Math.max(1, Math.min(99, stop.position))}" /></label>
         <button type="button" class="ge-btn ge-btn-sm ge-gradient-stop-remove" data-gradient-stop-remove title="Remove gradient stop" aria-label="Remove gradient stop">×</button>
-      </div>`).join('');
+      </div>`,
+      )
+      .join('');
     gradientExtraStops.querySelectorAll('.ge-color-picker').forEach(attachColorPicker);
   };
   if (gradientExtraStops && state.gradientStops?.length) renderGradientExtraStops();
@@ -2141,7 +2260,7 @@ function _buildEditor(container) {
     state.gradientStops = [...readGradientExtraStops(), { position, color: '#808080' }];
     renderGradientExtraStops();
   });
-  gradientExtraStops?.addEventListener('click', event => {
+  gradientExtraStops?.addEventListener('click', (event) => {
     const remove = event.target.closest('[data-gradient-stop-remove]');
     if (!remove) return;
     const row = remove.closest('[data-gradient-extra-stop]');
@@ -2154,10 +2273,11 @@ function _buildEditor(container) {
     state.gradientStops = next;
     renderGradientExtraStops();
   });
-  gradientExtraStops?.addEventListener('focusin', event => {
-    if (event.target.matches('[data-gradient-stop-color], [data-gradient-stop-position]')) event.target.dataset.geHistorySaved = 'false';
+  gradientExtraStops?.addEventListener('focusin', (event) => {
+    if (event.target.matches('[data-gradient-stop-color], [data-gradient-stop-position]'))
+      event.target.dataset.geHistorySaved = 'false';
   });
-  gradientExtraStops?.addEventListener('input', event => {
+  gradientExtraStops?.addEventListener('input', (event) => {
     if (!event.target.matches('[data-gradient-stop-color], [data-gradient-stop-position]')) return;
     if (event.target.dataset.geHistorySaved !== 'true') {
       _saveState('Edit gradient stop');
@@ -2165,17 +2285,17 @@ function _buildEditor(container) {
     }
     state.gradientStops = readGradientExtraStops();
   });
-  gradientEndAlpha?.addEventListener('input', e => {
+  gradientEndAlpha?.addEventListener('input', (e) => {
     state.gradientEndAlpha = Number(e.target.value);
     const label = controls.querySelector('#ge-gradient-end-alpha-label');
     if (label) label.textContent = `${state.gradientEndAlpha}%`;
   });
-  gradientOpacity?.addEventListener('input', e => {
+  gradientOpacity?.addEventListener('input', (e) => {
     state.gradientOpacity = Number(e.target.value);
     const label = controls.querySelector('#ge-gradient-opacity-label');
     if (label) label.textContent = `${state.gradientOpacity}%`;
   });
-  controls.querySelector('#ge-clone-source-clear')?.addEventListener('click', event => {
+  controls.querySelector('#ge-clone-source-clear')?.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
     state.cloneSourceX = null;
@@ -2190,7 +2310,7 @@ function _buildEditor(container) {
   const cloneSampleMode = controls.querySelector('#ge-clone-sample-mode');
   if (cloneSampleMode) {
     cloneSampleMode.value = state.cloneSampleMode || 'active-layer';
-    cloneSampleMode.addEventListener('change', event => {
+    cloneSampleMode.addEventListener('change', (event) => {
       state.cloneSampleMode = event.target.value === 'composite' ? 'composite' : 'active-layer';
       state.cloneSourceX = null;
       state.cloneSourceY = null;
@@ -2206,7 +2326,7 @@ function _buildEditor(container) {
   _wireTextControls(controls);
   _wireShapeControls(controls);
   _layerGeometry.wire(document);
-  controls.querySelectorAll('.ge-color-picker').forEach(el => {
+  controls.querySelectorAll('.ge-color-picker').forEach((el) => {
     // Set the initial swatch background so it reflects the starting value.
     el.value = el.value;
   });
@@ -2226,15 +2346,19 @@ function _buildEditor(container) {
     const globalInput = controls.querySelector('.ge-size-slider');
     const inpaintLabel = document.getElementById('ge-inpaint-brush-label');
     const inpaintInput = document.getElementById('ge-inpaint-brush-slider');
-    const pos = Math.round(Math.log(Math.max(1, state.brushSize)) / Math.log(800) * 1000);
+    const pos = Math.round((Math.log(Math.max(1, state.brushSize)) / Math.log(800)) * 1000);
     if (globalLabel) globalLabel.textContent = state.brushSize + 'px';
     if (inpaintLabel) inpaintLabel.textContent = state.brushSize + 'px';
     if (globalInput && source !== globalInput) globalInput.value = String(pos);
     if (inpaintInput && source !== inpaintInput) inpaintInput.value = String(pos);
     const cursorX = Number(state.cursorEl?.dataset.clientX);
     const cursorY = Number(state.cursorEl?.dataset.clientY);
-    if (state.cursorEl && state.cursorEl.style.display !== 'none'
-      && Number.isFinite(cursorX) && Number.isFinite(cursorY)) {
+    if (
+      state.cursorEl &&
+      state.cursorEl.style.display !== 'none' &&
+      Number.isFinite(cursorX) &&
+      Number.isFinite(cursorY)
+    ) {
       _updateBrushCursor({ clientX: cursorX, clientY: cursorY });
     }
   }
@@ -2254,12 +2378,15 @@ function _buildEditor(container) {
   // full implementation in editor/wire-topbar.js.
   wireTopbar({
     signal,
-    undo, redo,
+    undo,
+    redo,
     toggleHistoryPanel: _toggleHistoryPanel,
     toggleCompare: _toggleCompare,
     fitZoom: () => _fitZoom(),
     applyZoom: () => _applyZoom(),
-    exportToGallery, downloadPNG, exportPNGFile,
+    exportToGallery,
+    downloadPNG,
+    exportPNGFile,
     saveProject: () => _saveProject(),
     loadProjectPrompt: () => _loadProjectPrompt(),
     activeLayer,
@@ -2296,16 +2423,11 @@ function _buildEditor(container) {
     const w = layer.canvas.width;
     const h = layer.canvas.height;
     const stencil = document.createElement('canvas');
-    stencil.width = w; stencil.height = h;
+    stencil.width = w;
+    stencil.height = h;
     const sctx = stencil.getContext('2d');
     if (selection) {
-      sctx.drawImage(_selectionMaskForLayer(
-        selection,
-        'document',
-        off,
-        w,
-        h,
-      ), 0, 0);
+      sctx.drawImage(_selectionMaskForLayer(selection, 'document', off, w, h), 0, 0);
     } else {
       sctx.fillStyle = '#fff';
       sctx.fillRect(0, 0, w, h);
@@ -2316,7 +2438,8 @@ function _buildEditor(container) {
     sctx.fillRect(0, 0, w, h);
     sctx.globalCompositeOperation = 'source-over';
     layer.ctx.save();
-    if (!layer.mask && _isLayerTransparencyLocked(state, layer.parent)) layer.ctx.globalCompositeOperation = 'source-atop';
+    if (!layer.mask && _isLayerTransparencyLocked(state, layer.parent))
+      layer.ctx.globalCompositeOperation = 'source-atop';
     layer.ctx.drawImage(stencil, 0, 0);
     layer.ctx.restore();
     composite();
@@ -2349,11 +2472,15 @@ function _buildEditor(container) {
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       btn.classList.toggle('active', open);
     });
-    document.addEventListener('pointerdown', (event) => {
-      if (menu.hidden || !menu.isConnected) return;
-      if (menu.contains(event.target) || btn.contains(event.target)) return;
-      close();
-    }, { signal });
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (menu.hidden || !menu.isConnected) return;
+        if (menu.contains(event.target) || btn.contains(event.target)) return;
+        close();
+      },
+      { signal },
+    );
     // Escape is owned by the Gallery's earliest capture listener, which
     // delegates to window.__galleryEditorHandleEscape; that handler closes an
     // open options "More" panel (see below) before anything else.
@@ -2366,7 +2493,9 @@ function _buildEditor(container) {
   const _liquifyStrength = document.getElementById('ge-liquify-strength');
   if (_liquifyMode) {
     _liquifyMode.value = state.liquifyMode || 'push';
-    _liquifyMode.addEventListener('change', () => { state.liquifyMode = _liquifyMode.value; });
+    _liquifyMode.addEventListener('change', () => {
+      state.liquifyMode = _liquifyMode.value;
+    });
   }
   if (_liquifySize) {
     const sync = () => {
@@ -2417,7 +2546,7 @@ function _buildEditor(container) {
       const mime = isJpeg ? 'image/jpeg' : 'image/png';
       const quality = isJpeg ? 0.92 : undefined;
       blob = await new Promise((resolve, reject) => {
-        flat.toBlob(b => b ? resolve(b) : reject(new Error('Canvas encode failed')), mime, quality);
+        flat.toBlob((b) => (b ? resolve(b) : reject(new Error('Canvas encode failed'))), mime, quality);
       });
       const fd = new FormData();
       fd.append('image', blob, `edited.${isJpeg ? 'jpg' : 'png'}`);
@@ -2428,7 +2557,10 @@ function _buildEditor(container) {
       });
       if (!resp.ok) {
         let detail = '';
-        try { const j = await resp.json(); detail = j.detail || j.error || ''; } catch {}
+        try {
+          const j = await resp.json();
+          detail = j.detail || j.error || '';
+        } catch {}
         throw new Error(`HTTP ${resp.status}${detail ? `: ${detail}` : ''}`);
       }
       // The returned url is versioned by the new content hash; track it so a
@@ -2439,7 +2571,11 @@ function _buildEditor(container) {
         _writeActiveEditorSession();
       }
       const totalMs = Math.round(performance.now() - t0);
-      if (uiModule) uiModule.showToast(`Saved over original (${(blob.size / 1024 / 1024).toFixed(1)}MB · ${(totalMs / 1000).toFixed(1)}s)`, 4000);
+      if (uiModule)
+        uiModule.showToast(
+          `Saved over original (${(blob.size / 1024 / 1024).toFixed(1)}MB · ${(totalMs / 1000).toFixed(1)}s)`,
+          4000,
+        );
       window.dispatchEvent(new CustomEvent('gallery-refresh'));
       savedOk = true;
     } catch (e) {
@@ -2607,7 +2743,9 @@ function _buildEditor(container) {
   function _syncWindowMenuChecks(menu) {
     if (!menu) return;
     let activeWorkspace = 'essentials';
-    try { activeWorkspace = localStorage.getItem('ge-active-workspace') || 'essentials'; } catch {}
+    try {
+      activeWorkspace = localStorage.getItem('ge-active-workspace') || 'essentials';
+    } catch {}
     menu.querySelectorAll('[data-window-action]').forEach((item) => {
       const action = item.dataset.windowAction;
       let on = false;
@@ -2617,8 +2755,7 @@ function _buildEditor(container) {
       else if (action === 'quick-edit') {
         const wrap = document.getElementById('ge-ai-command');
         on = !!wrap && !wrap.classList.contains('ge-ai-command-collapsed');
-      }
-      else if (panelVisibility.PANEL_IDS.includes(action)) on = panelVisibility.isVisible(action);
+      } else if (panelVisibility.PANEL_IDS.includes(action)) on = panelVisibility.isVisible(action);
       item.classList.toggle('active', on);
       item.setAttribute('aria-checked', on ? 'true' : 'false');
     });
@@ -2636,7 +2773,9 @@ function _buildEditor(container) {
     try {
       localStorage.setItem('ge-workspace-custom', JSON.stringify({ label: 'Custom', tab: activeTab, width, panels }));
       localStorage.setItem('ge-active-workspace', 'custom');
-    } catch { /* storage unavailable */ }
+    } catch {
+      /* storage unavailable */
+    }
     uiModule?.showToast?.('Workspace saved as Custom');
   };
 
@@ -2647,7 +2786,12 @@ function _buildEditor(container) {
     combineShapes: (op) => _combineSelectedShapes(op),
     exportLayeredPsd: () => _exportLayeredPsd(),
     uiModule,
-    workspace: (name) => _applyWorkspace(name, { dock, rightPanel, setPanelVisible: (id, visible) => panelVisibility.setVisible(id, visible) }),
+    workspace: (name) =>
+      _applyWorkspace(name, {
+        dock,
+        rightPanel,
+        setPanelVisible: (id, visible) => panelVisibility.setVisible(id, visible),
+      }),
     saveWorkspace: _saveCurrentWorkspace,
     syncWindowChecks: _syncWindowMenuChecks,
     togglePanel: (id) => panelVisibility.toggle(id),
@@ -2662,17 +2806,22 @@ function _buildEditor(container) {
     // File > New: flush the current draft, then build a blank document.
     newDocument: (w, h) => {
       if (!(w > 0) || !(h > 0)) return;
-      if (state.layers.length) { try { _persistDraft(); } catch (_) {} }
+      if (state.layers.length) {
+        try {
+          _persistDraft();
+        } catch (_) {}
+      }
       openEditor(null, null, { w: Math.round(w), h: Math.round(h) }, 'Untitled');
     },
-    promptNewDocument: () => _promptCanvasSize({
-      title: 'New document',
-      okLabel: 'Create',
-      initialW: 1920,
-      initialH: 1080,
-      showUnits: true,
-      showPresets: true,
-    }),
+    promptNewDocument: () =>
+      _promptCanvasSize({
+        title: 'New document',
+        okLabel: 'Create',
+        initialW: 1920,
+        initialH: 1080,
+        showUnits: true,
+        showPresets: true,
+      }),
     newFromClipboard: async () => {
       try {
         const items = await navigator.clipboard.read();
@@ -2687,8 +2836,16 @@ function _buildEditor(container) {
             reader.readAsDataURL(blob);
           });
           const img = new Image();
-          await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = dataUrl; });
-          if (state.layers.length) { try { _persistDraft(); } catch (_) {} }
+          await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+            img.src = dataUrl;
+          });
+          if (state.layers.length) {
+            try {
+              _persistDraft();
+            } catch (_) {}
+          }
           openEditor(dataUrl, null, { w: img.naturalWidth, h: img.naturalHeight }, 'Clipboard');
           return;
         }
@@ -2707,16 +2864,18 @@ function _buildEditor(container) {
         label: `Tool: ${btn.dataset.tool}`,
         run: () => btn.click(),
       })),
-      ...(dock ? [
-        { label: 'Panel: Tool Options', run: () => dock.show('options') },
-        { label: 'Panel: Layers', run: () => dock.show('layers') },
-        { label: 'Panel: Swatches', run: () => dock.show('swatches') },
-        { label: 'Panel: Gradients', run: () => dock.show('gradients') },
-        { label: 'Panel: Channels', run: () => dock.show('channels') },
-        { label: 'Panel: Histogram', run: () => dock.show('histogram') },
-        { label: 'Panel: Info', run: () => dock.show('info') },
-        { label: 'Panel: Navigator', run: () => dock.show('navigator') },
-      ] : []),
+      ...(dock
+        ? [
+            { label: 'Panel: Tool Options', run: () => dock.show('options') },
+            { label: 'Panel: Layers', run: () => dock.show('layers') },
+            { label: 'Panel: Swatches', run: () => dock.show('swatches') },
+            { label: 'Panel: Gradients', run: () => dock.show('gradients') },
+            { label: 'Panel: Channels', run: () => dock.show('channels') },
+            { label: 'Panel: Histogram', run: () => dock.show('histogram') },
+            { label: 'Panel: Info', run: () => dock.show('info') },
+            { label: 'Panel: Navigator', run: () => dock.show('navigator') },
+          ]
+        : []),
       { label: 'Save over original', run: () => document.getElementById('ge-save')?.click() },
       { label: 'Export image', run: () => document.getElementById('ge-download')?.click() },
       { label: 'Undo', run: () => document.getElementById('ge-undo')?.click() },
@@ -2878,75 +3037,80 @@ function _buildEditor(container) {
   // handler (gallery, keyboard-shortcuts module, etc.) so cancelling a
   // crop / lasso / transform inside the editor can't ever bubble up and
   // accidentally close the gallery modal.
-  document.addEventListener('keydown', (e) => {
-    if (!state.editorOpen) return;
-    if (e.target?.closest?.('#styled-confirm-overlay')) return;
-    // Inline layer renaming owns Escape so it can restore the original name
-    // without the editor-wide guard swallowing the event first.
-    const renameInput = e.key === 'Escape' && e.target?.closest?.('.ge-layer-name-input');
-    if (renameInput) {
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (!state.editorOpen) return;
+      if (e.target?.closest?.('#styled-confirm-overlay')) return;
+      // Inline layer renaming owns Escape so it can restore the original name
+      // without the editor-wide guard swallowing the event first.
+      const renameInput = e.key === 'Escape' && e.target?.closest?.('.ge-layer-name-input');
+      if (renameInput) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        renameInput.dataset.cancelRename = 'true';
+        renameInput.blur();
+        return;
+      }
+      const sizePrompt = e.key === 'Escape' && e.target?.closest?.('#ge-canvas-size-overlay');
+      if (sizePrompt) {
+        sizePrompt._cancelCanvasSize?.();
+        return;
+      }
+      // Esc on the shortcuts overlay closes it; takes priority over the
+      // other modal cancels so the cheatsheet feels responsive AND so the
+      // gallery's own Esc handler doesn't fire and close gallery instead.
+      if (e.key === 'Escape' && _shortcutsPopover.isOpen()) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _toggleShortcuts(false);
+        return;
+      }
+      // Enter accepts an active crop (same as the Apply button). Skip when
+      // typing in a field — the crop W/H inputs handle their own Enter, and
+      // we don't want to hijack Enter elsewhere.
+      if (e.key === 'Enter' && state.cropRect && !state.cropping && !state.cropMoving) {
+        const t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        _applyCrop();
+        return;
+      }
+      if (e.key === 'Escape' && state.transformActive) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _cancelTransform();
+        return;
+      }
+      if (e.key === 'Escape' && (state.cropRect || state.cropping || state.cropMoving)) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        _cancelCrop('escape');
+        return;
+      }
+      if (e.key !== 'Escape') return;
+      // Escape is disabled inside Gallery Edit. It must not close the
+      // editor, close Gallery, or cancel active editor state.
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
-      renameInput.dataset.cancelRename = 'true';
-      renameInput.blur();
-      return;
-    }
-    const sizePrompt = e.key === 'Escape' && e.target?.closest?.('#ge-canvas-size-overlay');
-    if (sizePrompt) {
-      sizePrompt._cancelCanvasSize?.();
-      return;
-    }
-    // Esc on the shortcuts overlay closes it; takes priority over the
-    // other modal cancels so the cheatsheet feels responsive AND so the
-    // gallery's own Esc handler doesn't fire and close gallery instead.
-    if (e.key === 'Escape' && _shortcutsPopover.isOpen()) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _toggleShortcuts(false);
-      return;
-    }
-    // Enter accepts an active crop (same as the Apply button). Skip when
-    // typing in a field — the crop W/H inputs handle their own Enter, and
-    // we don't want to hijack Enter elsewhere.
-    if (e.key === 'Enter' && state.cropRect && !state.cropping && !state.cropMoving) {
-      const t = e.target;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      _applyCrop();
-      return;
-    }
-    if (e.key === 'Escape' && state.transformActive) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _cancelTransform();
-      return;
-    }
-    if (e.key === 'Escape' && (state.cropRect || state.cropping || state.cropMoving)) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      _cancelCrop('escape');
-      return;
-    }
-    if (e.key !== 'Escape') return;
-    // Escape is disabled inside Gallery Edit. It must not close the
-    // editor, close Gallery, or cancel active editor state.
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation();
-  }, { capture: true, signal });
+    },
+    { capture: true, signal },
+  );
 
   // Free Transform entered from a shortcut must swap the options strip the
   // same way picking the Transform tool does — otherwise the previous tool's
   // settings (e.g. Text) stay on screen and overlap the transform controls.
   const _enterTransform = () => {
     if (state.transformActive) return;
-    const btn = toolbar.querySelector('.ge-tool-flyout-item[data-tool-option="transform"]')
-      || toolbar.querySelector('[data-tool="transform"]');
+    const btn =
+      toolbar.querySelector('.ge-tool-flyout-item[data-tool-option="transform"]') ||
+      toolbar.querySelector('[data-tool="transform"]');
     if (btn) btn.click();
     else _startTransform();
   };
@@ -2956,11 +3120,15 @@ function _buildEditor(container) {
     try {
       if (sessionStorage.getItem('ge-transform-hint')) return;
       sessionStorage.setItem('ge-transform-hint', '1');
-    } catch (_) { /* storage unavailable */ }
+    } catch (_) {
+      /* storage unavailable */
+    }
     // `toast-transform-hint` pins this one message to a single spot under the
     // canvas; without it the generic panel rules moved it between the
     // top-right corner and the bottom banner.
-    uiModule?.showToast?.('Free Transform — Enter applies, Esc cancels. Shortcut: Ctrl+Alt+T', { toastClass: 'toast-transform-hint' });
+    uiModule?.showToast?.('Free Transform — Enter applies, Esc cancels. Shortcut: Ctrl+Alt+T', {
+      toastClass: 'toast-transform-hint',
+    });
   };
 
   // Holding Alt with a paint tool borrows the eyedropper, so switch to the
@@ -2970,8 +3138,12 @@ function _buildEditor(container) {
   };
   if (!state._altEyedropperWired) {
     state._altEyedropperWired = true;
-    document.addEventListener('keydown', (ev) => { if (state.editorOpen) _syncAltEyedropper(ev.altKey); });
-    document.addEventListener('keyup', (ev) => { if (state.editorOpen) _syncAltEyedropper(ev.altKey); });
+    document.addEventListener('keydown', (ev) => {
+      if (state.editorOpen) _syncAltEyedropper(ev.altKey);
+    });
+    document.addEventListener('keyup', (ev) => {
+      if (state.editorOpen) _syncAltEyedropper(ev.altKey);
+    });
     window.addEventListener('blur', () => _syncAltEyedropper(false));
   }
 
@@ -2989,8 +3161,12 @@ function _buildEditor(container) {
     },
     fillSelection: _doFillSelection,
     copyPixelsToClipboard: _copyPixelsToClipboard,
-    toolbar, toolKeyMap: _toolKeyMap,
-    composite, saveState: _saveState, undo, redo,
+    toolbar,
+    toolKeyMap: _toolKeyMap,
+    composite,
+    saveState: _saveState,
+    undo,
+    redo,
     toggleShortcuts: _toggleShortcuts,
     confirmTransform: _confirmTransform,
     cancelTransform: _cancelTransform,
@@ -3154,7 +3330,9 @@ export function openEditor(imageUrl, imageId, presetSize, displayName, draftId) 
   try {
     const m = (imageUrl || '').match(/\.([a-z0-9]{2,5})(?:\?|$)/i);
     state.originalExt = m ? m[1].toLowerCase() : 'png';
-  } catch { state.originalExt = 'png'; }
+  } catch {
+    state.originalExt = 'png';
+  }
   state.draftId = draftId || null;
   state.imageUrl = imageUrl || null;
   state.draftName = displayName || (presetSize ? `New ${presetSize.w}×${presetSize.h}` : 'Untitled');
@@ -3169,7 +3347,10 @@ export function openEditor(imageUrl, imageId, presetSize, displayName, draftId) 
   state.persistingRevision = 0;
   state.savedRevision = 0;
   state.persistRetryCount = 0;
-  if (state.persistRetryTimer) { clearTimeout(state.persistRetryTimer); state.persistRetryTimer = null; }
+  if (state.persistRetryTimer) {
+    clearTimeout(state.persistRetryTimer);
+    state.persistRetryTimer = null;
+  }
   _writeActiveEditorSession();
   state.layers = [];
   state.selectedLayerIds = [];
@@ -3219,9 +3400,18 @@ export function openEditor(imageUrl, imageId, presetSize, displayName, draftId) 
   _resetSelectionBoundaryCache();
   _stopSelectionAnimation();
   window.__galleryEditLive = true;
-  if (state.persistTimer) { clearTimeout(state.persistTimer); state.persistTimer = null; }
-  if (state.persistRetryTimer) { clearTimeout(state.persistRetryTimer); state.persistRetryTimer = null; }
-  if (state.pendingStatusTimer) { clearTimeout(state.pendingStatusTimer); state.pendingStatusTimer = null; }
+  if (state.persistTimer) {
+    clearTimeout(state.persistTimer);
+    state.persistTimer = null;
+  }
+  if (state.persistRetryTimer) {
+    clearTimeout(state.persistRetryTimer);
+    state.persistRetryTimer = null;
+  }
+  if (state.pendingStatusTimer) {
+    clearTimeout(state.pendingStatusTimer);
+    state.pendingStatusTimer = null;
+  }
   state.persistDirty = false;
   state.persistErrorMessage = null;
   state.persistInFlight = null;
@@ -3270,7 +3460,7 @@ export function openEditor(imageUrl, imageId, presetSize, displayName, draftId) 
     // closeEditor and re-mount the spinner / draw into a dead canvas,
     // leaving "stuck" preview artefacts on the next open.
     return _loadDraftById(draftId)
-      .then(d => {
+      .then((d) => {
         if (!state.editorOpen) return;
         if (!d) {
           if (!isCurrentOpen()) return;
@@ -3284,7 +3474,7 @@ export function openEditor(imageUrl, imageId, presetSize, displayName, draftId) 
         _writeActiveEditorSession();
         _setEditTabLabel(state.draftName);
         state.imageId = d.source_image_id || null;
-        return _restoreDraft(d).then(report => {
+        return _restoreDraft(d).then((report) => {
           if (!state.editorOpen) return;
           composite();
           _renderLayerPanel();
@@ -3297,7 +3487,7 @@ export function openEditor(imageUrl, imageId, presetSize, displayName, draftId) 
           _showDocumentRestoreReport(report);
         });
       })
-      .catch(err => {
+      .catch((err) => {
         if (!isCurrentOpen()) return;
         _unmountEditorLoading();
         console.warn('[ge] draft load failed', err);
@@ -3335,108 +3525,112 @@ export function openEditor(imageUrl, imageId, presetSize, displayName, draftId) 
       _finishBlank(presetSize.w, presetSize.h);
       return;
     }
-    return _promptCanvasSize().then(size => {
-      if (!size) {
-        // The editor shell is mounted before the prompt opens, so the normal
-        // user-facing close guard would mistake this cancellation for an
-        // attempt to close an active edit. Treat the cancelled setup as an
-        // internal teardown instead.
+    return _promptCanvasSize()
+      .then((size) => {
+        if (!size) {
+          // The editor shell is mounted before the prompt opens, so the normal
+          // user-facing close guard would mistake this cancellation for an
+          // attempt to close an active edit. Treat the cancelled setup as an
+          // internal teardown instead.
+          closeEditor({ force: true });
+          window.dispatchEvent(new CustomEvent('gallery-editor-setup-cancelled'));
+          return;
+        }
+        _finishBlank(size.w, size.h);
+      })
+      .catch((error) => {
+        console.error('[openEditor] New project failed:', error);
         closeEditor({ force: true });
         window.dispatchEvent(new CustomEvent('gallery-editor-setup-cancelled'));
-        return;
-      }
-      _finishBlank(size.w, size.h);
-    }).catch(error => {
-      console.error('[openEditor] New project failed:', error);
-      closeEditor({ force: true });
-      window.dispatchEvent(new CustomEvent('gallery-editor-setup-cancelled'));
-      uiModule.showError(`Could not create project: ${error?.message || 'Canvas initialization failed'}`);
-      throw error;
-    });
+        uiModule.showError(`Could not create project: ${error?.message || 'Canvas initialization failed'}`);
+        throw error;
+      });
   }
 
   // Try to restore a previously-persisted draft for this image — that
   // way closing the gallery / editor mid-edit doesn't lose progress.
   // (Server-backed: look up by source_image_id.)
   _mountEditorLoading('Looking up draft…');
-  _findDraftForImage(imageId).then(_draft => {
-    if (!state.editorOpen) return;
-    if (!_draft) return null;
-    state.draftId = _draft.id;
-    state.draftName = _draft.name || displayName || 'Untitled';
-    _writeActiveEditorSession();
-    const innerLabel = state.editorLoadingEl?.querySelector('.ge-loading-text');
-    if (innerLabel) innerLabel.textContent = 'Resuming draft…';
-    return _restoreDraft(_draft).then(report => {
-      if (!state.editorOpen) return null;
-      // If the draft was broken/empty (0 layers reconstructed), fall
-      // through to loading the source image as a normal edit. Without
-      // this guard the editor would sit empty and the user would be
-      // stuck with no way to recover.
-      if (state.layers.length === 0) {
-        console.warn('[openEditor] draft restored but produced 0 layers — falling back to source image');
-        return null;
-      }
+  _findDraftForImage(imageId)
+    .then((_draft) => {
+      if (!state.editorOpen) return;
+      if (!_draft) return null;
+      state.draftId = _draft.id;
+      state.draftName = _draft.name || displayName || 'Untitled';
+      _writeActiveEditorSession();
+      const innerLabel = state.editorLoadingEl?.querySelector('.ge-loading-text');
+      if (innerLabel) innerLabel.textContent = 'Resuming draft…';
+      return _restoreDraft(_draft).then((report) => {
+        if (!state.editorOpen) return null;
+        // If the draft was broken/empty (0 layers reconstructed), fall
+        // through to loading the source image as a normal edit. Without
+        // this guard the editor would sit empty and the user would be
+        // stuck with no way to recover.
+        if (state.layers.length === 0) {
+          console.warn('[openEditor] draft restored but produced 0 layers — falling back to source image');
+          return null;
+        }
+        composite();
+        _renderLayerPanel();
+        _fitZoom();
+        _setDraftStatus('Saved', 'saved');
+        const sizeLabel = document.getElementById('ge-canvas-size');
+        if (sizeLabel) sizeLabel.textContent = `${state.imgWidth}×${state.imgHeight} px`;
+        _unmountEditorLoading();
+        if (uiModule) uiModule.showToast('Resumed previous edit');
+        _showDocumentRestoreReport(report);
+        return 'restored';
+      });
+    })
+    .then((restored) => {
+      if (!state.editorOpen) return;
+      if (restored) return;
+      _loadSourceImage();
+    })
+    .catch((err) => {
+      if (!state.editorOpen) return;
+      _unmountEditorLoading();
+      console.warn('[openEditor] draft lookup failed', err);
+      _loadSourceImage();
+    });
+  function _loadSourceImage() {
+    // Loading overlay — whirlpool + "Loading" label while the source image
+    // downloads / decodes. Especially important for multi-MB photos where
+    // the canvas would otherwise sit blank for several seconds with no
+    // feedback. If a draft-lookup overlay is already mounted, reuse it.
+    if (!state.editorLoadingEl) _mountEditorLoading('Loading…');
+    else {
+      const inner = state.editorLoadingEl.querySelector('.ge-loading-text');
+      if (inner) inner.textContent = 'Loading…';
+    }
+    const _removeLoading = () => _unmountEditorLoading();
+
+    // Load image — single layer named "Photo" (no extra Edit layer; the
+    // user can add one manually if they want isolated edits).
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (!state.editorOpen) return;
+      _initCanvas(img.naturalWidth, img.naturalHeight);
+      const photoLayer = createLayer('Photo', state.imgWidth, state.imgHeight);
+      photoLayer.ctx.drawImage(img, 0, 0);
+      photoLayer.isBase = true;
+      state.layers.push(photoLayer);
+      state.activeLayerId = photoLayer.id;
       composite();
       _renderLayerPanel();
       _fitZoom();
-      _setDraftStatus('Saved', 'saved');
-      const sizeLabel = document.getElementById('ge-canvas-size');
-      if (sizeLabel) sizeLabel.textContent = `${state.imgWidth}×${state.imgHeight} px`;
-      _unmountEditorLoading();
-      if (uiModule) uiModule.showToast('Resumed previous edit');
-      _showDocumentRestoreReport(report);
-      return 'restored';
-    });
-  }).then(restored => {
-    if (!state.editorOpen) return;
-    if (restored) return;
-    _loadSourceImage();
-  }).catch(err => {
-    if (!state.editorOpen) return;
-    _unmountEditorLoading();
-    console.warn('[openEditor] draft lookup failed', err);
-    _loadSourceImage();
-  });
-  function _loadSourceImage() {
-
-  // Loading overlay — whirlpool + "Loading" label while the source image
-  // downloads / decodes. Especially important for multi-MB photos where
-  // the canvas would otherwise sit blank for several seconds with no
-  // feedback. If a draft-lookup overlay is already mounted, reuse it.
-  if (!state.editorLoadingEl) _mountEditorLoading('Loading…');
-  else {
-    const inner = state.editorLoadingEl.querySelector('.ge-loading-text');
-    if (inner) inner.textContent = 'Loading…';
-  }
-  const _removeLoading = () => _unmountEditorLoading();
-
-  // Load image — single layer named "Photo" (no extra Edit layer; the
-  // user can add one manually if they want isolated edits).
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => {
-    if (!state.editorOpen) return;
-    _initCanvas(img.naturalWidth, img.naturalHeight);
-    const photoLayer = createLayer('Photo', state.imgWidth, state.imgHeight);
-    photoLayer.ctx.drawImage(img, 0, 0);
-    photoLayer.isBase = true;
-    state.layers.push(photoLayer);
-    state.activeLayerId = photoLayer.id;
-    composite();
-    _renderLayerPanel();
-    _fitZoom();
-    _removeLoading();
-    _schedulePersist();
-  };
-  img.onerror = (e) => {
-    if (!isCurrentOpen()) return;
-    console.error('[_loadSourceImage] onerror — failed to load', imageUrl, e);
-    _removeLoading();
-    if (uiModule) uiModule.showToast('Failed to load image');
-    _closeEditorAfterLoadFailure();
-  };
-  img.src = imageUrl;
+      _removeLoading();
+      _schedulePersist();
+    };
+    img.onerror = (e) => {
+      if (!isCurrentOpen()) return;
+      console.error('[_loadSourceImage] onerror — failed to load', imageUrl, e);
+      _removeLoading();
+      if (uiModule) uiModule.showToast('Failed to load image');
+      _closeEditorAfterLoadFailure();
+    };
+    img.src = imageUrl;
   }
 }
 
@@ -3470,7 +3664,9 @@ function _setEditTabLabel(name) {
     }
   }
   // Re-render the multi-document tab strip (extra tabs + the "+" spawner).
-  try { window.geEditorDocTabs?.(); } catch (_) {}
+  try {
+    window.geEditorDocTabs?.();
+  } catch (_) {}
 }
 
 export function closeEditor(options = {}) {
@@ -3479,23 +3675,40 @@ export function closeEditor(options = {}) {
   const force = options === true || options.force === true;
   const editorMounted = _galleryEditMounted();
   if ((state.editorOpen || editorMounted) && !force && !window.__galleryAllowCloseEditor) {
-    try { uiModule.showToast('Close the edit tab first'); } catch {}
+    try {
+      uiModule.showToast('Close the edit tab first');
+    } catch {}
     return false;
   }
-  try { document.body.classList.remove('ge-editor-open'); } catch (_) {}
+  try {
+    document.body.classList.remove('ge-editor-open');
+  } catch (_) {}
   _penTool.cancel();
-  try { window.__geEditorBridge && window.__geEditorBridge.stop(); } catch (_) {}
+  try {
+    window.__geEditorBridge && window.__geEditorBridge.stop();
+  } catch (_) {}
   window.__geEditorBridge = null;
   _getActiveFilterPrompt()?.cancel();
   if (_textEditor?.isOpen()) _textEditor.close(true);
   // Flush any pending debounced persist + fire one final save so closing
   // the editor mid-stroke doesn't lose work. The call is fire-and-forget;
   // the server commit lands shortly after the modal hides.
-  if (state.persistTimer) { clearTimeout(state.persistTimer); state.persistTimer = null; }
-  if (state.persistRetryTimer) { clearTimeout(state.persistRetryTimer); state.persistRetryTimer = null; }
-  if (state.pendingStatusTimer) { clearTimeout(state.pendingStatusTimer); state.pendingStatusTimer = null; }
+  if (state.persistTimer) {
+    clearTimeout(state.persistTimer);
+    state.persistTimer = null;
+  }
+  if (state.persistRetryTimer) {
+    clearTimeout(state.persistRetryTimer);
+    state.persistRetryTimer = null;
+  }
+  if (state.pendingStatusTimer) {
+    clearTimeout(state.pendingStatusTimer);
+    state.pendingStatusTimer = null;
+  }
   if (state.layers.length) {
-    try { _persistDraft(); } catch {}
+    try {
+      _persistDraft();
+    } catch {}
   }
   // Invalidate asynchronous encoding/network callbacks before tearing down
   // the document, so a late save cannot mutate the next editor session.
@@ -3520,19 +3733,29 @@ export function closeEditor(options = {}) {
   _stopSelectionAnimation();
   _resetSelectionNudge();
   _precisionGuides = null;
-  try { _aiSettings?.destroy(); } catch {}
+  try {
+    _aiSettings?.destroy();
+  } catch {}
   _aiSettings = null;
-  try { delete window.geEditorAiSettings; } catch (_) { window.geEditorAiSettings = null; }
+  try {
+    delete window.geEditorAiSettings;
+  } catch (_) {
+    window.geEditorAiSettings = null;
+  }
   // Drop every document-level click-away handler registered by this
   // openEditor invocation. Without this, dropdown closers accumulated
   // across reopens (six handlers × N opens).
   while (state.editorDocClickHandlers.length) {
     const h = state.editorDocClickHandlers.pop();
-    try { document.removeEventListener('click', h); } catch {}
+    try {
+      document.removeEventListener('click', h);
+    } catch {}
   }
   // Drop every other window/document listener, observer and the command
   // palette overlay installed by this session.
-  try { _editorSession?.abort(); } catch {}
+  try {
+    _editorSession?.abort();
+  } catch {}
   _editorSession = null;
   _resetBrushCursor();
   state._lastCursorDiameterX = null;
@@ -3540,24 +3763,34 @@ export function closeEditor(options = {}) {
   state._lastCursorBorderColor = null;
   if (state.cursorEl) {
     if (state.cursorEl._positionAnimation) {
-      try { state.cursorEl._positionAnimation.cancel(); } catch {}
+      try {
+        state.cursorEl._positionAnimation.cancel();
+      } catch {}
       state.cursorEl._positionAnimation = null;
     }
     state.cursorEl.remove();
     state.cursorEl = null;
   }
-  try { document.getElementById('ge-cursor-layer')?.remove(); } catch {}
+  try {
+    document.getElementById('ge-cursor-layer')?.remove();
+  } catch {}
   // Tear down all floating popups + the dock so closing the editor
   // doesn't leave stale chips/panels behind on top of the gallery.
-  try { _closeFxMenu(); } catch {}
-  try { _closeAdjPopup(); } catch {}
-  try { _closeHistoryPanel(); } catch {}
+  try {
+    _closeFxMenu();
+  } catch {}
+  try {
+    _closeAdjPopup();
+  } catch {}
+  try {
+    _closeHistoryPanel();
+  } catch {}
   try {
     const dock = document.getElementById('ge-fx-dock');
     if (dock) dock.remove();
   } catch {}
   try {
-    document.querySelectorAll('.ge-inpaint-popup, .ge-fx-popup, .ge-adj-popup').forEach(el => {
+    document.querySelectorAll('.ge-inpaint-popup, .ge-fx-popup, .ge-adj-popup').forEach((el) => {
       if (el._escHandler) {
         document.removeEventListener('keydown', el._escHandler, true);
       }
@@ -3565,13 +3798,15 @@ export function closeEditor(options = {}) {
       // from FX-popup / History-panel minimise so _state and _LABELS
       // don't grow unboundedly across editor opens.
       if (el._modalId) {
-        try { modalManager.unregister(el._modalId); } catch {}
+        try {
+          modalManager.unregister(el._modalId);
+        } catch {}
       }
       el.remove();
     });
   } catch {}
   try {
-    document.querySelectorAll('body > #ge-save-menu').forEach(el => el.remove());
+    document.querySelectorAll('body > #ge-save-menu').forEach((el) => el.remove());
   } catch {}
   // Belt-and-suspenders: scrub any minimized-dock chip + modalManager
   // entry whose id matches our ephemeral popups (in case the DOM node
@@ -3579,9 +3814,11 @@ export function closeEditor(options = {}) {
   try {
     const dock = document.getElementById('minimized-dock');
     if (dock) {
-      dock.querySelectorAll('[data-modal-id^="ge-fx-popup-"], [data-modal-id="ge-history-panel-min"]').forEach(c => {
+      dock.querySelectorAll('[data-modal-id^="ge-fx-popup-"], [data-modal-id="ge-history-panel-min"]').forEach((c) => {
         const mid = c.dataset.modalId;
-        try { modalManager.unregister(mid); } catch {}
+        try {
+          modalManager.unregister(mid);
+        } catch {}
         c.remove();
       });
     }
@@ -3659,31 +3896,53 @@ export default galleryEditorModule;
 // passes the attached image plus the agent's suggested prompt.
 async function gePhotoEditorApply(opts = {}) {
   const {
-    imageUrl = null, imageId = null, prompt = '', displayName = null,
-    draftId = null, presetSize = null, onStep = null, timeout = 25000,
+    imageUrl = null,
+    imageId = null,
+    prompt = '',
+    displayName = null,
+    draftId = null,
+    presetSize = null,
+    onStep = null,
+    timeout = 25000,
   } = opts || {};
   if (!prompt || !String(prompt).trim()) throw new Error('prompt required');
-  const waitFor = (pred, ms, label) => new Promise((resolve, reject) => {
-    const start = Date.now();
-    (function tick() {
-      let ok = false; try { ok = !!pred(); } catch (_) {}
-      if (ok) return resolve(true);
-      if (Date.now() - start > ms) return reject(new Error('timed out waiting for ' + label));
-      setTimeout(tick, 60);
-    })();
-  });
+  const waitFor = (pred, ms, label) =>
+    new Promise((resolve, reject) => {
+      const start = Date.now();
+      (function tick() {
+        let ok = false;
+        try {
+          ok = !!pred();
+        } catch (_) {}
+        if (ok) return resolve(true);
+        if (Date.now() - start > ms) return reject(new Error('timed out waiting for ' + label));
+        setTimeout(tick, 60);
+      })();
+    });
   // Ensure the gallery modal (which hosts #gallery-editor-container) exists and
   // is open, then mount the editor into it.
   if (!document.getElementById('gallery-editor-container')) {
-    try { document.getElementById('tool-gallery-btn')?.click(); } catch (_) {}
-    try { await waitFor(() => document.getElementById('gallery-editor-container'), 6000, 'gallery modal'); } catch (_) {}
+    try {
+      document.getElementById('tool-gallery-btn')?.click();
+    } catch (_) {}
+    try {
+      await waitFor(() => document.getElementById('gallery-editor-container'), 6000, 'gallery modal');
+    } catch (_) {}
   }
-  openEditor(imageUrl, imageId,
-    presetSize || undefined, displayName || undefined, draftId || undefined);
-  await waitFor(() => window.geEditorControl && window.geEditorAgent && window.__geEditorBridge, timeout, 'editor bridge');
+  openEditor(imageUrl, imageId, presetSize || undefined, displayName || undefined, draftId || undefined);
+  await waitFor(
+    () => window.geEditorControl && window.geEditorAgent && window.__geEditorBridge,
+    timeout,
+    'editor bridge',
+  );
   if (imageUrl || imageId) {
-    await waitFor(() => Array.isArray(state.layers)
-      && state.layers.some((l) => l && l.kind !== 'adjustment' && l.canvas && l.canvas.width > 0), timeout, 'image load');
+    await waitFor(
+      () =>
+        Array.isArray(state.layers) &&
+        state.layers.some((l) => l && l.kind !== 'adjustment' && l.canvas && l.canvas.width > 0),
+      timeout,
+      'image load',
+    );
   }
   await new Promise((resolve) => setTimeout(resolve, 200)); // let the SSE bridge connect
   const out = await window.geEditorAgent.run(prompt, { onStep });

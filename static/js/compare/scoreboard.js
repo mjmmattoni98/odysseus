@@ -10,9 +10,12 @@ const escapeHtml = uiModule.esc;
 // Type icons for the mode tabs — match the Compare selector's tab icons.
 const _TYPE_ICONS = {
   chat: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
-  agent: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
-  search: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
-  research: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
+  agent:
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+  search:
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  research:
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
 };
 
 /** Detect search provider names to fix legacy votes without mode. */
@@ -22,7 +25,7 @@ const _searchProviderNames = new Set(['brave search', 'duckduckgo', 'google', 's
 function _guessVoteMode(v) {
   if (v.mode) return v.mode;
   // Legacy vote — check if models look like search providers
-  if (v.models && v.models.some(m => _searchProviderNames.has(m.toLowerCase()))) return 'search';
+  if (v.models && v.models.some((m) => _searchProviderNames.has(m.toLowerCase()))) return 'search';
   return 'chat';
 }
 
@@ -38,7 +41,9 @@ export function showScoreboard() {
   overlay.id = 'scoreboard-overlay';
   overlay.className = 'modal';
   overlay.style.zIndex = '10001';
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.remove();
+  });
   // Esc handling lives in the global "close topmost popup" handler (app.js)
   // so the scoreboard closes first without also dismissing the compare
   // window beneath it.
@@ -50,7 +55,8 @@ export function showScoreboard() {
   const header = document.createElement('div');
   header.className = 'modal-header';
   const title = document.createElement('h3');
-  title.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Scoreboard';
+  title.innerHTML =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Scoreboard';
   title.style.margin = '0';
   const closeX = document.createElement('button');
   closeX.className = 'close-btn';
@@ -94,7 +100,7 @@ export function showScoreboard() {
     const wrap = document.createElement('div');
     wrap.className = 'scoreboard-wrap';
 
-    const filtered = votes.filter(v => _guessVoteMode(v) === activeMode);
+    const filtered = votes.filter((v) => _guessVoteMode(v) === activeMode);
 
     // Aggregate
     const stats = {};
@@ -120,7 +126,8 @@ export function showScoreboard() {
 
     if (sorted.length === 0) {
       const empty = document.createElement('p');
-      empty.style.cssText = 'color:color-mix(in srgb, var(--fg) 50%, transparent);text-align:center;padding:24px 0;font-size:calc(1em - 1px);';
+      empty.style.cssText =
+        'color:color-mix(in srgb, var(--fg) 50%, transparent);text-align:center;padding:24px 0;font-size:calc(1em - 1px);';
       empty.textContent = 'No ' + activeMode + ' votes yet. Run a comparison and vote!';
       wrap.appendChild(empty);
     } else {
@@ -133,14 +140,28 @@ export function showScoreboard() {
       for (const [name, s] of sorted) {
         const pct = s.games ? Math.round((s.wins / s.games) * 100) : 0;
         const avgCost = s.costCount ? (s.totalCost / s.costCount) * 1000 : null;
-        const costStr = avgCost !== null ? ('$' + (avgCost < 1 ? avgCost.toFixed(2) : avgCost.toFixed(0))) : '—';
+        const costStr = avgCost !== null ? '$' + (avgCost < 1 ? avgCost.toFixed(2) : avgCost.toFixed(0)) : '—';
         const tr = document.createElement('tr');
         tr.innerHTML =
-          '<td class="scoreboard-model">' + escapeHtml(name) + '</td>' +
-          '<td class="scoreboard-pct"><strong>' + pct + '%</strong></td>' +
-          '<td>' + s.wins + '</td><td>' + s.losses + '</td><td>' + s.ties + '</td>' +
-          '<td>' + s.games + '</td>' +
-          '<td style="color:var(--color-success, #4caf50);" title="Avg estimated cost per 1,000 responses">' + costStr + '</td>';
+          '<td class="scoreboard-model">' +
+          escapeHtml(name) +
+          '</td>' +
+          '<td class="scoreboard-pct"><strong>' +
+          pct +
+          '%</strong></td>' +
+          '<td>' +
+          s.wins +
+          '</td><td>' +
+          s.losses +
+          '</td><td>' +
+          s.ties +
+          '</td>' +
+          '<td>' +
+          s.games +
+          '</td>' +
+          '<td style="color:var(--color-success, #4caf50);" title="Avg estimated cost per 1,000 responses">' +
+          costStr +
+          '</td>';
         tbody.appendChild(tr);
       }
       table.appendChild(tbody);
@@ -148,7 +169,8 @@ export function showScoreboard() {
     }
 
     const total = document.createElement('div');
-    total.style.cssText = 'font-size:0.8em;color:color-mix(in srgb, var(--fg) 40%, transparent);margin-top:12px;text-align:center;';
+    total.style.cssText =
+      'font-size:0.8em;color:color-mix(in srgb, var(--fg) 40%, transparent);margin-top:12px;text-align:center;';
     total.textContent = filtered.length + ' vote' + (filtered.length !== 1 ? 's' : '') + ' recorded';
     wrap.appendChild(total);
 
@@ -159,14 +181,14 @@ export function showScoreboard() {
     body.appendChild(wrap);
   }
 
-  modes.forEach(mode => {
+  modes.forEach((mode) => {
     const tab = document.createElement('button');
     tab.type = 'button';
     tab.className = 'compare-mode-tab' + (mode === activeMode ? ' active' : '');
     tab.innerHTML = (_TYPE_ICONS[mode] || '') + '<span class="compare-toggle-label">' + modeLabels[mode] + '</span>';
     tab.addEventListener('click', () => {
       activeMode = mode;
-      tabBar.querySelectorAll('.compare-mode-tab').forEach(t => t.classList.remove('active'));
+      tabBar.querySelectorAll('.compare-mode-tab').forEach((t) => t.classList.remove('active'));
       tab.classList.add('active');
       renderScoreTable();
     });
@@ -179,19 +201,26 @@ export function showScoreboard() {
   const clearBtn = document.createElement('button');
   clearBtn.className = 'scoreboard-clear-btn';
   clearBtn.textContent = 'Clear History';
-  clearBtn.style.cssText = 'display:block;margin:16px 0 4px auto;padding:4px 12px;background:none;border:1px solid var(--border);color:var(--fg);border-radius:4px;cursor:pointer;font-size:11px;opacity:0.4;transition:opacity 0.15s;';
-  clearBtn.addEventListener('mouseenter', () => { clearBtn.style.opacity = '1'; });
-  clearBtn.addEventListener('mouseleave', () => { clearBtn.style.opacity = '0.6'; });
+  clearBtn.style.cssText =
+    'display:block;margin:16px 0 4px auto;padding:4px 12px;background:none;border:1px solid var(--border);color:var(--fg);border-radius:4px;cursor:pointer;font-size:11px;opacity:0.4;transition:opacity 0.15s;';
+  clearBtn.addEventListener('mouseenter', () => {
+    clearBtn.style.opacity = '1';
+  });
+  clearBtn.addEventListener('mouseleave', () => {
+    clearBtn.style.opacity = '0.6';
+  });
   clearBtn.addEventListener('click', () => {
     // Inline confirmation
     const confirmRow = document.createElement('div');
-    confirmRow.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:8px;padding:8px 12px;border:1px solid color-mix(in srgb, var(--red) 40%, var(--border));border-radius:6px;background:color-mix(in srgb, var(--red) 5%, transparent);';
+    confirmRow.style.cssText =
+      'display:flex;gap:8px;align-items:center;margin-top:8px;padding:8px 12px;border:1px solid color-mix(in srgb, var(--red) 40%, var(--border));border-radius:6px;background:color-mix(in srgb, var(--red) 5%, transparent);';
     const confirmLabel = document.createElement('span');
     confirmLabel.style.cssText = 'font-size:12px;opacity:0.7;';
     confirmLabel.textContent = 'Clear all vote history?';
     const yesBtn = document.createElement('button');
     yesBtn.textContent = 'Clear';
-    yesBtn.style.cssText = 'padding:4px 12px;background:var(--red);color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;';
+    yesBtn.style.cssText =
+      'padding:4px 12px;background:var(--red);color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;';
     yesBtn.addEventListener('click', () => {
       Storage.setJSON(VOTES_STORAGE_KEY, []);
       overlay.remove();

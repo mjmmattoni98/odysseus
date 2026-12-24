@@ -13,17 +13,18 @@ const COMMON_ACTION_ORDER = [
 
 // Canonical Select glyph for item-level menus. Toolbar toggles may use the
 // smaller version, but dropdown rows should all use this exact SVG.
-export const SELECT_MENU_ICON = '<svg class="memory-select-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>';
+export const SELECT_MENU_ICON =
+  '<svg class="memory-select-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>';
 
 export function actionMenuRank(item) {
   if (Number.isFinite(item?.menuOrder)) return item.menuOrder;
-  const value = String(typeof item?.action === 'string' ? item.action : (item?.label || '')).trim();
-  return COMMON_ACTION_ORDER.find(entry => entry.pattern.test(value))?.rank ?? 100;
+  const value = String(typeof item?.action === 'string' ? item.action : item?.label || '').trim();
+  return COMMON_ACTION_ORDER.find((entry) => entry.pattern.test(value))?.rank ?? 100;
 }
 
 export function orderActionMenuItems(items) {
   return items
     .map((item, index) => ({ item, index, rank: actionMenuRank(item) }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .map(entry => entry.item);
+    .map((entry) => entry.item);
 }

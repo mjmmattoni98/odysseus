@@ -25,8 +25,8 @@ test('brush cursor matches the rendered brush diameter and replaces the crosshai
     const canvasRect = canvasEl.getBoundingClientRect();
     const cursorRect = cursorEl.getBoundingClientRect();
     return {
-      expectedWidth: 80 * canvasRect.width / canvasEl.width,
-      expectedHeight: 80 * canvasRect.height / canvasEl.height,
+      expectedWidth: (80 * canvasRect.width) / canvasEl.width,
+      expectedHeight: (80 * canvasRect.height) / canvasEl.height,
       cursorWidth: cursorRect.width,
       cursorHeight: cursorRect.height,
       cursorZ: Number(getComputedStyle(cursorEl).zIndex),
@@ -43,21 +43,23 @@ test('brush cursor matches the rendered brush diameter and replaces the crosshai
     state.brushSize = 160;
   });
   await page.mouse.move(canvasBox.x + canvasBox.width / 2 + 1, canvasBox.y + canvasBox.height / 2);
-  await expect.poll(async () => (await cursor.boundingBox()).width)
-    .toBeCloseTo(measurements.expectedWidth * 2, 1);
+  await expect.poll(async () => (await cursor.boundingBox()).width).toBeCloseTo(measurements.expectedWidth * 2, 1);
 });
 
-
-test('brush cursor follows the pointer before, during, and after a stroke and cancels animations on close', async ({ page }) => {
+test('brush cursor follows the pointer before, during, and after a stroke and cancels animations on close', async ({
+  page,
+}) => {
   await openBlankEditor(page, { width: 400, height: 300 });
   await selectTool(page, 'brush');
   const canvas = await page.locator('.ge-main-canvas').boundingBox();
   const cursor = page.locator('.ge-brush-cursor');
   const checkCenter = async (x, y) => {
-    await expect.poll(async () => {
-      const box = await cursor.boundingBox();
-      return box ? Math.max(Math.abs(box.x + box.width / 2 - x), Math.abs(box.y + box.height / 2 - y)) : Infinity;
-    }).toBeLessThan(1);
+    await expect
+      .poll(async () => {
+        const box = await cursor.boundingBox();
+        return box ? Math.max(Math.abs(box.x + box.width / 2 - x), Math.abs(box.y + box.height / 2 - y)) : Infinity;
+      })
+      .toBeLessThan(1);
   };
   const a = { x: canvas.x + canvas.width * 0.3, y: canvas.y + canvas.height * 0.4 };
   const b = { x: canvas.x + canvas.width * 0.7, y: canvas.y + canvas.height * 0.6 };
@@ -80,7 +82,7 @@ test('brush cursor follows the pointer before, during, and after a stroke and ca
       hasPositionAnim: Boolean(cursorEl?._positionAnimation),
       positionAnimPaused: cursorEl?._positionAnimation?.playState === 'paused',
       positionAnimCurrentTime: cursorEl?._positionAnimation?.currentTime,
-      allPaused: anims.length > 0 && anims.every(a => a.playState === 'paused'),
+      allPaused: anims.length > 0 && anims.every((a) => a.playState === 'paused'),
     };
   });
   expect(activeAnimation.count).toBeGreaterThanOrEqual(1);
@@ -98,14 +100,14 @@ test('brush cursor follows the pointer before, during, and after a stroke and ca
     editor.closeEditor({ force: true });
     return {
       trackedCount: anims.length,
-      allIdle: anims.length > 0 && anims.every(a => a.playState === 'idle'),
-      states: anims.map(a => a.playState),
+      allIdle: anims.length > 0 && anims.every((a) => a.playState === 'idle'),
+      states: anims.map((a) => a.playState),
     };
   });
   await expect(cursor).toHaveCount(0);
   expect(closeOutcome.trackedCount).toBeGreaterThanOrEqual(1);
   expect(closeOutcome.allIdle).toBe(true);
-  expect(closeOutcome.states.every(s => s === 'idle')).toBe(true);
+  expect(closeOutcome.states.every((s) => s === 'idle')).toBe(true);
 
   // Verify no temporary references linger on window
   const windowClean = await page.evaluate(() => {
@@ -113,7 +115,6 @@ test('brush cursor follows the pointer before, during, and after a stroke and ca
   });
   expect(windowClean).toBe(true);
 });
-
 
 test('steady pointer movement does not perform repeated inline style-transform writes', async ({ page }) => {
   await openBlankEditor(page, { width: 400, height: 300 });
@@ -159,10 +160,12 @@ test('steady pointer movement does not perform repeated inline style-transform w
   await page.mouse.move(endX, endY, { steps: 10 });
 
   // Confirm the cursor accurately tracked the pointer
-  await expect.poll(async () => {
-    const box = await cursor.boundingBox();
-    return box ? Math.max(Math.abs(box.x + box.width / 2 - endX), Math.abs(box.y + box.height / 2 - endY)) : Infinity;
-  }).toBeLessThan(1);
+  await expect
+    .poll(async () => {
+      const box = await cursor.boundingBox();
+      return box ? Math.max(Math.abs(box.x + box.width / 2 - endX), Math.abs(box.y + box.height / 2 - endY)) : Infinity;
+    })
+    .toBeLessThan(1);
 
   // Collect observation results and clean up observer and globals
   const { mutationCount, inlineTransform, animCount } = await page.evaluate(() => {
@@ -185,17 +188,20 @@ test('steady pointer movement does not perform repeated inline style-transform w
   expect(animCount).toBeGreaterThanOrEqual(1);
 });
 
-
-test('cross-tool cursor positioning, sizing, and styling across brush, eraser, pixel, lasso, inpaint, liquify, and clone', async ({ page }) => {
+test('cross-tool cursor positioning, sizing, and styling across brush, eraser, pixel, lasso, inpaint, liquify, and clone', async ({
+  page,
+}) => {
   await openBlankEditor(page, { width: 400, height: 300 });
   const canvas = await page.locator('.ge-main-canvas').boundingBox();
   const cursor = page.locator('.ge-brush-cursor');
 
   const checkCenter = async (x, y) => {
-    await expect.poll(async () => {
-      const box = await cursor.boundingBox();
-      return box ? Math.max(Math.abs(box.x + box.width / 2 - x), Math.abs(box.y + box.height / 2 - y)) : Infinity;
-    }).toBeLessThan(1);
+    await expect
+      .poll(async () => {
+        const box = await cursor.boundingBox();
+        return box ? Math.max(Math.abs(box.x + box.width / 2 - x), Math.abs(box.y + box.height / 2 - y)) : Infinity;
+      })
+      .toBeLessThan(1);
   };
 
   const midX = canvas.x + canvas.width / 2;
@@ -339,7 +345,6 @@ test('cross-tool cursor positioning, sizing, and styling across brush, eraser, p
   await expect(cursor).toHaveCount(0);
 });
 
-
 test('canvas boundaries, pointer exit and re-entry, and viewport resize', async ({ page }) => {
   await openBlankEditor(page, { width: 400, height: 300 });
   await selectTool(page, 'brush');
@@ -348,10 +353,12 @@ test('canvas boundaries, pointer exit and re-entry, and viewport resize', async 
   const cursor = page.locator('.ge-brush-cursor');
 
   const checkCenter = async (x, y) => {
-    await expect.poll(async () => {
-      const box = await cursor.boundingBox();
-      return box ? Math.max(Math.abs(box.x + box.width / 2 - x), Math.abs(box.y + box.height / 2 - y)) : Infinity;
-    }).toBeLessThan(1);
+    await expect
+      .poll(async () => {
+        const box = await cursor.boundingBox();
+        return box ? Math.max(Math.abs(box.x + box.width / 2 - x), Math.abs(box.y + box.height / 2 - y)) : Infinity;
+      })
+      .toBeLessThan(1);
   };
 
   // 1. Enter canvas
@@ -390,7 +397,6 @@ test('canvas boundaries, pointer exit and re-entry, and viewport resize', async 
   await expect(cursor).toHaveCount(0);
 });
 
-
 for (const view of ['2x zoom', 'fit-to-view']) {
   test(`zoom and fit-to-view cursor scaling and positioning: ${view}`, async ({ page }) => {
     const size = view === '2x zoom' ? { width: 400, height: 300 } : { width: 1600, height: 1200 };
@@ -405,10 +411,14 @@ for (const view of ['2x zoom', 'fit-to-view']) {
       state.zoomViewMode = 'scale';
     });
     await page.locator('#ge-zoom-in').click();
-    await expect.poll(() => page.evaluate(async () => {
-      const { state } = await import('/static/js/editor/state.js');
-      return { zoom: state.zoom, mode: state.zoomViewMode };
-    })).toEqual({ zoom: 2, mode: 'scale' });
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const { state } = await import('/static/js/editor/state.js');
+          return { zoom: state.zoom, mode: state.zoomViewMode };
+        }),
+      )
+      .toEqual({ zoom: 2, mode: 'scale' });
 
     if (view === 'fit-to-view') {
       await page.locator('#ge-zoom-100').click();
@@ -420,9 +430,11 @@ for (const view of ['2x zoom', 'fit-to-view']) {
         return {
           zoom: state.zoom,
           mode: state.zoomViewMode,
-          expectedZoom: Math.min(1,
+          expectedZoom: Math.min(
+            1,
             (area.clientWidth - 2 * pad - rulerPad) / state.imgWidth,
-            (area.clientHeight - 2 * pad - rulerPad) / state.imgHeight),
+            (area.clientHeight - 2 * pad - rulerPad) / state.imgHeight,
+          ),
         };
       });
       expect(fitted.mode).toBe('fit');
@@ -445,22 +457,27 @@ for (const view of ['2x zoom', 'fit-to-view']) {
 
     // Pointer coordinates can be rounded to device pixels; keep the existing
     // subpixel alignment tolerance separate from the stricter diameter check.
-    await expect.poll(async () => {
-      const box = await cursor.boundingBox();
-      return box ? Math.max(
-        Math.abs(box.x + box.width / 2 - targetX),
-        Math.abs(box.y + box.height / 2 - targetY),
-      ) : Infinity;
-    }).toBeLessThan(1);
-    await expect.poll(() => page.evaluate(() => {
-      const canvasEl = document.querySelector('.ge-main-canvas');
-      const canvasRect = canvasEl.getBoundingClientRect();
-      const cursorRect = document.querySelector('.ge-brush-cursor').getBoundingClientRect();
-      return Math.max(
-        Math.abs(cursorRect.width - 50 * canvasRect.width / canvasEl.width),
-        Math.abs(cursorRect.height - 50 * canvasRect.height / canvasEl.height),
-      );
-    })).toBeLessThan(0.1);
+    await expect
+      .poll(async () => {
+        const box = await cursor.boundingBox();
+        return box
+          ? Math.max(Math.abs(box.x + box.width / 2 - targetX), Math.abs(box.y + box.height / 2 - targetY))
+          : Infinity;
+      })
+      .toBeLessThan(1);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const canvasEl = document.querySelector('.ge-main-canvas');
+          const canvasRect = canvasEl.getBoundingClientRect();
+          const cursorRect = document.querySelector('.ge-brush-cursor').getBoundingClientRect();
+          return Math.max(
+            Math.abs(cursorRect.width - (50 * canvasRect.width) / canvasEl.width),
+            Math.abs(cursorRect.height - (50 * canvasRect.height) / canvasEl.height),
+          );
+        }),
+      )
+      .toBeLessThan(0.1);
 
     await page.evaluate(async () => {
       const editor = await window.__photoEditorImport('/static/js/galleryEditor.js');
@@ -470,8 +487,9 @@ for (const view of ['2x zoom', 'fit-to-view']) {
   });
 }
 
-
-test('memory and lifecycle: repeated editor open/close cycles retain no detached cursors or active animations', async ({ page }) => {
+test('memory and lifecycle: repeated editor open/close cycles retain no detached cursors or active animations', async ({
+  page,
+}) => {
   for (let cycle = 0; cycle < 5; cycle++) {
     await openBlankEditor(page, { width: 400, height: 300 });
     await selectTool(page, 'brush');
@@ -511,7 +529,7 @@ test('memory and lifecycle: repeated editor open/close cycles retain no detached
         cursorCount: document.querySelectorAll('.ge-brush-cursor').length,
         layerCount: document.querySelectorAll('#ge-cursor-layer').length,
         animIdle: anim ? anim.playState === 'idle' : true,
-        activeAnims: document.getAnimations().filter(a => {
+        activeAnims: document.getAnimations().filter((a) => {
           const target = a.effect?.target;
           return target && (target.classList?.contains('ge-brush-cursor') || target.id === 'ge-cursor-layer');
         }).length,

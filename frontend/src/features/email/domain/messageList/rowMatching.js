@@ -18,9 +18,10 @@ export function _formatEmailSuggestionDate(em, clock) {
   }
   if (!d) return '';
   const now = new Date(clock.now());
-  const opts = d.getFullYear() === now.getFullYear()
-    ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
-    : { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' };
+  const opts =
+    d.getFullYear() === now.getFullYear()
+      ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
+      : { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' };
   return d.toLocaleDateString(undefined, opts);
 }
 
@@ -30,8 +31,18 @@ export function _emailMatchesPill(em, pill, clock) {
     const target = (pill.email || '').toLowerCase();
     if (!target) return false;
     if (String(em.from_address || '').toLowerCase() === target) return true;
-    if (String(em.to || '').toLowerCase().includes(target)) return true;
-    if (String(em.cc || '').toLowerCase().includes(target)) return true;
+    if (
+      String(em.to || '')
+        .toLowerCase()
+        .includes(target)
+    )
+      return true;
+    if (
+      String(em.cc || '')
+        .toLowerCase()
+        .includes(target)
+    )
+      return true;
     return false;
   }
   if (pill.type === 'filter') {
@@ -53,12 +64,24 @@ export function _matchesQuery(em, q, clock) {
   const dateOnlyNeedle = dateNeedle.replace(/\s+\d{1,2}:\d{2}\s*(am|pm)?$/i, '');
   const rawDate = String(em.date || em.date_display || '').toLowerCase();
   return (
-    String(em.subject || '').toLowerCase().includes(needle) ||
-    String(em.from_name || '').toLowerCase().includes(needle) ||
-    String(em.from_address || '').toLowerCase().includes(needle) ||
-    String(em.to || '').toLowerCase().includes(needle) ||
-    String(em.cc || '').toLowerCase().includes(needle) ||
-    String(em.snippet || em.preview || '').toLowerCase().includes(needle) ||
+    String(em.subject || '')
+      .toLowerCase()
+      .includes(needle) ||
+    String(em.from_name || '')
+      .toLowerCase()
+      .includes(needle) ||
+    String(em.from_address || '')
+      .toLowerCase()
+      .includes(needle) ||
+    String(em.to || '')
+      .toLowerCase()
+      .includes(needle) ||
+    String(em.cc || '')
+      .toLowerCase()
+      .includes(needle) ||
+    String(em.snippet || em.preview || '')
+      .toLowerCase()
+      .includes(needle) ||
     dateNeedle.includes(needle) ||
     dateOnlyNeedle.includes(needle) ||
     rawDate.includes(needle)

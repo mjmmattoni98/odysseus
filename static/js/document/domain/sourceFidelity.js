@@ -35,17 +35,65 @@ export const MAX_EDIT_DISTANCE = 1500;
  * HTML5 void elements that do not require closing tags.
  */
 const VOID_ELEMENTS = new Set([
-  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr',
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
 ]);
 
 /**
  * Block elements for whitespace trimming in semantic comparison.
  */
 const BLOCK_TAGS = new Set([
-  'address', 'article', 'aside', 'blockquote', 'dd', 'details', 'dialog', 'div', 'dl', 'dt',
-  'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'header', 'hgroup', 'hr', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'table', 'tbody',
-  'td', 'tfoot', 'th', 'thead', 'tr', 'ul',
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'dd',
+  'details',
+  'dialog',
+  'div',
+  'dl',
+  'dt',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'header',
+  'hgroup',
+  'hr',
+  'li',
+  'main',
+  'nav',
+  'ol',
+  'p',
+  'pre',
+  'section',
+  'table',
+  'tbody',
+  'td',
+  'tfoot',
+  'th',
+  'thead',
+  'tr',
+  'ul',
 ]);
 
 /**
@@ -70,9 +118,8 @@ export function matches(a, b, limit = MAX_EDIT_DISTANCE) {
   for (let d = 0; d <= max && found < 0; d++) {
     trace.push(v.slice(offset - d - 1, offset + d + 2));
     for (let k = -d; k <= d; k += 2) {
-      let x = (k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1]))
-        ? v[offset + k + 1]
-        : v[offset + k - 1] + 1;
+      let x =
+        k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1]) ? v[offset + k + 1] : v[offset + k - 1] + 1;
       let y = x - k;
       while (x < n && y < m && a[x] === b[y]) {
         x++;
@@ -93,7 +140,7 @@ export function matches(a, b, limit = MAX_EDIT_DISTANCE) {
   let y = m;
   for (let d = found; d > 0; d--) {
     const prev = trace[d];
-    const at = k => prev[k + d + 1];
+    const at = (k) => prev[k + d + 1];
     const k = x - y;
     const down = k === -d || (k !== d && at(k - 1) < at(k + 1));
     const prevK = down ? k + 1 : k - 1;
@@ -136,8 +183,14 @@ export function alignText(a, b, limit = MAX_EDIT_DISTANCE) {
   const linesB = b.split('\n');
   const startsA = [];
   const startsB = [];
-  linesA.reduce((at, line) => { startsA.push(at); return at + line.length + 1; }, 0);
-  linesB.reduce((at, line) => { startsB.push(at); return at + line.length + 1; }, 0);
+  linesA.reduce((at, line) => {
+    startsA.push(at);
+    return at + line.length + 1;
+  }, 0);
+  linesB.reduce((at, line) => {
+    startsB.push(at);
+    return at + line.length + 1;
+  }, 0);
 
   const linePairs = matches(linesA, linesB, limit);
   if (!linePairs) return null;
@@ -215,7 +268,7 @@ export function patchSource(source, baseline, edited, limit = MAX_EDIT_DISTANCE,
   let typed = 0;
   let keptBefore = false;
 
-  const emitTyped = upTo => {
+  const emitTyped = (upTo) => {
     out += edited.slice(typed, upTo).replace(/\r?\n/g, lineBreak);
     typed = upTo;
   };
@@ -257,7 +310,8 @@ export function parseAttributes(rawAttrs) {
   let match;
   while ((match = attrRe.exec(rawAttrs))) {
     const name = match[1].toLowerCase();
-    const val = match[2] !== undefined ? match[2] : (match[3] !== undefined ? match[3] : (match[4] !== undefined ? match[4] : ''));
+    const val =
+      match[2] !== undefined ? match[2] : match[3] !== undefined ? match[3] : match[4] !== undefined ? match[4] : '';
     attrs[name] = val;
   }
   return attrs;
@@ -345,13 +399,16 @@ export function decodeHtmlEntities(text) {
   if (!text) return '';
   const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
   // Decode once: &amp;lt; represents literal &lt;, not an HTML delimiter.
-  return text.replace(/&(#(?:[xX][0-9a-fA-F]+|[0-9]+)|amp|lt|gt|quot|apos|nbsp);/g, (entity, name) => {
-    if (name[0] !== '#') return named[name];
-    const hex = name[1]?.toLowerCase() === 'x';
-    const value = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
-    return value > 0 && value <= 0x10ffff && !(value >= 0xd800 && value <= 0xdfff)
-      ? String.fromCodePoint(value) : entity;
-  }).replace(/\u00a0/g, ' ');
+  return text
+    .replace(/&(#(?:[xX][0-9a-fA-F]+|[0-9]+)|amp|lt|gt|quot|apos|nbsp);/g, (entity, name) => {
+      if (name[0] !== '#') return named[name];
+      const hex = name[1]?.toLowerCase() === 'x';
+      const value = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
+      return value > 0 && value <= 0x10ffff && !(value >= 0xd800 && value <= 0xdfff)
+        ? String.fromCodePoint(value)
+        : entity;
+    })
+    .replace(/\u00a0/g, ' ');
 }
 
 function escapeSemanticText(text) {
@@ -399,21 +456,30 @@ export function normalizeSemanticHtml(html) {
         if (k === 'style') {
           // Reorder only independent declarations with no repeated property.
           // Duplicate and shorthand declarations depend on their cascade order.
-          const styleRules = v.split(';')
-            .map(s => s.trim())
+          const styleRules = v
+            .split(';')
+            .map((s) => s.trim())
             .filter(Boolean)
-            .map(s => {
+            .map((s) => {
               const colonIdx = s.indexOf(':');
               if (colonIdx === -1) return s;
               return `${s.slice(0, colonIdx).trim()}: ${s.slice(colonIdx + 1).trim()}`;
             });
-          const properties = styleRules.map(rule => rule.slice(0, rule.indexOf(':')).toLowerCase());
-          if (properties.every(property => ['color', 'font-size', 'text-align'].includes(property))
-              && new Set(properties).size === properties.length) styleRules.sort();
+          const properties = styleRules.map((rule) => rule.slice(0, rule.indexOf(':')).toLowerCase());
+          if (
+            properties.every((property) => ['color', 'font-size', 'text-align'].includes(property)) &&
+            new Set(properties).size === properties.length
+          )
+            styleRules.sort();
           v = styleRules.join('; ') + (styleRules.length ? ';' : '');
         } else if (k === 'class') {
           // Sort class names deterministically
-          v = v.split(/\s+/).map(c => c.trim()).filter(Boolean).sort().join(' ');
+          v = v
+            .split(/\s+/)
+            .map((c) => c.trim())
+            .filter(Boolean)
+            .sort()
+            .join(' ');
         }
         attrStr += ` ${k}="${escapeSemanticText(v).replace(/"/g, '&quot;')}"`;
       }
@@ -502,7 +568,7 @@ export function preserveBlockSource({
   allowCanonicalFallback = true,
   lineBreak = blockLineBreak(source),
 }) {
-  const withLineBreaks = text => text.replace(/\r?\n/g, lineBreak);
+  const withLineBreaks = (text) => text.replace(/\r?\n/g, lineBreak);
   // 1. Identity check: if edited equals baseline, no visual edit occurred
   if (edited === baseline) {
     return {
@@ -709,9 +775,12 @@ export function applyLocalizedEdits(source, edits, options = {}) {
   const compare = options.compareSemantics || compareSemanticHtml;
 
   for (const op of operations) {
-    if (!op || !['replace', 'delete', 'insert'].includes(op.op)
-        || (op.op === 'replace' && typeof op.edited !== 'string')
-        || (op.op === 'insert' && typeof op.text !== 'string')) {
+    if (
+      !op ||
+      !['replace', 'delete', 'insert'].includes(op.op) ||
+      (op.op === 'replace' && typeof op.edited !== 'string') ||
+      (op.op === 'insert' && typeof op.text !== 'string')
+    ) {
       return { status: 'unsupported', markdown: source, draft: '', reason: 'invalid-operation', blockResults: [] };
     }
     if (op.op === 'replace' || op.op === 'delete') {
@@ -763,7 +832,7 @@ export function applyLocalizedEdits(source, edits, options = {}) {
 
       // Validate baseline if provided: must match target raw or render semantically identical
       if (op.baseline != null) {
-        let baselineMatches = (op.baseline === targetSeg.raw);
+        let baselineMatches = op.baseline === targetSeg.raw;
         if (!baselineMatches && typeof options.render === 'function') {
           try {
             const hBase = verifiedRender(options.render, op.baseline);
@@ -797,7 +866,7 @@ export function applyLocalizedEdits(source, edits, options = {}) {
   }
 
   // 4. Missing semantic validator check for mutating operations
-  const hasMutations = operations.some(op => {
+  const hasMutations = operations.some((op) => {
     if (op.op === 'delete' || op.op === 'insert') return true;
     if (op.op === 'replace') {
       const targetSeg = blockSegments[op.index];
@@ -872,21 +941,28 @@ export function applyLocalizedEdits(source, edits, options = {}) {
 
   // Group insertions by their original anchor so array order is retained.
   const insertGroups = new Map();
-  for (const op of operations.filter(o => o.op === 'insert')) {
+  for (const op of operations.filter((o) => o.op === 'insert')) {
     if (!insertGroups.has(op.afterIndex)) insertGroups.set(op.afterIndex, []);
     insertGroups.get(op.afterIndex).push(op.text);
   }
   const eol = insertGroups.size ? documentLineBreak : '';
   const standardSep = `${eol}${eol}`;
   for (const [afterIndex, texts] of insertGroups) {
-    const newBlock = { type: 'block', raw: texts.map(text => text.replace(/\r?\n/g, eol)).join(standardSep) };
+    const newBlock = { type: 'block', raw: texts.map((text) => text.replace(/\r?\n/g, eol)).join(standardSep) };
     if (afterIndex === -1) {
-      const first = segments.findIndex(seg => seg.type === 'block');
-      segments.splice(first < 0 ? segments.length : first, 0, newBlock, ...(first < 0 ? [] : [{ type: 'separator', raw: standardSep }]));
+      const first = segments.findIndex((seg) => seg.type === 'block');
+      segments.splice(
+        first < 0 ? segments.length : first,
+        0,
+        newBlock,
+        ...(first < 0 ? [] : [{ type: 'separator', raw: standardSep }]),
+      );
     } else {
       const index = segments.indexOf(blockSegments[afterIndex]);
       const next = segments[index + 1];
-      const followingContent = segments.slice(index + 1).some(seg => seg.type === 'block' && (seg.modified ? seg.text : seg.raw).trim());
+      const followingContent = segments
+        .slice(index + 1)
+        .some((seg) => seg.type === 'block' && (seg.modified ? seg.text : seg.raw).trim());
       if (followingContent && next?.type === 'separator') {
         const effective = next.modified ? next.text : next.raw;
         if (!/\n[ \t]*\r?\n/.test(effective)) {
@@ -894,8 +970,13 @@ export function applyLocalizedEdits(source, edits, options = {}) {
           next.text = standardSep;
         }
       }
-      segments.splice(index + 1, 0, { type: 'separator', raw: standardSep }, newBlock,
-        ...(followingContent && next?.type !== 'separator' ? [{ type: 'separator', raw: standardSep }] : []));
+      segments.splice(
+        index + 1,
+        0,
+        { type: 'separator', raw: standardSep },
+        newBlock,
+        ...(followingContent && next?.type !== 'separator' ? [{ type: 'separator', raw: standardSep }] : []),
+      );
     }
     for (const _ of texts) blockResults.push({ index: -1, status: 'preserved', reason: 'inserted' });
   }
@@ -914,13 +995,21 @@ export function applyLocalizedEdits(source, edits, options = {}) {
 
   // Compare the complete ordered block sequence, including multiplicity. A
   // presence-only search cannot prove that repeated untouched blocks survived.
-  const expectedBlocks = segments.filter(seg => seg.type === 'block')
-    .flatMap(seg => extractBlockSegments(segmentMarkdown(seg.modified ? seg.text : seg.raw)).map(b => b.raw));
+  const expectedBlocks = segments
+    .filter((seg) => seg.type === 'block')
+    .flatMap((seg) => extractBlockSegments(segmentMarkdown(seg.modified ? seg.text : seg.raw)).map((b) => b.raw));
   const actualBlocks = extractBlockSegments(segmentMarkdown(candidateMarkdown));
-  if (expectedBlocks.length !== actualBlocks.length
-      || expectedBlocks.some((raw, index) => raw !== actualBlocks[index].raw)) {
-    return { status: 'unsupported', markdown: source, draft: candidateMarkdown,
-      reason: 'insertion-boundary-collision', blockResults };
+  if (
+    expectedBlocks.length !== actualBlocks.length ||
+    expectedBlocks.some((raw, index) => raw !== actualBlocks[index].raw)
+  ) {
+    return {
+      status: 'unsupported',
+      markdown: source,
+      draft: candidateMarkdown,
+      reason: 'insertion-boundary-collision',
+      blockResults,
+    };
   }
 
   const visualIntent = options.intendedVisualMarkdown;
@@ -929,7 +1018,7 @@ export function applyLocalizedEdits(source, edits, options = {}) {
       // Verify all operations, including insert/delete, against the intended
       // canonical sequence. Renderer failure never authorizes persistence.
       const intended = [];
-      const changes = new Map(operations.filter(op => op.op !== 'insert').map(op => [op.index, op]));
+      const changes = new Map(operations.filter((op) => op.op !== 'insert').map((op) => [op.index, op]));
       intended.push(...(insertGroups.get(-1) || []));
       for (let index = 0; index < blockCount; index++) {
         const op = changes.get(index);
@@ -945,17 +1034,27 @@ export function applyLocalizedEdits(source, edits, options = {}) {
       }
       const mappedIntent = (source.startsWith('\uFEFF') ? '\uFEFF' : '') + intended.join('\n\n');
       const candidateHtml = verifiedRender(options.render, candidateMarkdown);
-      const mappedHtml = mappedIntent === candidateMarkdown ? candidateHtml : verifiedRender(options.render, mappedIntent);
+      const mappedHtml =
+        mappedIntent === candidateMarkdown ? candidateHtml : verifiedRender(options.render, mappedIntent);
       if (compare(candidateHtml, mappedHtml) !== true) {
         throw new Error('Semantic divergence');
       }
-      if (typeof visualIntent === 'string' && visualIntent !== candidateMarkdown && visualIntent !== mappedIntent
-          && compare(candidateHtml, verifiedRender(options.render, visualIntent)) !== true) {
+      if (
+        typeof visualIntent === 'string' &&
+        visualIntent !== candidateMarkdown &&
+        visualIntent !== mappedIntent &&
+        compare(candidateHtml, verifiedRender(options.render, visualIntent)) !== true
+      ) {
         throw new Error('Visual intent diverges from the verified source mapping');
       }
     } catch (_) {
-      return { status: 'unsupported', markdown: source, draft: candidateMarkdown,
-        reason: 'semantic-verification-error', blockResults };
+      return {
+        status: 'unsupported',
+        markdown: source,
+        draft: candidateMarkdown,
+        reason: 'semantic-verification-error',
+        blockResults,
+      };
     }
   }
 

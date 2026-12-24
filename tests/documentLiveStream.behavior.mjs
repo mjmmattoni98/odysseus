@@ -74,9 +74,15 @@ function resetCalls() {
 function classList(initial = []) {
   const classes = new Set(initial);
   return {
-    add(...names) { names.forEach(name => classes.add(name)); },
-    remove(...names) { names.forEach(name => classes.delete(name)); },
-    contains(name) { return classes.has(name); },
+    add(...names) {
+      names.forEach((name) => classes.add(name));
+    },
+    remove(...names) {
+      names.forEach((name) => classes.delete(name));
+    },
+    contains(name) {
+      return classes.has(name);
+    },
   };
 }
 
@@ -106,7 +112,7 @@ function makeElement(id) {
     },
     remove() {
       if (this.parentElement) {
-        this.parentElement.children = this.parentElement.children.filter(child => child !== this);
+        this.parentElement.children = this.parentElement.children.filter((child) => child !== this);
       }
       if (this.id) elements.delete(this.id);
       this.removed = true;
@@ -118,7 +124,9 @@ function makeElement(id) {
 function installDom() {
   elements.clear();
   const toolbar = makeElement('doc-md-toolbar');
-  toolbar._syncOverflow = () => { calls.overflow += 1; };
+  toolbar._syncOverflow = () => {
+    calls.overflow += 1;
+  };
   const pane = makeElement('doc-editor-pane');
   pane.isConnected = true;
   const title = makeElement('doc-title-input');
@@ -136,8 +144,12 @@ function installDom() {
     elements.set(el.id, el);
   }
   globalThis.document = {
-    getElementById(id) { return elements.get(id) || null; },
-    createElement() { return makeElement(''); },
+    getElementById(id) {
+      return elements.get(id) || null;
+    },
+    createElement() {
+      return makeElement('');
+    },
   };
   globalThis.getComputedStyle = () => ({ lineHeight: '20px' });
   globalThis.requestAnimationFrame = (callback) => {
@@ -164,7 +176,7 @@ function drainFrames(limit = 40) {
 }
 
 function wait(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 const syntheticModules = new Map();
@@ -172,7 +184,11 @@ const syntheticModules = new Map();
 function mockEvaluate(fileName, module) {
   const set = (name, value) => module.setExport(name, value);
   if (fileName === 'host.js') {
-    set('sessionModule', { getCurrentSessionId() { return calls.sessionId || ''; } });
+    set('sessionModule', {
+      getCurrentSessionId() {
+        return calls.sessionId || '';
+      },
+    });
     return;
   }
   if (fileName === 'diffViewer.js') {
@@ -184,23 +200,39 @@ function mockEvaluate(fileName, module) {
     return;
   }
   if (fileName === 'sourceEditor.js') {
-    set('syncHighlighting', () => { calls.syncHl += 1; });
-    set('attemptAutoDetect', () => { calls.autoDetect += 1; });
-    set('updateLineNumbers', (text) => { calls.lineNumbers.push(text); });
+    set('syncHighlighting', () => {
+      calls.syncHl += 1;
+    });
+    set('attemptAutoDetect', () => {
+      calls.autoDetect += 1;
+    });
+    set('updateLineNumbers', (text) => {
+      calls.lineNumbers.push(text);
+    });
     return;
   }
   if (fileName === 'composerFields.js') {
-    set('_showEmailFields', (...args) => { calls.showEmail.push(args); });
-    set('_hideEmailFields', () => { calls.hideEmail += 1; });
-    set('_syncStreamingEmailFields', (...args) => { calls.syncStreamingEmail.push(args); });
+    set('_showEmailFields', (...args) => {
+      calls.showEmail.push(args);
+    });
+    set('_hideEmailFields', () => {
+      calls.hideEmail += 1;
+    });
+    set('_syncStreamingEmailFields', (...args) => {
+      calls.syncStreamingEmail.push(args);
+    });
     return;
   }
   if (fileName === 'emailBody.js') {
-    set('_renderStreamingEmailBody', (...args) => { calls.renderEmailBody.push(args); });
+    set('_renderStreamingEmailBody', (...args) => {
+      calls.renderEmailBody.push(args);
+    });
     return;
   }
   if (fileName === 'versionHistory.js') {
-    set('_closeVersionPanel', () => { calls.closeVersion += 1; });
+    set('_closeVersionPanel', () => {
+      calls.closeVersion += 1;
+    });
     return;
   }
   if (fileName === 'richBodyWiring.js') {
@@ -208,25 +240,37 @@ function mockEvaluate(fileName, module) {
     return;
   }
   if (fileName === 'documentStatus.js') {
-    set('_syncEditorPlaceholder', () => { calls.placeholder += 1; });
+    set('_syncEditorPlaceholder', () => {
+      calls.placeholder += 1;
+    });
     return;
   }
   if (fileName === 'suggestions.js') {
-    set('suspendSuggestions', () => { calls.suspend += 1; });
-    set('_restoreSuggestionsFromStorage', (docId) => { calls.restoreSuggestions.push(docId); });
+    set('suspendSuggestions', () => {
+      calls.suspend += 1;
+    });
+    set('_restoreSuggestionsFromStorage', (docId) => {
+      calls.restoreSuggestions.push(docId);
+    });
     return;
   }
   if (fileName === 'previewModes.js') {
-    set('exitHtmlPreview', () => { calls.exitHtml += 1; });
+    set('exitHtmlPreview', () => {
+      calls.exitHtml += 1;
+    });
     return;
   }
   if (fileName === 'pdfTools.js') {
     set('_isFormBackedDoc', (content) => String(content || '').includes('%PDF'));
-    set('_releasePdfPane', (docId) => { calls.releasePdf.push(docId); });
+    set('_releasePdfPane', (docId) => {
+      calls.releasePdf.push(docId);
+    });
     return;
   }
   if (fileName === 'persistence.js') {
-    set('_flushAutoSave', (docId) => { calls.flush.push(docId); });
+    set('_flushAutoSave', (docId) => {
+      calls.flush.push(docId);
+    });
     return;
   }
   throw new Error(`No mock exports for ${fileName}`);
@@ -247,7 +291,11 @@ const MOCK_EXPORTS = {
   'persistence.js': ['_flushAutoSave'],
 };
 
-const live = { activeDocId() { return null; } };
+const live = {
+  activeDocId() {
+    return null;
+  },
+};
 
 function publishLiveBindings() {
   const diff = syntheticModules.get('diffViewer.js');
@@ -258,9 +306,7 @@ async function loadLiveStream() {
   const cache = new Map();
   async function linker(specifier, referencingModule) {
     const parent = fileURLToPath(referencingModule.identifier);
-    const resolved = specifier.startsWith('.')
-      ? path.resolve(path.dirname(parent), specifier)
-      : null;
+    const resolved = specifier.startsWith('.') ? path.resolve(path.dirname(parent), specifier) : null;
     const fileName = resolved ? path.basename(resolved) : specifier;
     const url = resolved ? pathToFileURL(resolved).href : `synthetic:${specifier}`;
     if (cache.has(url)) return cache.get(url);
@@ -268,9 +314,13 @@ async function loadLiveStream() {
     if (useMock) {
       const exportNames = MOCK_EXPORTS[fileName];
       if (!exportNames) throw new Error(`Unexpected unresolved import ${specifier} from ${parent}`);
-      const mod = new SyntheticModule(exportNames, function evaluate() {
-        mockEvaluate(fileName, this);
-      }, { identifier: url });
+      const mod = new SyntheticModule(
+        exportNames,
+        function evaluate() {
+          mockEvaluate(fileName, this);
+        },
+        { identifier: url },
+      );
       cache.set(url, mod);
       syntheticModules.set(fileName, mod);
       await mod.link(linker);
@@ -278,7 +328,9 @@ async function loadLiveStream() {
     }
     const mod = new SourceTextModule(fs.readFileSync(resolved, 'utf8'), {
       identifier: url,
-      initializeImportMeta(meta) { meta.url = url; },
+      initializeImportMeta(meta) {
+        meta.url = url;
+      },
     });
     cache.set(url, mod);
     await mod.link(linker);
@@ -289,7 +341,9 @@ async function loadLiveStream() {
   const entrySource = fs.readFileSync(entryPath, 'utf8') + '\nexport { _syncStreamDocChrome, _animateDocEdit };';
   const entry = new SourceTextModule(entrySource, {
     identifier: entryUrl,
-    initializeImportMeta(meta) { meta.url = entryUrl; },
+    initializeImportMeta(meta) {
+      meta.url = entryUrl;
+    },
   });
   cache.set(entryUrl, entry);
   await entry.link(linker);
@@ -305,7 +359,7 @@ let env;
 let dom;
 
 function streamingDoc() {
-  return [...env.state.docs.values()].find(doc => String(doc.id).startsWith('_streaming_')) || null;
+  return [...env.state.docs.values()].find((doc) => String(doc.id).startsWith('_streaming_')) || null;
 }
 
 describe('liveStream', () => {
@@ -314,13 +368,23 @@ describe('liveStream', () => {
     env = await loadLiveStream();
     live.activeDocId = () => env.state.activeDocId;
     env.commands.bindDocumentCommands({
-      openPanel() { calls.openPanel += 1; },
+      openPanel() {
+        calls.openPanel += 1;
+      },
       closePanel() {},
       switchToDoc() {},
-      saveCurrentToMap() { calls.saveCurrent += 1; },
-      renderTabs() { calls.renderTabs += 1; },
-      _syncDocIndicator() { calls.syncIndicator += 1; },
-      _syncHeaderActions() { calls.syncHeader += 1; },
+      saveCurrentToMap() {
+        calls.saveCurrent += 1;
+      },
+      renderTabs() {
+        calls.renderTabs += 1;
+      },
+      _syncDocIndicator() {
+        calls.syncIndicator += 1;
+      },
+      _syncHeaderActions() {
+        calls.syncHeader += 1;
+      },
       showEmptyState() {},
       _showLoadingOverlay() {},
       _hideLoadingOverlay() {},
@@ -418,7 +482,14 @@ describe('liveStream', () => {
   it('updates a background stream without taking over the active document', () => {
     env.api.streamDocOpen('Draft', 'markdown');
     const first = streamingDoc();
-    env.state.registerDocument({ id: 'other', title: 'Other', language: 'markdown', content: 'x', version: 1, sessionId: 'sess-1' });
+    env.state.registerDocument({
+      id: 'other',
+      title: 'Other',
+      language: 'markdown',
+      content: 'x',
+      version: 1,
+      sessionId: 'sess-1',
+    });
     env.state.setActiveDocId('other');
     resetCalls();
     env.api.streamDocOpen('Renamed', 'markdown');
@@ -432,8 +503,22 @@ describe('liveStream', () => {
 
   it('reuses a same-title document in the current session', () => {
     env.state.setPanelOpen(true);
-    env.state.registerDocument({ id: 'notes', title: 'Notes', language: 'markdown', content: 'kept', version: 3, sessionId: 'sess-1' });
-    env.state.registerDocument({ id: 'other', title: 'Other', language: 'markdown', content: 'typed', version: 1, sessionId: 'sess-1' });
+    env.state.registerDocument({
+      id: 'notes',
+      title: 'Notes',
+      language: 'markdown',
+      content: 'kept',
+      version: 3,
+      sessionId: 'sess-1',
+    });
+    env.state.registerDocument({
+      id: 'other',
+      title: 'Other',
+      language: 'markdown',
+      content: 'typed',
+      version: 1,
+      sessionId: 'sess-1',
+    });
     env.state.setActiveDocId('other');
     env.api.streamDocOpen('Notes', 'markdown');
     drainFrames();
@@ -449,7 +534,14 @@ describe('liveStream', () => {
   });
 
   it('does not reuse the same title from another session', () => {
-    env.state.registerDocument({ id: 'foreign', title: 'Notes', language: 'markdown', content: 'other', version: 1, sessionId: 'sess-2' });
+    env.state.registerDocument({
+      id: 'foreign',
+      title: 'Notes',
+      language: 'markdown',
+      content: 'other',
+      version: 1,
+      sessionId: 'sess-2',
+    });
     env.api.streamDocOpen('Notes', 'markdown');
     const created = streamingDoc();
     assert.ok(created);
@@ -459,7 +551,14 @@ describe('liveStream', () => {
 
   it('skips the previous-document save when that document is already active', () => {
     env.state.setPanelOpen(true);
-    env.state.registerDocument({ id: 'notes', title: 'Notes', language: 'markdown', content: 'kept', version: 1, sessionId: 'sess-1' });
+    env.state.registerDocument({
+      id: 'notes',
+      title: 'Notes',
+      language: 'markdown',
+      content: 'kept',
+      version: 1,
+      sessionId: 'sess-1',
+    });
     env.state.setActiveDocId('notes');
     env.api.streamDocOpen('Notes', 'markdown');
     assert.equal(env.state.activeDocId, 'notes');
@@ -469,7 +568,14 @@ describe('liveStream', () => {
   });
 
   it('discards an open diff before changing the active document', () => {
-    env.state.registerDocument({ id: 'current', title: 'Current', language: 'markdown', content: 'old', version: 1, sessionId: 'sess-1' });
+    env.state.registerDocument({
+      id: 'current',
+      title: 'Current',
+      language: 'markdown',
+      content: 'old',
+      version: 1,
+      sessionId: 'sess-1',
+    });
     env.state.setActiveDocId('current');
     calls.diffModeActive = true;
     publishLiveBindings();
@@ -608,7 +714,7 @@ describe('liveStream', () => {
 
   it('keeps the bounded live-stream export surface', () => {
     const source = fs.readFileSync(entryPath, 'utf8');
-    const ownerExports = [...source.matchAll(/^export function (\w+)/gm)].map(match => match[1]).sort();
+    const ownerExports = [...source.matchAll(/^export function (\w+)/gm)].map((match) => match[1]).sort();
     assert.deepEqual(ownerExports, ['streamDocDelta', 'streamDocFinalize', 'streamDocOpen']);
     assert.equal(typeof env.api.streamDocFinalize, 'function');
     assert.equal(typeof env.api.streamDocOpen, 'function');

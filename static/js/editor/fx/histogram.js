@@ -17,19 +17,22 @@
  */
 export function drawHistogram(canvas, layer, channel = 'rgb') {
   if (!canvas) return { black: 0, white: 0, samples: 0 };
-  const w = canvas.width, h = canvas.height;
+  const w = canvas.width,
+    h = canvas.height;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, w, h);
 
   // Down-sample huge images so the histogram stays interactive on 8k+
   // photos. ~400×400 is enough to characterise the distribution.
   const src = layer.canvas;
-  const sw = src.width, sh = src.height;
+  const sw = src.width,
+    sh = src.height;
   const maxSamples = 400;
   const sampleW = Math.min(maxSamples, sw);
   const sampleH = Math.min(maxSamples, sh);
   const tmp = document.createElement('canvas');
-  tmp.width = sampleW; tmp.height = sampleH;
+  tmp.width = sampleW;
+  tmp.height = sampleH;
   const tctx = tmp.getContext('2d');
   tctx.drawImage(src, 0, 0, sampleW, sampleH);
   const img = tctx.getImageData(0, 0, sampleW, sampleH).data;
@@ -40,11 +43,15 @@ export function drawHistogram(canvas, layer, channel = 'rgb') {
   let white = 0;
   for (let i = 0; i < img.length; i += 4) {
     if (img[i + 3] < 8) continue; // skip near-transparent
-    const value = channel === 'red' ? img[i]
-      : channel === 'green' ? img[i + 1]
-        : channel === 'blue' ? img[i + 2]
-          // Rec. 709 luminance — common choice for composite histograms.
-          : 0.2126 * img[i] + 0.7152 * img[i + 1] + 0.0722 * img[i + 2];
+    const value =
+      channel === 'red'
+        ? img[i]
+        : channel === 'green'
+          ? img[i + 1]
+          : channel === 'blue'
+            ? img[i + 2]
+            : // Rec. 709 luminance — common choice for composite histograms.
+              0.2126 * img[i] + 0.7152 * img[i + 1] + 0.0722 * img[i + 2];
     const bucket = Math.max(0, Math.min(255, value | 0));
     hist[bucket]++;
     samples++;
@@ -77,8 +84,8 @@ export function drawHistogram(canvas, layer, channel = 'rgb') {
     ctx.fillRect((p.inWhite / 256) * w, 0, 1, h);
   }
   return {
-    black: samples ? black / samples * 100 : 0,
-    white: samples ? white / samples * 100 : 0,
+    black: samples ? (black / samples) * 100 : 0,
+    white: samples ? (white / samples) * 100 : 0,
     samples,
   };
 }

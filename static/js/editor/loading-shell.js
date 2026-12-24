@@ -31,7 +31,10 @@ function _mountEditorLoading(label, dims) {
     const ratio = dims.w / dims.h;
     let w = maxW;
     let h = w / ratio;
-    if (h > maxH) { h = maxH; w = h * ratio; }
+    if (h > maxH) {
+      h = maxH;
+      w = h * ratio;
+    }
     placeholder.style.width = w + 'px';
     placeholder.style.height = h + 'px';
     el.appendChild(placeholder);
@@ -55,9 +58,15 @@ function _mountEditorLoading(label, dims) {
 }
 function _unmountEditorLoading() {
   if (!state.editorLoadingEl) return;
-  try { state.editorLoadingEl._spinner?.destroy(); } catch {}
-  try { state.editorLoadingEl._placeholder?.remove(); } catch {}
-  try { state.editorLoadingEl.remove(); } catch {}
+  try {
+    state.editorLoadingEl._spinner?.destroy();
+  } catch {}
+  try {
+    state.editorLoadingEl._placeholder?.remove();
+  } catch {}
+  try {
+    state.editorLoadingEl.remove();
+  } catch {}
   state.editorLoadingEl = null;
 }
 

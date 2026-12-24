@@ -5,7 +5,29 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
 
 const layers = ['domain', 'application', 'infrastructure', 'ui'];
-const platformIdentifiers = new Set(['window', 'document', 'globalThis', 'navigator', 'localStorage', 'sessionStorage', 'fetch', 'Notification', 'indexedDB', 'WebSocket', 'XMLHttpRequest', 'Worker', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'eval', 'Function']);
+const platformIdentifiers = new Set([
+  'window',
+  'document',
+  'globalThis',
+  'navigator',
+  'localStorage',
+  'sessionStorage',
+  'fetch',
+  'Notification',
+  'indexedDB',
+  'WebSocket',
+  'XMLHttpRequest',
+  'Worker',
+  'setTimeout',
+  'setInterval',
+  'clearTimeout',
+  'clearInterval',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'performance',
+  'eval',
+  'Function',
+]);
 
 function ownership(source) {
   const parts = source.split('/');
@@ -24,16 +46,29 @@ function ownership(source) {
 }
 
 export function allowsDependency(from, to) {
-  const a = ownership(from), b = ownership(to);
+  const a = ownership(from),
+    b = ownership(to);
   if (b.feature === 'app') return a.feature === 'app';
   if (a.feature === 'app') return b.feature === 'shared' || b.layer === 'index';
   if (b.feature === 'shared') {
-    const shared = { domain: ['domain'], application: ['domain'], infrastructure: ['domain', 'infrastructure'], ui: ['domain', 'infrastructure', 'ui'], index: layers };
+    const shared = {
+      domain: ['domain'],
+      application: ['domain'],
+      infrastructure: ['domain', 'infrastructure'],
+      ui: ['domain', 'infrastructure', 'ui'],
+      index: layers,
+    };
     return shared[a.layer].includes(b.layer);
   }
   if (a.feature === 'shared') return false;
   if (a.feature !== b.feature) return ['application', 'index'].includes(a.layer) && b.layer === 'index';
-  const internal = { domain: ['domain'], application: ['domain', 'application'], infrastructure: ['domain', 'infrastructure'], ui: ['domain', 'application', 'ui'], index: layers };
+  const internal = {
+    domain: ['domain'],
+    application: ['domain', 'application'],
+    infrastructure: ['domain', 'infrastructure'],
+    ui: ['domain', 'application', 'ui'],
+    index: layers,
+  };
   return internal[a.layer].includes(b.layer);
 }
 
@@ -44,24 +79,40 @@ export function imports(source, { domain = false } = {}) {
     if (!node || typeof node !== 'object') return;
     // Domain modules use explicit values/ports, including an injected clock.
     // Keep platform vocabulary out even when a local binding shadows a global.
-    const propertyName = parent && !parent.computed && (
-      (parent.type === 'MemberExpression' && field === 'property') ||
-      (['Property', 'MethodDefinition'].includes(parent.type) && field === 'key' && !parent.shorthand)
-    );
+    const propertyName =
+      parent &&
+      !parent.computed &&
+      ((parent.type === 'MemberExpression' && field === 'property') ||
+        (['Property', 'MethodDefinition'].includes(parent.type) && field === 'key' && !parent.shorthand));
     if (domain && !propertyName && node.type === 'Identifier' && platformIdentifiers.has(node.name)) {
       throw new Error(`platform identifier in domain at line ${node.loc.start.line}: ${node.name}`);
     }
-    if (domain && ((node.type === 'MemberExpression' && node.object.name === 'Date' && (node.property.name === 'now' || node.property.value === 'now')) || (['CallExpression', 'NewExpression'].includes(node.type) && node.callee.name === 'Date' && !node.arguments.length))) {
+    if (
+      domain &&
+      ((node.type === 'MemberExpression' &&
+        node.object.name === 'Date' &&
+        (node.property.name === 'now' || node.property.value === 'now')) ||
+        (['CallExpression', 'NewExpression'].includes(node.type) &&
+          node.callee.name === 'Date' &&
+          !node.arguments.length))
+    ) {
       throw new Error(`ambient clock in domain at line ${node.loc.start.line}; inject time`);
     }
-    if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration', 'ImportExpression'].includes(node.type) && node.source) {
+    if (
+      ['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration', 'ImportExpression'].includes(node.type) &&
+      node.source
+    ) {
       if (node.source.type !== 'Literal' || typeof node.source.value !== 'string') {
         throw new Error(`computed import at line ${node.loc.start.line}; use explicit import thunks`);
       }
-      found.push({ specifier: node.source.value, line: node.loc.start.line, dynamic: node.type === 'ImportExpression' });
+      found.push({
+        specifier: node.source.value,
+        line: node.loc.start.line,
+        dynamic: node.type === 'ImportExpression',
+      });
     }
     for (const [key, value] of Object.entries(node)) {
-      if (Array.isArray(value)) value.forEach(item => visit(item, node, key));
+      if (Array.isArray(value)) value.forEach((item) => visit(item, node, key));
       else if (value && typeof value === 'object' && value.type) visit(value, node, key);
     }
   }
@@ -71,8 +122,8 @@ export function imports(source, { domain = false } = {}) {
 
 export function checkArchitecture(root) {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'frontend/modules.json'), 'utf8'));
-  const bySource = new Map(manifest.modules.map(m => [m.source, m]));
-  const byOutput = new Map(manifest.modules.map(m => [`/static/${m.deployment}`, m.source]));
+  const bySource = new Map(manifest.modules.map((m) => [m.source, m]));
+  const byOutput = new Map(manifest.modules.map((m) => [`/static/${m.deployment}`, m.source]));
   const graph = new Map();
   const errors = [];
   const sw = fs.readFileSync(path.join(root, 'static/sw.js'), 'utf8');
@@ -96,21 +147,35 @@ export function checkArchitecture(root) {
       const dependencies = [];
       const exceptions = module.legacyImports || [];
       const used = new Set();
-      for (const { specifier, line } of imports(fs.readFileSync(path.join(root, 'frontend/src', module.source), 'utf8'), { domain: owner.layer === 'domain' })) {
-        const fail = message => { throw new Error(`line ${line}: ${message}: ${specifier}`); };
+      for (const { specifier, line } of imports(
+        fs.readFileSync(path.join(root, 'frontend/src', module.source), 'utf8'),
+        { domain: owner.layer === 'domain' },
+      )) {
+        const fail = (message) => {
+          throw new Error(`line ${line}: ${message}: ${specifier}`);
+        };
         const runtime = new URL(specifier, `https://odysseus.invalid${deployed}`);
-        if (!runtime.pathname.startsWith('/static/js/') || !runtime.pathname.endsWith('.js') || runtime.pathname.includes('%')) fail('runtime imports must name canonical static JS paths');
+        if (
+          !runtime.pathname.startsWith('/static/js/') ||
+          !runtime.pathname.endsWith('.js') ||
+          runtime.pathname.includes('%')
+        )
+          fail('runtime imports must name canonical static JS paths');
         let target;
         if (specifier.startsWith('.')) {
           if (runtime.search || runtime.hash) fail('maintained modules use one unversioned URL identity');
           target = path.posix.normalize(path.posix.join(path.posix.dirname(module.source), specifier));
           if (!bySource.has(target)) fail('relative import must name maintained source');
-          if (runtime.pathname !== `/static/${bySource.get(target).deployment}`) fail('source and deployment relative paths resolve differently');
+          if (runtime.pathname !== `/static/${bySource.get(target).deployment}`)
+            fail('source and deployment relative paths resolve differently');
         } else if (specifier.startsWith('/static/')) {
           target = byOutput.get(runtime.pathname);
           if (!target) {
-            const exception = exceptions.find(e => e.specifier === specifier && e.reason?.trim());
-            if (!exception || !['index', 'infrastructure', 'ui'].includes(owner.layer) || owner.feature === 'shared') fail('legacy import requires an explicit module-scoped rationale at a composition, infrastructure or UI boundary');
+            const exception = exceptions.find((e) => e.specifier === specifier && e.reason?.trim());
+            if (!exception || !['index', 'infrastructure', 'ui'].includes(owner.layer) || owner.feature === 'shared')
+              fail(
+                'legacy import requires an explicit module-scoped rationale at a composition, infrastructure or UI boundary',
+              );
             if (!fs.statSync(path.join(root, runtime.pathname.slice(1))).isFile()) fail('legacy target does not exist');
             used.add(exception);
             continue;
@@ -120,11 +185,14 @@ export function checkArchitecture(root) {
         if (!allowsDependency(module.source, target)) fail(`forbidden dependency on ${target}`);
         dependencies.push(target);
       }
-      if (exceptions.some(e => !used.has(e))) throw new Error('unused legacy import exception');
+      if (exceptions.some((e) => !used.has(e))) throw new Error('unused legacy import exception');
       graph.set(module.source, dependencies);
-    } catch (error) { errors.push(`${module.source}: ${error.message}`); }
+    } catch (error) {
+      errors.push(`${module.source}: ${error.message}`);
+    }
   }
-  const visiting = new Set(), visited = new Set();
+  const visiting = new Set(),
+    visited = new Set();
   function visit(source, trail = []) {
     if (visiting.has(source)) throw new Error(`maintained-source dependency cycle: ${[...trail, source].join(' -> ')}`);
     if (visited.has(source)) return;
@@ -133,48 +201,90 @@ export function checkArchitecture(root) {
     visiting.delete(source);
     visited.add(source);
   }
-  try { for (const source of graph.keys()) visit(source); }
-  catch (error) { errors.push(error.message); }
+  try {
+    for (const source of graph.keys()) visit(source);
+  } catch (error) {
+    errors.push(error.message);
+  }
   if (errors.length) throw new Error(errors.join('\n'));
   return graph.size;
 }
 
 export function inventory(root) {
   const staticRoot = path.join(root, 'static');
-  const files = fs.readdirSync(staticRoot, { recursive: true }).map(p => p.split(path.sep).join('/')).filter(p => p.endsWith('.js') && !p.startsWith('lib/') && !p.startsWith('js/editor/build/')).sort();
-  const graph = new Map(), fan = new Map(), missing = [];
-  let staticImports = 0, dynamicLiteralImports = 0;
+  const files = fs
+    .readdirSync(staticRoot, { recursive: true })
+    .map((p) => p.split(path.sep).join('/'))
+    .filter((p) => p.endsWith('.js') && !p.startsWith('lib/') && !p.startsWith('js/editor/build/'))
+    .sort();
+  const graph = new Map(),
+    fan = new Map(),
+    missing = [];
+  let staticImports = 0,
+    dynamicLiteralImports = 0;
   for (const file of files) {
     const targets = [];
     for (const { specifier, dynamic } of imports(fs.readFileSync(path.join(staticRoot, file), 'utf8'))) {
       if (!specifier.startsWith('.') && !specifier.startsWith('/static/')) continue;
       const target = new URL(specifier, `https://odysseus.invalid/static/${file}`).pathname.slice('/static/'.length);
       if (dynamic) dynamicLiteralImports++;
-      else { staticImports++; targets.push(target); }
+      else {
+        staticImports++;
+        targets.push(target);
+      }
       fan.set(target, (fan.get(target) || 0) + 1);
       if (!fs.existsSync(path.join(staticRoot, target))) missing.push({ file, specifier });
     }
     graph.set(file, targets);
   }
-  const indices = new Map(), low = new Map(), stack = [], active = new Set(), staticCycles = [];
+  const indices = new Map(),
+    low = new Map(),
+    stack = [],
+    active = new Set(),
+    staticCycles = [];
   function visit(v) {
-    indices.set(v, indices.size); low.set(v, indices.get(v)); stack.push(v); active.add(v);
+    indices.set(v, indices.size);
+    low.set(v, indices.get(v));
+    stack.push(v);
+    active.add(v);
     for (const w of graph.get(v) || []) {
-      if (!indices.has(w)) { visit(w); low.set(v, Math.min(low.get(v), low.get(w))); }
-      else if (active.has(w)) low.set(v, Math.min(low.get(v), indices.get(w)));
+      if (!indices.has(w)) {
+        visit(w);
+        low.set(v, Math.min(low.get(v), low.get(w)));
+      } else if (active.has(w)) low.set(v, Math.min(low.get(v), indices.get(w)));
     }
     if (low.get(v) === indices.get(v)) {
-      const component = []; let w;
-      do { w = stack.pop(); active.delete(w); component.push(w); } while (w !== v);
+      const component = [];
+      let w;
+      do {
+        w = stack.pop();
+        active.delete(w);
+        component.push(w);
+      } while (w !== v);
       if (component.length > 1) staticCycles.push(component.sort());
     }
   }
   for (const file of files) if (!indices.has(file)) visit(file);
-  return { files: files.length, staticImports, dynamicLiteralImports, missing, fanIn: [...fan].sort((a, b) => b[1] - a[1]).slice(0, 8), staticCycles };
+  return {
+    files: files.length,
+    staticImports,
+    dynamicLiteralImports,
+    missing,
+    fanIn: [...fan].sort((a, b) => b[1] - a[1]).slice(0, 8),
+    staticCycles,
+  };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  try { console.log(process.argv.includes('--inventory') ? JSON.stringify(inventory(root), null, 2) : `Frontend architecture passed (${checkArchitecture(root)} maintained modules).`); }
-  catch (error) { console.error(error.message); process.exitCode = 1; }
+  try {
+    console.log(
+      process.argv.includes('--inventory')
+        ? JSON.stringify(inventory(root), null, 2)
+        : `Frontend architecture passed (${checkArchitecture(root)} maintained modules).`,
+    );
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }

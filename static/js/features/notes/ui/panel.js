@@ -31,14 +31,18 @@ export function createPanel({
   dismissOrRemove,
   persistence,
   state,
-  workflows
+  workflows,
 }) {
   function _forceCloseNotesPanel() {
     _stopNotesRefresh();
     app.setOpen(false);
     app.setEditingId(null);
-    try { _flushNoteWindow(); } catch {}
-    try { _clearViewedReminderGlows(); } catch {}
+    try {
+      _flushNoteWindow();
+    } catch {}
+    try {
+      _clearViewedReminderGlows();
+    } catch {}
     if (_notesKeydownHandler) {
       document.removeEventListener('keydown', _notesKeydownHandler);
       _notesKeydownHandler = null;
@@ -51,10 +55,18 @@ export function createPanel({
     disposeUI();
     document.body.classList.remove('notes-view', 'notes-mobile-mode', 'notes-drag-mode');
     document.getElementById('tool-notes-btn')?.classList.remove('active');
-    try { Modals.unregister('notes-panel'); } catch {}
-    try { document.getElementById('notes-pane')?.remove(); } catch {}
-    try { document.getElementById('notes-pane-backdrop')?.remove(); } catch {}
-    try { window._restoreSidebarIfRouteCollapsed?.(); } catch {}
+    try {
+      Modals.unregister('notes-panel');
+    } catch {}
+    try {
+      document.getElementById('notes-pane')?.remove();
+    } catch {}
+    try {
+      document.getElementById('notes-pane-backdrop')?.remove();
+    } catch {}
+    try {
+      window._restoreSidebarIfRouteCollapsed?.();
+    } catch {}
   }
 
   function _showNotesFirstOpenHint(pane) {
@@ -99,8 +111,12 @@ export function createPanel({
     Modals.register('notes-panel', {
       railBtnId: 'rail-notes',
       sidebarBtnId: 'tool-notes-btn',
-      restoreFn: () => { openPanel(); },
-      closeFn: () => { _forceCloseNotesPanel(); },
+      restoreFn: () => {
+        openPanel();
+      },
+      closeFn: () => {
+        _forceCloseNotesPanel();
+      },
     });
   }
 
@@ -122,7 +138,9 @@ export function createPanel({
     app.setSearchQuery('');
     _clearViewedReminderGlows();
     app.setFiredDotDismissedAt(Date.now());
-    try { persistence.setItem(REMINDER_DISMISSED_AT_KEY, String(state.firedDotDismissedAt)); } catch {}
+    try {
+      persistence.setItem(REMINDER_DISMISSED_AT_KEY, String(state.firedDotDismissedAt));
+    } catch {}
 
     const container = document.getElementById('chat-container');
     if (!container) return;
@@ -207,7 +225,8 @@ export function createPanel({
       if (dismissBtn) {
         dismissBtn.title = 'Close';
         dismissBtn.setAttribute('aria-label', 'Close notes');
-        dismissBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+        dismissBtn.innerHTML =
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
       }
     }
 
@@ -239,18 +258,26 @@ export function createPanel({
     // the window is a full-height sheet over the panel, and iOS Safari can
     // focus the tapped card title after the tap has opened the window, which
     // used to put the panel back on top. A tap on the panel still raises it.
-    pane.addEventListener('focusin', () => { if (!_isNoteWindowShowing()) _bringNotesToFront(pane); }, true);
+    pane.addEventListener(
+      'focusin',
+      () => {
+        if (!_isNoteWindowShowing()) _bringNotesToFront(pane);
+      },
+      true,
+    );
 
     const minBtn = document.getElementById('notes-minimize-btn');
-    if (minBtn) minBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      closePanel('down');
-    });
+    if (minBtn)
+      minBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closePanel('down');
+      });
     wireToolbar(pane);
     // Select mode
     document.getElementById('notes-select-btn').addEventListener('click', () => {
-      if (state.selectMode) _exitSelectMode(); else _enterSelectMode();
+      if (state.selectMode) _exitSelectMode();
+      else _enterSelectMode();
     });
     // Esc cancels select mode. Notes uses a toggle "Select" button rather
     // than a *-bulk-cancel button, so the global Esc-cancel handler in
@@ -310,7 +337,10 @@ export function createPanel({
       }
       if (e.key !== 'Escape') return;
       if (inField) return;
-      if (state.selectMode) { _exitSelectMode(); return; }
+      if (state.selectMode) {
+        _exitSelectMode();
+        return;
+      }
       if (state.showingArchived) {
         // Mirror the archive toggle button: flip back to active notes.
         document.getElementById('notes-archive-toggle')?.click();
@@ -326,7 +356,10 @@ export function createPanel({
     // are committed to the DOM (and any FLIP animations have settled), giving
     // the querySelector lookups inside something to find.
     _fetchNotes().then(() => {
-      if (!pane.isConnected || !state.open) { _startReminderLoop(); return; }
+      if (!pane.isConnected || !state.open) {
+        _startReminderLoop();
+        return;
+      }
       _renderNotes();
       requestAnimationFrame(() => _flushPendingHighlights());
       _startReminderLoop();
@@ -365,9 +398,13 @@ export function createPanel({
     document.body.classList.remove('notes-drag-mode');
     // Closing the panel keeps in-progress edits: the note window is its own
     // window and stays open, with any pending save flushed now.
-    try { _flushNoteWindow(); } catch {}
+    try {
+      _flushNoteWindow();
+    } catch {}
     // /notes route may have collapsed the wide sidebar to a rail; restore.
-    try { window._restoreSidebarIfRouteCollapsed?.(); } catch (_) {}
+    try {
+      window._restoreSidebarIfRouteCollapsed?.();
+    } catch (_) {}
 
     const btn = document.getElementById('tool-notes-btn');
     if (btn) btn.classList.remove('active');
@@ -379,8 +416,12 @@ export function createPanel({
       // like the same gesture played backwards.
       pane.classList.add('notes-pane-leaving');
       const _cleanup = () => {
-        try { pane.remove(); } catch {}
-        try { backdrop?.remove(); } catch {}
+        try {
+          pane.remove();
+        } catch {}
+        try {
+          backdrop?.remove();
+        } catch {}
       };
       pane.addEventListener('animationend', _cleanup, { once: true });
       // Belt-and-braces: if animation is skipped (reduced motion / detached
@@ -390,7 +431,11 @@ export function createPanel({
       backdrop.remove();
     }
     // Show the dock chip for a swipe-down minimize (tap it to reopen).
-    if (_minimize) { try { Modals.minimize('notes-panel'); } catch {} }
+    if (_minimize) {
+      try {
+        Modals.minimize('notes-panel');
+      } catch {}
+    }
   }
 
   function togglePanel() {
@@ -398,7 +443,9 @@ export function createPanel({
     else openPanel();
   }
 
-  function isPanelOpen() { return state.open; }
+  function isPanelOpen() {
+    return state.open;
+  }
 
   async function openNote(noteId) {
     const wasOpen = !!(isPanelOpen && isPanelOpen());
@@ -436,38 +483,62 @@ export function createPanel({
 
   function _wireNotesSwipeDismiss(el, pane) {
     if (!el || !pane) return;
-    const DISMISS_THRESHOLD = 50, VELOCITY_THRESHOLD = 0.3, RUBBER = 0.35;
-    let startY = 0, startX = 0, lastY = 0, lastT = 0, velocity = 0;
-    let dragging = false, cancelled = false;
+    const DISMISS_THRESHOLD = 50,
+      VELOCITY_THRESHOLD = 0.3,
+      RUBBER = 0.35;
+    let startY = 0,
+      startX = 0,
+      lastY = 0,
+      lastT = 0,
+      velocity = 0;
+    let dragging = false,
+      cancelled = false;
 
-    el.addEventListener('touchstart', (e) => {
-      if (window.innerWidth > 768 || e.touches.length !== 1) return;
-      if (e.target.closest('button, input, select, label, textarea')) return;
-      const t = e.touches[0];
-      startY = t.clientY; startX = t.clientX; lastY = startY; lastT = e.timeStamp;
-      velocity = 0; dragging = false; cancelled = false;
-    }, { passive: true });
+    el.addEventListener(
+      'touchstart',
+      (e) => {
+        if (window.innerWidth > 768 || e.touches.length !== 1) return;
+        if (e.target.closest('button, input, select, label, textarea')) return;
+        const t = e.touches[0];
+        startY = t.clientY;
+        startX = t.clientX;
+        lastY = startY;
+        lastT = e.timeStamp;
+        velocity = 0;
+        dragging = false;
+        cancelled = false;
+      },
+      { passive: true },
+    );
 
-    el.addEventListener('touchmove', (e) => {
-      if (cancelled || window.innerWidth > 768) return;
-      const t = e.touches[0];
-      const dx = Math.abs(t.clientX - startX);
-      const dy = t.clientY - startY;
-      if (!dragging) {
-        if (dx > 40 && dx > Math.abs(dy) * 2) { cancelled = true; return; }
-        if (Math.abs(dy) > 8) {
-          dragging = true;
-          pane.style.animation = 'none';
-          pane.style.transition = 'none';
-          pane.style.willChange = 'transform';
-        } else return;
-      }
-      const dt = e.timeStamp - lastT;
-      if (dt > 0) velocity = velocity * 0.6 + ((t.clientY - lastY) / dt) * 0.4;
-      lastY = t.clientY; lastT = e.timeStamp;
-      e.preventDefault();
-      pane.style.transform = dy > 0 ? `translateY(${dy}px)` : `translateY(${dy * RUBBER}px)`;
-    }, { passive: false });
+    el.addEventListener(
+      'touchmove',
+      (e) => {
+        if (cancelled || window.innerWidth > 768) return;
+        const t = e.touches[0];
+        const dx = Math.abs(t.clientX - startX);
+        const dy = t.clientY - startY;
+        if (!dragging) {
+          if (dx > 40 && dx > Math.abs(dy) * 2) {
+            cancelled = true;
+            return;
+          }
+          if (Math.abs(dy) > 8) {
+            dragging = true;
+            pane.style.animation = 'none';
+            pane.style.transition = 'none';
+            pane.style.willChange = 'transform';
+          } else return;
+        }
+        const dt = e.timeStamp - lastT;
+        if (dt > 0) velocity = velocity * 0.6 + ((t.clientY - lastY) / dt) * 0.4;
+        lastY = t.clientY;
+        lastT = e.timeStamp;
+        e.preventDefault();
+        pane.style.transform = dy > 0 ? `translateY(${dy}px)` : `translateY(${dy * RUBBER}px)`;
+      },
+      { passive: false },
+    );
 
     const endSwipe = () => {
       if (!dragging) return;
@@ -483,7 +554,9 @@ export function createPanel({
       } else {
         pane.style.transition = 'transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.05)';
         pane.style.transform = '';
-        setTimeout(() => { pane.style.transition = ''; }, 260);
+        setTimeout(() => {
+          pane.style.transition = '';
+        }, 260);
       }
     };
     el.addEventListener('touchend', endSwipe, { passive: true });
@@ -494,17 +567,21 @@ export function createPanel({
     if (!card) return;
     const scroller = card.closest('.notes-pane-body');
     if (!scroller) {
-      try { card.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
+      try {
+        card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } catch (_) {}
       return;
     }
     const scrollerRect = scroller.getBoundingClientRect();
     const cardRect = card.getBoundingClientRect();
-    const delta = (cardRect.top - scrollerRect.top) - (scroller.clientHeight - cardRect.height) / 2;
+    const delta = cardRect.top - scrollerRect.top - (scroller.clientHeight - cardRect.height) / 2;
     scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + delta), behavior: 'smooth' });
   }
 
   function disposeOwnedPortals() {
-    document.querySelectorAll('.note-reminder-menu, .note-corner-menu-dropdown, #notes-first-open-hint').forEach(dismissOrRemove);
+    document
+      .querySelectorAll('.note-reminder-menu, .note-corner-menu-dropdown, #notes-first-open-hint')
+      .forEach(dismissOrRemove);
   }
 
   return { _forceCloseNotesPanel, openPanel, closePanel, togglePanel, isPanelOpen, openNote, _smoothScrollToNoteCard };

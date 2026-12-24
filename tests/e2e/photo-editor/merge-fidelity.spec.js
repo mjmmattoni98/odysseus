@@ -4,8 +4,8 @@ const { chooseFilterAction, editorState, flattenedPixelDigest, openBlankEditor }
 async function seedVisibleLayers(page) {
   await page.evaluate(async () => {
     const { state } = await import('/static/js/editor/state.js');
-    const background = state.layers.find(layer => layer.name === 'Background');
-    const edit = state.layers.find(layer => layer.name === 'Edit');
+    const background = state.layers.find((layer) => layer.name === 'Background');
+    const edit = state.layers.find((layer) => layer.name === 'Edit');
     background.ctx.fillStyle = '#26354f';
     background.ctx.fillRect(0, 0, background.canvas.width, background.canvas.height);
     edit.ctx.fillStyle = '#cf5b4a';
@@ -33,15 +33,13 @@ test('Merge all preserves retained effects and adjustment output', async ({ page
 
   const before = await flattenedPixelDigest(page);
   const beforeState = await editorState(page);
-  expect(beforeState.layers.some(layer => layer.effects.length)).toBe(true);
-  expect(beforeState.layers.some(layer => layer.kind === 'adjustment')).toBe(true);
+  expect(beforeState.layers.some((layer) => layer.effects.length)).toBe(true);
+  expect(beforeState.layers.some((layer) => layer.kind === 'adjustment')).toBe(true);
 
   await page.locator('#ge-merge-all').click();
   await expect.poll(async () => (await editorState(page)).layers.length).toBe(1);
   const afterState = await editorState(page);
   expect(afterState.layers[0].effects).toHaveLength(0);
-  expect(afterState.layers).toEqual([
-    expect.objectContaining({ kind: 'raster', effects: [] }),
-  ]);
+  expect(afterState.layers).toEqual([expect.objectContaining({ kind: 'raster', effects: [] })]);
   expect(await flattenedPixelDigest(page)).toEqual(before);
 });

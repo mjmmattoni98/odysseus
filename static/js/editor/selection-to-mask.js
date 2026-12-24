@@ -11,20 +11,16 @@ import { state } from './state.js';
 import { activeLayer, ensureActiveMaskLayer as _ensureActiveMaskLayer } from './layer-model.js';
 import { selectionMaskToDocument as _selectionMaskToDocument } from './selection-mask.js';
 
-export function createSelectionToMask({
-  composite,
-  _renderLayerPanel,
-  uiModule,
-}) {
+export function createSelectionToMask({ composite, _renderLayerPanel, uiModule }) {
   // Convert the wand selection into the inpaint mask, mirroring _lassoToMask.
   // Switches to the inpaint tool so the user sees the result right away.
   function _wandToMask() {
     if (!state.wandMask || !state.wandLayerId) return;
-    const selectionLayer = state.layers.find(l => l.id === state.wandLayerId);
+    const selectionLayer = state.layers.find((l) => l.id === state.wandLayerId);
     const layer = activeLayer() || selectionLayer;
     if (!layer) return;
     const selectionOffset = selectionLayer
-      ? (state.layerOffsets.get(selectionLayer.id) || { x: 0, y: 0 })
+      ? state.layerOffsets.get(selectionLayer.id) || { x: 0, y: 0 }
       : { x: 0, y: 0 };
     // Make the wand's parent active so the mask is attached to it, then
     // get-or-create a mask sub-layer on it. Repoint the global mask
@@ -49,7 +45,8 @@ export function createSelectionToMask({
     );
     if (wGrow !== 0) {
       const c = document.createElement('canvas');
-      c.width = state.wandMask.width; c.height = state.wandMask.height;
+      c.width = state.wandMask.width;
+      c.height = state.wandMask.height;
       const bctx = c.getContext('2d');
       bctx.filter = `blur(${Math.abs(wGrow)}px)`;
       bctx.drawImage(state.wandMask, 0, 0);
@@ -60,14 +57,18 @@ export function createSelectionToMask({
       const thr = wGrow > 0 ? 32 : 200;
       for (let i = 0; i < od.length; i += 4) {
         const a = blurred[i + 3] >= thr ? 255 : 0;
-        od[i] = a; od[i + 1] = a; od[i + 2] = a; od[i + 3] = a;
+        od[i] = a;
+        od[i + 1] = a;
+        od[i + 2] = a;
+        od[i + 3] = a;
       }
       bctx.putImageData(out, 0, 0);
       refinedWand = c;
     }
     if (wFeather > 0) {
       const c = document.createElement('canvas');
-      c.width = refinedWand.width; c.height = refinedWand.height;
+      c.width = refinedWand.width;
+      c.height = refinedWand.height;
       const fctx = c.getContext('2d');
       fctx.filter = `blur(${wFeather}px)`;
       fctx.drawImage(refinedWand, 0, 0);
@@ -87,7 +88,7 @@ export function createSelectionToMask({
     const cur = state.maskCtx.getImageData(0, 0, state.maskCanvas.width, state.maskCanvas.height);
     for (let i = 0; i < incoming.data.length; i += 4) {
       if (incoming.data[i + 3] > cur.data[i + 3]) {
-        cur.data[i]     = 255;
+        cur.data[i] = 255;
         cur.data[i + 1] = 255;
         cur.data[i + 2] = 255;
         cur.data[i + 3] = incoming.data[i + 3];

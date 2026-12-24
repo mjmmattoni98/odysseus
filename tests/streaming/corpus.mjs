@@ -15,7 +15,10 @@ export const CORPUS = [
   ['nested list', '- top\n  - nested one\n  - nested two\n- back to top\n\nend'],
   ['blockquote', '> quoted line one\n> quoted line two\n\nplain after'],
   ['thematic break', 'above the line\n\n---\n\nbelow the line'],
-  ['python code fence', 'Run this:\n\n```python\nprint("hi")\nfor i in range(3):\n    print(i)\n```\n\nThat prints numbers.'],
+  [
+    'python code fence',
+    'Run this:\n\n```python\nprint("hi")\nfor i in range(3):\n    print(i)\n```\n\nThat prints numbers.',
+  ],
   ['fence with blank lines inside', '```js\nconst a = 1;\n\nconst b = 2;\n```\n\nafter the code'],
   ['two consecutive fences', '```\nfirst block\n```\n\n```\nsecond block\n```\n\ntail'],
   ['mermaid diagram', 'Diagram:\n\n```mermaid\ngraph TD\nA-->B\n```\n\nafter diagram'],

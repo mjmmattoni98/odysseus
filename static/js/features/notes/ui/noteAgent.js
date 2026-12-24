@@ -2,47 +2,52 @@
 import { NOTE_ASK_PRESETS, canRunNoteAgent, showsTaskAgent } from '../domain/noteRules.js';
 
 export const TASK_AGENT_CLASS = 'note-task-agent';
-export const AGENT_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>';
-export const AGENT_CHAT_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+export const AGENT_ICON =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>';
+export const AGENT_CHAT_ICON =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 // data-md-skip: the serializer and the editor's block snapshots ignore it, so
 // the button can never reach saved markdown.
 export const TASK_AGENT_BUTTON = `<button type="button" class="${TASK_AGENT_CLASS}" contenteditable="false" data-md-skip="" tabindex="0" title="Ask the agent about this item" aria-label="Ask the agent about this item">${AGENT_ICON}</button>`;
 
 const ELEMENT = 1;
-const hasClass = (node, cls) => ` ${(typeof node.getAttribute === 'function' && node.getAttribute('class')) || ''} `.includes(` ${cls} `);
+const hasClass = (node, cls) =>
+  ` ${(typeof node.getAttribute === 'function' && node.getAttribute('class')) || ''} `.includes(` ${cls} `);
 
 /** A row's own text, as shown now. Read at click time from the row the button sits in, never by index, so it survives reorders and unsaved edits. */
 export function taskRowText(li) {
-  const text = Array.from(li?.childNodes || []).find(child => child.nodeType === ELEMENT && hasClass(child, 'md-task-text'));
+  const text = Array.from(li?.childNodes || []).find(
+    (child) => child.nodeType === ELEMENT && hasClass(child, 'md-task-text'),
+  );
   return (text ? text.textContent : '').replace(/\s+/g, ' ').trim();
 }
 
 /** Add the agent button to every task row under `root` that lacks one, or strip them all when `enabled` is false. Buttons outside a task row (the browser can carry one along while editing) are removed. */
 export function decorateTaskRows(root, enabled) {
   if (!root) return;
-  root.querySelectorAll(`.${TASK_AGENT_CLASS}`).forEach(button => {
+  root.querySelectorAll(`.${TASK_AGENT_CLASS}`).forEach((button) => {
     if (!enabled || !button.parentElement?.matches('li.md-task')) button.remove();
   });
   if (!enabled) return;
-  root.querySelectorAll('li.md-task').forEach(li => {
+  root.querySelectorAll('li.md-task').forEach((li) => {
     if (!li.querySelector(`:scope > .${TASK_AGENT_CLASS}`)) li.insertAdjacentHTML('beforeend', TASK_AGENT_BUTTON);
   });
 }
 
 export function createNoteAgentUi({ state, actions, esc, bindMenuDismiss, dismissOrRemove, portalZ = () => null }) {
   let askMenu = null;
-  const findNote = id => state.notes.find(n => n.id === id);
+  const findNote = (id) => state.notes.find((n) => n.id === id);
 
   /** Cards: per-row buttons (shown on hover in CSS) and the Agent tag. */
   function wireCards(body) {
     if (!body) return;
-    body.querySelectorAll('.note-card[data-note-id]').forEach(card => {
+    body.querySelectorAll('.note-card[data-note-id]').forEach((card) => {
       const note = findNote(card.dataset.noteId);
       decorateTaskRows(card.querySelector('.note-md-preview'), showsTaskAgent(note, { selectMode: state.selectMode }));
     });
-    body.querySelectorAll(`.note-card .${TASK_AGENT_CLASS}`).forEach(button => {
-      button.addEventListener('pointerdown', event => event.stopPropagation());
-      button.addEventListener('click', event => {
+    body.querySelectorAll(`.note-card .${TASK_AGENT_CLASS}`).forEach((button) => {
+      button.addEventListener('pointerdown', (event) => event.stopPropagation());
+      button.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
         if (state.selectMode) return;
@@ -51,8 +56,8 @@ export function createNoteAgentUi({ state, actions, esc, bindMenuDismiss, dismis
         if (noteId && text) openAsk(button, noteId, { item: text });
       });
     });
-    body.querySelectorAll('.note-card-agent-tag').forEach(tag => {
-      tag.addEventListener('click', event => {
+    body.querySelectorAll('.note-card-agent-tag').forEach((tag) => {
+      tag.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
         if (!state.selectMode) actions.openAgentChat(tag.dataset.noteId);
@@ -84,7 +89,11 @@ export function createNoteAgentUi({ state, actions, esc, bindMenuDismiss, dismis
     menu.setAttribute('role', 'dialog');
     menu.setAttribute('aria-label', `Ask about this ${subject}`);
     // The whole-note run sits here: the card menu that also offers it is hidden.
-    const solveLabel = item ? 'Agent: help with this' : findNote(noteId)?.agent_session_id ? 'Re-run agent' : 'Agent: solve this';
+    const solveLabel = item
+      ? 'Agent: help with this'
+      : findNote(noteId)?.agent_session_id
+        ? 'Re-run agent'
+        : 'Agent: solve this';
     menu.innerHTML = `<div class="note-reminder-menu-title">Ask about this ${subject}</div>
       ${item ? `<div class="note-reminder-menu-sub note-ask-item">${esc(item)}</div>` : ''}
       <button type="button" class="note-reminder-menu-item" data-act="solve"><span>${esc(solveLabel)}</span><span class="note-reminder-menu-sub">${item ? 'this item' : 'the whole note'}</span></button>
@@ -98,7 +107,10 @@ export function createNoteAgentUi({ state, actions, esc, bindMenuDismiss, dismis
     const rect = anchor.getBoundingClientRect();
     menu.style.top = `${Math.max(8, Math.min(rect.top - menu.offsetHeight - 4, window.innerHeight - menu.offsetHeight - 8))}px`;
     menu.style.left = `${Math.max(8, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8))}px`;
-    const close = bindMenuDismiss(menu, () => { menu.remove(); if (askMenu === menu) askMenu = null; });
+    const close = bindMenuDismiss(menu, () => {
+      menu.remove();
+      if (askMenu === menu) askMenu = null;
+    });
     const input = menu.querySelector('.note-ask-input');
     let busy = false;
     const run = async (request, label) => {
@@ -119,19 +131,27 @@ export function createNoteAgentUi({ state, actions, esc, bindMenuDismiss, dismis
       if (item) actions.runTaskAgent(noteId, item, { title: shown?.title });
       else actions._agentSolveNote(noteId, { draft: shown });
     });
-    menu.querySelectorAll('[data-preset]').forEach(button => button.addEventListener('click', () => {
-      const preset = NOTE_ASK_PRESETS[Number(button.dataset.preset)];
-      run(item ? preset.itemRequest : preset.request, preset.label);
-    }));
+    menu.querySelectorAll('[data-preset]').forEach((button) =>
+      button.addEventListener('click', () => {
+        const preset = NOTE_ASK_PRESETS[Number(button.dataset.preset)];
+        run(item ? preset.itemRequest : preset.request, preset.label);
+      }),
+    );
     const submit = () => {
       const request = input.value.trim();
-      if (!request) { input.focus(); return; }
+      if (!request) {
+        input.focus();
+        return;
+      }
       run(request, request);
     };
     menu.querySelector('[data-act="ask"]').addEventListener('click', submit);
-    input.addEventListener('keydown', event => {
+    input.addEventListener('keydown', (event) => {
       event.stopPropagation();
-      if (event.key === 'Enter') { event.preventDefault(); submit(); }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        submit();
+      }
     });
     requestAnimationFrame(() => input.focus());
   }

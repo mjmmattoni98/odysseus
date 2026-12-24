@@ -22,9 +22,13 @@
  * @param {CanvasRenderingContext2D} dst
  */
 export function gaussianBlur(snap, v, dst) {
-  if (!v.radius || v.radius <= 0) { dst.drawImage(snap, 0, 0); return; }
+  if (!v.radius || v.radius <= 0) {
+    dst.drawImage(snap, 0, 0);
+    return;
+  }
   const r = v.radius;
-  const w = snap.width, h = snap.height;
+  const w = snap.width,
+    h = snap.height;
   // Margin needs to cover the kernel's effective reach — most
   // engines saturate within ~2× the radius.
   const m = Math.ceil(r * 2 + 4);
@@ -56,7 +60,6 @@ export function gaussianBlur(snap, v, dst) {
   dst.drawImage(out, m, m, w, h, 0, 0, w, h);
 }
 
-
 /**
  * Zoom blur — radial smear from the canvas centre. 16 scaled copies at
  * low alpha approximate a Gaussian zoom blur.
@@ -66,19 +69,20 @@ export function gaussianBlur(snap, v, dst) {
  * @param {CanvasRenderingContext2D} dst
  */
 export function zoomBlur(snap, v, dst) {
-  const w = snap.width, h = snap.height;
+  const w = snap.width,
+    h = snap.height;
   const steps = 16;
   dst.drawImage(snap, 0, 0);
   dst.globalAlpha = 0.18;
   for (let s = 1; s <= steps; s++) {
     const t = s / steps;
     const scale = 1 + (v.strength / 200) * t;
-    const sw = w * scale, sh = h * scale;
+    const sw = w * scale,
+      sh = h * scale;
     dst.drawImage(snap, (w - sw) / 2, (h - sh) / 2, sw, sh);
   }
   dst.globalAlpha = 1;
 }
-
 
 /**
  * Motion blur — directional smear along a user-chosen angle.
@@ -96,7 +100,8 @@ export function zoomBlur(snap, v, dst) {
  * @param {CanvasRenderingContext2D} dst
  */
 export function motionBlur(snap, v, dst) {
-  const w = snap.width, h = snap.height;
+  const w = snap.width,
+    h = snap.height;
   const rad = (v.angle * Math.PI) / 180;
   const dx = Math.cos(rad);
   const dy = Math.sin(rad);
@@ -104,12 +109,13 @@ export function motionBlur(snap, v, dst) {
   // so very long blurs don't tank performance.
   const steps = Math.max(4, Math.min(80, Math.round(v.length)));
   const acc = document.createElement('canvas');
-  acc.width = w; acc.height = h;
+  acc.width = w;
+  acc.height = h;
   const actx = acc.getContext('2d');
   actx.globalCompositeOperation = 'lighter';
   actx.globalAlpha = 1 / steps;
   for (let i = 0; i < steps; i++) {
-    const t = (i / Math.max(1, steps - 1)) - 0.5;
+    const t = i / Math.max(1, steps - 1) - 0.5;
     actx.drawImage(snap, dx * v.length * t, dy * v.length * t);
   }
   actx.globalCompositeOperation = 'source-over';

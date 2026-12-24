@@ -31,22 +31,17 @@ import {
   markDeleted,
   _deletedDocIds,
   _inFlightDeletes,
-  _closingDocs
+  _closingDocs,
 } from '../frontend/src/features/documents/application/documentState.js';
 
 import {
   bindDocumentCommands,
-  _resetDocumentCommandsForTesting
+  _resetDocumentCommandsForTesting,
 } from '../frontend/src/features/documents/application/documentCommands.js';
 
-import {
-  _htmlToPlainText,
-  _isRichTextLang
-} from '../frontend/src/features/documents/domain/documentKinds.js';
+import { _htmlToPlainText, _isRichTextLang } from '../frontend/src/features/documents/domain/documentKinds.js';
 
-import {
-  _buildEmailContentFromFields
-} from '../frontend/src/features/documents/domain/emailMessage.js';
+import { _buildEmailContentFromFields } from '../frontend/src/features/documents/domain/emailMessage.js';
 
 import {
   _clearCurrentEmailLocalDraft,
@@ -55,12 +50,10 @@ import {
   _emailLocalDraftDebounce,
   _persistEmailLocalDraftNow,
   _persistEmailLocalDraftSoon,
-  _sanitizeOutgoingEmailBody
+  _sanitizeOutgoingEmailBody,
 } from '../frontend/src/features/documents/ui/email/localDraft.js';
 
-import {
-  _wireRecipientAutocomplete
-} from '../frontend/src/features/documents/ui/email/recipients.js';
+import { _wireRecipientAutocomplete } from '../frontend/src/features/documents/ui/email/recipients.js';
 
 import {
   _emailStreamAnimFrame,
@@ -74,19 +67,17 @@ import {
   _focusEmailBodyEnd,
   _renderStreamingEmailBody,
   _captureEmailBodyFocusState,
-  _restoreEmailBodyFocusState
+  _restoreEmailBodyFocusState,
 } from '../frontend/src/features/documents/ui/email/emailBody.js';
 
-import {
-  _showDocAiReplyChoice
-} from '../frontend/src/features/documents/ui/email/aiReply.js';
+import { _showDocAiReplyChoice } from '../frontend/src/features/documents/ui/email/aiReply.js';
 
 import {
   _sendEmail,
   _saveDraft,
   _discardEmail,
   _scheduleSend,
-  _markUnreadAndClose
+  _markUnreadAndClose,
 } from '../frontend/src/features/documents/ui/email/sendWorkflow.js';
 
 import {
@@ -94,12 +85,10 @@ import {
   _stageForwardedSourceAttachments,
   _handleAttachUpload,
   _showComposeAttachMenu,
-  _renderComposeAttachments
+  _renderComposeAttachments,
 } from '../frontend/src/features/documents/ui/email/attachments.js';
 
-import {
-  _sendSignedReply
-} from '../frontend/src/features/documents/ui/email/signedReply.js';
+import { _sendSignedReply } from '../frontend/src/features/documents/ui/email/signedReply.js';
 
 import {
   _syncEmailHeaderSummary,
@@ -107,7 +96,7 @@ import {
   _maybeAutoCollapseEmailHeader,
   _showEmailFields,
   _syncStreamingEmailFields,
-  _hideEmailFields
+  _hideEmailFields,
 } from '../frontend/src/features/documents/ui/email/composerFields.js';
 
 import '../frontend/src/features/documents/ui/email/emailDocuments.js';
@@ -135,12 +124,19 @@ class MockClassList {
   constructor() {
     this.classes = new Set();
   }
-  add(...names) { names.forEach(n => this.classes.add(n)); }
-  remove(...names) { names.forEach(n => this.classes.delete(n)); }
-  contains(n) { return this.classes.has(n); }
+  add(...names) {
+    names.forEach((n) => this.classes.add(n));
+  }
+  remove(...names) {
+    names.forEach((n) => this.classes.delete(n));
+  }
+  contains(n) {
+    return this.classes.has(n);
+  }
   toggle(n, force) {
     if (force === undefined) {
-      if (this.classes.has(n)) this.classes.delete(n); else this.classes.add(n);
+      if (this.classes.has(n)) this.classes.delete(n);
+      else this.classes.add(n);
     } else if (force) {
       this.classes.add(n);
     } else {
@@ -153,7 +149,9 @@ class MockElement {
   constructor(tag = 'div') {
     this.tagName = tag.toUpperCase();
     this.style = {
-      removeProperty: (p) => { delete this.style[p]; }
+      removeProperty: (p) => {
+        delete this.style[p];
+      },
     };
     this.dataset = {};
     this.children = [];
@@ -170,23 +168,40 @@ class MockElement {
     this.scrollTop = 0;
     this.scrollHeight = 100;
   }
-  get value() { return this._value; }
-  set value(v) { this._value = String(v ?? ''); }
-  get textContent() { return this._textContent || this._value; }
-  set textContent(v) { this._textContent = String(v ?? ''); }
+  get value() {
+    return this._value;
+  }
+  set value(v) {
+    this._value = String(v ?? '');
+  }
+  get textContent() {
+    return this._textContent || this._value;
+  }
+  set textContent(v) {
+    this._textContent = String(v ?? '');
+  }
   get innerHTML() {
     if (this._innerHTML) return this._innerHTML;
-    if (this.children.length > 0) return this.children.map(c => c.innerHTML).join('');
+    if (this.children.length > 0) return this.children.map((c) => c.innerHTML).join('');
     return this._textContent;
   }
   set innerHTML(v) {
     this._innerHTML = String(v ?? '');
     if (this._innerHTML === '') this.children = [];
   }
-  setAttribute(k, v) { this.attributes.set(k, String(v)); }
-  getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; }
-  removeAttribute(k) { this.attributes.delete(k); }
-  appendChild(child) { this.children.push(child); return child; }
+  setAttribute(k, v) {
+    this.attributes.set(k, String(v));
+  }
+  getAttribute(k) {
+    return this.attributes.has(k) ? this.attributes.get(k) : null;
+  }
+  removeAttribute(k) {
+    this.attributes.delete(k);
+  }
+  appendChild(child) {
+    this.children.push(child);
+    return child;
+  }
   removeChild(child) {
     const idx = this.children.indexOf(child);
     if (idx >= 0) this.children.splice(idx, 1);
@@ -199,7 +214,9 @@ class MockElement {
     return [];
   }
   focus() {}
-  closest() { return null; }
+  closest() {
+    return null;
+  }
   setSelectionRange(start, end) {
     this.selectionStart = start;
     this.selectionEnd = end;
@@ -217,18 +234,46 @@ const activeRafs = new Set();
 let rafIdCounter = 0;
 
 const commandImpls = {
-  openPanel: (...args) => { recordedCommands.push({ name: 'openPanel', args }); setPanelOpen(true); },
-  closePanel: (...args) => { recordedCommands.push({ name: 'closePanel', args }); setActiveDocId(null); setPanelOpen(false); },
-  switchToDoc: (id) => { recordedCommands.push({ name: 'switchToDoc', args: [id] }); setActiveDocId(id); },
-  saveCurrentToMap: (...args) => { recordedCommands.push({ name: 'saveCurrentToMap', args }); },
-  renderTabs: (...args) => { recordedCommands.push({ name: 'renderTabs', args }); },
-  _syncDocIndicator: (...args) => { recordedCommands.push({ name: '_syncDocIndicator', args }); },
-  _syncHeaderActions: (...args) => { recordedCommands.push({ name: '_syncHeaderActions', args }); },
-  showEmptyState: (...args) => { recordedCommands.push({ name: 'showEmptyState', args }); },
-  _showLoadingOverlay: (...args) => { recordedCommands.push({ name: '_showLoadingOverlay', args }); },
-  _hideLoadingOverlay: (...args) => { recordedCommands.push({ name: '_hideLoadingOverlay', args }); },
-  _minimizeNotesForDocumentOpen: (...args) => { recordedCommands.push({ name: '_minimizeNotesForDocumentOpen', args }); },
-  _ensureDocChipRegistered: (...args) => { recordedCommands.push({ name: '_ensureDocChipRegistered', args }); }
+  openPanel: (...args) => {
+    recordedCommands.push({ name: 'openPanel', args });
+    setPanelOpen(true);
+  },
+  closePanel: (...args) => {
+    recordedCommands.push({ name: 'closePanel', args });
+    setActiveDocId(null);
+    setPanelOpen(false);
+  },
+  switchToDoc: (id) => {
+    recordedCommands.push({ name: 'switchToDoc', args: [id] });
+    setActiveDocId(id);
+  },
+  saveCurrentToMap: (...args) => {
+    recordedCommands.push({ name: 'saveCurrentToMap', args });
+  },
+  renderTabs: (...args) => {
+    recordedCommands.push({ name: 'renderTabs', args });
+  },
+  _syncDocIndicator: (...args) => {
+    recordedCommands.push({ name: '_syncDocIndicator', args });
+  },
+  _syncHeaderActions: (...args) => {
+    recordedCommands.push({ name: '_syncHeaderActions', args });
+  },
+  showEmptyState: (...args) => {
+    recordedCommands.push({ name: 'showEmptyState', args });
+  },
+  _showLoadingOverlay: (...args) => {
+    recordedCommands.push({ name: '_showLoadingOverlay', args });
+  },
+  _hideLoadingOverlay: (...args) => {
+    recordedCommands.push({ name: '_hideLoadingOverlay', args });
+  },
+  _minimizeNotesForDocumentOpen: (...args) => {
+    recordedCommands.push({ name: '_minimizeNotesForDocumentOpen', args });
+  },
+  _ensureDocChipRegistered: (...args) => {
+    recordedCommands.push({ name: '_ensureDocChipRegistered', args });
+  },
 };
 
 function setupMockDOM() {
@@ -290,7 +335,9 @@ function setupMockDOM() {
       if (tag.toLowerCase() === 'template') {
         el.content = { textContent: '' };
         Object.defineProperty(el, 'innerHTML', {
-          set(v) { el.content.textContent = _htmlToPlainText(v); }
+          set(v) {
+            el.content.textContent = _htmlToPlainText(v);
+          },
         });
       }
       return el;
@@ -299,14 +346,14 @@ function setupMockDOM() {
       return { textContent: String(text) };
     },
     addEventListener() {},
-    removeEventListener() {}
+    removeEventListener() {},
   };
 
   globalThis.window = {
     innerWidth: 500,
     dispatchEvent(event) {},
     addEventListener(type, listener) {},
-    localStorage: mockLocalStorage
+    localStorage: mockLocalStorage,
   };
 
   globalThis.innerWidth = 500;
@@ -322,17 +369,21 @@ function setupMockDOM() {
   };
 
   globalThis.uiModule = {
-    showToast(msg) { toastLog.push(msg); },
-    showError(msg) { errorLog.push(msg); }
+    showToast(msg) {
+      toastLog.push(msg);
+    },
+    showError(msg) {
+      errorLog.push(msg);
+    },
   };
 
   globalThis.spinnerModule = {
     createWhirlpool(size) {
       return {
         element: new MockElement('div'),
-        destroy() {}
+        destroy() {},
       };
-    }
+    },
   };
 
   globalThis._emailRichbodyActive = () => {
@@ -344,7 +395,7 @@ function setupMockDOM() {
     if (ta && rich) ta.value = rich.textContent;
   };
   globalThis.markdownModule = {
-    sanitizeAllowedHtml: (t) => t
+    sanitizeAllowedHtml: (t) => t,
   };
   globalThis._emailPlainTextToHtml = (t) => String(t || '').replace(/\n/g, '<br>');
   globalThis._emailHtmlToPlainText = (h) => _htmlToPlainText(h);
@@ -425,7 +476,7 @@ describe('Document Editor Email Workflows', () => {
         to: 'server-original@example.com',
         cc: '',
         subject: '',
-        body: ''
+        body: '',
       };
 
       const merged = _emailFieldsWithLocalDraft(serverFields);
@@ -483,7 +534,7 @@ describe('Document Editor Email Workflows', () => {
       _persistEmailLocalDraftNow();
       const key = Array.from(mockLocalStorage.store.keys())[0];
       const payload = JSON.parse(mockLocalStorage.getItem(key));
-      payload.updatedAt = Date.now() - (46 * 24 * 60 * 60 * 1000);
+      payload.updatedAt = Date.now() - 46 * 24 * 60 * 60 * 1000;
       mockLocalStorage.setItem(key, JSON.stringify(payload));
 
       const serverFields = {
@@ -491,7 +542,7 @@ describe('Document Editor Email Workflows', () => {
         sourceFolder: 'INBOX',
         inReplyTo: '<ref-400>',
         to: 'server@example.com',
-        body: 'Server text'
+        body: 'Server text',
       };
 
       const merged = _emailFieldsWithLocalDraft(serverFields);
@@ -508,26 +559,35 @@ describe('Document Editor Email Workflows', () => {
       const wrappedText = 'To: bob@example.com\nSubject: Hi\n---\nInner body';
       const b64Wrapped = Buffer.from(wrappedText, 'utf8').toString('base64');
       assert.equal(_sanitizeOutgoingEmailBody(`<div>${b64Wrapped}</div>`), 'Inner body');
-      const htmlWrapped = Buffer.from('To: alice@example.com\n---\n<p>Hello</p><script>bad()</script>', 'utf8').toString('base64');
+      const htmlWrapped = Buffer.from(
+        'To: alice@example.com\n---\n<p>Hello</p><script>bad()</script>',
+        'utf8',
+      ).toString('base64');
       assert.equal(_sanitizeOutgoingEmailBody(`<div>${htmlWrapped}</div>`), 'Hello');
-      assert.equal(_sanitizeOutgoingEmailBody('Use <b>bold</b> literally', { plainText: true }), 'Use <b>bold</b> literally');
+      assert.equal(
+        _sanitizeOutgoingEmailBody('Use <b>bold</b> literally', { plainText: true }),
+        'Use <b>bold</b> literally',
+      );
       assert.equal(_sanitizeOutgoingEmailBody(htmlWrapped, { plainText: true }), 'Hello');
-      assert.equal(_sanitizeOutgoingEmailBody('Reply to <alice@example.com>\n\nThanks!'), 'Reply to <alice@example.com>\n\nThanks!');
+      assert.equal(
+        _sanitizeOutgoingEmailBody('Reply to <alice@example.com>\n\nThanks!'),
+        'Reply to <alice@example.com>\n\nThanks!',
+      );
       assert.equal(_sanitizeOutgoingEmailBody('<script>alert(1)</script>Hello\n\nWorld'), 'Hello\n\nWorld');
       assert.equal(
         _sanitizeOutgoingEmailBody('Hi Bob,\n\nI think a<b holds.\n\nThanks'),
-        'Hi Bob,\n\nI think a<b holds.\n\nThanks'
+        'Hi Bob,\n\nI think a<b holds.\n\nThanks',
       );
       assert.equal(_sanitizeOutgoingEmailBody('<p>Hello</p><p>World</p>'), 'Hello\n\nWorld');
       assert.equal(_sanitizeOutgoingEmailBody('<p>R&eacute;union &euro;5</p>'), 'Réunion €5');
       assert.equal(_sanitizeOutgoingEmailBody('<p title=">unfinished'), '<p title=">unfinished');
       assert.equal(
         _sanitizeOutgoingEmailBody('<p>Use &lt;b&gt;bold&lt;/b&gt; literally</p>'),
-        'Use <b>bold</b> literally'
+        'Use <b>bold</b> literally',
       );
       assert.equal(
         _sanitizeOutgoingEmailBody('Hi Bob,\n\n\nI think a<b holds.\n\nThanks'),
-        'Hi Bob,\n\nI think a<b holds.\n\nThanks'
+        'Hi Bob,\n\nI think a<b holds.\n\nThanks',
       );
       assert.equal(_sanitizeOutgoingEmailBody(null), '');
     });
@@ -568,7 +628,7 @@ describe('Document Editor Email Workflows', () => {
     it('prevents duplicate send while first request is in-flight', async () => {
       const fetchUrls = [];
       let resolveFirstFetch;
-      const firstFetchPromise = new Promise(resolve => {
+      const firstFetchPromise = new Promise((resolve) => {
         resolveFirstFetch = resolve;
       });
 
@@ -580,7 +640,7 @@ describe('Document Editor Email Workflows', () => {
         return {
           ok: true,
           status: 200,
-          json: async () => ({ success: true, account_id: 'acc1', sent_uid: '123' })
+          json: async () => ({ success: true, account_id: 'acc1', sent_uid: '123' }),
         };
       };
 
@@ -604,7 +664,7 @@ describe('Document Editor Email Workflows', () => {
       await Promise.all([sendPromise1, sendPromise2]);
 
       // /api/email/send was called exactly once
-      const sendPosts = fetchUrls.filter(u => u.includes('/api/email/send'));
+      const sendPosts = fetchUrls.filter((u) => u.includes('/api/email/send'));
       assert.equal(sendPosts.length, 1);
     });
 
@@ -614,18 +674,23 @@ describe('Document Editor Email Workflows', () => {
           return {
             ok: false,
             status: 500,
-            json: async () => ({ success: false, error: 'SMTP connection timeout' })
+            json: async () => ({ success: false, error: 'SMTP connection timeout' }),
           };
         }
         return {
           ok: true,
           status: 200,
-          json: async () => ({ success: true, account_id: 'acc1' })
+          json: async () => ({ success: true, account_id: 'acc1' }),
         };
       };
 
       const docId = 'doc-send-err';
-      const doc = { id: docId, language: 'email', content: 'draft', _composeAtts: [{ token: 'att1', filename: 'draft.pdf' }] };
+      const doc = {
+        id: docId,
+        language: 'email',
+        content: 'draft',
+        _composeAtts: [{ token: 'att1', filename: 'draft.pdf' }],
+      };
       registerDocument(doc);
       setActiveDocId(docId);
 
@@ -635,7 +700,7 @@ describe('Document Editor Email Workflows', () => {
       await _sendEmail();
 
       // Error toast shown
-      assert.ok(errorLog.some(e => e.includes('SMTP connection timeout') || e.includes('Draft kept in Drafts')));
+      assert.ok(errorLog.some((e) => e.includes('SMTP connection timeout') || e.includes('Draft kept in Drafts')));
 
       // Document was NOT deleted and attachments preserved
       assert.ok(docs.has(docId));
@@ -656,13 +721,13 @@ describe('Document Editor Email Workflows', () => {
           return {
             ok: true,
             status: 200,
-            json: async () => ({ success: true, draft_uid: 'draft-99', draft_folder: 'Drafts' })
+            json: async () => ({ success: true, draft_uid: 'draft-99', draft_folder: 'Drafts' }),
           };
         }
         return {
           ok: true,
           status: 200,
-          json: async () => ({ success: true, account_id: 'acc1', sent_uid: '999' })
+          json: async () => ({ success: true, account_id: 'acc1', sent_uid: '999' }),
         };
       };
 
@@ -674,8 +739,8 @@ describe('Document Editor Email Workflows', () => {
       assert.equal(activeDocId, null);
 
       // Verify view command forwarding through documentCommands port
-      assert.ok(recordedCommands.some(c => c.name === 'closePanel'));
-      assert.ok(recordedCommands.some(c => c.name === '_syncDocIndicator'));
+      assert.ok(recordedCommands.some((c) => c.name === 'closePanel'));
+      assert.ok(recordedCommands.some((c) => c.name === '_syncDocIndicator'));
     });
   });
 
@@ -700,8 +765,8 @@ describe('Document Editor Email Workflows', () => {
         language: 'email',
         _composeAtts: [
           { token: 't1', filename: 'invoice.pdf', size: 2048 },
-          { token: 't2', filename: 'receipt.png', size: 1024 }
-        ]
+          { token: 't2', filename: 'receipt.png', size: 1024 },
+        ],
       };
       registerDocument(doc);
       setActiveDocId('doc-att-render');
@@ -781,7 +846,7 @@ describe('Document Editor Email Workflows', () => {
       const docB = {
         id: 'doc-stream-B',
         language: 'email',
-        content: _buildEmailContentFromFields({ to: 'user@test.com' }, 'Static body for doc B')
+        content: _buildEmailContentFromFields({ to: 'user@test.com' }, 'Static body for doc B'),
       };
       registerDocument(docA);
       registerDocument(docB);

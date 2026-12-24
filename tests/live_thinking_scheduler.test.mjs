@@ -191,10 +191,7 @@ test('display projection is append-only and filters a structured tail once', () 
 });
 
 test('literal escaped tags survive and malformed live tags retain trailing text', () => {
-  assert.equal(
-    stripLiveThinkingTags('&lt;think&gt;literal&lt;/think&gt;'),
-    '&lt;think&gt;literal&lt;/think&gt;',
-  );
+  assert.equal(stripLiveThinkingTags('&lt;think&gt;literal&lt;/think&gt;'), '&lt;think&gt;literal&lt;/think&gt;');
   assert.equal(
     stripLiveThinkingTags('<think>first</think> middle <thinking mode="deep">trailing'),
     'first middle trailing',

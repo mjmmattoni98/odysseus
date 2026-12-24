@@ -5,12 +5,7 @@ import uiModule from './ui.js?v=20260916largetoolscroll1';
 import { debounceTrailing } from './shared/platform/debounce.js';
 import sessionModule from './sessions.js';
 import { IS_MAC } from './platform.js';
-import {
-  PALETTE_SCOPES,
-  parsePaletteQuery,
-  formatShortcutHint,
-  buildPaletteSections,
-} from './commandPaletteData.js';
+import { PALETTE_SCOPES, parsePaletteQuery, formatShortcutHint, buildPaletteSections } from './commandPaletteData.js';
 
 let API_BASE = '';
 let selectedIndex = -1;
@@ -35,15 +30,20 @@ const SCOPE_LABELS = {
 const ICON_SVG = {
   chat: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
   star: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
-  model: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>',
-  action: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+  model:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>',
+  action:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
   find: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
   plus: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
   tool: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
-  export: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  export:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
 };
 
-function el(id) { return document.getElementById(id); }
+function el(id) {
+  return document.getElementById(id);
+}
 var escapeHtml = uiModule.esc;
 
 function _isElementAvailable(id) {
@@ -309,7 +309,9 @@ function _getPaletteModels() {
         epName: item.endpoint_name || '',
         category: item.category || '',
         modelsMetadata: item.models_metadata || {},
-        providerText: [item.endpoint_name || '', item.category || '', item.host || '', item.url || ''].filter(Boolean).join(' '),
+        providerText: [item.endpoint_name || '', item.category || '', item.host || '', item.url || '']
+          .filter(Boolean)
+          .join(' '),
         stale,
       });
     });
@@ -347,8 +349,9 @@ function _ensurePaletteChrome() {
     scopeBar.className = 'cmd-palette-scopes';
     scopeBar.setAttribute('role', 'tablist');
     scopeBar.setAttribute('aria-label', 'Search scope');
-    scopeBar.innerHTML = PALETTE_SCOPES.map((sc) =>
-      `<button type="button" class="cmd-palette-scope-btn${sc === activeScope ? ' active' : ''}" data-scope="${sc}" role="tab" aria-selected="${sc === activeScope ? 'true' : 'false'}">${SCOPE_LABELS[sc]}</button>`
+    scopeBar.innerHTML = PALETTE_SCOPES.map(
+      (sc) =>
+        `<button type="button" class="cmd-palette-scope-btn${sc === activeScope ? ' active' : ''}" data-scope="${sc}" role="tab" aria-selected="${sc === activeScope ? 'true' : 'false'}">${SCOPE_LABELS[sc]}</button>`,
     ).join('');
     scopeBar.addEventListener('click', (e) => {
       const btn = e.target.closest('.cmd-palette-scope-btn');
@@ -363,7 +366,8 @@ function _ensurePaletteChrome() {
     closeBtn.className = 'cmd-palette-close-btn';
     closeBtn.setAttribute('aria-label', 'Close search');
     closeBtn.title = 'Close';
-    closeBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    closeBtn.innerHTML =
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
     closeBtn.addEventListener('click', () => closeSearch());
 
     const syncScopeFade = () => {
@@ -403,7 +407,9 @@ function _syncScopeButtons(effectiveScope) {
     btn.classList.toggle('active', isActive);
     btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
     if (isActive && typeof btn.scrollIntoView === 'function') {
-      try { btn.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
+      try {
+        btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      } catch (_) {}
     }
   });
   if (typeof bar._syncScrollFade === 'function') {
@@ -418,8 +424,10 @@ function _setScope(scope) {
   // Strip conflicting quick-prefix if user clicked a different scope pill
   if (input) {
     const raw = input.value;
-    if ((raw.trimStart().startsWith('>') && scope !== 'commands')
-        || (raw.trimStart().startsWith('@') && scope !== 'models')) {
+    if (
+      (raw.trimStart().startsWith('>') && scope !== 'commands') ||
+      (raw.trimStart().startsWith('@') && scope !== 'models')
+    ) {
       input.value = raw.trimStart().slice(1).trimStart();
     }
   }
@@ -443,7 +451,9 @@ function hideMobileSidebarForSearch() {
   }
   if (backdrop) backdrop.classList.remove('visible');
   if (changed && typeof window.syncRailSide === 'function') {
-    try { window.syncRailSide(); } catch (_) {}
+    try {
+      window.syncRailSide();
+    } catch (_) {}
   }
 }
 
@@ -475,9 +485,12 @@ export function openSearch(initialQuery = '') {
   }
   // Warm model cache opportunistically without blocking open
   if (window.modelsModule?.getCachedItems && !(window.modelsModule.getCachedItems() || []).length) {
-    window.modelsModule.refreshModels?.(false)?.then(() => {
-      if (isOpen()) _renderPalette();
-    }).catch(() => {});
+    window.modelsModule
+      .refreshModels?.(false)
+      ?.then(() => {
+        if (isOpen()) _renderPalette();
+      })
+      .catch(() => {});
   }
   _triggerPaletteUpdate();
 }
@@ -485,7 +498,9 @@ export function openSearch(initialQuery = '') {
 export function closeSearch() {
   searchAfterPause.cancel();
   if (activeFetchCtrl) {
-    try { activeFetchCtrl.abort(); } catch (_) {}
+    try {
+      activeFetchCtrl.abort();
+    } catch (_) {}
     activeFetchCtrl = null;
   }
   searchSeq++;
@@ -501,7 +516,9 @@ export function closeSearch() {
   selectedIndex = -1;
   flatItems = [];
   if (lastFocusedEl && lastFocusedEl.isConnected && typeof lastFocusedEl.focus === 'function') {
-    try { lastFocusedEl.focus({ preventScroll: true }); } catch (_) {}
+    try {
+      lastFocusedEl.focus({ preventScroll: true });
+    } catch (_) {}
   }
   lastFocusedEl = null;
 }
@@ -694,9 +711,11 @@ async function _activateItem(item) {
   }
   if (item.kind === 'model' && item.model) {
     closeSearch();
-    document.dispatchEvent(new CustomEvent('odysseus:select-model', {
-      detail: item.model,
-    }));
+    document.dispatchEvent(
+      new CustomEvent('odysseus:select-model', {
+        detail: item.model,
+      }),
+    );
   }
 }
 
@@ -757,15 +776,17 @@ function handleKeydown(e) {
 
 const searchAfterPause = debounceTrailing(async (query, seq) => {
   if (activeFetchCtrl) {
-    try { activeFetchCtrl.abort(); } catch (_) {}
+    try {
+      activeFetchCtrl.abort();
+    } catch (_) {}
   }
   const ctrl = new AbortController();
   activeFetchCtrl = ctrl;
   try {
-    const res = await fetch(
-      `${API_BASE}/api/search?q=${encodeURIComponent(query)}&limit=20`,
-      { credentials: 'same-origin', signal: ctrl.signal }
-    );
+    const res = await fetch(`${API_BASE}/api/search?q=${encodeURIComponent(query)}&limit=20`, {
+      credentials: 'same-origin',
+      signal: ctrl.signal,
+    });
     if (seq !== searchSeq || !isOpen()) return;
     if (!res.ok) {
       inflightMessageQuery = '';
@@ -802,7 +823,9 @@ function _triggerPaletteUpdate() {
   if (!shouldSearchMessages) {
     searchAfterPause.cancel();
     if (activeFetchCtrl) {
-      try { activeFetchCtrl.abort(); } catch (_) {}
+      try {
+        activeFetchCtrl.abort();
+      } catch (_) {}
       activeFetchCtrl = null;
     }
     if (loadingMessages || inflightMessageQuery) {

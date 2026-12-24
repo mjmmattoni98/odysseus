@@ -32,12 +32,16 @@ export function noteIdFromHash(hash) {
   const match = NOTE_HASH_RE.exec(String(hash || ''));
   if (!match) return null;
   let id = '';
-  try { id = decodeURIComponent(match[1]); } catch { return null; }
+  try {
+    id = decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
   // A note id, nothing that could reach another path once in a URL.
   return NOTE_ID_RE.test(id) ? id : null;
 }
 
-export const noteHash = id => `#note-${encodeURIComponent(id)}`;
+export const noteHash = (id) => `#note-${encodeURIComponent(id)}`;
 
 /** The chat id in a plain `#<session-id>` hash, or null. */
 export function chatIdFromHash(hash) {
@@ -87,7 +91,7 @@ export function createWindowRoute({
     backPending = false;
     const run = queued;
     queued = [];
-    run.forEach(fn => fn());
+    run.forEach((fn) => fn());
   }
 
   /** The window opened on `id` (null: a note not saved yet). */
@@ -116,7 +120,9 @@ export function createWindowRoute({
     if (ours()) {
       backPending = true;
       win.history.back();
-      setTimer(() => { if (backPending) settle(); }, BACK_TIMEOUT_MS);
+      setTimer(() => {
+        if (backPending) settle();
+      }, BACK_TIMEOUT_MS);
       return;
     }
     // Not pushed here (the page was loaded on it): drop the hash, keep the entry.
@@ -125,14 +131,21 @@ export function createWindowRoute({
 
   async function route(id) {
     let shown = false;
-    try { shown = !!(await openNote(id)); } catch { shown = false; }
+    try {
+      shown = !!(await openNote(id));
+    } catch {
+      shown = false;
+    }
     // Unknown or no longer readable: the hash goes, nothing opens.
     if (!shown && noteIdFromHash(loc().hash) === id) win.history.replaceState(win.history.state, '', withoutNote());
     return shown;
   }
 
   function onPopState() {
-    if (backPending) { settle(); return; }
+    if (backPending) {
+      settle();
+      return;
+    }
     const id = noteIdFromHash(loc().hash);
     if (id && isOpenOn(id)) return;
     if (isOpen()) closeWindow();

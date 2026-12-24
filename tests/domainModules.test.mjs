@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { escapeHtml, escapeHtmlString, escapeHtmlText, escapeHtmlDoubleQuoted } from '../frontend/src/shared/domain/html.js';
+import {
+  escapeHtml,
+  escapeHtmlString,
+  escapeHtmlText,
+  escapeHtmlDoubleQuoted,
+} from '../frontend/src/shared/domain/html.js';
 import { compactUrlSchemeValue } from '../frontend/src/shared/domain/urlSchemes.js';
 import { formatArchiveAge, formatRecentAge } from '../frontend/src/shared/domain/relativeTime.js';
 import { normalizeCookbookModelDir } from '../static/js/cookbookModelDirectories.js';
@@ -126,7 +131,7 @@ test('escaping functions escape HTML entities and handle null/edge inputs', () =
   assert.equal(_escHtml('&<>"\''), '&amp;&lt;&gt;&quot;&#39;');
   assert.equal(
     _escHtml('<script>alert("x & y \'z\'")</script>'),
-    '&lt;script&gt;alert(&quot;x &amp; y &#39;z&#39;&quot;)&lt;/script&gt;'
+    '&lt;script&gt;alert(&quot;x &amp; y &#39;z&#39;&quot;)&lt;/script&gt;',
   );
 
   // _esc delegates to _escHtml
@@ -168,14 +173,35 @@ test('language classification predicates handle variants, case-insensitivity, an
 
   // _hasViewToggle
   const toggleLangs = [
-    'csv', 'python', 'javascript', 'typescript', 'bash', 'sh', 'shell',
-    'php', 'ruby', 'sql', 'java', 'go', 'rust',
-    'c', 'cpp', 'c++', 'csharp', 'c#',
-    'yaml', 'json', 'css',
-    'ini', 'toml',
-    'html', 'svg', 'xml', // render langs
-    'docx',               // docx lang
-    'richtext', 'rich-text', // rich text langs
+    'csv',
+    'python',
+    'javascript',
+    'typescript',
+    'bash',
+    'sh',
+    'shell',
+    'php',
+    'ruby',
+    'sql',
+    'java',
+    'go',
+    'rust',
+    'c',
+    'cpp',
+    'c++',
+    'csharp',
+    'c#',
+    'yaml',
+    'json',
+    'css',
+    'ini',
+    'toml',
+    'html',
+    'svg',
+    'xml', // render langs
+    'docx', // docx lang
+    'richtext',
+    'rich-text', // rich text langs
   ];
   for (const lang of toggleLangs) {
     assert.equal(_hasViewToggle(lang), true, `Expected toggle for ${lang}`);
@@ -301,12 +327,13 @@ test('_htmlToPlainText and _hasRichHtmlElement convert untrusted HTML safely wit
   assert.equal(_htmlToPlainText('<scr<script>ipt>alert(1)</script>Tail'), 'ipt>alert(1)Tail');
   assert.equal(_htmlToPlainText('<div attr="unclosed'), '<div attr="unclosed');
   assert.equal(_htmlToPlainText('<!-- <img src=x> -->Clean'), 'Clean');
-  assert.equal(
-    _htmlToPlainText('Hi Bob,\n\nI think a<b holds.\n\nThanks'),
-    'Hi Bob,\n\nI think a<b holds.\n\nThanks'
-  );
+  assert.equal(_htmlToPlainText('Hi Bob,\n\nI think a<b holds.\n\nThanks'), 'Hi Bob,\n\nI think a<b holds.\n\nThanks');
   assert.equal(_htmlToPlainText('<p>R&eacute;union &euro;5</p>'), 'Réunion €5');
-  assert.equal(_htmlToPlainText('&Lt; &Gt; &Not; &unknown;'), '&Lt; &Gt; &Not; &unknown;', 'unknown case-sensitive names stay intact without a browser decoder');
+  assert.equal(
+    _htmlToPlainText('&Lt; &Gt; &Not; &unknown;'),
+    '&Lt; &Gt; &Not; &unknown;',
+    'unknown case-sensitive names stay intact without a browser decoder',
+  );
   assert.equal(_htmlToPlainText('<p>Paragraph 1</p><p>Paragraph 2</p>'), 'Paragraph 1\n\nParagraph 2');
   assert.equal(_htmlToPlainText('Line 1<br>Line 2<br><br>Line 3'), 'Line 1\nLine 2\n\nLine 3');
   assert.equal(_htmlToPlainText('<div>Item 1</div><div>Item 2</div>'), 'Item 1\nItem 2');
@@ -394,30 +421,42 @@ test('_accountCanSend checks SMTP credentials and OAuth providers', () => {
   assert.equal(_accountCanSend({ smtp_host: 'smtp.example.com', has_smtp_password: true }), false);
   assert.equal(_accountCanSend({ smtp_user: 'user@example.com', has_smtp_password: true }), false);
   assert.equal(_accountCanSend({ smtp_host: 'smtp.example.com', smtp_user: 'user@example.com' }), false);
-  assert.equal(_accountCanSend({ smtp_host: 'smtp.example.com', smtp_user: 'user@example.com', has_smtp_password: false }), false);
+  assert.equal(
+    _accountCanSend({ smtp_host: 'smtp.example.com', smtp_user: 'user@example.com', has_smtp_password: false }),
+    false,
+  );
   assert.equal(_accountCanSend({ smtp_host: '', smtp_user: 'user@example.com', has_smtp_password: true }), false);
 
   // Valid SMTP with password
-  assert.equal(_accountCanSend({
-    smtp_host: 'smtp.example.com',
-    smtp_user: 'user@example.com',
-    has_smtp_password: true,
-  }), true);
+  assert.equal(
+    _accountCanSend({
+      smtp_host: 'smtp.example.com',
+      smtp_user: 'user@example.com',
+      has_smtp_password: true,
+    }),
+    true,
+  );
 
   // Valid SMTP with OAuth provider
-  assert.equal(_accountCanSend({
-    smtp_host: 'smtp.gmail.com',
-    smtp_user: 'user@gmail.com',
-    oauth_provider: 'google',
-  }), true);
+  assert.equal(
+    _accountCanSend({
+      smtp_host: 'smtp.gmail.com',
+      smtp_user: 'user@gmail.com',
+      oauth_provider: 'google',
+    }),
+    true,
+  );
 
   // Missing password and oauth provider
-  assert.equal(_accountCanSend({
-    smtp_host: 'smtp.example.com',
-    smtp_user: 'user@example.com',
-    has_smtp_password: false,
-    oauth_provider: null,
-  }), false);
+  assert.equal(
+    _accountCanSend({
+      smtp_host: 'smtp.example.com',
+      smtp_user: 'user@example.com',
+      has_smtp_password: false,
+      oauth_provider: null,
+    }),
+    false,
+  );
 });
 
 test('_looksLikeWrappedEmailContent checks header separator and RFC822-style headers', () => {
@@ -481,7 +520,7 @@ test('_buildEmailContent constructs standard email content format', () => {
     '42',
     'INBOX',
     'carol@example.com',
-    'secret@example.com'
+    'secret@example.com',
   );
 
   const expected = [
@@ -500,13 +539,18 @@ test('_buildEmailContent constructs standard email content format', () => {
   assert.equal(content, expected);
 
   // Minimal content with omitted optional fields
-  const minimal = _buildEmailContent('dan@example.com', 'Quick Question', null, null, 'Can you talk?', null, null, null, null);
-  const expectedMinimal = [
-    'To: dan@example.com',
-    'Subject: Quick Question',
-    '---',
+  const minimal = _buildEmailContent(
+    'dan@example.com',
+    'Quick Question',
+    null,
+    null,
     'Can you talk?',
-  ].join('\n');
+    null,
+    null,
+    null,
+    null,
+  );
+  const expectedMinimal = ['To: dan@example.com', 'Subject: Quick Question', '---', 'Can you talk?'].join('\n');
   assert.equal(minimal, expectedMinimal);
 });
 
@@ -554,10 +598,30 @@ test('_buildEmailContentFromFields builds content from fields object and attachm
 test('_parseEmailHeader parses headers, folded lines, and attachment metadata', () => {
   // Empty or invalid inputs
   assert.deepEqual(_parseEmailHeader(''), {
-    to: '', cc: '', bcc: '', subject: '', inReplyTo: '', references: '', sourceUid: '', sourceFolder: '', forwardAttachments: false, attachments: [], body: ''
+    to: '',
+    cc: '',
+    bcc: '',
+    subject: '',
+    inReplyTo: '',
+    references: '',
+    sourceUid: '',
+    sourceFolder: '',
+    forwardAttachments: false,
+    attachments: [],
+    body: '',
   });
   assert.deepEqual(_parseEmailHeader(null), {
-    to: '', cc: '', bcc: '', subject: '', inReplyTo: '', references: '', sourceUid: '', sourceFolder: '', forwardAttachments: false, attachments: [], body: ''
+    to: '',
+    cc: '',
+    bcc: '',
+    subject: '',
+    inReplyTo: '',
+    references: '',
+    sourceUid: '',
+    sourceFolder: '',
+    forwardAttachments: false,
+    attachments: [],
+    body: '',
   });
 
   // Content without '---' separator returns original content as body
@@ -635,11 +699,24 @@ test('_RICH_SLASH_COMMANDS contains valid command specifications', () => {
   assert.ok(Array.isArray(_RICH_SLASH_COMMANDS));
   assert.equal(_RICH_SLASH_COMMANDS.length, 16);
 
-  const actions = _RICH_SLASH_COMMANDS.map(c => c.action);
+  const actions = _RICH_SLASH_COMMANDS.map((c) => c.action);
   assert.deepEqual(actions, [
-    'paragraph', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-    'ul', 'ol', 'check', 'quote', 'codeblock', 'hr',
-    'pagebreak', 'table:insert:3:3', 'image'
+    'paragraph',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'ul',
+    'ol',
+    'check',
+    'quote',
+    'codeblock',
+    'hr',
+    'pagebreak',
+    'table:insert:3:3',
+    'image',
   ]);
   assert.ok(actions.includes('paragraph'));
   assert.ok(actions.includes('h1'));
@@ -696,21 +773,30 @@ test('_isRichInlineCodeMarker detects inline code marker span elements', () => {
   assert.equal(_isRichInlineCodeMarker({ tagName: 'SPAN' }), false);
 
   // SPAN with correct OdysseusInlineCode font family
-  assert.equal(_isRichInlineCodeMarker({
-    tagName: 'SPAN',
-    style: { fontFamily: 'OdysseusInlineCode, monospace' },
-  }), true);
+  assert.equal(
+    _isRichInlineCodeMarker({
+      tagName: 'SPAN',
+      style: { fontFamily: 'OdysseusInlineCode, monospace' },
+    }),
+    true,
+  );
 
   // SPAN with other font family
-  assert.equal(_isRichInlineCodeMarker({
-    tagName: 'SPAN',
-    style: { fontFamily: 'Arial, sans-serif' },
-  }), false);
+  assert.equal(
+    _isRichInlineCodeMarker({
+      tagName: 'SPAN',
+      style: { fontFamily: 'Arial, sans-serif' },
+    }),
+    false,
+  );
 
   // SPAN without style property
-  assert.equal(_isRichInlineCodeMarker({
-    tagName: 'SPAN',
-  }), false);
+  assert.equal(
+    _isRichInlineCodeMarker({
+      tagName: 'SPAN',
+    }),
+    false,
+  );
 });
 
 test('_normalizeRichLinkUrl normalizes links and rejects unsafe schemes', () => {
@@ -746,7 +832,10 @@ test('_normalizeRichLinkUrl normalizes links and rejects unsafe schemes', () => 
   assert.equal(_normalizeRichLinkUrl('mailto:a@b.com,c@d.com'), 'mailto:a@b.com,c@d.com');
   assert.equal(_normalizeRichLinkUrl('mailto:a@b.com,c@d.com?subject=Hello'), 'mailto:a@b.com,c@d.com?subject=Hello');
   assert.equal(_normalizeRichLinkUrl('tel:+1-555-1234;ext=12'), 'tel:+1-555-1234;ext=12');
-  assert.equal(_normalizeRichLinkUrl('tel:+1-555-1234;phone-context=example.com'), 'tel:+1-555-1234;phone-context=example.com');
+  assert.equal(
+    _normalizeRichLinkUrl('tel:+1-555-1234;phone-context=example.com'),
+    'tel:+1-555-1234;phone-context=example.com',
+  );
 
   // Unsafe / forbidden protocols rejected
   assert.equal(_normalizeRichLinkUrl('javascript:alert(1)'), '');

@@ -40,28 +40,36 @@
  */
 import { state } from './state.js';
 
-const EYE_OPEN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-const EYE_OFF  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>';
+const EYE_OPEN =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>';
 
 export function wireSelectionControls({
   composite,
   invertSelection,
-  lassoDeleteSelection, lassoCopyToLayer, lassoToMask,
+  lassoDeleteSelection,
+  lassoCopyToLayer,
+  lassoToMask,
   runMagicWand,
-  wandClear, wandDeleteSelection, wandCopyToNewLayer, wandToMask,
-  buildSelectionHintMask, applyImageTool,
+  wandClear,
+  wandDeleteSelection,
+  wandCopyToNewLayer,
+  wandToMask,
+  buildSelectionHintMask,
+  applyImageTool,
   uiModule,
   toggleQuickMask,
   signal,
 }) {
-  document.querySelectorAll('.ge-quick-mask-toggle').forEach(button => {
+  document.querySelectorAll('.ge-quick-mask-toggle').forEach((button) => {
     button.addEventListener('click', toggleQuickMask);
   });
   // ── Rectangle / ellipse marquee ──
-  document.querySelectorAll('.ge-marquee-shape-btn').forEach(btn => {
+  document.querySelectorAll('.ge-marquee-shape-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.marqueeShape = btn.dataset.marqueeShape === 'ellipse' ? 'ellipse' : 'rectangle';
-      document.querySelectorAll('.ge-marquee-shape-btn').forEach(candidate => {
+      document.querySelectorAll('.ge-marquee-shape-btn').forEach((candidate) => {
         const active = candidate.dataset.marqueeShape === state.marqueeShape;
         candidate.classList.toggle('active', active);
         candidate.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -77,8 +85,12 @@ export function wireSelectionControls({
     if (dimensions) dimensions.hidden = state.marqueeConstraint === 'free';
     if (widthInput) widthInput.step = state.marqueeConstraint === 'size' ? '1' : '0.01';
     if (heightInput) heightInput.step = state.marqueeConstraint === 'size' ? '1' : '0.01';
-    if (widthInput) widthInput.value = String(state.marqueeConstraint === 'size' ? state.marqueeFixedWidth : state.marqueeRatioWidth);
-    if (heightInput) heightInput.value = String(state.marqueeConstraint === 'size' ? state.marqueeFixedHeight : state.marqueeRatioHeight);
+    if (widthInput)
+      widthInput.value = String(state.marqueeConstraint === 'size' ? state.marqueeFixedWidth : state.marqueeRatioWidth);
+    if (heightInput)
+      heightInput.value = String(
+        state.marqueeConstraint === 'size' ? state.marqueeFixedHeight : state.marqueeRatioHeight,
+      );
   };
   const commitMarqueeDimensions = () => {
     const w = Math.max(1, Number(widthInput?.value) || 1);
@@ -90,8 +102,12 @@ export function wireSelectionControls({
       state.marqueeRatioWidth = w;
       state.marqueeRatioHeight = h;
     }
-    if (widthInput) widthInput.value = String(state.marqueeConstraint === 'size' ? state.marqueeFixedWidth : state.marqueeRatioWidth);
-    if (heightInput) heightInput.value = String(state.marqueeConstraint === 'size' ? state.marqueeFixedHeight : state.marqueeRatioHeight);
+    if (widthInput)
+      widthInput.value = String(state.marqueeConstraint === 'size' ? state.marqueeFixedWidth : state.marqueeRatioWidth);
+    if (heightInput)
+      heightInput.value = String(
+        state.marqueeConstraint === 'size' ? state.marqueeFixedHeight : state.marqueeRatioHeight,
+      );
   };
   constraint?.addEventListener('change', syncMarqueeConstraint);
   widthInput?.addEventListener('change', commitMarqueeDimensions);
@@ -187,14 +203,22 @@ export function wireSelectionControls({
     lassoMore.setAttribute('aria-expanded', open ? 'true' : 'false');
     lassoMore.classList.toggle('active', open);
   });
-  document.addEventListener('click', (e) => {
-    if (!lassoMoreMenu || lassoMoreMenu.hidden) return;
-    if (lassoMoreMenu.contains(e.target) || e.target === lassoMore) return;
-    closeLassoMore();
-  }, { signal });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeLassoMore();
-  }, { signal });
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!lassoMoreMenu || lassoMoreMenu.hidden) return;
+      if (lassoMoreMenu.contains(e.target) || e.target === lassoMore) return;
+      closeLassoMore();
+    },
+    { signal },
+  );
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') closeLassoMore();
+    },
+    { signal },
+  );
 
   // ── Wand section ──
   document.getElementById('ge-wand-feather')?.addEventListener('input', (e) => {
@@ -243,12 +267,12 @@ export function wireSelectionControls({
   });
 
   // Wand mode segmented toggle (New / Add / Subtract).
-  document.querySelectorAll('.ge-wand-mode-btn').forEach(btn => {
+  document.querySelectorAll('.ge-wand-mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const mode = btn.dataset.wandMode;
       if (!mode) return;
       state.wandMode = mode;
-      document.querySelectorAll('.ge-wand-mode-btn').forEach(b => {
+      document.querySelectorAll('.ge-wand-mode-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.wandMode === mode);
       });
     });
@@ -257,7 +281,14 @@ export function wireSelectionControls({
   // Toggle the translucent red overlay for the active selection.
   const toggleSelectionOverlay = () => {
     state.wandMaskVisible = !state.wandMaskVisible;
-    ['ge-wand-vis', 'ge-marquee-vis', 'ge-lasso-vis', 'ge-sam-vis', 'ge-quickselect-vis', 'ge-objectselect-vis'].forEach(id => {
+    [
+      'ge-wand-vis',
+      'ge-marquee-vis',
+      'ge-lasso-vis',
+      'ge-sam-vis',
+      'ge-quickselect-vis',
+      'ge-objectselect-vis',
+    ].forEach((id) => {
       const btn = document.getElementById(id);
       if (!btn) return;
       btn.innerHTML = state.wandMaskVisible ? EYE_OPEN : EYE_OFF;
@@ -297,14 +328,22 @@ export function wireSelectionControls({
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       btn.classList.toggle('active', open);
     });
-    document.addEventListener('click', (e) => {
-      if (menu.hidden) return;
-      if (menu.contains(e.target) || e.target === btn) return;
-      closeMenu();
-    }, { signal });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeMenu();
-    }, { signal });
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (menu.hidden) return;
+        if (menu.contains(e.target) || e.target === btn) return;
+        closeMenu();
+      },
+      { signal },
+    );
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape') closeMenu();
+      },
+      { signal },
+    );
   };
   ['ge-sam', 'ge-quickselect', 'ge-objectselect'].forEach((prefix) => {
     document.getElementById(`${prefix}-vis`)?.addEventListener('click', toggleSelectionOverlay);
@@ -334,7 +373,10 @@ export function wireSelectionControls({
   document.getElementById('ge-wand-rembg')?.addEventListener('click', async () => {
     const btn = document.getElementById('ge-wand-rembg');
     const hint = buildSelectionHintMask();
-    if (!hint) { if (uiModule) uiModule.showToast('Click to make a wand selection first'); return; }
+    if (!hint) {
+      if (uiModule) uiModule.showToast('Click to make a wand selection first');
+      return;
+    }
     await applyImageTool('/api/image/remove-bg', { hint_mask: hint }, 'BG Removed', btn);
     wandClear();
   });

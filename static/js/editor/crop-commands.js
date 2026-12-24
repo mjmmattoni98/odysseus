@@ -95,11 +95,14 @@ export function createCropCommands({
       const v = sizeSel.value;
       let w;
       let h;
-      if (v === 'original') { w = state.imgWidth; h = state.imgHeight; }
-      else {
+      if (v === 'original') {
+        w = state.imgWidth;
+        h = state.imgHeight;
+      } else {
         const m = /^(\d+)x(\d+)$/.exec(v);
         if (!m) return;
-        w = Number(m[1]); h = Number(m[2]);
+        w = Number(m[1]);
+        h = Number(m[2]);
       }
       state.cropRect = { ...state.cropRect, w, h };
       state.cropStart = { x: state.cropRect.x, y: state.cropRect.y };
@@ -109,8 +112,10 @@ export function createCropCommands({
       composite();
     });
     // Enter in either field triggers apply.
-    [wInput, hInput].forEach(inp => {
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') _applyCrop(); });
+    [wInput, hInput].forEach((inp) => {
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') _applyCrop();
+      });
     });
 
     // Position the panel just outside the bottom-right corner of the
@@ -119,11 +124,11 @@ export function createCropCommands({
     const areaRect = area.getBoundingClientRect();
     const scaleX = canvasRect.width / state.mainCanvas.width;
     const scaleY = canvasRect.height / state.mainCanvas.height;
-    const localX = (canvasRect.left - areaRect.left) + (state.cropRect.x + state.cropRect.w) * scaleX;
-    const localY = (canvasRect.top - areaRect.top) + (state.cropRect.y + state.cropRect.h) * scaleY;
+    const localX = canvasRect.left - areaRect.left + (state.cropRect.x + state.cropRect.w) * scaleX;
+    const localY = canvasRect.top - areaRect.top + (state.cropRect.y + state.cropRect.h) * scaleY;
     pop.style.position = 'absolute';
-    pop.style.left = (localX + 6) + 'px';
-    pop.style.top = (localY + 6) + 'px';
+    pop.style.left = localX + 6 + 'px';
+    pop.style.top = localY + 6 + 'px';
     // Clamp inside the CANVAS image bounds (not just the canvas-area) so
     // the panel doesn't sit on the dark padding around the canvas — it
     // stays anchored over the actual image.

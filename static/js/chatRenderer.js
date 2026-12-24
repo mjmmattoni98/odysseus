@@ -17,45 +17,76 @@ import { getTools } from './appConfig.js';
 import { getShowPersonaName } from './presets.js?v=20260908personaname1';
 import { HIDE_NOTE_RUN_NOTICES, noteRunDisplayText } from './features/notes/domain/noteRules.js';
 
-const SEARCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>';
-const REPORT_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>';
-const CHAT_ABOUT_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
-const COPY_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-const CHECK_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-const TRASH_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
-const PAPERCLIP_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 17.93 8.8l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
-const CALENDAR_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>';
-const EMAIL_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+const SEARCH_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>';
+const REPORT_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>';
+const CHAT_ABOUT_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+const COPY_ICON =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const CHECK_ICON =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+const TRASH_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+const PAPERCLIP_ICON =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 17.93 8.8l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
+const CALENDAR_ICON =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>';
+const EMAIL_ICON =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 const TOOL_ICONS = {
   manage_calendar: CALENDAR_ICON,
-  manage_memory: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg>',
-  save_memory: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/></svg>',
-  search_memory: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>',
-  manage_skills: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
-  manage_notes: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v5h5"/><path d="M8 17.5 15.5 10l2.5 2.5L10.5 20H8z"/></svg>',
-  manage_tasks: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>',
-  trigger_research: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
-  manage_research: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
+  manage_memory:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg>',
+  save_memory:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/></svg>',
+  search_memory:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>',
+  manage_skills:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  manage_notes:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v5h5"/><path d="M8 17.5 15.5 10l2.5 2.5L10.5 20H8z"/></svg>',
+  manage_tasks:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>',
+  trigger_research:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
+  manage_research:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
   manage_documents: REPORT_ICON,
   create_document: REPORT_ICON,
   update_document: REPORT_ICON,
   edit_document: REPORT_ICON,
-  read_file: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/></svg>',
-  write_file: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
-  edit_file: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
-  private_browser: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  read_file:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/></svg>',
+  write_file:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
+  edit_file:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
+  private_browser:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
   manage_session: CHAT_ABOUT_ICON,
-  manage_contact: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
-  manage_settings: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>',
+  manage_contact:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  manage_settings:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>',
   bash: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-5-6-5M12 19h8"/></svg>',
-  host_shell: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-5-6-5M12 19h8"/></svg>',
-  python: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-4 0-4 2-4 4v2h8v2H8c-4 0-4 2-4 5s2 5 5 5h2v-3H9v-2h6c4 0 4-2 4-5V8c0-3-2-5-7-5Z"/><circle cx="10" cy="6" r=".7" fill="currentColor"/><circle cx="14" cy="18" r=".7" fill="currentColor"/></svg>',
-  generate_image: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3Z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/></svg>',
-  image_gen: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3Z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/></svg>',
-  ask_user: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1.1.8-1.6 1.2-1.6 2.6M12 17h.01"/></svg>',
-  update_plan: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="19" cy="19" r="2"/></svg>',
-  list_models: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="2"/><rect x="3" y="15" width="18" height="5" rx="2"/></svg>',
-  youtube_tool: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3V9Z"/></svg>',
+  host_shell:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-5-6-5M12 19h8"/></svg>',
+  python:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-4 0-4 2-4 4v2h8v2H8c-4 0-4 2-4 5s2 5 5 5h2v-3H9v-2h6c4 0 4-2 4-5V8c0-3-2-5-7-5Z"/><circle cx="10" cy="6" r=".7" fill="currentColor"/><circle cx="14" cy="18" r=".7" fill="currentColor"/></svg>',
+  generate_image:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3Z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/></svg>',
+  image_gen:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3Z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/></svg>',
+  ask_user:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1.1.8-1.6 1.2-1.6 2.6M12 17h.01"/></svg>',
+  update_plan:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="19" cy="19" r="2"/></svg>',
+  list_models:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="2"/><rect x="3" y="15" width="18" height="5" rx="2"/></svg>',
+  youtube_tool:
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3V9Z"/></svg>',
   list_emails: EMAIL_ICON,
   read_email: EMAIL_ICON,
   search_emails: EMAIL_ICON,
@@ -79,9 +110,12 @@ export function getToolIcon(tool) {
   if (name.includes('browser')) return TOOL_ICONS.private_browser;
   return '';
 }
-const RESEND_ICON = '<svg class="resend-message-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"/><path d="M21 3v5h-5"/></svg>';
-const USER_MODE_AGENT_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>';
-const USER_MODE_CHAT_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+const RESEND_ICON =
+  '<svg class="resend-message-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"/><path d="M21 3v5h-5"/></svg>';
+const USER_MODE_AGENT_ICON =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>';
+const USER_MODE_CHAT_ICON =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 
 /** Sanitize a URL for use in href — only allow http(s) and protocol-relative. */
 function _safeHref(url) {
@@ -89,7 +123,9 @@ function _safeHref(url) {
   try {
     var parsed = new URL(url, window.location.origin);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return uiModule.esc(url);
-  } catch(e) { /* invalid URL */ }
+  } catch (e) {
+    /* invalid URL */
+  }
   return '#';
 }
 
@@ -118,11 +154,13 @@ export function safeDisplayImageSrc(raw) {
 
 function _isPrivateBrowserTool(tool) {
   const name = String(tool || '').toLowerCase();
-  return name === 'private_browser'
-    || name.includes('private_browser')
-    || name.includes('builtin_browser')
-    || name.startsWith('browser_')
-    || name.includes('__browser_');
+  return (
+    name === 'private_browser' ||
+    name.includes('private_browser') ||
+    name.includes('builtin_browser') ||
+    name.startsWith('browser_') ||
+    name.includes('__browser_')
+  );
 }
 
 function _privateBrowserActionLabel(command) {
@@ -130,7 +168,7 @@ function _privateBrowserActionLabel(command) {
   if (!raw) return 'screenshot';
   try {
     const parsed = JSON.parse(raw);
-    const action = String(parsed && parsed.action || '').trim();
+    const action = String((parsed && parsed.action) || '').trim();
     if (action) {
       const target = parsed.url || parsed.selector || parsed.target || parsed.key || '';
       return target ? `${action}: ${String(target).slice(0, 90)}` : action;
@@ -148,7 +186,8 @@ function _privateBrowserUrlFromCommand(command) {
     const commands = Array.isArray(parsed && parsed.commands) ? parsed.commands : [];
     for (const item of commands) {
       if (Array.isArray(item) && String(item[0] || '').toLowerCase() === 'open' && item[1]) return String(item[1]);
-      if (item && typeof item === 'object' && String(item.action || '').toLowerCase() === 'open' && item.url) return String(item.url);
+      if (item && typeof item === 'object' && String(item.action || '').toLowerCase() === 'open' && item.url)
+        return String(item.url);
     }
   } catch (_) {}
   return '';
@@ -236,7 +275,7 @@ function _hashTargetFromText(text, kind) {
 function _toolOutputText(data) {
   if (!data) return '';
   return [data.output, data.response, data.results, data.content, data.anchor]
-    .filter(value => value !== undefined && value !== null)
+    .filter((value) => value !== undefined && value !== null)
     .map(String)
     .join('\n');
 }
@@ -250,10 +289,8 @@ function _emailTarget(args = {}, data = null) {
   const uid = String((data && data.uid) || args.uid || '').trim();
   if (!/^\d+$/.test(uid)) return null;
   const folder = String((data && data.folder) || args.folder || 'INBOX').trim() || 'INBOX';
-  const account = String(
-    (data && (data.account_id || data.account)) || args.account_id || args.account || '',
-  ).trim();
-  const clean = value => String(value || '').replace(/[^A-Za-z0-9_.@-]/g, '_');
+  const account = String((data && (data.account_id || data.account)) || args.account_id || args.account || '').trim();
+  const clean = (value) => String(value || '').replace(/[^A-Za-z0-9_.@-]/g, '_');
   return _target('email', [clean(folder), uid, clean(account)].filter(Boolean).join(':'), 'Open email');
 }
 
@@ -261,7 +298,9 @@ function _emailTarget(args = {}, data = null) {
 export function getToolActionTarget(tool, command, data = null) {
   const lower = String(tool || '').toLowerCase();
   let args = null;
-  try { args = JSON.parse(command || '{}'); } catch (_) {}
+  try {
+    args = JSON.parse(command || '{}');
+  } catch (_) {}
   const output = _toolOutputText(data);
 
   if (lower === 'update_plan' || lower.endsWith('update_plan')) {
@@ -284,14 +323,38 @@ export function getToolActionTarget(tool, command, data = null) {
   }
 
   const targetDefinitions = [
-    { test: /(?:^|__)manage_memory$|^(?:save_memory|search_memory)$/, kind: 'memory', title: 'Open memory', fields: ['memory_id', 'id'], fallback: 'memory' },
+    {
+      test: /(?:^|__)manage_memory$|^(?:save_memory|search_memory)$/,
+      kind: 'memory',
+      title: 'Open memory',
+      fields: ['memory_id', 'id'],
+      fallback: 'memory',
+    },
     { test: /(?:^|__)manage_notes$/, kind: 'note', title: 'Open note', fields: ['note_id', 'id'], fallback: 'notes' },
     { test: /(?:^|__)manage_tasks$/, kind: 'task', title: 'Open task', fields: ['task_id', 'id'], fallback: 'tasks' },
-    { test: /(?:^|__)manage_documents$|^(?:create|update|edit)_document$/, kind: 'document', title: 'Open document', fields: ['doc_id', 'document_id', 'id'], fallback: 'documents' },
-    { test: /(?:^|__)manage_skills$/, kind: 'skill', title: 'Open skill', fields: ['skill_name', 'name', 'skill_id'], fallback: 'skills' },
-    { test: /(?:^|__)manage_research$|^trigger_research$/, kind: 'research', title: 'Open research', fields: ['research_session_id', 'session_id', 'research_id', 'id'], fallback: 'research' },
+    {
+      test: /(?:^|__)manage_documents$|^(?:create|update|edit)_document$/,
+      kind: 'document',
+      title: 'Open document',
+      fields: ['doc_id', 'document_id', 'id'],
+      fallback: 'documents',
+    },
+    {
+      test: /(?:^|__)manage_skills$/,
+      kind: 'skill',
+      title: 'Open skill',
+      fields: ['skill_name', 'name', 'skill_id'],
+      fallback: 'skills',
+    },
+    {
+      test: /(?:^|__)manage_research$|^trigger_research$/,
+      kind: 'research',
+      title: 'Open research',
+      fields: ['research_session_id', 'session_id', 'research_id', 'id'],
+      fallback: 'research',
+    },
   ];
-  const definition = targetDefinitions.find(item => item.test.test(lower));
+  const definition = targetDefinitions.find((item) => item.test.test(lower));
   if (definition) {
     for (const field of definition.fields) {
       const candidate = data && data[field] !== undefined ? data[field] : args && args[field];
@@ -322,7 +385,11 @@ export function getToolActionTarget(tool, command, data = null) {
     return _target('image', data?.image_id || args?.image_id, 'Open image');
   }
   if (lower === 'manage_session' || lower.endsWith('manage_session')) {
-    return _target('session', data?.session_id || args?.session_id || _hashTargetFromText(output, 'session'), 'Open session');
+    return _target(
+      'session',
+      data?.session_id || args?.session_id || _hashTargetFromText(output, 'session'),
+      'Open session',
+    );
   }
   return null;
 }
@@ -332,14 +399,18 @@ export function noteEditCommandHtml(tool, command, data = null) {
   const lower = String(tool || '').toLowerCase();
   if (!(lower === 'manage_notes' || lower.endsWith('__manage_notes'))) return '';
   let args = null;
-  try { args = JSON.parse(command || '{}'); } catch (_) {}
+  try {
+    args = JSON.parse(command || '{}');
+  } catch (_) {}
   const action = args && args.action ? String(args.action).toLowerCase() : '';
   if (action !== 'update' && action !== 'toggle_item') return '';
   const id = _safeToolTargetId((data && (data.note_id || data.id)) || (args && (args.note_id || args.id)));
   if (!id) return '';
   const esc = uiModule.esc;
-  return `<a class="agent-thread-summary agent-thread-summary-link" href="#note-${esc(id)}" data-note-history="1" title="Open this note's history on this edit">See what changed</a>`
-    + (command ? `<pre class="agent-thread-cmd">${esc(command)}</pre>` : '');
+  return (
+    `<a class="agent-thread-summary agent-thread-summary-link" href="#note-${esc(id)}" data-note-history="1" title="Open this note's history on this edit">See what changed</a>` +
+    (command ? `<pre class="agent-thread-cmd">${esc(command)}</pre>` : '')
+  );
 }
 
 export function renderToolIcon(tool, command, data = null) {
@@ -365,7 +436,7 @@ function _renderAssistantBody(text, metadata) {
   const suppressThinking = !!(metadata && metadata.character_name);
   if (suppressThinking) {
     const extracted = markdownModule.extractThinkingBlocks(text || '');
-    const visible = (extracted && typeof extracted.content === 'string') ? extracted.content : String(text || '');
+    const visible = extracted && typeof extracted.content === 'string' ? extracted.content : String(text || '');
     return markdownModule.mdToHtml(markdownModule.squashOutsideCode(visible));
   }
   return markdownModule.processWithThinking(text);
@@ -375,14 +446,14 @@ function _toolDisplayInfo(tool, command, data = null) {
   const rawTool = String(tool || '');
   const lower = rawTool.toLowerCase();
   let args = null;
-  try { args = JSON.parse(command || '{}'); } catch (_) {}
+  try {
+    args = JSON.parse(command || '{}');
+  } catch (_) {}
   if (lower === 'web_search' || lower.endsWith('web_search') || lower.includes('__web_search')) {
     const q = _webSearchQueryFromCommand(command);
     return {
       label: '',
-      commandHtml: q
-        ? `<span class="agent-thread-summary">${uiModule.esc(q)}</span>`
-        : '',
+      commandHtml: q ? `<span class="agent-thread-summary">${uiModule.esc(q)}</span>` : '',
     };
   }
   if (lower === 'web_fetch' || lower.endsWith('web_fetch') || lower.includes('__web_fetch')) {
@@ -401,10 +472,13 @@ function _toolDisplayInfo(tool, command, data = null) {
     const start = args && args.start ? String(args.start).slice(0, 10) : '';
     const end = args && args.end ? String(args.end).slice(0, 10) : '';
     const uid = _calendarEventUidFromToolData(command, data || {});
-    const actionLabel = action.includes('create') ? 'Create event'
-      : action.includes('update') ? 'Update event'
-      : action.includes('delete') ? 'Delete event'
-      : 'Check calendar';
+    const actionLabel = action.includes('create')
+      ? 'Create event'
+      : action.includes('update')
+        ? 'Update event'
+        : action.includes('delete')
+          ? 'Delete event'
+          : 'Check calendar';
     const rangeSummary = start && end ? `${start} to ${end}` : '';
     return {
       label: actionLabel,
@@ -415,7 +489,7 @@ function _toolDisplayInfo(tool, command, data = null) {
         ? `<div class="agent-thread-summary">${uiModule.esc(summary)}</div>`
         : rangeSummary
           ? `<div class="agent-thread-summary">${uiModule.esc(rangeSummary)}</div>`
-        : '',
+          : '',
     };
   }
   const emailTool = lower.includes('email');
@@ -425,9 +499,7 @@ function _toolDisplayInfo(tool, command, data = null) {
     const target = _emailTarget(args || {}, data);
     return {
       label: uid ? `Read email UID ${uid}` : 'Read email',
-      headerActionHtml: target
-        ? _toolHeaderHashLinkHtml(target.href, 'Open this email')
-        : '',
+      headerActionHtml: target ? _toolHeaderHashLinkHtml(target.href, 'Open this email') : '',
       commandHtml: uid
         ? `<a class="agent-thread-summary agent-thread-summary-link" href="${uiModule.esc(target ? target.href : `#email-${uid}`)}" title="Open this email">UID ${uiModule.esc(uid)} · ${uiModule.esc(folder)}</a>`
         : '',
@@ -457,15 +529,13 @@ function _suppressRawToolOutput(tool, ok) {
   const lower = String(tool || '').toLowerCase();
   if (lower === 'manage_calendar' || lower.endsWith('manage_calendar')) return true;
   return (
-    lower.includes('email')
-    && (
-      lower.includes('list_emails')
-      || lower.includes('search_emails')
-      || lower.includes('read_email')
-      || lower.includes('download_attachment')
-      || lower.includes('scan_spam')
-      || lower.includes('scan_email_unsubscribes')
-    )
+    lower.includes('email') &&
+    (lower.includes('list_emails') ||
+      lower.includes('search_emails') ||
+      lower.includes('read_email') ||
+      lower.includes('download_attachment') ||
+      lower.includes('scan_spam') ||
+      lower.includes('scan_email_unsubscribes'))
   );
 }
 
@@ -501,7 +571,8 @@ function _formatSize(bytes) {
 // Build the `.attach-cards` element for a message's attachment list. Shared by
 // addMessage and updateMessageAttachments so a live (optimistic) user bubble
 // can be re-rendered with real upload ids once the upload resolves.
-const CONTEXT_NOTE_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>';
+const CONTEXT_NOTE_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>';
 
 /** A sent message's context notes, as attachment cards. A click opens the note in the note window. */
 export function buildContextNoteCards(notes) {
@@ -520,7 +591,9 @@ export function buildContextNoteCards(notes) {
     name.className = 'attach-card-name';
     name.textContent = title;
     card.appendChild(name);
-    card.addEventListener('click', () => { window.notesModule?.openNoteWindow?.(String(note.id)); });
+    card.addEventListener('click', () => {
+      window.notesModule?.openNoteWindow?.(String(note.id));
+    });
     wrap.appendChild(card);
   }
   return wrap;
@@ -576,15 +649,21 @@ export function buildAttachCards(attachments) {
         // full-resolution photo. Click still opens the full image.
         img.alt = att.name || 'Image';
         img.loading = 'lazy';
-        img.style.cssText = 'max-width:300px;max-height:200px;border-radius:6px;display:' + (att.previewUrl ? 'block' : 'none') + ';';
+        img.style.cssText =
+          'max-width:300px;max-height:200px;border-radius:6px;display:' + (att.previewUrl ? 'block' : 'none') + ';';
         let _revealed = false;
         let _revealTimer = null;
         const _reveal = () => {
           if (_revealed) return;
           _revealed = true;
-          if (_revealTimer) { clearTimeout(_revealTimer); _revealTimer = null; }
+          if (_revealTimer) {
+            clearTimeout(_revealTimer);
+            _revealTimer = null;
+          }
           img.style.display = 'block';
-          try { sp && sp.stop(); } catch {}
+          try {
+            sp && sp.stop();
+          } catch {}
           if (skel) skel.remove();
         };
         img.addEventListener('load', _reveal);
@@ -608,7 +687,8 @@ export function buildAttachCards(attachments) {
           ocrBtn.type = 'button';
           ocrBtn.className = 'attach-ocr-btn';
           ocrBtn.title = 'View / edit OCR text';
-          ocrBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg><span class="attach-ocr-label">Caption</span>';
+          ocrBtn.innerHTML =
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg><span class="attach-ocr-label">Caption</span>';
           ocrBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             _openVisionEditor(att, ocrBtn.closest('.msg'));
@@ -691,7 +771,9 @@ function _openImageLightbox(att) {
   img.src = `/api/upload/${att.id}?thumb=1`;
   overlay.appendChild(img);
   const full = new Image();
-  full.addEventListener('load', () => { img.src = full.src; });
+  full.addEventListener('load', () => {
+    img.src = full.src;
+  });
   full.addEventListener('error', () => {
     const err = document.createElement('div');
     err.className = 'attach-lightbox-err';
@@ -700,10 +782,16 @@ function _openImageLightbox(att) {
   });
   full.src = `/api/upload/${att.id}`;
 
-  const _onKey = (e) => { if (e.key === 'Escape') _close(); };
+  const _onKey = (e) => {
+    if (e.key === 'Escape') _close();
+  };
   const _close = () => {
     document.removeEventListener('keydown', _onKey);
-    if (_overlayObs) { try { _overlayObs.disconnect(); } catch {} }
+    if (_overlayObs) {
+      try {
+        _overlayObs.disconnect();
+      } catch {}
+    }
     overlay.remove();
   };
   // If the overlay is removed via any path other than our close handler
@@ -732,22 +820,31 @@ function _openImageLightbox(att) {
 let _visionEditorEl = null;
 let _visionEditorEsc = null;
 function _closeVisionEditor() {
-  if (_visionEditorEsc) { document.removeEventListener('keydown', _visionEditorEsc); _visionEditorEsc = null; }
-  if (_visionEditorEl) { _visionEditorEl.remove(); _visionEditorEl = null; }
+  if (_visionEditorEsc) {
+    document.removeEventListener('keydown', _visionEditorEsc);
+    _visionEditorEsc = null;
+  }
+  if (_visionEditorEl) {
+    _visionEditorEl.remove();
+    _visionEditorEl = null;
+  }
 }
 function _openVisionEditor(att, userMsgEl) {
   if (!att?.id) return;
   _closeVisionEditor();
   const overlay = document.createElement('div');
   overlay.className = 'vision-editor-overlay';
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) _closeVisionEditor(); });
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) _closeVisionEditor();
+  });
   const panel = document.createElement('div');
   panel.className = 'vision-editor-panel';
   const title = document.createElement('div');
   title.className = 'vision-editor-title';
   // Eye icon matches the one in Settings → Vision so users recognise where
   // this text originates.
-  title.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.7;flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Vision text</span>';
+  title.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.7;flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Vision text</span>';
   panel.appendChild(title);
   const desc = document.createElement('div');
   desc.className = 'vision-editor-desc';
@@ -799,7 +896,8 @@ function _openVisionEditor(att, userMsgEl) {
   regenBtn.type = 'button';
   regenBtn.className = 'vision-editor-btn vision-editor-btn-primary';
   regenBtn.title = 'Save and regenerate the message';
-  regenBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.74 9.74 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span class="vision-btn-label">Regenerate message</span>';
+  regenBtn.innerHTML =
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.74 9.74 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span class="vision-btn-label">Regenerate message</span>';
   regenBtn.disabled = true;
   regenBtn.addEventListener('click', async () => {
     regenBtn.disabled = true;
@@ -828,12 +926,14 @@ function _openVisionEditor(att, userMsgEl) {
 
   // ESC closes the popup. Registered on document so it works regardless of
   // focus (the textarea swallows the event otherwise).
-  _visionEditorEsc = (e) => { if (e.key === 'Escape') _closeVisionEditor(); };
+  _visionEditorEsc = (e) => {
+    if (e.key === 'Escape') _closeVisionEditor();
+  };
   document.addEventListener('keydown', _visionEditorEsc);
 
   fetch(`/api/upload/${att.id}/vision`, { credentials: 'same-origin' })
-    .then(r => r.ok ? r.json() : Promise.reject(r))
-    .then(data => {
+    .then((r) => (r.ok ? r.json() : Promise.reject(r)))
+    .then((data) => {
       ta.value = data.text || '';
       ta.placeholder = '';
       ta.disabled = false;
@@ -895,15 +995,15 @@ async function loadExecFenceRegex() {
     // three identical /api/tools requests. appConfig.js is imported by one
     // specifier from all of them, so they now share a single fetch.
     const data = await getTools();
-    const tags = (data.tools || [])
-      .map((t) => t.id)
-      .filter((id) => id && !EXEC_FENCE_NON_TOOL.has(id));
+    const tags = (data.tools || []).map((t) => t.id).filter((id) => id && !EXEC_FENCE_NON_TOOL.has(id));
     if (tags.length) {
       EXEC_FENCE_RE = new RegExp(
-        '```(' + tags.map(escapeRegex).join('|') + ')(?![\\w-])' +
-        '[ \\t]*([\\[{][^\\n]*?)?[ \\t]*(?=\\r?\\n|```)' +
-        '\\r?\\n?([\\s\\S]*?)```',
-        'gi'
+        '```(' +
+          tags.map(escapeRegex).join('|') +
+          ')(?![\\w-])' +
+          '[ \\t]*([\\[{][^\\n]*?)?[ \\t]*(?=\\r?\\n|```)' +
+          '\\r?\\n?([\\s\\S]*?)```',
+        'gi',
       );
     }
   } catch (err) {
@@ -921,104 +1021,107 @@ const XML_INVOKE_RE = /<invoke\s+name=['"][^'"]*['"]>[\s\S]*?<\/invoke>/gi;
 // leaks into content when the model emits a text tool call instead of a native
 // one. Strip the whole block; the second pattern catches stray/partial tags
 // (e.g. mid-stream before the closing tag arrives).
-const DSML_TOOL_RE = /<\s*[｜|]+\s*DSML\s*[｜|]+\s*tool_calls\s*>[\s\S]*?(?:<\s*\/\s*[｜|]+\s*DSML\s*[｜|]+\s*tool_calls\s*>|$)/gi;
+const DSML_TOOL_RE =
+  /<\s*[｜|]+\s*DSML\s*[｜|]+\s*tool_calls\s*>[\s\S]*?(?:<\s*\/\s*[｜|]+\s*DSML\s*[｜|]+\s*tool_calls\s*>|$)/gi;
 const DSML_STRAY_RE = /<\s*\/?\s*[｜|]+\s*DSML\s*[｜|]+[^>]*>/gi;
-const DSML_INVOKE_RE = /<\s*[｜|]+\s*DSML\s*[｜|]+\s*invoke\b[^>]*>[\s\S]*?(?:<\s*\/\s*[｜|]+\s*DSML\s*[｜|]+\s*invoke\s*>|$)/gi;
-const RAW_OPENAI_TOOL_JSON_RE = /(?:\[\s*)?\{\s*"function"\s*:\s*\{[\s\S]*?\}\s*,\s*"id"\s*:\s*"[^"]*"\s*,\s*"type"\s*:\s*"function"\s*\}\s*\]?/gi;
+const DSML_INVOKE_RE =
+  /<\s*[｜|]+\s*DSML\s*[｜|]+\s*invoke\b[^>]*>[\s\S]*?(?:<\s*\/\s*[｜|]+\s*DSML\s*[｜|]+\s*invoke\s*>|$)/gi;
+const RAW_OPENAI_TOOL_JSON_RE =
+  /(?:\[\s*)?\{\s*"function"\s*:\s*\{[\s\S]*?\}\s*,\s*"id"\s*:\s*"[^"]*"\s*,\s*"type"\s*:\s*"function"\s*\}\s*\]?/gi;
 const QWEN_ROLE_MARKER_RE = /<\/?\|(?:assistant|assistan|user|system|tool)\|>?|<\/\|end\|>?/gi;
 // Keep in sync with _QWEN_BARE_MARKER_RE in src/tool_parsing.py. At least one
 // pipe is required around `end`: with both optional (`\|?end\|?`) this also ate
 // a bare `end` on its own line, breaking Ruby/Lua/shell snippets (#5547).
-const QWEN_BARE_MARKER_RE = /(?:^|[\t\r\n ])(?:\/?\|end\||\|end|end\|)(?=[\t\r\n ]|$)|(?:^|[\r\n])[ \t]*assistan(?:t)?[ \t]*(?=[\r\n]|$)/gi;
+const QWEN_BARE_MARKER_RE =
+  /(?:^|[\t\r\n ])(?:\/?\|end\||\|end|end\|)(?=[\t\r\n ]|$)|(?:^|[\r\n])[ \t]*assistan(?:t)?[ \t]*(?=[\r\n]|$)/gi;
 // Self-narration about tool results (model echoing stdout/exit_code)
 const TOOL_NARRATION_RE = /(?:The (?:result|output) shows?:?\s*)?-?\s*(?:stdout|stderr|exit_code):\s*.+/gi;
-
 
 // Model pricing table — per million tokens
 // Model info: pricing (per 1M tokens) + context window length
 const MODEL_INFO = {
   // --- Anthropic ---
-  'claude-sonnet-4-5':    { input: 3.00,  output: 15.00, ctx: 200000 },
-  'claude-sonnet-4-6':    { input: 3.00,  output: 15.00, ctx: 200000 },
-  'claude-sonnet-4':      { input: 3.00,  output: 15.00, ctx: 200000 },
-  'claude-opus-4':        { input: 15.00, output: 75.00, ctx: 200000 },
-  'claude-opus-4-6':      { input: 15.00, output: 75.00, ctx: 200000 },
-  'claude-haiku-4':       { input: 0.80,  output: 4.00,  ctx: 200000 },
-  'claude-haiku-3-5':     { input: 0.80,  output: 4.00,  ctx: 200000 },
-  'claude-3-5-sonnet':    { input: 3.00,  output: 15.00, ctx: 200000 },
-  'claude-3-5-haiku':     { input: 0.80,  output: 4.00,  ctx: 200000 },
-  'claude-3-opus':        { input: 15.00, output: 75.00, ctx: 200000 },
-  'claude-3-sonnet':      { input: 3.00,  output: 15.00, ctx: 200000 },
-  'claude-3-haiku':       { input: 0.25,  output: 1.25,  ctx: 200000 },
+  'claude-sonnet-4-5': { input: 3.0, output: 15.0, ctx: 200000 },
+  'claude-sonnet-4-6': { input: 3.0, output: 15.0, ctx: 200000 },
+  'claude-sonnet-4': { input: 3.0, output: 15.0, ctx: 200000 },
+  'claude-opus-4': { input: 15.0, output: 75.0, ctx: 200000 },
+  'claude-opus-4-6': { input: 15.0, output: 75.0, ctx: 200000 },
+  'claude-haiku-4': { input: 0.8, output: 4.0, ctx: 200000 },
+  'claude-haiku-3-5': { input: 0.8, output: 4.0, ctx: 200000 },
+  'claude-3-5-sonnet': { input: 3.0, output: 15.0, ctx: 200000 },
+  'claude-3-5-haiku': { input: 0.8, output: 4.0, ctx: 200000 },
+  'claude-3-opus': { input: 15.0, output: 75.0, ctx: 200000 },
+  'claude-3-sonnet': { input: 3.0, output: 15.0, ctx: 200000 },
+  'claude-3-haiku': { input: 0.25, output: 1.25, ctx: 200000 },
   // --- OpenAI ---
-  'gpt-5':                { input: 2.00,  output: 8.00,  ctx: 400000 },
-  'gpt-4.1':              { input: 2.00,  output: 8.00,  ctx: 1047576 },
-  'gpt-4.1-mini':         { input: 0.40,  output: 1.60,  ctx: 1047576 },
-  'gpt-4.1-nano':         { input: 0.10,  output: 0.40,  ctx: 1047576 },
-  'gpt-4o':               { input: 2.50,  output: 10.00, ctx: 128000 },
-  'gpt-4o-mini':          { input: 0.15,  output: 0.60,  ctx: 128000 },
-  'gpt-4-turbo':          { input: 10.00, output: 30.00, ctx: 128000 },
-  'o1':                   { input: 15.00, output: 60.00, ctx: 200000 },
-  'o1-mini':              { input: 3.00,  output: 12.00, ctx: 128000 },
-  'o1-pro':               { input: 150.0, output: 600.0, ctx: 200000 },
-  'o3':                   { input: 2.00,  output: 8.00,  ctx: 200000 },
-  'o3-mini':              { input: 1.10,  output: 4.40,  ctx: 200000 },
-  'o4-mini':              { input: 1.10,  output: 4.40,  ctx: 200000 },
+  'gpt-5': { input: 2.0, output: 8.0, ctx: 400000 },
+  'gpt-4.1': { input: 2.0, output: 8.0, ctx: 1047576 },
+  'gpt-4.1-mini': { input: 0.4, output: 1.6, ctx: 1047576 },
+  'gpt-4.1-nano': { input: 0.1, output: 0.4, ctx: 1047576 },
+  'gpt-4o': { input: 2.5, output: 10.0, ctx: 128000 },
+  'gpt-4o-mini': { input: 0.15, output: 0.6, ctx: 128000 },
+  'gpt-4-turbo': { input: 10.0, output: 30.0, ctx: 128000 },
+  o1: { input: 15.0, output: 60.0, ctx: 200000 },
+  'o1-mini': { input: 3.0, output: 12.0, ctx: 128000 },
+  'o1-pro': { input: 150.0, output: 600.0, ctx: 200000 },
+  o3: { input: 2.0, output: 8.0, ctx: 200000 },
+  'o3-mini': { input: 1.1, output: 4.4, ctx: 200000 },
+  'o4-mini': { input: 1.1, output: 4.4, ctx: 200000 },
   // --- DeepSeek ---
-  'deepseek-chat':        { input: 0.27,  output: 1.10,  ctx: 64000 },
-  'deepseek-coder':       { input: 0.27,  output: 1.10,  ctx: 64000 },
-  'deepseek-reasoner':    { input: 0.55,  output: 2.19,  ctx: 64000 },
-  'deepseek-r1':          { input: 0.55,  output: 2.19,  ctx: 64000 },
-  'deepseek-v3':          { input: 0.27,  output: 1.10,  ctx: 64000 },
-  'deepseek-v2':          { input: 0.14,  output: 0.28,  ctx: 64000 },
+  'deepseek-chat': { input: 0.27, output: 1.1, ctx: 64000 },
+  'deepseek-coder': { input: 0.27, output: 1.1, ctx: 64000 },
+  'deepseek-reasoner': { input: 0.55, output: 2.19, ctx: 64000 },
+  'deepseek-r1': { input: 0.55, output: 2.19, ctx: 64000 },
+  'deepseek-v3': { input: 0.27, output: 1.1, ctx: 64000 },
+  'deepseek-v2': { input: 0.14, output: 0.28, ctx: 64000 },
   // --- Google ---
-  'gemini-2.5-pro':       { input: 1.25,  output: 10.00, ctx: 1048576 },
-  'gemini-2.5-flash':     { input: 0.15,  output: 0.60,  ctx: 1048576 },
-  'gemini-2.0-flash':     { input: 0.10,  output: 0.40,  ctx: 1048576 },
-  'gemini-1.5-pro':       { input: 1.25,  output: 5.00,  ctx: 1048576 },
-  'gemini-1.5-flash':     { input: 0.075, output: 0.30,  ctx: 1048576 },
-  'gemma-3':              { input: 0.10,  output: 0.10,  ctx: 128000 },
+  'gemini-2.5-pro': { input: 1.25, output: 10.0, ctx: 1048576 },
+  'gemini-2.5-flash': { input: 0.15, output: 0.6, ctx: 1048576 },
+  'gemini-2.0-flash': { input: 0.1, output: 0.4, ctx: 1048576 },
+  'gemini-1.5-pro': { input: 1.25, output: 5.0, ctx: 1048576 },
+  'gemini-1.5-flash': { input: 0.075, output: 0.3, ctx: 1048576 },
+  'gemma-3': { input: 0.1, output: 0.1, ctx: 128000 },
   // --- Mistral ---
-  'mistral-large':        { input: 2.00,  output: 6.00,  ctx: 128000 },
-  'mistral-medium':       { input: 2.00,  output: 6.00,  ctx: 32000 },
-  'mistral-small':        { input: 0.20,  output: 0.60,  ctx: 32000 },
-  'mistral-nemo':         { input: 0.15,  output: 0.15,  ctx: 128000 },
-  'mixtral':              { input: 0.24,  output: 0.24,  ctx: 32000 },
-  'codestral':            { input: 0.30,  output: 0.90,  ctx: 32000 },
-  'pixtral':              { input: 2.00,  output: 6.00,  ctx: 128000 },
+  'mistral-large': { input: 2.0, output: 6.0, ctx: 128000 },
+  'mistral-medium': { input: 2.0, output: 6.0, ctx: 32000 },
+  'mistral-small': { input: 0.2, output: 0.6, ctx: 32000 },
+  'mistral-nemo': { input: 0.15, output: 0.15, ctx: 128000 },
+  mixtral: { input: 0.24, output: 0.24, ctx: 32000 },
+  codestral: { input: 0.3, output: 0.9, ctx: 32000 },
+  pixtral: { input: 2.0, output: 6.0, ctx: 128000 },
   // --- xAI ---
-  'grok-4':               { input: 3.00,  output: 15.00, ctx: 131072 },
-  'grok-3':               { input: 3.00,  output: 15.00, ctx: 131072 },
-  'grok-2':               { input: 2.00,  output: 10.00, ctx: 131072 },
+  'grok-4': { input: 3.0, output: 15.0, ctx: 131072 },
+  'grok-3': { input: 3.0, output: 15.0, ctx: 131072 },
+  'grok-2': { input: 2.0, output: 10.0, ctx: 131072 },
   // --- Meta ---
-  'llama-4':              { input: 0.20,  output: 0.20,  ctx: 1048576 },
-  'llama-3.3':            { input: 0.20,  output: 0.20,  ctx: 131072 },
-  'llama-3.2':            { input: 0.20,  output: 0.20,  ctx: 131072 },
-  'llama-3.1':            { input: 0.20,  output: 0.20,  ctx: 131072 },
-  'llama-3':              { input: 0.20,  output: 0.20,  ctx: 131072 },
+  'llama-4': { input: 0.2, output: 0.2, ctx: 1048576 },
+  'llama-3.3': { input: 0.2, output: 0.2, ctx: 131072 },
+  'llama-3.2': { input: 0.2, output: 0.2, ctx: 131072 },
+  'llama-3.1': { input: 0.2, output: 0.2, ctx: 131072 },
+  'llama-3': { input: 0.2, output: 0.2, ctx: 131072 },
   // --- Qwen ---
-  'qwen3':                { input: 0.30,  output: 1.20,  ctx: 131072 },
-  'qwen2.5':              { input: 0.30,  output: 1.20,  ctx: 131072 },
-  'qwq':                  { input: 0.30,  output: 1.20,  ctx: 32768 },
+  qwen3: { input: 0.3, output: 1.2, ctx: 131072 },
+  'qwen2.5': { input: 0.3, output: 1.2, ctx: 131072 },
+  qwq: { input: 0.3, output: 1.2, ctx: 32768 },
   // --- Cohere ---
-  'command-a':            { input: 2.50,  output: 10.00, ctx: 256000 },
-  'command-r-plus':       { input: 2.50,  output: 10.00, ctx: 128000 },
-  'command-r':            { input: 0.15,  output: 0.60,  ctx: 128000 },
+  'command-a': { input: 2.5, output: 10.0, ctx: 256000 },
+  'command-r-plus': { input: 2.5, output: 10.0, ctx: 128000 },
+  'command-r': { input: 0.15, output: 0.6, ctx: 128000 },
   // --- Perplexity ---
-  'sonar-pro':            { input: 3.00,  output: 15.00, ctx: 200000 },
-  'sonar':                { input: 1.00,  output: 1.00,  ctx: 128000 },
+  'sonar-pro': { input: 3.0, output: 15.0, ctx: 200000 },
+  sonar: { input: 1.0, output: 1.0, ctx: 128000 },
   // --- MiniMax ---
-  'minimax':              { input: 0.70,  output: 0.70,  ctx: 1000000 },
+  minimax: { input: 0.7, output: 0.7, ctx: 1000000 },
   // --- Kimi / Moonshot ---
-  'moonshot':             { input: 1.00,  output: 1.00,  ctx: 128000 },
-  'kimi':                 { input: 1.00,  output: 1.00,  ctx: 128000 },
+  moonshot: { input: 1.0, output: 1.0, ctx: 128000 },
+  kimi: { input: 1.0, output: 1.0, ctx: 128000 },
   // --- Microsoft ---
-  'phi-4':                { input: 0.07,  output: 0.14,  ctx: 16000 },
-  'phi-3':                { input: 0.07,  output: 0.14,  ctx: 128000 },
+  'phi-4': { input: 0.07, output: 0.14, ctx: 16000 },
+  'phi-3': { input: 0.07, output: 0.14, ctx: 128000 },
   // --- Nvidia ---
-  'nemotron':             { input: 0.30,  output: 1.20,  ctx: 131072 },
+  nemotron: { input: 0.3, output: 1.2, ctx: 131072 },
   // --- Nous ---
-  'hermes':               { input: 0.20,  output: 0.20,  ctx: 131072 },
+  hermes: { input: 0.2, output: 0.2, ctx: 131072 },
 };
 
 // Compat alias
@@ -1026,9 +1129,21 @@ const MODEL_PRICING = MODEL_INFO;
 
 // Image generation cost lookup (per-image, by model × quality × size)
 const IMAGE_PRICING = {
-  'gpt-image-1.5': { 'low': { '1024x1024': 0.009, '1024x1536': 0.013, '1536x1024': 0.013 }, 'medium': { '1024x1024': 0.034, '1024x1536': 0.05, '1536x1024': 0.05 }, 'high': { '1024x1024': 0.133, '1024x1536': 0.2, '1536x1024': 0.2 } },
-  'gpt-image-1':   { 'low': { '1024x1024': 0.011, '1024x1536': 0.016, '1536x1024': 0.016 }, 'medium': { '1024x1024': 0.042, '1024x1536': 0.063, '1536x1024': 0.063 }, 'high': { '1024x1024': 0.167, '1024x1536': 0.25, '1536x1024': 0.25 } },
-  'gpt-image-1-mini': { 'low': { '1024x1024': 0.005, '1024x1536': 0.006, '1536x1024': 0.006 }, 'medium': { '1024x1024': 0.011, '1024x1536': 0.015, '1536x1024': 0.015 }, 'high': { '1024x1024': 0.036, '1024x1536': 0.052, '1536x1024': 0.052 } },
+  'gpt-image-1.5': {
+    low: { '1024x1024': 0.009, '1024x1536': 0.013, '1536x1024': 0.013 },
+    medium: { '1024x1024': 0.034, '1024x1536': 0.05, '1536x1024': 0.05 },
+    high: { '1024x1024': 0.133, '1024x1536': 0.2, '1536x1024': 0.2 },
+  },
+  'gpt-image-1': {
+    low: { '1024x1024': 0.011, '1024x1536': 0.016, '1536x1024': 0.016 },
+    medium: { '1024x1024': 0.042, '1024x1536': 0.063, '1536x1024': 0.063 },
+    high: { '1024x1024': 0.167, '1024x1536': 0.25, '1536x1024': 0.25 },
+  },
+  'gpt-image-1-mini': {
+    low: { '1024x1024': 0.005, '1024x1536': 0.006, '1536x1024': 0.006 },
+    medium: { '1024x1024': 0.011, '1024x1536': 0.015, '1536x1024': 0.015 },
+    high: { '1024x1024': 0.036, '1024x1536': 0.052, '1536x1024': 0.052 },
+  },
 };
 
 export function shortModel(name) {
@@ -1059,8 +1174,7 @@ export function sameModelName(left, right) {
   const a = modelValue(left);
   const b = modelValue(right);
   if (!a || !b) return false;
-  return a.toLowerCase() === b.toLowerCase()
-    || shortModel(a).toLowerCase() === shortModel(b).toLowerCase();
+  return a.toLowerCase() === b.toLowerCase() || shortModel(a).toLowerCase() === shortModel(b).toLowerCase();
 }
 
 function shortEndpointLabel(label) {
@@ -1081,11 +1195,7 @@ export function modelRouteLabel(
   const actual = modelValue(actualModel) || requested;
   const requestedRoute = modelValue(requestedEndpointId || requestedEndpointLabel);
   const actualRoute = modelValue(actualEndpointId || actualEndpointLabel);
-  const routeChanged = Boolean(
-    actualRoute
-    && requestedRoute
-    && actualRoute !== requestedRoute
-  );
+  const routeChanged = Boolean(actualRoute && requestedRoute && actualRoute !== requestedRoute);
   if (!requested || sameModelName(requested, actual)) {
     const model = shortModel(actual || requested);
     if (!routeChanged) return model;
@@ -1180,48 +1290,61 @@ export function applyModelColor(roleEl, modelName) {
     roleEl.style.cursor = 'pointer';
     roleEl.addEventListener('click', (e) => {
       e.stopPropagation();
-      document.querySelectorAll('.ctx-popup').forEach(p => { if (typeof p._dismiss === 'function') p._dismiss(); else p.remove(); });
+      document.querySelectorAll('.ctx-popup').forEach((p) => {
+        if (typeof p._dismiss === 'function') p._dismiss();
+        else p.remove();
+      });
       const info = getModelInfo(modelName);
       const short = shortModel(modelName);
       const logoHtml = providerLogo(modelName);
       const popup = document.createElement('div');
       popup.className = 'ctx-popup';
-      let html = '<div style="font-weight:600;margin-bottom:6px;color:var(--fg);display:flex;align-items:center;gap:6px;">';
+      let html =
+        '<div style="font-weight:600;margin-bottom:6px;color:var(--fg);display:flex;align-items:center;gap:6px;">';
       if (logoHtml) html += '<span class="role-provider-logo" style="opacity:0.7">' + logoHtml + '</span>';
       html += uiModule.esc(short) + '</div>';
       html += '<div><span class="ctx-label">Model</span> ' + uiModule.esc(modelName.split('/').pop()) + '</div>';
       // Provider = the serving endpoint, distinct from the model vendor/logo
       // (e.g. the same model via OpenRouter vs Copilot vs Anthropic direct).
-      const _epUrl = (window.sessionModule && window.sessionModule.getCurrentEndpointUrl)
-        ? window.sessionModule.getCurrentEndpointUrl() : null;
+      const _epUrl =
+        window.sessionModule && window.sessionModule.getCurrentEndpointUrl
+          ? window.sessionModule.getCurrentEndpointUrl()
+          : null;
       const _provLabel = providerLabel(_epUrl);
       if (_provLabel) html += '<div><span class="ctx-label">Provider</span> ' + uiModule.esc(_provLabel) + '</div>';
       // Show static context initially, then fetch real from server
       const _realCtx = window._realContextLengths && window._realContextLengths[modelName];
       if (_realCtx) {
         html += '<div><span class="ctx-label">Context</span> ' + _fmtCtx(_realCtx) + ' tokens';
-        if (info && info.ctx && info.ctx !== _realCtx) html += ' <span style="opacity:0.35">(spec: ' + _fmtCtx(info.ctx) + ')</span>';
+        if (info && info.ctx && info.ctx !== _realCtx)
+          html += ' <span style="opacity:0.35">(spec: ' + _fmtCtx(info.ctx) + ')</span>';
         html += '</div>';
       } else if (info && info.ctx) {
-        html += '<div><span class="ctx-label">Context</span> <span id="_ctx-val">' + _fmtCtx(info.ctx) + ' tokens</span></div>';
+        html +=
+          '<div><span class="ctx-label">Context</span> <span id="_ctx-val">' +
+          _fmtCtx(info.ctx) +
+          ' tokens</span></div>';
       }
       // Fetch real context from server async
       if (!_realCtx && window.sessionModule) {
         const _sid = window.sessionModule.getCurrentSessionId();
         if (_sid) {
-          fetch('/api/session/' + _sid + '/context_info').then(r => r.ok ? r.json() : null).then(d => {
-            if (d && d.context_length) {
-              if (!window._realContextLengths) window._realContextLengths = {};
-              window._realContextLengths[modelName] = d.context_length;
-              const el = document.getElementById('_ctx-val');
-              if (el) {
-                el.innerHTML = _fmtCtx(d.context_length) + ' tokens';
-                if (info && info.ctx && info.ctx !== d.context_length) {
-                  el.innerHTML += ' <span style="opacity:0.35">(spec: ' + _fmtCtx(info.ctx) + ')</span>';
+          fetch('/api/session/' + _sid + '/context_info')
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              if (d && d.context_length) {
+                if (!window._realContextLengths) window._realContextLengths = {};
+                window._realContextLengths[modelName] = d.context_length;
+                const el = document.getElementById('_ctx-val');
+                if (el) {
+                  el.innerHTML = _fmtCtx(d.context_length) + ' tokens';
+                  if (info && info.ctx && info.ctx !== d.context_length) {
+                    el.innerHTML += ' <span style="opacity:0.35">(spec: ' + _fmtCtx(info.ctx) + ')</span>';
+                  }
                 }
               }
-            }
-          }).catch(() => {});
+            })
+            .catch(() => {});
         }
       }
       // Show configured max tokens if set
@@ -1230,22 +1353,27 @@ export function applyModelColor(roleEl, modelName) {
         const _preset = _pid ? window.presetsModule.getPreset(_pid) : null;
         const _mt = _preset?.max_tokens;
         if (_mt && _mt > 0 && _mt <= 8192) {
-          html += '<div><span class="ctx-label">Max tokens</span> ' + _mt.toLocaleString() + ' <span style="opacity:0.4">(configured)</span></div>';
+          html +=
+            '<div><span class="ctx-label">Max tokens</span> ' +
+            _mt.toLocaleString() +
+            ' <span style="opacity:0.4">(configured)</span></div>';
         }
       }
       if (isCostTrackedEndpoint(_epUrl)) {
-        if (info && info.input != null) html += '<div><span class="ctx-label">Input</span> $' + info.input.toFixed(2) + ' / 1M</div>';
-        if (info && info.output != null) html += '<div><span class="ctx-label">Output</span> $' + info.output.toFixed(2) + ' / 1M</div>';
+        if (info && info.input != null)
+          html += '<div><span class="ctx-label">Input</span> $' + info.input.toFixed(2) + ' / 1M</div>';
+        if (info && info.output != null)
+          html += '<div><span class="ctx-label">Output</span> $' + info.output.toFixed(2) + ' / 1M</div>';
         if (!info) html += '<div style="opacity:0.4;font-size:0.85em;margin-top:4px;">No pricing data available</div>';
       }
       popup.innerHTML = html;
       const rect = roleEl.getBoundingClientRect();
-      popup.style.top = (rect.bottom + 4) + 'px';
+      popup.style.top = rect.bottom + 4 + 'px';
       popup.style.left = rect.left + 'px';
       document.body.appendChild(popup);
       const pr = popup.getBoundingClientRect();
-      if (pr.bottom > window.innerHeight - 8) popup.style.top = (rect.top - pr.height - 4) + 'px';
-      if (pr.right > window.innerWidth - 8) popup.style.left = (window.innerWidth - pr.width - 8) + 'px';
+      if (pr.bottom > window.innerHeight - 8) popup.style.top = rect.top - pr.height - 4 + 'px';
+      if (pr.right > window.innerWidth - 8) popup.style.left = window.innerWidth - pr.width - 8 + 'px';
       bindMenuDismiss(popup, () => popup.remove());
     });
   }
@@ -1271,9 +1399,14 @@ export function getModelCost(modelName, inputTokens, outputTokens) {
 export function isLocalEndpoint(url) {
   if (!url) return true;
   let host;
-  try { host = new URL(url).hostname; } catch (_e) { return true; }
+  try {
+    host = new URL(url).hostname;
+  } catch (_e) {
+    return true;
+  }
   if (!host) return true;
-  if (host === 'localhost' || host === '0.0.0.0' || host === 'host.docker.internal' || host.endsWith('.local')) return true;
+  if (host === 'localhost' || host === '0.0.0.0' || host === 'host.docker.internal' || host.endsWith('.local'))
+    return true;
   if (typeof window !== 'undefined' && window.location && host === window.location.hostname) return true;
   // A single-label hostname (no dot) is an internal/Docker service name
   // (e.g. "nim-nano", "llamaswap", "nemotron-super-49b") or a LAN shortname —
@@ -1285,7 +1418,7 @@ export function isLocalEndpoint(url) {
   if (/^10\./.test(host)) return true;
   if (/^192\.168\./.test(host)) return true;
   if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return true;
-  const cg = host.match(/^100\.(\d+)\./);            // Tailscale CGNAT
+  const cg = host.match(/^100\.(\d+)\./); // Tailscale CGNAT
   if (cg && +cg[1] >= 64 && +cg[1] <= 127) return true;
   return false;
 }
@@ -1295,16 +1428,18 @@ export function isSubscriptionEndpoint(url) {
   try {
     const parsed = new URL(url);
     const path = parsed.pathname.replace(/\/+$/, '');
-    return parsed.hostname === 'chatgpt.com'
-      && (path === '/backend-api/codex' || path.startsWith('/backend-api/codex/'));
+    return (
+      parsed.hostname === 'chatgpt.com' && (path === '/backend-api/codex' || path.startsWith('/backend-api/codex/'))
+    );
   } catch (_e) {
     return false;
   }
 }
 
 function _currentEndpointUrl() {
-  return (window.sessionModule && window.sessionModule.getCurrentEndpointUrl)
-    ? window.sessionModule.getCurrentEndpointUrl() : null;
+  return window.sessionModule && window.sessionModule.getCurrentEndpointUrl
+    ? window.sessionModule.getCurrentEndpointUrl()
+    : null;
 }
 
 export function isCostTrackedEndpoint(url) {
@@ -1317,9 +1452,7 @@ function _billableCost(model, inputTokens, outputTokens, endpointCostTracked, se
   // selected route. Prefer the backend's non-secret actual-route
   // classification; retain the selected-endpoint check for older history.
   if (endpointCostTracked === false) return null;
-  const selectedUrl = selectedEndpointUrl === undefined
-    ? _currentEndpointUrl()
-    : selectedEndpointUrl;
+  const selectedUrl = selectedEndpointUrl === undefined ? _currentEndpointUrl() : selectedEndpointUrl;
   if (endpointCostTracked !== true && !isCostTrackedEndpoint(selectedUrl)) {
     return null;
   }
@@ -1330,13 +1463,7 @@ function _billableCost(model, inputTokens, outputTokens, endpointCostTracked, se
 function _metricsBillableCost(metrics, model, inputTokens, outputTokens, selectedEndpointUrl) {
   const buckets = Array.isArray(metrics.usage_buckets) ? metrics.usage_buckets : [];
   if (!buckets.length) {
-    return _billableCost(
-      model,
-      inputTokens,
-      outputTokens,
-      metrics.endpoint_cost_tracked,
-      selectedEndpointUrl,
-    );
+    return _billableCost(model, inputTokens, outputTokens, metrics.endpoint_cost_tracked, selectedEndpointUrl);
   }
   let total = 0;
   let hasPricedUsage = false;
@@ -1362,7 +1489,7 @@ export function getImageCost(model, quality, size) {
   for (const [key, quals] of Object.entries(IMAGE_PRICING)) {
     if (m.includes(key)) {
       const q = quals[(quality || 'medium').toLowerCase()] || quals['medium'];
-      return q ? (q[size] || q['1024x1024'] || null) : null;
+      return q ? q[size] || q['1024x1024'] || null : null;
     }
   }
   return null;
@@ -1397,9 +1524,7 @@ function _readCostRunLedger() {
   for (const [sid, runs] of sessions) {
     sessions.set(
       sid,
-      runs && typeof runs === 'object' && !Array.isArray(runs)
-        ? new Map(Object.entries(runs))
-        : new Map(),
+      runs && typeof runs === 'object' && !Array.isArray(runs) ? new Map(Object.entries(runs)) : new Map(),
     );
   }
   return sessions;
@@ -1421,11 +1546,13 @@ export function getSessionCost(sessionId) {
     const costs = _readCostLedger(_COST_KEY);
     const runCosts = _readCostRunLedger();
     const recordedRuns = runCosts.get(sid) || new Map();
-    return (costs.get(sid) || 0) + Array.from(recordedRuns.values()).reduce(
-      (total, value) => total + (Number(value) || 0),
-      0,
+    return (
+      (costs.get(sid) || 0) +
+      Array.from(recordedRuns.values()).reduce((total, value) => total + (Number(value) || 0), 0)
     );
-  } catch (_e) { return 0; }
+  } catch (_e) {
+    return 0;
+  }
 }
 
 /** Reset session cost for the given session (defaults to current). */
@@ -1439,7 +1566,9 @@ export function resetSessionCost(sessionId) {
     const runCosts = _readCostRunLedger();
     runCosts.delete(sid);
     _writeCostRunLedger(runCosts);
-  } catch (_e) { /* ignore */ }
+  } catch (_e) {
+    /* ignore */
+  }
   updateSessionCostUI();
 }
 
@@ -1469,16 +1598,15 @@ export function recordSessionMetricsCost(metrics, sessionId, selectedEndpointUrl
     selectedEndpointUrl,
   );
   if (metrics._fromHistory) return cost;
-  const sid = sessionId || (
-    window.sessionModule && window.sessionModule.getCurrentSessionId()
-  );
+  const sid = sessionId || (window.sessionModule && window.sessionModule.getCurrentSessionId());
   if (typeof sid !== 'string' || !sid || cost === null) return cost;
-  const runId = typeof metrics._costRecordId === 'string'
-    ? metrics._costRecordId.trim()
-    : '';
+  const runId = typeof metrics._costRecordId === 'string' ? metrics._costRecordId.trim() : '';
   // Never resolve ledger entries through Object.prototype or its constructor.
-  if (['__proto__', 'prototype', 'constructor'].includes(sid)
-      || ['__proto__', 'prototype', 'constructor'].includes(runId)) return cost;
+  if (
+    ['__proto__', 'prototype', 'constructor'].includes(sid) ||
+    ['__proto__', 'prototype', 'constructor'].includes(runId)
+  )
+    return cost;
   if ((metrics._costRecorded || metrics._costRecordPending) && !runId) return cost;
   // Recorded is only set once the write actually runs; pending covers the
   // window while the write waits on the cross-tab lock, so a replay in that
@@ -1497,25 +1625,23 @@ export function recordSessionMetricsCost(metrics, sessionId, selectedEndpointUrl
         if (entries.length > _MAX_COST_RUNS_PER_SESSION) {
           const overflow = entries.slice(0, entries.length - _MAX_COST_RUNS_PER_SESSION);
           const costs = _readCostLedger(_COST_KEY);
-          costs.set(
-            sid,
-            (costs.get(sid) || 0) + overflow.reduce(
-              (total, entry) => total + (Number(entry[1]) || 0),
-              0,
-            ),
-          );
+          costs.set(sid, (costs.get(sid) || 0) + overflow.reduce((total, entry) => total + (Number(entry[1]) || 0), 0));
           overflow.forEach(([oldRunId]) => sessionRuns.delete(oldRunId));
           _writeCostLedger(_COST_KEY, costs);
         }
         runCosts.set(sid, sessionRuns);
         _writeCostRunLedger(runCosts);
-      } catch (_e) { /* ignore */ }
+      } catch (_e) {
+        /* ignore */
+      }
     } else {
       try {
         const costs = _readCostLedger(_COST_KEY);
         costs.set(sid, (costs.get(sid) || 0) + cost);
         _writeCostLedger(_COST_KEY, costs);
-      } catch (_e) { /* ignore */ }
+      } catch (_e) {
+        /* ignore */
+      }
     }
     metrics._costRecorded = true;
     metrics._costRecordPending = false;
@@ -1529,11 +1655,7 @@ export function recordSessionMetricsCost(metrics, sessionId, selectedEndpointUrl
     writeCost();
   };
   try {
-    if (
-      typeof navigator !== 'undefined'
-      && navigator.locks
-      && typeof navigator.locks.request === 'function'
-    ) {
+    if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
       const pendingWrite = navigator.locks.request(_COST_LEDGER_LOCK, guardedWrite);
       if (pendingWrite && typeof pendingWrite.catch === 'function') {
         pendingWrite.catch(() => {
@@ -1561,7 +1683,7 @@ export function roleTimestamp(when) {
   else if (typeof when === 'string' && when) d = new Date(when);
   else d = new Date();
   if (isNaN(d.getTime())) d = new Date();
-  ts.textContent = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+  ts.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   ts.title = d.toLocaleString();
   return ts;
 }
@@ -1577,9 +1699,7 @@ function userModePill(metadata) {
   } else {
     pill.textContent = 'research';
   }
-  pill.title = metadata?.auto_escalated
-    ? 'Auto-promoted from chat for this tool request'
-    : `Sent in ${mode} mode`;
+  pill.title = metadata?.auto_escalated ? 'Auto-promoted from chat for this tool request' : `Sent in ${mode} mode`;
   if (metadata?.auto_escalated) pill.dataset.auto = 'true';
   return pill;
 }
@@ -1588,7 +1708,7 @@ export function setUserModePill(messageEl, mode, autoEscalated) {
   if (!messageEl) return;
   const role = messageEl.querySelector?.('.role');
   if (!role) return;
-  role.querySelectorAll('.user-mode-pill').forEach(el => el.remove());
+  role.querySelectorAll('.user-mode-pill').forEach((el) => el.remove());
   const pill = userModePill({
     interaction_mode: mode,
     auto_escalated: !!autoEscalated,
@@ -1641,25 +1761,63 @@ export function buildSourcesBox(sources, type, expanded) {
   for (var i = 0; i < count; i++) {
     var s = sources[i];
     var domain = '';
-    try { domain = new URL(s.url).hostname.replace('www.', ''); } catch(e) { domain = s.url; }
+    try {
+      domain = new URL(s.url).hostname.replace('www.', '');
+    } catch (e) {
+      domain = s.url;
+    }
     var title = esc(s.title || domain || '');
     var safeUrl = _safeHref(s.url);
-    lines += '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" class="source-link">'
-      + '<span class="source-num">' + (Number.isInteger(s.citation) ? s.citation : i + 1) + '</span>'
-      + '<span class="source-title">' + title + '</span>'
-      + '<span class="source-domain">' + esc(domain) + (sourceStatusLabel(s) ? '<br>' + esc(sourceStatusLabel(s)) : '') + '</span>'
-      + '</a>';
+    lines +=
+      '<a href="' +
+      safeUrl +
+      '" target="_blank" rel="noopener noreferrer" class="source-link">' +
+      '<span class="source-num">' +
+      (Number.isInteger(s.citation) ? s.citation : i + 1) +
+      '</span>' +
+      '<span class="source-title">' +
+      title +
+      '</span>' +
+      '<span class="source-domain">' +
+      esc(domain) +
+      (sourceStatusLabel(s) ? '<br>' + esc(sourceStatusLabel(s)) : '') +
+      '</span>' +
+      '</a>';
   }
   var arrow = expanded ? 'down' : 'right';
   var expandedClass = expanded ? ' expanded' : '';
-  return '<div class="sources-section" data-source-type="' + (type === 'research' ? 'research' : 'web') + '">'
-    + '<div class="sources-header" data-sources-id="' + id + '" onclick="window.toggleSources(\'' + id + '\')">'
-    + '<div class="sources-header-left">' + SEARCH_ICON + '<span>' + count + ' ' + label + '</span></div>'
-    + '<span class="sources-toggle" id="' + id + '-toggle" data-arrow="' + arrow + '"></span>'
-    + '</div>'
-    + '<div class="sources-content' + expandedClass + '" id="' + id + '">'
-    + '<div class="sources-content-inner">' + lines + '</div>'
-    + '</div></div>';
+  return (
+    '<div class="sources-section" data-source-type="' +
+    (type === 'research' ? 'research' : 'web') +
+    '">' +
+    '<div class="sources-header" data-sources-id="' +
+    id +
+    '" onclick="window.toggleSources(\'' +
+    id +
+    '\')">' +
+    '<div class="sources-header-left">' +
+    SEARCH_ICON +
+    '<span>' +
+    count +
+    ' ' +
+    label +
+    '</span></div>' +
+    '<span class="sources-toggle" id="' +
+    id +
+    '-toggle" data-arrow="' +
+    arrow +
+    '"></span>' +
+    '</div>' +
+    '<div class="sources-content' +
+    expandedClass +
+    '" id="' +
+    id +
+    '">' +
+    '<div class="sources-content-inner">' +
+    lines +
+    '</div>' +
+    '</div></div>'
+  );
 }
 
 export function updateSearchStatus(holder, reports, sources) {
@@ -1676,19 +1834,29 @@ export function updateSearchStatus(holder, reports, sources) {
     status.setAttribute('role', 'status');
     holder.insertBefore(status, holder.querySelector(':scope > .msg-footer'));
   }
-  status.dataset.state = reports.some(report => report.state === 'failed' || (report.state === 'ok' && !report.pages_read)) ? 'limited' : 'ok';
-  status.replaceChildren(...reports.map(report => {
-    const row = document.createElement('div');
-    row.className = 'search-status-row';
-    row.textContent = searchStatusText(report);
-    return row;
-  }));
+  status.dataset.state = reports.some(
+    (report) => report.state === 'failed' || (report.state === 'ok' && !report.pages_read),
+  )
+    ? 'limited'
+    : 'ok';
+  status.replaceChildren(
+    ...reports.map((report) => {
+      const row = document.createElement('div');
+      row.className = 'search-status-row';
+      row.textContent = searchStatusText(report);
+      return row;
+    }),
+  );
   const list = document.createElement('ol');
   list.className = 'web-source-list';
   const seen = new Set();
   for (const source of sources) {
     let url;
-    try { url = new URL(source.url); } catch { continue; }
+    try {
+      url = new URL(source.url);
+    } catch {
+      continue;
+    }
     if (!['https:', 'http:'].includes(url.protocol) || seen.has(url.href)) continue;
     seen.add(url.href);
     const item = document.createElement('li');
@@ -1715,7 +1883,7 @@ export function updateSearchStatus(holder, reports, sources) {
     status.append(label, list);
     // Evidence belongs outside the replaceable answer body. Old collapsed
     // boxes are removed after live reconciliation and history rendering.
-    holder.querySelectorAll('.body .sources-section[data-source-type="web"]').forEach(node => node.remove());
+    holder.querySelectorAll('.body .sources-section[data-source-type="web"]').forEach((node) => node.remove());
   }
 }
 
@@ -1731,12 +1899,19 @@ export function buildRagSourcesBox(sources) {
   var items = '';
   for (var i = 0; i < sources.length; i++) {
     var s = sources[i] || {};
-    var pct = (typeof s.similarity === 'number') ? (s.similarity * 100).toFixed(1) + '%' : '';
-    items += '<div class="rag-source-item"><strong>' + esc(s.filename || '') + '</strong>'
-      + (pct ? ' <span class="rag-similarity">' + pct + '</span>' : '')
-      + '<div class="rag-snippet">' + esc(s.snippet || '') + '</div></div>';
+    var pct = typeof s.similarity === 'number' ? (s.similarity * 100).toFixed(1) + '%' : '';
+    items +=
+      '<div class="rag-source-item"><strong>' +
+      esc(s.filename || '') +
+      '</strong>' +
+      (pct ? ' <span class="rag-similarity">' + pct + '</span>' : '') +
+      '<div class="rag-snippet">' +
+      esc(s.snippet || '') +
+      '</div></div>';
   }
-  return '<details class="rag-sources"><summary>Sources (' + sources.length + ' documents)</summary>' + items + '</details>';
+  return (
+    '<details class="rag-sources"><summary>Sources (' + sources.length + ' documents)</summary>' + items + '</details>'
+  );
 }
 
 /**
@@ -1753,30 +1928,66 @@ export function buildFindingsBox(findings, expanded) {
   for (var i = 0; i < count; i++) {
     var f = findings[i];
     var domain = '';
-    try { domain = new URL(f.url).hostname.replace('www.', ''); } catch(e) { domain = f.url; }
+    try {
+      domain = new URL(f.url).hostname.replace('www.', '');
+    } catch (e) {
+      domain = f.url;
+    }
     var title = esc(f.title || domain || '');
     var summary = esc(f.summary || '');
     var safeUrl = _safeHref(f.url);
-    lines += '<div class="finding-item">'
-      + '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" class="source-link">'
-      + '<span class="source-num">' + (i + 1) + '</span>'
-      + '<span class="source-title">' + title + '</span>'
-      + '<span class="source-domain">' + esc(domain) + '</span>'
-      + '</a>'
-      + '<div class="finding-summary">' + summary + '</div>'
-      + '</div>';
+    lines +=
+      '<div class="finding-item">' +
+      '<a href="' +
+      safeUrl +
+      '" target="_blank" rel="noopener noreferrer" class="source-link">' +
+      '<span class="source-num">' +
+      (i + 1) +
+      '</span>' +
+      '<span class="source-title">' +
+      title +
+      '</span>' +
+      '<span class="source-domain">' +
+      esc(domain) +
+      '</span>' +
+      '</a>' +
+      '<div class="finding-summary">' +
+      summary +
+      '</div>' +
+      '</div>';
   }
-  var FINDINGS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
+  var FINDINGS_ICON =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
   var arrow = expanded ? 'down' : 'right';
   var expandedClass = expanded ? ' expanded' : '';
-  return '<div class="sources-section">'
-    + '<div class="sources-header" data-sources-id="' + id + '" onclick="window.toggleSources(\'' + id + '\')">'
-    + '<div class="sources-header-left">' + FINDINGS_ICON + '<span>' + count + ' Raw collected findings</span></div>'
-    + '<span class="sources-toggle" id="' + id + '-toggle" data-arrow="' + arrow + '"></span>'
-    + '</div>'
-    + '<div class="sources-content' + expandedClass + '" id="' + id + '">'
-    + '<div class="sources-content-inner">' + lines + '</div>'
-    + '</div></div>';
+  return (
+    '<div class="sources-section">' +
+    '<div class="sources-header" data-sources-id="' +
+    id +
+    '" onclick="window.toggleSources(\'' +
+    id +
+    '\')">' +
+    '<div class="sources-header-left">' +
+    FINDINGS_ICON +
+    '<span>' +
+    count +
+    ' Raw collected findings</span></div>' +
+    '<span class="sources-toggle" id="' +
+    id +
+    '-toggle" data-arrow="' +
+    arrow +
+    '"></span>' +
+    '</div>' +
+    '<div class="sources-content' +
+    expandedClass +
+    '" id="' +
+    id +
+    '">' +
+    '<div class="sources-content-inner">' +
+    lines +
+    '</div>' +
+    '</div></div>'
+  );
 }
 
 /** Append report button + continue research prompt. */
@@ -1789,10 +2000,10 @@ function _appendContinuePrompt(container) {
   var wrap = document.createElement('div');
   wrap.className = 'continue-research-wrap';
   wrap.innerHTML =
-    '<div class="continue-research-hint">'
-    + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>'
-    + '<span>Dig deeper? Activate Research again and type a follow-up question to continue this research.</span>'
-    + '</div>';
+    '<div class="continue-research-hint">' +
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>' +
+    '<span>Dig deeper? Activate Research again and type a follow-up question to continue this research.</span>' +
+    '</div>';
   container.appendChild(wrap);
 }
 function _appendReportButton(container, sessionId) {
@@ -1808,7 +2019,7 @@ function _appendReportButton(container, sessionId) {
   btn.innerHTML = REPORT_ICON + ' Open Visual Report';
 
   var reportUrl = apiBase + '/api/research/report/' + sessionId;
-  btn.addEventListener('click', function() {
+  btn.addEventListener('click', function () {
     window.open(reportUrl, '_blank');
   });
   wrap.appendChild(btn);
@@ -1817,7 +2028,7 @@ function _appendReportButton(container, sessionId) {
   chatBtn.type = 'button';
   chatBtn.className = 'view-report-btn chat-about-btn';
   chatBtn.innerHTML = CHAT_ABOUT_ICON + ' Discuss';
-  chatBtn.addEventListener('click', async function() {
+  chatBtn.addEventListener('click', async function () {
     if (chatBtn.disabled) return;
     var origLabel = chatBtn.innerHTML;
     chatBtn.disabled = true;
@@ -1826,8 +2037,10 @@ function _appendReportButton(container, sessionId) {
       var res = await fetch(apiBase + '/api/research/spinoff/' + sessionId, { method: 'POST' });
       if (!res.ok) {
         var detail = '';
-        try { detail = (await res.json()).detail || ''; } catch {}
-        throw new Error(detail || ('HTTP ' + res.status));
+        try {
+          detail = (await res.json()).detail || '';
+        } catch {}
+        throw new Error(detail || 'HTTP ' + res.status);
       }
       var payload = await res.json();
       if (window.sessionModule && payload.session_id) {
@@ -1849,7 +2062,7 @@ function _appendReportButton(container, sessionId) {
   container.appendChild(wrap);
 }
 
-window.toggleSources = function(id) {
+window.toggleSources = function (id) {
   // Debounce to prevent double-fire from both inline onclick and delegation
   var now = Date.now();
   if (window._lastSourcesToggle && now - window._lastSourcesToggle < 100) return;
@@ -1865,22 +2078,26 @@ window.toggleSources = function(id) {
 };
 
 // Event delegation for sources toggle (capture phase, handles SVG targets)
-document.addEventListener('click', function(e) {
-  // Walk up from target manually to handle SVG elements that may not support closest()
-  var el = e.target;
-  while (el && el !== document) {
-    if (el.classList && el.classList.contains('sources-header') && el.dataset && el.dataset.sourcesId) {
-      e.stopPropagation();
-      window.toggleSources(el.dataset.sourcesId);
-      return;
+document.addEventListener(
+  'click',
+  function (e) {
+    // Walk up from target manually to handle SVG elements that may not support closest()
+    var el = e.target;
+    while (el && el !== document) {
+      if (el.classList && el.classList.contains('sources-header') && el.dataset && el.dataset.sourcesId) {
+        e.stopPropagation();
+        window.toggleSources(el.dataset.sourcesId);
+        return;
+      }
+      el = el.parentElement || el.parentNode;
     }
-    el = el.parentElement || el.parentNode;
-  }
-}, true);
+  },
+  true,
+);
 
 function resolveDocumentPlaceholderLinks(text, metadata) {
   if (!text || !metadata || !Array.isArray(metadata.tool_events)) return text;
-  const docEvents = metadata.tool_events.filter(ev => ev && ev.doc_id);
+  const docEvents = metadata.tool_events.filter((ev) => ev && ev.doc_id);
   if (!docEvents.length) return text;
   return String(text).replace(/#document-(\d+)\b/g, (match, num) => {
     const idx = Number(num) - 1;
@@ -1928,10 +2145,12 @@ function _activateEntityAnchor(e, forcedAnchor = null) {
     if (panel === 'calendar') {
       document.getElementById('tool-calendar-btn')?.click();
     } else if (panel === 'memory') {
-      import('./memory.js').then(mod => {
-        const open = mod.openMemoryModal || (mod.default && mod.default.openMemoryModal);
-        if (open) open('browse');
-      }).catch(() => {});
+      import('./memory.js')
+        .then((mod) => {
+          const open = mod.openMemoryModal || (mod.default && mod.default.openMemoryModal);
+          if (open) open('browse');
+        })
+        .catch(() => {});
     } else if (panel === 'notes') {
       document.getElementById('tool-notes-btn')?.click();
     } else if (panel === 'tasks') {
@@ -1941,10 +2160,12 @@ function _activateEntityAnchor(e, forcedAnchor = null) {
     } else if (panel === 'skills') {
       document.getElementById('tool-skills-btn')?.click();
     } else if (panel === 'research') {
-        import('./research/panel.js?v=20261012researchversions1').then(mod => {
-        const open = mod.openPanel || (mod.default && mod.default.openPanel);
-        if (open) open();
-      }).catch(() => {});
+      import('./research/panel.js?v=20261012researchversions1')
+        .then((mod) => {
+          const open = mod.openPanel || (mod.default && mod.default.openPanel);
+          if (open) open();
+        })
+        .catch(() => {});
     }
     return;
   }
@@ -1962,7 +2183,9 @@ function _activateEntityAnchor(e, forcedAnchor = null) {
   e.stopPropagation();
   const [, kind, rawId] = m;
   let id = rawId;
-  try { id = decodeURIComponent(String(rawId || '').replace(/\+/g, ' ')); } catch (_) {}
+  try {
+    id = decodeURIComponent(String(rawId || '').replace(/\+/g, ' '));
+  } catch (_) {}
   if (kind === 'session') {
     const fallback = () => {
       try {
@@ -1970,100 +2193,138 @@ function _activateEntityAnchor(e, forcedAnchor = null) {
           return window.sessionModule.selectSession(id, { showLoading: true, immediateLoading: true });
         }
       } catch (_) {}
-      try { window.location.hash = id; } catch (_) {}
+      try {
+        window.location.hash = id;
+      } catch (_) {}
     };
     try {
       a.classList.add('is-loading');
       a.setAttribute('aria-busy', 'true');
     } catch {}
-    import('./sessions.js').then(mod => {
-      const fn = mod.selectSession || (mod.default && mod.default.selectSession);
-      if (fn) return fn(id, { showLoading: true, immediateLoading: true });
-      return fallback();
-    }).catch(() => {
-      return fallback();
-    }).finally(() => {
-      try {
-        a.classList.remove('is-loading');
-        a.removeAttribute('aria-busy');
-      } catch {}
-    });
+    import('./sessions.js')
+      .then((mod) => {
+        const fn = mod.selectSession || (mod.default && mod.default.selectSession);
+        if (fn) return fn(id, { showLoading: true, immediateLoading: true });
+        return fallback();
+      })
+      .catch(() => {
+        return fallback();
+      })
+      .finally(() => {
+        try {
+          a.classList.remove('is-loading');
+          a.removeAttribute('aria-busy');
+        } catch {}
+      });
   } else if (kind === 'document') {
-    import('./document.js?v=20260916docctx2').then(mod => {
-      const open = mod.loadDocument
-        || mod.openDocument
-        || (mod.default && (mod.default.loadDocument || mod.default.openDocument));
-      if (open) open(id);
-    }).catch(() => {});
+    import('./document.js?v=20260916docctx2')
+      .then((mod) => {
+        const open =
+          mod.loadDocument ||
+          mod.openDocument ||
+          (mod.default && (mod.default.loadDocument || mod.default.openDocument));
+        if (open) open(id);
+      })
+      .catch(() => {});
   } else if (kind === 'note') {
-      import('./notes.js?v=20260911notesselectioncancel1').then(mod => {
-      // "See what changed" on a note edit: the note's History, on this chat's latest edit.
-      const showHistory = a.dataset && a.dataset.noteHistory && mod.default && mod.default.openNoteHistory;
-      const open = mod.openNote || (mod.default && mod.default.openNote);
-      if (showHistory) {
-        const sessionId = window.sessionModule?.getCurrentSessionId?.() || null;
-        Promise.resolve(showHistory(id, { sessionId })).then(ok => { if (!ok && open) open(id); }).catch(() => { if (open) open(id); });
-      } else if (open) open(id);
-      // `#note-<id>` is the open window's history entry (notes windowRoute.js): it stays.
-      try {
-        if (/^#open=notes&note=/.test(window.location.hash || '')) {
-          history.replaceState(null, '', window.location.pathname + window.location.search);
-        }
-      } catch (_) {}
-    }).catch(() => {});
+    import('./notes.js?v=20260911notesselectioncancel1')
+      .then((mod) => {
+        // "See what changed" on a note edit: the note's History, on this chat's latest edit.
+        const showHistory = a.dataset && a.dataset.noteHistory && mod.default && mod.default.openNoteHistory;
+        const open = mod.openNote || (mod.default && mod.default.openNote);
+        if (showHistory) {
+          const sessionId = window.sessionModule?.getCurrentSessionId?.() || null;
+          Promise.resolve(showHistory(id, { sessionId }))
+            .then((ok) => {
+              if (!ok && open) open(id);
+            })
+            .catch(() => {
+              if (open) open(id);
+            });
+        } else if (open) open(id);
+        // `#note-<id>` is the open window's history entry (notes windowRoute.js): it stays.
+        try {
+          if (/^#open=notes&note=/.test(window.location.hash || '')) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+          }
+        } catch (_) {}
+      })
+      .catch(() => {});
   } else if (kind === 'memory') {
-    import('./memory.js').then(mod => {
-      const open = mod.openMemory || (mod.default && mod.default.openMemory);
-      if (open) open(id);
-    }).catch(() => {});
+    import('./memory.js')
+      .then((mod) => {
+        const open = mod.openMemory || (mod.default && mod.default.openMemory);
+        if (open) open(id);
+      })
+      .catch(() => {});
   } else if (kind === 'image') {
-    import('./gallery.js?v=20260910promptcopy1').then(mod => {
-      const open = mod.openGalleryImage || (mod.default && mod.default.openGalleryImage);
-      if (open) open(id);
-    }).catch(() => {});
+    import('./gallery.js?v=20260910promptcopy1')
+      .then((mod) => {
+        const open = mod.openGalleryImage || (mod.default && mod.default.openGalleryImage);
+        if (open) open(id);
+      })
+      .catch(() => {});
   } else if (kind === 'email') {
-    import('./emailLibrary.js?v=20260915trashmove2').then(mod => {
-      const open = mod.openEmailLibrary || (mod.default && mod.default.openEmailLibrary);
-      if (!open) return;
-      const parts = String(id || '').split(':');
-      if (parts.length >= 2 && /^\d+$/.test(parts[1])) {
-        const opts = { folder: parts[0] || 'INBOX', uid: parts[1] };
-        const account = parts.slice(2).join(':');
-        if (account) opts.account_id = account;
-        open(opts);
-      } else {
-        open({ uid: id });
-      }
-    }).catch(() => {});
+    import('./emailLibrary.js?v=20260915trashmove2')
+      .then((mod) => {
+        const open = mod.openEmailLibrary || (mod.default && mod.default.openEmailLibrary);
+        if (!open) return;
+        const parts = String(id || '').split(':');
+        if (parts.length >= 2 && /^\d+$/.test(parts[1])) {
+          const opts = { folder: parts[0] || 'INBOX', uid: parts[1] };
+          const account = parts.slice(2).join(':');
+          if (account) opts.account_id = account;
+          open(opts);
+        } else {
+          open({ uid: id });
+        }
+      })
+      .catch(() => {});
   } else if (kind === 'event') {
-    import('./calendar.js?v=20260914emailsource11').then(mod => {
-      const open = mod.openCalendarTo || (mod.default && mod.default.openCalendarTo);
-      if (open) open(id);
-    }).catch(() => {});
+    import('./calendar.js?v=20260914emailsource11')
+      .then((mod) => {
+        const open = mod.openCalendarTo || (mod.default && mod.default.openCalendarTo);
+        if (open) open(id);
+      })
+      .catch(() => {});
   } else if (kind === 'task') {
-    import('./tasks.js?v=20260914taskmodel1').then(mod => {
-      const open = mod.openTasks || (mod.default && mod.default.openTasks);
-      if (open) open(id);
-      else { const b = document.getElementById('tasks-btn'); if (b) b.click(); }
-    }).catch(() => { const b = document.getElementById('tasks-btn'); if (b) b.click(); });
+    import('./tasks.js?v=20260914taskmodel1')
+      .then((mod) => {
+        const open = mod.openTasks || (mod.default && mod.default.openTasks);
+        if (open) open(id);
+        else {
+          const b = document.getElementById('tasks-btn');
+          if (b) b.click();
+        }
+      })
+      .catch(() => {
+        const b = document.getElementById('tasks-btn');
+        if (b) b.click();
+      });
   } else if (kind === 'skill') {
-    import('./skills.js?v=20260909kebabconsistency1').then(mod => {
-      const open = mod.openSkill || (mod.default && mod.default.openSkill);
-      if (open) open(id);
-    }).catch(() => {});
+    import('./skills.js?v=20260909kebabconsistency1')
+      .then((mod) => {
+        const open = mod.openSkill || (mod.default && mod.default.openSkill);
+        if (open) open(id);
+      })
+      .catch(() => {});
   } else if (kind === 'research') {
-    import('./research/panel.js?v=20261012researchversions1').then(mod => {
-      const open = mod.openPanel || (mod.default && mod.default.openPanel);
-      if (open) open(id);
-    }).catch(() => {});
+    import('./research/panel.js?v=20261012researchversions1')
+      .then((mod) => {
+        const open = mod.openPanel || (mod.default && mod.default.openPanel);
+        if (open) open(id);
+      })
+      .catch(() => {});
   } else if (kind === 'cookbook') {
-    import('./cookbook.js').then(mod => {
-      const open = mod.open || (mod.default && mod.default.open);
-      if (!open) return;
-      if (id.startsWith('session-')) open({ tab: 'Running', focusSession: id.slice(8) });
-      else if (id.startsWith('model-')) open({ tab: 'Serve', focusRepo: id.slice(6).replace('~', '/') });
-      else open();
-    }).catch(() => {});
+    import('./cookbook.js')
+      .then((mod) => {
+        const open = mod.open || (mod.default && mod.default.open);
+        if (!open) return;
+        if (id.startsWith('session-')) open({ tab: 'Running', focusSession: id.slice(8) });
+        else if (id.startsWith('model-')) open({ tab: 'Serve', focusRepo: id.slice(6).replace('~', '/') });
+        else open();
+      })
+      .catch(() => {});
   }
 }
 
@@ -2074,39 +2335,59 @@ function _activateEntityAnchor(e, forcedAnchor = null) {
 // duplicate click that browsers emit immediately afterward.
 let _streamEntityPointer = null;
 let _streamEntitySuppressClick = null;
-const _isEntityHref = (href) => /^#(?:(?:calendar|memory|notes|tasks|documents|skills|research)$|(?:session|document|note|memory|image|email|event|task|skill|research|cookbook)-)/.test(String(href || ''));
-document.addEventListener('pointerdown', function(e) {
-  const a = e.target?.closest?.('#chat-history .msg-ai.streaming a[href]');
-  const href = a?.getAttribute('href') || '';
-  _streamEntityPointer = a && _isEntityHref(href)
-    ? { a, href, x: e.clientX, y: e.clientY, pointerId: e.pointerId }
-    : null;
-}, true);
-document.addEventListener('pointerup', function(e) {
-  const pending = _streamEntityPointer;
-  _streamEntityPointer = null;
-  if (!pending || pending.pointerId !== e.pointerId) return;
-  if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 10) return;
-  _streamEntitySuppressClick = { href: pending.href, until: performance.now() + 800 };
-  _activateEntityAnchor(e, pending.a);
-}, true);
-document.addEventListener('pointercancel', function() {
-  _streamEntityPointer = null;
-}, true);
-document.addEventListener('click', function(e) {
-  const a = e.target?.closest?.('a[href]');
-  const href = a?.getAttribute('href') || '';
-  if (_streamEntitySuppressClick
-      && performance.now() <= _streamEntitySuppressClick.until
-      && href === _streamEntitySuppressClick.href) {
+const _isEntityHref = (href) =>
+  /^#(?:(?:calendar|memory|notes|tasks|documents|skills|research)$|(?:session|document|note|memory|image|email|event|task|skill|research|cookbook)-)/.test(
+    String(href || ''),
+  );
+document.addEventListener(
+  'pointerdown',
+  function (e) {
+    const a = e.target?.closest?.('#chat-history .msg-ai.streaming a[href]');
+    const href = a?.getAttribute('href') || '';
+    _streamEntityPointer =
+      a && _isEntityHref(href) ? { a, href, x: e.clientX, y: e.clientY, pointerId: e.pointerId } : null;
+  },
+  true,
+);
+document.addEventListener(
+  'pointerup',
+  function (e) {
+    const pending = _streamEntityPointer;
+    _streamEntityPointer = null;
+    if (!pending || pending.pointerId !== e.pointerId) return;
+    if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 10) return;
+    _streamEntitySuppressClick = { href: pending.href, until: performance.now() + 800 };
+    _activateEntityAnchor(e, pending.a);
+  },
+  true,
+);
+document.addEventListener(
+  'pointercancel',
+  function () {
+    _streamEntityPointer = null;
+  },
+  true,
+);
+document.addEventListener(
+  'click',
+  function (e) {
+    const a = e.target?.closest?.('a[href]');
+    const href = a?.getAttribute('href') || '';
+    if (
+      _streamEntitySuppressClick &&
+      performance.now() <= _streamEntitySuppressClick.until &&
+      href === _streamEntitySuppressClick.href
+    ) {
+      _streamEntitySuppressClick = null;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     _streamEntitySuppressClick = null;
-    e.preventDefault();
-    e.stopPropagation();
-    return;
-  }
-  _streamEntitySuppressClick = null;
-  _activateEntityAnchor(e);
-}, true);
+    _activateEntityAnchor(e);
+  },
+  true,
+);
 
 /**
  * Build a generated-image bubble element.
@@ -2139,7 +2420,9 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
   img.alt = prompt || 'Generated image';
   img.title = prompt || 'Generated image';
   img.src = safeImageUrl;
-  img.addEventListener('click', () => { window.open(safeImageUrl, '_blank', 'noopener,noreferrer'); });
+  img.addEventListener('click', () => {
+    window.open(safeImageUrl, '_blank', 'noopener,noreferrer');
+  });
   body.appendChild(img);
 
   if (prompt) {
@@ -2166,7 +2449,9 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
     e.stopPropagation();
     uiModule.copyToClipboard(prompt || '');
     copyBtn.innerHTML = CHECK_ICON;
-    setTimeout(() => { copyBtn.innerHTML = COPY_ICON; }, 1500);
+    setTimeout(() => {
+      copyBtn.innerHTML = COPY_ICON;
+    }, 1500);
   });
   actions.appendChild(copyBtn);
 
@@ -2188,8 +2473,15 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
       a.remove();
       URL.revokeObjectURL(a.href);
       dlBtn.textContent = '\u2713';
-      setTimeout(() => { dlBtn.textContent = '\u2913'; }, 1500);
-    } catch { dlBtn.textContent = '\u2717'; setTimeout(() => { dlBtn.textContent = '\u2913'; }, 1500); }
+      setTimeout(() => {
+        dlBtn.textContent = '\u2913';
+      }, 1500);
+    } catch {
+      dlBtn.textContent = '\u2717';
+      setTimeout(() => {
+        dlBtn.textContent = '\u2913';
+      }, 1500);
+    }
   });
   actions.appendChild(dlBtn);
 
@@ -2205,11 +2497,18 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
       const resp = await fetch(safeImageUrl, { credentials: 'same-origin' });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const blob = await resp.blob();
-      const ext = (blob.type || '').includes('jpeg') ? 'jpg'
-        : (blob.type || '').includes('webp') ? 'webp'
-        : (blob.type || '').includes('gif') ? 'gif'
-        : 'png';
-      const base = (prompt || 'generated-image').slice(0, 36).replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'generated-image';
+      const ext = (blob.type || '').includes('jpeg')
+        ? 'jpg'
+        : (blob.type || '').includes('webp')
+          ? 'webp'
+          : (blob.type || '').includes('gif')
+            ? 'gif'
+            : 'png';
+      const base =
+        (prompt || 'generated-image')
+          .slice(0, 36)
+          .replace(/[^a-zA-Z0-9_-]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'generated-image';
       const file = new File([blob], `${base}.${ext}`, { type: blob.type || 'image/png', lastModified: Date.now() });
       const mod = await import('./fileHandler.js?v=20260909mobileattachmentedit1');
       const addFiles = mod.addFiles || (mod.default && mod.default.addFiles);
@@ -2219,12 +2518,18 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
       if (input) input.focus();
       reuseBtn.innerHTML = CHECK_ICON;
       if (window.showToast) window.showToast('Image attached');
-      setTimeout(() => { reuseBtn.innerHTML = PAPERCLIP_ICON; reuseBtn.disabled = false; }, 1400);
+      setTimeout(() => {
+        reuseBtn.innerHTML = PAPERCLIP_ICON;
+        reuseBtn.disabled = false;
+      }, 1400);
     } catch (err) {
       console.warn('Attach generated image failed', err);
       reuseBtn.textContent = '\u2717';
       if (window.showToast) window.showToast('Could not attach image');
-      setTimeout(() => { reuseBtn.innerHTML = PAPERCLIP_ICON; reuseBtn.disabled = false; }, 1600);
+      setTimeout(() => {
+        reuseBtn.innerHTML = PAPERCLIP_ICON;
+        reuseBtn.disabled = false;
+      }, 1600);
     }
   });
   actions.appendChild(reuseBtn);
@@ -2233,7 +2538,8 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
   editBtn.className = 'footer-copy-btn';
   editBtn.type = 'button';
   editBtn.title = 'Edit in image editor';
-  editBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+  editBtn.innerHTML =
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
   editBtn.addEventListener('click', async (e) => {
     e.stopPropagation();
     try {
@@ -2246,7 +2552,7 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
       galleryMod.default.openGallery();
       const modal = document.getElementById('gallery-modal');
       if (modal) {
-        modal.querySelectorAll('.gallery-tab').forEach(t => t.classList.remove('active'));
+        modal.querySelectorAll('.gallery-tab').forEach((t) => t.classList.remove('active'));
         modal.querySelector('.gallery-tab[data-tab="editor"]')?.classList.add('active');
       }
       const imagesContainer = document.getElementById('gallery-images-container');
@@ -2268,7 +2574,8 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
     galleryBtn.className = 'footer-copy-btn footer-open-gallery-btn';
     galleryBtn.type = 'button';
     galleryBtn.title = 'Open in gallery';
-    galleryBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>Open in gallery</span>';
+    galleryBtn.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>Open in gallery</span>';
     galleryBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       try {
@@ -2286,7 +2593,8 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
   delBtn.className = 'footer-copy-btn footer-delete-btn';
   delBtn.type = 'button';
   delBtn.title = 'Delete image';
-  delBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+  delBtn.innerHTML =
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
   delBtn.addEventListener('click', async (e) => {
     e.stopPropagation();
     const ok = await uiModule.styledConfirm('Delete this image?', {
@@ -2300,7 +2608,8 @@ export function buildImageBubble(imageUrl, prompt, model, size, quality, imageId
     if (imageId) {
       try {
         const res = await fetch(`/api/gallery/${encodeURIComponent(imageId)}`, {
-          method: 'DELETE', credentials: 'same-origin',
+          method: 'DELETE',
+          credentials: 'same-origin',
         });
         if (!res.ok && res.status !== 404) {
           uiModule.showToast?.('Delete failed', 4000);
@@ -2390,10 +2699,14 @@ const _ACTION_RECENTS_KEY = 'odysseus-msg-actions-recent';
 const _MAX_VISIBLE = 2;
 
 function _getRecentActions() {
-  try { return JSON.parse(localStorage.getItem(_ACTION_RECENTS_KEY) || '[]'); } catch { return []; }
+  try {
+    return JSON.parse(localStorage.getItem(_ACTION_RECENTS_KEY) || '[]');
+  } catch {
+    return [];
+  }
 }
 function _trackAction(id) {
-  let recent = _getRecentActions().filter(x => x !== id);
+  let recent = _getRecentActions().filter((x) => x !== id);
   recent.unshift(id);
   if (recent.length > 10) recent.length = 10;
   localStorage.setItem(_ACTION_RECENTS_KEY, JSON.stringify(recent));
@@ -2412,48 +2725,104 @@ export function createMsgFooter(msgElement, { animate = false } = {}) {
 
   // Define all available actions: { id, icon, title, className, handler }
   const allActions = [
-    { id: 'copy', icon: COPY_ICON, title: 'Copy message', cls: 'footer-copy-btn', html: true, handler(e) {
-      e.stopPropagation();
-      const btn = e.currentTarget;
-      uiModule.copyToClipboard(copyMessageText(msgElement));
-      btn.innerHTML = CHECK_ICON;
-      setTimeout(() => { btn.innerHTML = COPY_ICON; }, 1500);
-    }},
-    { id: 'edit', icon: '\u270E', title: 'Edit', cls: 'msg-action-btn', handler(e) {
-      e.stopPropagation();
-      if (window.chatModule?.editAIMessage) window.chatModule.editAIMessage(msgElement);
-    }},
-    { id: 'regen', icon: RESEND_ICON, title: 'Regenerate from here', cls: 'msg-action-btn', html: true, handler(e) {
-      e.stopPropagation();
-      if (window.chatModule?.regenerateFrom) window.chatModule.regenerateFrom(msgElement);
-    }},
-    { id: 'shorten', icon: '\u2702', title: 'Rewrite shorter', cls: 'msg-action-btn', handler(e) {
-      e.stopPropagation();
-      if (window.chatModule?.rewriteWith) window.chatModule.rewriteWith(msgElement, 'Rewrite your last response to be shorter and more concise. Keep the key information but cut the fluff.');
-    }},
-    { id: 'explain', icon: '?', title: 'Explain simpler', cls: 'msg-action-btn', handler(e) {
-      e.stopPropagation();
-      if (window.chatModule?.rewriteWith) window.chatModule.rewriteWith(msgElement, 'Explain your last response in simpler terms. Use plain language and short sentences.');
-    }},
-    { id: 'fork', icon: '\u2ADD', title: 'Fork conversation', cls: 'msg-action-btn', handler(e) {
-      e.stopPropagation();
-      if (window.chatModule?.forkFrom) window.chatModule.forkFrom(msgElement);
-    }},
-    { id: 'delete', icon: TRASH_ICON, title: 'Delete message', cls: 'msg-action-btn msg-delete-btn', html: true, handler(e) {
-      e.stopPropagation();
-      if (window.chatModule?.deleteMessage) window.chatModule.deleteMessage(msgElement);
-    }},
+    {
+      id: 'copy',
+      icon: COPY_ICON,
+      title: 'Copy message',
+      cls: 'footer-copy-btn',
+      html: true,
+      handler(e) {
+        e.stopPropagation();
+        const btn = e.currentTarget;
+        uiModule.copyToClipboard(copyMessageText(msgElement));
+        btn.innerHTML = CHECK_ICON;
+        setTimeout(() => {
+          btn.innerHTML = COPY_ICON;
+        }, 1500);
+      },
+    },
+    {
+      id: 'edit',
+      icon: '\u270E',
+      title: 'Edit',
+      cls: 'msg-action-btn',
+      handler(e) {
+        e.stopPropagation();
+        if (window.chatModule?.editAIMessage) window.chatModule.editAIMessage(msgElement);
+      },
+    },
+    {
+      id: 'regen',
+      icon: RESEND_ICON,
+      title: 'Regenerate from here',
+      cls: 'msg-action-btn',
+      html: true,
+      handler(e) {
+        e.stopPropagation();
+        if (window.chatModule?.regenerateFrom) window.chatModule.regenerateFrom(msgElement);
+      },
+    },
+    {
+      id: 'shorten',
+      icon: '\u2702',
+      title: 'Rewrite shorter',
+      cls: 'msg-action-btn',
+      handler(e) {
+        e.stopPropagation();
+        if (window.chatModule?.rewriteWith)
+          window.chatModule.rewriteWith(
+            msgElement,
+            'Rewrite your last response to be shorter and more concise. Keep the key information but cut the fluff.',
+          );
+      },
+    },
+    {
+      id: 'explain',
+      icon: '?',
+      title: 'Explain simpler',
+      cls: 'msg-action-btn',
+      handler(e) {
+        e.stopPropagation();
+        if (window.chatModule?.rewriteWith)
+          window.chatModule.rewriteWith(
+            msgElement,
+            'Explain your last response in simpler terms. Use plain language and short sentences.',
+          );
+      },
+    },
+    {
+      id: 'fork',
+      icon: '\u2ADD',
+      title: 'Fork conversation',
+      cls: 'msg-action-btn',
+      handler(e) {
+        e.stopPropagation();
+        if (window.chatModule?.forkFrom) window.chatModule.forkFrom(msgElement);
+      },
+    },
+    {
+      id: 'delete',
+      icon: TRASH_ICON,
+      title: 'Delete message',
+      cls: 'msg-action-btn msg-delete-btn',
+      html: true,
+      handler(e) {
+        e.stopPropagation();
+        if (window.chatModule?.deleteMessage) window.chatModule.deleteMessage(msgElement);
+      },
+    },
   ];
 
   // Filter out unavailable actions (e.g. TTS when not enabled)
-  const availableActions = allActions.filter(a => !a.available || a.available());
+  const availableActions = allActions.filter((a) => !a.available || a.available());
 
   // Determine which 3 to show: use recent order, fallback to defaults
   const recent = _getRecentActions();
   const defaults = ['copy', 'delete', 'fork'];
   const order = recent.length > 0 ? recent : defaults;
   const sorted = [...availableActions].sort((a, b) => {
-    const ai = order.indexOf(a.id), bi = order.indexOf(b.id);
+    const ai = order.indexOf(a.id),
+      bi = order.indexOf(b.id);
     if (ai >= 0 && bi >= 0) return ai - bi;
     if (ai >= 0) return -1;
     if (bi >= 0) return 1;
@@ -2473,7 +2842,7 @@ export function createMsgFooter(msgElement, { animate = false } = {}) {
     container.appendChild(btn);
   }
 
-  visible.forEach(a => _addBtn(a, actions));
+  visible.forEach((a) => _addBtn(a, actions));
 
   // Overflow "···" button
   if (overflow.length > 0) {
@@ -2489,14 +2858,15 @@ export function createMsgFooter(msgElement, { animate = false } = {}) {
       // dismiss so the Escape registry entry goes with it).
       const existing = document.querySelector('.msg-overflow-menu');
       if (existing) {
-        if (typeof existing._dismiss === 'function') existing._dismiss(); else existing.remove();
+        if (typeof existing._dismiss === 'function') existing._dismiss();
+        else existing.remove();
         if (existing._trigger === moreBtn) return;
       }
 
       const menu = document.createElement('div');
       menu.className = 'msg-overflow-menu';
       let closeMenu = () => menu.remove();
-      overflow.forEach(a => {
+      overflow.forEach((a) => {
         const item = document.createElement('button');
         item.className = 'msg-overflow-item';
         item.type = 'button';
@@ -2514,16 +2884,21 @@ export function createMsgFooter(msgElement, { animate = false } = {}) {
       document.body.appendChild(menu);
       // Position fixed relative to the ··· button
       const btnRect = moreBtn.getBoundingClientRect();
-      menu.style.top = (btnRect.top - menu.offsetHeight - 4) + 'px';
+      menu.style.top = btnRect.top - menu.offsetHeight - 4 + 'px';
       menu.style.left = btnRect.left + 'px';
       // Flip down if above viewport
-      if (parseFloat(menu.style.top) < 8) menu.style.top = (btnRect.bottom + 4) + 'px';
+      if (parseFloat(menu.style.top) < 8) menu.style.top = btnRect.bottom + 4 + 'px';
       // Keep within right edge
       const mr = menu.getBoundingClientRect();
-      if (mr.right > window.innerWidth - 8) menu.style.left = (window.innerWidth - mr.width - 8) + 'px';
+      if (mr.right > window.innerWidth - 8) menu.style.left = window.innerWidth - mr.width - 8 + 'px';
       // Close on outside click or Escape. The trigger button is treated as
       // "inside" so its own click toggles rather than double-fires.
-      closeMenu = bindMenuDismiss(menu, () => menu.remove(), (ev) => !menu.contains(ev.target) && ev.target !== moreBtn);    });
+      closeMenu = bindMenuDismiss(
+        menu,
+        () => menu.remove(),
+        (ev) => !menu.contains(ev.target) && ev.target !== moreBtn,
+      );
+    });
     actions.appendChild(moreBtn);
   }
 
@@ -2533,26 +2908,32 @@ export function createMsgFooter(msgElement, { animate = false } = {}) {
     const pill = document.createElement('button');
     pill.className = 'memory-used-pill';
     pill.type = 'button';
-    const pinnedCount = mems.filter(m => m.type === 'pinned').length;
-    const recalledCount = mems.filter(m => m.type === 'recalled').length;
+    const pinnedCount = mems.filter((m) => m.type === 'pinned').length;
+    const recalledCount = mems.filter((m) => m.type === 'recalled').length;
     const parts = [];
     if (pinnedCount) parts.push(`${pinnedCount} pinned`);
     if (recalledCount) parts.push(`${recalledCount} recalled`);
     pill.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg><span class="memory-used-pill-text">${parts.join(', ')}</span>`;
-    pill.title = mems.map(m => `[${m.type}] ${m.text}`).join('\n');
+    pill.title = mems.map((m) => `[${m.type}] ${m.text}`).join('\n');
 
     pill.addEventListener('click', (e) => {
       e.stopPropagation();
       let detail = pill._openDetail || document.querySelector('.memory-used-detail');
       if (detail) {
         if (typeof detail._dismiss === 'function') detail._dismiss();
-        else { detail.remove(); pill._openDetail = null; }
+        else {
+          detail.remove();
+          pill._openDetail = null;
+        }
         return;
       }
       detail = document.createElement('div');
       detail.className = 'memory-used-detail';
-      let closeDetail = () => { detail.remove(); pill._openDetail = null; };
-      mems.forEach(m => {
+      let closeDetail = () => {
+        detail.remove();
+        pill._openDetail = null;
+      };
+      mems.forEach((m) => {
         const row = document.createElement('div');
         row.className = 'memory-used-row';
         row.style.cursor = 'pointer';
@@ -2569,7 +2950,7 @@ export function createMsgFooter(msgElement, { animate = false } = {}) {
           ev.stopPropagation();
           closeDetail();
           import('./memory.js')
-            .then(mod => {
+            .then((mod) => {
               const open = mod.openMemoryModal || mod.default?.openMemoryModal;
               if (open) open('browse');
               else document.getElementById('memory-modal')?.classList.remove('hidden');
@@ -2585,19 +2966,27 @@ export function createMsgFooter(msgElement, { animate = false } = {}) {
       const spaceAbove = pillRect.top;
       const spaceBelow = window.innerHeight - pillRect.bottom;
       if (spaceAbove >= detailRect.height + 8 || spaceAbove > spaceBelow) {
-        detail.style.top = (pillRect.top - detailRect.height - 8) + 'px';
+        detail.style.top = pillRect.top - detailRect.height - 8 + 'px';
       } else {
-        detail.style.top = (pillRect.bottom + 8) + 'px';
+        detail.style.top = pillRect.bottom + 8 + 'px';
       }
       detail.style.left = pillRect.left + 'px';
       if (pillRect.left + detailRect.width > window.innerWidth - 8) {
-        detail.style.left = (window.innerWidth - detailRect.width - 8) + 'px';
+        detail.style.left = window.innerWidth - detailRect.width - 8 + 'px';
       }
       if (parseFloat(detail.style.left) < 8) detail.style.left = '8px';
       detail.style.visibility = '';
       pill._openDetail = detail;
       // Close on outside click or Escape (pill click toggles, so it's inside).
-      closeDetail = bindMenuDismiss(detail, () => { detail.remove(); pill._openDetail = null; }, (ev) => !detail.contains(ev.target) && ev.target !== pill);    });
+      closeDetail = bindMenuDismiss(
+        detail,
+        () => {
+          detail.remove();
+          pill._openDetail = null;
+        },
+        (ev) => !detail.contains(ev.target) && ev.target !== pill,
+      );
+    });
 
     footer.appendChild(pill);
   }
@@ -2612,10 +3001,14 @@ export function createMsgFooter(msgElement, { animate = false } = {}) {
 const _USER_ACTION_RECENTS_KEY = 'odysseus-user-actions-recent';
 
 function _getUserRecentActions() {
-  try { return JSON.parse(localStorage.getItem(_USER_ACTION_RECENTS_KEY) || '[]'); } catch { return []; }
+  try {
+    return JSON.parse(localStorage.getItem(_USER_ACTION_RECENTS_KEY) || '[]');
+  } catch {
+    return [];
+  }
 }
 function _trackUserAction(id) {
-  let recent = _getUserRecentActions().filter(x => x !== id);
+  let recent = _getUserRecentActions().filter((x) => x !== id);
   recent.unshift(id);
   if (recent.length > 10) recent.length = 10;
   localStorage.setItem(_USER_ACTION_RECENTS_KEY, JSON.stringify(recent));
@@ -2629,32 +3022,62 @@ export function createUserMsgFooter(msgElement) {
   actions.className = 'msg-actions';
 
   const allActions = [
-    { id: 'edit', icon: '\u270E', title: 'Edit message', cls: 'msg-action-btn', handler(e) {
-      e.stopPropagation();
-      if (window.chatModule?.editUserMessage) window.chatModule.editUserMessage(msgElement);
-    }},
-    { id: 'delete', icon: TRASH_ICON, title: 'Delete message', cls: 'msg-action-btn msg-delete-btn', html: true, handler(e) {
-      e.stopPropagation();
-      if (window.chatModule?.deleteMessage) window.chatModule.deleteMessage(msgElement);
-    }},
-    { id: 'copy', icon: COPY_ICON, title: 'Copy message', cls: 'footer-copy-btn', html: true, handler(e) {
-      e.stopPropagation();
-      const btn = e.currentTarget;
-      uiModule.copyToClipboard(msgElement.querySelector('.body')?.textContent || '');
-      btn.innerHTML = CHECK_ICON;
-      setTimeout(() => { btn.innerHTML = COPY_ICON; }, 1500);
-    }},
-    { id: 'resend', icon: RESEND_ICON, title: 'Resend message', cls: 'msg-action-btn', html: true, handler(e) {
-      e.stopPropagation();
-      if (window.chatModule?.resendUserMessage) window.chatModule.resendUserMessage(msgElement);
-    }},
+    {
+      id: 'edit',
+      icon: '\u270E',
+      title: 'Edit message',
+      cls: 'msg-action-btn',
+      handler(e) {
+        e.stopPropagation();
+        if (window.chatModule?.editUserMessage) window.chatModule.editUserMessage(msgElement);
+      },
+    },
+    {
+      id: 'delete',
+      icon: TRASH_ICON,
+      title: 'Delete message',
+      cls: 'msg-action-btn msg-delete-btn',
+      html: true,
+      handler(e) {
+        e.stopPropagation();
+        if (window.chatModule?.deleteMessage) window.chatModule.deleteMessage(msgElement);
+      },
+    },
+    {
+      id: 'copy',
+      icon: COPY_ICON,
+      title: 'Copy message',
+      cls: 'footer-copy-btn',
+      html: true,
+      handler(e) {
+        e.stopPropagation();
+        const btn = e.currentTarget;
+        uiModule.copyToClipboard(msgElement.querySelector('.body')?.textContent || '');
+        btn.innerHTML = CHECK_ICON;
+        setTimeout(() => {
+          btn.innerHTML = COPY_ICON;
+        }, 1500);
+      },
+    },
+    {
+      id: 'resend',
+      icon: RESEND_ICON,
+      title: 'Resend message',
+      cls: 'msg-action-btn',
+      html: true,
+      handler(e) {
+        e.stopPropagation();
+        if (window.chatModule?.resendUserMessage) window.chatModule.resendUserMessage(msgElement);
+      },
+    },
   ];
 
   const recent = _getUserRecentActions();
   const defaults = ['edit', 'delete', 'copy'];
   const order = recent.length > 0 ? recent : defaults;
   const sorted = [...allActions].sort((a, b) => {
-    const ai = order.indexOf(a.id), bi = order.indexOf(b.id);
+    const ai = order.indexOf(a.id),
+      bi = order.indexOf(b.id);
     if (ai >= 0 && bi >= 0) return ai - bi;
     if (ai >= 0) return -1;
     if (bi >= 0) return 1;
@@ -2663,7 +3086,7 @@ export function createUserMsgFooter(msgElement) {
   const visible = sorted.slice(0, _MAX_VISIBLE);
   const overflow = sorted.slice(_MAX_VISIBLE);
 
-  visible.forEach(a => {
+  visible.forEach((a) => {
     const btn = _makeActionBtn(a.cls, a.title, a.html ? '' : a.icon, (ev) => {
       _trackUserAction(a.id);
       a.handler(ev);
@@ -2684,14 +3107,15 @@ export function createUserMsgFooter(msgElement) {
       e.stopPropagation();
       const existing = document.querySelector('.msg-overflow-menu');
       if (existing) {
-        if (typeof existing._dismiss === 'function') existing._dismiss(); else existing.remove();
+        if (typeof existing._dismiss === 'function') existing._dismiss();
+        else existing.remove();
         if (existing._trigger === moreBtn) return;
       }
 
       const menu = document.createElement('div');
       menu.className = 'msg-overflow-menu';
       let closeMenu = () => menu.remove();
-      overflow.forEach(a => {
+      overflow.forEach((a) => {
         const item = document.createElement('button');
         item.className = 'msg-overflow-item';
         item.type = 'button';
@@ -2708,12 +3132,17 @@ export function createUserMsgFooter(msgElement) {
       menu._trigger = moreBtn;
       document.body.appendChild(menu);
       const btnRect = moreBtn.getBoundingClientRect();
-      menu.style.top = (btnRect.top - menu.offsetHeight - 4) + 'px';
+      menu.style.top = btnRect.top - menu.offsetHeight - 4 + 'px';
       menu.style.left = btnRect.left + 'px';
-      if (parseFloat(menu.style.top) < 8) menu.style.top = (btnRect.bottom + 4) + 'px';
+      if (parseFloat(menu.style.top) < 8) menu.style.top = btnRect.bottom + 4 + 'px';
       const mr = menu.getBoundingClientRect();
-      if (mr.right > window.innerWidth - 8) menu.style.left = (window.innerWidth - mr.width - 8) + 'px';
-      closeMenu = bindMenuDismiss(menu, () => menu.remove(), (ev) => !menu.contains(ev.target) && ev.target !== moreBtn);    });
+      if (mr.right > window.innerWidth - 8) menu.style.left = window.innerWidth - mr.width - 8 + 'px';
+      closeMenu = bindMenuDismiss(
+        menu,
+        () => menu.remove(),
+        (ev) => !menu.contains(ev.target) && ev.target !== moreBtn,
+      );
+    });
     actions.appendChild(moreBtn);
   }
 
@@ -2758,12 +3187,7 @@ export function displayMetrics(messageElement, metrics) {
   const isReal = metrics.usage_source === 'real';
   const ctxPct = metrics.context_percent;
   const model = metrics.model || 'Unknown';
-  const cost = _metricsBillableCost(
-    metrics,
-    model,
-    inputTokens,
-    outputTokens,
-  );
+  const cost = _metricsBillableCost(metrics, model, inputTokens, outputTokens);
 
   // Nothing useful to show — bail out (only if ALL metrics are missing)
   if (!responseTime && !inputTokens && !outputTokens && tps == null && !ctxPct) return;
@@ -2786,9 +3210,10 @@ export function displayMetrics(messageElement, metrics) {
         : '';
   if (!baseLabel) return;
   // Only the model-swap signal and a length cut-off earn footer space.
-  const metricsLabel = baseLabel
-    + (speed.loadSeconds !== null ? ` · load ${speed.loadSeconds}s` : '')
-    + (speed.truncated ? ' · cut off' : '');
+  const metricsLabel =
+    baseLabel +
+    (speed.loadSeconds !== null ? ` · load ${speed.loadSeconds}s` : '') +
+    (speed.truncated ? ' · cut off' : '');
   metricsContainer.textContent = metricsLabel;
   metricsContainer.style.cursor = 'pointer';
   metricsContainer.title = [
@@ -2796,7 +3221,10 @@ export function displayMetrics(messageElement, metrics) {
     speed.promptTps !== null ? `prompt ${speed.promptTps} tok/s` : '',
     speed.loadSeconds !== null ? `model load ${speed.loadSeconds}s` : '',
     speed.truncated ? 'stopped at the max-token limit' : '',
-  ].filter(Boolean).concat('Click for details').join(' · ');
+  ]
+    .filter(Boolean)
+    .concat('Click for details')
+    .join(' · ');
   const metricsDivider = document.createElement('span');
   metricsDivider.className = 'metrics-divider';
   metricsDivider.textContent = ' | ';
@@ -2804,14 +3232,20 @@ export function displayMetrics(messageElement, metrics) {
   metricsDivider.style.pointerEvents = 'none';
   metricsContainer.addEventListener('click', (e) => {
     e.stopPropagation();
-    document.querySelectorAll('.ctx-popup').forEach(p => { if (typeof p._dismiss === 'function') p._dismiss(); else p.remove(); });
+    document.querySelectorAll('.ctx-popup').forEach((p) => {
+      if (typeof p._dismiss === 'function') p._dismiss();
+      else p.remove();
+    });
 
     const costStr = cost !== null ? `$${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(3)}` : '';
-    const costRows = costStr ? `<div class="ctx-stat-row"><span class="ctx-label">Cost</span><span class="ctx-stat-value">${costStr}</span></div>` : '';
+    const costRows = costStr
+      ? `<div class="ctx-stat-row"><span class="ctx-label">Cost</span><span class="ctx-stat-value">${costStr}</span></div>`
+      : '';
     const speedStr = hasTps ? tpsText : 'n/a';
     const speedLabel = metrics.tps_source === 'computed' ? 'Speed (wall)' : 'Speed';
     const totalTok = inputTokens + outputTokens;
-    const ctxColor = ctxPct >= 85 ? 'var(--red, #e06c75)' : ctxPct >= 70 ? '#ff9900' : 'var(--color-muted-alt, #6b7280)';
+    const ctxColor =
+      ctxPct >= 85 ? 'var(--red, #e06c75)' : ctxPct >= 70 ? '#ff9900' : 'var(--color-muted-alt, #6b7280)';
     const prepTime = metrics.agent_prep_time;
     const modelWaitTime = metrics.agent_model_wait_time;
     const visibleTtft = metrics.client_ttft ?? metrics.time_to_first_token;
@@ -2820,8 +3254,12 @@ export function displayMetrics(messageElement, metrics) {
     const toolCalls = metrics.tool_calls;
     const prepBreakdown = metrics.agent_prep_breakdown || null;
     const prepDetails = prepBreakdown
-      ? Object.entries(prepBreakdown).map(([k, v]) =>
-          `<div class="ctx-stat-row"><span class="ctx-label">${uiModule.esc(k.replaceAll('_', ' '))}</span><span class="ctx-stat-value">${Number(v).toFixed(3)}s</span></div>`).join('')
+      ? Object.entries(prepBreakdown)
+          .map(
+            ([k, v]) =>
+              `<div class="ctx-stat-row"><span class="ctx-label">${uiModule.esc(k.replaceAll('_', ' '))}</span><span class="ctx-stat-value">${Number(v).toFixed(3)}s</span></div>`,
+          )
+          .join('')
       : '';
 
     // Session total cost
@@ -2859,20 +3297,26 @@ export function displayMetrics(messageElement, metrics) {
         ${sessionCostStr}
       </div>
       ${prepDetails ? `<div class="ctx-stat-section">${prepDetails}</div>` : ''}
-      ${ctxPct !== undefined && ctxPct > 0 ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">
+      ${
+        ctxPct !== undefined && ctxPct > 0
+          ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">
         <span class="ctx-label">Context</span> <span style="color:${ctxColor};font-weight:600;">${ctxPct}%</span> used
-      </div>` : ''}
+      </div>`
+          : ''
+      }
       ${isReal ? '' : '<div style="margin-top:4px;font-size:0.8em;opacity:0.4;">~ estimated token count</div>'}
     `;
 
     const schemaRow = popup.querySelector('.ctx-tool-schemas');
     if (schemaRow) {
       const names = Array.isArray(metrics.tool_schema_names)
-        ? metrics.tool_schema_names.filter(name => typeof name === 'string' && name.trim())
+        ? metrics.tool_schema_names.filter((name) => typeof name === 'string' && name.trim())
         : [];
       const details = names.length
         ? `Available tools:\n${names.join('\n')}`
-        : Number(schemaCount) === 0 ? 'No tools offered.' : 'Tool names were not recorded for this response.';
+        : Number(schemaCount) === 0
+          ? 'No tools offered.'
+          : 'Tool names were not recorded for this response.';
       schemaRow.title = details;
       schemaRow.setAttribute('aria-label', `Tool schemas: ${schemaCount}. ${details}`);
       schemaRow.style.cursor = 'help';
@@ -2886,11 +3330,11 @@ export function displayMetrics(messageElement, metrics) {
     const spaceAbove = rect.top;
     const spaceBelow = window.innerHeight - rect.bottom;
     if (spaceAbove >= pr.height + 8 || spaceAbove > spaceBelow) {
-      popup.style.top = (rect.top - pr.height - 8) + 'px';
+      popup.style.top = rect.top - pr.height - 8 + 'px';
     } else {
-      popup.style.top = (rect.bottom + 8) + 'px';
+      popup.style.top = rect.bottom + 8 + 'px';
     }
-    if (pr.right > window.innerWidth - 8) popup.style.left = (window.innerWidth - pr.width - 8) + 'px';
+    if (pr.right > window.innerWidth - 8) popup.style.left = window.innerWidth - pr.width - 8 + 'px';
     if (parseFloat(popup.style.left) < 8) popup.style.left = '8px';
     popup.style.visibility = '';
 
@@ -2907,7 +3351,8 @@ export function displayMetrics(messageElement, metrics) {
   let ctxRing = null;
   const ctxLen = metrics.context_length || 0;
   if (ctxPct !== undefined && ctxPct > 0) {
-    const r = 6, stroke = 1.5;
+    const r = 6,
+      stroke = 1.5;
     const circ = 2 * Math.PI * r;
     const fill = circ * (ctxPct / 100);
     const ctxColor = ctxPct >= 85 ? 'var(--red, #e06c75)' : ctxPct >= 70 ? '#ff9900' : 'var(--green, #98c379)';
@@ -2925,12 +3370,15 @@ export function displayMetrics(messageElement, metrics) {
 
     ctxRing.addEventListener('click', (e) => {
       e.stopPropagation();
-      document.querySelectorAll('.ctx-detail-popup').forEach(p => { if (typeof p._dismiss === 'function') p._dismiss(); else p.remove(); });
+      document.querySelectorAll('.ctx-detail-popup').forEach((p) => {
+        if (typeof p._dismiss === 'function') p._dismiss();
+        else p.remove();
+      });
 
       const usedTokens = inputTokens || 0;
       const totalCtx = ctxLen || 0;
       const modelShort = model.split('/').pop();
-      const fmtNum = n => n ? n.toLocaleString() : '?';
+      const fmtNum = (n) => (n ? n.toLocaleString() : '?');
 
       const popup = document.createElement('div');
       popup.className = 'ctx-detail-popup';
@@ -3032,13 +3480,17 @@ export function displayMetrics(messageElement, metrics) {
       popup.style.left = Math.max(8, rect.right - pr.width) + 'px';
       const spaceAbove = rect.top;
       if (spaceAbove >= pr.height + 8) {
-        popup.style.top = (rect.top - pr.height - 8) + 'px';
+        popup.style.top = rect.top - pr.height - 8 + 'px';
       } else {
-        popup.style.top = (rect.bottom + 8) + 'px';
+        popup.style.top = rect.bottom + 8 + 'px';
       }
       popup.style.visibility = '';
 
-      bindMenuDismiss(popup, () => popup.remove(), (ev) => !popup.contains(ev.target) && ev.target !== ctxRing && !ctxRing.contains(ev.target));
+      bindMenuDismiss(
+        popup,
+        () => popup.remove(),
+        (ev) => !popup.contains(ev.target) && ev.target !== ctxRing && !ctxRing.contains(ev.target),
+      );
     });
   }
 
@@ -3104,10 +3556,14 @@ export function toolPresentation(event) {
     return { className: ' approval', icon: '…', label: 'deferred', ok: false };
   }
   const uncertain = event.operation_settlement === 'unverified' || event.effect_uncertain;
-  const ok = !uncertain && !event.blocked && !event.error
-    && event.execution_attempted !== false && event.operation_settlement !== 'refused_before_entry'
-    && (event.operation_succeeded === true
-      || (event.operation_succeeded == null && (event.exit_code === 0 || event.exit_code == null)));
+  const ok =
+    !uncertain &&
+    !event.blocked &&
+    !event.error &&
+    event.execution_attempted !== false &&
+    event.operation_settlement !== 'refused_before_entry' &&
+    (event.operation_succeeded === true ||
+      (event.operation_succeeded == null && (event.exit_code === 0 || event.exit_code == null)));
   if (ok) return { className: '', icon: '✓', label: 'done', ok: true };
   return { className: ' error', icon: '✗', label: uncertain ? 'unverified' : 'failed', ok: false };
 }
@@ -3117,7 +3573,9 @@ function _markAskUserAnswered(card, text, caption = 'Answered') {
   const answer = String(text || '').trim();
   card.classList.add('ask-user-answered');
   card.dataset.askUserAnswered = answer;
-  card.querySelectorAll('button, input').forEach((el) => { el.disabled = true; });
+  card.querySelectorAll('button, input').forEach((el) => {
+    el.disabled = true;
+  });
   card.querySelector('.ask-user-options')?.remove();
   card.querySelector('.ask-user-other')?.remove();
 
@@ -3153,14 +3611,15 @@ function _answerAskUserCards(root, text) {
 // answer it.
 function _handleAskUserShortcut(event) {
   if (
-    event.defaultPrevented
-    || event.repeat
-    || event.isComposing
-    || event.ctrlKey
-    || event.altKey
-    || event.metaKey
-    || event.shiftKey
-  ) return;
+    event.defaultPrevented ||
+    event.repeat ||
+    event.isComposing ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey ||
+    event.shiftKey
+  )
+    return;
   if (!/^[1-3]$/.test(event.key)) return;
 
   const target = event.target;
@@ -3196,9 +3655,7 @@ export function renderAskUserCard(payload, options) {
   const opts = Array.isArray(aq.options) ? aq.options : [];
   const renderOptions = options || {};
   const chatBox = renderOptions.root || document.getElementById('chat-history');
-  const onSubmit = typeof renderOptions.onSubmit === 'function'
-    ? renderOptions.onSubmit
-    : null;
+  const onSubmit = typeof renderOptions.onSubmit === 'function' ? renderOptions.onSubmit : null;
   if (!chatBox || !aq.question || opts.length < 2) return null;
 
   removeAskUserCards(chatBox);
@@ -3230,13 +3687,15 @@ export function renderAskUserCard(payload, options) {
       aq.action.document_id ? `Document: ${aq.action.document_id}` : '',
       aq.action.document_version != null ? `Document version: ${aq.action.document_version}` : '',
       aq.action.digest ? `Approval fingerprint: ${aq.action.digest}` : '',
-    ].filter(Boolean).join('\n');
+    ]
+      .filter(Boolean)
+      .join('\n');
     action.style.whiteSpace = 'pre-wrap';
     card.appendChild(action);
   }
 
   if (historical && (aq.resolved || aq.available !== true)) {
-    const choice = opts.find(option => option?.value === aq.resolved);
+    const choice = opts.find((option) => option?.value === aq.resolved);
     if (aq.resolved && choice) _markAskUserAnswered(card, choice.label);
     else _markAskUserAnswered(card, 'No longer available', 'Approval');
     chatBox.appendChild(card);
@@ -3268,9 +3727,9 @@ export function renderAskUserCard(payload, options) {
   };
 
   opts.forEach((opt) => {
-    const label = (opt && opt.label) ? String(opt.label) : String(opt || '');
+    const label = opt && opt.label ? String(opt.label) : String(opt || '');
     if (!label) return;
-    const description = (opt && opt.description) ? String(opt.description) : '';
+    const description = opt && opt.description ? String(opt.description) : '';
     const row = document.createElement(multi ? 'label' : 'button');
     row.className = 'ask-user-option';
     if (multi) {
@@ -3297,9 +3756,7 @@ export function renderAskUserCard(payload, options) {
             approval_id: aq.approval_id,
             decision: String((opt && opt.value) || '').toLowerCase(),
             label,
-            document_id: aq.action && aq.action.document_id
-              ? String(aq.action.document_id)
-              : '',
+            document_id: aq.action && aq.action.document_id ? String(aq.action.document_id) : '',
           };
           if (onSubmit) {
             const accepted = onSubmit({
@@ -3333,7 +3790,8 @@ export function renderAskUserCard(payload, options) {
   otherSend.className = 'confirm-btn confirm-btn-primary ask-user-other-send';
   otherSend.setAttribute('aria-label', 'Send answer');
   otherSend.title = multi ? 'Send selection' : 'Send answer';
-  otherSend.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  otherSend.innerHTML =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   const submit = () => {
     const freeText = otherInput.value.trim();
     if (multi) {
@@ -3372,7 +3830,9 @@ export function renderAskUserCard(payload, options) {
     card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   if (renderOptions.focus !== false) {
-    try { card.focus(); } catch (_) {}
+    try {
+      card.focus();
+    } catch (_) {}
   }
   return card;
 }
@@ -3384,42 +3844,49 @@ export function addMessage(role, content, modelName, metadata) {
   try {
     hideWelcomeScreen();
     const box = document.getElementById('chat-history');
-    if (!box) { console.error('Chat history element not found'); return; }
+    if (!box) {
+      console.error('Chat history element not found');
+      return;
+    }
 
     // Loading a later user message means any earlier ask_user card was answered.
     // During history replay this is what keeps the ask_user block visible after
     // refresh: assistant turn renders the question, next user turn stamps the
     // answer onto that card instead of deleting it.
-    if (role === 'user') _answerAskUserCards(box, Array.isArray(content) ? markdownModule.renderContent(content) : content);
+    if (role === 'user')
+      _answerAskUserCards(box, Array.isArray(content) ? markdownModule.renderContent(content) : content);
 
     var esc = uiModule.esc;
     const textRaw = Array.isArray(content) ? markdownModule.renderContent(content) : content;
 
     // --- Agent multi-bubble reconstruction from saved metadata ---
     if (
-      role === 'assistant'
-      && metadata
-      && (
-        (Array.isArray(metadata.tool_events) && metadata.tool_events.length > 0)
-        || (Array.isArray(metadata.round_texts) && metadata.round_texts.length > 1)
-      )
+      role === 'assistant' &&
+      metadata &&
+      ((Array.isArray(metadata.tool_events) && metadata.tool_events.length > 0) ||
+        (Array.isArray(metadata.round_texts) && metadata.round_texts.length > 1))
     ) {
       let roundTexts = metadata.round_texts || [];
       const toolEvents = metadata.tool_events || [];
-      const approval = toolEvents.find(ev => ev.ask_user?.kind === 'tool_approval')?.ask_user;
-      const isQuestion = approval?.approval_id && approval.options?.length >= 2
-        && typeof textRaw === 'string' && textRaw.trim() === approval.question;
-      const replacesTurn = (metadata.replacement_scope === 'turn'
-        && ['structured', 'streamed'].includes(metadata.render_owner))
-        || (metadata.canonical_engine_candidate && roundTexts.length <= 1);
+      const approval = toolEvents.find((ev) => ev.ask_user?.kind === 'tool_approval')?.ask_user;
+      const isQuestion =
+        approval?.approval_id &&
+        approval.options?.length >= 2 &&
+        typeof textRaw === 'string' &&
+        textRaw.trim() === approval.question;
+      const replacesTurn =
+        (metadata.replacement_scope === 'turn' && ['structured', 'streamed'].includes(metadata.render_owner)) ||
+        (metadata.canonical_engine_candidate && roundTexts.length <= 1);
       if (replacesTurn) {
         // Persisted content owns the answer. Round metadata still owns the
         // reasoning/tool chronology, but its drafts must not become answers.
-        roundTexts = (Array.isArray(roundTexts) ? roundTexts : []).map(text =>
-          markdownModule.extractThinkingBlocks(markdownModule.normalizeThinkingMarkup(String(text || '')))
-            .thinkingBlocks.map(thinking => `<think>${thinking}</think>`).join('\n')
+        roundTexts = (Array.isArray(roundTexts) ? roundTexts : []).map((text) =>
+          markdownModule
+            .extractThinkingBlocks(markdownModule.normalizeThinkingMarkup(String(text || '')))
+            .thinkingBlocks.map((thinking) => `<think>${thinking}</think>`)
+            .join('\n'),
         );
-        const finalIndex = Math.max(roundTexts.length, ...toolEvents.map(event => Number(event.round ?? 1) || 0));
+        const finalIndex = Math.max(roundTexts.length, ...toolEvents.map((event) => Number(event.round ?? 1) || 0));
         roundTexts.length = finalIndex + 1;
         roundTexts[finalIndex] = typeof textRaw === 'string' ? textRaw : '';
       } else if (metadata?._fromHistory && typeof textRaw === 'string' && textRaw.trim()) {
@@ -3437,15 +3904,15 @@ export function addMessage(role, content, modelName, metadata) {
           roundTexts.push(textRaw);
         }
       } else if (
-        roundTexts.length === 1
-        && typeof textRaw === 'string'
-        && textRaw.trim()
-        && textRaw !== roundTexts[0]
+        roundTexts.length === 1 &&
+        typeof textRaw === 'string' &&
+        textRaw.trim() &&
+        textRaw !== roundTexts[0]
       ) {
         roundTexts = [textRaw];
       }
       if (isQuestion) {
-        roundTexts = roundTexts.map(text => text?.trim() === approval.question ? '' : text);
+        roundTexts = roundTexts.map((text) => (text?.trim() === approval.question ? '' : text));
       }
       const roundModels = metadata.round_models || [];
       const roundEndpointIds = metadata.round_endpoint_ids || [];
@@ -3469,22 +3936,23 @@ export function addMessage(role, content, modelName, metadata) {
       const firstRound = (toolsByRound[0] || []).length ? 0 : 1;
       for (let roundNum = firstRound; roundNum <= maxRound; roundNum++) {
         const r = roundNum - 1;
-	        let txt = r >= 0
-	          ? resolveDocumentPlaceholderLinks((roundTexts[r] || '').trim(), metadata)
-	          : '';
-	        if (
-	          role === 'assistant'
-	          && r === 0
-	          && metadata?.thinking
-	          && !metadata?.character_name
-	          && !roundTexts.some(t => /<\s*(?:think|thinking|thought)\b/i.test(String(t || '')))
-	        ) {
-	          const thinkTime = metadata.thinking_time || null;
-	          txt = '<think' + (thinkTime ? ` time="${thinkTime}"` : '') + '>'
-	            + String(metadata.thinking || '')
-	            + '</think>'
-	            + (txt ? '\n\n' + txt : '');
-	        }
+        let txt = r >= 0 ? resolveDocumentPlaceholderLinks((roundTexts[r] || '').trim(), metadata) : '';
+        if (
+          role === 'assistant' &&
+          r === 0 &&
+          metadata?.thinking &&
+          !metadata?.character_name &&
+          !roundTexts.some((t) => /<\s*(?:think|thinking|thought)\b/i.test(String(t || '')))
+        ) {
+          const thinkTime = metadata.thinking_time || null;
+          txt =
+            '<think' +
+            (thinkTime ? ` time="${thinkTime}"` : '') +
+            '>' +
+            String(metadata.thinking || '') +
+            '</think>' +
+            (txt ? '\n\n' + txt : '');
+        }
 
         if (txt) {
           const wrap = document.createElement('div');
@@ -3493,12 +3961,8 @@ export function addMessage(role, content, modelName, metadata) {
           roleEl.className = 'role';
           const pair = replyModelPair(modelName, metadata);
           const contModel = roundModels[r] || pair.actualModel || pair.requestedModel;
-          const contEndpointId = r < roundEndpointIds.length
-            ? roundEndpointIds[r]
-            : pair.actualEndpointId;
-          const contEndpointLabel = r < roundEndpointLabels.length
-            ? roundEndpointLabels[r]
-            : pair.actualEndpointLabel;
+          const contEndpointId = r < roundEndpointIds.length ? roundEndpointIds[r] : pair.actualEndpointId;
+          const contEndpointLabel = r < roundEndpointLabels.length ? roundEndpointLabels[r] : pair.actualEndpointLabel;
           roleEl.textContent = modelRouteLabel(
             pair.requestedModel,
             contModel,
@@ -3508,15 +3972,20 @@ export function addMessage(role, content, modelName, metadata) {
             contEndpointId,
           );
           if (
-            pair.requestedModel
-            && contModel
-            && (
-              !sameModelName(pair.requestedModel, contModel)
-              || (pair.requestedEndpointId && contEndpointId && pair.requestedEndpointId !== contEndpointId)
-            )
+            pair.requestedModel &&
+            contModel &&
+            (!sameModelName(pair.requestedModel, contModel) ||
+              (pair.requestedEndpointId && contEndpointId && pair.requestedEndpointId !== contEndpointId))
           ) {
-            roleEl.title = pair.requestedModel + ' -> ' + contModel
-              + ' (' + pair.requestedEndpointLabel + ' -> ' + contEndpointLabel + ')';
+            roleEl.title =
+              pair.requestedModel +
+              ' -> ' +
+              contModel +
+              ' (' +
+              pair.requestedEndpointLabel +
+              ' -> ' +
+              contEndpointLabel +
+              ')';
           }
           applyModelColor(roleEl, contModel);
           if (r === 0) roleEl.appendChild(roleTimestamp(metadata?.timestamp));
@@ -3527,7 +3996,10 @@ export function addMessage(role, content, modelName, metadata) {
           var agentSourcesPrefix = '';
           var isLastTextRound = true;
           for (let rr = r + 1; rr < maxRound; rr++) {
-            if ((roundTexts[rr] || '').trim()) { isLastTextRound = false; break; }
+            if ((roundTexts[rr] || '').trim()) {
+              isLastTextRound = false;
+              break;
+            }
           }
           var agentFindingsSuffix = '';
           if (isLastTextRound && metadata?.web_sources?.length) {
@@ -3542,7 +4014,10 @@ export function addMessage(role, content, modelName, metadata) {
           if (isLastTextRound && metadata?.rag_sources?.length) {
             agentFindingsSuffix += buildRagSourcesBox(metadata.rag_sources);
           }
-          body.innerHTML = agentSourcesPrefix + markdownModule.processWithThinking(markdownModule.squashOutsideCode(txt)) + agentFindingsSuffix;
+          body.innerHTML =
+            agentSourcesPrefix +
+            markdownModule.processWithThinking(markdownModule.squashOutsideCode(txt)) +
+            agentFindingsSuffix;
           wrap.appendChild(body);
           wrap.dataset.raw = txt;
           if (metadata?._db_id) wrap.dataset.dbId = metadata._db_id;
@@ -3592,17 +4067,29 @@ export function addMessage(role, content, modelName, metadata) {
                 d.new_file ? '<span class="diff-stat-new">new</span>' : '',
                 d.added ? `<span class="diff-stat-add">+${d.added}</span>` : '',
                 d.removed ? `<span class="diff-stat-del">\u2212${d.removed}</span>` : '',
-              ].filter(Boolean).join(' ');
-              const rows = d.text.split('\n').map(line => {
-                let cls = 'diff-ctx', text = line;
-                if (line.startsWith('+++') || line.startsWith('---')) cls = 'diff-meta';
-                else if (line.startsWith('@@')) cls = 'diff-hunk';
-                // Drop the leading diff marker (+/-/space) — colour encodes add/del.
-                else if (line.startsWith('+')) { cls = 'diff-add'; text = line.slice(1); }
-                else if (line.startsWith('-')) { cls = 'diff-del'; text = line.slice(1); }
-                else if (line.startsWith(' ')) { text = line.slice(1); }
-                return `<span class="${cls}">${esc(text) || '&nbsp;'}</span>`;
-              }).join('');  // spans are display:block \u2014 a literal \n would double-space
+              ]
+                .filter(Boolean)
+                .join(' ');
+              const rows = d.text
+                .split('\n')
+                .map((line) => {
+                  let cls = 'diff-ctx',
+                    text = line;
+                  if (line.startsWith('+++') || line.startsWith('---')) cls = 'diff-meta';
+                  else if (line.startsWith('@@')) cls = 'diff-hunk';
+                  // Drop the leading diff marker (+/-/space) — colour encodes add/del.
+                  else if (line.startsWith('+')) {
+                    cls = 'diff-add';
+                    text = line.slice(1);
+                  } else if (line.startsWith('-')) {
+                    cls = 'diff-del';
+                    text = line.slice(1);
+                  } else if (line.startsWith(' ')) {
+                    text = line.slice(1);
+                  }
+                  return `<span class="${cls}">${esc(text) || '&nbsp;'}</span>`;
+                })
+                .join(''); // spans are display:block \u2014 a literal \n would double-space
               evDiffHtml = `<details class="agent-tool-output agent-tool-diff"><summary><span class="diff-file">${esc(d.file || 'diff')}</span> <span class="diff-summary-stats">${stat}</span></summary><pre class="diff-pre">${rows}</pre></details>`;
             }
             const node = document.createElement('div');
@@ -3613,7 +4100,12 @@ export function addMessage(role, content, modelName, metadata) {
             const evToolInfo = _toolDisplayInfo(ev.tool, ev.command, ev);
             const evHeaderAction = evToolInfo.headerActionHtml || '';
             const evToolIcon = renderToolIcon(ev.tool, ev.command, ev);
-            const evCmdHtml = browserTool ? '' : (evToolInfo.commandHtml || ((ev.command && !(ev.diff && ev.diff.text)) ? `<pre class="agent-thread-cmd">${esc(ev.command)}</pre>` : ''));
+            const evCmdHtml = browserTool
+              ? ''
+              : evToolInfo.commandHtml ||
+                (ev.command && !(ev.diff && ev.diff.text)
+                  ? `<pre class="agent-thread-cmd">${esc(ev.command)}</pre>`
+                  : '');
             node.innerHTML = `<div class="agent-thread-dot"></div><div class="agent-thread-header"><span class="agent-thread-icon">${status.icon}</span>${evToolIcon}<span class="agent-thread-tool">${esc(evToolInfo.label || ev.tool)}</span>${evHeaderAction}<span class="agent-thread-status">${status.label}</span><span class="agent-thread-chevron" aria-hidden="true"></span></div><div class="agent-thread-content">${evCmdHtml}${outHtml}${evDiffHtml}</div>`;
             // Click handling is delegated globally \u2014 see chat.js init.
             threadWrap.appendChild(node);
@@ -3626,7 +4118,14 @@ export function addMessage(role, content, modelName, metadata) {
           for (const ev of roundTools) {
             const image = generatedImageResult(ev);
             if (image) {
-              const imgBubble = buildImageBubble(image.image_url, image.image_prompt, image.image_model, image.image_size, image.image_quality, image.image_id);
+              const imgBubble = buildImageBubble(
+                image.image_url,
+                image.image_prompt,
+                image.image_model,
+                image.image_size,
+                image.image_quality,
+                image.image_id,
+              );
               box.appendChild(imgBubble);
             }
           }
@@ -3642,7 +4141,7 @@ export function addMessage(role, content, modelName, metadata) {
       }
 
       if (window.hljs && !metadata?._fromHistory) {
-        box.querySelectorAll('pre code:not(.hljs)').forEach(b => window.hljs.highlightElement(b));
+        box.querySelectorAll('pre code:not(.hljs)').forEach((b) => window.hljs.highlightElement(b));
       }
       if (markdownModule.renderMermaid) markdownModule.renderMermaid(box);
       if (pendingAskUser) {
@@ -3690,7 +4189,8 @@ export function addMessage(role, content, modelName, metadata) {
       body.innerHTML = markdownModule.createCollapsible(String(textRaw || ''), 'Research Context', true);
       const hint = document.createElement('div');
       hint.className = 'research-context-continue-hint';
-      hint.innerHTML = 'Continue conversation below <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+      hint.innerHTML =
+        'Continue conversation below <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
       body.appendChild(hint);
       wrap.appendChild(roleEl);
       wrap.appendChild(body);
@@ -3708,14 +4208,19 @@ export function addMessage(role, content, modelName, metadata) {
     const isCompacted = metadata?.compacted;
     const replyModels = replyModelPair(modelName, metadata);
     const resolvedModel = replyModels.actualModel || replyModels.requestedModel;
-    var _roleText = role === 'user' ? 'You' : (isSlash || isCompacted) ? 'Odysseus' : modelRouteLabel(
-      replyModels.requestedModel,
-      resolvedModel,
-      replyModels.requestedEndpointLabel,
-      replyModels.actualEndpointLabel,
-      replyModels.requestedEndpointId,
-      replyModels.actualEndpointId,
-    );
+    var _roleText =
+      role === 'user'
+        ? 'You'
+        : isSlash || isCompacted
+          ? 'Odysseus'
+          : modelRouteLabel(
+              replyModels.requestedModel,
+              resolvedModel,
+              replyModels.requestedEndpointLabel,
+              replyModels.actualEndpointLabel,
+              replyModels.requestedEndpointId,
+              replyModels.actualEndpointId,
+            );
     if (role === 'assistant' && (metadata?.research || metadata?.research_clarification)) {
       _roleText += ' (Research)';
     }
@@ -3731,13 +4236,26 @@ export function addMessage(role, content, modelName, metadata) {
     }
     if (role !== 'user') {
       const endpointChanged = Boolean(
-        replyModels.requestedEndpointId
-        && replyModels.actualEndpointId
-        && replyModels.requestedEndpointId !== replyModels.actualEndpointId
+        replyModels.requestedEndpointId &&
+        replyModels.actualEndpointId &&
+        replyModels.requestedEndpointId !== replyModels.actualEndpointId,
       );
-      if (!isSlash && !isCompacted && replyModels.requestedModel && resolvedModel && (!sameModelName(replyModels.requestedModel, resolvedModel) || endpointChanged)) {
-        r.title = replyModels.requestedModel + ' -> ' + resolvedModel
-          + ' (' + replyModels.requestedEndpointLabel + ' -> ' + replyModels.actualEndpointLabel + ')';
+      if (
+        !isSlash &&
+        !isCompacted &&
+        replyModels.requestedModel &&
+        resolvedModel &&
+        (!sameModelName(replyModels.requestedModel, resolvedModel) || endpointChanged)
+      ) {
+        r.title =
+          replyModels.requestedModel +
+          ' -> ' +
+          resolvedModel +
+          ' (' +
+          replyModels.requestedEndpointLabel +
+          ' -> ' +
+          replyModels.actualEndpointLabel +
+          ')';
       }
       if (!isSlash && !isCompacted) applyModelColor(r, resolvedModel);
       r.appendChild(roleTimestamp(metadata?.timestamp));
@@ -3760,7 +4278,11 @@ export function addMessage(role, content, modelName, metadata) {
     if (role === 'user') {
       text = text.replace(
         /\n*\[Image: ([^\]]+)\]\n([\s\S]*?)(?=\n*\[Image: |\n*\[Image attached: |\n*=== File: |\n*\[PDF content\]:|$)/g,
-        (_m, name, desc) => { const d = desc.trim(); if (d) _visionBlocks.push({ name: name, desc: d }); return ''; }
+        (_m, name, desc) => {
+          const d = desc.trim();
+          if (d) _visionBlocks.push({ name: name, desc: d });
+          return '';
+        },
       );
     }
     // With attachments present, also strip the embedded file/PDF/image-marker text.
@@ -3782,8 +4304,8 @@ export function addMessage(role, content, modelName, metadata) {
     const contextNotes = role === 'user' && Array.isArray(metadata?.context_notes) ? metadata.context_notes : [];
     if (contextNotes.length && HIDE_NOTE_RUN_NOTICES) text = noteRunDisplayText(text);
 
-	    wrap.dataset.raw = rawText;
-	    if (metadata?._db_id) wrap.dataset.dbId = metadata._db_id;
+    wrap.dataset.raw = rawText;
+    if (metadata?._db_id) wrap.dataset.dbId = metadata._db_id;
     // Prepend sources box if saved in metadata
     var sourcesPrefix = '';
     var findingsSuffix = '';
@@ -3805,13 +4327,13 @@ export function addMessage(role, content, modelName, metadata) {
     if (role === 'assistant' && metadata?.thinking && !metadata?.character_name) {
       const thinkTime = metadata.thinking_time || null;
       const thinkHtml = markdownModule.processWithThinking(
-        '<think' + (thinkTime ? ` time="${thinkTime}"` : '') + '>' + metadata.thinking + '</think>\n\n' + text
+        '<think' + (thinkTime ? ` time="${thinkTime}"` : '') + '>' + metadata.thinking + '</think>\n\n' + text,
       );
       b.innerHTML = sourcesPrefix + thinkHtml + findingsSuffix;
-		    } else {
-		      b.innerHTML = sourcesPrefix + _renderAssistantBody(text, role === 'assistant' ? metadata : null) + findingsSuffix;
-		    }
-	    b.dataset.raw = rawText;
+    } else {
+      b.innerHTML = sourcesPrefix + _renderAssistantBody(text, role === 'assistant' ? metadata : null) + findingsSuffix;
+    }
+    b.dataset.raw = rawText;
 
     // The vision/OCR caption is stripped from the displayed text above (so the
     // bubble doesn't show the raw model output) but no longer rendered as an
@@ -3833,7 +4355,7 @@ export function addMessage(role, content, modelName, metadata) {
       // bubble does not visibly gain styling only after a refresh.
       b.innerHTML = b.innerHTML.replace(
         /\[Doc edit: ((?:L|lines?)\s*[\d–\-]+)\]\s*/i,
-        '<button type="button" class="doc-edit-tag" data-doc-edit-ref="$1" title="Select this text again">Doc edit: $1</button> '
+        '<button type="button" class="doc-edit-tag" data-doc-edit-ref="$1" title="Select this text again">Doc edit: $1</button> ',
       );
       // Match raw format: "In the document, edit this specific text (line X):\n```\n...\n```\n\nInstruction: ..."
       // After markdown processing this becomes a <p> + <pre><code> block + <p>Instruction: text</p>
@@ -3854,16 +4376,17 @@ export function addMessage(role, content, modelName, metadata) {
         b.replaceChildren(tag, document.createTextNode(' '), instruction);
       }
 
-      b.querySelectorAll('[data-doc-edit-ref]').forEach(button => {
+      b.querySelectorAll('[data-doc-edit-ref]').forEach((button) => {
         button.addEventListener('click', () => {
-          import('./document.js?v=20260916docctx2').then(mod => {
-            const restore = mod.restoreSelectionReference
-              || mod.default?.restoreSelectionReference;
-            return restore?.(button.dataset.docEditRef || '', {
-              documentId: metadata?.document_id || '',
-              selections: metadata?.document_selections || null,
-            });
-          }).catch(() => {});
+          import('./document.js?v=20260916docctx2')
+            .then((mod) => {
+              const restore = mod.restoreSelectionReference || mod.default?.restoreSelectionReference;
+              return restore?.(button.dataset.docEditRef || '', {
+                documentId: metadata?.document_id || '',
+                selections: metadata?.document_selections || null,
+              });
+            })
+            .catch(() => {});
         });
       });
 
@@ -3897,9 +4420,7 @@ export function addMessage(role, content, modelName, metadata) {
       const stoppedLabel = document.createElement('span');
       // Differentiate between "stopped mid-stream" (had content, can continue)
       // and "cancelled before any content" — the latter has no Continue affordance.
-      stoppedLabel.textContent = metadata.cancelled
-        ? '[Cancelled by user]'
-        : '[Message interrupted]';
+      stoppedLabel.textContent = metadata.cancelled ? '[Cancelled by user]' : '[Message interrupted]';
       stoppedIndicator.appendChild(stoppedLabel);
       // Continue button only makes sense when there's partial content to
       // resume from \u2014 skip it for fully-cancelled (empty) turns.
@@ -3907,7 +4428,8 @@ export function addMessage(role, content, modelName, metadata) {
         const continueBtn = document.createElement('button');
         continueBtn.className = 'continue-btn resume-btn';
         continueBtn.title = 'Resume response';
-        continueBtn.innerHTML = '<span class="resume-btn-label">Resume</span><svg class="resume-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 5 10 7-10 7z"></path></svg>';
+        continueBtn.innerHTML =
+          '<span class="resume-btn-label">Resume</span><svg class="resume-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 5 10 7-10 7z"></path></svg>';
         continueBtn.addEventListener('click', () => {
           stoppedIndicator.remove();
           if (window.chatModule) {
@@ -3942,9 +4464,8 @@ export function addMessage(role, content, modelName, metadata) {
       // Re-render from `raw` markdown rather than trusting cached `v.html`.
       // Variants ride through localStorage / chat export-import; cached HTML
       // would let an attacker-controlled session JSON inject markup.
-      const _renderVariant = (v) => (v && v.raw)
-        ? markdownModule.processWithThinking(markdownModule.squashOutsideCode(v.raw))
-        : (v && v.html) || '';
+      const _renderVariant = (v) =>
+        v && v.raw ? markdownModule.processWithThinking(markdownModule.squashOutsideCode(v.raw)) : (v && v.html) || '';
 
       // Show the selected variant's content
       const v = metadata.variants[idx];
@@ -4006,7 +4527,7 @@ export function addMessage(role, content, modelName, metadata) {
         b.innerHTML = _renderVariant(sv);
         wrap.dataset.raw = sv.raw;
         wrap.dataset.variantIndex = String(newIdx);
-        if (window.hljs) wrap.querySelectorAll('pre code').forEach(bl => window.hljs.highlightElement(bl));
+        if (window.hljs) wrap.querySelectorAll('pre code').forEach((bl) => window.hljs.highlightElement(bl));
         tagLabel.textContent = _icons[sv.label] || '';
         tagLabel.className = 'variant-tag' + (sv.label === 'shorter' ? ' variant-tag-scissors' : '');
         numLeft.textContent = String(newIdx + 1);
@@ -4015,10 +4536,22 @@ export function addMessage(role, content, modelName, metadata) {
         prevBtn.disabled = newIdx === 0;
         nextBtn.disabled = newIdx === vars.length - 1;
       };
-      prevBtn.addEventListener('click', (e) => { e.stopPropagation(); switchFn(parseInt(wrap.dataset.variantIndex) - 1); });
-      numLeft.addEventListener('click', (e) => { e.stopPropagation(); switchFn(parseInt(wrap.dataset.variantIndex) - 1); });
-      numRight.addEventListener('click', (e) => { e.stopPropagation(); switchFn(parseInt(wrap.dataset.variantIndex) + 1); });
-      nextBtn.addEventListener('click', (e) => { e.stopPropagation(); switchFn(parseInt(wrap.dataset.variantIndex) + 1); });
+      prevBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        switchFn(parseInt(wrap.dataset.variantIndex) - 1);
+      });
+      numLeft.addEventListener('click', (e) => {
+        e.stopPropagation();
+        switchFn(parseInt(wrap.dataset.variantIndex) - 1);
+      });
+      numRight.addEventListener('click', (e) => {
+        e.stopPropagation();
+        switchFn(parseInt(wrap.dataset.variantIndex) + 1);
+      });
+      nextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        switchFn(parseInt(wrap.dataset.variantIndex) + 1);
+      });
 
       r.appendChild(nav);
     }

@@ -5,33 +5,33 @@
 function _formatGgufSize(bytes) {
   const n = Number(bytes || 0);
   if (!Number.isFinite(n) || n <= 0) return '';
-  if (n >= 1024 ** 3) return `${(n / (1024 ** 3)).toFixed(1)} GB`;
-  if (n >= 1024 ** 2) return `${Math.round(n / (1024 ** 2))} MB`;
+  if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(1)} GB`;
+  if (n >= 1024 ** 2) return `${Math.round(n / 1024 ** 2)} MB`;
   return `${Math.max(1, Math.round(n / 1024))} KB`;
 }
 
 export function _ggufFilesForModel(model) {
   return Array.isArray(model?.gguf_files)
-    ? model.gguf_files.filter(f => f && typeof f.rel_path === 'string' && f.rel_path)
+    ? model.gguf_files.filter((f) => f && typeof f.rel_path === 'string' && f.rel_path)
     : [];
 }
 
 export function _runnableGgufFiles(model) {
   const files = _ggufFilesForModel(model);
-  const primary = files.filter(f => (f.role || 'model') === 'model');
+  const primary = files.filter((f) => (f.role || 'model') === 'model');
   return primary.length ? primary : files;
 }
 
 export function _selectedGgufSizeGb(model, relPath) {
-  const file = _runnableGgufFiles(model).find(f => f.rel_path === relPath);
+  const file = _runnableGgufFiles(model).find((f) => f.rel_path === relPath);
   const bytes = Number(file?.size_bytes || 0);
   if (!Number.isFinite(bytes) || bytes <= 0) return 0;
-  return bytes / (1024 ** 3);
+  return bytes / 1024 ** 3;
 }
 
 export function _projectorGgufFiles(model) {
   return _ggufFilesForModel(model)
-    .filter(f => (f.role || '') === 'projector' || /(^|\/)mmproj[^/]*\.gguf$/i.test(f.rel_path || f.name || ''))
+    .filter((f) => (f.role || '') === 'projector' || /(^|\/)mmproj[^/]*\.gguf$/i.test(f.rel_path || f.name || ''))
     .sort((a, b) => String(a.rel_path || a.name || '').localeCompare(String(b.rel_path || b.name || '')));
 }
 
@@ -48,7 +48,7 @@ export function _ggufFileLabel(file) {
 function _ggufTaskDisplayPart(model, relPath) {
   const rel = String(relPath || '');
   if (!rel) return '';
-  const file = _ggufFilesForModel(model).find(f => f.rel_path === rel);
+  const file = _ggufFilesForModel(model).find((f) => f.rel_path === rel);
   if (file?.quant) return String(file.quant).toUpperCase().replace(/^UD-/, '');
   const parts = rel.split('/').filter(Boolean);
   const base = parts[parts.length - 1] || '';

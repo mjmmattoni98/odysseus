@@ -62,7 +62,6 @@
   white-space: nowrap;
 }
 
-
 /* ── Cookbook Tool ── */
 
 /* ── Cookbook ── */
@@ -78,7 +77,9 @@
   cursor: pointer;
   transition: background 0.15s;
 }
-.cookbook-serve-preset:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+.cookbook-serve-preset:hover {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
 .cookbook-serve-preset-name {
   font-size: 11px;
   font-weight: 500;
@@ -104,7 +105,9 @@
   position: relative;
   top: -4px;
 }
-.cookbook-serve-preset-launch:hover { opacity: 1; }
+.cookbook-serve-preset-launch:hover {
+  opacity: 1;
+}
 .cookbook-serve-preset-rm {
   background: none;
   border: none;
@@ -116,7 +119,10 @@
   position: relative;
   top: -4px;
 }
-.cookbook-serve-preset-rm:hover { opacity: 0.8; color: var(--red); }
+.cookbook-serve-preset-rm:hover {
+  opacity: 0.8;
+  color: var(--red);
+}
 .cookbook-body {
   display: flex;
   flex-direction: column;
@@ -176,8 +182,14 @@
   align-items: center;
   justify-content: space-between;
 }
-.cookbook-card-header-actions { display: flex; gap: 4px; }
-.cookbook-card-title { font-size: 13px; font-weight: 600; }
+.cookbook-card-header-actions {
+  display: flex;
+  gap: 4px;
+}
+.cookbook-card-title {
+  font-size: 13px;
+  font-weight: 600;
+}
 .cookbook-card-desc {
   font-size: 11px;
   color: color-mix(in srgb, var(--fg) 50%, transparent);
@@ -209,8 +221,17 @@
   border-radius: 6px;
   outline: none;
 }
-.cookbook-field-input:focus { border-color: var(--red); }
-#hwfit-dl-server, #hwfit-usecase, #hwfit-server-select, #hwfit-cache-server, #serve-sort { height: 28px; width: 88px; }
+.cookbook-field-input:focus {
+  border-color: var(--red);
+}
+#hwfit-dl-server,
+#hwfit-usecase,
+#hwfit-server-select,
+#hwfit-cache-server,
+#serve-sort {
+  height: 28px;
+  width: 88px;
+}
 /* Serve tab — match Documents sizing, but leave room for the active "Cancel"
    label and center it vertically so the descenders don't clip. */
 #hwfit-cache-select {
@@ -239,7 +260,11 @@
 }
 
 /* Buttons — match admin-btn-sm */
-.cookbook-actions { display: flex; gap: 6px; margin-top: 2px; }
+.cookbook-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
 .cookbook-btn {
   padding: 4px 10px;
   min-width: 54px;
@@ -257,14 +282,19 @@
   background: var(--border);
   border-color: var(--accent);
 }
-.cookbook-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.cookbook-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .cookbook-run-btn {
   background: var(--accent);
   color: var(--panel);
   border-color: var(--accent);
   font-weight: 600;
 }
-.cookbook-run-btn:hover { opacity: 0.85; }
+.cookbook-run-btn:hover {
+  opacity: 0.85;
+}
 .cookbook-stop-btn {
   background: var(--color-error);
   border-color: var(--color-error);
@@ -290,18 +320,25 @@
   line-height: 1;
   cursor: pointer;
   opacity: 0;
-  transition: opacity .15s, color .15s;
+  transition:
+    opacity 0.15s,
+    color 0.15s;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.cookbook-output-kill:hover { color: var(--color-error, var(--warn)); border-color: var(--border); }
+.cookbook-output-kill:hover {
+  color: var(--color-error, var(--warn));
+  border-color: var(--border);
+}
 .cookbook-output-wrap .copy-code {
   position: absolute;
   top: 6px;
   right: 6px;
 }
-.cookbook-output-wrap:hover .copy-code { opacity: 0.7; }
+.cookbook-output-wrap:hover .copy-code {
+  opacity: 0.7;
+}
 .cookbook-output-pre {
   margin: 0;
   padding: 8px 10px;
@@ -315,7 +352,9 @@
   max-height: 180px;
   overflow-y: auto;
 }
-.cookbook-output-error { color: var(--color-error); }
+.cookbook-output-error {
+  color: var(--color-error);
+}
 
 /* Downloaded/cached models */
 .hwfit-cached-item {
@@ -349,7 +388,9 @@
   padding: 2px 8px;
   cursor: default !important;
 }
-.hwfit-cached-header:hover { background: none !important; }
+.hwfit-cached-header:hover {
+  background: none !important;
+}
 .hwfit-cached-name {
   font-weight: 600;
   flex-shrink: 0;
@@ -464,14 +505,22 @@
   left: -2px;
   top: -1px;
 }
-.rail-notify-error { color: var(--color-error, #f44) !important; }
+.rail-notify-error {
+  color: var(--color-error, #f44) !important;
+}
 .cookbook-tab-error-dot {
-  display: inline-block; width: 5px; height: 5px; border-radius: 50%;
-  background: var(--color-error, #f44); margin-left: 4px; vertical-align: middle;
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-error, #f44);
+  margin-left: 4px;
+  vertical-align: middle;
   animation: cookbook-notif-pulse 2s ease-in-out infinite;
 }
 @keyframes cookbook-notif-pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--notif-glow, var(--accent, var(--red))) 60%, transparent);
   }
@@ -506,10 +555,17 @@
   border-radius: 6px;
   font-size: 11px;
 }
-.cookbook-bulk-bar.hidden { display: none; }
+.cookbook-bulk-bar.hidden {
+  display: none;
+}
 .serve-select-cb {
-  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
-  background: var(--border); transition: background 0.15s;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  cursor: pointer;
+  background: var(--border);
+  transition: background 0.15s;
   align-self: center;
   position: relative;
   top: -2px;
@@ -530,8 +586,12 @@
 #serve-bulk-bar #serve-bulk-cancel svg {
   top: 0;
 }
-.serve-select-cb.selected { background: var(--red); }
-.serve-select-cb:hover { background: color-mix(in srgb, var(--red) 50%, transparent); }
+.serve-select-cb.selected {
+  background: var(--red);
+}
+.serve-select-cb:hover {
+  background: color-mix(in srgb, var(--red) 50%, transparent);
+}
 #hwfit-cache-select.active {
   background: var(--red);
   color: #fff;
@@ -569,7 +629,7 @@
   letter-spacing: 0.3px;
   vertical-align: 2px;
   position: relative;
-  top: 1px;          /* nudged down 2px from the old -1px so it sits
+  top: 1px; /* nudged down 2px from the old -1px so it sits
                         flush with the cap-height of the title text */
 }
 .cookbook-serve-running-pill {
@@ -592,7 +652,9 @@
 }
 .cookbook-serve-running-pill.is-clickable {
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
 }
 .cookbook-serve-running-pill.is-clickable:hover {
   background: color-mix(in srgb, var(--accent, var(--red)) 22%, transparent);
@@ -617,7 +679,8 @@
   margin-top: -4px;
 }
 .cookbook-gpu-btn {
-  width: 30px; height: 30px;
+  width: 30px;
+  height: 30px;
   font-size: 12px;
   font-family: 'Fira Code', monospace;
   border: 1px solid var(--border);
@@ -668,8 +731,14 @@
   border-color: color-mix(in srgb, var(--red) 60%, var(--border));
   background: color-mix(in srgb, var(--red) 8%, transparent);
 }
-.cookbook-gpu-clear:disabled { opacity: 0.4; cursor: wait; }
-.cookbook-gpu-clear:disabled { opacity: 0.4; cursor: wait; }
+.cookbook-gpu-clear:disabled {
+  opacity: 0.4;
+  cursor: wait;
+}
+.cookbook-gpu-clear:disabled {
+  opacity: 0.4;
+  cursor: wait;
+}
 /* GPU probe popup — per-GPU process list with kill buttons */
 .cookbook-gpu-popup {
   /* Fixed positioning (relative to viewport) so we never get pulled into
@@ -683,7 +752,7 @@
   background: var(--panel, #1a1a1a);
   border: 1px solid var(--border);
   border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   font-family: 'Fira Code', monospace;
   font-size: 11px;
   color: var(--fg);
@@ -710,7 +779,9 @@
   font-size: 14px;
   padding: 0 4px;
 }
-.cookbook-gpu-popup-close:hover { color: var(--fg); }
+.cookbook-gpu-popup-close:hover {
+  color: var(--fg);
+}
 .cookbook-gpu-popup-body {
   padding: 4px 0;
   max-height: 320px;
@@ -727,7 +798,9 @@
   gap: 6px;
   padding: 4px 10px;
 }
-.cookbook-gpu-proc:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.cookbook-gpu-proc:hover {
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
 .cookbook-gpu-proc-info {
   flex: 1;
   display: flex;
@@ -766,13 +839,16 @@
   font-family: inherit;
   font-size: 10px;
 }
-.cookbook-gpu-kill[data-sig="KILL"] {
+.cookbook-gpu-kill[data-sig='KILL'] {
   background: color-mix(in srgb, var(--red) 12%, transparent);
 }
 .cookbook-gpu-kill:hover:not(:disabled) {
   background: color-mix(in srgb, var(--red) 20%, transparent);
 }
-.cookbook-gpu-kill:disabled { opacity: 0.4; cursor: wait; }
+.cookbook-gpu-kill:disabled {
+  opacity: 0.4;
+  cursor: wait;
+}
 .cookbook-serve-title {
   display: flex;
   align-items: center;
@@ -824,7 +900,9 @@
 /* Divider between server-group sections in the Active tab so the
    transition between e.g. local + remote-host server blocks reads
    visually instead of running into each other. */
-.cookbook-group[data-backend-group="Running"] > [class*="cookbook-server-section-"] + [class*="cookbook-server-section-"] {
+.cookbook-group[data-backend-group='Running']
+  > [class*='cookbook-server-section-']
+  + [class*='cookbook-server-section-'] {
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
@@ -841,7 +919,9 @@
   background: color-mix(in srgb, var(--fg) 5%, transparent);
   border: 1px solid var(--border);
   border-radius: 6px;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 .cookbook-section-header:hover {
   background: color-mix(in srgb, var(--fg) 9%, transparent);
@@ -863,7 +943,8 @@
 }
 .cookbook-section-header.has-server-color .cookbook-srv-status.ok {
   background: var(--cookbook-server-accent, var(--cookbook-server-color));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cookbook-server-accent, var(--cookbook-server-color)) 18%, transparent),
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--cookbook-server-accent, var(--cookbook-server-color)) 18%, transparent),
     0 0 8px color-mix(in srgb, var(--cookbook-server-accent, var(--cookbook-server-color)) 55%, transparent);
 }
 .cookbook-section-header .cookbook-clear-btn {
@@ -905,7 +986,9 @@
 .cookbook-section-chevron {
   flex-shrink: 0;
   opacity: 0.6;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 .cookbook-section-body {
   padding: 0;
@@ -918,7 +1001,9 @@
   letter-spacing: 0.3px;
   margin-bottom: 4px;
 }
-.cookbook-saved-toggle:hover { color: var(--fg); }
+.cookbook-saved-toggle:hover {
+  color: var(--fg);
+}
 .cookbook-saved-item {
   margin: 2px 0;
   border-radius: 4px;
@@ -993,9 +1078,11 @@
   margin-bottom: 4px;
 }
 .cookbook-slot-btn {
-  min-width: 22px; height: 28px;
+  min-width: 22px;
+  height: 28px;
   padding: 0 6px;
-  font-size: 10px; font-weight: 600;
+  font-size: 10px;
+  font-weight: 600;
   border: 1px solid var(--border);
   border-radius: 4px;
   background: none;
@@ -1011,13 +1098,20 @@
   opacity: 0.5;
   transition: all 0.15s;
 }
-.cookbook-slot-btn:hover { opacity: 0.9; border-color: var(--fg-muted); }
+.cookbook-slot-btn:hover {
+  opacity: 0.9;
+  border-color: var(--fg-muted);
+}
 /* Saved-configs split button: "Save" + dropdown-arrow joined into one control,
    but each segment keeps its own style — Save uses the filled accent
    "Done"-button look; the arrow stays a subtle outlined menu trigger. */
-.cookbook-saved-split { gap: 0; }
+.cookbook-saved-split {
+  gap: 0;
+}
 .cookbook-saved-save,
-.cookbook-saved-arrow { max-width: none; }
+.cookbook-saved-arrow {
+  max-width: none;
+}
 .cookbook-saved-save {
   padding: 0 10px;
   gap: 4px;
@@ -1087,9 +1181,19 @@
   background: transparent;
   padding: 0;
 }
-.cookbook-slot-saved { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--accent); }
-.cookbook-slot-saved:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
-.cookbook-slot-btn.active { opacity: 1; background: var(--accent); color: #fff; border-color: var(--accent);
+.cookbook-slot-saved {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent);
+}
+.cookbook-slot-saved:hover {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.cookbook-slot-btn.active {
+  opacity: 1;
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
 }
 .cookbook-slot-wrap {
   position: relative;
@@ -1110,7 +1214,10 @@
   line-height: 1;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+  transition:
+    opacity 0.15s,
+    color 0.15s,
+    border-color 0.15s;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1119,7 +1226,9 @@
   color: #f44;
   border-color: #f44;
 }
-.cookbook-card-backend { display: none; }
+.cookbook-card-backend {
+  display: none;
+}
 /* Dependencies row — aligned tags */
 .cookbook-dep-row {
   display: flex;
@@ -1132,7 +1241,7 @@
 }
 /* Let the deps list fill the available window height instead of being
    capped at the default .doclib-grid 400-px box. */
-[data-backend-group="Dependencies"] #cookbook-deps-list {
+[data-backend-group='Dependencies'] #cookbook-deps-list {
   flex: 1;
   max-height: none;
 }
@@ -1149,9 +1258,16 @@
   overflow-y: auto;
   min-height: 0;
 }
-.cookbook-settings-stack.hidden { display: none; }
-.cookbook-dep-row.cookbook-dep-blocked { opacity: 0.4; }
-.cookbook-dep-info { flex: 1; min-width: 0; }
+.cookbook-settings-stack.hidden {
+  display: none;
+}
+.cookbook-dep-row.cookbook-dep-blocked {
+  opacity: 0.4;
+}
+.cookbook-dep-info {
+  flex: 1;
+  min-width: 0;
+}
 .cookbook-dep-section {
   display: flex;
   align-items: baseline;
@@ -1300,7 +1416,9 @@
   text-align: center;
   padding-left: 0.5px;
 }
-.cookbook-dep-install:hover { opacity: 0.85; }
+.cookbook-dep-install:hover {
+  opacity: 0.85;
+}
 /* Installed split button: "Installed" label + separator + ▾ caret; clicking it
    opens the actions menu (Update). Replaces the old ⋮ button. */
 .cookbook-dep-installed-btn {
@@ -1405,16 +1523,16 @@
   margin-top: 2px;
   width: 100px;
 }
-.hwfit-context-control .hwfit-sf[data-field="ctx"] {
+.hwfit-context-control .hwfit-sf[data-field='ctx'] {
   min-width: 0;
   width: 100%;
   padding-right: 40px;
 }
-.hwfit-serve-row-core label:has(.hwfit-sf[data-field="max_seqs"]) {
+.hwfit-serve-row-core label:has(.hwfit-sf[data-field='max_seqs']) {
   position: relative;
   left: -66px;
 }
-.hwfit-serve-row-core label:has(.hwfit-sf[data-field="gpu_mem"]) {
+.hwfit-serve-row-core label:has(.hwfit-sf[data-field='gpu_mem']) {
   position: relative;
   left: -64px;
 }
@@ -1452,10 +1570,10 @@
   [data-llama-mode-toggle].mode-toggle.mode-toggle-three .mode-toggle-btn > span {
     top: -6px !important;
   }
-  .mode-toggle.mode-toggle-three [data-llama-mode="unified"] > span {
+  .mode-toggle.mode-toggle-three [data-llama-mode='unified'] > span {
     font-size: 0;
   }
-  .mode-toggle.mode-toggle-three [data-llama-mode="unified"] > span::after {
+  .mode-toggle.mode-toggle-three [data-llama-mode='unified'] > span::after {
     content: 'Unif';
     font-size: 11px;
   }
@@ -1466,12 +1584,12 @@
     flex-direction: column;
     align-items: flex-start;
   }
-  .hwfit-serve-row-core label:has(.hwfit-sf[data-field="max_seqs"]),
-  .hwfit-serve-row-core label:has(.hwfit-sf[data-field="gpu_mem"]) {
+  .hwfit-serve-row-core label:has(.hwfit-sf[data-field='max_seqs']),
+  .hwfit-serve-row-core label:has(.hwfit-sf[data-field='gpu_mem']) {
     left: 0;
   }
-  details.hwfit-serve-advanced label:has(.hwfit-sf[data-field="vllm_env_preset"]),
-  details.hwfit-serve-advanced label:has(.hwfit-sf[data-field="extra_env"]) {
+  details.hwfit-serve-advanced label:has(.hwfit-sf[data-field='vllm_env_preset']),
+  details.hwfit-serve-advanced label:has(.hwfit-sf[data-field='extra_env']) {
     grid-column: 1 / -1 !important;
   }
   .hwfit-context-control {
@@ -1480,7 +1598,7 @@
     gap: 4px;
     width: auto;
   }
-  .hwfit-context-control .hwfit-sf[data-field="ctx"] {
+  .hwfit-context-control .hwfit-sf[data-field='ctx'] {
     width: 100px;
     padding-right: 6px;
   }
@@ -1516,7 +1634,7 @@
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--bg);
-  font-size: 11px;  /* slightly smaller than .cookbook-field-input so Context reads quieter next to Engine/Quant */
+  font-size: 11px; /* slightly smaller than .cookbook-field-input so Context reads quieter next to Engine/Quant */
 }
 .hwfit-ctx-control span {
   /* Match Quant/Engine select label style: no uppercase, no letter-spacing. */
@@ -1529,7 +1647,7 @@
 }
 /* Editor-style slider (same look as the gallery editor sliders): thin pill
    rail that fattens on interaction, circular red thumb that grows on hover. */
-.hwfit-ctx-control input[type="range"] {
+.hwfit-ctx-control input[type='range'] {
   width: 64px;
   min-width: 64px;
   height: 4px;
@@ -1544,19 +1662,21 @@
   border-radius: 999px;
   accent-color: var(--red);
   cursor: pointer;
-  transition: height 0.15s ease, background 0.15s ease;
+  transition:
+    height 0.15s ease,
+    background 0.15s ease;
 }
-.hwfit-ctx-control input[type="range"]:hover,
-.hwfit-ctx-control input[type="range"]:focus,
-.hwfit-ctx-control input[type="range"]:active {
+.hwfit-ctx-control input[type='range']:hover,
+.hwfit-ctx-control input[type='range']:focus,
+.hwfit-ctx-control input[type='range']:active {
   background: var(--fg);
 }
-.hwfit-ctx-control input[type="range"]:hover,
-.hwfit-ctx-control input[type="range"]:focus,
-.hwfit-ctx-control input[type="range"]:active {
+.hwfit-ctx-control input[type='range']:hover,
+.hwfit-ctx-control input[type='range']:focus,
+.hwfit-ctx-control input[type='range']:active {
   height: 10px;
 }
-.hwfit-ctx-control input[type="range"]::-webkit-slider-thumb {
+.hwfit-ctx-control input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 12px;
@@ -1565,26 +1685,30 @@
   background: var(--red);
   border: none;
   cursor: pointer;
-  transition: width 0.12s ease, height 0.12s ease;
+  transition:
+    width 0.12s ease,
+    height 0.12s ease;
 }
-.hwfit-ctx-control input[type="range"]::-moz-range-thumb {
+.hwfit-ctx-control input[type='range']::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: var(--red);
   border: none;
   cursor: pointer;
-  transition: width 0.12s ease, height 0.12s ease;
+  transition:
+    width 0.12s ease,
+    height 0.12s ease;
 }
-.hwfit-ctx-control input[type="range"]:hover::-webkit-slider-thumb,
-.hwfit-ctx-control input[type="range"]:focus::-webkit-slider-thumb,
-.hwfit-ctx-control input[type="range"]:active::-webkit-slider-thumb {
+.hwfit-ctx-control input[type='range']:hover::-webkit-slider-thumb,
+.hwfit-ctx-control input[type='range']:focus::-webkit-slider-thumb,
+.hwfit-ctx-control input[type='range']:active::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
 }
-.hwfit-ctx-control input[type="range"]:hover::-moz-range-thumb,
-.hwfit-ctx-control input[type="range"]:focus::-moz-range-thumb,
-.hwfit-ctx-control input[type="range"]:active::-moz-range-thumb {
+.hwfit-ctx-control input[type='range']:hover::-moz-range-thumb,
+.hwfit-ctx-control input[type='range']:focus::-moz-range-thumb,
+.hwfit-ctx-control input[type='range']:active::-moz-range-thumb {
   width: 18px;
   height: 18px;
 }
@@ -1605,9 +1729,9 @@
   height: 28px;
   box-sizing: border-box;
 }
-.hwfit-sf[data-field="backend"],
-.hwfit-sf[data-field="dtype"],
-.hwfit-sf[data-field="tp"] {
+.hwfit-sf[data-field='backend'],
+.hwfit-sf[data-field='dtype'],
+.hwfit-sf[data-field='tp'] {
   height: 32px;
   box-sizing: border-box;
   width: 100%;
@@ -1616,8 +1740,12 @@
   border-color: var(--accent, var(--red));
   outline: none;
 }
-.hwfit-sf[type="text"] { width: 100%; }
-.hwfit-sf.hwfit-sf-wide { width: 100%; }
+.hwfit-sf[type='text'] {
+  width: 100%;
+}
+.hwfit-sf.hwfit-sf-wide {
+  width: 100%;
+}
 .hwfit-serve-checks {
   display: flex;
   flex-wrap: wrap;
@@ -1634,7 +1762,9 @@
   cursor: pointer;
   padding: 3px 0;
 }
-.hwfit-sf-cb:hover { color: var(--fg); }
+.hwfit-sf-cb:hover {
+  color: var(--fg);
+}
 /* Speculative method + tokens controls — render inline beside the checkbox */
 .hwfit-spec-group .hwfit-spec-method,
 .hwfit-spec-group .hwfit-spec-tokens {
@@ -1650,8 +1780,13 @@
   background: var(--bg);
   color: var(--fg);
 }
-.hwfit-spec-group .hwfit-spec-method { min-width: 110px; }
-.hwfit-spec-group .hwfit-spec-tokens { width: 44px; text-align: center; }
+.hwfit-spec-group .hwfit-spec-method {
+  min-width: 110px;
+}
+.hwfit-spec-group .hwfit-spec-tokens {
+  width: 44px;
+  text-align: center;
+}
 /* The vLLM Speculative input was a bare <input type="number"> with the
    native browser up/down spinner showing. Hide the spinner so it
    matches the cleaner MTP-spec input next to it. */
@@ -1676,7 +1811,9 @@
   background: var(--bg);
   overflow: hidden;
 }
-.hwfit-numstep:focus-within { border-color: var(--accent, var(--red)); }
+.hwfit-numstep:focus-within {
+  border-color: var(--accent, var(--red));
+}
 .hwfit-numstep .hwfit-spec-tokens {
   border: none !important;
   border-radius: 0 !important;
@@ -1699,7 +1836,10 @@
   cursor: pointer;
   padding: 0;
   opacity: 1;
-  transition: background 0.12s, opacity 0.12s, color 0.12s;
+  transition:
+    background 0.12s,
+    opacity 0.12s,
+    color 0.12s;
 }
 .hwfit-numstep-btn:hover {
   opacity: 1;
@@ -1709,10 +1849,14 @@
 .hwfit-numstep-btn:active {
   background: color-mix(in srgb, var(--accent, var(--red)) 35%, transparent);
 }
-.hwfit-numstep-btn[data-step="-1"] { border-right: 1px solid var(--border); }
-.hwfit-numstep-btn[data-step="1"]  { border-left:  1px solid var(--border); }
+.hwfit-numstep-btn[data-step='-1'] {
+  border-right: 1px solid var(--border);
+}
+.hwfit-numstep-btn[data-step='1'] {
+  border-left: 1px solid var(--border);
+}
 /* Custom toggle switch */
-.hwfit-sf-cb input[type="checkbox"] {
+.hwfit-sf-cb input[type='checkbox'] {
   -webkit-appearance: none;
   appearance: none;
   width: 28px;
@@ -1725,7 +1869,7 @@
   flex-shrink: 0;
   transition: background 0.2s;
 }
-.hwfit-sf-cb input[type="checkbox"]::after {
+.hwfit-sf-cb input[type='checkbox']::after {
   content: '';
   position: absolute;
   top: 1px;
@@ -1734,12 +1878,14 @@
   height: 10px;
   border-radius: 50%;
   background: #000;
-  transition: transform 0.2s, background 0.2s;
+  transition:
+    transform 0.2s,
+    background 0.2s;
 }
-.hwfit-sf-cb input[type="checkbox"]:checked {
+.hwfit-sf-cb input[type='checkbox']:checked {
   background: var(--accent, var(--red));
 }
-.hwfit-sf-cb input[type="checkbox"]:checked::after {
+.hwfit-sf-cb input[type='checkbox']:checked::after {
   transform: translateX(14px);
   background: #fff;
 }
@@ -1800,7 +1946,9 @@
   padding: 5px 14px;
   font-size: 11px;
 }
-.hwfit-serve-actions-spacer { flex: 1 1 auto; }
+.hwfit-serve-actions-spacer {
+  flex: 1 1 auto;
+}
 .hwfit-serve-actions .cookbook-serve-slots {
   margin: 0;
   align-self: stretch;
@@ -1830,7 +1978,9 @@
   top: -4px;
   transform: scale(1.15);
 }
-.cookbook-task-save-btn:hover { opacity: 0.8; }
+.cookbook-task-save-btn:hover {
+  opacity: 0.8;
+}
 .cookbook-task-edit-btn {
   background: none;
   border: none;
@@ -1844,7 +1994,9 @@
   top: -4px;
   transform: scale(1.15);
 }
-.cookbook-task-edit-btn:hover { opacity: 0.8; }
+.cookbook-task-edit-btn:hover {
+  opacity: 0.8;
+}
 .cookbook-task-menu-btn {
   background: none;
   border: 1px solid transparent;
@@ -1863,7 +2015,9 @@
   transition: opacity 0.15s;
   flex-shrink: 0;
 }
-.cookbook-task:hover .cookbook-task-menu-btn { opacity: 0.6; }
+.cookbook-task:hover .cookbook-task-menu-btn {
+  opacity: 0.6;
+}
 .cookbook-task-menu-btn:hover {
   opacity: 1 !important;
   background: color-mix(in srgb, var(--fg) 7%, transparent);
@@ -1909,7 +2063,8 @@
 }
 .hwfit-serve-copy-inline {
   position: absolute;
-  top: 4px; right: 4px;
+  top: 4px;
+  right: 4px;
   z-index: 2;
   width: 26px !important;
   height: 26px !important;
@@ -1919,17 +2074,32 @@
   align-items: center;
   justify-content: center;
   opacity: 0.7;
-  transition: opacity 0.12s, color 0.12s;
+  transition:
+    opacity 0.12s,
+    color 0.12s;
 }
-.hwfit-serve-copy-inline:hover { opacity: 1; color: var(--accent-primary, var(--red)); }
-.hwfit-serve-copy-inline.copied { opacity: 1; color: var(--color-save-green, #4caf50); }
-.hwfit-serve-copy-inline svg { display: block; }
+.hwfit-serve-copy-inline:hover {
+  opacity: 1;
+  color: var(--accent-primary, var(--red));
+}
+.hwfit-serve-copy-inline.copied {
+  opacity: 1;
+  color: var(--color-save-green, #4caf50);
+}
+.hwfit-serve-copy-inline svg {
+  display: block;
+}
 
 /* Split button: Clear Server (main) + ^ arrow (more actions). The two halves
    are visually joined — left button square on its right edge, arrow square
    on its left edge — so they read as one widget. */
-.cookbook-gpu-split { display: inline-flex; flex-shrink: 0; }
-.cookbook-gpu-split .cookbook-gpu-split-arrow svg { display: block; }
+.cookbook-gpu-split {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.cookbook-gpu-split .cookbook-gpu-split-arrow svg {
+  display: block;
+}
 
 .cookbook-task-dropdown {
   /* Must sit above the cookbook modal (whose auto-stack z-index starts at
@@ -1940,7 +2110,7 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 4px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   min-width: auto;
   width: max-content;
 }
@@ -1957,14 +2127,22 @@
 .cookbook-dropdown-danger:hover {
   color: var(--red) !important;
 }
-.cookbook-task-retry:hover { color: var(--color-warning, #f0ad4e); }
-.cookbook-task-kill:hover { color: var(--color-error, var(--warn)); }
+.cookbook-task-retry:hover {
+  color: var(--color-warning, #f0ad4e);
+}
+.cookbook-task-kill:hover {
+  color: var(--color-error, var(--warn));
+}
 
 /* Serve "Edit command" modal */
 .cookbook-edit-overlay {
-  position: fixed; inset: 0; z-index: 10000;
-  background: rgba(0,0,0,0.5);
-  display: flex; align-items: center; justify-content: center;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .cookbook-edit-modal {
   width: min(720px, 92vw);
@@ -1972,11 +2150,15 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 16px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.35);
-  display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .cookbook-edit-title {
-  font-size: 13px; font-weight: 600; color: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
 }
 .cookbook-edit-textarea {
   width: 100%;
@@ -1993,9 +2175,13 @@
   white-space: pre;
   overflow: auto;
 }
-.cookbook-edit-textarea:focus { border-color: var(--accent, var(--fg)); }
+.cookbook-edit-textarea:focus {
+  border-color: var(--accent, var(--fg));
+}
 .cookbook-edit-actions {
-  display: flex; gap: 8px; justify-content: flex-end;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
 }
 .cookbook-edit-save {
   background: color-mix(in srgb, var(--accent) 20%, transparent) !important;
@@ -2014,24 +2200,36 @@
   max-width: 100%;
   min-width: 0;
   background: color-mix(in srgb, var(--fg) 3%, var(--bg));
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .cookbook-task:hover {
   border-color: color-mix(in srgb, var(--fg) 25%, var(--border));
   background: color-mix(in srgb, var(--fg) 5%, var(--bg));
 }
 /* Status-driven left stripe via :has() — graceful fallback to neutral. */
-.cookbook-task:has(.cookbook-task-running) { border-left-color: var(--green, #50fa7b); }
-.cookbook-task:has(.cookbook-task-downloading) { border-left-color: var(--color-accent, #00aaff); }
-.cookbook-task:has(.cookbook-task-done)    { border-left-color: var(--green, #50fa7b); }
-.cookbook-task:has(.cookbook-task-error)   { border-left-color: var(--color-error, var(--warn, #f87171)); }
-.cookbook-task:has(.cookbook-task-queued)  { border-left-color: var(--color-warning, #f0ad4e); }
+.cookbook-task:has(.cookbook-task-running) {
+  border-left-color: var(--green, #50fa7b);
+}
+.cookbook-task:has(.cookbook-task-downloading) {
+  border-left-color: var(--color-accent, #00aaff);
+}
+.cookbook-task:has(.cookbook-task-done) {
+  border-left-color: var(--green, #50fa7b);
+}
+.cookbook-task:has(.cookbook-task-error) {
+  border-left-color: var(--color-error, var(--warn, #f87171));
+}
+.cookbook-task:has(.cookbook-task-queued) {
+  border-left-color: var(--color-warning, #f0ad4e);
+}
 
 /* Serve crashed / unreachable — full red frame so a dead server in the
    Running tab is obvious at a glance (mirrors the endpoint health dot). */
 .cookbook-task.cookbook-task-unreachable,
-.cookbook-task[data-type="serve"][data-status="error"],
-.cookbook-task[data-type="serve"][data-status="crashed"] {
+.cookbook-task[data-type='serve'][data-status='error'],
+.cookbook-task[data-type='serve'][data-status='crashed'] {
   border-color: var(--color-error, #f44);
   border-left-color: var(--color-error, #f44);
   background: color-mix(in srgb, var(--color-error, #f44) 8%, var(--bg));
@@ -2062,7 +2260,7 @@
   width: 67.3px;
   text-align: center;
 }
-.cookbook-task-type[data-type="serve"] {
+.cookbook-task-type[data-type='serve'] {
   background: color-mix(in srgb, var(--green, #50fa7b) 16%, transparent);
   color: var(--green, #50fa7b);
 }
@@ -2070,7 +2268,7 @@
   position: relative;
   top: -3px;
 }
-.cookbook-task-type[data-type="download"] {
+.cookbook-task-type[data-type='download'] {
   background: color-mix(in srgb, var(--fg) 10%, transparent);
   color: var(--fg-muted);
 }
@@ -2127,8 +2325,12 @@
   color: var(--red, #ff5555);
   transition: background 0.15s;
 }
-.cookbook-task-check svg { flex-shrink: 0; }
-.cookbook-task-check:hover { background: color-mix(in srgb, var(--red, #ff5555) 18%, transparent); }
+.cookbook-task-check svg {
+  flex-shrink: 0;
+}
+.cookbook-task-check:hover {
+  background: color-mix(in srgb, var(--red, #ff5555) 18%, transparent);
+}
 /* Terminal task clear pill. */
 .cookbook-task-done-label,
 .cookbook-task-clear-label {
@@ -2136,17 +2338,25 @@
   line-height: 1;
   text-transform: lowercase;
 }
-.cookbook-task-done-label { color: var(--red, #ff5555); }
-.cookbook-task-clear-label { display: none; }
-.cookbook-task-check-ico { display: none; }
-.cookbook-task-clear-ico { display: inline; }
-.cookbook-task[data-status="done"] .cookbook-task-check {
+.cookbook-task-done-label {
+  color: var(--red, #ff5555);
+}
+.cookbook-task-clear-label {
+  display: none;
+}
+.cookbook-task-check-ico {
+  display: none;
+}
+.cookbook-task-clear-ico {
+  display: inline;
+}
+.cookbook-task[data-status='done'] .cookbook-task-check {
   color: var(--green, #50fa7b);
 }
-.cookbook-task[data-status="done"] .cookbook-task-check:hover {
+.cookbook-task[data-status='done'] .cookbook-task-check:hover {
   background: color-mix(in srgb, var(--green, #50fa7b) 16%, transparent);
 }
-.cookbook-task[data-status="done"] .cookbook-task-done-label {
+.cookbook-task[data-status='done'] .cookbook-task-done-label {
   color: var(--green, #50fa7b);
 }
 @media (max-width: 820px) {
@@ -2209,8 +2419,12 @@
   -moz-appearance: none;
   transition: background 0.15s;
 }
-.cookbook-task-serve-btn svg { flex-shrink: 0; }
-.cookbook-task-serve-btn:hover { background: color-mix(in srgb, var(--green, #50fa7b) 16%, transparent); }
+.cookbook-task-serve-btn svg {
+  flex-shrink: 0;
+}
+.cookbook-task-serve-btn:hover {
+  background: color-mix(in srgb, var(--green, #50fa7b) 16%, transparent);
+}
 .cookbook-task-sub {
   padding: 1px 10px 4px;
   line-height: 1;
@@ -2246,34 +2460,62 @@
   flex-shrink: 0;
   line-height: 16px;
 }
-.cookbook-task-running { background: color-mix(in srgb, var(--green, #50fa7b) 20%, transparent); color: var(--green, #50fa7b); }
-.cookbook-task-downloading { background: color-mix(in srgb, var(--color-accent, #00aaff) 20%, transparent); color: var(--color-accent, #00aaff); }
+.cookbook-task-running {
+  background: color-mix(in srgb, var(--green, #50fa7b) 20%, transparent);
+  color: var(--green, #50fa7b);
+}
+.cookbook-task-downloading {
+  background: color-mix(in srgb, var(--color-accent, #00aaff) 20%, transparent);
+  color: var(--color-accent, #00aaff);
+}
 /* Stopping: same pill treatment as "running" but orange. */
-.cookbook-task-stopping { background: color-mix(in srgb, var(--orange, #ffb86c) 22%, transparent); color: var(--orange, #ffb86c); }
-.cookbook-task-done { background: color-mix(in srgb, var(--green) 15%, transparent); color: var(--green); }
-.cookbook-task-error { background: color-mix(in srgb, var(--color-error, var(--warn)) 20%, transparent); color: var(--color-error, var(--warn)); }
+.cookbook-task-stopping {
+  background: color-mix(in srgb, var(--orange, #ffb86c) 22%, transparent);
+  color: var(--orange, #ffb86c);
+}
+.cookbook-task-done {
+  background: color-mix(in srgb, var(--green) 15%, transparent);
+  color: var(--green);
+}
+.cookbook-task-error {
+  background: color-mix(in srgb, var(--color-error, var(--warn)) 20%, transparent);
+  color: var(--color-error, var(--warn));
+}
 /* Crashed: same filled-pill treatment as "running" but red, with a red border. */
-.cookbook-task-crashed { background: color-mix(in srgb, var(--red, #ff5555) 16%, transparent); color: var(--red, #ff5555); border: 1px solid var(--red, #ff5555); padding: 0 5px; }
-.cookbook-task-stopped { background: color-mix(in srgb, var(--color-warning, #f0ad4e) 22%, transparent); color: var(--color-warning, #f0ad4e); }
-.cookbook-task-queued { background: color-mix(in srgb, var(--color-warning, #f0ad4e) 15%, transparent); color: var(--color-warning, #f0ad4e); }
+.cookbook-task-crashed {
+  background: color-mix(in srgb, var(--red, #ff5555) 16%, transparent);
+  color: var(--red, #ff5555);
+  border: 1px solid var(--red, #ff5555);
+  padding: 0 5px;
+}
+.cookbook-task-stopped {
+  background: color-mix(in srgb, var(--color-warning, #f0ad4e) 22%, transparent);
+  color: var(--color-warning, #f0ad4e);
+}
+.cookbook-task-queued {
+  background: color-mix(in srgb, var(--color-warning, #f0ad4e) 15%, transparent);
+  color: var(--color-warning, #f0ad4e);
+}
 /* Stopped / crashed servers get an orange surround instead of the heavier
    red — communicates "this isn't running, here's the last command you used,
    relaunch when ready" without screaming "error". Color stays normal so the
    command text remains easy to copy. */
-.cookbook-task[data-status="stopped"],
-.cookbook-task[data-status="error"],
-.cookbook-task[data-status="crashed"] {
+.cookbook-task[data-status='stopped'],
+.cookbook-task[data-status='error'],
+.cookbook-task[data-status='crashed'] {
   border-color: color-mix(in srgb, var(--color-warning, #f0ad4e) 55%, var(--border));
   background: color-mix(in srgb, var(--color-warning, #f0ad4e) 6%, var(--bg));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-warning, #f0ad4e) 18%, transparent);
 }
-.cookbook-task[data-status="stopped"] .cookbook-output-pre,
-.cookbook-task[data-status="error"]   .cookbook-output-pre,
-.cookbook-task[data-status="crashed"] .cookbook-output-pre {
+.cookbook-task[data-status='stopped'] .cookbook-output-pre,
+.cookbook-task[data-status='error'] .cookbook-output-pre,
+.cookbook-task[data-status='crashed'] .cookbook-output-pre {
   border-top-color: color-mix(in srgb, var(--color-warning, #f0ad4e) 35%, var(--border));
 }
 .cookbook-task-retry,
-.cookbook-task .cookbook-output-wrap { margin: 0; }
+.cookbook-task .cookbook-output-wrap {
+  margin: 0;
+}
 .cookbook-task .cookbook-output-pre {
   border-radius: 0;
   border-top: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
@@ -2289,14 +2531,14 @@
 .cookbook-task-collapsed {
   display: none !important;
 }
-.cookbook-task[data-type="serve"] .cookbook-task-header {
+.cookbook-task[data-type='serve'] .cookbook-task-header {
   margin: 4px 4px 0;
   border-radius: 6px;
 }
-.cookbook-task[data-type="serve"] .cookbook-output-wrap {
+.cookbook-task[data-type='serve'] .cookbook-output-wrap {
   margin: 0 4px 4px;
 }
-.cookbook-task[data-type="serve"] .cookbook-output-pre {
+.cookbook-task[data-type='serve'] .cookbook-output-pre {
   border-radius: 6px;
 }
 
@@ -2412,7 +2654,9 @@
   border: none;
   border-bottom: 2px solid transparent;
   cursor: pointer;
-  transition: color 0.1s, border-color 0.1s;
+  transition:
+    color 0.1s,
+    border-color 0.1s;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -2439,15 +2683,27 @@
   .cookbook-body {
     font-size: 13px;
   }
-  .cookbook-body h2 { font-size: 14px; }
+  .cookbook-body h2 {
+    font-size: 14px;
+  }
   .cookbook-body .memory-desc,
-  .cookbook-body .doclib-desc { font-size: 12px; }
-  .cookbook-body .memory-item-title { font-size: 13px; }
-  .cookbook-body .memory-item-meta { font-size: 11px !important; }
+  .cookbook-body .doclib-desc {
+    font-size: 12px;
+  }
+  .cookbook-body .memory-item-title {
+    font-size: 13px;
+  }
+  .cookbook-body .memory-item-meta {
+    font-size: 11px !important;
+  }
   .cookbook-body .hwfit-sf,
   .cookbook-body .cookbook-field-input,
-  .cookbook-body .cookbook-dl-repo { font-size: 13px; }
-  .cookbook-body .memory-toolbar-btn { font-size: 12px; }
+  .cookbook-body .cookbook-dl-repo {
+    font-size: 13px;
+  }
+  .cookbook-body .memory-toolbar-btn {
+    font-size: 12px;
+  }
 }
 
 /* Mobile cookbook sizing — kept in line with calendar/library modals. */
@@ -2470,26 +2726,58 @@
     flex: 0 1 82px;
     max-width: 82px;
   }
-  .hwfit-numstep { flex: 0 0 auto; }
+  .hwfit-numstep {
+    flex: 0 0 auto;
+  }
   .hwfit-spec-group .hwfit-help-chip-inline {
     flex: 0 0 auto;
     margin-left: 2px !important;
   }
-  .cookbook-card-title { font-size: 13px; }
-  .cookbook-card-desc { font-size: 12px; }
-  .cookbook-field-label { font-size: 12px; }
+  .cookbook-card-title {
+    font-size: 13px;
+  }
+  .cookbook-card-desc {
+    font-size: 12px;
+  }
+  .cookbook-field-label {
+    font-size: 12px;
+  }
   /* All cookbook controls share one compact field scale. */
-  .cookbook-field-input { font-size: 13px; padding: 6px 8px; }
-  select.cookbook-field-input { font-size: 13px !important; padding: 5px 8px; }
+  .cookbook-field-input {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  select.cookbook-field-input {
+    font-size: 13px !important;
+    padding: 5px 8px;
+  }
   /* Repo input + model search read oversized at 16px; bring their text and
      placeholder hints down to match the rest of the cookbook. */
-  .cookbook-dl-repo, .hwfit-search { font-size: 13px !important; }
-  .cookbook-cmd-preview { font-size: 12px; padding: 8px 10px; }
-  .cookbook-btn { font-size: 12px; padding: 6px 12px; }
-  .cookbook-tab { font-size: 13px; }
-  .cookbook-task-header { font-size: 13px; padding: 6px 10px; }
-  .cookbook-task-name { font-size: 13px; }
-  .cookbook-task-sub { font-size: 11px; }
+  .cookbook-dl-repo,
+  .hwfit-search {
+    font-size: 13px !important;
+  }
+  .cookbook-cmd-preview {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+  .cookbook-btn {
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+  .cookbook-tab {
+    font-size: 13px;
+  }
+  .cookbook-task-header {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+  .cookbook-task-name {
+    font-size: 13px;
+  }
+  .cookbook-task-sub {
+    font-size: 11px;
+  }
   .cookbook-task-status {
     font-size: 10px;
     /* Vertical alignment of the phase/loading badge against the task title. */
@@ -2533,13 +2821,24 @@
     position: relative;
     top: 2px;
   }
-  .cookbook-section-title { font-size: 12px; }
-  .cookbook-settings-label { font-size: 12px; }
-  .cookbook-settings-hint { font-size: 11px; }
-  .cookbook-settings-input { font-size: 13px; }
+  .cookbook-section-title {
+    font-size: 12px;
+  }
+  .cookbook-settings-label {
+    font-size: 12px;
+  }
+  .cookbook-settings-hint {
+    font-size: 11px;
+  }
+  .cookbook-settings-input {
+    font-size: 13px;
+  }
   /* Settings stack is flex:1 + overflow:hidden with no inner scroll, so on a
      short mobile viewport its lower half gets clipped. Let it scroll. */
-  .cookbook-settings-stack { overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
+  .cookbook-settings-stack {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
   /* The Servers card is flex:1 + its own overflow-y:auto — a nested scroll that
      collapses and crops its list inside the now-scrolling stack. Let both cards
      take natural height and scroll the whole stack as one instead. */
@@ -2547,21 +2846,45 @@
     flex: 0 0 auto !important;
     overflow: visible !important;
   }
-  .cookbook-dl-repo { font-size: 13px !important; }
-  .cookbook-dl-btn { font-size: 14px; }
-  .cookbook-serve-preset-name { font-size: 14px; }
-  .cookbook-serve-preset-meta { font-size: 12px; }
-  .cookbook-saved-name { font-size: 14px; }
-  .cookbook-saved-host { font-size: 12px; }
-  .cookbook-slot-btn { font-size: 13px; }
+  .cookbook-dl-repo {
+    font-size: 13px !important;
+  }
+  .cookbook-dl-btn {
+    font-size: 14px;
+  }
+  .cookbook-serve-preset-name {
+    font-size: 14px;
+  }
+  .cookbook-serve-preset-meta {
+    font-size: 12px;
+  }
+  .cookbook-saved-name {
+    font-size: 14px;
+  }
+  .cookbook-saved-host {
+    font-size: 12px;
+  }
+  .cookbook-slot-btn {
+    font-size: 13px;
+  }
   /* The serve-panel "Save" split button reads larger than the surrounding
      controls (it's also bold) — knock it down so it matches the row. */
   .cookbook-saved-save,
-  .cookbook-saved-arrow { font-size: 11px; }
-  .cookbook-output-pre { font-size: 12px; }
-  .cookbook-dep-tag { font-size: 12px; }
-  .cookbook-checkbox-label { font-size: 13px; }
-  .cookbook-gpu-btn { font-size: 13px; }
+  .cookbook-saved-arrow {
+    font-size: 11px;
+  }
+  .cookbook-output-pre {
+    font-size: 12px;
+  }
+  .cookbook-dep-tag {
+    font-size: 12px;
+  }
+  .cookbook-checkbox-label {
+    font-size: 13px;
+  }
+  .cookbook-gpu-btn {
+    font-size: 13px;
+  }
 }
 
 /* Slider — range + text value */
@@ -2578,7 +2901,12 @@
   padding: 0;
   -webkit-appearance: none;
   appearance: none;
-  background: linear-gradient(to right, var(--accent, var(--red)) 0%, var(--accent, var(--red)) 50%, color-mix(in srgb, var(--fg) 12%, transparent) 50%);
+  background: linear-gradient(
+    to right,
+    var(--accent, var(--red)) 0%,
+    var(--accent, var(--red)) 50%,
+    color-mix(in srgb, var(--fg) 12%, transparent) 50%
+  );
   border-radius: 4px;
   outline: none;
   cursor: pointer;
@@ -2608,7 +2936,9 @@
   cursor: pointer;
   user-select: none;
 }
-.cookbook-checkbox-label:hover { color: var(--fg); }
+.cookbook-checkbox-label:hover {
+  color: var(--fg);
+}
 .cookbook-checkbox {
   appearance: none;
   -webkit-appearance: none;
@@ -2630,7 +2960,7 @@
   height: 12px;
   border-radius: 50%;
   background: var(--panel);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   transition: transform 0.08s;
 }
 .cookbook-checkbox:checked {
@@ -2697,7 +3027,9 @@
   padding: 0 4px;
   line-height: 1;
 }
-.cookbook-remove-instance-btn:hover { color: var(--red); }
+.cookbook-remove-instance-btn:hover {
+  color: var(--red);
+}
 
 /* Preset chips */
 /* Saved card styling */
@@ -2712,7 +3044,6 @@
 .cookbook-delete-preset-btn:hover {
   color: var(--red);
 }
-
 
 /* Kill button */
 .cookbook-kill-btn {
@@ -2900,7 +3231,9 @@
 }
 
 /* ── What Fits? (hardware model fitting tab in cookbook) ── */
-.cookbook-group.hidden { display: none !important; }
+.cookbook-group.hidden {
+  display: none !important;
+}
 
 /* Section titles */
 .cookbook-section-title {
@@ -2910,7 +3243,9 @@
   opacity: 0.7;
   margin: 10px 0 4px;
 }
-.cookbook-section-title:first-child { margin-top: 0; }
+.cookbook-section-title:first-child {
+  margin-top: 0;
+}
 
 /* Download input */
 .cookbook-dl-input {
@@ -2944,7 +3279,9 @@
 .cookbook-dl-repo.cookbook-dl-flash {
   border-color: var(--red) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 25%, transparent) !important;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 .cookbook-dl-btn {
   background: var(--accent, var(--red));
@@ -3018,9 +3355,14 @@
   border-radius: 4px;
   font-size: 11px;
   color: var(--fg-muted);
-  transition: background 0.1s, color 0.1s;
+  transition:
+    background 0.1s,
+    color 0.1s;
 }
-.cookbook-server-toggle:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.cookbook-server-toggle:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
 .cookbook-server-toggle svg {
   opacity: 0.5;
   transition: transform 0.2s;
@@ -3080,7 +3422,9 @@
   padding-bottom: 3px;
   line-height: 16px;
   text-align: center;
-  transition: color 0.1s, border-color 0.1s;
+  transition:
+    color 0.1s,
+    border-color 0.1s;
 }
 .cookbook-server-add:hover {
   color: var(--fg);
@@ -3098,7 +3442,10 @@
   height: 8px;
   border-radius: 50%;
   background: #777;
-  transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    transform 0.15s;
   cursor: pointer;
 }
 .cookbook-srv-status.testing {
@@ -3120,7 +3467,8 @@
     0 0 10px 2px color-mix(in srgb, var(--red, #e06c75) 55%, transparent);
 }
 @keyframes cookbook-srv-glow-ok {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow:
       0 0 0 2px color-mix(in srgb, var(--cookbook-server-color, var(--color-success, #50fa7b)) 22%, transparent),
       0 0 8px 1px color-mix(in srgb, var(--cookbook-server-color, var(--color-success, #50fa7b)) 45%, transparent);
@@ -3168,7 +3516,9 @@
   background: color-mix(in srgb, var(--fg) 3%, var(--bg));
   box-sizing: border-box;
 }
-.cookbook-server-entry:last-child { margin-bottom: 0; }
+.cookbook-server-entry:last-child {
+  margin-bottom: 0;
+}
 .cookbook-server-row .cookbook-srv-color-wrap {
   width: 28px;
   flex-shrink: 0;
@@ -3291,8 +3641,18 @@
   font-size: 11px;
   box-sizing: border-box;
 }
-.cookbook-server-row .cookbook-srv-actions > .close-btn { width: 24px; padding: 0; line-height: 22px; }
-.cookbook-server-row .cookbook-dep-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 6px; line-height: 1; }
+.cookbook-server-row .cookbook-srv-actions > .close-btn {
+  width: 24px;
+  padding: 0;
+  line-height: 22px;
+}
+.cookbook-server-row .cookbook-dep-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 6px;
+  line-height: 1;
+}
 .cookbook-server-rm {
   width: 22px;
   height: 22px;
@@ -3304,7 +3664,11 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: opacity 0.12s, background 0.12s, color 0.12s, border-color 0.12s;
+  transition:
+    opacity 0.12s,
+    background 0.12s,
+    color 0.12s,
+    border-color 0.12s;
 }
 .cookbook-server-rm:hover {
   opacity: 1;
@@ -3329,7 +3693,10 @@
 }
 /* The "+" glyph in the Servers-header "+ Add" button, nudged up 1px (scoped so
    the shared calendar +New pill is unaffected). */
-#cookbook-server-add .cal-add-plus { position: relative; top: -1px; }
+#cookbook-server-add .cal-add-plus {
+  position: relative;
+  top: -1px;
+}
 /* Save button on a new server entry — same shape as Delete, accent-colored;
    turns green once saved. */
 .cookbook-server-save-btn {
@@ -3344,7 +3711,9 @@
   border-radius: 4px;
   white-space: nowrap;
 }
-.cookbook-server-save-btn:hover { background: color-mix(in srgb, var(--accent, var(--red)) 12%, transparent); }
+.cookbook-server-save-btn:hover {
+  background: color-mix(in srgb, var(--accent, var(--red)) 12%, transparent);
+}
 /* Connection controls use the same compact typography as the server's
    Delete and Save actions, despite living in the title row. */
 .cookbook-server-check-btn,
@@ -3369,7 +3738,10 @@
   border-radius: 4px;
   white-space: nowrap;
 }
-.cookbook-server-cancel-btn:hover { color: var(--fg); border-color: var(--fg); }
+.cookbook-server-cancel-btn:hover {
+  color: var(--fg);
+  border-color: var(--fg);
+}
 .cookbook-server-save-btn.saved {
   color: var(--green, #50fa7b);
   border-color: color-mix(in srgb, var(--green, #50fa7b) 45%, var(--border));
@@ -3398,7 +3770,9 @@
   justify-content: center;
   padding: 0;
   line-height: 1;
-  transition: color 0.1s, border-color 0.1s;
+  transition:
+    color 0.1s,
+    border-color 0.1s;
 }
 .cookbook-path-add:hover {
   color: var(--fg);
@@ -3431,7 +3805,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.1s, color 0.1s, border-color 0.1s;
+  transition:
+    background 0.1s,
+    color 0.1s,
+    border-color 0.1s;
   font-family: inherit;
 }
 .hwfit-gpu-btn:hover {
@@ -3457,11 +3834,21 @@
   font-family: inherit;
   max-width: 190px;
 }
-.hwfit-gpu-group:hover { border-color: var(--fg); }
+.hwfit-gpu-group:hover {
+  border-color: var(--fg);
+}
 @keyframes cookbookCmdFlash {
-  0%   { box-shadow: 0 0 0 0 var(--accent, var(--red)); border-color: var(--accent, var(--red)); }
-  30%  { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, var(--red)) 40%, transparent); border-color: var(--accent, var(--red)); }
-  100% { box-shadow: 0 0 0 0 transparent; }
+  0% {
+    box-shadow: 0 0 0 0 var(--accent, var(--red));
+    border-color: var(--accent, var(--red));
+  }
+  30% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, var(--red)) 40%, transparent);
+    border-color: var(--accent, var(--red));
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
 }
 /* "Confirmed working" tick on a saved serve config (auto-saved once its endpoint registered) */
 .cookbook-saved-confirmed {
@@ -3470,9 +3857,16 @@
   align-items: center;
   line-height: 0;
 }
-.hwfit-container { display: flex; flex-direction: column; gap: 8px; }
+.hwfit-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .hwfit-toolbar {
-  display: flex; gap: 4px; align-items: center; flex-wrap: wrap;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
 }
 .hwfit-toolbar .spinner-whirlpool canvas {
   position: relative;
@@ -3495,7 +3889,10 @@
   box-sizing: border-box;
 }
 .hwfit-toolbar select:focus,
-.hwfit-toolbar input:focus { outline: none; border-color: var(--red); }
+.hwfit-toolbar input:focus {
+  outline: none;
+  border-color: var(--red);
+}
 .hwfit-toolbar .hwfit-usecase-btn {
   min-width: 0;
   width: 108px;
@@ -3503,8 +3900,18 @@
   font-size: 10px;
   top: -3px;
 }
-.hwfit-toolbar .hwfit-quant { min-width: 0; width: 78px; flex-shrink: 0; font-size: 10px; }
-.hwfit-toolbar .hwfit-engine-btn { min-width: 0; width: 116px; flex-shrink: 0; font-size: 10px; }
+.hwfit-toolbar .hwfit-quant {
+  min-width: 0;
+  width: 78px;
+  flex-shrink: 0;
+  font-size: 10px;
+}
+.hwfit-toolbar .hwfit-engine-btn {
+  min-width: 0;
+  width: 116px;
+  flex-shrink: 0;
+  font-size: 10px;
+}
 .hwfit-advanced-panel {
   display: flex;
   align-items: center;
@@ -3516,7 +3923,9 @@
   border-radius: 6px;
   background: color-mix(in srgb, var(--fg) 4%, transparent);
 }
-.hwfit-advanced-panel.hidden { display: none; }
+.hwfit-advanced-panel.hidden {
+  display: none;
+}
 .hwfit-advanced-panel .hwfit-engine-btn {
   top: -3px;
   width: 116px;
@@ -3560,8 +3969,10 @@
   cursor: pointer;
   vertical-align: middle;
   position: relative;
-  top: -1px;  /* nudge 1px up so the small dot sits centered with the "Fit" caps */
-  transition: color 0.12s ease, text-shadow 0.12s ease;
+  top: -1px; /* nudge 1px up so the small dot sits centered with the "Fit" caps */
+  transition:
+    color 0.12s ease,
+    text-shadow 0.12s ease;
 }
 /* Quant suffix appended to model names when the storage format isn't in the
    repo id — e.g. "(FP4-MoE-Mixed)" after DeepSeek-V4-Flash. Muted to read as
@@ -3572,7 +3983,9 @@
   font-weight: 400;
   margin-left: 4px;
 }
-.hwfit-fit-dot:hover { color: var(--accent, var(--red)); }
+.hwfit-fit-dot:hover {
+  color: var(--accent, var(--red));
+}
 .hwfit-fit-dot.active {
   color: var(--green, #50fa7b);
   text-shadow: 0 0 4px color-mix(in srgb, var(--green, #50fa7b) 55%, transparent);
@@ -3603,11 +4016,13 @@
 .hwfit-help-chip-inline {
   margin-left: -2px;
   margin-right: 0;
-  top: 0;  /* parent rule sets top:-1px; nudge inline variant 1px lower */
+  top: 0; /* parent rule sets top:-1px; nudge inline variant 1px lower */
 }
 /* Quant select + inline ? wrapper — the ? sits inside the dropdown's bordered
    box, anchored on the right just left of the chevron. */
-.hwfit-quant-wrap, .hwfit-engine-wrap, .hwfit-usecase-wrap {
+.hwfit-quant-wrap,
+.hwfit-engine-wrap,
+.hwfit-usecase-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -3667,7 +4082,7 @@
   background: var(--panel, var(--bg));
   border: 1px solid var(--border);
   border-radius: 6px;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
 .hwfit-engine-item,
 .hwfit-usecase-item {
@@ -3704,7 +4119,7 @@
 .hwfit-quant-wrap .hwfit-quant-help,
 .hwfit-engine-wrap .hwfit-engine-help {
   position: absolute;
-  right: 20px;   /* sits just left of the native select chevron */
+  right: 20px; /* sits just left of the native select chevron */
   top: 50%;
   transform: translateY(-50%);
   pointer-events: auto;
@@ -3731,7 +4146,7 @@
   letter-spacing: 0;
   opacity: 0.9;
 }
-.hwfit-ctx-control input[type="range"] {
+.hwfit-ctx-control input[type='range'] {
   width: 64px;
   min-width: 64px;
   height: 4px;
@@ -3751,15 +4166,31 @@
   color: var(--fg);
   font-weight: 600;
 }
-.hwfit-server-toggle { flex-shrink: 0; font-size: 10px !important; padding: 3px 8px !important; white-space: nowrap; }
-.hwfit-env-row { gap: 6px; flex-wrap: wrap; }
+.hwfit-server-toggle {
+  flex-shrink: 0;
+  font-size: 10px !important;
+  padding: 3px 8px !important;
+  white-space: nowrap;
+}
+.hwfit-env-row {
+  gap: 6px;
+  flex-wrap: wrap;
+}
 .hwfit-hw {
-  display: flex; flex-wrap: wrap; column-gap: 4px; row-gap: 7px; padding: 4px 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 4px;
+  row-gap: 7px;
+  padding: 4px 0;
 }
 .hwfit-hw-chip {
-  font-size: 10px; padding: 0 8px; border-radius: 6px;
+  font-size: 10px;
+  padding: 0 8px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--fg) 8%, transparent);
-  color: var(--fg); opacity: 0.7; white-space: nowrap;
+  color: var(--fg);
+  opacity: 0.7;
+  white-space: nowrap;
   border: 0;
   font-family: inherit;
   line-height: 1;
@@ -3803,7 +4234,9 @@
   display: inline-block;
   transform: translateY(-1px);
 }
-.hwfit-hw-chip-dismiss:hover { opacity: 1; }
+.hwfit-hw-chip-dismiss:hover {
+  opacity: 1;
+}
 /* Two-part chip: text body toggles dim on click, × removes the chip.
    Visual minimal — just a slightly bigger × so it's easier to hit. */
 .hwfit-hw-chip-toggle {
@@ -3868,7 +4301,9 @@
   background: color-mix(in srgb, var(--fg) 3%, transparent);
   box-sizing: border-box;
 }
-.hwfit-manual-panel.hidden { display: none; }
+.hwfit-manual-panel.hidden {
+  display: none;
+}
 .hwfit-manual-panel label {
   display: inline-flex;
   align-items: center;
@@ -3889,8 +4324,12 @@
   padding: 0 6px;
   box-sizing: border-box;
 }
-.hwfit-manual-panel input { width: 72px; }
-.hwfit-manual-panel button { cursor: pointer; }
+.hwfit-manual-panel input {
+  width: 72px;
+}
+.hwfit-manual-panel button {
+  cursor: pointer;
+}
 .hwfit-manual-panel button svg {
   flex: 0 0 auto;
   display: inline-block;
@@ -3915,20 +4354,32 @@
 .hwfit-manual-panel .hwfit-hw-manual-save {
   margin-left: auto;
 }
-.hwfit-manual-panel button:hover { border-color: var(--fg); }
+.hwfit-manual-panel button:hover {
+  border-color: var(--fg);
+}
 /* GPU driver error (e.g. NVML version mismatch) — stands out from the muted
    chips and hints there's a real problem, with the full message on hover. */
 .hwfit-hw-chip-error {
   background: color-mix(in srgb, var(--red) 16%, transparent);
-  color: var(--red); opacity: 1; cursor: help;
+  color: var(--red);
+  opacity: 1;
+  cursor: help;
   border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
 }
 .hwfit-list {
-  max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;
+  max-height: 52vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 .hwfit-loading {
-  display: flex; align-items: center; justify-content: center;
-  color: var(--fg-muted); padding: 16px 0; font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-muted);
+  padding: 16px 0;
+  font-size: 12px;
 }
 .hwfit-hw-visibility-warning {
   display: flex;
@@ -3951,119 +4402,262 @@
   flex-wrap: wrap;
 }
 .hwfit-row {
-  display: flex; align-items: center; gap: 6px; padding: 5px 8px;
-  border-radius: 6px; cursor: pointer; font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
   transition: background 0.1s;
 }
-.hwfit-row:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.hwfit-row:hover {
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
 /* Scan/Download model rows enter like the other library lists. Keep the
    column header static and only replay this when the list had no model rows,
    so ordinary filtering and sorting remain instant. */
 .hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:not(.hwfit-header) {
   animation: section-domino-in 0.36s cubic-bezier(0.22, 1.61, 0.36, 1) backwards;
 }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(2)  { animation-delay: 0.04s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(3)  { animation-delay: 0.08s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(4)  { animation-delay: 0.12s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(5)  { animation-delay: 0.16s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(6)  { animation-delay: 0.20s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(7)  { animation-delay: 0.24s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(8)  { animation-delay: 0.28s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(9)  { animation-delay: 0.32s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(10) { animation-delay: 0.36s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(11) { animation-delay: 0.40s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(12) { animation-delay: 0.44s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(13) { animation-delay: 0.48s; }
-.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(n+14) { animation-delay: 0.48s; }
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(4) {
+  animation-delay: 0.12s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(5) {
+  animation-delay: 0.16s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(6) {
+  animation-delay: 0.2s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(7) {
+  animation-delay: 0.24s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(8) {
+  animation-delay: 0.28s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(9) {
+  animation-delay: 0.32s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(10) {
+  animation-delay: 0.36s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(11) {
+  animation-delay: 0.4s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(12) {
+  animation-delay: 0.44s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(13) {
+  animation-delay: 0.48s;
+}
+.hwfit-list.cookbook-hwfit-models-just-loaded > .hwfit-row:nth-child(n + 14) {
+  animation-delay: 0.48s;
+}
 /* Already-downloaded rows: dim slightly so attention falls on undownloaded
    options. The green dot stays bright as the "this is local" cue. */
-.hwfit-row:has(.hwfit-dl-dot) { opacity: 0.55; }
+.hwfit-row:has(.hwfit-dl-dot) {
+  opacity: 0.55;
+}
 .hwfit-header {
-  cursor: default; position: sticky; top: 0; z-index: 1;
-  background: var(--panel); border-bottom: 1px solid var(--border);
-  padding: 4px 8px; font-weight: 600;
+  cursor: default;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 4px 8px;
+  font-weight: 600;
 }
-.hwfit-header:hover { background: var(--panel); }
-.hwfit-header .hwfit-col { font-size: 9px; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.3px; }
-.hwfit-sortable:hover { color: var(--fg) !important; }
-.hwfit-sort-active { color: var(--red) !important; }
+.hwfit-header:hover {
+  background: var(--panel);
+}
+.hwfit-header .hwfit-col {
+  font-size: 9px;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.hwfit-sortable:hover {
+  color: var(--fg) !important;
+}
+.hwfit-sort-active {
+  color: var(--red) !important;
+}
 .hwfit-col {
-  flex-shrink: 0; white-space: nowrap; text-align: left;
-  font-size: 9px; color: var(--fg-muted);
+  flex-shrink: 0;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 9px;
+  color: var(--fg-muted);
 }
-.hwfit-fit { width: 52px; font-weight: 700; text-transform: uppercase; }
+.hwfit-fit {
+  width: 52px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
 .hwfit-name {
-  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
-  font-weight: 500; font-size: 11px; color: var(--fg);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--fg);
 }
-.hwfit-c-score  { width: 40px; font-weight: 700; font-size: 11px; color: var(--fg); }
+.hwfit-c-score {
+  width: 40px;
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--fg);
+}
 .hwfit-moe {
-  display: inline-block; padding: 0 4px; border-radius: 4px; margin-left: 4px;
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 4px;
+  margin-left: 4px;
   background: color-mix(in srgb, var(--red) 15%, transparent);
-  color: var(--red); font-weight: 600; font-size: 8px;
+  color: var(--red);
+  font-weight: 600;
+  font-size: 8px;
 }
-.hwfit-sort, .hwfit-quant { width: auto; min-width: 70px; flex-shrink: 0; }
-.hwfit-row-active { background: color-mix(in srgb, var(--red) 8%, transparent); }
+.hwfit-sort,
+.hwfit-quant {
+  width: auto;
+  min-width: 70px;
+  flex-shrink: 0;
+}
+.hwfit-row-active {
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+}
 
 /* ── Inline action panel (expands below a model row) ── */
 .hwfit-action-panel {
-  border: 1px solid var(--border); border-left: 3px solid var(--red);
-  border-radius: 0 6px 6px 6px; background: var(--panel);
-  padding: 10px 12px; margin: 2px 0 6px; font-size: 11px;
-  display: flex; flex-direction: column; gap: 8px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--red);
+  border-radius: 0 6px 6px 6px;
+  background: var(--panel);
+  padding: 10px 12px;
+  margin: 2px 0 6px;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   animation: hwfit-panel-in 0.15s ease-out;
 }
 .hwfit-panel-header {
-  display: flex; align-items: center; gap: 8px; min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .hwfit-panel-model {
-  font-size: 11px; font-weight: 600; color: var(--fg);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
 }
 .hwfit-panel-badge {
-  font-size: 9px; padding: 2px 8px; border-radius: 10px;
+  font-size: 9px;
+  padding: 2px 8px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--red) 12%, transparent);
-  color: var(--red); font-weight: 600; flex-shrink: 0;
+  color: var(--red);
+  font-weight: 600;
+  flex-shrink: 0;
 }
 .hwfit-panel-fields {
-  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
 }
-.hwfit-panel-fields label, .hwfit-adv-grid label {
-  display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--fg-muted); white-space: nowrap;
+.hwfit-panel-fields label,
+.hwfit-adv-grid label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--fg-muted);
+  white-space: nowrap;
 }
-.hwfit-panel-fields input, .hwfit-panel-fields select,
-.hwfit-adv-grid input, .hwfit-adv-grid select {
-  background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
-  color: var(--fg); font-size: 11px; padding: 3px 6px; font-family: inherit;
-  outline: none; transition: border-color 0.15s;
+.hwfit-panel-fields input,
+.hwfit-panel-fields select,
+.hwfit-adv-grid input,
+.hwfit-adv-grid select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--fg);
+  font-size: 11px;
+  padding: 3px 6px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
 }
-.hwfit-panel-fields input:focus, .hwfit-adv-grid input:focus,
-.hwfit-panel-fields select:focus, .hwfit-adv-grid select:focus {
+.hwfit-panel-fields input:focus,
+.hwfit-adv-grid input:focus,
+.hwfit-panel-fields select:focus,
+.hwfit-adv-grid select:focus {
   border-color: var(--red);
 }
-.hwfit-panel-fields input[type="text"] { width: 60px; }
-.hwfit-adv-grid input[type="text"] { width: 80px; }
-.hwfit-adv-grid {
-  display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 6px 0;
+.hwfit-panel-fields input[type='text'] {
+  width: 60px;
 }
-.hwfit-cb input[type="checkbox"] { margin: 0 2px 0 0; }
-.hwfit-panel-advanced, .hwfit-panel-settings {
+.hwfit-adv-grid input[type='text'] {
+  width: 80px;
+}
+.hwfit-adv-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 6px 0;
+}
+.hwfit-cb input[type='checkbox'] {
+  margin: 0 2px 0 0;
+}
+.hwfit-panel-advanced,
+.hwfit-panel-settings {
   font-size: 10px;
 }
-.hwfit-panel-advanced summary, .hwfit-panel-settings summary {
-  cursor: pointer; color: var(--fg-muted); font-size: 10px;
-  user-select: none; padding: 2px 0;
+.hwfit-panel-advanced summary,
+.hwfit-panel-settings summary {
+  cursor: pointer;
+  color: var(--fg-muted);
+  font-size: 10px;
+  user-select: none;
+  padding: 2px 0;
 }
-.hwfit-panel-advanced summary:hover, .hwfit-panel-settings summary:hover { color: var(--fg); }
+.hwfit-panel-advanced summary:hover,
+.hwfit-panel-settings summary:hover {
+  color: var(--fg);
+}
 .hwfit-panel-cmd {
   font-family: 'Berkeley Mono', 'SF Mono', 'Fira Code', monospace;
-  font-size: 10px; padding: 6px 8px; border-radius: 4px;
-  background: var(--bg); border: 1px solid var(--border);
-  white-space: pre-wrap; word-break: break-all; max-height: 60px; overflow-y: auto;
+  font-size: 10px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 60px;
+  overflow-y: auto;
   color: var(--fg-muted);
 }
 .hwfit-panel-actions {
-  display: flex; gap: 4px; flex-wrap: wrap;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
 }
 .hwfit-panel-note {
   font-size: 10px;
@@ -4077,41 +4671,114 @@
 
 /* ── Recommendation facets: memory fit, task and runtime support are
    separate columns/labels (services/hwfit/facets.py classifies them). ── */
-.hwfit-c-task { width: 64px; overflow: hidden; text-overflow: ellipsis; }
-.hwfit-task-other { color: var(--warn); }
-.hwfit-c-mode.hwfit-runtime { overflow: hidden; text-overflow: ellipsis; }
-.hwfit-runtime svg { vertical-align: -1px; margin-right: 3px; }
-.hwfit-runtime-compatible svg { color: var(--green); }
-.hwfit-runtime-unverified svg { opacity: 0.7; }
-.hwfit-runtime-not_supported { color: var(--red); }
+.hwfit-c-task {
+  width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hwfit-task-other {
+  color: var(--warn);
+}
+.hwfit-c-mode.hwfit-runtime {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hwfit-runtime svg {
+  vertical-align: -1px;
+  margin-right: 3px;
+}
+.hwfit-runtime-compatible svg {
+  color: var(--green);
+}
+.hwfit-runtime-unverified svg {
+  opacity: 0.7;
+}
+.hwfit-runtime-not_supported {
+  color: var(--red);
+}
 .hwfit-task-divider {
-  cursor: default; margin-top: 4px; padding-top: 6px;
-  border-top: 1px solid var(--border); border-radius: 0;
-  font-size: 9px; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.3px;
+  cursor: default;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  font-size: 9px;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
 }
-.hwfit-task-divider:hover { background: none; }
+.hwfit-task-divider:hover {
+  background: none;
+}
 .hwfit-panel-facets {
-  display: flex; flex-wrap: wrap; gap: 4px 12px;
-  font-size: 10px; line-height: 1.35; color: var(--fg-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--fg-muted);
 }
-.hwfit-panel-facet-key { color: var(--fg); font-weight: 600; margin-right: 5px; }
+.hwfit-panel-facet-key {
+  color: var(--fg);
+  font-weight: 600;
+  margin-right: 5px;
+}
 
 /* ── Saved presets ── */
 .hwfit-preset {
-  display: flex; align-items: center; gap: 8px; padding: 6px 10px;
-  border: 1px solid var(--border); border-radius: 6px; font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11px;
   transition: border-color 0.15s;
 }
-.hwfit-preset:hover { border-color: var(--red); }
-.hwfit-preset-name { font-weight: 600; color: var(--fg); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hwfit-preset-model { font-size: 9px; color: var(--fg-muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hwfit-preset-backend { font-size: 9px; padding: 1px 6px; border-radius: 8px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg-muted); }
+.hwfit-preset:hover {
+  border-color: var(--red);
+}
+.hwfit-preset-name {
+  font-weight: 600;
+  color: var(--fg);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hwfit-preset-model {
+  font-size: 9px;
+  color: var(--fg-muted);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hwfit-preset-backend {
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  color: var(--fg-muted);
+}
 
 @media (max-width: 600px) {
-  .hwfit-c-ctx, .hwfit-c-speed, .hwfit-c-mode { display: none; }
-  .hwfit-panel-fields { flex-direction: column; align-items: stretch; }
-  .hwfit-panel-fields input[type="text"] { width: 100%; }
-  .hwfit-preset-model { display: none; }
+  .hwfit-c-ctx,
+  .hwfit-c-speed,
+  .hwfit-c-mode {
+    display: none;
+  }
+  .hwfit-panel-fields {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hwfit-panel-fields input[type='text'] {
+    width: 100%;
+  }
+  .hwfit-preset-model {
+    display: none;
+  }
 }
 
 /* ===== Settings Modal Layout ===== */
@@ -4135,8 +4802,12 @@
    drag/dock code clears this margin (sets inline margin:0) the moment a window
    is dragged, so moving the window still works exactly as before. */
 @media (min-width: 769px) {
-  #settings-modal { align-items: flex-start; }
-  #settings-modal .settings-modal-content { margin-top: 7vh; }
+  #settings-modal {
+    align-items: flex-start;
+  }
+  #settings-modal .settings-modal-content {
+    margin-top: 7vh;
+  }
 }
 
 .settings-modal-content .modal-header {
@@ -4150,21 +4821,21 @@
   max-height: calc(85vh - 60px);
 }
 
-.settings-modal-content[style*="height"],
+.settings-modal-content[style*='height'],
 #settings-modal.modal-right-docked .settings-modal-content {
   overflow: hidden;
 }
 
-.settings-modal-content[style*="height"] .settings-layout,
+.settings-modal-content[style*='height'] .settings-layout,
 #settings-modal.modal-right-docked .settings-layout {
   flex: 1 1 0;
   min-height: 0;
   max-height: none;
 }
 
-.settings-modal-content[style*="height"] .settings-panels,
+.settings-modal-content[style*='height'] .settings-panels,
 #settings-modal.modal-right-docked .settings-panels,
-.settings-modal-content[style*="height"] .settings-sidebar,
+.settings-modal-content[style*='height'] .settings-sidebar,
 #settings-modal.modal-right-docked .settings-sidebar {
   min-height: 0;
 }
@@ -4176,14 +4847,20 @@
   min-width: 0;
   border-right: 1px solid var(--border);
   padding: 8px;
-  transition: width 0.16s ease, flex-basis 0.16s ease;
+  transition:
+    width 0.16s ease,
+    flex-basis 0.16s ease;
   display: flex;
   flex-direction: column;
   gap: 2px;
   background: color-mix(in srgb, var(--fg) 2%, transparent);
 }
 
-.settings-sidebar-divider { height: 1px; background: var(--border); margin: 8px 12px; }
+.settings-sidebar-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 8px 12px;
+}
 .settings-sidebar-label {
   font-size: 9px;
   font-weight: 600;
@@ -4229,28 +4906,70 @@
   opacity: 1;
 }
 
-.settings-sidebar-divider { height: 1px; background: var(--border); margin: 8px 12px; }
+.settings-sidebar-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 8px 12px;
+}
 
 /* Keyboard shortcuts */
 .shortcut-category {
-  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
-  opacity: 0.4; padding: 8px 0 4px; margin-top: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.4;
+  padding: 8px 0 4px;
+  margin-top: 4px;
 }
-.shortcut-category:first-child { margin-top: 0; padding-top: 0; }
+.shortcut-category:first-child {
+  margin-top: 0;
+  padding-top: 0;
+}
 .shortcut-row {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 5px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
 }
-.shortcut-row:last-child { border-bottom: none; }
-.shortcut-row.shortcut-conflict { background: color-mix(in srgb, var(--warn) 6%, transparent); border-radius: 4px; padding: 5px 6px; }
-.shortcut-label { font-size: 12px; display: flex; align-items: center; gap: 6px; }
-.shortcut-icon { display: inline-flex; opacity: 0.5; flex-shrink: 0; }
+.shortcut-row:last-child {
+  border-bottom: none;
+}
+.shortcut-row.shortcut-conflict {
+  background: color-mix(in srgb, var(--warn) 6%, transparent);
+  border-radius: 4px;
+  padding: 5px 6px;
+}
+.shortcut-label {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shortcut-icon {
+  display: inline-flex;
+  opacity: 0.5;
+  flex-shrink: 0;
+}
 .shortcut-warn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 14px; height: 14px; border-radius: 50%; background: var(--warn); color: #fff;
-  font-size: 9px; font-weight: 700; margin-left: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--warn);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  margin-left: 4px;
 }
-.shortcut-controls { display: flex; align-items: center; gap: 4px; }
+.shortcut-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 /* Inline hint shown while rebinding a shortcut ("press a key" → "↵ Enter
    to save"). Subtle so it doesn't compete with the key caps. */
 .shortcut-hint {
@@ -4260,16 +4979,30 @@
   white-space: nowrap;
   margin-right: 2px;
 }
-.shortcut-hint[hidden] { display: none; }
+.shortcut-hint[hidden] {
+  display: none;
+}
 .shortcut-key {
-  font-family: inherit; font-size: 0; padding: 2px 4px;
-  background: transparent; border: none; border-radius: 4px;
-  color: var(--fg); cursor: pointer; display: flex; align-items: center; gap: 2px;
+  font-family: inherit;
+  font-size: 0;
+  padding: 2px 4px;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--fg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 2px;
   transition: all 0.15s;
 }
-.shortcut-key:hover { background: color-mix(in srgb, var(--accent, #cc6a3a) 8%, transparent); }
+.shortcut-key:hover {
+  background: color-mix(in srgb, var(--accent, #cc6a3a) 8%, transparent);
+}
 /* Unbound shortcut — show a dashed "Set" placeholder instead of keycaps. */
-.shortcut-key-unset { font-size: 10px; }
+.shortcut-key-unset {
+  font-size: 10px;
+}
 .shortcut-unset {
   font-size: 10px;
   padding: 2px 8px;
@@ -4277,10 +5010,17 @@
   border-radius: 4px;
   color: color-mix(in srgb, var(--fg) 45%, transparent);
 }
-.shortcut-key-unset:hover .shortcut-unset { border-color: var(--accent, var(--red)); color: var(--fg); }
+.shortcut-key-unset:hover .shortcut-unset {
+  border-color: var(--accent, var(--red));
+  color: var(--fg);
+}
 .shortcut-key kbd {
-  display: inline-block; font-family: inherit; font-size: 10px;
-  padding: 2px 6px; min-width: 20px; text-align: center;
+  display: inline-block;
+  font-family: inherit;
+  font-size: 10px;
+  padding: 2px 6px;
+  min-width: 20px;
+  text-align: center;
   /* Highlight kbd chips in the theme accent so they stand out from
      normal text and clearly mark "this is a key you press". */
   background: color-mix(in srgb, var(--accent, var(--red)) 14%, var(--bg));
@@ -4295,20 +5035,47 @@
   background: color-mix(in srgb, var(--accent, #cc6a3a) 10%, transparent);
   animation: shortcut-pulse 1s infinite;
 }
-.shortcut-key.listening kbd { border-color: var(--accent, #cc6a3a); }
-.shortcut-action-btn {
-  width: 24px; height: 24px; border-radius: 4px; border: 1px solid var(--border);
-  background: transparent; color: var(--fg); cursor: pointer; font-size: 13px;
-  display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+.shortcut-key.listening kbd {
+  border-color: var(--accent, #cc6a3a);
 }
-.shortcut-action-btn:not(.is-reset):hover { border-color: var(--accent, #cc6a3a); background: color-mix(in srgb, var(--accent, #cc6a3a) 10%, var(--bg)); }
-.shortcut-action-btn.is-reset { opacity: 0.55; border-color: transparent; background: transparent; }
+.shortcut-action-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.shortcut-action-btn:not(.is-reset):hover {
+  border-color: var(--accent, #cc6a3a);
+  background: color-mix(in srgb, var(--accent, #cc6a3a) 10%, var(--bg));
+}
+.shortcut-action-btn.is-reset {
+  opacity: 0.55;
+  border-color: transparent;
+  background: transparent;
+}
 .shortcut-action-btn.is-reset:hover,
 .shortcut-action-btn.is-reset:focus,
-.shortcut-action-btn.is-reset:active { opacity: 0.55; background: transparent; border-color: transparent; }
+.shortcut-action-btn.is-reset:active {
+  opacity: 0.55;
+  background: transparent;
+  border-color: transparent;
+}
 @keyframes shortcut-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
 }
 
 .settings-panels {
@@ -4320,10 +5087,18 @@
 .settings-appearance-panel:not(.hidden) {
   display: flex;
 }
-.settings-appearance-panel > .admin-card:nth-of-type(1) { order: 3; }
-.settings-appearance-panel > .admin-card:nth-of-type(2) { order: 1; }
-.settings-appearance-panel > .admin-card:nth-of-type(3) { order: 2; }
-.settings-appearance-panel > .admin-card:nth-of-type(n+4) { order: 4; }
+.settings-appearance-panel > .admin-card:nth-of-type(1) {
+  order: 3;
+}
+.settings-appearance-panel > .admin-card:nth-of-type(2) {
+  order: 1;
+}
+.settings-appearance-panel > .admin-card:nth-of-type(3) {
+  order: 2;
+}
+.settings-appearance-panel > .admin-card:nth-of-type(n + 4) {
+  order: 4;
+}
 
 /* Mobile: stack tabs on top */
 @media (max-width: 600px) {

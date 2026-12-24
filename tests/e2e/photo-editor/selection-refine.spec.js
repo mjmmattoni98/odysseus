@@ -64,17 +64,18 @@ test('cut selection removes source pixels in one undoable step', async ({ page }
   await dragOnCanvas(page, { x: 0.25, y: 0.25 }, { x: 0.65, y: 0.65 });
 
   const before = await editorState(page);
-  const sourceSignature = () => page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    const layer = state.layers.find(item => item.name === 'Edit');
-    const data = layer.canvas.getContext('2d').getImageData(0, 0, layer.canvas.width, layer.canvas.height).data;
-    let hash = 2166136261;
-    for (const value of data) {
-      hash ^= value;
-      hash = Math.imul(hash, 16777619);
-    }
-    return hash >>> 0;
-  });
+  const sourceSignature = () =>
+    page.evaluate(async () => {
+      const { state } = await import('/static/js/editor/state.js');
+      const layer = state.layers.find((item) => item.name === 'Edit');
+      const data = layer.canvas.getContext('2d').getImageData(0, 0, layer.canvas.width, layer.canvas.height).data;
+      let hash = 2166136261;
+      for (const value of data) {
+        hash ^= value;
+        hash = Math.imul(hash, 16777619);
+      }
+      return hash >>> 0;
+    });
   const beforeSource = await sourceSignature();
   await page.keyboard.press('Control+x');
   // Cut copies to the clipboard and erases the selected pixels in place —
@@ -99,14 +100,19 @@ test('completed lasso copy preserves the source layer coordinate space', async (
   await selectTool(page, 'brush');
   await dragOnCanvas(page, { x: 0.28, y: 0.3 }, { x: 0.62, y: 0.58 });
   await selectTool(page, 'lasso');
-  await drawLasso(page, [[0.26, 0.26], [0.68, 0.26], [0.68, 0.64], [0.26, 0.64]]);
+  await drawLasso(page, [
+    [0.26, 0.26],
+    [0.68, 0.26],
+    [0.68, 0.64],
+    [0.26, 0.64],
+  ]);
 
   const before = await editorState(page);
-  const source = before.layers.find(layer => layer.id === before.activeLayerId);
+  const source = before.layers.find((layer) => layer.id === before.activeLayerId);
   await page.locator('#ge-lasso-copy').click();
   await expect(page.locator('.ge-layer-item').filter({ hasText: 'Wand copy' })).toBeVisible();
   const copied = await editorState(page);
-  const copy = copied.layers.find(layer => layer.name === 'Wand copy');
+  const copy = copied.layers.find((layer) => layer.name === 'Wand copy');
   expect(copy.size).toEqual(source.size);
   expect(copy.offset).toEqual(source.offset);
 });
@@ -121,7 +127,8 @@ test('selection refine previews safely and layer masks round-trip to selection',
   const expand = page.locator('.ge-filter-modal input[data-key="expand"]');
   await expand.fill('12');
   await expand.dispatchEvent('input');
-  await expect.poll(async () => (await editorState(page)).selection.bounds.width)
+  await expect
+    .poll(async () => (await editorState(page)).selection.bounds.width)
     .toBeGreaterThan(original.bounds.width);
   await page.locator('.ge-filter-modal [data-action="cancel"]').click();
   expect((await editorState(page)).selection.pixelHash).toBe(original.pixelHash);
@@ -137,7 +144,7 @@ test('selection refine previews safely and layer masks round-trip to selection',
 
   await page.locator('.ge-layer-controls:visible .ge-true-mask-btn').click();
   let current = await editorState(page);
-  const active = current.layers.find(layer => layer.id === current.activeLayerId);
+  const active = current.layers.find((layer) => layer.id === current.activeLayerId);
   expect(active.masks).toHaveLength(1);
   expect(active.masks[0].mode).toBe('layer');
   expect(active.masks[0].pixelHash).toBe(refined.pixelHash);
@@ -153,22 +160,42 @@ test('selection refine previews safely and layer masks round-trip to selection',
 test('lasso uses the shared replace, add, subtract, and intersect modes', async ({ page }) => {
   await openBlankEditor(page, { width: 320, height: 240 }, 'Lasso combine modes');
   await selectTool(page, 'lasso');
-  await drawLasso(page, [[0.1, 0.2], [0.35, 0.2], [0.35, 0.55], [0.1, 0.55]]);
+  await drawLasso(page, [
+    [0.1, 0.2],
+    [0.35, 0.2],
+    [0.35, 0.55],
+    [0.1, 0.55],
+  ]);
   const first = (await editorState(page)).selection;
   expect(first.source).toBe('lasso');
 
   await page.locator('#ge-lasso-section [data-wand-mode="add"]').click();
-  await drawLasso(page, [[0.55, 0.2], [0.85, 0.2], [0.85, 0.55], [0.55, 0.55]]);
+  await drawLasso(page, [
+    [0.55, 0.2],
+    [0.85, 0.2],
+    [0.85, 0.55],
+    [0.55, 0.55],
+  ]);
   const added = (await editorState(page)).selection;
   expect(added.bounds.width).toBeGreaterThan(first.bounds.width);
 
   await page.locator('#ge-lasso-section [data-wand-mode="subtract"]').click();
-  await drawLasso(page, [[0.05, 0.15], [0.4, 0.15], [0.4, 0.6], [0.05, 0.6]]);
+  await drawLasso(page, [
+    [0.05, 0.15],
+    [0.4, 0.15],
+    [0.4, 0.6],
+    [0.05, 0.6],
+  ]);
   const subtracted = (await editorState(page)).selection;
   expect(subtracted.bounds.x).toBeGreaterThan(first.bounds.x);
 
   await page.locator('#ge-lasso-section [data-wand-mode="intersect"]').click();
-  await drawLasso(page, [[0.65, 0.25], [0.78, 0.25], [0.78, 0.48], [0.65, 0.48]]);
+  await drawLasso(page, [
+    [0.65, 0.25],
+    [0.78, 0.25],
+    [0.78, 0.48],
+    [0.65, 0.48],
+  ]);
   const intersected = (await editorState(page)).selection;
   expect(intersected.bounds.width).toBeLessThan(subtracted.bounds.width);
 });

@@ -14,19 +14,68 @@
  * order. tests/test_static_stylesheet_manifest.py and
  * tests/test_css_computed_style_snapshot.py fail if that drifts.
  */
-button.cal-btn { background:color-mix(in srgb, var(--fg) 8%, transparent); border:1px solid var(--border); color:var(--fg); border-radius:5px; padding:0 14px; height:28px; font-size:11px; font-weight:500; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; transition:background 0.15s, border-color 0.15s; }
-button.cal-btn:hover { background:color-mix(in srgb, var(--fg) 14%, transparent); }
-button.cal-btn.cal-btn-primary { background:var(--accent, var(--red)); color:var(--bg); border-color:var(--accent, var(--red)); }
-button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var(--red)); }
+button.cal-btn {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 5px;
+  padding: 0 14px;
+  height: 28px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+button.cal-btn:hover {
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+}
+button.cal-btn.cal-btn-primary {
+  background: var(--accent, var(--red));
+  color: var(--bg);
+  border-color: var(--accent, var(--red));
+}
+button.cal-btn.cal-btn-primary:hover {
+  opacity: 0.9;
+  background: var(--accent, var(--red));
+}
 @media (max-width: 600px) {
-  .cal-modal-container { max-width:100vw; width:100vw; border-radius:0; max-height:100vh; height:100vh; }
-  .cal-day { min-height:58px; padding:3px; }
-  .cal-day-num { font-size:10px; }
-  .cal-event-preview { display:none; }
-  .cal-multiday { font-size:8.5px; padding:0 4px; }
-  .cal-event-row { min-height:16px; padding:2px 3px; gap:3px; }
+  .cal-modal-container {
+    max-width: 100vw;
+    width: 100vw;
+    border-radius: 0;
+    max-height: 100vh;
+    height: 100vh;
+  }
+  .cal-day {
+    min-height: 58px;
+    padding: 3px;
+  }
+  .cal-day-num {
+    font-size: 10px;
+  }
+  .cal-event-preview {
+    display: none;
+  }
+  .cal-multiday {
+    font-size: 8.5px;
+    padding: 0 4px;
+  }
+  .cal-event-row {
+    min-height: 16px;
+    padding: 2px 3px;
+    gap: 3px;
+  }
   .cal-event-row-name,
-  .cal-event-row-time { font-size:9.5px; }
+  .cal-event-row-time {
+    font-size: 9.5px;
+  }
   /* Two-row toolbar on mobile:
         Row 1 — Title (full width)
         Row 2 — [← Today →] [view toggle] [settings/sync/filters/+New]
@@ -57,7 +106,9 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   .cal-quickadd-row {
     top: -2px;
   }
-  .cal-toolbar-right::-webkit-scrollbar { display: none; }
+  .cal-toolbar-right::-webkit-scrollbar {
+    display: none;
+  }
   .cal-title {
     font-size: 13px;
     padding: 0 4px;
@@ -66,25 +117,43 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   #cal-side-next {
     display: none !important;
   }
-  .cal-nav { padding: 2px 5px; font-size: 10px; }
-  .cal-view-btn { padding: 2px 5px; font-size: 9px; }
+  .cal-nav {
+    padding: 2px 5px;
+    font-size: 10px;
+  }
+  .cal-view-btn {
+    padding: 2px 5px;
+    font-size: 9px;
+  }
   .cal-filters {
     gap: 3px;
     margin: 0 0 6px;
     padding: 0;
   }
-  .cal-filter-toggle { top: -5px; }
-  .cal-filter-item { font-size: 9px; padding: 1px 5px; }
-  .cal-year { grid-template-columns:repeat(3, 1fr); gap:6px; }
-  .cal-year-cell { font-size:7px; }
+  .cal-filter-toggle {
+    top: -5px;
+  }
+  .cal-filter-item {
+    font-size: 9px;
+    padding: 1px 5px;
+  }
+  .cal-year {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .cal-year-cell {
+    font-size: 7px;
+  }
 }
 
 /* ═══ Research Panel ═══ */
 /* .research-overlay inherits from .modal — no extra layout needed */
 .research-pane {
-  display:flex; flex-direction:column;
-  padding:10px; box-sizing:border-box;
-  font-size:12px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  box-sizing: border-box;
+  font-size: 12px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -97,7 +166,8 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
    flat background; only this thin border ring remains animated. */
 .research-pane::after {
   content: '';
-  position: absolute; inset: 0;
+  position: absolute;
+  inset: 0;
   z-index: 1;
   pointer-events: none;
   border-radius: inherit;
@@ -121,24 +191,39 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   mask-composite: exclude;
 }
 @media (prefers-reduced-motion: reduce) {
-  .research-pane::after { animation: none; opacity: 0.4; }
+  .research-pane::after {
+    animation: none;
+    opacity: 0.4;
+  }
 }
 .research-pane-header {
-  display:flex; justify-content:space-between; align-items:center;
-  margin-bottom:6px; cursor:grab; user-select:none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  cursor: grab;
+  user-select: none;
 }
 .research-pane-title-icon {
   display: inline-flex;
   align-items: center;
 }
-.research-pane-title-icon svg { display: block; }
+.research-pane-title-icon svg {
+  display: block;
+}
 .research-pane-header-actions {
-  display: flex; align-items: center; gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
   margin-left: auto;
 }
 .research-pane-body {
-  flex: 1; min-height: 0; overflow: hidden;
-  display: flex; flex-direction: column; gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   /* Flat surface — matches Library's .modal-body (no inset sub-window).
      The outer .research-pane already provides the 10px padding + border. */
   padding: 0;
@@ -163,7 +248,9 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   gap: 5px;
   white-space: nowrap;
 }
-.research-tabs .memory-tab[hidden] { display: none !important; }
+.research-tabs .memory-tab[hidden] {
+  display: none !important;
+}
 .research-tabs .memory-tab svg {
   width: 12px;
   height: 12px;
@@ -186,32 +273,50 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   opacity: 0.55;
   font-weight: normal;
 }
-.research-tab-heading #research-history-clear { margin-left: auto; }
+.research-tab-heading #research-history-clear {
+  margin-left: auto;
+}
 /* Match the .admin-card surface used in Cookbook (Download / Serve sections):
    var(--panel) bg with var(--border) and rounded corners. */
 .research-new-job {
   flex-shrink: 0;
 }
 .research-query {
-  width:100%; resize:vertical; min-height:80px; max-height:240px;
+  width: 100%;
+  resize: vertical;
+  min-height: 80px;
+  max-height: 240px;
   /* Match the rest of the app's inputs (var(--bg) page tone) rather than
      the darker panel tone — keeps the input readable on the dark sub-window. */
-  background: var(--bg); color: var(--fg);
-  border:1px solid var(--border); border-radius:6px;
-  padding:8px 10px; font-size:12px; font-family:inherit;
-  box-sizing:border-box;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  box-sizing: border-box;
   margin-top: 6px;
 }
-.research-query:focus { outline:none; border-color:var(--accent-primary, var(--red)); }
+.research-query:focus {
+  outline: none;
+  border-color: var(--accent-primary, var(--red));
+}
 .research-settings-row {
-  display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
   padding: 8px 10px;
   background: color-mix(in srgb, var(--fg) 3%, transparent);
   border: 1px solid var(--border);
   border-radius: 6px;
 }
 .research-setting {
-  display:flex; flex-direction:column; flex:1; min-width:104px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 104px;
 }
 .research-setting:has(#research-rounds),
 .research-setting:has(#research-category) {
@@ -228,31 +333,49 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   top: 1px;
 }
 .research-setting-label {
-  font-size:9px; text-transform:uppercase; letter-spacing:0.5px;
-  color:var(--accent, var(--red)); opacity:1; margin-bottom:2px;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--accent, var(--red));
+  opacity: 1;
+  margin-bottom: 2px;
 }
 /* Per-run source rules: full-width row under the pickers. */
 .research-source-rules {
   flex-basis: 100%;
-  display: flex; flex-direction: column; gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin-top: 4px;
 }
 .research-source-rules-fields {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 .research-source-rules-fields .memory-search-input {
-  margin-top: 0; height: 28px; font-size: 12px;
+  margin-top: 0;
+  height: 28px;
+  font-size: 12px;
 }
 .research-official-toggle {
-  display: inline-flex; align-items: center; gap: 8px; width: fit-content;
-  font-size: 11px; color: var(--fg); cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  font-size: 11px;
+  color: var(--fg);
+  cursor: pointer;
 }
 @media (max-width: 600px) {
-  .research-source-rules-fields { grid-template-columns: 1fr; }
+  .research-source-rules-fields {
+    grid-template-columns: 1fr;
+  }
 }
 .research-job-citation-note {
   margin: 2px 0 4px;
-  font-size: 10px; line-height: 1.35;
+  font-size: 10px;
+  line-height: 1.35;
   color: var(--color-warning);
 }
 .research-native-select {
@@ -266,14 +389,28 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   white-space: nowrap !important;
   border: 0 !important;
 }
-.research-picker { position: relative; min-width: 0; }
+.research-picker {
+  position: relative;
+  min-width: 0;
+}
 .research-picker-btn {
-  width: 100%; height: 28px; padding: 0 8px;
-  display: flex; align-items: center; gap: 6px;
-  background: var(--bg); color: var(--fg);
-  border: 1px solid var(--border); border-radius: 6px;
-  font: inherit; font-size: 12px; cursor: pointer; text-align: left;
-  transition: border-color 0.14s ease, background 0.14s ease;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease;
 }
 .research-picker-btn:hover,
 .research-picker.open .research-picker-btn {
@@ -281,34 +418,64 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   background: color-mix(in srgb, var(--accent, var(--red)) 5%, var(--bg));
 }
 .research-picker-current {
-  min-width: 0; flex: 1; display: flex; align-items: center; gap: 6px;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .research-picker-icon {
-  width: 15px; height: 15px; flex: 0 0 15px;
-  display: inline-flex; align-items: center; justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--accent, var(--red));
 }
-.research-picker-icon svg { width: 15px; height: 15px; display: block; }
+.research-picker-icon svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
 .research-picker-btn > svg {
-  width: 9px; height: 9px; flex-shrink: 0; opacity: 0.5;
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  opacity: 0.5;
   transition: transform 0.14s ease;
 }
 .research-picker-menu {
-  position: absolute; z-index: 120;
-  top: calc(100% + 4px); left: 0;
-  width: max-content; min-width: 100%; max-width: min(280px, 82vw);
-  max-height: 230px; overflow-y: auto;
+  position: absolute;
+  z-index: 120;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(280px, 82vw);
+  max-height: 230px;
+  overflow-y: auto;
   padding: 4px;
   background: var(--panel, var(--bg));
-  border: 1px solid var(--border); border-radius: 7px;
-  box-shadow: 0 10px 28px rgba(0,0,0,0.32);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
 }
 .research-picker-option {
-  width: 100%; min-height: 31px; padding: 6px 7px;
-  display: flex; align-items: center; gap: 7px;
-  border: 0; border-radius: 5px;
-  background: transparent; color: var(--fg);
-  font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+  width: 100%;
+  min-height: 31px;
+  padding: 6px 7px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
   white-space: nowrap;
 }
 .research-picker-option:hover,
@@ -319,30 +486,61 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   color: var(--accent, var(--red));
   background: color-mix(in srgb, var(--accent, var(--red)) 10%, transparent);
 }
-.research-picker-check { margin-left: auto; opacity: 0; color: var(--accent, var(--red)); }
+.research-picker-check {
+  margin-left: auto;
+  opacity: 0;
+  color: var(--accent, var(--red));
+}
 .research-controls-row {
-  display:flex; align-items:center; gap:8px; margin-top:10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
 }
 .research-start-btn {
-  margin-left:auto;
-  display:flex; align-items:center; gap:5px;
-  height:28px; padding:0 14px; border:none; border-radius:6px;
-  background:var(--accent-primary, var(--red)); color:var(--bg);
-  font-size:12px; font-weight:600; cursor:pointer;
-  transition:opacity 0.15s;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 6px;
+  background: var(--accent-primary, var(--red));
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
 }
-.research-start-btn:hover { opacity:0.85; color:var(--fg); }
-.research-start-btn:hover svg { color:inherit; }
-.research-start-btn:disabled, .research-start-btn.research-start-busy {
-  opacity:0.7; cursor:wait;
+.research-start-btn:hover {
+  opacity: 0.85;
+  color: var(--fg);
+}
+.research-start-btn:hover svg {
+  color: inherit;
+}
+.research-start-btn:disabled,
+.research-start-btn.research-start-busy {
+  opacity: 0.7;
+  cursor: wait;
 }
 .research-start-spinner {
-  display:inline-block; width:11px; height:11px; vertical-align:-1px; margin-right:4px;
-  border:2px solid currentColor; border-right-color:transparent; border-radius:50%;
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  vertical-align: -1px;
+  margin-right: 4px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
 .research-category-row {
-  display:flex; gap:4px; margin-top:8px; flex-wrap:wrap;
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  flex-wrap: wrap;
 }
 /* Mobile: keep the category chips on ONE row (scroll horizontally) instead of
    wrapping to two rows. */
@@ -353,9 +551,15 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
-  .research-category-row::-webkit-scrollbar { display: none; }
-  .research-cat { flex-shrink: 0; white-space: nowrap;   position: relative; top: -8px;
-}
+  .research-category-row::-webkit-scrollbar {
+    display: none;
+  }
+  .research-cat {
+    flex-shrink: 0;
+    white-space: nowrap;
+    position: relative;
+    top: -8px;
+  }
 }
 /* Match .doclib-chip exactly so categories feel like document filter tags. */
 .research-cat {
@@ -367,11 +571,16 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   color: var(--fg-muted);
   cursor: pointer;
   user-select: none;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
   position: relative;
   top: -4px;
 }
-.research-cat:hover { border-color: var(--red); }
+.research-cat:hover {
+  border-color: var(--red);
+}
 .research-cat.active {
   background: color-mix(in srgb, var(--red) 15%, transparent);
   border-color: color-mix(in srgb, var(--red) 40%, transparent);
@@ -380,17 +589,35 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
 /* Match the Cookbook "Trending models" toggle (a left-aligned memory-toolbar-btn
    with an arrow + label) instead of the old tiny-uppercase borderless text. */
 .research-settings-toggle {
-  display:flex; align-items:center; gap:6px;
-  width:100%; text-align:left;
-  height:24px; padding:0 8px; margin-top:10px;
-  background:none; border:1px solid var(--border); border-radius:4px;
-  color:color-mix(in srgb, var(--fg) 60%, transparent);
-  font-size:11px; font-family:inherit; cursor:pointer;
-  transition:all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  height: 24px;
+  padding: 0 8px;
+  margin-top: 10px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: color-mix(in srgb, var(--fg) 60%, transparent);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
 }
-.research-settings-toggle:hover { color:var(--fg); border-color:var(--fg); }
-.research-settings-chevron { display:inline-flex; transition:transform 0.2s; margin-left:auto; }
-.research-settings-toggle.collapsed .research-settings-chevron { transform:rotate(-90deg); }
+.research-settings-toggle:hover {
+  color: var(--fg);
+  border-color: var(--fg);
+}
+.research-settings-chevron {
+  display: inline-flex;
+  transition: transform 0.2s;
+  margin-left: auto;
+}
+.research-settings-toggle.collapsed .research-settings-chevron {
+  transform: rotate(-90deg);
+}
 /* When settings is EXPANDED, merge the toggle bar visually into the
    settings body so it's clear the row below is the toggle's content
    (no gap, no doubled border between them). */
@@ -406,12 +633,14 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   border-top-color: color-mix(in srgb, var(--border) 50%, transparent);
 }
 .research-add-btn {
-  height:28px;
-  padding:0 10px;
-  color:var(--fg);
-  font-size:11px;
+  height: 28px;
+  padding: 0 10px;
+  color: var(--fg);
+  font-size: 11px;
 }
-.research-add-btn:hover { background:color-mix(in srgb, var(--border) 30%, transparent); }
+.research-add-btn:hover {
+  background: color-mix(in srgb, var(--border) 30%, transparent);
+}
 
 /* Popover anchored to the Start-All button — pick parallel vs sequential
    without the heavy "Run N jobs" modal. Drops down by default, flips to
@@ -424,15 +653,21 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   padding: 5px;
   font-size: 13px;
   animation: rrm-pop-in 0.12s ease-out both;
   transform-origin: top right;
 }
 @keyframes rrm-pop-in {
-  from { opacity: 0; transform: scale(0.96) translateY(-2px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 .research-run-mode-popover .research-run-mode-row {
   display: flex;
@@ -448,19 +683,29 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   border-radius: 6px;
   cursor: pointer;
 }
-.research-run-mode-popover .research-run-mode-row svg { flex-shrink: 0; opacity: 0.8; }
+.research-run-mode-popover .research-run-mode-row svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
 .research-run-mode-popover .rrm-title {
   font-weight: 600;
   font-size: 13px;
   color: var(--fg);
 }
 .research-jobs-list {
-  flex:1; min-height:0; overflow-y:auto; padding:6px 0;
-  display: flex; flex-direction: column; gap: 6px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .research-empty {
-  text-align:center; padding:30px 14px;
-  font-size:12px; opacity:0.4;
+  text-align: center;
+  padding: 30px 14px;
+  font-size: 12px;
+  opacity: 0.4;
 }
 /* Cards match Library's .doclib-card: subtle fg 3% tint over var(--bg). */
 .research-job-card {
@@ -471,7 +716,10 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   border: 1px solid color-mix(in srgb, var(--cat-color) 25%, var(--border));
   border-left: 3px solid var(--cat-color);
   border-radius: 8px;
-  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
 }
 .research-job-card:hover {
   background: color-mix(in srgb, var(--cat-color) 7%, var(--bg));
@@ -481,33 +729,101 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   background: color-mix(in srgb, var(--cat-color) 8%, var(--bg));
   box-shadow: inset 0 1px color-mix(in srgb, var(--cat-color) 14%, transparent);
 }
-.research-job-card.queued { --cat-color: var(--fg-dim, #888); }
-.background-tools-status.agent-thread { min-width: 0; width: calc(100% - 32px); max-width: 640px; }
-.chat-research-card .agent-thread-header { width: 100%; min-height: 44px; background: none; border: 0; border-radius: 0; text-align: left; font-family: inherit; }
-.chat-research-card .agent-thread-header:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-.chat-research-card.agent-thread-node .agent-thread-dot { top: 23px; }
-.chat-research-card .agent-thread-status { min-width: 0; }
-.chat-research-background { display: inline-flex; align-items: center; gap: 5px; margin-left: 0; white-space: nowrap; flex-shrink: 0; }
-.chat-research-background .spinner-whirlpool { margin: 0 !important; }
-.chat-research-background canvas { transform: translateY(-2px); }
-.chat-research-card .research-job-query { white-space: normal; overflow-wrap: anywhere; font-size: 12px; }
-.chat-research-detail { margin-top: 5px; font-size: 12px; color: var(--fg-dim, #888); }
-.chat-research-open { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin-top: 4px; color: var(--red); text-decoration: underline; }
-.chat-research-open:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 4px; }
+.research-job-card.queued {
+  --cat-color: var(--fg-dim, #888);
+}
+.background-tools-status.agent-thread {
+  min-width: 0;
+  width: calc(100% - 32px);
+  max-width: 640px;
+}
+.chat-research-card .agent-thread-header {
+  width: 100%;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  font-family: inherit;
+}
+.chat-research-card .agent-thread-header:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+.chat-research-card.agent-thread-node .agent-thread-dot {
+  top: 23px;
+}
+.chat-research-card .agent-thread-status {
+  min-width: 0;
+}
+.chat-research-background {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.chat-research-background .spinner-whirlpool {
+  margin: 0 !important;
+}
+.chat-research-background canvas {
+  transform: translateY(-2px);
+}
+.chat-research-card .research-job-query {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.chat-research-detail {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--fg-dim, #888);
+}
+.chat-research-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  margin-top: 4px;
+  color: var(--red);
+  text-decoration: underline;
+}
+.chat-research-open:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .research-job-card.error,
-.research-job-card.cancelled { --cat-color: #f44336; }
+.research-job-card.cancelled {
+  --cat-color: #f44336;
+}
 /* Per-category theming — picks up a category accent, badge, and soft tint */
-.research-job-card[data-category] { --cat-color: var(--accent, var(--red)); }
-.research-job-card[data-category="product"]    { --cat-color: #5b8abf; }
-.research-job-card[data-category="comparison"] { --cat-color: #e5a33a; }
-.research-job-card[data-category="howto"]      { --cat-color: #82c882; }
-.research-job-card[data-category="landscape"]  { --cat-color: #a07ae0; }
-.research-job-card[data-category="factcheck"]  { --cat-color: var(--red); }
+.research-job-card[data-category] {
+  --cat-color: var(--accent, var(--red));
+}
+.research-job-card[data-category='product'] {
+  --cat-color: #5b8abf;
+}
+.research-job-card[data-category='comparison'] {
+  --cat-color: #e5a33a;
+}
+.research-job-card[data-category='howto'] {
+  --cat-color: #82c882;
+}
+.research-job-card[data-category='landscape'] {
+  --cat-color: #a07ae0;
+}
+.research-job-card[data-category='factcheck'] {
+  --cat-color: var(--red);
+}
 /* Inline category label — sits beside the title in low-opacity colored
    text instead of a separate pill. Picks up the per-card --cat-color. */
 /* Uncategorized (default-format) research = "standard", shown in the same
    green as its left border so the green reads as a labelled category. */
-.research-cat-badge.research-cat-standard { color: var(--cat-color); }
+.research-cat-badge.research-cat-standard {
+  color: var(--cat-color);
+}
 .research-cat-badge {
   font-size: 9px;
   font-weight: 600;
@@ -525,8 +841,11 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
 
 /* Category hero banner */
 .research-hero {
-  display: flex; align-items: center; gap: 14px;
-  padding: 16px 18px; margin: 8px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  margin: 8px 0 14px;
   border-radius: 10px;
   background: linear-gradient(
     135deg,
@@ -534,67 +853,105 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
     color-mix(in srgb, var(--cat-color, var(--accent)) 5%, transparent) 100%
   );
   border-left: 4px solid var(--cat-color, var(--accent));
-  position: relative; overflow: hidden;
+  position: relative;
+  overflow: hidden;
 }
 .research-hero-icon {
-  flex-shrink: 0; width: 32px; height: 32px;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
   color: var(--cat-color, var(--accent));
-  display: flex; align-items: center; justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--cat-color, var(--accent)) 40%, transparent));
 }
-.research-hero-text { flex: 1; min-width: 0; }
+.research-hero-text {
+  flex: 1;
+  min-width: 0;
+}
 .research-hero-label {
-  font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px;
-  font-weight: 700; opacity: 0.7; margin-bottom: 3px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  font-weight: 700;
+  opacity: 0.7;
+  margin-bottom: 3px;
   color: var(--cat-color, var(--accent));
 }
 .research-hero-query {
-  font-size: 15px; font-weight: 600;
-  line-height: 1.3; color: var(--fg);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--fg);
 }
-
-
-
-
-
 
 .research-job-header {
-  display:flex; align-items:center; gap:7px; min-height:24px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
 }
 .research-job-query {
-  flex:1; min-width:0; font-size:12px; font-weight:650;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 650;
   letter-spacing: 0;
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--fg);
   transform: translateY(-4px);
 }
 .research-job-time,
 .research-job-meta {
-  font-size:10px; opacity:0.5; white-space:nowrap; font-family:monospace;
+  font-size: 10px;
+  opacity: 0.5;
+  white-space: nowrap;
+  font-family: monospace;
 }
 .research-job-status {
-  font-size:10px; text-transform:uppercase; opacity:0.6;
+  font-size: 10px;
+  text-transform: uppercase;
+  opacity: 0.6;
 }
 .research-job-cancel,
 .research-job-remove,
 .research-job-report-link {
-  background:transparent; border:none; color:var(--fg);
-  opacity:0.4; cursor:pointer; padding:2px; display:flex;
-  transition:opacity 0.15s;
+  background: transparent;
+  border: none;
+  color: var(--fg);
+  opacity: 0.4;
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  transition: opacity 0.15s;
 }
 /* Minimize toggle for the per-job synapse "tree" visual. */
 .research-synapse-toggle {
-  background:transparent; border:none; color:var(--fg);
-  opacity:0.4; cursor:pointer; padding:2px; display:flex;
-  transition:opacity 0.15s;
+  background: transparent;
+  border: none;
+  color: var(--fg);
+  opacity: 0.4;
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  transition: opacity 0.15s;
 }
 .research-job-model {
-  font-size:9px; opacity:0.4; white-space:nowrap;
-  max-width:120px; overflow:hidden; text-overflow:ellipsis;
+  font-size: 9px;
+  opacity: 0.4;
+  white-space: nowrap;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .research-job-actions {
-  display:flex; gap:5px; margin-top:7px;
-  align-items:center;
+  display: flex;
+  gap: 5px;
+  margin-top: 7px;
+  align-items: center;
 }
 .research-job-thumb-frame {
   position: relative;
@@ -628,14 +985,17 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
 }
 .research-job-thumb-empty {
   display: inline-block;
-  background:
-    linear-gradient(135deg,
-      color-mix(in srgb, var(--fg) 7%, transparent),
-      color-mix(in srgb, var(--fg) 3%, transparent));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--fg) 7%, transparent),
+    color-mix(in srgb, var(--fg) 3%, transparent)
+  );
 }
 /* Match .doclib-toolbar-btn — same font, padding, hover */
 .research-job-action {
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 5px 10px;
   background: none;
   border: 1px solid var(--border);
@@ -651,39 +1011,71 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   color: var(--fg);
   border-color: var(--fg);
 }
-.research-job-action-dim { opacity: 0.5; border-color: transparent; }
+.research-job-action-dim {
+  opacity: 0.5;
+  border-color: transparent;
+}
 .research-job-action-copied {
   color: var(--color-success) !important;
   border-color: color-mix(in srgb, var(--color-success) 45%, var(--border)) !important;
   opacity: 1 !important;
 }
-.research-job-overflow { position: relative; margin-left: auto; }
+.research-job-overflow {
+  position: relative;
+  margin-left: auto;
+}
 .research-job-more {
-  width: 30px; height: 30px; padding: 0;
-  justify-content: center; color: var(--fg-muted);
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  justify-content: center;
+  color: var(--fg-muted);
 }
 .research-job-menu {
-  position: absolute; z-index: 140;
-  right: 0; top: calc(100% + 5px);
+  position: absolute;
+  z-index: 140;
+  right: 0;
+  top: calc(100% + 5px);
   min-width: 168px;
   cursor: default;
 }
-.research-job-menu > .dropdown-item-compact svg { width: 13px; height: 13px; flex-shrink: 0; opacity: 0.72; }
-.research-job-menu > [data-menu-action="copy"] { position: relative; top: -2px; }
-.research-job-menu > [data-menu-action="dismiss"] { position: relative; top: 2px; }
+.research-job-menu > .dropdown-item-compact svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  opacity: 0.72;
+}
+.research-job-menu > [data-menu-action='copy'] {
+  position: relative;
+  top: -2px;
+}
+.research-job-menu > [data-menu-action='dismiss'] {
+  position: relative;
+  top: 2px;
+}
 .research-job-phase {
-  font-size:10px; font-weight:600; color:var(--cat-color);
-  margin:7px 0 2px; padding:5px 7px;
-  background:color-mix(in srgb, var(--cat-color) 8%, transparent);
-  border-radius:4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--cat-color);
+  margin: 7px 0 2px;
+  padding: 5px 7px;
+  background: color-mix(in srgb, var(--cat-color) 8%, transparent);
+  border-radius: 4px;
 }
 .research-job-queued-meta {
-  font-size:10px; opacity:0.4; margin-top:2px;
+  font-size: 10px;
+  opacity: 0.4;
+  margin-top: 2px;
 }
 .research-section-divider {
-  display:flex; align-items:center; gap:10px;
-  padding:6px 14px; font-size:10px; opacity:0.4;
-  text-transform:uppercase; letter-spacing:0.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  font-size: 10px;
+  opacity: 0.4;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 /* Foldable job sections (Active / Past research) */
 /* Collapsible section styled like the Cookbook download sub-blocks (.cookbook-card):
@@ -698,31 +1090,68 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   border-radius: 8px;
   overflow: visible;
 }
-.research-section-body { display: flex; flex-direction: column; gap: 7px; padding: 9px; }
+.research-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px;
+}
 .research-section-header {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  padding: 9px 11px; cursor: pointer; user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  cursor: pointer;
+  user-select: none;
   transition: background 0.15s;
   border-radius: 7px 7px 0 0;
 }
-.research-section-header:hover { background: color-mix(in srgb, var(--fg) 4%, transparent); }
-.research-section-title { font-size: 13px; font-weight: 650; letter-spacing: 0; }
-.research-section-chevron { flex-shrink: 0; opacity: 0.55; transition: transform 0.2s ease; }
-.research-section-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; opacity: 0.9; }
+.research-section-header:hover {
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+}
+.research-section-title {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.research-section-chevron {
+  flex-shrink: 0;
+  opacity: 0.55;
+  transition: transform 0.2s ease;
+}
+.research-section-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
 /* The top "Research" heading is a plain card-style title — no bar/chevron/dot. */
 .research-main-header {
-  cursor: default; background: none; border: none;
-  padding: 6px 2px; font-size: 13px; font-weight: 600;
+  cursor: default;
+  background: none;
+  border: none;
+  padding: 6px 2px;
+  font-size: 13px;
+  font-weight: 600;
 }
-.research-main-header:hover { background: none; }
+.research-main-header:hover {
+  background: none;
+}
 .research-section-count {
   /* Match the panel header's "N research" chip — small, muted, no weight. */
-  font-size: 10px; opacity: 0.6; font-weight: normal;
+  font-size: 10px;
+  opacity: 0.6;
+  font-weight: normal;
   font-variant-numeric: tabular-nums;
 }
 .research-job-error {
-  font-size:11px; color:#f44336; margin-top:4px; line-height:1.4;
-  word-break:break-word;
+  font-size: 11px;
+  color: #f44336;
+  margin-top: 4px;
+  line-height: 1.4;
+  word-break: break-word;
 }
 .research-job-title-error {
   flex: 0 1 auto;
@@ -734,12 +1163,17 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   white-space: nowrap;
 }
 .research-progress-bar {
-  height:4px; background:color-mix(in srgb, var(--cat-color) 13%, var(--border)); border-radius:3px; margin-top:7px;
-  overflow:hidden;
+  height: 4px;
+  background: color-mix(in srgb, var(--cat-color) 13%, var(--border));
+  border-radius: 3px;
+  margin-top: 7px;
+  overflow: hidden;
 }
 .research-progress-fill {
-  height:100%; background:var(--cat-color, var(--accent-primary, var(--red)));
-  border-radius:2px; transition:width 0.4s ease;
+  height: 100%;
+  background: var(--cat-color, var(--accent-primary, var(--red)));
+  border-radius: 2px;
+  transition: width 0.4s ease;
 }
 /* Active research uses the same compact card language as History. The live
    map, progress, and navigation feedback are one optional detail region so a
@@ -825,116 +1259,174 @@ button.cal-btn.cal-btn-primary:hover { opacity:0.9; background:var(--accent, var
   margin-top: 6px;
 }
 .research-job-result {
-  margin-top:10px; border-top:1px solid var(--border); padding-top:10px;
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
 }
 .research-job-sources {
-  display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
 }
 .research-source-link {
-  font-size:10px; padding:2px 6px;
-  background:color-mix(in srgb, var(--accent-primary, var(--red)) 10%, transparent);
-  border-radius:3px; color:var(--accent-primary, var(--red));
-  text-decoration:none; white-space:nowrap;
-  max-width:200px; overflow:hidden; text-overflow:ellipsis;
+  font-size: 10px;
+  padding: 2px 6px;
+  background: color-mix(in srgb, var(--accent-primary, var(--red)) 10%, transparent);
+  border-radius: 3px;
+  color: var(--accent-primary, var(--red));
+  text-decoration: none;
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .research-source-badges {
-  display:inline-flex;
-  align-items:center;
-  gap:3px;
-  margin-left:5px;
-  vertical-align:1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 5px;
+  vertical-align: 1px;
 }
 .research-source-badge {
-  font-size:8px;
-  line-height:1;
-  padding:1px 3px;
-  border-radius:3px;
-  background:color-mix(in srgb, currentColor 12%, transparent);
-  opacity:0.75;
-  text-transform:uppercase;
+  font-size: 8px;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  opacity: 0.75;
+  text-transform: uppercase;
 }
 .research-source-state {
-  font-size:10px;
-  line-height:1.45;
-  white-space:pre-wrap;
-  color:var(--text-muted);
-  background:color-mix(in srgb, var(--accent-primary, var(--red)) 5%, transparent);
-  border:1px solid color-mix(in srgb, var(--border) 70%, transparent);
-  border-radius:5px;
-  padding:6px 7px;
-  margin:0 0 8px;
+  font-size: 10px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--accent-primary, var(--red)) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 5px;
+  padding: 6px 7px;
+  margin: 0 0 8px;
 }
 .research-navigation-trace {
-  font-size:10px;
-  line-height:1.4;
-  color:var(--text-muted);
-  background:color-mix(in srgb, var(--panel-bg, var(--bg)) 80%, transparent);
-  border:1px solid color-mix(in srgb, var(--border) 72%, transparent);
-  border-radius:5px;
-  padding:6px 7px;
-  margin:0 0 8px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--panel-bg, var(--bg)) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border-radius: 5px;
+  padding: 6px 7px;
+  margin: 0 0 8px;
 }
 .research-nav-title {
-  font-weight:600;
-  color:var(--text-primary, var(--text));
-  margin-bottom:4px;
+  font-weight: 600;
+  color: var(--text-primary, var(--text));
+  margin-bottom: 4px;
 }
 .research-nav-spacer {
-  height:6px;
+  height: 6px;
 }
 .research-nav-row {
-  display:grid;
-  grid-template-columns:auto minmax(0, 1fr) auto;
-  gap:5px;
-  align-items:baseline;
-  min-width:0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 5px;
+  align-items: baseline;
+  min-width: 0;
 }
 .research-nav-tool {
-  color:var(--accent-primary, var(--red));
-  font-weight:600;
+  color: var(--accent-primary, var(--red));
+  font-weight: 600;
 }
 .research-action-skipped .research-nav-tool {
-  color:var(--text-muted);
+  color: var(--text-muted);
 }
-.research-source-more { font-size:10px; opacity:0.5; padding:2px 4px; }
+.research-source-more {
+  font-size: 10px;
+  opacity: 0.5;
+  padding: 2px 4px;
+}
 .research-job-report-body {
-  font-size:12px; line-height:1.55; max-height:400px; overflow-y:auto;
+  font-size: 12px;
+  line-height: 1.55;
+  max-height: 400px;
+  overflow-y: auto;
 }
-.research-job-loading { font-size:11px; opacity:0.5; padding:8px 0; }
+.research-job-loading {
+  font-size: 11px;
+  opacity: 0.5;
+  padding: 8px 0;
+}
 .research-library-section {
-  border-top:1px solid var(--border); flex-shrink:0;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
 }
 .research-library-toggle {
-  width:100%; background:transparent; border:none; color:var(--fg);
-  padding:8px 14px; font-size:11px; text-align:left;
-  opacity:0.6; cursor:pointer; font-weight:500;
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--fg);
+  padding: 8px 14px;
+  font-size: 11px;
+  text-align: left;
+  opacity: 0.6;
+  cursor: pointer;
+  font-weight: 500;
 }
 .research-library-item {
-  display:flex; align-items:center; gap:6px; flex-wrap:wrap;
-  padding:8px 14px; font-size:11px;
-  border-bottom:1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  font-size: 11px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
 }
-.research-library-item:hover { background:color-mix(in srgb, var(--border) 20%, transparent); }
+.research-library-item:hover {
+  background: color-mix(in srgb, var(--border) 20%, transparent);
+}
 .research-lib-query {
-  flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:120px;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 120px;
 }
 .research-lib-actions {
-  display:flex; gap:4px; margin-left:auto;
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
 }
 .research-lib-meta {
-  font-size:9px; opacity:0.4; white-space:nowrap; font-family:monospace;
+  font-size: 9px;
+  opacity: 0.4;
+  white-space: nowrap;
+  font-family: monospace;
 }
 .research-lib-open,
 .research-lib-delete {
-  background:transparent; border:none; color:var(--fg);
-  opacity:0.3; cursor:pointer; padding:2px; display:flex;
-  transition:opacity 0.15s;
+  background: transparent;
+  border: none;
+  color: var(--fg);
+  opacity: 0.3;
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  transition: opacity 0.15s;
 }
-.research-lib-delete:hover { opacity:1; color:#f44336; }
+.research-lib-delete:hover {
+  opacity: 1;
+  color: #f44336;
+}
 .research-badge {
-  background:var(--accent-primary, var(--red)); border-radius:50%;
-  width:6px; height:6px; margin-left:auto; display:inline-block; flex-shrink:0;
-  position: relative; left: -4px;
+  background: var(--accent-primary, var(--red));
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  display: inline-block;
+  flex-shrink: 0;
+  position: relative;
+  left: -4px;
   /* Breathe when research has finished — gentle scale + glow pulse to
      draw the eye to the unread result without being a hard blink. */
   animation: research-badge-breathe 2.4s ease-in-out infinite;
@@ -983,17 +1475,22 @@ input.cp-swatch-input {
   caret-color: transparent;
   user-select: none;
 }
-input.cp-swatch-input::selection { background: transparent; }
+input.cp-swatch-input::selection {
+  background: transparent;
+}
 .cp-popover {
-  position: fixed; z-index: 10000;
+  position: fixed;
+  z-index: 10000;
   display: none;
   width: 240px;
   background: var(--panel, #1a1a1a);
   border: 1px solid var(--border, #333);
   border-radius: 8px;
   padding: 10px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-  font-family: inherit; color: var(--fg, #eee); font-size: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-family: inherit;
+  color: var(--fg, #eee);
+  font-size: 12px;
   user-select: none;
 }
 @media (max-width: 768px) {
@@ -1008,29 +1505,35 @@ input.cp-swatch-input::selection { background: transparent; }
 }
 .cp-sl {
   position: relative;
-  width: 100%; height: 160px;
+  width: 100%;
+  height: 160px;
   border-radius: 6px;
   cursor: crosshair;
   overflow: hidden;
   touch-action: none;
 }
 .cp-sl-white {
-  position: absolute; inset: 0;
-  background: linear-gradient(to right, #fff, rgba(255,255,255,0));
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, #fff, rgba(255, 255, 255, 0));
   pointer-events: none;
 }
 .cp-sl-black {
-  position: absolute; inset: 0;
-  background: linear-gradient(to top, #000, rgba(0,0,0,0));
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0));
   pointer-events: none;
 }
 .cp-sl-handle {
   position: absolute;
-  width: 12px; height: 12px;
+  width: 12px;
+  height: 12px;
   margin: -6px 0 0 -6px;
   border: 2px solid #fff;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(0,0,0,0.6), 0 1px 3px rgba(0,0,0,0.5);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 1px 3px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
 .cp-hue {
@@ -1043,83 +1546,125 @@ input.cp-swatch-input::selection { background: transparent; }
   touch-action: none;
 }
 .cp-hue-handle {
-  position: absolute; top: 50%;
-  width: 10px; height: 18px;
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 18px;
   margin: -9px 0 0 -5px;
   border: 2px solid #fff;
   border-radius: 3px;
-  box-shadow: 0 0 0 1px rgba(0,0,0,0.6), 0 1px 3px rgba(0,0,0,0.5);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 1px 3px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
 .cp-row {
-  display: flex; align-items: center; gap: 6px; margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
 }
 .cp-preview {
-  width: 24px; height: 24px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 1px solid var(--border, #333);
   flex-shrink: 0;
 }
 .cp-hex {
-  flex: 1; min-width: 0;
+  flex: 1;
+  min-width: 0;
   padding: 4px 6px;
-  background: var(--bg, #000); color: var(--fg, #eee);
+  background: var(--bg, #000);
+  color: var(--fg, #eee);
   border: 1px solid var(--border, #333);
   border-radius: 4px;
   font-family: ui-monospace, 'Fira Code', monospace;
-  font-size: 12px; text-transform: lowercase;
+  font-size: 12px;
+  text-transform: lowercase;
 }
-.cp-hex:focus { outline: none; border-color: var(--red, #e06c75); }
+.cp-hex:focus {
+  outline: none;
+  border-color: var(--red, #e06c75);
+}
 .cp-copy {
-  width: 26px; height: 26px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   background: transparent;
   border: 1px solid var(--border, #333);
   border-radius: 4px;
   color: var(--fg, #eee);
   cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 26px;
-  transition: background 0.1s, color 0.1s;
+  transition:
+    background 0.1s,
+    color 0.1s;
 }
-.cp-copy:hover { background: color-mix(in srgb, var(--accent, var(--red)) 12%, transparent); color: var(--accent, var(--red)); }
+.cp-copy:hover {
+  background: color-mix(in srgb, var(--accent, var(--red)) 12%, transparent);
+  color: var(--accent, var(--red));
+}
 .cp-eyedropper {
-  width: 26px; height: 26px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   background: transparent;
   border: 1px solid var(--border, #333);
   border-radius: 4px;
   color: var(--fg, #eee);
   cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   transition: background 0.1s;
 }
-.cp-eyedropper:hover:not(:disabled) { background: rgba(255,255,255,0.08); }
+.cp-eyedropper:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
 .cp-section-label {
-  font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px;
-  opacity: 0.5; margin-top: 10px; margin-bottom: 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  opacity: 0.5;
+  margin-top: 10px;
+  margin-bottom: 4px;
 }
 .cp-swatches {
-  display: flex; flex-wrap: wrap; gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 .cp-swatch {
-  width: 20px; height: 20px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   border: 1px solid var(--border, #333);
   cursor: pointer;
   padding: 0;
   transition: transform 0.08s;
 }
-.cp-swatch:hover { transform: scale(1.15); }
+.cp-swatch:hover {
+  transform: scale(1.15);
+}
 .cp-recent-empty {
-  font-size: 11px; opacity: 0.4; padding: 2px 0;
+  font-size: 11px;
+  opacity: 0.4;
+  padding: 2px 0;
 }
 
 /* PDF form export modal + signature modals — match the app theme via the
    existing modal/confirm-btn classes. Only a few atom-level styles below. */
-.pdf-export-overlay .modal-content { padding: 12px 14px; }
-.pdf-export-overlay #pdf-export-body { padding-right: 4px; }
+.pdf-export-overlay .modal-content {
+  padding: 12px 14px;
+}
+.pdf-export-overlay #pdf-export-body {
+  padding-right: 4px;
+}
 .pdf-export-overlay .pdf-export-section {
   margin-bottom: 14px;
 }
@@ -1158,7 +1703,9 @@ input.cp-swatch-input::selection { background: transparent; }
   outline: none;
   border-color: var(--fg);
 }
-.sig-modal-overlay .modal-content { padding: 12px 14px; }
+.sig-modal-overlay .modal-content {
+  padding: 12px 14px;
+}
 .sig-modal-overlay .sig-canvas {
   display: block;
   width: 100%;
@@ -1196,7 +1743,9 @@ input.cp-swatch-input::selection { background: transparent; }
   cursor: pointer;
   background: var(--bg);
 }
-.sig-modal-overlay .sig-tile:hover { border-color: var(--fg); }
+.sig-modal-overlay .sig-tile:hover {
+  border-color: var(--fg);
+}
 .sig-modal-overlay .sig-tile img {
   display: block;
   width: 100%;
@@ -1251,8 +1800,8 @@ input.cp-swatch-input::selection { background: transparent; }
 
 /* Form checkboxes — render as a circular dot, theme-aware. Used in the
    Export PDF modal and the inline PDF view overlay. */
-.pdf-export-overlay input[type="checkbox"],
-#doc-pdf-view input[type="checkbox"] {
+.pdf-export-overlay input[type='checkbox'],
+#doc-pdf-view input[type='checkbox'] {
   -webkit-appearance: none;
   appearance: none;
   margin: 0;
@@ -1261,22 +1810,22 @@ input.cp-swatch-input::selection { background: transparent; }
   background: #fff;
   position: relative;
 }
-.pdf-export-overlay input[type="checkbox"] {
+.pdf-export-overlay input[type='checkbox'] {
   width: 14px;
   height: 14px;
   border: 1.5px solid var(--border);
   background: var(--bg);
 }
-.pdf-export-overlay input[type="checkbox"]:checked {
+.pdf-export-overlay input[type='checkbox']:checked {
   background: var(--fg);
   border-color: var(--fg);
 }
 /* PDF view overlays on a white page render — keep colors theme-independent
    so the dot is always visible against the rendered PDF. */
-#doc-pdf-view input[type="checkbox"] {
+#doc-pdf-view input[type='checkbox'] {
   border: 1.5px solid #444;
 }
-#doc-pdf-view input[type="checkbox"]:checked {
+#doc-pdf-view input[type='checkbox']:checked {
   background: #111;
   border-color: #111;
 }
@@ -1309,10 +1858,12 @@ body.theme-frosted #theme-popup .modal-content {
      much more transparent than before so what's behind actually shows
      through. The blur catches whatever pixels are below. */
   background-color: color-mix(in srgb, var(--panel, var(--bg)) 32%, transparent) !important;
-  background-image: linear-gradient(180deg,
+  background-image: linear-gradient(
+    180deg,
     color-mix(in srgb, var(--fg, #fff) 14%, transparent) 0%,
-    color-mix(in srgb, var(--fg, #fff)  4%, transparent) 26%,
-    transparent 55%) !important;
+    color-mix(in srgb, var(--fg, #fff) 4%, transparent) 26%,
+    transparent 55%
+  ) !important;
   backdrop-filter: blur(24px) saturate(170%) !important;
   -webkit-backdrop-filter: blur(24px) saturate(170%) !important;
   border-color: color-mix(in srgb, var(--fg) 22%, transparent) !important;
@@ -1393,7 +1944,10 @@ body.theme-frosted .modal {
 
 /* Mobile only: lift the Dependencies "Server" dropdown's selected text up ~2px. */
 @media (max-width: 768px) {
-  #hwfit-deps-server { padding-bottom: 4px; line-height: 1; }
+  #hwfit-deps-server {
+    padding-bottom: 4px;
+    line-height: 1;
+  }
 }
 
 /* Emoji rendered as monochrome line icons (OpenMoji-black via /api/emoji proxy)
@@ -1408,36 +1962,42 @@ body.theme-frosted .modal {
   display: inline-block;
   background-color: currentColor;
   -webkit-mask: var(--em) center / contain no-repeat;
-          mask: var(--em) center / contain no-repeat;
+  mask: var(--em) center / contain no-repeat;
 }
 
-.assistant-message a[href^="#event-"] .emoji,
-.ai-message a[href^="#event-"] .emoji,
-.message.assistant a[href^="#event-"] .emoji {
+.assistant-message a[href^='#event-'] .emoji,
+.ai-message a[href^='#event-'] .emoji,
+.message.assistant a[href^='#event-'] .emoji {
   position: relative;
   top: 2px;
 }
 
-.emoji[aria-label="🔔"] {
+.emoji[aria-label='🔔'] {
   position: relative;
   top: 3px;
 }
 
-
 /* RESEARCH SCROLL FORCE — guarantee the jobs list scrolls inside the bounded
    pane (the pane is height-capped: 85vh desktop, 100dvh mobile). Each ancestor
    needs min-height:0 for a nested flex scroll to engage. */
-#research-pane { min-height: 0; }
+#research-pane {
+  min-height: 0;
+}
 /* The BODY is the single scroller — the list flows into it and the whole body
    scrolls. (A nested list-scroller kept clipping instead of scrolling.) */
 #research-pane .research-pane-body {
-  flex: 1 1 auto !important; min-height: 0 !important;
-  display: flex !important; flex-direction: column !important;
-  overflow-y: auto !important; -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
 }
 #research-pane .research-jobs-list {
-  flex: 0 0 auto !important; min-height: 0 !important;
-  overflow: visible !important; max-height: none !important;
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  max-height: none !important;
 }
 /* The tabbed research panel replaces the old single body scroller above:
    each result tab now owns its list viewport. */
@@ -1447,12 +2007,12 @@ body.theme-frosted .modal {
   overflow-y: auto !important;
   overflow-x: hidden !important;
 }
-#research-pane .research-tab-panel:not([data-research-panel="research"]) .research-jobs-list {
+#research-pane .research-tab-panel:not([data-research-panel='research']) .research-jobs-list {
   flex: 1 1 auto !important;
   min-height: 0 !important;
   overflow-y: auto !important;
 }
-#research-pane .research-tab-panel[data-research-panel="research"] .research-new-job {
+#research-pane .research-tab-panel[data-research-panel='research'] .research-new-job {
   margin-bottom: 0;
 }
 
@@ -1463,7 +2023,11 @@ body.theme-frosted .modal {
   /* Bottom-sheet: 90dvh tall (a touch smaller than full-screen) anchored to the
      bottom, so there's a small gap at the top and it reads as a sheet. The body
      still scrolls within the bounded height. */
-  #research-overlay { align-items: flex-end !important; justify-content: stretch !important; padding-bottom: 0 !important; }
+  #research-overlay {
+    align-items: flex-end !important;
+    justify-content: stretch !important;
+    padding-bottom: 0 !important;
+  }
   #research-pane {
     height: 90dvh !important;
     max-height: 90dvh !important;
@@ -1482,20 +2046,41 @@ body.theme-frosted .modal {
 }
 
 /* Keep the primary action transition consistent with the shared toolbar. */
-.research-start-btn { transition: opacity 0.16s ease; }
+.research-start-btn {
+  transition: opacity 0.16s ease;
+}
 
 /* Right-side group of the section header: clear button (past), status dot, chevron. */
-.research-section-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.research-section-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
 /* "Clear all" in the Past header — styled like the cookbook-running clear btn. */
 .research-section-clear {
-  font-size: 10px; padding: 0 8px; height: 22px;
-  border-radius: 6px; border: 1px solid var(--border);
+  font-size: 10px;
+  padding: 0 8px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
   color: color-mix(in srgb, var(--fg) 45%, transparent);
-  background: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
-  font-family: inherit; white-space: nowrap; transition: all 0.15s;
-  position: relative; top: -2px;
+  background: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: all 0.15s;
+  position: relative;
+  top: -2px;
 }
-.research-section-clear:hover { color: var(--red); border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); }
+.research-section-clear:hover {
+  color: var(--red);
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+}
 
 /* Visual Report button tinted with the research type colour (--cat-color),
    falling back to the accent for "standard" (uncategorized) research. */
@@ -1505,7 +2090,9 @@ body.theme-frosted .modal {
 }
 
 .research-start-btn svg,
-.research-add-plus { display: inline-block; }
+.research-add-plus {
+  display: inline-block;
+}
 
 /* Compare's selector uses the shared Start button markup, but its accent
    background needs a readable dark foreground and a lighter hover weight. */
@@ -1520,19 +2107,27 @@ body.theme-frosted .modal {
 
 /* Footer hint under Past research linking to the Library's Research tab. */
 .research-library-hint {
-  width: 100%; flex-basis: 100%; margin: -2px 0 0; line-height: 1.2;
-  font-size: calc(1em - 2px); opacity: 0.55;
+  width: 100%;
+  flex-basis: 100%;
+  margin: -2px 0 0;
+  line-height: 1.2;
+  font-size: calc(1em - 2px);
+  opacity: 0.55;
 }
 .research-library-link {
-  background: none; border: none; padding: 0; cursor: pointer;
-  font: inherit; color: var(--accent, var(--red)); text-decoration: underline;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: var(--accent, var(--red));
+  text-decoration: underline;
 }
-
 
 @media (max-width: 768px) {
   /* Mobile: the "Delete" label is too wide in Deep Research job rows; keep the
      familiar trash action but make it icon-only. */
-  .research-job-action[data-action="delete"] {
+  .research-job-action[data-action='delete'] {
     width: 28px;
     min-width: 28px;
     padding-left: 0;
@@ -1541,7 +2136,7 @@ body.theme-frosted .modal {
     justify-content: center;
     font-size: 0;
   }
-  .research-job-action[data-action="delete"] svg {
+  .research-job-action[data-action='delete'] svg {
     width: 13px;
     height: 13px;
     margin: 0;
@@ -1563,10 +2158,28 @@ body.theme-frosted .modal {
 }
 
 /* Failed research (0 sources) — red flag + actionable note. */
-.research-job-card.research-job-failed { border-color: color-mix(in srgb, #f44336 40%, var(--border)); }
-.research-cat-badge.research-cat-failed { color: #f44336; display: inline-flex; align-items: center; gap: 3px; }
-.research-cat-badge.research-cat-failed svg { width: 10px; height: 10px; }
-.research-job-failnote { position: relative; top: 2px; font-size: 10px; color: #f44336; opacity: 0.9; margin: 2px 0 6px; line-height: 1.35; }
+.research-job-card.research-job-failed {
+  border-color: color-mix(in srgb, #f44336 40%, var(--border));
+}
+.research-cat-badge.research-cat-failed {
+  color: #f44336;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.research-cat-badge.research-cat-failed svg {
+  width: 10px;
+  height: 10px;
+}
+.research-job-failnote {
+  position: relative;
+  top: 2px;
+  font-size: 10px;
+  color: #f44336;
+  opacity: 0.9;
+  margin: 2px 0 6px;
+  line-height: 1.35;
+}
 
 /* Shared popup-menu row feedback. Many small menus use their own item class;
    keep the hover light and consistent instead of giving one action a special
@@ -1588,15 +2201,15 @@ body.theme-frosted .modal {
     transform 0.14s ease;
 }
 :is(
-  .overflow-menu-item,
-  .dropdown-item,
-  .dropdown-item-compact,
-  .export-dropdown-item,
-  .sort-dropdown-item,
-  .note-reminder-menu-item,
-  .research-run-mode-popover .research-run-mode-row,
-  .ge-fx-menu-item
-):hover:not(:disabled) {
+    .overflow-menu-item,
+    .dropdown-item,
+    .dropdown-item-compact,
+    .export-dropdown-item,
+    .sort-dropdown-item,
+    .note-reminder-menu-item,
+    .research-run-mode-popover .research-run-mode-row,
+    .ge-fx-menu-item
+  ):hover:not(:disabled) {
   opacity: 1;
   color: var(--fg);
   background-color: color-mix(in srgb, var(--accent, var(--red)) 10%, transparent);
@@ -1608,9 +2221,9 @@ body.theme-frosted .modal {
   position: fixed;
   z-index: 9000;
   background: var(--panel, var(--bg));
-  border: 1px solid var(--border, rgba(255,255,255,0.08));
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   font-size: 13px;
   color: var(--fg, #e6e6e6);
   overflow-y: auto;
@@ -1635,8 +2248,12 @@ body.theme-frosted .modal {
   white-space: nowrap;
   overflow: hidden;
 }
-.slash-ac-row:hover { background-color: color-mix(in srgb, var(--accent, var(--red)) 10%, transparent); }
-.slash-ac-row-sel  { background-color: color-mix(in srgb, var(--accent, var(--red)) 14%, transparent); }
+.slash-ac-row:hover {
+  background-color: color-mix(in srgb, var(--accent, var(--red)) 10%, transparent);
+}
+.slash-ac-row-sel {
+  background-color: color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);
+}
 .slash-ac-token {
   font-family: 'Fira Code', ui-monospace, monospace;
   color: var(--accent, var(--red));
@@ -1673,53 +2290,65 @@ body.theme-frosted .modal {
    Selects and date/time inputs are excluded on purpose — they open native
    pickers and never zoom. */
 @supports (-webkit-touch-callout: none) {
-@media (hover: none) and (pointer: coarse) {
-
-  /* 1 ── Catch-all: every text-entry control NOT pinned with its own
+  @media (hover: none) and (pointer: coarse) {
+    /* 1 ── Catch-all: every text-entry control NOT pinned with its own
      !important. !important here beats any non-important rule regardless of
      specificity, so this clears the long tail (settings, admin, memory,
      notes, calendar, email, gallery, tasks, model picker, etc.). */
-  input[type="text"],
-  input[type="search"],
-  input[type="email"],
-  input[type="url"],
-  input[type="tel"],
-  input[type="password"],
-  input[type="number"],
-  input:not([type]),
-  textarea {
-    font-size: 16px !important;
-  }
+    input[type='text'],
+    input[type='search'],
+    input[type='email'],
+    input[type='url'],
+    input[type='tel'],
+    input[type='password'],
+    input[type='number'],
+    input:not([type]),
+    textarea {
+      font-size: 16px !important;
+    }
 
-  /* 2 ── Fields that pin their own !important at specificity our catch-all
+    /* 2 ── Fields that pin their own !important at specificity our catch-all
      can't beat. Each is matched at equal-or-higher specificity and, being
      later in the file, wins the tie. */
-  #message { font-size: 16px !important; }                                  /* chat composer (was 13px !important) */
-  .cookbook-dl-repo,
-  .hwfit-search { font-size: 16px !important; }                             /* cookbook repo path + hardware search */
-  .ge-topbar input { font-size: 16px !important; }                          /* image-editor topbar input */
-  .ge-transform-field > input.ge-transform-popup-input {                    /* image-editor transform values */
-    font-size: 16px !important;
+    #message {
+      font-size: 16px !important;
+    } /* chat composer (was 13px !important) */
+    .cookbook-dl-repo,
+    .hwfit-search {
+      font-size: 16px !important;
+    } /* cookbook repo path + hardware search */
+    .ge-topbar input {
+      font-size: 16px !important;
+    } /* image-editor topbar input */
+    .ge-transform-field > input.ge-transform-popup-input {
+      /* image-editor transform values */
+      font-size: 16px !important;
+    }
   }
-}
 }
 
 @supports (-webkit-touch-callout: none) {
-@media (hover: none) and (pointer: coarse) {
-  /* Only the sub-16px tiers need bumping; large lands ABOVE 16 so it
+  @media (hover: none) and (pointer: coarse) {
+    /* Only the sub-16px tiers need bumping; large lands ABOVE 16 so it
      stays zoom-safe AND visibly larger than medium (otherwise L collapses
      onto M on touch). All three editor layers move together so the
      highlight/line-number overlay stays metrically aligned with the textarea. */
-  .doc-font-m .doc-editor-textarea, .doc-font-m .doc-editor-highlight, .doc-font-m .doc-line-numbers {
-    font-size: 16px !important;   /* was 13px */
-  }
-  .doc-font-l .doc-editor-textarea, .doc-font-l .doc-editor-highlight, .doc-font-l .doc-line-numbers {
-    font-size: 18px !important;   /* was 15px — keep L > M */
-  }
-  /* Email compose rich-body. Medium (15px) zooms, so bump it; large (17px)
+    .doc-font-m .doc-editor-textarea,
+    .doc-font-m .doc-editor-highlight,
+    .doc-font-m .doc-line-numbers {
+      font-size: 16px !important; /* was 13px */
+    }
+    .doc-font-l .doc-editor-textarea,
+    .doc-font-l .doc-editor-highlight,
+    .doc-font-l .doc-line-numbers {
+      font-size: 18px !important; /* was 15px — keep L > M */
+    }
+    /* Email compose rich-body. Medium (15px) zooms, so bump it; large (17px)
      is already ≥16px and never zoomed — leave it so we don't shrink it. */
-  .doc-email-richbody.doc-font-m { font-size: 16px !important; }
-}
+    .doc-email-richbody.doc-font-m {
+      font-size: 16px !important;
+    }
+  }
 }
 
 /* GitHub Copilot device-flow connect block (model endpoints → API) */
@@ -1732,7 +2361,10 @@ body.theme-frosted .modal {
   align-items: center;
   gap: 8px;
 }
-.adm-copilot-connect #adm-copilotStatus { flex-basis: 100%; margin-top: 0; }
+.adm-copilot-connect #adm-copilotStatus {
+  flex-basis: 100%;
+  margin-top: 0;
+}
 .adm-copilot-panel {
   display: flex;
   flex-direction: column;
@@ -1807,8 +2439,16 @@ body.theme-frosted .modal {
   border-radius: 8px;
   font-size: 11px;
 }
-.adm-chatgpt-usage-plan { display: flex; gap: 6px; align-items: center; }
-.adm-chatgpt-usage-limit { display: flex; flex-direction: column; gap: 6px; }
+.adm-chatgpt-usage-plan {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.adm-chatgpt-usage-limit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .adm-chatgpt-usage-limit-title {
   font-size: 10px;
   text-transform: uppercase;
@@ -1821,7 +2461,11 @@ body.theme-frosted .modal {
   font-family: var(--mono, ui-monospace, monospace);
   opacity: 0.8;
 }
-.adm-chatgpt-usage-row { display: flex; flex-direction: column; gap: 3px; }
+.adm-chatgpt-usage-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
 .adm-chatgpt-usage-head {
   display: flex;
   justify-content: space-between;
@@ -1834,7 +2478,9 @@ body.theme-frosted .modal {
   letter-spacing: 0.06em;
   color: color-mix(in srgb, var(--fg) 70%, transparent);
 }
-.adm-chatgpt-usage-remaining { font-weight: 600; }
+.adm-chatgpt-usage-remaining {
+  font-weight: 600;
+}
 .adm-chatgpt-usage-bar {
   position: relative;
   height: 6px;
@@ -1849,9 +2495,15 @@ body.theme-frosted .modal {
   background: var(--accent);
   transition: width 0.25s ease;
 }
-.adm-chatgpt-usage-warn .adm-chatgpt-usage-fill { background: #d99a2b; }
-.adm-chatgpt-usage-critical .adm-chatgpt-usage-fill { background: #d9534f; }
-.adm-chatgpt-usage-unknown .adm-chatgpt-usage-fill { background: color-mix(in srgb, var(--fg) 25%, transparent); }
+.adm-chatgpt-usage-warn .adm-chatgpt-usage-fill {
+  background: #d99a2b;
+}
+.adm-chatgpt-usage-critical .adm-chatgpt-usage-fill {
+  background: #d9534f;
+}
+.adm-chatgpt-usage-unknown .adm-chatgpt-usage-fill {
+  background: color-mix(in srgb, var(--fg) 25%, transparent);
+}
 .adm-chatgpt-usage-meta {
   display: flex;
   justify-content: space-between;
@@ -1863,9 +2515,18 @@ body.theme-frosted .modal {
   font-size: 11px;
   color: color-mix(in srgb, var(--fg) 60%, transparent);
 }
-.adm-chatgpt-usage-blocked { color: #d9534f; }
-.adm-chatgpt-usage-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
-.adm-chatgpt-reconnect-status { font-size: 11px; }
+.adm-chatgpt-usage-blocked {
+  color: #d9534f;
+}
+.adm-chatgpt-usage-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.adm-chatgpt-reconnect-status {
+  font-size: 11px;
+}
 /* Cookbook serve panel: Launch + ^ split button pair */
 .hwfit-serve-launch-group {
   display: inline-flex;
@@ -1915,8 +2576,14 @@ body.theme-frosted .modal {
   opacity: 0.95;
   flex-wrap: wrap;
 }
-.hwfit-schedule-title svg { opacity: 0.7; flex-shrink: 0; }
-.hwfit-schedule-title-spacer { flex: 1; min-width: 8px; }
+.hwfit-schedule-title svg {
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+.hwfit-schedule-title-spacer {
+  flex: 1;
+  min-width: 8px;
+}
 .hwfit-schedule-row {
   display: flex;
   flex-wrap: wrap;
@@ -1958,9 +2625,14 @@ body.theme-frosted .modal {
   line-height: 1;
   padding: 0;
   cursor: pointer;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition:
+    background 0.12s,
+    color 0.12s,
+    border-color 0.12s;
 }
-.hwfit-sched-day-chip:hover { border-color: var(--accent, var(--red)); }
+.hwfit-sched-day-chip:hover {
+  border-color: var(--accent, var(--red));
+}
 .hwfit-sched-day-chip.is-on {
   background: var(--accent, var(--red));
   color: var(--panel, #fff);
@@ -1972,7 +2644,9 @@ body.theme-frosted .modal {
   gap: 10px;
   flex-wrap: wrap;
 }
-.hwfit-schedule-actions-spacer { flex: 1; }
+.hwfit-schedule-actions-spacer {
+  flex: 1;
+}
 
 /* Days row hosts the day-chip strip on the left and the Cancel / Save
    action buttons on the right. The spacer between them pushes the
@@ -2002,8 +2676,14 @@ body.theme-frosted .modal {
   display: none;
 }
 @media (max-width: 600px) {
-  .hwfit-schedule-row { gap: 8px; }
-  .hwfit-sched-day-chip { width: 36px; height: 36px; font-size: 11px; }
+  .hwfit-schedule-row {
+    gap: 8px;
+  }
+  .hwfit-sched-day-chip {
+    width: 36px;
+    height: 36px;
+    font-size: 11px;
+  }
 }
 
 /* ── ask_user: multiple-choice question card ─────────────────────────────
@@ -2046,7 +2726,9 @@ body.theme-frosted .modal {
 }
 /* Focused only programmatically (tabIndex -1) to move SR/keyboard position; no
    visible outline on the whole card box. */
-.ask-user-card:focus { outline: none; }
+.ask-user-card:focus {
+  outline: none;
+}
 .ask-user-head {
   display: none;
 }
@@ -2090,13 +2772,17 @@ body.theme-frosted .modal {
   font-size: 11px !important;
   line-height: 1.35;
   cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease;
 }
 .ask-user-option:hover:not(:disabled) {
   border-color: var(--accent, var(--red));
   background: color-mix(in srgb, var(--accent, var(--red)) 10%, var(--bg));
 }
-.ask-user-option:disabled { cursor: default; }
+.ask-user-option:disabled {
+  cursor: default;
+}
 .ask-user-card.ask-user-answered {
   opacity: 0.92;
 }
@@ -2163,11 +2849,17 @@ body.theme-frosted .modal {
   background: var(--send-btn-bg, var(--red));
   color: #fff;
 }
-.ask-user-other-send svg { display: block; flex-shrink: 0; }
+.ask-user-other-send svg {
+  display: block;
+  flex-shrink: 0;
+}
 .ask-user-other-send:hover:not(:disabled) {
   background: var(--send-btn-hover, color-mix(in srgb, var(--red) 80%, white));
 }
-.ask-user-other-send:disabled { opacity: 0.5; cursor: default; }
+.ask-user-other-send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .ask-user-answer {
   display: flex;
   align-items: flex-start;
@@ -2249,7 +2941,9 @@ body.theme-frosted .modal {
   font-size: 12px;
 }
 /* flex/overflow inherited from base .modal-body; only the padding differs. */
-.workspace-body { padding: 6px 0; }
+.workspace-body {
+  padding: 6px 0;
+}
 .workspace-row {
   padding: 7px 18px;
   cursor: pointer;
@@ -2263,12 +2957,21 @@ body.theme-frosted .modal {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.workspace-row-icon { flex-shrink: 0; opacity: 0.75; }
+.workspace-row-icon {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
 .workspace-row:hover {
   background: color-mix(in srgb, var(--border) 20%, transparent);
 }
-.workspace-up { opacity: 0.7; }
-.workspace-empty { padding: 14px 18px; opacity: 0.5; font-size: 13px; }
+.workspace-up {
+  opacity: 0.7;
+}
+.workspace-empty {
+  padding: 14px 18px;
+  opacity: 0.5;
+  font-size: 13px;
+}
 .workspace-footer {
   display: flex;
   justify-content: flex-end;
@@ -2276,13 +2979,35 @@ body.theme-frosted .modal {
   padding: 10px 18px;
   border-top: 1px solid var(--border);
 }
-.workspace-footer > .confirm-btn { position: relative; top: 4px; }
-.workspace-footer > .confirm-btn-primary { color: var(--bg); }
-.workspace-footer > #workspace-use { top: 3px; font-size: calc(0.85rem + 2px); font-weight: 700; }
-.workspace-footer > #workspace-use:hover { color: var(--fg); }
-.workspace-footer > .confirm-btn > svg { position: relative; left: -2px; top: 2px; }
-.workspace-footer > #workspace-use > svg { top: 3px; color: inherit; }
-.workspace-note { margin: 0 0 8px; font-size: 11px; line-height: 1.4; }
+.workspace-footer > .confirm-btn {
+  position: relative;
+  top: 4px;
+}
+.workspace-footer > .confirm-btn-primary {
+  color: var(--bg);
+}
+.workspace-footer > #workspace-use {
+  top: 3px;
+  font-size: calc(0.85rem + 2px);
+  font-weight: 700;
+}
+.workspace-footer > #workspace-use:hover {
+  color: var(--fg);
+}
+.workspace-footer > .confirm-btn > svg {
+  position: relative;
+  left: -2px;
+  top: 2px;
+}
+.workspace-footer > #workspace-use > svg {
+  top: 3px;
+  color: inherit;
+}
+.workspace-note {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 1.4;
+}
 
 .settings-system-logs-tabs {
   display: flex;
@@ -2371,7 +3096,7 @@ body.theme-frosted .modal {
   white-space: pre-wrap;
   word-break: break-all;
   color: #d1d4e0;
-  box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 .settings-system-logs-placeholder {
   color: var(--color-text-dim, #7f8c8d);
@@ -2412,7 +3137,9 @@ body.theme-frosted .modal {
   padding: 9px 10px;
   border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
 }
-.notification-log-entry:last-child { border-bottom: 0; }
+.notification-log-entry:last-child {
+  border-bottom: 0;
+}
 .notification-log-heading {
   display: flex;
   align-items: center;
@@ -2436,8 +3163,12 @@ body.theme-frosted .modal {
   text-transform: uppercase;
   opacity: 0.82;
 }
-.notification-log-success .notification-log-status { color: var(--green, #50fa7b); }
-.notification-log-error .notification-log-status { color: var(--red, #e06c75); }
+.notification-log-success .notification-log-status {
+  color: var(--green, #50fa7b);
+}
+.notification-log-error .notification-log-status {
+  color: var(--red, #e06c75);
+}
 .notification-log-meta {
   margin-top: 3px;
   color: var(--color-text-dim, #7f8c8d);
@@ -2456,15 +3187,35 @@ body.theme-frosted .modal {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.notification-log-body-text { display: block; padding-right: 24px; }
-.notification-log-copy {
-  position: absolute; top: 5px; right: 5px; width: 22px; height: 22px;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 4px; background: transparent; color: currentColor;
-  opacity: .45; cursor: pointer; padding: 0;
+.notification-log-body-text {
+  display: block;
+  padding-right: 24px;
 }
-.notification-log-copy:hover { opacity: 1; background: color-mix(in srgb, var(--fg) 8%, transparent); }
-.notification-log-copy.copied { opacity: 1; color: var(--green, #50fa7b); }
+.notification-log-copy {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: currentColor;
+  opacity: 0.45;
+  cursor: pointer;
+  padding: 0;
+}
+.notification-log-copy:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.notification-log-copy.copied {
+  opacity: 1;
+  color: var(--green, #50fa7b);
+}
 .notification-log-error .notification-log-body {
   border-left-color: var(--red, #e06c75);
   color: color-mix(in srgb, var(--red, #e06c75) 88%, var(--fg));
@@ -2474,7 +3225,9 @@ body.theme-frosted .modal {
    mounted so hidden models can keep streaming while the tab strip scales to
    larger comparisons without stacking multiple chats down the page. */
 @media (max-width: 768px) {
-  .compare-add-flap { display: none !important; }
+  .compare-add-flap {
+    display: none !important;
+  }
   .compare-mobile-tabs {
     display: flex;
     flex: 0 0 auto;
@@ -2489,7 +3242,9 @@ body.theme-frosted .modal {
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
   }
-  .compare-mobile-tabs::-webkit-scrollbar { display: none; }
+  .compare-mobile-tabs::-webkit-scrollbar {
+    display: none;
+  }
   .compare-mobile-tab {
     position: relative;
     display: grid;
@@ -2510,7 +3265,10 @@ body.theme-frosted .modal {
     font-family: inherit;
     text-align: left;
     scroll-snap-align: start;
-    transition: border-color .15s ease, background .15s ease, color .15s ease;
+    transition:
+      border-color 0.15s ease,
+      background 0.15s ease,
+      color 0.15s ease;
   }
   .compare-mobile-add {
     display: inline-flex;
@@ -2536,7 +3294,10 @@ body.theme-frosted .modal {
     font-weight: 500;
     line-height: 1;
   }
-  .compare-mobile-add:disabled { opacity: .35; cursor: default; }
+  .compare-mobile-add:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
   .compare-mobile-add:not(:disabled):active {
     background: color-mix(in srgb, var(--accent, var(--red)) 12%, var(--bg));
   }
@@ -2579,7 +3340,9 @@ body.theme-frosted .modal {
     animation: compare-mobile-tab-pulse 1s ease-in-out infinite !important;
     will-change: opacity, transform, box-shadow;
   }
-  .compare-mobile-tab.is-awaiting-input .compare-mobile-tab-state { background: var(--accent, var(--red)); }
+  .compare-mobile-tab.is-awaiting-input .compare-mobile-tab-state {
+    background: var(--accent, var(--red));
+  }
   .compare-mobile-tab.is-done .compare-mobile-tab-state {
     width: auto;
     height: auto;
@@ -2590,11 +3353,24 @@ body.theme-frosted .modal {
     font-weight: 800;
     line-height: 1;
   }
-  .compare-mobile-tab.is-done .compare-mobile-tab-state::before { content: '✓'; }
-  .compare-mobile-tab.is-failed .compare-mobile-tab-state { background: var(--color-error, #e55); }
+  .compare-mobile-tab.is-done .compare-mobile-tab-state::before {
+    content: '✓';
+  }
+  .compare-mobile-tab.is-failed .compare-mobile-tab-state {
+    background: var(--color-error, #e55);
+  }
   @keyframes compare-mobile-tab-pulse {
-    0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--red, #e06c75) 65%, transparent); }
-    50% { opacity: .45; transform: scale(.72); box-shadow: 0 0 0 5px color-mix(in srgb, var(--red, #e06c75) 0%, transparent); }
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--red, #e06c75) 65%, transparent);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(0.72);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--red, #e06c75) 0%, transparent);
+    }
   }
   .compare-grid[data-cols],
   .compare-grid.sequential-layout {
@@ -2617,54 +3393,46 @@ body.theme-frosted .modal {
   .compare-grid > .compare-pane.compare-pane-mobile-active,
   .compare-grid.sequential-layout > .compare-pane.compare-pane-mobile-active {
     display: flex;
-    animation: compare-mobile-card-in .16s ease-out;
+    animation: compare-mobile-card-in 0.16s ease-out;
   }
   .compare-grid.sequential-layout .compare-pane .pane-header {
     clip-path: none;
     padding-left: 10px;
   }
   @keyframes compare-mobile-card-in {
-    from { opacity: .55; transform: translateY(2px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+      opacity: 0.55;
+      transform: translateY(2px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
-  .compare-probe-card { width: min(460px, calc(100% - 16px)); padding: 12px; }
-  .compare-probe-list { grid-template-columns: minmax(0, 1fr); }
-  .compare-probe-row:not(.fail) .compare-probe-spinner:not(.ok):not(.fail) { transform: translateX(-2px); }
-  .compare-probe-detail { flex-wrap: wrap; }
-  .compare-probe-detail-message { flex-basis: 100%; }
+  .compare-probe-card {
+    width: min(460px, calc(100% - 16px));
+    padding: 12px;
+  }
+  .compare-probe-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare-probe-row:not(.fail) .compare-probe-spinner:not(.ok):not(.fail) {
+    transform: translateX(-2px);
+  }
+  .compare-probe-detail {
+    flex-wrap: wrap;
+  }
+  .compare-probe-detail-message {
+    flex-basis: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .compare-mobile-tab.is-streaming .compare-mobile-tab-state,
-  .compare-grid > .compare-pane.compare-pane-mobile-active { animation: none; }
+  .compare-grid > .compare-pane.compare-pane-mobile-active {
+    animation: none;
+  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* Mobile tool drawers: leave a visible strip of the workspace above tall
    sheets so they read as draggable drawers rather than full-screen routes.
@@ -2725,8 +3493,6 @@ body.theme-frosted .modal {
   }
 }
 
-
-
 /* Shared bulk-selection trigger. Keep every Select/Cancel control on the same
    circle-dot and X language even when a feature rewrites the button label. */
 :is(
@@ -2768,33 +3534,35 @@ body.theme-frosted .modal {
   #lib-select-btn,
   #hwfit-cache-select
 )::before {
-  content: "";
+  content: '';
   width: 11px;
   height: 11px;
   margin-right: 3px;
   flex: 0 0 11px;
   background-color: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='none' stroke='black' stroke-width='2'/%3E%3Ccircle cx='12' cy='11' r='3' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='none' stroke='black' stroke-width='2'/%3E%3Ccircle cx='12' cy='11' r='3' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='none' stroke='black' stroke-width='2'/%3E%3Ccircle cx='12' cy='11' r='3' fill='black'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='none' stroke='black' stroke-width='2'/%3E%3Ccircle cx='12' cy='11' r='3' fill='black'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 
 :is(
-  #memory-select-btn,
-  #skills-select-btn,
-  #notes-select-btn,
-  #tasks-select-btn,
-  #doclib-chats-select-btn,
-  #doclib-arc-select-btn,
-  #doclib-research-select-btn,
-  #doclib-select-btn,
-  #gallery-select-btn,
-  #gallery-albums-select-btn,
-  #gallery-editor-drafts-select,
-  #email-lib-select-btn,
-  #archive-select-btn,
-  #lib-select-btn,
-  #hwfit-cache-select
-).active::before {
+    #memory-select-btn,
+    #skills-select-btn,
+    #notes-select-btn,
+    #tasks-select-btn,
+    #doclib-chats-select-btn,
+    #doclib-arc-select-btn,
+    #doclib-research-select-btn,
+    #doclib-select-btn,
+    #gallery-select-btn,
+    #gallery-albums-select-btn,
+    #gallery-editor-drafts-select,
+    #email-lib-select-btn,
+    #archive-select-btn,
+    #lib-select-btn,
+    #hwfit-cache-select
+  ).active::before {
   background-color: var(--accent, var(--red));
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18 6 6 18M6 6l12 12' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18 6 6 18M6 6l12 12' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -2808,7 +3576,6 @@ body.theme-frosted .modal {
 #skills-select-btn::before {
   transform: translateY(1px);
 }
-
 
 /* Deep Research History uses the same library surface as Memory, Skills, and
    Tasks: one framed block, compact toolbar, filter chips, bulk selection, and
@@ -3010,7 +3777,7 @@ body.theme-frosted .modal {
 #research-pane #research-past-list .research-job-overflow {
   flex: 0 0 auto;
 }
-  #research-pane #research-past-list .research-job-meta {
+#research-pane #research-past-list .research-job-meta {
   position: relative;
   top: 4px;
   display: inline-flex;
@@ -3020,11 +3787,11 @@ body.theme-frosted .modal {
   font-size: 10px;
   line-height: 1.2;
   opacity: 0.4;
-    transform: none;
-  }
-  #research-pane #research-past-list .research-job-summary-copy {
-    transform: translateY(-22px);
-  }
+  transform: none;
+}
+#research-pane #research-past-list .research-job-summary-copy {
+  transform: translateY(-22px);
+}
 #research-pane #research-past-list .research-job-summary {
   display: flex;
   align-items: center;
@@ -3032,13 +3799,13 @@ body.theme-frosted .modal {
   min-height: 35px;
   margin-top: 4px;
 }
-  #research-pane #research-past-list .research-job-thumb-frame {
-    width: 48px;
-    height: 33px;
-    flex-basis: 48px;
-    border-radius: 3px;
-    transform: translateY(-14px);
-  }
+#research-pane #research-past-list .research-job-thumb-frame {
+  width: 48px;
+  height: 33px;
+  flex-basis: 48px;
+  border-radius: 3px;
+  transform: translateY(-14px);
+}
 #research-pane #research-past-list .research-job-overflow {
   margin-left: 0;
   align-self: flex-start;

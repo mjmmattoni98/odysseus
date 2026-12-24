@@ -34,48 +34,84 @@ test('normalized scores sort first, then category and original order break ties'
     { uid: 5, from_name: 'Team Pay' },
   ];
   const ranked = _rankSuggestions('  pAy\t', filters, contacts, emails, noDates, 20);
-  assert.deepEqual(ranked.map(s => s.value ?? s.email ?? s.uid), [
-    'exact',
-    'prefix', 'z@example.invalid', 'PAY@example.invalid', 8, 7,
-    'early', 'label', 'a@example.invalid', 'prepay@example.invalid',
-    9, 5,
-  ]);
+  assert.deepEqual(
+    ranked.map((s) => s.value ?? s.email ?? s.uid),
+    [
+      'exact',
+      'prefix',
+      'z@example.invalid',
+      'PAY@example.invalid',
+      8,
+      7,
+      'early',
+      'label',
+      'a@example.invalid',
+      'prepay@example.invalid',
+      9,
+      5,
+    ],
+  );
   assert.deepEqual(ranked[0], { kind: 'filter', value: 'exact', label: 'Exact' });
   assert.deepEqual(ranked[2], { kind: 'contact', ...contacts[1] });
   assert.deepEqual(ranked[4], {
-    kind: 'email', uid: 8, subject: '(no subject)', from_name: 'PAY team', date_label: '',
+    kind: 'email',
+    uid: 8,
+    subject: '(no subject)',
+    from_name: 'PAY team',
+    date_label: '',
   });
   assert.equal(ranked[10].from_name, 'sender@example.invalid');
 });
 
 test('the first four matching emails exclude a stronger fifth match before sorting', () => {
-  const emails = ['irrelevant', 'a note', 'b note', 'other', 'c note', 'd note', 'note first']
-    .map((subject, uid) => ({ subject, uid }));
-  assert.deepEqual(_rankSuggestions('note', [], [], emails, noDates).map(s => s.uid), [1, 2, 4, 5]);
+  const emails = ['irrelevant', 'a note', 'b note', 'other', 'c note', 'd note', 'note first'].map((subject, uid) => ({
+    subject,
+    uid,
+  }));
+  assert.deepEqual(
+    _rankSuggestions('note', [], [], emails, noDates).map((s) => s.uid),
+    [1, 2, 4, 5],
+  );
 });
 
 test('date labels read the clock in traversal order even for rows lost to the final limit', () => {
   const date = new Date(2026, 4, 1, 12);
-  const emails = ['a note', 'other', 'note first', 'note later', 'note last', 'note fifth']
-    .map((subject, uid) => ({ subject, uid, date: date.toISOString() }));
+  const emails = ['a note', 'other', 'note first', 'note later', 'note last', 'note fifth'].map((subject, uid) => ({
+    subject,
+    uid,
+    date: date.toISOString(),
+  }));
   const years = [2026, 2027, 2026, 2026];
   let reads = 0;
   const clock = { now: () => new Date(years[reads++], 0, 1).getTime() };
   const [first] = _rankSuggestions('note', [], [], emails, clock, 1);
   assert.equal(first.uid, 2);
-  assert.equal(first.date_label, date.toLocaleDateString(undefined, {
-    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
-  }));
+  assert.equal(
+    first.date_label,
+    date.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }),
+  );
   assert.equal(reads, 4);
 });
 
 test('the default and explicit limits use slice semantics across the combined results', () => {
   const contacts = Array.from({ length: 11 }, (_, i) => ({ name: 'Ada ' + i }));
-  const names = limit => _rankSuggestions('ada', [], contacts, [], noDates, limit).map(s => s.name);
-  assert.deepEqual(names(), contacts.slice(0, 10).map(c => c.name));
+  const names = (limit) => _rankSuggestions('ada', [], contacts, [], noDates, limit).map((s) => s.name);
+  assert.deepEqual(
+    names(),
+    contacts.slice(0, 10).map((c) => c.name),
+  );
   assert.deepEqual(names(0), []);
   assert.deepEqual(names(2), ['Ada 0', 'Ada 1']);
-  assert.deepEqual(names(-2), contacts.slice(0, -2).map(c => c.name));
+  assert.deepEqual(
+    names(-2),
+    contacts.slice(0, -2).map((c) => c.name),
+  );
 });
 
 test('ranking preserves supplied duplicates and leaves frozen candidates untouched', () => {
@@ -87,6 +123,9 @@ test('ranking preserves supplied duplicates and leaves frozen candidates untouch
   const emails = Object.freeze([email, email]);
   const rank = () => _rankSuggestions('team', filters, contacts, emails, noDates);
   const result = rank();
-  assert.deepEqual(result.map(s => s.kind), ['filter', 'contact', 'contact', 'email', 'email']);
+  assert.deepEqual(
+    result.map((s) => s.kind),
+    ['filter', 'contact', 'contact', 'email', 'email'],
+  );
   assert.deepEqual(rank(), result);
 });

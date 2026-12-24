@@ -86,7 +86,7 @@ async function waitFor(url, timeoutMs = 40000, instance = null) {
       const response = await fetch(url);
       if (response.status < 500) return;
     } catch (_) {}
-    await new Promise(r => setTimeout(r, 100));
+    await new Promise((r) => setTimeout(r, 100));
   }
   const extra = instance ? `\nServer output:\n${instance.log()}` : '';
   throw new Error(`Server did not start at ${url}${extra}`);
@@ -132,8 +132,12 @@ async function launchInstance(name, { authEnabled }) {
     { env, cwd: REPO_ROOT, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] },
   );
   let log = '';
-  proc.stdout.on('data', d => { log += d; });
-  proc.stderr.on('data', d => { log += d; });
+  proc.stdout.on('data', (d) => {
+    log += d;
+  });
+  proc.stderr.on('data', (d) => {
+    log += d;
+  });
   const instance = { name, root, dbPath, proc, baseUrl: `http://127.0.0.1:${port}`, log: () => log };
   instances.push(instance);
   await waitFor(`${instance.baseUrl}/api/health`, 40000, instance);
@@ -142,18 +146,27 @@ async function launchInstance(name, { authEnabled }) {
 
 function stopAll() {
   if (browser) {
-    try { browser.close(); } catch (_) {}
+    try {
+      browser.close();
+    } catch (_) {}
     browser = null;
   }
   for (const instance of instances.splice(0)) {
-    try { process.kill(-instance.proc.pid, 'SIGKILL'); } catch (_) {
-      try { instance.proc.kill('SIGKILL'); } catch (_) {}
+    try {
+      process.kill(-instance.proc.pid, 'SIGKILL');
+    } catch (_) {
+      try {
+        instance.proc.kill('SIGKILL');
+      } catch (_) {}
     }
     if (existsSync(instance.root)) rmSync(instance.root, { recursive: true, force: true });
   }
 }
 process.on('exit', stopAll);
-process.on('SIGINT', () => { stopAll(); process.exit(130); });
+process.on('SIGINT', () => {
+  stopAll();
+  process.exit(130);
+});
 
 function seedEndpoints(instance) {
   // Shared (ownerless) chat endpoints with cached model lists, so model
@@ -166,7 +179,15 @@ function seedEndpoints(instance) {
   `;
   // Python's sqlite3 module, not the sqlite3 command-line tool, which CI does
   // not guarantee.
-  execFileSync(resolvePython(), ['-c', 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.executescript(sys.stdin.read()); c.commit()', instance.dbPath], { input: sql });
+  execFileSync(
+    resolvePython(),
+    [
+      '-c',
+      'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.executescript(sys.stdin.read()); c.commit()',
+      instance.dbPath,
+    ],
+    { input: sql },
+  );
 }
 
 async function apiLogin(instance, user) {
@@ -208,23 +229,25 @@ async function pageAs(instance, cookie, viewport = { width: 1280, height: 860 },
   const errors = [];
   const forbidden = [];
   const settingsWrites = [];
-  page.on('response', response => {
+  page.on('response', (response) => {
     if ([401, 403].includes(response.status()) && response.url().includes('/api/')) {
       forbidden.push(`${response.request().method()} ${new URL(response.url()).pathname} ${response.status()}`);
     }
   });
-  page.on('request', request => {
+  page.on('request', (request) => {
     if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/auth/settings') {
       settingsWrites.push(request.url());
     }
   });
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => {
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
     if (message.type() === 'warning' && message.text().includes('Settings registry/DOM mismatch')) {
       errors.push(message.text());
     }
   });
-  await page.route('**/api/tasks/notification-logs', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.route('**/api/tasks/notification-logs', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }),
+  );
   if (typeof options.beforeGoto === 'function') await options.beforeGoto(page);
   await page.goto(`${instance.baseUrl}/`, { waitUntil: 'domcontentloaded' });
   if (options.waitForStatus !== false) {
@@ -238,12 +261,12 @@ async function pageAs(instance, cookie, viewport = { width: 1280, height: 860 },
 async function openSettings(page, tab) {
   const vp = page.viewportSize();
   const isNarrow = vp && vp.width < 768;
-  if (!isNarrow && await page.isVisible('#user-bar-settings')) {
+  if (!isNarrow && (await page.isVisible('#user-bar-settings'))) {
     await page.click('#user-bar-settings');
   } else {
     // Narrow layouts hide the sidebar button, but its click handler remains
     // available. Exercise the app's existing handler without re-importing.
-    await page.locator('#user-bar-settings').evaluate(button => button.click());
+    await page.locator('#user-bar-settings').evaluate((button) => button.click());
   }
   await page.waitForSelector('#settings-modal:not(.hidden)');
   if (tab) {
@@ -254,8 +277,9 @@ async function openSettings(page, tab) {
 
 async function searchResults(page, query) {
   await page.fill('#settings-nav-search', query);
-  return page.$$eval('[data-settings-search-result]', buttons => buttons.map(button =>
-    `${button.dataset.settingsSearchResult}/${button.dataset.settingsSearchSection || '*'}`));
+  return page.$$eval('[data-settings-search-result]', (buttons) =>
+    buttons.map((button) => `${button.dataset.settingsSearchResult}/${button.dataset.settingsSearchSection || '*'}`),
+  );
 }
 
 async function screenshot(page, name) {
@@ -273,30 +297,57 @@ async function testFinder(instance, cookies) {
     servicesShown: getComputedStyle(document.querySelector('[data-settings-tab="services"]')).display !== 'none',
     addedShown: getComputedStyle(document.querySelector('[data-settings-tab="added-models"]')).display !== 'none',
   }));
-  check('member opens Settings on a panel they can use, without admin endpoint panels', landing.active === 'ai' && !landing.servicesShown && !landing.addedShown, JSON.stringify(landing));
+  check(
+    'member opens Settings on a panel they can use, without admin endpoint panels',
+    landing.active === 'ai' && !landing.servicesShown && !landing.addedShown,
+    JSON.stringify(landing),
+  );
   const memberFallback = await searchResults(member.page, 'fallback');
-  check('finder lists cards that own a fallback control', memberFallback.includes('ai/default-chat') && memberFallback.includes('ai/utility-model'), memberFallback.join(','));
+  check(
+    'finder lists cards that own a fallback control',
+    memberFallback.includes('ai/default-chat') && memberFallback.includes('ai/utility-model'),
+    memberFallback.join(','),
+  );
   const memberAdminTerms = await searchResults(member.page, 'backup');
   check('finder hides admin-only sections from a member', memberAdminTerms.length === 0, memberAdminTerms.join(','));
   const memberTemperature = await searchResults(member.page, 'temperature');
-  check('finder hides the admin-only per-model card from a member', !memberTemperature.includes('added-models/per-model-settings'), memberTemperature.join(','));
-  const perModelVisible = await member.page.$eval('#adm-modelCustomCard', node => getComputedStyle(node).display !== 'none');
+  check(
+    'finder hides the admin-only per-model card from a member',
+    !memberTemperature.includes('added-models/per-model-settings'),
+    memberTemperature.join(','),
+  );
+  const perModelVisible = await member.page.$eval(
+    '#adm-modelCustomCard',
+    (node) => getComputedStyle(node).display !== 'none',
+  );
   check('per-model settings card is not shown to a member', !perModelVisible);
   const voice = await searchResults(member.page, 'voice');
-  check('finder omits the hidden text-to-speech card', !voice.includes('ai/text-to-speech') && voice.includes('ai/writing-style'), voice.join(','));
+  check(
+    'finder omits the hidden text-to-speech card',
+    !voice.includes('ai/text-to-speech') && voice.includes('ai/writing-style'),
+    voice.join(','),
+  );
   await screenshot(member.page, 'finder-member-desktop-dark');
 
   // Keyboard: arrow to the result, Enter reveals the card.
   await member.page.fill('#settings-nav-search', '2fa');
   await member.page.keyboard.press('ArrowDown');
   const activeDescendant = await member.page.getAttribute('#settings-nav-search', 'aria-activedescendant');
-  check('finder exposes the active option through aria-activedescendant', activeDescendant === 'settings-search-option-0', String(activeDescendant));
+  check(
+    'finder exposes the active option through aria-activedescendant',
+    activeDescendant === 'settings-search-option-0',
+    String(activeDescendant),
+  );
   await member.page.keyboard.press('Enter');
-  await member.page.waitForFunction(() => {
-    const card = document.querySelector('[data-settings-section="two-factor"]');
-    const panel = document.querySelector('[data-settings-panel="account"]');
-    return panel && !panel.classList.contains('hidden') && document.activeElement === card;
-  }, null, { timeout: 8000 });
+  await member.page.waitForFunction(
+    () => {
+      const card = document.querySelector('[data-settings-section="two-factor"]');
+      const panel = document.querySelector('[data-settings-panel="account"]');
+      return panel && !panel.classList.contains('hidden') && document.activeElement === card;
+    },
+    null,
+    { timeout: 8000 },
+  );
   const revealed = await member.page.evaluate(() => {
     const card = document.querySelector('[data-settings-section="two-factor"]');
     const panel = document.querySelector('[data-settings-panel="account"]');
@@ -311,25 +362,41 @@ async function testFinder(instance, cookies) {
       expanded: document.querySelector('#settings-nav-search').getAttribute('aria-expanded'),
     };
   });
-  check('Enter on a section result opens its panel', revealed.panelShown && revealed.activeTab === 'account', JSON.stringify(revealed));
-  check('Enter on a section result focuses and scrolls to the card', revealed.focused && revealed.inView, JSON.stringify(revealed));
+  check(
+    'Enter on a section result opens its panel',
+    revealed.panelShown && revealed.activeTab === 'account',
+    JSON.stringify(revealed),
+  );
+  check(
+    'Enter on a section result focuses and scrolls to the card',
+    revealed.focused && revealed.inView,
+    JSON.stringify(revealed),
+  );
   check('finder collapses after activation', revealed.expanded === 'false', JSON.stringify(revealed));
 
   // Deep section in a long panel: click result for the research model card.
   await member.page.fill('#settings-nav-search', 'research model');
   await member.page.click('[data-settings-search-section="research-model"]');
-  await member.page.waitForFunction(() => {
-    const card = document.querySelector('[data-settings-section="research-model"]');
-    if (!card) return false;
-    const rect = card.getBoundingClientRect();
-    return document.activeElement === card && rect.top >= 0 && rect.top < window.innerHeight;
-  }, null, { timeout: 8000 });
+  await member.page.waitForFunction(
+    () => {
+      const card = document.querySelector('[data-settings-section="research-model"]');
+      if (!card) return false;
+      const rect = card.getBoundingClientRect();
+      return document.activeElement === card && rect.top >= 0 && rect.top < window.innerHeight;
+    },
+    null,
+    { timeout: 8000 },
+  );
   const research = await member.page.evaluate(() => {
     const card = document.querySelector('[data-settings-section="research-model"]');
     const rect = card.getBoundingClientRect();
     return { focused: document.activeElement === card, top: rect.top, viewport: window.innerHeight };
   });
-  check('clicking a result scrolls a lower card into view', research.focused && research.top >= 0 && research.top < research.viewport, JSON.stringify(research));
+  check(
+    'clicking a result scrolls a lower card into view',
+    research.focused && research.top >= 0 && research.top < research.viewport,
+    JSON.stringify(research),
+  );
   await screenshot(member.page, 'finder-member-reveal-research');
   // Programmatic deep link through the public Settings API (same module
   // instance the app uses, located through its own script tag).
@@ -340,48 +407,78 @@ async function testFinder(instance, cookies) {
     settings.open('search', { section: 'deep-research' });
     const start = Date.now();
     while (Date.now() - start < 3000) {
-      if (document.querySelector('[data-settings-tab="search"].active') && document.activeElement?.dataset?.settingsSection === 'deep-research') break;
-      await new Promise(r => setTimeout(r, 20));
+      if (
+        document.querySelector('[data-settings-tab="search"].active') &&
+        document.activeElement?.dataset?.settingsSection === 'deep-research'
+      )
+        break;
+      await new Promise((r) => setTimeout(r, 20));
     }
     return {
       activeTab: document.querySelector('[data-settings-tab].active')?.dataset.settingsTab,
       focused: document.activeElement?.dataset?.settingsSection,
     };
   });
-  check('open(tab, { section }) lands on the requested card', deepLink.activeTab === 'search' && deepLink.focused === 'deep-research', JSON.stringify(deepLink));
+  check(
+    'open(tab, { section }) lands on the requested card',
+    deepLink.activeTab === 'search' && deepLink.focused === 'deep-research',
+    JSON.stringify(deepLink),
+  );
   check('member page has no script errors or registry drift', member.errors.length === 0, member.errors.join(' | '));
   await member.context.close();
 
   // ── Admin ──
   const admin = await pageAs(instance, cookies.adminCookie);
   await openSettings(admin.page);
-  const adminLanding = await admin.page.evaluate(() => document.querySelector('[data-settings-tab].active')?.dataset.settingsTab);
+  const adminLanding = await admin.page.evaluate(
+    () => document.querySelector('[data-settings-tab].active')?.dataset.settingsTab,
+  );
   check('admin still opens Settings on Add Models', adminLanding === 'services', String(adminLanding));
   const adminBackup = await searchResults(admin.page, 'backup');
   check('finder offers admin sections to an admin', adminBackup.includes('system/backup'), adminBackup.join(','));
   await admin.page.click('[data-settings-search-section="backup"]');
-  await admin.page.waitForFunction(() => {
-    const card = document.querySelector('[data-settings-section="backup"]');
-    return document.querySelector('[data-settings-tab="system"].active') && document.activeElement === card;
-  }, null, { timeout: 8000 });
+  await admin.page.waitForFunction(
+    () => {
+      const card = document.querySelector('[data-settings-section="backup"]');
+      return document.querySelector('[data-settings-tab="system"].active') && document.activeElement === card;
+    },
+    null,
+    { timeout: 8000 },
+  );
   const adminReveal = await admin.page.evaluate(() => ({
     activeTab: document.querySelector('[data-settings-tab].active')?.dataset.settingsTab,
     focused: document.activeElement?.dataset?.settingsSection,
   }));
-  check('admin-managed panel result routes through the admin controller and reveals the card', adminReveal.activeTab === 'system' && adminReveal.focused === 'backup', JSON.stringify(adminReveal));
+  check(
+    'admin-managed panel result routes through the admin controller and reveals the card',
+    adminReveal.activeTab === 'system' && adminReveal.focused === 'backup',
+    JSON.stringify(adminReveal),
+  );
   // A failed server-wide save is reported, not only logged.
   await admin.page.click('[data-settings-tab="reminders"]');
   await admin.page.waitForSelector('[data-settings-panel="reminders"][data-ready="true"]:not(.hidden)');
-  await admin.page.route('**/api/auth/settings', route => (
+  await admin.page.route('**/api/auth/settings', (route) =>
     route.request().method() === 'POST'
       ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
-      : route.continue()
-  ));
+      : route.continue(),
+  );
   await admin.page.click('label.admin-switch:has(#set-reminder-llm-toggle)');
-  await admin.page.waitForFunction(() => {
-    const toast = document.getElementById('toast');
-    return toast && toast.classList.contains('show') && toast.textContent.includes('Could not save reminder settings');
-  }, null, { timeout: 8000 }).then(() => true, () => false).then(shown => check('failed reminder save shows an error', shown));
+  await admin.page
+    .waitForFunction(
+      () => {
+        const toast = document.getElementById('toast');
+        return (
+          toast && toast.classList.contains('show') && toast.textContent.includes('Could not save reminder settings')
+        );
+      },
+      null,
+      { timeout: 8000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    )
+    .then((shown) => check('failed reminder save shows an error', shown));
   await admin.page.unroute('**/api/auth/settings');
 
   await admin.page.click('#settings-sidebar-toggle');
@@ -390,7 +487,11 @@ async function testFinder(instance, cookies) {
   await admin.page.click('#settings-sidebar-toggle');
   await admin.page.waitForSelector('#settings-nav-search', { state: 'visible' });
   const expandedFinder = await admin.page.isVisible('#settings-nav-search');
-  check('collapsing the desktop sidebar hides the finder with the navigation', !collapsedFinder && expandedFinder, JSON.stringify({ collapsedFinder, expandedFinder }));
+  check(
+    'collapsing the desktop sidebar hides the finder with the navigation',
+    !collapsedFinder && expandedFinder,
+    JSON.stringify({ collapsedFinder, expandedFinder }),
+  );
   check('admin page has no script errors or registry drift', admin.errors.length === 0, admin.errors.join(' | '));
   await admin.context.close();
 }
@@ -402,12 +503,16 @@ async function api(instance, cookie, path, init = {}) {
   });
   const text = await response.text();
   let body = null;
-  try { body = JSON.parse(text); } catch (_) { body = text; }
+  try {
+    body = JSON.parse(text);
+  } catch (_) {
+    body = text;
+  }
   return { status: response.status, body };
 }
 
 async function cardState(page, sectionId) {
-  return page.evaluate(id => {
+  return page.evaluate((id) => {
     const card = document.querySelector(`[data-settings-section="${id}"]`);
     const badge = card.querySelector('.settings-scope-badge');
     const note = card.querySelector('.settings-scope-note');
@@ -422,21 +527,31 @@ async function cardState(page, sectionId) {
 }
 
 async function waitForAiDefaults(page) {
-  await page.waitForFunction(() => {
-    const select = document.querySelector('#set-defaultEpSelect');
-    return select && !select.disabled && Array.from(select.options).some(option => option.value === 'ep-alpha');
-  }, null, { timeout: 15000 });
-  await page.waitForFunction(() => document.querySelector('[data-settings-section="vision"] .settings-scope-badge'), null, { timeout: 15000 });
+  await page.waitForFunction(
+    () => {
+      const select = document.querySelector('#set-defaultEpSelect');
+      return select && !select.disabled && Array.from(select.options).some((option) => option.value === 'ep-alpha');
+    },
+    null,
+    { timeout: 15000 },
+  );
+  await page.waitForFunction(
+    () => document.querySelector('[data-settings-section="vision"] .settings-scope-badge'),
+    null,
+    { timeout: 15000 },
+  );
 }
 
 async function lockedControlsOutsideInert(page) {
   return page.evaluate(() => {
     const leaks = [];
-    document.querySelectorAll('.settings-scope-locked').forEach(card => {
-      card.querySelectorAll('input, select, textarea, button, label.admin-switch').forEach(control => {
+    document.querySelectorAll('.settings-scope-locked').forEach((card) => {
+      card.querySelectorAll('input, select, textarea, button, label.admin-switch').forEach((control) => {
         if (control.closest('.settings-scope-badge')) return;
         if (!control.closest('[inert]')) {
-          leaks.push(`${card.dataset.settingsSection}:${control.tagName.toLowerCase()}#${control.id || control.className}`);
+          leaks.push(
+            `${card.dataset.settingsSection}:${control.tagName.toLowerCase()}#${control.id || control.className}`,
+          );
         }
       });
     });
@@ -447,60 +562,99 @@ async function lockedControlsOutsideInert(page) {
 async function testMemberLoadFailureAndFallbackCompatibility(instance, cookies) {
   const member = await pageAs(instance, cookies.memberCookie);
   // Seed a stored personal default so a failed load has something to hide.
-  await api(instance, cookies.memberCookie, '/api/prefs', { method: 'PATCH', body: JSON.stringify({ values: { default_endpoint_id: 'ep-beta', default_model: 'beta-chat' } }) });
-  const writes = [];
-  member.page.on('request', request => {
-    const path = new URL(request.url()).pathname;
-    if (request.method() !== 'GET' && (path.startsWith('/api/prefs') || path === '/api/auth/settings')) writes.push(`${request.method()} ${path}`);
+  await api(instance, cookies.memberCookie, '/api/prefs', {
+    method: 'PATCH',
+    body: JSON.stringify({ values: { default_endpoint_id: 'ep-beta', default_model: 'beta-chat' } }),
   });
-  await member.page.route('**/api/prefs', route => (
+  const writes = [];
+  member.page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== 'GET' && (path.startsWith('/api/prefs') || path === '/api/auth/settings'))
+      writes.push(`${request.method()} ${path}`);
+  });
+  await member.page.route('**/api/prefs', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"down"}' })
-      : route.continue()
-  ));
+      : route.continue(),
+  );
   await openSettings(member.page, 'ai');
-  await member.page.waitForSelector('[data-settings-section="default-chat"] .settings-model-default-retry', { timeout: 15000 });
+  await member.page.waitForSelector('[data-settings-section="default-chat"] .settings-model-default-retry', {
+    timeout: 15000,
+  });
   const failed = await member.page.evaluate(() => ({
     message: document.querySelector('#set-defaultChatMsg').textContent,
     endpointDisabled: document.querySelector('#set-defaultEpSelect').disabled,
     modelDisabled: document.querySelector('#set-defaultModelSelect').disabled,
-    utilityDisabled: document.querySelector('#set-utilityEpSelect').disabled
-      && document.querySelector('#set-utilityAddFallback').disabled,
+    utilityDisabled:
+      document.querySelector('#set-utilityEpSelect').disabled &&
+      document.querySelector('#set-utilityAddFallback').disabled,
     researchDisabled: document.querySelector('#set-researchEndpoint').disabled,
     fallbackRetryShown: !document.querySelector('#set-foregroundFallbackRetry').hidden,
     fallbackToggleDisabled: document.querySelector('#set-foregroundFallbackToggle').disabled,
   }));
-  check('failed model-default load keeps the cards read-only with Retry', failed.message.startsWith('Could not load the saved choice') && failed.endpointDisabled && failed.modelDisabled && failed.utilityDisabled && failed.researchDisabled, JSON.stringify(failed));
-  check('PR #5812 fallback editor reports its own load failure', failed.fallbackRetryShown && failed.fallbackToggleDisabled, JSON.stringify(failed));
+  check(
+    'failed model-default load keeps the cards read-only with Retry',
+    failed.message.startsWith('Could not load the saved choice') &&
+      failed.endpointDisabled &&
+      failed.modelDisabled &&
+      failed.utilityDisabled &&
+      failed.researchDisabled,
+    JSON.stringify(failed),
+  );
+  check(
+    'PR #5812 fallback editor reports its own load failure',
+    failed.fallbackRetryShown && failed.fallbackToggleDisabled,
+    JSON.stringify(failed),
+  );
   await screenshot(member.page, 'member-load-failed');
 
   await member.page.unroute('**/api/prefs');
   await member.page.click('[data-settings-section="default-chat"] .settings-model-default-retry');
   await member.page.click('#set-foregroundFallbackRetry');
-  await member.page.waitForFunction(() => !document.querySelector('#set-defaultEpSelect').disabled && !document.querySelector('#set-foregroundFallbackToggle').disabled, null, { timeout: 10000 });
+  await member.page.waitForFunction(
+    () =>
+      !document.querySelector('#set-defaultEpSelect').disabled &&
+      !document.querySelector('#set-foregroundFallbackToggle').disabled,
+    null,
+    { timeout: 10000 },
+  );
   const recovered = await member.page.evaluate(() => ({
     endpoint: document.querySelector('#set-defaultEpSelect').value,
     model: document.querySelector('#set-defaultModelSelect').value,
     retryGone: !document.querySelector('[data-settings-section="default-chat"] .settings-model-default-retry'),
     fallbackRetryHidden: document.querySelector('#set-foregroundFallbackRetry').hidden,
   }));
-  check('Retry restores the stored personal default and re-enables the card', recovered.endpoint === 'ep-beta' && recovered.model === 'beta-chat' && recovered.retryGone, JSON.stringify(recovered));
-  check('PR #5812 fallback Retry recovers with the editor enabled', recovered.fallbackRetryHidden, JSON.stringify(recovered));
+  check(
+    'Retry restores the stored personal default and re-enables the card',
+    recovered.endpoint === 'ep-beta' && recovered.model === 'beta-chat' && recovered.retryGone,
+    JSON.stringify(recovered),
+  );
+  check(
+    'PR #5812 fallback Retry recovers with the editor enabled',
+    recovered.fallbackRetryHidden,
+    JSON.stringify(recovered),
+  );
   check('no write was issued while values were unknown', writes.length === 0, writes.join(','));
 
   // PR #5812 runtime behavior: enable fallback, add two candidates, reorder.
   await member.page.click('label.admin-switch:has(#set-foregroundFallbackToggle)');
-  await member.page.waitForFunction(() => !document.querySelector('#set-foregroundFallbackEditor').hidden, null, { timeout: 8000 });
+  await member.page.waitForFunction(() => !document.querySelector('#set-foregroundFallbackEditor').hidden, null, {
+    timeout: 8000,
+  });
   await member.page.click('#set-foregroundAddFallback');
   await member.page.waitForSelector('#set-foregroundFallbacks .settings-fallback-row');
   await member.page.click('#set-foregroundAddFallback');
-  await member.page.waitForFunction(() => document.querySelectorAll('#set-foregroundFallbacks .settings-fallback-row').length === 2, null, { timeout: 8000 });
+  await member.page.waitForFunction(
+    () => document.querySelectorAll('#set-foregroundFallbacks .settings-fallback-row').length === 2,
+    null,
+    { timeout: 8000 },
+  );
   let beforeMove = [];
   const startAdd = Date.now();
   while (Date.now() - startAdd < 5000) {
     beforeMove = (await api(instance, cookies.memberCookie, '/api/prefs')).body.foreground_model_fallbacks || [];
     if (beforeMove.length === 2) break;
-    await new Promise(r => setTimeout(r, 40));
+    await new Promise((r) => setTimeout(r, 40));
   }
   await member.page.click('#set-foregroundFallbacks .settings-fallback-row:nth-child(2) [data-move-offset="-1"]');
   let prefsAfterMove = {};
@@ -510,19 +664,31 @@ async function testMemberLoadFailureAndFallbackCompatibility(instance, cookies) 
     prefsAfterMove = (await api(instance, cookies.memberCookie, '/api/prefs')).body;
     afterMove = prefsAfterMove.foreground_model_fallbacks || [];
     if (afterMove.length === 2 && afterMove[0].model === beforeMove[1]?.model) break;
-    await new Promise(r => setTimeout(r, 40));
+    await new Promise((r) => setTimeout(r, 40));
   }
-  check('PR #5812 fallback consent and candidates persist per account', prefsAfterMove.foreground_fallback_enabled === true && beforeMove.length === 2, JSON.stringify(prefsAfterMove));
-  check('PR #5812 fallback reorder persists', afterMove.length === 2 && afterMove[0].model === beforeMove[1].model && afterMove[1].model === beforeMove[0].model, JSON.stringify({ beforeMove, afterMove }));
+  check(
+    'PR #5812 fallback consent and candidates persist per account',
+    prefsAfterMove.foreground_fallback_enabled === true && beforeMove.length === 2,
+    JSON.stringify(prefsAfterMove),
+  );
+  check(
+    'PR #5812 fallback reorder persists',
+    afterMove.length === 2 && afterMove[0].model === beforeMove[1].model && afterMove[1].model === beforeMove[0].model,
+    JSON.stringify({ beforeMove, afterMove }),
+  );
 
   // A failed model-default save leaves the fallback policy alone.
-  await member.page.route('**/api/prefs', route => (
+  await member.page.route('**/api/prefs', (route) =>
     route.request().method() === 'PATCH'
       ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
-      : route.continue()
-  ));
+      : route.continue(),
+  );
   await member.page.selectOption('#set-defaultEpSelect', 'ep-alpha');
-  await member.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent.startsWith('Failed to save'), null, { timeout: 8000 });
+  await member.page.waitForFunction(
+    () => document.querySelector('#set-defaultChatMsg').textContent.startsWith('Failed to save'),
+    null,
+    { timeout: 8000 },
+  );
   await member.page.unroute('**/api/prefs');
   const afterFailure = await member.page.evaluate(() => ({
     toggle: document.querySelector('#set-foregroundFallbackToggle').checked,
@@ -530,89 +696,187 @@ async function testMemberLoadFailureAndFallbackCompatibility(instance, cookies) 
     editorShown: !document.querySelector('#set-foregroundFallbackEditor').hidden,
   }));
   const storedAfterFailure = (await api(instance, cookies.memberCookie, '/api/prefs')).body;
-  check('failed model-default save leaves the fallback policy intact', afterFailure.toggle && afterFailure.rows === 2 && afterFailure.editorShown && JSON.stringify(storedAfterFailure.foreground_model_fallbacks) === JSON.stringify(afterMove), JSON.stringify({ afterFailure, stored: storedAfterFailure.foreground_model_fallbacks }));
+  check(
+    'failed model-default save leaves the fallback policy intact',
+    afterFailure.toggle &&
+      afterFailure.rows === 2 &&
+      afterFailure.editorShown &&
+      JSON.stringify(storedAfterFailure.foreground_model_fallbacks) === JSON.stringify(afterMove),
+    JSON.stringify({ afterFailure, stored: storedAfterFailure.foreground_model_fallbacks }),
+  );
   check('load-failure page has no script errors', member.errors.length === 0, member.errors.join(' | '));
   await member.context.close();
   // Reset the member state the next scenario expects.
-  await api(instance, cookies.memberCookie, '/api/prefs', { method: 'PATCH', body: JSON.stringify({ values: { default_endpoint_id: null, default_model: null, foreground_fallback_enabled: null, foreground_model_fallbacks: null } }) });
+  await api(instance, cookies.memberCookie, '/api/prefs', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      values: {
+        default_endpoint_id: null,
+        default_model: null,
+        foreground_fallback_enabled: null,
+        foreground_model_fallbacks: null,
+      },
+    }),
+  });
 }
 
 async function testMemberScope(instance, cookies) {
   const member = await pageAs(instance, cookies.memberCookie, undefined, 'dark', {
-    beforeGoto: page => page.addInitScript(() => {
-      // Init scripts run in every frame; sandboxed preview frames have no storage.
-      if (window.top !== window) return;
-      localStorage.setItem('odysseus-email-writing-style', 'PREVIOUS-OWNER-PRIVATE');
-      localStorage.setItem('odysseus-email-writing-style:old-account', 'PREVIOUS-MAILBOX-PRIVATE');
-    }),
+    beforeGoto: (page) =>
+      page.addInitScript(() => {
+        // Init scripts run in every frame; sandboxed preview frames have no storage.
+        if (window.top !== window) return;
+        localStorage.setItem('odysseus-email-writing-style', 'PREVIOUS-OWNER-PRIVATE');
+        localStorage.setItem('odysseus-email-writing-style:old-account', 'PREVIOUS-MAILBOX-PRIVATE');
+      }),
   });
-  await member.page.waitForFunction(() => !Object.keys(localStorage).some(key => key === 'odysseus-email-writing-style' || key.startsWith('odysseus-email-writing-style:')));
+  await member.page.waitForFunction(
+    () =>
+      !Object.keys(localStorage).some(
+        (key) => key === 'odysseus-email-writing-style' || key.startsWith('odysseus-email-writing-style:'),
+      ),
+  );
   check('legacy origin-wide email style cache is removed', true);
   await openSettings(member.page, 'ai');
   await waitForAiDefaults(member.page);
 
   const defaultCard = await cardState(member.page, 'default-chat');
-  check('member default chat card is labelled as personal', defaultCard.badge === 'Just you' && !defaultCard.locked, JSON.stringify(defaultCard));
-  const options = await member.page.$$eval('#set-defaultEpSelect option', nodes => nodes.map(node => node.value));
-  check('member chooses from the owner-scoped catalog with an unset option', options[0] === '' && options.includes('ep-alpha') && options.includes('ep-beta'), options.join(','));
+  check(
+    'member default chat card is labelled as personal',
+    defaultCard.badge === 'Just you' && !defaultCard.locked,
+    JSON.stringify(defaultCard),
+  );
+  const options = await member.page.$$eval('#set-defaultEpSelect option', (nodes) => nodes.map((node) => node.value));
+  check(
+    'member chooses from the owner-scoped catalog with an unset option',
+    options[0] === '' && options.includes('ep-alpha') && options.includes('ep-beta'),
+    options.join(','),
+  );
 
   for (const id of ['vision']) {
     const state = await cardState(member.page, id);
-    check(`member sees the server-wide ${id} card locked`, state.badge === 'Set by admin' && state.locked && state.note && state.firstSelectInert !== false, JSON.stringify(state));
+    check(
+      `member sees the server-wide ${id} card locked`,
+      state.badge === 'Set by admin' && state.locked && state.note && state.firstSelectInert !== false,
+      JSON.stringify(state),
+    );
   }
-  const visionToggleInert = await member.page.$eval('#set-visionEnabledToggle', node => Boolean(node.closest('[inert]')));
+  const visionToggleInert = await member.page.$eval('#set-visionEnabledToggle', (node) =>
+    Boolean(node.closest('[inert]')),
+  );
   check('locked card heading switch is not operable', visionToggleInert);
-  await member.page.waitForFunction(() => document.querySelectorAll('.settings-scope-locked').length >= 1, null, { timeout: 8000 });
+  await member.page.waitForFunction(() => document.querySelectorAll('.settings-scope-locked').length >= 1, null, {
+    timeout: 8000,
+  });
   const aiLocks = await lockedControlsOutsideInert(member.page);
-  check('every control in locked AI cards is inert after load', aiLocks.lockedCards >= 1 && aiLocks.leaks.length === 0, JSON.stringify(aiLocks));
-  await member.page.waitForFunction(() => !document.querySelector('#set-document-style-save').disabled, null, { timeout: 8000 });
+  check(
+    'every control in locked AI cards is inert after load',
+    aiLocks.lockedCards >= 1 && aiLocks.leaks.length === 0,
+    JSON.stringify(aiLocks),
+  );
+  await member.page.waitForFunction(() => !document.querySelector('#set-document-style-save').disabled, null, {
+    timeout: 8000,
+  });
   const writingCard = await cardState(member.page, 'writing-style');
-  check('member writing style is personal and editable', writingCard.badge === 'Just you' && !writingCard.locked, JSON.stringify(writingCard));
-  check('member cannot access admin style extraction', await member.page.locator('#set-document-style-extract').isHidden());
+  check(
+    'member writing style is personal and editable',
+    writingCard.badge === 'Just you' && !writingCard.locked,
+    JSON.stringify(writingCard),
+  );
+  check(
+    'member cannot access admin style extraction',
+    await member.page.locator('#set-document-style-extract').isHidden(),
+  );
   const adminStyleBefore = (await api(instance, cookies.adminCookie, '/api/auth/settings/document-style')).body.style;
   await member.page.fill('#set-document-style', 'Prefer short factual paragraphs.');
   await member.page.click('#set-document-style-save');
-  await member.page.waitForFunction(() => document.querySelector('#set-document-style-msg').textContent.includes('Saved'), null, { timeout: 8000 });
-  check('member writing style persists privately', (await api(instance, cookies.memberCookie, '/api/auth/settings/document-style')).body.style === 'Prefer short factual paragraphs.');
-  check('member style save leaves admin style unchanged', (await api(instance, cookies.adminCookie, '/api/auth/settings/document-style')).body.style === adminStyleBefore);
+  await member.page.waitForFunction(
+    () => document.querySelector('#set-document-style-msg').textContent.includes('Saved'),
+    null,
+    { timeout: 8000 },
+  );
+  check(
+    'member writing style persists privately',
+    (await api(instance, cookies.memberCookie, '/api/auth/settings/document-style')).body.style ===
+      'Prefer short factual paragraphs.',
+  );
+  check(
+    'member style save leaves admin style unchanged',
+    (await api(instance, cookies.adminCookie, '/api/auth/settings/document-style')).body.style === adminStyleBefore,
+  );
   for (const tab of ['search', 'reminders']) {
     await member.page.click(`[data-settings-tab="${tab}"]`);
     await member.page.waitForSelector(`[data-settings-panel="${tab}"]:not(.hidden)`);
-    await member.page.waitForFunction(t => {
-      const p = document.querySelector(`[data-settings-panel="${t}"]`);
-      return p && p.querySelectorAll('.settings-scope-locked').length >= 1;
-    }, tab, { timeout: 8000 });
+    await member.page.waitForFunction(
+      (t) => {
+        const p = document.querySelector(`[data-settings-panel="${t}"]`);
+        return p && p.querySelectorAll('.settings-scope-locked').length >= 1;
+      },
+      tab,
+      { timeout: 8000 },
+    );
     const locks = await lockedControlsOutsideInert(member.page);
-    check(`every control in locked ${tab} cards is inert after load`, locks.lockedCards >= 1 && locks.leaks.length === 0, JSON.stringify(locks));
+    check(
+      `every control in locked ${tab} cards is inert after load`,
+      locks.lockedCards >= 1 && locks.leaks.length === 0,
+      JSON.stringify(locks),
+    );
   }
   await member.page.click('[data-settings-tab="ai"]');
   const utilityCard = await cardState(member.page, 'utility-model');
-  check('member utility card is personal and editable', utilityCard.badge === 'Just you' && utilityCard.firstSelectInert === false, JSON.stringify(utilityCard));
+  check(
+    'member utility card is personal and editable',
+    utilityCard.badge === 'Just you' && utilityCard.firstSelectInert === false,
+    JSON.stringify(utilityCard),
+  );
   await screenshot(member.page, 'scope-member-ai-dark');
 
   // Personal save, end to end.
   const globalBefore = (await api(instance, cookies.adminCookie, '/api/auth/settings')).body;
   await member.page.selectOption('#set-defaultEpSelect', 'ep-beta');
-  await member.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, { timeout: 8000 });
+  await member.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, {
+    timeout: 8000,
+  });
   const memberPrefs = (await api(instance, cookies.memberCookie, '/api/prefs')).body;
-  check('member default is stored in the member preferences', memberPrefs.default_endpoint_id === 'ep-beta' && memberPrefs.default_model === 'beta-chat', JSON.stringify(memberPrefs));
+  check(
+    'member default is stored in the member preferences',
+    memberPrefs.default_endpoint_id === 'ep-beta' && memberPrefs.default_model === 'beta-chat',
+    JSON.stringify(memberPrefs),
+  );
   const globalAfter = (await api(instance, cookies.adminCookie, '/api/auth/settings')).body;
-  check('member save leaves the server-wide default untouched', globalAfter.default_endpoint_id === globalBefore.default_endpoint_id && globalAfter.default_model === globalBefore.default_model, JSON.stringify({ before: globalBefore.default_endpoint_id, after: globalAfter.default_endpoint_id }));
+  check(
+    'member save leaves the server-wide default untouched',
+    globalAfter.default_endpoint_id === globalBefore.default_endpoint_id &&
+      globalAfter.default_model === globalBefore.default_model,
+    JSON.stringify({ before: globalBefore.default_endpoint_id, after: globalAfter.default_endpoint_id }),
+  );
   const composerDefault = (await api(instance, cookies.memberCookie, '/api/default-chat')).body;
-  check('the chat composer resolves the member default', composerDefault.endpoint_id === 'ep-beta' && composerDefault.model === 'beta-chat', JSON.stringify(composerDefault));
+  check(
+    'the chat composer resolves the member default',
+    composerDefault.endpoint_id === 'ep-beta' && composerDefault.model === 'beta-chat',
+    JSON.stringify(composerDefault),
+  );
 
   // Failed save: the form returns to what is stored.
-  await member.page.route('**/api/prefs', route => (
+  await member.page.route('**/api/prefs', (route) =>
     route.request().method() === 'PATCH'
       ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"boom"}' })
-      : route.continue()
-  ));
+      : route.continue(),
+  );
   await member.page.selectOption('#set-defaultEpSelect', 'ep-alpha');
-  await member.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent.startsWith('Failed to save'), null, { timeout: 8000 });
-  const restored = await member.page.$eval('#set-defaultEpSelect', node => node.value);
+  await member.page.waitForFunction(
+    () => document.querySelector('#set-defaultChatMsg').textContent.startsWith('Failed to save'),
+    null,
+    { timeout: 8000 },
+  );
+  const restored = await member.page.$eval('#set-defaultEpSelect', (node) => node.value);
   check('failed personal save restores the stored endpoint', restored === 'ep-beta', restored);
   const stillStored = (await api(instance, cookies.memberCookie, '/api/prefs')).body;
-  check('failed personal save wrote nothing', stillStored.default_endpoint_id === 'ep-beta', JSON.stringify(stillStored));
+  check(
+    'failed personal save wrote nothing',
+    stillStored.default_endpoint_id === 'ep-beta',
+    JSON.stringify(stillStored),
+  );
   await member.page.unroute('**/api/prefs');
   await screenshot(member.page, 'scope-member-save-failed');
 
@@ -621,10 +885,14 @@ async function testMemberScope(instance, cookies) {
   await member.page.waitForFunction(() => window._isAdmin !== undefined, null, { timeout: 15000 });
   await openSettings(member.page, 'ai');
   await waitForAiDefaults(member.page);
-  await member.page.waitForFunction(() => document.querySelector('#set-defaultEpSelect').value === 'ep-beta', null, { timeout: 8000 }).catch(() => {});
-  const reopened = await member.page.$eval('#set-defaultEpSelect', node => node.value);
+  await member.page
+    .waitForFunction(() => document.querySelector('#set-defaultEpSelect').value === 'ep-beta', null, { timeout: 8000 })
+    .catch(() => {});
+  const reopened = await member.page.$eval('#set-defaultEpSelect', (node) => node.value);
   check('reopened Settings shows the persisted personal default', reopened === 'ep-beta', reopened);
-  await member.page.waitForFunction(() => document.querySelector('#set-document-style').value === 'Prefer short factual paragraphs.');
+  await member.page.waitForFunction(
+    () => document.querySelector('#set-document-style').value === 'Prefer short factual paragraphs.',
+  );
   // Exercise the real document toolbar and its authenticated style request.
   // Intercept only the final composer dispatch, not settings, documents or UI.
   await member.page.evaluate(async () => (await import('/static/js/settings.js')).close());
@@ -633,47 +901,66 @@ async function testMemberScope(instance, cookies) {
   });
   if (!doc.ok()) throw new Error(`Could not create fixture document: ${doc.status()}`);
   const createdDoc = await doc.json();
-  await member.page.evaluate(id => window.documentModule.loadDocument(id), createdDoc.id);
-  await member.page.waitForFunction(id => window.documentModule.getCurrentDocId() === id, createdDoc.id);
+  await member.page.evaluate((id) => window.documentModule.loadDocument(id), createdDoc.id);
+  await member.page.waitForFunction((id) => window.documentModule.getCurrentDocId() === id, createdDoc.id);
   await member.page.evaluate(() => {
-    document.addEventListener('click', event => {
-      if (!event.target.closest('.send-btn')) return;
-      window.__stylePromptFixture = document.getElementById('message').value;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }, true);
+    document.addEventListener(
+      'click',
+      (event) => {
+        if (!event.target.closest('.send-btn')) return;
+        window.__stylePromptFixture = document.getElementById('message').value;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      },
+      true,
+    );
   });
   await member.page.locator('#doc-ai-writing-btn').click();
   await screenshot(member.page, 'member-document-writing-menu');
   await member.page.locator('[data-ai-writing-action="style"]').click();
   await member.page.waitForFunction(() => typeof window.__stylePromptFixture === 'string');
   const dispatchedStyle = await member.page.evaluate(() => window.__stylePromptFixture);
-  check('member document Style action dispatches personal suggestions', dispatchedStyle.includes('Prefer short factual paragraphs.') && dispatchedStyle.includes('create inline suggestions only') && (!adminStyleBefore || !dispatchedStyle.includes(adminStyleBefore)));
+  check(
+    'member document Style action dispatches personal suggestions',
+    dispatchedStyle.includes('Prefer short factual paragraphs.') &&
+      dispatchedStyle.includes('create inline suggestions only') &&
+      (!adminStyleBefore || !dispatchedStyle.includes(adminStyleBefore)),
+  );
   await member.page.evaluate(() => window.documentModule.closePanel());
   await openSettings(member.page, 'ai');
   await waitForAiDefaults(member.page);
 
   // Clearing removes the personal choice; any fallback is the server's call.
   await member.page.selectOption('#set-defaultEpSelect', '');
-  await member.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, { timeout: 8000 });
+  await member.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, {
+    timeout: 8000,
+  });
   const cleared = (await api(instance, cookies.memberCookie, '/api/prefs')).body;
-  check('choosing "No personal default" removes the personal default', !('default_endpoint_id' in cleared) && !('default_model' in cleared), JSON.stringify(cleared));
+  check(
+    'choosing "No personal default" removes the personal default',
+    !('default_endpoint_id' in cleared) && !('default_model' in cleared),
+    JSON.stringify(cleared),
+  );
 
   // Utility personal save also stays personal.
   await member.page.selectOption('#set-utilityEpSelect', 'ep-alpha');
-  await member.page.waitForFunction(() => document.querySelector('#set-utilityChatMsg').textContent === 'Saved', null, { timeout: 8000 });
-  const utilityModelResponse = member.page.waitForResponse(response => {
-    const request = response.request();
-    if (request.method() !== 'PATCH' ||
-        new URL(response.url()).pathname !== '/api/prefs') {
-      return false;
-    }
-    try {
-      return JSON.parse(request.postData() || '{}').values?.utility_model === 'alpha-large';
-    } catch {
-      return false;
-    }
-  }, { timeout: 10000 });
+  await member.page.waitForFunction(() => document.querySelector('#set-utilityChatMsg').textContent === 'Saved', null, {
+    timeout: 8000,
+  });
+  const utilityModelResponse = member.page.waitForResponse(
+    (response) => {
+      const request = response.request();
+      if (request.method() !== 'PATCH' || new URL(response.url()).pathname !== '/api/prefs') {
+        return false;
+      }
+      try {
+        return JSON.parse(request.postData() || '{}').values?.utility_model === 'alpha-large';
+      } catch {
+        return false;
+      }
+    },
+    { timeout: 10000 },
+  );
 
   await member.page.selectOption('#set-utilityModelSelect', 'alpha-large');
   const utilityModelSaved = await utilityModelResponse;
@@ -681,7 +968,11 @@ async function testMemberScope(instance, cookies) {
     throw new Error(`Utility model save failed: HTTP ${utilityModelSaved.status()}`);
   }
   const utilityPrefs = (await api(instance, cookies.memberCookie, '/api/prefs')).body;
-  check('member utility model is stored per account', utilityPrefs.utility_endpoint_id === 'ep-alpha' && utilityPrefs.utility_model === 'alpha-large', JSON.stringify(utilityPrefs));
+  check(
+    'member utility model is stored per account',
+    utilityPrefs.utility_endpoint_id === 'ep-alpha' && utilityPrefs.utility_model === 'alpha-large',
+    JSON.stringify(utilityPrefs),
+  );
 
   // Light theme rendering of the scoped cards using the existing member session.
   await member.page.emulateMedia({ colorScheme: 'light' });
@@ -708,8 +999,16 @@ async function testMemberScope(instance, cookies) {
   const finderVisible = await mobile.page.isVisible('#settings-nav-search');
   check('mobile Settings shows the finder', finderVisible);
   await mobileFinderAction(mobile.page);
-  check('member scope pages have no script errors', member.errors.length === 0 && mobile.errors.length === 0, [...member.errors, ...mobile.errors].join(' | '));
-  check('member session never posts server-wide settings', member.settingsWrites.length === 0 && mobile.settingsWrites.length === 0, [...member.settingsWrites, ...mobile.settingsWrites].join(','));
+  check(
+    'member scope pages have no script errors',
+    member.errors.length === 0 && mobile.errors.length === 0,
+    [...member.errors, ...mobile.errors].join(' | '),
+  );
+  check(
+    'member session never posts server-wide settings',
+    member.settingsWrites.length === 0 && mobile.settingsWrites.length === 0,
+    [...member.settingsWrites, ...mobile.settingsWrites].join(','),
+  );
   forbiddenReport.member = [...new Set([...member.forbidden, ...mobile.forbidden])];
   await mobile.context.close();
   await member.context.close();
@@ -724,45 +1023,64 @@ async function mobileFinderAction(page) {
     const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
     return { found: true, height: rect.height, hittable: Boolean(hit && button.contains(hit)) };
   });
-  check('mobile finder results are on screen and tappable', topResult.found && topResult.height > 20 && topResult.hittable, JSON.stringify(topResult));
+  check(
+    'mobile finder results are on screen and tappable',
+    topResult.found && topResult.height > 20 && topResult.hittable,
+    JSON.stringify(topResult),
+  );
   await screenshot(page, 'finder-member-mobile');
   await page.tap('[data-settings-search-section="research-model"]');
-  await page.waitForFunction(() => {
-    const card = document.querySelector('[data-settings-section="research-model"]');
-    if (!card) return false;
-    const rect = card.getBoundingClientRect();
-    return document.activeElement === card && rect.top >= 0 && rect.top < window.innerHeight;
-  }, null, { timeout: 8000 });
+  await page.waitForFunction(
+    () => {
+      const card = document.querySelector('[data-settings-section="research-model"]');
+      if (!card) return false;
+      const rect = card.getBoundingClientRect();
+      return document.activeElement === card && rect.top >= 0 && rect.top < window.innerHeight;
+    },
+    null,
+    { timeout: 8000 },
+  );
   const mobileReveal = await page.evaluate(() => {
     const card = document.querySelector('[data-settings-section="research-model"]');
     const rect = card.getBoundingClientRect();
     return { focused: document.activeElement === card, top: rect.top, viewport: window.innerHeight };
   });
-  check('mobile finder result reveals the card', mobileReveal.focused && mobileReveal.top >= 0 && mobileReveal.top < mobileReveal.viewport, JSON.stringify(mobileReveal));
+  check(
+    'mobile finder result reveals the card',
+    mobileReveal.focused && mobileReveal.top >= 0 && mobileReveal.top < mobileReveal.viewport,
+    JSON.stringify(mobileReveal),
+  );
 }
 
 // Calls the app's own Settings module, the way other modules deep-link into it.
 async function openViaModule(page, tab, section, via = 'settings', minObservationMs = 250) {
-  return page.evaluate(async ({ tab, section, via, minObservationMs }) => {
-    const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
-    const settings = await import(src);
-    if (via === 'admin' && window.adminModule) window.adminModule.open(tab);
-    else settings.open(tab, section ? { section } : undefined);
-    const start = Date.now();
-    while (Date.now() - start < 2000) {
-      const activeEl = document.querySelector('#settings-modal [data-settings-tab].active');
-      const curTab = activeEl ? activeEl.dataset.settingsTab : null;
-      const curSection = document.activeElement?.dataset?.settingsSection || null;
-      if (curTab === tab && (!section || curSection === section)) break;
-      if (curTab && curTab !== tab && Date.now() - start >= minObservationMs) break;
-      await new Promise(r => setTimeout(r, 10));
-    }
-    const active = document.querySelector('#settings-modal [data-settings-tab].active');
-    const shown = Array.from(document.querySelectorAll('#settings-modal [data-settings-panel]'))
-      .filter(panel => !panel.classList.contains('hidden'))
-      .map(panel => panel.dataset.settingsPanel);
-    return { active: active ? active.dataset.settingsTab : null, shown, focused: document.activeElement?.dataset?.settingsSection || null };
-  }, { tab, section, via, minObservationMs });
+  return page.evaluate(
+    async ({ tab, section, via, minObservationMs }) => {
+      const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
+      const settings = await import(src);
+      if (via === 'admin' && window.adminModule) window.adminModule.open(tab);
+      else settings.open(tab, section ? { section } : undefined);
+      const start = Date.now();
+      while (Date.now() - start < 2000) {
+        const activeEl = document.querySelector('#settings-modal [data-settings-tab].active');
+        const curTab = activeEl ? activeEl.dataset.settingsTab : null;
+        const curSection = document.activeElement?.dataset?.settingsSection || null;
+        if (curTab === tab && (!section || curSection === section)) break;
+        if (curTab && curTab !== tab && Date.now() - start >= minObservationMs) break;
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      const active = document.querySelector('#settings-modal [data-settings-tab].active');
+      const shown = Array.from(document.querySelectorAll('#settings-modal [data-settings-panel]'))
+        .filter((panel) => !panel.classList.contains('hidden'))
+        .map((panel) => panel.dataset.settingsPanel);
+      return {
+        active: active ? active.dataset.settingsTab : null,
+        shown,
+        focused: document.activeElement?.dataset?.settingsSection || null,
+      };
+    },
+    { tab, section, via, minObservationMs },
+  );
 }
 
 const RESTRICTED_PANELS = ['services', 'added-models', 'tools', 'users', 'system'];
@@ -772,22 +1090,38 @@ async function testRestrictedNavigation(instance, cookies) {
   await openSettings(member.page);
   const memberLandings = {};
   for (const tab of RESTRICTED_PANELS) memberLandings[tab] = await openViaModule(member.page, tab);
-  memberLandings['added-models#per-model-settings'] = await openViaModule(member.page, 'added-models', 'per-model-settings');
+  memberLandings['added-models#per-model-settings'] = await openViaModule(
+    member.page,
+    'added-models',
+    'per-model-settings',
+  );
   memberLandings['admin.open(services)'] = await openViaModule(member.page, 'services', null, 'admin');
   const leaked = Object.entries(memberLandings).filter(([key, landing]) => {
     const tab = key.split(/[#(]/)[0].replace('admin.open', 'services');
-    return landing.active === tab || landing.shown.some(id => RESTRICTED_PANELS.includes(id)) || landing.shown.length !== 1;
+    return (
+      landing.active === tab || landing.shown.some((id) => RESTRICTED_PANELS.includes(id)) || landing.shown.length !== 1
+    );
   });
-  check('member: explicit open(tab) never activates an admin-only panel', leaked.length === 0, JSON.stringify(memberLandings));
-  const adminEndpointsSeen = member.forbidden.filter(entry => entry.includes('/api/diagnostics/logs') || entry.includes('/api/model-endpoints'));
-  check('member: adminModule.open(services) triggers no privileged requests', adminEndpointsSeen.length === 0, adminEndpointsSeen.join(','));
+  check(
+    'member: explicit open(tab) never activates an admin-only panel',
+    leaked.length === 0,
+    JSON.stringify(memberLandings),
+  );
+  const adminEndpointsSeen = member.forbidden.filter(
+    (entry) => entry.includes('/api/diagnostics/logs') || entry.includes('/api/model-endpoints'),
+  );
+  check(
+    'member: adminModule.open(services) triggers no privileged requests',
+    adminEndpointsSeen.length === 0,
+    adminEndpointsSeen.join(','),
+  );
 
   // Negative control: simulate delayed unauthorized panel activation at 120ms (within the 250ms window)
   // to verify that the observation window reliably captures asynchronous/delayed regressions.
   await member.page.evaluate(() => {
     setTimeout(() => {
       const modal = document.getElementById('settings-modal');
-      modal?.querySelectorAll('[data-settings-tab]').forEach(t => t.classList.remove('active'));
+      modal?.querySelectorAll('[data-settings-tab]').forEach((t) => t.classList.remove('active'));
       modal?.querySelector('[data-settings-tab="services"]')?.classList.add('active');
     }, 120);
   });
@@ -800,23 +1134,41 @@ async function testRestrictedNavigation(instance, cookies) {
   // Restore member back to a safe permitted tab for remaining checks
   await member.page.evaluate(() => {
     const modal = document.getElementById('settings-modal');
-    modal?.querySelectorAll('[data-settings-tab]').forEach(t => t.classList.remove('active'));
+    modal?.querySelectorAll('[data-settings-tab]').forEach((t) => t.classList.remove('active'));
     modal?.querySelector('[data-settings-tab="ai"]')?.classList.add('active');
   });
 
   const memberAccount = await openViaModule(member.page, 'account', 'two-factor');
-  check('member: explicit open(tab) still opens panels the member is offered', memberAccount.active === 'account' && memberAccount.focused === 'two-factor', JSON.stringify(memberAccount));
-  check('member restricted-navigation page has no script errors', member.errors.length === 0, member.errors.join(' | '));
+  check(
+    'member: explicit open(tab) still opens panels the member is offered',
+    memberAccount.active === 'account' && memberAccount.focused === 'two-factor',
+    JSON.stringify(memberAccount),
+  );
+  check(
+    'member restricted-navigation page has no script errors',
+    member.errors.length === 0,
+    member.errors.join(' | '),
+  );
   await member.context.close();
 
   const admin = await pageAs(instance, cookies.adminCookie);
   await openSettings(admin.page);
   const adminLandings = {};
   for (const tab of RESTRICTED_PANELS) adminLandings[tab] = await openViaModule(admin.page, tab);
-  const adminMissed = RESTRICTED_PANELS.filter(tab => adminLandings[tab].active !== tab || adminLandings[tab].shown.join(',') !== tab);
-  check('admin: explicit open(tab) still activates every admin panel', adminMissed.length === 0, JSON.stringify(adminLandings));
+  const adminMissed = RESTRICTED_PANELS.filter(
+    (tab) => adminLandings[tab].active !== tab || adminLandings[tab].shown.join(',') !== tab,
+  );
+  check(
+    'admin: explicit open(tab) still activates every admin panel',
+    adminMissed.length === 0,
+    JSON.stringify(adminLandings),
+  );
   const adminDeep = await openViaModule(admin.page, 'tools', 'agent-limits');
-  check('admin: open(tab, { section }) still reveals an admin card', adminDeep.active === 'tools' && adminDeep.focused === 'agent-limits', JSON.stringify(adminDeep));
+  check(
+    'admin: open(tab, { section }) still reveals an admin card',
+    adminDeep.active === 'tools' && adminDeep.focused === 'agent-limits',
+    JSON.stringify(adminDeep),
+  );
   check('admin restricted-navigation page has no script errors', admin.errors.length === 0, admin.errors.join(' | '));
   await admin.context.close();
 }
@@ -824,15 +1176,19 @@ async function testRestrictedNavigation(instance, cookies) {
 async function utilityControls(page) {
   return page.evaluate(() => {
     const rows = Array.from(document.querySelectorAll('#set-utilityFallbacks .settings-fallback-row'));
-    const rowControls = Array.from(document.querySelectorAll('#set-utilityFallbacks select, #set-utilityFallbacks button'));
+    const rowControls = Array.from(
+      document.querySelectorAll('#set-utilityFallbacks select, #set-utilityFallbacks button'),
+    );
     return {
       rows: rows.length,
-      rowModels: rows.map(row => row.querySelectorAll('select')[1]?.value || ''),
+      rowModels: rows.map((row) => row.querySelectorAll('select')[1]?.value || ''),
       endpoint: document.querySelector('#set-utilityEpSelect').value,
       endpointDisabled: document.querySelector('#set-utilityEpSelect').disabled,
       addDisabled: document.querySelector('#set-utilityAddFallback').disabled,
       rowControls: rowControls.length,
-      enabledRowControls: rowControls.filter(control => !control.disabled).map(control => control.getAttribute('aria-label') || control.className),
+      enabledRowControls: rowControls
+        .filter((control) => !control.disabled)
+        .map((control) => control.getAttribute('aria-label') || control.className),
       message: document.querySelector('#set-utilityChatMsg').textContent,
       retry: Boolean(document.querySelector('[data-settings-section="utility-model"] .settings-model-default-retry')),
     };
@@ -841,32 +1197,60 @@ async function utilityControls(page) {
 
 async function testMemberUtilityFallbackRecovery(instance, cookies) {
   const stored = [{ endpoint_id: 'ep-beta', model: 'beta-chat', reasoning_effort: '' }];
-  await api(instance, cookies.memberCookie, '/api/prefs', { method: 'PATCH', body: JSON.stringify({ values: {
-    utility_endpoint_id: 'ep-alpha', utility_model: 'alpha-large', utility_model_fallbacks: stored,
-  } }) });
+  await api(instance, cookies.memberCookie, '/api/prefs', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      values: {
+        utility_endpoint_id: 'ep-alpha',
+        utility_model: 'alpha-large',
+        utility_model_fallbacks: stored,
+      },
+    }),
+  });
   const member = await pageAs(instance, cookies.memberCookie);
   await openSettings(member.page, 'ai');
-  await member.page.waitForFunction(() => document.querySelectorAll('#set-utilityFallbacks .settings-fallback-row').length === 1
-    && !document.querySelector('#set-utilityEpSelect').disabled, null, { timeout: 15000 });
+  await member.page.waitForFunction(
+    () =>
+      document.querySelectorAll('#set-utilityFallbacks .settings-fallback-row').length === 1 &&
+      !document.querySelector('#set-utilityEpSelect').disabled,
+    null,
+    { timeout: 15000 },
+  );
 
   // A refused fallback write must not leave the unsaved row on screen.
-  await member.page.route('**/api/prefs', route => (
+  await member.page.route('**/api/prefs', (route) =>
     route.request().method() === 'PATCH'
       ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
-      : route.continue()
-  ));
+      : route.continue(),
+  );
   await member.page.click('#set-utilityAddFallback');
-  await member.page.waitForFunction(() => document.querySelector('#set-utilityChatMsg').textContent.startsWith('Failed to save'), null, { timeout: 8000 });
-  await member.page.waitForFunction(() => document.querySelectorAll('#set-utilityFallbacks .settings-fallback-row').length === 1, null, { timeout: 8000 });
+  await member.page.waitForFunction(
+    () => document.querySelector('#set-utilityChatMsg').textContent.startsWith('Failed to save'),
+    null,
+    { timeout: 8000 },
+  );
+  await member.page.waitForFunction(
+    () => document.querySelectorAll('#set-utilityFallbacks .settings-fallback-row').length === 1,
+    null,
+    { timeout: 8000 },
+  );
   const afterFailedAdd = await utilityControls(member.page);
   const storedAfterAdd = (await api(instance, cookies.memberCookie, '/api/prefs')).body.utility_model_fallbacks || [];
-  check('failed utility fallback save shows the stored list, not the unsaved row', afterFailedAdd.rows === 1 && afterFailedAdd.rowModels[0] === 'beta-chat' && storedAfterAdd.length === 1, JSON.stringify({ afterFailedAdd, storedAfterAdd }));
+  check(
+    'failed utility fallback save shows the stored list, not the unsaved row',
+    afterFailedAdd.rows === 1 && afterFailedAdd.rowModels[0] === 'beta-chat' && storedAfterAdd.length === 1,
+    JSON.stringify({ afterFailedAdd, storedAfterAdd }),
+  );
   await member.page.unroute('**/api/prefs');
 
   // A failed save whose reload also fails leaves every utility control read-only.
-  await member.page.route('**/api/prefs', route => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+  await member.page.route('**/api/prefs', (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+  );
   await member.page.selectOption('#set-utilityEpSelect', 'ep-beta');
-  await member.page.waitForSelector('[data-settings-section="utility-model"] .settings-model-default-retry', { timeout: 8000 });
+  await member.page.waitForSelector('[data-settings-section="utility-model"] .settings-model-default-retry', {
+    timeout: 8000,
+  });
   const lockedAfterReloadFailure = await utilityControls(member.page);
   const priorRow = await member.page.$('#set-utilityFallbacks .settings-fallback-row');
   // An endpoint refresh re-renders the fallback rows; they must stay read-only.
@@ -876,11 +1260,13 @@ async function testMemberUtilityFallbackRecovery(instance, cookies) {
   const memberRefreshRequests = [];
   const memberRefreshResponses = [];
   let releaseMemberRefreshGate = null;
-  const memberRefreshGate = new Promise(resolve => { releaseMemberRefreshGate = resolve; });
+  const memberRefreshGate = new Promise((resolve) => {
+    releaseMemberRefreshGate = resolve;
+  });
   let memberCatalogRequestsSeen = 0;
   let memberResponseHeld = false;
 
-  await member.page.route('**/api/models*', async route => {
+  await member.page.route('**/api/models*', async (route) => {
     const url = new URL(route.request().url());
     const reqKey = `${route.request().method()} ${url.pathname}${url.search}`;
     memberRefreshRequests.push(reqKey);
@@ -896,7 +1282,7 @@ async function testMemberUtilityFallbackRecovery(instance, cookies) {
     return route.continue();
   });
 
-  const memberResponseListener = response => {
+  const memberResponseListener = (response) => {
     const url = new URL(response.url());
     if (url.pathname === '/api/models') {
       memberRefreshResponses.push(`${response.request().method()} ${url.pathname}${url.search} ${response.status()}`);
@@ -910,7 +1296,7 @@ async function testMemberUtilityFallbackRecovery(instance, cookies) {
   // Wait until the sequential refresh sequence is observed and the second catalog request is held
   const memberDeadline = Date.now() + 8000;
   while (!memberResponseHeld && Date.now() < memberDeadline) {
-    await new Promise(r => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 20));
   }
   if (!memberResponseHeld) {
     throw new Error('Timed out waiting for member refresh sequence to issue second foreground_fallback request');
@@ -919,58 +1305,106 @@ async function testMemberUtilityFallbackRecovery(instance, cookies) {
   // Demonstrate that while the second catalog response is held:
   // 1. The refresh sequence is incomplete (second catalog response has not landed)
   // 2. The previous disabled state cannot pass as completed refresh
-  const memberCompletedWhileHeld = memberRefreshResponses.filter(r => r.includes('foreground_fallback=true')).length >= 2;
+  const memberCompletedWhileHeld =
+    memberRefreshResponses.filter((r) => r.includes('foreground_fallback=true')).length >= 2;
 
   // Release the held catalog response to allow the sequential refresh to finish
   releaseMemberRefreshGate();
 
   // Wait for the complete refresh sequence to finish and the DOM to settle with the re-rendered row
-  await member.page.waitForFunction(prev => {
-    const current = document.querySelector('#set-utilityFallbacks .settings-fallback-row');
-    const epSelect = document.querySelector('#set-utilityEpSelect');
-    const retryBtn = document.querySelector('[data-settings-section="utility-model"] .settings-model-default-retry');
-    const rowControls = Array.from(document.querySelectorAll('#set-utilityFallbacks select, #set-utilityFallbacks button'));
-    return current !== null
-      && current !== prev
-      && epSelect && epSelect.disabled
-      && retryBtn !== null
-      && rowControls.length > 0
-      && rowControls.every(c => c.disabled);
-  }, priorRow, { timeout: 8000 });
+  await member.page.waitForFunction(
+    (prev) => {
+      const current = document.querySelector('#set-utilityFallbacks .settings-fallback-row');
+      const epSelect = document.querySelector('#set-utilityEpSelect');
+      const retryBtn = document.querySelector('[data-settings-section="utility-model"] .settings-model-default-retry');
+      const rowControls = Array.from(
+        document.querySelectorAll('#set-utilityFallbacks select, #set-utilityFallbacks button'),
+      );
+      return (
+        current !== null &&
+        current !== prev &&
+        epSelect &&
+        epSelect.disabled &&
+        retryBtn !== null &&
+        rowControls.length > 0 &&
+        rowControls.every((c) => c.disabled)
+      );
+    },
+    priorRow,
+    { timeout: 8000 },
+  );
 
   const memberResponseDeadline = Date.now() + 8000;
-  while (memberRefreshResponses.filter(r => r.includes('foreground_fallback=true')).length < 2 && Date.now() < memberResponseDeadline) {
-    await new Promise(r => setTimeout(r, 20));
+  while (
+    memberRefreshResponses.filter((r) => r.includes('foreground_fallback=true')).length < 2 &&
+    Date.now() < memberResponseDeadline
+  ) {
+    await new Promise((r) => setTimeout(r, 20));
   }
 
   await member.page.unroute('**/api/models*');
   member.page.off('response', memberResponseListener);
 
   const lockedAfterRefresh = await utilityControls(member.page);
-  const fullyLocked = state => state.endpointDisabled && state.addDisabled && state.rowControls > 0 && state.enabledRowControls.length === 0;
-  const memberRefreshSequenceVerified = !memberCompletedWhileHeld
-    && memberRefreshRequests.filter(r => r.includes('foreground_fallback=true')).length >= 2
-    && memberRefreshResponses.filter(r => r.includes('foreground_fallback=true')).length >= 2;
-  check('failed utility reload disables the fallback rows as well as the selects', fullyLocked(lockedAfterReloadFailure), JSON.stringify(lockedAfterReloadFailure));
-  check('utility fallback rows stay read-only through an endpoint refresh', memberRefreshSequenceVerified && fullyLocked(lockedAfterRefresh), JSON.stringify({ memberRefreshSequenceVerified, requests: memberRefreshRequests, ...lockedAfterRefresh }));
+  const fullyLocked = (state) =>
+    state.endpointDisabled && state.addDisabled && state.rowControls > 0 && state.enabledRowControls.length === 0;
+  const memberRefreshSequenceVerified =
+    !memberCompletedWhileHeld &&
+    memberRefreshRequests.filter((r) => r.includes('foreground_fallback=true')).length >= 2 &&
+    memberRefreshResponses.filter((r) => r.includes('foreground_fallback=true')).length >= 2;
+  check(
+    'failed utility reload disables the fallback rows as well as the selects',
+    fullyLocked(lockedAfterReloadFailure),
+    JSON.stringify(lockedAfterReloadFailure),
+  );
+  check(
+    'utility fallback rows stay read-only through an endpoint refresh',
+    memberRefreshSequenceVerified && fullyLocked(lockedAfterRefresh),
+    JSON.stringify({ memberRefreshSequenceVerified, requests: memberRefreshRequests, ...lockedAfterRefresh }),
+  );
   await member.page.unroute('**/api/prefs');
 
-  const retryResponsePromise = member.page.waitForResponse(response => {
-    const url = new URL(response.url());
-    return response.request().method() === 'GET' && url.pathname === '/api/prefs' && response.ok();
-  }, { timeout: 8000 });
+  const retryResponsePromise = member.page.waitForResponse(
+    (response) => {
+      const url = new URL(response.url());
+      return response.request().method() === 'GET' && url.pathname === '/api/prefs' && response.ok();
+    },
+    { timeout: 8000 },
+  );
   await member.page.click('[data-settings-section="utility-model"] .settings-model-default-retry');
   await retryResponsePromise;
-  await member.page.waitForFunction(() => !document.querySelector('#set-utilityEpSelect').disabled, null, { timeout: 8000 });
+  await member.page.waitForFunction(() => !document.querySelector('#set-utilityEpSelect').disabled, null, {
+    timeout: 8000,
+  });
   const recovered = await utilityControls(member.page);
-  check('utility Retry restores the stored values with the fallback rows editable', recovered.endpoint === 'ep-alpha' && recovered.rows === 1 && recovered.rowModels[0] === 'beta-chat' && recovered.enabledRowControls.length > 0 && !recovered.addDisabled, JSON.stringify(recovered));
+  check(
+    'utility Retry restores the stored values with the fallback rows editable',
+    recovered.endpoint === 'ep-alpha' &&
+      recovered.rows === 1 &&
+      recovered.rowModels[0] === 'beta-chat' &&
+      recovered.enabledRowControls.length > 0 &&
+      !recovered.addDisabled,
+    JSON.stringify(recovered),
+  );
   const storedAfter = (await api(instance, cookies.memberCookie, '/api/prefs')).body;
-  check('failed utility writes left the stored preferences unchanged', storedAfter.utility_endpoint_id === 'ep-alpha' && JSON.stringify(storedAfter.utility_model_fallbacks) === JSON.stringify(stored), JSON.stringify(storedAfter));
+  check(
+    'failed utility writes left the stored preferences unchanged',
+    storedAfter.utility_endpoint_id === 'ep-alpha' &&
+      JSON.stringify(storedAfter.utility_model_fallbacks) === JSON.stringify(stored),
+    JSON.stringify(storedAfter),
+  );
   check('utility recovery page has no script errors', member.errors.length === 0, member.errors.join(' | '));
   await member.context.close();
-  await api(instance, cookies.memberCookie, '/api/prefs', { method: 'PATCH', body: JSON.stringify({ values: {
-    utility_endpoint_id: null, utility_model: null, utility_model_fallbacks: null,
-  } }) });
+  await api(instance, cookies.memberCookie, '/api/prefs', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      values: {
+        utility_endpoint_id: null,
+        utility_model: null,
+        utility_model_fallbacks: null,
+      },
+    }),
+  });
 }
 
 async function testMemberStatusRecovery(instance, cookies) {
@@ -980,20 +1414,28 @@ async function testMemberStatusRecovery(instance, cookies) {
   const member = await pageAs(instance, cookies.memberCookie, undefined, undefined, {
     waitForStatus: false,
     async beforeGoto(page) {
-      await page.route('**/api/auth/status', route => {
+      await page.route('**/api/auth/status', (route) => {
         statusRequests += 1;
-        return statusAvailable ? route.continue() : route.fulfill({ status: 503, contentType: 'application/json', body: '{"detail":"unavailable"}' });
+        return statusAvailable
+          ? route.continue()
+          : route.fulfill({ status: 503, contentType: 'application/json', body: '{"detail":"unavailable"}' });
       });
-      page.on('request', request => {
+      page.on('request', (request) => {
         const path = new URL(request.url()).pathname;
-        if (['/api/prefs', '/api/auth/settings', '/api/model-endpoints'].includes(path)) requests.push(`${request.method()} ${path}`);
+        if (['/api/prefs', '/api/auth/settings', '/api/model-endpoints'].includes(path))
+          requests.push(`${request.method()} ${path}`);
       });
     },
   });
   const globalBefore = (await api(instance, cookies.adminCookie, '/api/auth/settings')).body;
   await openSettings(member.page, 'ai');
-  await member.page.waitForFunction(() => document.querySelector('[data-settings-section="default-chat"] .settings-model-default-retry')
-    || !document.querySelector('#set-defaultEpSelect').disabled, null, { timeout: 15000 });
+  await member.page.waitForFunction(
+    () =>
+      document.querySelector('[data-settings-section="default-chat"] .settings-model-default-retry') ||
+      !document.querySelector('#set-defaultEpSelect').disabled,
+    null,
+    { timeout: 15000 },
+  );
   await member.page.waitForTimeout(300);
   if (!(await member.page.$('[data-settings-section="default-chat"] .settings-model-default-retry'))) {
     // The card loaded from a store chosen without knowing who the caller is.
@@ -1001,8 +1443,11 @@ async function testMemberStatusRecovery(instance, cookies) {
     const probeFrom = requests.length;
     await member.page.selectOption('#set-defaultEpSelect', 'ep-beta').catch(() => {});
     await member.page.waitForTimeout(1500);
-    check('unknown access keeps the model-default cards read-only with Retry', false,
-      `card editable; requests while unknown: ${requests.slice(0, probeFrom).join(',')}; after a choice: ${requests.slice(probeFrom).join(',') || 'none'}`);
+    check(
+      'unknown access keeps the model-default cards read-only with Retry',
+      false,
+      `card editable; requests while unknown: ${requests.slice(0, probeFrom).join(',')}; after a choice: ${requests.slice(probeFrom).join(',') || 'none'}`,
+    );
     await member.context.close();
     return;
   }
@@ -1011,7 +1456,11 @@ async function testMemberStatusRecovery(instance, cookies) {
     utilityDisabled: document.querySelector('#set-utilityEpSelect').disabled,
     researchDisabled: document.querySelector('#set-researchEndpoint').disabled,
   }));
-  check('unknown access keeps the model-default cards read-only with Retry', unknown.defaultDisabled && unknown.utilityDisabled && unknown.researchDisabled, JSON.stringify(unknown));
+  check(
+    'unknown access keeps the model-default cards read-only with Retry',
+    unknown.defaultDisabled && unknown.utilityDisabled && unknown.researchDisabled,
+    JSON.stringify(unknown),
+  );
   // Even a change event forced onto the read-only select must not write to
   // any store while it is unknown which one belongs to this caller.
   const forcedFrom = requests.length;
@@ -1025,100 +1474,187 @@ async function testMemberStatusRecovery(instance, cookies) {
     option.remove();
   });
   await member.page.waitForTimeout(800);
-  const forcedWrites = requests.slice(forcedFrom).filter(entry => !entry.startsWith('GET '));
-  const unknownWrites = requests.filter(entry => !entry.startsWith('GET '));
-  check('unknown access selects no store: nothing is written, even on a forced change', forcedWrites.length === 0 && unknownWrites.length === 0, unknownWrites.join(','));
-  const privilegedWhileFailed = requests.filter(entry => entry.includes('/api/model-endpoints'));
-  check('failed status lookup initiates no requests to /api/model-endpoints', privilegedWhileFailed.length === 0, privilegedWhileFailed.join(','));
+  const forcedWrites = requests.slice(forcedFrom).filter((entry) => !entry.startsWith('GET '));
+  const unknownWrites = requests.filter((entry) => !entry.startsWith('GET '));
+  check(
+    'unknown access selects no store: nothing is written, even on a forced change',
+    forcedWrites.length === 0 && unknownWrites.length === 0,
+    unknownWrites.join(','),
+  );
+  const privilegedWhileFailed = requests.filter((entry) => entry.includes('/api/model-endpoints'));
+  check(
+    'failed status lookup initiates no requests to /api/model-endpoints',
+    privilegedWhileFailed.length === 0,
+    privilegedWhileFailed.join(','),
+  );
 
   statusAvailable = true;
   await member.page.click('[data-settings-section="default-chat"] .settings-model-default-retry');
-  await member.page.waitForFunction(() => !document.querySelector('#set-defaultEpSelect').disabled, null, { timeout: 10000 });
+  await member.page.waitForFunction(() => !document.querySelector('#set-defaultEpSelect').disabled, null, {
+    timeout: 10000,
+  });
   const recovered = await member.page.evaluate(() => ({
     badges: document.querySelectorAll('[data-settings-section="default-chat"] .settings-scope-badge').length,
     badge: document.querySelector('[data-settings-section="default-chat"] .settings-scope-badge')?.textContent || null,
     unsetOption: document.querySelector('#set-defaultEpSelect').options[0]?.value === '',
-    offersBeta: Array.from(document.querySelector('#set-defaultEpSelect').options).some(option => option.value === 'ep-beta'),
+    offersBeta: Array.from(document.querySelector('#set-defaultEpSelect').options).some(
+      (option) => option.value === 'ep-beta',
+    ),
   }));
-  check('Retry after a failed status lookup recovers the personal store', recovered.badges === 1 && recovered.badge === 'Just you' && recovered.unsetOption && recovered.offersBeta, JSON.stringify(recovered));
+  check(
+    'Retry after a failed status lookup recovers the personal store',
+    recovered.badges === 1 && recovered.badge === 'Just you' && recovered.unsetOption && recovered.offersBeta,
+    JSON.stringify(recovered),
+  );
 
   const before = requests.length;
   await member.page.selectOption('#set-defaultEpSelect', 'ep-beta');
-  await member.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, { timeout: 8000 });
+  await member.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, {
+    timeout: 8000,
+  });
   await member.page.waitForTimeout(300);
-  const saveRequests = requests.slice(before).filter(entry => entry !== 'GET /api/prefs');
-  check('member write after recovery is one personal preference write', saveRequests.join(',') === 'PATCH /api/prefs', saveRequests.join(','));
+  const saveRequests = requests.slice(before).filter((entry) => entry !== 'GET /api/prefs');
+  check(
+    'member write after recovery is one personal preference write',
+    saveRequests.join(',') === 'PATCH /api/prefs',
+    saveRequests.join(','),
+  );
 
   await member.page.click('[data-settings-section="utility-model"] .settings-model-default-retry');
-  await member.page.waitForFunction(() => !document.querySelector('#set-utilityEpSelect').disabled, null, { timeout: 10000 });
+  await member.page.waitForFunction(() => !document.querySelector('#set-utilityEpSelect').disabled, null, {
+    timeout: 10000,
+  });
   const beforeUtility = requests.length;
   await member.page.selectOption('#set-utilityEpSelect', 'ep-alpha');
-  await member.page.waitForFunction(() => document.querySelector('#set-utilityChatMsg').textContent === 'Saved', null, { timeout: 8000 });
+  await member.page.waitForFunction(() => document.querySelector('#set-utilityChatMsg').textContent === 'Saved', null, {
+    timeout: 8000,
+  });
   await member.page.waitForTimeout(300);
-  const utilityRequests = requests.slice(beforeUtility).filter(entry => entry !== 'GET /api/prefs');
-  check('utility card recovers on Retry and writes the member preference once', utilityRequests.join(',') === 'PATCH /api/prefs', utilityRequests.join(','));
+  const utilityRequests = requests.slice(beforeUtility).filter((entry) => entry !== 'GET /api/prefs');
+  check(
+    'utility card recovers on Retry and writes the member preference once',
+    utilityRequests.join(',') === 'PATCH /api/prefs',
+    utilityRequests.join(','),
+  );
 
   // Closing and reopening Settings must not bind or label anything twice.
   await member.page.click('#settings-modal .close-btn').catch(() => {});
   await openSettings(member.page, 'ai');
   await member.page.waitForSelector('[data-settings-section="default-chat"] .settings-scope-badge');
-  const reopenedBadges = await member.page.$$eval('[data-settings-section="default-chat"] .settings-scope-badge', nodes => nodes.length);
+  const reopenedBadges = await member.page.$$eval(
+    '[data-settings-section="default-chat"] .settings-scope-badge',
+    (nodes) => nodes.length,
+  );
   const prefs = (await api(instance, cookies.memberCookie, '/api/prefs')).body;
   const globalAfter = (await api(instance, cookies.adminCookie, '/api/auth/settings')).body;
-  check('recovered member choices are stored in the member preferences', prefs.default_endpoint_id === 'ep-beta' && prefs.utility_endpoint_id === 'ep-alpha', JSON.stringify(prefs));
-  check('recovered member session never writes server-wide settings', member.settingsWrites.length === 0 && globalAfter.default_endpoint_id === globalBefore.default_endpoint_id && globalAfter.utility_endpoint_id === globalBefore.utility_endpoint_id, JSON.stringify({ writes: member.settingsWrites, before: globalBefore.default_endpoint_id, after: globalAfter.default_endpoint_id }));
+  check(
+    'recovered member choices are stored in the member preferences',
+    prefs.default_endpoint_id === 'ep-beta' && prefs.utility_endpoint_id === 'ep-alpha',
+    JSON.stringify(prefs),
+  );
+  check(
+    'recovered member session never writes server-wide settings',
+    member.settingsWrites.length === 0 &&
+      globalAfter.default_endpoint_id === globalBefore.default_endpoint_id &&
+      globalAfter.utility_endpoint_id === globalBefore.utility_endpoint_id,
+    JSON.stringify({
+      writes: member.settingsWrites,
+      before: globalBefore.default_endpoint_id,
+      after: globalAfter.default_endpoint_id,
+    }),
+  );
   check('status recovery adds no duplicate scope labels', reopenedBadges === 1, String(reopenedBadges));
   check('status was requested again after the failure', statusRequests >= 2, String(statusRequests));
   await screenshot(member.page, 'member-status-recovered');
   check('status recovery page has no script errors', member.errors.length === 0, member.errors.join(' | '));
   await member.context.close();
-  await api(instance, cookies.memberCookie, '/api/prefs', { method: 'PATCH', body: JSON.stringify({ values: {
-    default_endpoint_id: null, default_model: null, utility_endpoint_id: null, utility_model: null, utility_reasoning_effort: null,
-  } }) });
+  await api(instance, cookies.memberCookie, '/api/prefs', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      values: {
+        default_endpoint_id: null,
+        default_model: null,
+        utility_endpoint_id: null,
+        utility_model: null,
+        utility_reasoning_effort: null,
+      },
+    }),
+  });
 }
 
 async function testPersonalDefaultLabel(instance, cookies) {
   const original = (await api(instance, cookies.adminCookie, '/api/auth/settings')).body.share_defaults_with_users;
-  const blank = page => page.$eval('#set-defaultEpSelect', select => {
-    const first = select.options[0];
-    return {
-      value: first?.value,
-      text: first?.textContent,
-      selected: select.selectedOptions[0]?.value,
-      label: select.closest('.settings-row')?.querySelector('label.settings-label')?.textContent,
-      texts: Array.from(select.options).map(option => option.textContent),
-    };
-  });
+  const blank = (page) =>
+    page.$eval('#set-defaultEpSelect', (select) => {
+      const first = select.options[0];
+      return {
+        value: first?.value,
+        text: first?.textContent,
+        selected: select.selectedOptions[0]?.value,
+        label: select.closest('.settings-row')?.querySelector('label.settings-label')?.textContent,
+        texts: Array.from(select.options).map((option) => option.textContent),
+      };
+    });
   try {
     for (const sharing of [false, true]) {
-      await api(instance, cookies.adminCookie, '/api/auth/settings', { method: 'POST', body: JSON.stringify({ share_defaults_with_users: sharing }) });
+      await api(instance, cookies.adminCookie, '/api/auth/settings', {
+        method: 'POST',
+        body: JSON.stringify({ share_defaults_with_users: sharing }),
+      });
       const mode = sharing ? 'sharing enabled' : 'sharing disabled';
       const member = await pageAs(instance, cookies.memberCookie);
       await openSettings(member.page, 'ai');
       await waitForAiDefaults(member.page);
       const initial = await blank(member.page);
-      check(`member (${mode}): the unset choice reads "No personal default"`, initial.value === '' && initial.text === 'No personal default', JSON.stringify(initial));
-      check(`member (${mode}): no option promises a server default`, !initial.texts.some(text => /server default/i.test(text)), initial.texts.join(' | '));
+      check(
+        `member (${mode}): the unset choice reads "No personal default"`,
+        initial.value === '' && initial.text === 'No personal default',
+        JSON.stringify(initial),
+      );
+      check(
+        `member (${mode}): no option promises a server default`,
+        !initial.texts.some((text) => /server default/i.test(text)),
+        initial.texts.join(' | '),
+      );
       check(`member (${mode}): the endpoint row keeps its label`, initial.label === 'Endpoint', String(initial.label));
 
       // Wait on the write itself; the "Saved" text of an earlier save can linger.
-      const savedChoice = value => Promise.all([
-        member.page.waitForResponse(response => response.request().method() === 'PATCH' && new URL(response.url()).pathname === '/api/prefs' && response.ok(), { timeout: 8000 }),
-        member.page.selectOption('#set-defaultEpSelect', value),
-      ]);
+      const savedChoice = (value) =>
+        Promise.all([
+          member.page.waitForResponse(
+            (response) =>
+              response.request().method() === 'PATCH' &&
+              new URL(response.url()).pathname === '/api/prefs' &&
+              response.ok(),
+            { timeout: 8000 },
+          ),
+          member.page.selectOption('#set-defaultEpSelect', value),
+        ]);
       await savedChoice('ep-beta');
       await savedChoice('');
       const prefs = (await api(instance, cookies.memberCookie, '/api/prefs')).body;
-      check(`member (${mode}): clearing removes the personal preference`, !('default_endpoint_id' in prefs) && !('default_model' in prefs), JSON.stringify(prefs));
+      check(
+        `member (${mode}): clearing removes the personal preference`,
+        !('default_endpoint_id' in prefs) && !('default_model' in prefs),
+        JSON.stringify(prefs),
+      );
       const shared = (await api(instance, cookies.adminCookie, '/api/auth/settings')).body;
-      check(`member (${mode}): clearing selects no server default and changes no server setting`, shared.share_defaults_with_users === sharing && !('default_endpoint_id' in prefs), JSON.stringify({ sharing: shared.share_defaults_with_users }));
+      check(
+        `member (${mode}): clearing selects no server default and changes no server setting`,
+        shared.share_defaults_with_users === sharing && !('default_endpoint_id' in prefs),
+        JSON.stringify({ sharing: shared.share_defaults_with_users }),
+      );
 
       await member.page.reload({ waitUntil: 'domcontentloaded' });
       await member.page.waitForFunction(() => window._isAdmin !== undefined, null, { timeout: 15000 });
       await openSettings(member.page, 'ai');
       await waitForAiDefaults(member.page);
       const reopened = await blank(member.page);
-      check(`member (${mode}): reopened Settings shows "No personal default" selected`, reopened.selected === '' && reopened.text === 'No personal default', JSON.stringify(reopened));
+      check(
+        `member (${mode}): reopened Settings shows "No personal default" selected`,
+        reopened.selected === '' && reopened.text === 'No personal default',
+        JSON.stringify(reopened),
+      );
       check(`member (${mode}) label page has no script errors`, member.errors.length === 0, member.errors.join(' | '));
       await member.context.close();
     }
@@ -1126,22 +1662,31 @@ async function testPersonalDefaultLabel(instance, cookies) {
     await openSettings(admin.page, 'ai');
     await waitForAiDefaults(admin.page);
     const adminOptions = await blank(admin.page);
-    check('admin: the server-wide card has no personal-default option', adminOptions.value !== '' && !adminOptions.texts.includes('No personal default'), JSON.stringify(adminOptions));
+    check(
+      'admin: the server-wide card has no personal-default option',
+      adminOptions.value !== '' && !adminOptions.texts.includes('No personal default'),
+      JSON.stringify(adminOptions),
+    );
     await admin.context.close();
   } finally {
-    await api(instance, cookies.adminCookie, '/api/auth/settings', { method: 'POST', body: JSON.stringify({ share_defaults_with_users: original }) });
+    await api(instance, cookies.adminCookie, '/api/auth/settings', {
+      method: 'POST',
+      body: JSON.stringify({ share_defaults_with_users: original }),
+    });
   }
 }
 
 async function testAdminLoadFailure(instance, cookies) {
   const admin = await pageAs(instance, cookies.adminCookie);
-  await admin.page.route('**/api/auth/settings', route => (
+  await admin.page.route('**/api/auth/settings', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
-      : route.continue()
-  ));
+      : route.continue(),
+  );
   await openSettings(admin.page, 'ai');
-  await admin.page.waitForSelector('[data-settings-section="default-chat"] .settings-model-default-retry', { timeout: 15000 });
+  await admin.page.waitForSelector('[data-settings-section="default-chat"] .settings-model-default-retry', {
+    timeout: 15000,
+  });
   await admin.page.evaluate(async () => {
     const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
     const settings = await import(src);
@@ -1155,15 +1700,17 @@ async function testAdminLoadFailure(instance, cookies) {
   const adminRefreshRequests = [];
   const adminRefreshResponses = [];
   let releaseAdminRefreshGate = null;
-  const adminRefreshGate = new Promise(resolve => { releaseAdminRefreshGate = resolve; });
+  const adminRefreshGate = new Promise((resolve) => {
+    releaseAdminRefreshGate = resolve;
+  });
   let adminResponseHeld = false;
 
-  await admin.page.route('**/api/model-endpoints', async route => {
+  await admin.page.route('**/api/model-endpoints', async (route) => {
     adminRefreshRequests.push(`${route.request().method()} /api/model-endpoints`);
     return route.continue();
   });
 
-  await admin.page.route('**/api/models*', async route => {
+  await admin.page.route('**/api/models*', async (route) => {
     const url = new URL(route.request().url());
     const reqKey = `${route.request().method()} ${url.pathname}${url.search}`;
     adminRefreshRequests.push(reqKey);
@@ -1174,7 +1721,7 @@ async function testAdminLoadFailure(instance, cookies) {
     return route.continue();
   });
 
-  const adminResponseListener = response => {
+  const adminResponseListener = (response) => {
     const url = new URL(response.url());
     if (url.pathname === '/api/model-endpoints' || url.pathname === '/api/models') {
       adminRefreshResponses.push(`${response.request().method()} ${url.pathname}${url.search} ${response.status()}`);
@@ -1188,7 +1735,7 @@ async function testAdminLoadFailure(instance, cookies) {
   // Wait until the sequential refresh sequence reaches the foreground fallback request and holds it
   const adminDeadline = Date.now() + 8000;
   while (!adminResponseHeld && Date.now() < adminDeadline) {
-    await new Promise(r => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 20));
   }
   if (!adminResponseHeld) {
     throw new Error('Timed out waiting for admin refresh sequence to issue foreground_fallback request');
@@ -1196,27 +1743,38 @@ async function testAdminLoadFailure(instance, cookies) {
 
   // Demonstrate that while the foreground fallback response is held:
   // 1. The refresh sequence is incomplete
-  const adminCompletedWhileHeld = adminRefreshResponses.some(r => r.includes('foreground_fallback=true'));
+  const adminCompletedWhileHeld = adminRefreshResponses.some((r) => r.includes('foreground_fallback=true'));
 
   // Release the held catalog response to allow the sequential refresh to finish
   releaseAdminRefreshGate();
 
   // Wait for the complete refresh sequence to finish and DOM options to re-populate
-  await admin.page.waitForFunction(prev => {
-    const epSelect = document.querySelector('#set-defaultEpSelect');
-    const modelSelect = document.querySelector('#set-defaultModelSelect');
-    const retryBtn = document.querySelector('[data-settings-section="default-chat"] .settings-model-default-retry');
-    const currentOption = epSelect ? epSelect.querySelector('option') : null;
-    return epSelect && epSelect.disabled
-      && modelSelect && modelSelect.disabled
-      && retryBtn !== null
-      && currentOption !== null
-      && currentOption !== prev;
-  }, priorOption, { timeout: 8000 });
+  await admin.page.waitForFunction(
+    (prev) => {
+      const epSelect = document.querySelector('#set-defaultEpSelect');
+      const modelSelect = document.querySelector('#set-defaultModelSelect');
+      const retryBtn = document.querySelector('[data-settings-section="default-chat"] .settings-model-default-retry');
+      const currentOption = epSelect ? epSelect.querySelector('option') : null;
+      return (
+        epSelect &&
+        epSelect.disabled &&
+        modelSelect &&
+        modelSelect.disabled &&
+        retryBtn !== null &&
+        currentOption !== null &&
+        currentOption !== prev
+      );
+    },
+    priorOption,
+    { timeout: 8000 },
+  );
 
   const adminResponseDeadline = Date.now() + 8000;
-  while (!adminRefreshResponses.some(r => r.includes('foreground_fallback=true')) && Date.now() < adminResponseDeadline) {
-    await new Promise(r => setTimeout(r, 20));
+  while (
+    !adminRefreshResponses.some((r) => r.includes('foreground_fallback=true')) &&
+    Date.now() < adminResponseDeadline
+  ) {
+    await new Promise((r) => setTimeout(r, 20));
   }
 
   await admin.page.unroute('**/api/models*');
@@ -1229,43 +1787,75 @@ async function testAdminLoadFailure(instance, cookies) {
     retryShown: Boolean(document.querySelector('[data-settings-section="default-chat"] .settings-model-default-retry')),
   }));
 
-  const adminRefreshSequenceVerified = !adminCompletedWhileHeld
-    && adminRefreshRequests.some(r => r.includes('/api/model-endpoints'))
-    && adminRefreshRequests.some(r => r.includes('foreground_fallback=true'))
-    && adminRefreshResponses.some(r => r.includes('/api/model-endpoints'))
-    && adminRefreshResponses.some(r => r.includes('foreground_fallback=true'));
+  const adminRefreshSequenceVerified =
+    !adminCompletedWhileHeld &&
+    adminRefreshRequests.some((r) => r.includes('/api/model-endpoints')) &&
+    adminRefreshRequests.some((r) => r.includes('foreground_fallback=true')) &&
+    adminRefreshResponses.some((r) => r.includes('/api/model-endpoints')) &&
+    adminRefreshResponses.some((r) => r.includes('foreground_fallback=true'));
 
-  check('admin card stays read-only through an endpoint refresh while its values are unknown', adminRefreshSequenceVerified && state.endpointDisabled && state.modelDisabled && state.retryShown, JSON.stringify({ adminRefreshSequenceVerified, requests: adminRefreshRequests, ...state }));
+  check(
+    'admin card stays read-only through an endpoint refresh while its values are unknown',
+    adminRefreshSequenceVerified && state.endpointDisabled && state.modelDisabled && state.retryShown,
+    JSON.stringify({ adminRefreshSequenceVerified, requests: adminRefreshRequests, ...state }),
+  );
   await admin.page.unroute('**/api/auth/settings');
 
-  const retryResponsePromise = admin.page.waitForResponse(response => {
-    const url = new URL(response.url());
-    return response.request().method() === 'GET' && url.pathname === '/api/auth/settings' && response.ok();
-  }, { timeout: 8000 });
+  const retryResponsePromise = admin.page.waitForResponse(
+    (response) => {
+      const url = new URL(response.url());
+      return response.request().method() === 'GET' && url.pathname === '/api/auth/settings' && response.ok();
+    },
+    { timeout: 8000 },
+  );
   await admin.page.click('[data-settings-section="default-chat"] .settings-model-default-retry');
   await retryResponsePromise;
-  await admin.page.waitForFunction(() => !document.querySelector('#set-defaultEpSelect').disabled
-    && !document.querySelector('#set-defaultModelSelect').disabled, null, { timeout: 8000 }).catch(() => {});
+  await admin.page
+    .waitForFunction(
+      () =>
+        !document.querySelector('#set-defaultEpSelect').disabled &&
+        !document.querySelector('#set-defaultModelSelect').disabled,
+      null,
+      { timeout: 8000 },
+    )
+    .catch(() => {});
   const recovered = await admin.page.evaluate(() => ({
     endpointDisabled: document.querySelector('#set-defaultEpSelect').disabled,
     modelDisabled: document.querySelector('#set-defaultModelSelect').disabled,
   }));
-  check('admin Retry re-enables the card', !recovered.endpointDisabled && !recovered.modelDisabled, JSON.stringify(recovered));
+  check(
+    'admin Retry re-enables the card',
+    !recovered.endpointDisabled && !recovered.modelDisabled,
+    JSON.stringify(recovered),
+  );
   await admin.context.close();
 }
 
 async function testAdminScope(instance, cookies) {
   // A stale personal value (as a Cookbook serve can leave) must not keep
   // shadowing the server default the admin just chose.
-  await api(instance, cookies.adminCookie, '/api/prefs', { method: 'PATCH', body: JSON.stringify({ values: { default_endpoint_id: 'ep-beta', default_model: 'beta-chat' } }) });
+  await api(instance, cookies.adminCookie, '/api/prefs', {
+    method: 'PATCH',
+    body: JSON.stringify({ values: { default_endpoint_id: 'ep-beta', default_model: 'beta-chat' } }),
+  });
   const admin = await pageAs(instance, cookies.adminCookie);
   await openSettings(admin.page, 'ai');
   await waitForAiDefaults(admin.page);
   const defaultCard = await cardState(admin.page, 'default-chat');
-  check('admin default chat card is labelled as the server default', defaultCard.badge === 'Server default' && !defaultCard.locked, JSON.stringify(defaultCard));
+  check(
+    'admin default chat card is labelled as the server default',
+    defaultCard.badge === 'Server default' && !defaultCard.locked,
+    JSON.stringify(defaultCard),
+  );
   const vision = await cardState(admin.page, 'vision');
-  check('admin server-wide cards are editable and labelled for all users', vision.badge === 'All users' && !vision.locked && vision.firstSelectInert === false, JSON.stringify(vision));
-  const blankOption = await admin.page.$$eval('#set-defaultEpSelect option', nodes => nodes.some(node => node.value === ''));
+  check(
+    'admin server-wide cards are editable and labelled for all users',
+    vision.badge === 'All users' && !vision.locked && vision.firstSelectInert === false,
+    JSON.stringify(vision),
+  );
+  const blankOption = await admin.page.$$eval('#set-defaultEpSelect option', (nodes) =>
+    nodes.some((node) => node.value === ''),
+  );
   check('admin server default keeps its existing required endpoint choice', !blankOption);
 
   const preSelect = await admin.page.evaluate(() => ({
@@ -1274,21 +1864,44 @@ async function testAdminScope(instance, cookies) {
     message: document.querySelector('#set-defaultChatMsg').textContent,
   }));
   await admin.page.selectOption('#set-defaultEpSelect', 'ep-alpha');
-  const savedShown = await admin.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, { timeout: 8000 }).then(() => true, () => false);
+  const savedShown = await admin.page
+    .waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, {
+      timeout: 8000,
+    })
+    .then(
+      () => true,
+      () => false,
+    );
   if (!savedShown) {
     const postSelect = await admin.page.evaluate(() => ({
       value: document.querySelector('#set-defaultEpSelect').value,
       disabled: document.querySelector('#set-defaultEpSelect').disabled,
       message: document.querySelector('#set-defaultChatMsg').textContent,
     }));
-    check('admin default save reports Saved', false, JSON.stringify({ preSelect, postSelect, writes: admin.settingsWrites.length }));
+    check(
+      'admin default save reports Saved',
+      false,
+      JSON.stringify({ preSelect, postSelect, writes: admin.settingsWrites.length }),
+    );
   }
   const globalSettings = (await api(instance, cookies.adminCookie, '/api/auth/settings')).body;
-  check('admin save writes the server-wide default', globalSettings.default_endpoint_id === 'ep-alpha' && globalSettings.default_model === 'alpha-large', JSON.stringify({ ep: globalSettings.default_endpoint_id, model: globalSettings.default_model }));
+  check(
+    'admin save writes the server-wide default',
+    globalSettings.default_endpoint_id === 'ep-alpha' && globalSettings.default_model === 'alpha-large',
+    JSON.stringify({ ep: globalSettings.default_endpoint_id, model: globalSettings.default_model }),
+  );
   const adminPrefs = (await api(instance, cookies.adminCookie, '/api/prefs')).body;
-  check('admin save clears the admin\'s own shadowing preference', !('default_endpoint_id' in adminPrefs) && !('default_model' in adminPrefs), JSON.stringify(adminPrefs));
+  check(
+    "admin save clears the admin's own shadowing preference",
+    !('default_endpoint_id' in adminPrefs) && !('default_model' in adminPrefs),
+    JSON.stringify(adminPrefs),
+  );
   const memberPrefs = (await api(instance, cookies.memberCookie, '/api/prefs')).body;
-  check('admin save does not touch member preferences', memberPrefs.utility_endpoint_id === 'ep-alpha', JSON.stringify(memberPrefs));
+  check(
+    'admin save does not touch member preferences',
+    memberPrefs.utility_endpoint_id === 'ep-alpha',
+    JSON.stringify(memberPrefs),
+  );
   await screenshot(admin.page, 'scope-admin-ai-dark');
   check('admin scope page has no script errors', admin.errors.length === 0, admin.errors.join(' | '));
   forbiddenReport.admin = [...new Set(admin.forbidden)];
@@ -1298,44 +1911,96 @@ async function testAdminScope(instance, cookies) {
 async function testAuthDisabledOperator(instance) {
   const operator = await pageAs(instance, null);
   await openSettings(operator.page);
-  await operator.page.waitForFunction(() => getComputedStyle(document.querySelector('[data-settings-tab="tools"]')).display !== 'none', null, { timeout: 10000 }).catch(() => {});
-  const nav = await operator.page.evaluate(() => Object.fromEntries(['tools', 'system', 'users'].map(id => [
-    id, getComputedStyle(document.querySelector(`[data-settings-tab="${id}"]`)).display !== 'none',
-  ])));
-  check('auth-disabled operator sees the admin panels the server lets them use', nav.tools && nav.system, JSON.stringify(nav));
+  await operator.page
+    .waitForFunction(
+      () => getComputedStyle(document.querySelector('[data-settings-tab="tools"]')).display !== 'none',
+      null,
+      { timeout: 10000 },
+    )
+    .catch(() => {});
+  const nav = await operator.page.evaluate(() =>
+    Object.fromEntries(
+      ['tools', 'system', 'users'].map((id) => [
+        id,
+        getComputedStyle(document.querySelector(`[data-settings-tab="${id}"]`)).display !== 'none',
+      ]),
+    ),
+  );
+  check(
+    'auth-disabled operator sees the admin panels the server lets them use',
+    nav.tools && nav.system,
+    JSON.stringify(nav),
+  );
   check('auth-disabled operator is not offered user management', !nav.users, JSON.stringify(nav));
   const usersSearch = await searchResults(operator.page, 'signup');
   check('auth-disabled finder omits user management', usersSearch.length === 0, usersSearch.join(','));
   await operator.page.fill('#settings-nav-search', '');
   const operatorTools = await openViaModule(operator.page, 'tools', 'agent-limits');
   const operatorUsers = await openViaModule(operator.page, 'users');
-  check('auth-disabled operator: explicit open(tab) reaches admin panels', operatorTools.active === 'tools' && operatorTools.focused === 'agent-limits', JSON.stringify(operatorTools));
-  check('auth-disabled operator: explicit open(tab) does not activate user management', operatorUsers.active !== 'users' && !operatorUsers.shown.includes('users') && operatorUsers.shown.length === 1, JSON.stringify(operatorUsers));
+  check(
+    'auth-disabled operator: explicit open(tab) reaches admin panels',
+    operatorTools.active === 'tools' && operatorTools.focused === 'agent-limits',
+    JSON.stringify(operatorTools),
+  );
+  check(
+    'auth-disabled operator: explicit open(tab) does not activate user management',
+    operatorUsers.active !== 'users' && !operatorUsers.shown.includes('users') && operatorUsers.shown.length === 1,
+    JSON.stringify(operatorUsers),
+  );
   await operator.page.fill('#settings-nav-search', '');
   await operator.page.click('[data-settings-tab="ai"]');
-  await operator.page.waitForFunction(() => Array.from(document.querySelector('#set-defaultEpSelect').options).some(o => o.value === 'ep-alpha'), null, { timeout: 15000 });
-  const badges = await operator.page.$$eval('.settings-scope-badge', nodes => nodes.length);
+  await operator.page.waitForFunction(
+    () => Array.from(document.querySelector('#set-defaultEpSelect').options).some((o) => o.value === 'ep-alpha'),
+    null,
+    { timeout: 15000 },
+  );
+  const badges = await operator.page.$$eval('.settings-scope-badge', (nodes) => nodes.length);
   check('single-user install shows no per-user scope labels', badges === 0, String(badges));
   await operator.page.selectOption('#set-defaultEpSelect', 'ep-beta');
-  await operator.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, { timeout: 8000 });
+  await operator.page.waitForFunction(
+    () => document.querySelector('#set-defaultChatMsg').textContent === 'Saved',
+    null,
+    { timeout: 8000 },
+  );
   const settings = (await api(instance, null, '/api/auth/settings')).body;
-  check('auth-disabled operator saves the server-wide default', settings.default_endpoint_id === 'ep-beta', JSON.stringify({ ep: settings.default_endpoint_id }));
+  check(
+    'auth-disabled operator saves the server-wide default',
+    settings.default_endpoint_id === 'ep-beta',
+    JSON.stringify({ ep: settings.default_endpoint_id }),
+  );
   await operator.page.click('[data-settings-tab="added-models"]');
   await operator.page.waitForSelector('[data-settings-panel="added-models"]:not(.hidden)');
-  const perModel = await operator.page.$eval('#adm-modelCustomCard', node => getComputedStyle(node).display !== 'none');
+  const perModel = await operator.page.$eval(
+    '#adm-modelCustomCard',
+    (node) => getComputedStyle(node).display !== 'none',
+  );
   check('auth-disabled operator can reach per-model settings', perModel);
   await screenshot(operator.page, 'operator-added-models');
   await operator.page.click('[data-settings-tab="tools"]');
-  await operator.page.waitForFunction(() => document.querySelectorAll('#adm-builtin-tools-list > *').length > 0, null, { timeout: 15000 }).catch(() => {});
+  await operator.page
+    .waitForFunction(() => document.querySelectorAll('#adm-builtin-tools-list > *').length > 0, null, {
+      timeout: 15000,
+    })
+    .catch(() => {});
   const builtinTools = await operator.page.locator('#adm-builtin-tools-list > *').count();
   check('auth-disabled operator Agent Tools panel loads its content', builtinTools > 0, String(builtinTools));
   // The newly exposed panels must also accept the operator's writes.
   await operator.page.fill('#set-agentMaxRounds', '37');
   await operator.page.press('#set-agentMaxRounds', 'Tab');
-  await operator.page.waitForFunction(() => document.querySelector('#set-agentMsg').textContent.includes('37 steps'), null, { timeout: 8000 }).catch(() => {});
+  await operator.page
+    .waitForFunction(() => document.querySelector('#set-agentMsg').textContent.includes('37 steps'), null, {
+      timeout: 8000,
+    })
+    .catch(() => {});
   const agentSettings = (await api(instance, null, '/api/auth/settings')).body;
-  check('auth-disabled operator can save Agent Tools limits', agentSettings.agent_max_rounds === 37, JSON.stringify({ rounds: agentSettings.agent_max_rounds, msg: await operator.page.textContent('#set-agentMsg') }));
-  const exportStatus = await operator.page.evaluate(async () => (await fetch('/api/export', { credentials: 'same-origin' })).status);
+  check(
+    'auth-disabled operator can save Agent Tools limits',
+    agentSettings.agent_max_rounds === 37,
+    JSON.stringify({ rounds: agentSettings.agent_max_rounds, msg: await operator.page.textContent('#set-agentMsg') }),
+  );
+  const exportStatus = await operator.page.evaluate(
+    async () => (await fetch('/api/export', { credentials: 'same-origin' })).status,
+  );
   check('auth-disabled operator can use System backup export', exportStatus === 200, String(exportStatus));
   await operator.page.click('[data-settings-tab="system"]');
   await operator.page.waitForSelector('[data-settings-panel="system"]:not(.hidden)');
@@ -1343,7 +2008,11 @@ async function testAuthDisabledOperator(instance) {
     backupShown: getComputedStyle(document.querySelector('[data-settings-section="backup"]')).display !== 'none',
     dangerShown: getComputedStyle(document.querySelector('[data-settings-section="danger-zone"]')).display !== 'none',
   }));
-  check('auth-disabled operator System panel shows backup and danger zone', system.backupShown && system.dangerShown, JSON.stringify(system));
+  check(
+    'auth-disabled operator System panel shows backup and danger zone',
+    system.backupShown && system.dangerShown,
+    JSON.stringify(system),
+  );
   forbiddenReport.operator = [...new Set(operator.forbidden)];
   check('operator page has no script errors', operator.errors.length === 0, operator.errors.join(' | '));
   await operator.context.close();
@@ -1356,24 +2025,26 @@ async function testDelayedAuthorizationResolution(instance, cookies) {
   const member = await pageAs(instance, cookies.memberCookie, undefined, undefined, {
     waitForStatus: false,
     async beforeGoto(page) {
-      await page.route('**/api/auth/status', async route => {
+      await page.route('**/api/auth/status', async (route) => {
         while (!memberStatusReleased) {
-          await new Promise(r => setTimeout(r, 100));
+          await new Promise((r) => setTimeout(r, 100));
         }
         return route.continue();
       });
-      page.on('request', request => {
+      page.on('request', (request) => {
         const path = new URL(request.url()).pathname;
-        if ([
-          '/api/model-endpoints',
-          '/api/contacts/config',
-          '/api/contacts/list',
-          '/api/auth/integrations',
-          '/api/mcp/servers',
-          '/api/vault/config',
-          '/api/tokens',
-          '/api/diagnostics/logs',
-        ].includes(path)) {
+        if (
+          [
+            '/api/model-endpoints',
+            '/api/contacts/config',
+            '/api/contacts/list',
+            '/api/auth/integrations',
+            '/api/mcp/servers',
+            '/api/vault/config',
+            '/api/tokens',
+            '/api/diagnostics/logs',
+          ].includes(path)
+        ) {
           memberPrivilegedRequests.push(`${request.method()} ${path}`);
         }
       });
@@ -1386,23 +2057,31 @@ async function testDelayedAuthorizationResolution(instance, cookies) {
   check(
     'member: privileged initialization does not begin while access is unknown',
     memberPrivilegedRequests.length === 0,
-    memberPrivilegedRequests.join(',')
+    memberPrivilegedRequests.join(','),
   );
 
   const memberStatusPromise = member.page.waitForResponse(
-    r => r.url().includes('/api/auth/status') && r.status() === 200,
-    { timeout: 15000 }
+    (r) => r.url().includes('/api/auth/status') && r.status() === 200,
+    { timeout: 15000 },
   );
   memberStatusReleased = true;
   await memberStatusPromise;
-  await member.page.waitForFunction(() => {
-    const tab = document.querySelector('[data-settings-tab].active');
-    const services = document.querySelector('[data-settings-tab="services"]');
-    return window._isAdmin === false &&
-      window._canManageSettings === false &&
-      tab && tab.dataset.settingsTab === 'ai' &&
-      services && getComputedStyle(services).display === 'none';
-  }, null, { timeout: 15000 });
+  await member.page.waitForFunction(
+    () => {
+      const tab = document.querySelector('[data-settings-tab].active');
+      const services = document.querySelector('[data-settings-tab="services"]');
+      return (
+        window._isAdmin === false &&
+        window._canManageSettings === false &&
+        tab &&
+        tab.dataset.settingsTab === 'ai' &&
+        services &&
+        getComputedStyle(services).display === 'none'
+      );
+    },
+    null,
+    { timeout: 15000 },
+  );
 
   const memberLanding = await member.page.evaluate(() => ({
     active: document.querySelector('[data-settings-tab].active')?.dataset.settingsTab,
@@ -1411,12 +2090,12 @@ async function testDelayedAuthorizationResolution(instance, cookies) {
   check(
     'member: Settings resolves to allowed panel after delayed status',
     memberLanding.active === 'ai' && !memberLanding.servicesShown,
-    JSON.stringify(memberLanding)
+    JSON.stringify(memberLanding),
   );
   check(
     'member: zero privileged requests made after delayed status resolution',
     memberPrivilegedRequests.length === 0,
-    memberPrivilegedRequests.join(',')
+    memberPrivilegedRequests.join(','),
   );
   check('member delayed status page has no script errors', member.errors.length === 0, member.errors.join(' | '));
   await member.context.close();
@@ -1427,24 +2106,26 @@ async function testDelayedAuthorizationResolution(instance, cookies) {
   const admin = await pageAs(instance, cookies.adminCookie, undefined, undefined, {
     waitForStatus: false,
     async beforeGoto(page) {
-      await page.route('**/api/auth/status', async route => {
+      await page.route('**/api/auth/status', async (route) => {
         while (!adminStatusReleased) {
-          await new Promise(r => setTimeout(r, 100));
+          await new Promise((r) => setTimeout(r, 100));
         }
         return route.continue();
       });
-      page.on('request', request => {
+      page.on('request', (request) => {
         const path = new URL(request.url()).pathname;
-        if ([
-          '/api/model-endpoints',
-          '/api/contacts/config',
-          '/api/contacts/list',
-          '/api/auth/integrations',
-          '/api/mcp/servers',
-          '/api/vault/config',
-          '/api/tokens',
-          '/api/diagnostics/logs',
-        ].includes(path)) {
+        if (
+          [
+            '/api/model-endpoints',
+            '/api/contacts/config',
+            '/api/contacts/list',
+            '/api/auth/integrations',
+            '/api/mcp/servers',
+            '/api/vault/config',
+            '/api/tokens',
+            '/api/diagnostics/logs',
+          ].includes(path)
+        ) {
           adminPrivilegedRequests.push(`${request.method()} ${path}`);
         }
       });
@@ -1457,21 +2138,28 @@ async function testDelayedAuthorizationResolution(instance, cookies) {
   check(
     'admin: privileged initialization does not begin while access is unknown',
     adminPrivilegedRequests.length === 0,
-    adminPrivilegedRequests.join(',')
+    adminPrivilegedRequests.join(','),
   );
 
   const adminStatusPromise = admin.page.waitForResponse(
-    r => r.url().includes('/api/auth/status') && r.status() === 200,
-    { timeout: 15000 }
+    (r) => r.url().includes('/api/auth/status') && r.status() === 200,
+    { timeout: 15000 },
   );
   adminStatusReleased = true;
   await adminStatusPromise;
-  await admin.page.waitForFunction(() => {
-    const services = document.querySelector('[data-settings-tab="services"]');
-    return window._isAdmin === true &&
-      window._canManageSettings === true &&
-      services && getComputedStyle(services).display !== 'none';
-  }, null, { timeout: 15000 });
+  await admin.page.waitForFunction(
+    () => {
+      const services = document.querySelector('[data-settings-tab="services"]');
+      return (
+        window._isAdmin === true &&
+        window._canManageSettings === true &&
+        services &&
+        getComputedStyle(services).display !== 'none'
+      );
+    },
+    null,
+    { timeout: 15000 },
+  );
 
   const adminVisibility = await admin.page.evaluate(() => ({
     servicesShown: getComputedStyle(document.querySelector('[data-settings-tab="services"]')).display !== 'none',
@@ -1479,27 +2167,31 @@ async function testDelayedAuthorizationResolution(instance, cookies) {
   check(
     'admin: admin panels become available after status resolves',
     adminVisibility.servicesShown,
-    JSON.stringify(adminVisibility)
+    JSON.stringify(adminVisibility),
   );
 
   await admin.page.click('[data-settings-tab="services"]');
   await admin.page.waitForSelector('[data-settings-tab="services"].active');
 
-  const adminActive = await admin.page.evaluate(() => document.querySelector('[data-settings-tab].active')?.dataset.settingsTab);
-  check(
-    'admin: navigating to admin panel activates services',
-    adminActive === 'services',
-    String(adminActive)
+  const adminActive = await admin.page.evaluate(
+    () => document.querySelector('[data-settings-tab].active')?.dataset.settingsTab,
   );
+  check('admin: navigating to admin panel activates services', adminActive === 'services', String(adminActive));
 
-  await admin.page.waitForFunction(() => {
-    const sel = document.querySelector('#set-defaultEpSelect');
-    return sel && sel.options.length > 0;
-  }, null, { timeout: 15000 }).catch(() => {});
+  await admin.page
+    .waitForFunction(
+      () => {
+        const sel = document.querySelector('#set-defaultEpSelect');
+        return sel && sel.options.length > 0;
+      },
+      null,
+      { timeout: 15000 },
+    )
+    .catch(() => {});
   check(
     'admin: privileged requests occurred after status resolved',
     adminPrivilegedRequests.length > 0,
-    adminPrivilegedRequests.join(',')
+    adminPrivilegedRequests.join(','),
   );
   check('admin delayed status page has no script errors', admin.errors.length === 0, admin.errors.join(' | '));
   await admin.context.close();
@@ -1526,12 +2218,14 @@ async function integrationsRecoveryPage(instance, cookie) {
   const session = await pageAs(instance, cookie, undefined, undefined, {
     waitForStatus: false,
     async beforeGoto(page) {
-      page.on('load', () => { navigations += 1; });
-      page.on('request', request => {
+      page.on('load', () => {
+        navigations += 1;
+      });
+      page.on('request', (request) => {
         const path = new URL(request.url()).pathname;
         if (request.method() === 'GET' && INTEGRATION_ADMIN_PATHS.includes(path)) adminRequests.push(path);
       });
-      await page.route('**/api/auth/status', async route => {
+      await page.route('**/api/auth/status', async (route) => {
         status.requests += 1;
         if (status.mode === 'hold') await status.gate;
         if (status.mode === 'fail') {
@@ -1543,7 +2237,12 @@ async function integrationsRecoveryPage(instance, cookie) {
   });
   status.hold = () => {
     status.mode = 'hold';
-    status.gate = new Promise(resolveGate => { status.release = () => { status.mode = 'ok'; resolveGate(); }; });
+    status.gate = new Promise((resolveGate) => {
+      status.release = () => {
+        status.mode = 'ok';
+        resolveGate();
+      };
+    });
   };
   return { ...session, status, adminRequests, navigations: () => navigations };
 }
@@ -1572,10 +2271,20 @@ async function testIntegrationsAuthRecovery(instance, cookies, { admin, authDisa
 
   const session = await integrationsRecoveryPage(instance, cookie);
   const { page } = session;
-  await page.evaluate(() => { window.__noReloadMarker = 'kept'; });
+  await page.evaluate(() => {
+    window.__noReloadMarker = 'kept';
+  });
   await openSettings(page, 'integrations');
-  await page.waitForFunction(() => /No integrations configured/.test(document.querySelector('#unified-integrations-list')?.textContent || ''), null, { timeout: 15000 });
-  check(`${label} recovery: unknown access requests no admin-managed lists`, session.adminRequests.length === 0, session.adminRequests.join(','));
+  await page.waitForFunction(
+    () => /No integrations configured/.test(document.querySelector('#unified-integrations-list')?.textContent || ''),
+    null,
+    { timeout: 15000 },
+  );
+  check(
+    `${label} recovery: unknown access requests no admin-managed lists`,
+    session.adminRequests.length === 0,
+    session.adminRequests.join(','),
+  );
 
   // Work in progress that recovery must not discard: an open create form.
   await page.click('#unified-intg-add-btn');
@@ -1584,44 +2293,84 @@ async function testIntegrationsAuthRecovery(instance, cookies, { admin, authDisa
   const adminRequestsBeforeRecovery = session.adminRequests.length;
 
   session.status.mode = 'ok';
-  const listResponsePromise = admin ? page.waitForResponse(
-    r => r.url().includes('/api/auth/integrations') && r.request().method() === 'GET',
-    { timeout: 10000 },
-  ) : null;
+  const listResponsePromise = admin
+    ? page.waitForResponse((r) => r.url().includes('/api/auth/integrations') && r.request().method() === 'GET', {
+        timeout: 10000,
+      })
+    : null;
   await closeAndReopenSettings(page, 'integrations');
 
   if (admin) {
     await listResponsePromise;
     await page.waitForSelector(INTEGRATION_CARD, { timeout: 10000 }).catch(() => {});
-    const shown = await page.$$eval(INTEGRATION_CARD, nodes => nodes.map(node => node.textContent.replace(/\s+/g, ' ').trim()));
-    check(`${label} recovery: the existing integration appears without a reload`, shown.some(text => text.includes(probeName)), JSON.stringify(shown));
-    check(`${label} recovery: no placeholder remains once the list is loaded`, !(await page.textContent('#unified-integrations-list')).includes('No integrations configured'));
-    const listRequests = session.adminRequests.slice(adminRequestsBeforeRecovery).filter(path => path === '/api/auth/integrations');
-    check(`${label} recovery: the list is requested exactly once`, listRequests.length === 1, String(listRequests.length));
+    const shown = await page.$$eval(INTEGRATION_CARD, (nodes) =>
+      nodes.map((node) => node.textContent.replace(/\s+/g, ' ').trim()),
+    );
+    check(
+      `${label} recovery: the existing integration appears without a reload`,
+      shown.some((text) => text.includes(probeName)),
+      JSON.stringify(shown),
+    );
+    check(
+      `${label} recovery: no placeholder remains once the list is loaded`,
+      !(await page.textContent('#unified-integrations-list')).includes('No integrations configured'),
+    );
+    const listRequests = session.adminRequests
+      .slice(adminRequestsBeforeRecovery)
+      .filter((path) => path === '/api/auth/integrations');
+    check(
+      `${label} recovery: the list is requested exactly once`,
+      listRequests.length === 1,
+      String(listRequests.length),
+    );
     const form = await page.evaluate(() => ({
       open: getComputedStyle(document.querySelector('#unified-intg-form')).display !== 'none',
       draft: document.querySelector('#uf-api-name')?.value,
     }));
-    check(`${label} recovery: an open form and its draft survive the refresh`, form.open && form.draft === 'Draft in progress', JSON.stringify(form));
+    check(
+      `${label} recovery: an open form and its draft survive the refresh`,
+      form.open && form.draft === 'Draft in progress',
+      JSON.stringify(form),
+    );
     // A second, later open must not fetch again or duplicate cards.
     await closeAndReopenSettings(page, 'integrations');
     await page.waitForTimeout(500);
-    const cards = await page.$$eval(INTEGRATION_CARD, nodes => nodes.length);
-    const total = session.adminRequests.filter(path => path === '/api/auth/integrations').length;
-    check(`${label} recovery: reopening adds no duplicate cards or list requests`, cards === 1 && total === 1, JSON.stringify({ cards, total }));
+    const cards = await page.$$eval(INTEGRATION_CARD, (nodes) => nodes.length);
+    const total = session.adminRequests.filter((path) => path === '/api/auth/integrations').length;
+    check(
+      `${label} recovery: reopening adds no duplicate cards or list requests`,
+      cards === 1 && total === 1,
+      JSON.stringify({ cards, total }),
+    );
     await screenshot(page, 'integrations-admin-recovered');
   } else {
     // Preserve full 1200ms observation window to maintain sensitivity to delayed unauthorized requests
     await page.waitForTimeout(1200);
-    check('member recovery: no admin-managed list is ever requested', session.adminRequests.length === 0, session.adminRequests.join(','));
+    check(
+      'member recovery: no admin-managed list is ever requested',
+      session.adminRequests.length === 0,
+      session.adminRequests.join(','),
+    );
     const view = await page.evaluate(() => ({
       apiCards: document.querySelectorAll('#unified-integrations-list .intg-card[data-intg-type="api"]').length,
       servicesShown: getComputedStyle(document.querySelector('[data-settings-tab="services"]')).display !== 'none',
     }));
-    check('member recovery: restricted controls stay unavailable', view.apiCards === 0 && !view.servicesShown, JSON.stringify(view));
+    check(
+      'member recovery: restricted controls stay unavailable',
+      view.apiCards === 0 && !view.servicesShown,
+      JSON.stringify(view),
+    );
   }
-  check(`${label} recovery: status was asked again after the failure`, session.status.requests >= 2, String(session.status.requests));
-  check(`${label} recovery: the page was never reloaded`, session.navigations() === 1 && await page.evaluate(() => window.__noReloadMarker) === 'kept', String(session.navigations()));
+  check(
+    `${label} recovery: status was asked again after the failure`,
+    session.status.requests >= 2,
+    String(session.status.requests),
+  );
+  check(
+    `${label} recovery: the page was never reloaded`,
+    session.navigations() === 1 && (await page.evaluate(() => window.__noReloadMarker)) === 'kept',
+    String(session.navigations()),
+  );
   check(`${label} recovery page has no script errors`, session.errors.length === 0, session.errors.join(' | '));
   await session.context.close();
   if (seededId) await api(instance, cookie, `/api/auth/integrations/${seededId}`, { method: 'DELETE' });
@@ -1636,7 +2385,11 @@ async function testIntegrationsRapidReopenDuringRecovery(instance, cookies) {
   const session = await integrationsRecoveryPage(instance, cookies.adminCookie);
   const { page } = session;
   await openSettings(page, 'integrations');
-  await page.waitForFunction(() => /No integrations configured/.test(document.querySelector('#unified-integrations-list')?.textContent || ''), null, { timeout: 15000 });
+  await page.waitForFunction(
+    () => /No integrations configured/.test(document.querySelector('#unified-integrations-list')?.textContent || ''),
+    null,
+    { timeout: 15000 },
+  );
   const requestsBefore = session.status.requests;
 
   // The retry is in flight while Settings is closed and reopened repeatedly.
@@ -1645,20 +2398,32 @@ async function testIntegrationsRapidReopenDuringRecovery(instance, cookies) {
   await closeAndReopenSettings(page, 'integrations');
   await closeAndReopenSettings(page, 'integrations');
   await page.waitForTimeout(300);
-  check('admin rapid reopen: overlapping retries share one status request', session.status.requests - requestsBefore === 1, String(session.status.requests - requestsBefore));
-  check('admin rapid reopen: nothing privileged is requested while the answer is pending', session.adminRequests.length === 0, session.adminRequests.join(','));
+  check(
+    'admin rapid reopen: overlapping retries share one status request',
+    session.status.requests - requestsBefore === 1,
+    String(session.status.requests - requestsBefore),
+  );
+  check(
+    'admin rapid reopen: nothing privileged is requested while the answer is pending',
+    session.adminRequests.length === 0,
+    session.adminRequests.join(','),
+  );
   const listResponsePromise = page.waitForResponse(
-    r => r.url().includes('/api/auth/integrations') && r.request().method() === 'GET',
+    (r) => r.url().includes('/api/auth/integrations') && r.request().method() === 'GET',
     { timeout: 10000 },
   );
   session.status.release();
   await listResponsePromise;
   await page.waitForSelector(INTEGRATION_CARD, { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(300);
-  const cards = await page.$$eval(INTEGRATION_CARD, nodes => nodes.length);
+  const cards = await page.$$eval(INTEGRATION_CARD, (nodes) => nodes.length);
   // The reminders panel also reads API integrations. Only this panel reads the contact inventory.
-  const listRefreshes = session.adminRequests.filter(path => path === '/api/contacts/list').length;
-  check('admin rapid reopen refreshes the Integrations list once', cards === 1 && listRefreshes === 1, JSON.stringify({ cards, listRefreshes }));
+  const listRefreshes = session.adminRequests.filter((path) => path === '/api/contacts/list').length;
+  check(
+    'admin rapid reopen refreshes the Integrations list once',
+    cards === 1 && listRefreshes === 1,
+    JSON.stringify({ cards, listRefreshes }),
+  );
   check('admin rapid reopen page has no script errors', session.errors.length === 0, session.errors.join(' | '));
   await session.context.close();
   if (seededId) await api(instance, cookies.adminCookie, `/api/auth/integrations/${seededId}`, { method: 'DELETE' });
@@ -1676,8 +2441,14 @@ async function testIntegrationsIgnoreStaleListResponse(instance, cookies) {
   const session = await pageAs(instance, cookies.adminCookie);
   const { page } = session;
   await openSettings(page, 'integrations');
-  await page.waitForFunction(() => document.querySelectorAll('#unified-integrations-list .intg-card[data-intg-type="api"]').length === 2, null, { timeout: 15000 });
-  await page.evaluate(() => { window.styledConfirm = async () => true; });
+  await page.waitForFunction(
+    () => document.querySelectorAll('#unified-integrations-list .intg-card[data-intg-type="api"]').length === 2,
+    null,
+    { timeout: 15000 },
+  );
+  await page.evaluate(() => {
+    window.styledConfirm = async () => true;
+  });
 
   // The first list refresh answers late with the pre-delete snapshot.
   const staleBody = JSON.stringify((await api(instance, cookies.adminCookie, '/api/auth/integrations')).body);
@@ -1685,8 +2456,10 @@ async function testIntegrationsIgnoreStaleListResponse(instance, cookies) {
   // the refresh that delete triggers and not an unrelated earlier reader.
   const listCalls = { count: 0, armed: false };
   let releaseStale = () => {};
-  const staleGate = new Promise(resolveGate => { releaseStale = resolveGate; });
-  await page.route('**/api/auth/integrations', async route => {
+  const staleGate = new Promise((resolveGate) => {
+    releaseStale = resolveGate;
+  });
+  await page.route('**/api/auth/integrations', async (route) => {
     if (route.request().method() !== 'GET' || !listCalls.armed) return route.continue();
     listCalls.count += 1;
     if (listCalls.count === 1) {
@@ -1698,17 +2471,29 @@ async function testIntegrationsIgnoreStaleListResponse(instance, cookies) {
 
   listCalls.armed = true;
   await page.click(`#unified-integrations-list .intg-del-btn[data-intg-id="${ids[0]}"]`);
-  while (listCalls.count < 1) await new Promise(resolveWait => setTimeout(resolveWait, 25));
+  while (listCalls.count < 1) await new Promise((resolveWait) => setTimeout(resolveWait, 25));
   await page.click(`#unified-integrations-list .intg-del-btn[data-intg-id="${ids[1]}"]`);
-  await page.waitForFunction(() => /No integrations configured/.test(document.querySelector('#unified-integrations-list')?.textContent || ''), null, { timeout: 10000 });
+  await page.waitForFunction(
+    () => /No integrations configured/.test(document.querySelector('#unified-integrations-list')?.textContent || ''),
+    null,
+    { timeout: 10000 },
+  );
 
   releaseStale();
   await page.waitForTimeout(600);
-  const cards = await page.$$eval('#unified-integrations-list .intg-card[data-intg-type="api"]', nodes => nodes.length);
-  check('a late, stale list response does not replace the newer list', cards === 0 && listCalls.count >= 2, JSON.stringify({ cards, calls: listCalls.count }));
+  const cards = await page.$$eval(
+    '#unified-integrations-list .intg-card[data-intg-type="api"]',
+    (nodes) => nodes.length,
+  );
+  check(
+    'a late, stale list response does not replace the newer list',
+    cards === 0 && listCalls.count >= 2,
+    JSON.stringify({ cards, calls: listCalls.count }),
+  );
   check('stale list response page has no script errors', session.errors.length === 0, session.errors.join(' | '));
   await session.context.close();
-  for (const id of ids) if (id) await api(instance, cookies.adminCookie, `/api/auth/integrations/${id}`, { method: 'DELETE' });
+  for (const id of ids)
+    if (id) await api(instance, cookies.adminCookie, `/api/auth/integrations/${id}`, { method: 'DELETE' });
 }
 
 async function testEarlyEndpointRefreshAndRepeatedOpen(instance, cookies) {
@@ -1725,12 +2510,16 @@ async function testEarlyEndpointRefreshAndRepeatedOpen(instance, cookies) {
       return { success: false, error: String(e) };
     }
   });
-  check('early refreshAiModelEndpoints() before Settings opens succeeds without error', earlyRefreshResult.success, JSON.stringify(earlyRefreshResult));
+  check(
+    'early refreshAiModelEndpoints() before Settings opens succeeds without error',
+    earlyRefreshResult.success,
+    JSON.stringify(earlyRefreshResult),
+  );
 
   // 2. Open Settings for the first time.
   await openSettings(session.page, 'ai');
   await waitForAiDefaults(session.page);
-  const initialOptionsCount = await session.page.$$eval('#set-defaultEpSelect option', opts => opts.length);
+  const initialOptionsCount = await session.page.$$eval('#set-defaultEpSelect option', (opts) => opts.length);
   check('cards populated with endpoints after early refresh', initialOptionsCount >= 2, String(initialOptionsCount));
 
   // 3. Close Settings and reopen repeatedly (lifecycle preservation).
@@ -1741,12 +2530,14 @@ async function testEarlyEndpointRefreshAndRepeatedOpen(instance, cookies) {
   });
   await session.page.waitForSelector('#settings-modal.hidden', { state: 'attached' });
 
-  const closedHidden = await session.page.evaluate(() => document.querySelector('#settings-modal').classList.contains('hidden'));
+  const closedHidden = await session.page.evaluate(() =>
+    document.querySelector('#settings-modal').classList.contains('hidden'),
+  );
   check('Settings modal closes cleanly', closedHidden);
 
   // Track write requests to verify no duplicate event handlers fire on repeated opens.
   let saveWrites = 0;
-  session.page.on('request', req => {
+  session.page.on('request', (req) => {
     if (req.method() === 'POST' && req.url().includes('/api/auth/settings')) {
       saveWrites++;
     }
@@ -1758,26 +2549,49 @@ async function testEarlyEndpointRefreshAndRepeatedOpen(instance, cookies) {
 
   // Change selection and verify save succeeds with single dispatch.
   saveWrites = 0;
-  const firstWrite = session.page.waitForResponse(r => r.url().includes('/api/auth/settings') && r.request().method() === 'POST');
+  const firstWrite = session.page.waitForResponse(
+    (r) => r.url().includes('/api/auth/settings') && r.request().method() === 'POST',
+  );
   await session.page.selectOption('#set-defaultEpSelect', 'ep-beta');
   await firstWrite;
-  await session.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, { timeout: 8000 });
-  check('single change event triggers exactly one settings write (no listener duplication)', saveWrites === 1, `saveWrites=${saveWrites}`);
+  await session.page.waitForFunction(
+    () => document.querySelector('#set-defaultChatMsg').textContent === 'Saved',
+    null,
+    { timeout: 8000 },
+  );
+  check(
+    'single change event triggers exactly one settings write (no listener duplication)',
+    saveWrites === 1,
+    `saveWrites=${saveWrites}`,
+  );
 
   // Re-select alpha to leave state clean.
   saveWrites = 0;
-  const secondWrite = session.page.waitForResponse(r => r.url().includes('/api/auth/settings') && r.request().method() === 'POST');
+  const secondWrite = session.page.waitForResponse(
+    (r) => r.url().includes('/api/auth/settings') && r.request().method() === 'POST',
+  );
   await session.page.selectOption('#set-defaultEpSelect', 'ep-alpha');
   await secondWrite;
-  await session.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, { timeout: 8000 });
+  await session.page.waitForFunction(
+    () => document.querySelector('#set-defaultChatMsg').textContent === 'Saved',
+    null,
+    { timeout: 8000 },
+  );
   check('subsequent change event also triggers exactly one write', saveWrites === 1, `saveWrites=${saveWrites}`);
 
-  check('early refresh and repeated open session has no script errors', session.errors.length === 0, session.errors.join(' | '));
+  check(
+    'early refresh and repeated open session has no script errors',
+    session.errors.length === 0,
+    session.errors.join(' | '),
+  );
   await session.context.close();
 }
 
 async function testIntegrationClipboard(instance, cookies) {
-  for (const viewport of [{ width: 1280, height: 860 }, { width: 390, height: 844 }]) {
+  for (const viewport of [
+    { width: 1280, height: 860 },
+    { width: 390, height: 844 },
+  ]) {
     const { page, context, errors } = await pageAs(instance, cookies.adminCookie, viewport);
     try {
       await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: instance.baseUrl });
@@ -1788,16 +2602,19 @@ async function testIntegrationClipboard(instance, cookies) {
       await page.click('.ufp-option[data-value="gmail"]');
       const copyLink = page.locator('.uf-prov-copy');
       const [notice] = await Promise.all([
-        page.waitForRequest(request => (
-          request.method() === 'POST'
-          && new URL(request.url()).pathname === '/api/tasks/notification-logs'
-          && request.postDataJSON()?.body === 'Copied'
-        )),
+        page.waitForRequest(
+          (request) =>
+            request.method() === 'POST' &&
+            new URL(request.url()).pathname === '/api/tasks/notification-logs' &&
+            request.postDataJSON()?.body === 'Copied',
+        ),
         copyLink.click(),
       ]);
       const copied = await page.evaluate(() => navigator.clipboard.readText());
-      check(`provider URL copies and logs success at ${viewport.width}px`,
-        copied === await copyLink.getAttribute('data-url') && notice.postDataJSON().status === 'success');
+      check(
+        `provider URL copies and logs success at ${viewport.width}px`,
+        copied === (await copyLink.getAttribute('data-url')) && notice.postDataJSON().status === 'success',
+      );
       await page.click('#uf-email-cancel');
 
       if (viewport.width > 768) {
@@ -1805,31 +2622,48 @@ async function testIntegrationClipboard(instance, cookies) {
         await page.click('.uf-type-option[data-value="codex"]');
         await page.fill('#uf-codex-name-input', 'Clipboard regression test');
         const [created] = await Promise.all([
-          page.waitForResponse(response => new URL(response.url()).pathname === '/api/tokens'
-            && response.request().method() === 'POST'),
+          page.waitForResponse(
+            (response) => new URL(response.url()).pathname === '/api/tokens' && response.request().method() === 'POST',
+          ),
           page.click('#uf-codex-create-btn'),
         ]);
-        check('agent clipboard test creates a disposable minimum-scope token', created.ok()
-          && /name="scopes"\r\n\r\nchat\r\n/.test(created.request().postData() || ''));
+        check(
+          'agent clipboard test creates a disposable minimum-scope token',
+          created.ok() && /name="scopes"\r\n\r\nchat\r\n/.test(created.request().postData() || ''),
+        );
         await page.waitForSelector('#uf-codex-copy-token');
         await page.evaluate(() => {
-          navigator.clipboard.writeText = async () => { throw new Error('Clipboard write denied'); };
-          document.execCommand = command => {
+          navigator.clipboard.writeText = async () => {
+            throw new Error('Clipboard write denied');
+          };
+          document.execCommand = (command) => {
             const field = document.activeElement;
-            window.clipboardFallbackSelected = command === 'copy'
-              && field instanceof HTMLTextAreaElement && field.readOnly
-              && field.selectionStart === 0 && field.selectionEnd === field.value.length;
+            window.clipboardFallbackSelected =
+              command === 'copy' &&
+              field instanceof HTMLTextAreaElement &&
+              field.readOnly &&
+              field.selectionStart === 0 &&
+              field.selectionEnd === field.value.length;
             return false;
           };
         });
         await page.click('#uf-codex-copy-token');
         await page.waitForFunction(() => document.querySelector('#uf-codex-reveal > pre:last-child'));
-        check('denied agent clipboard write preserves manual selection and cleans up the temporary field',
-          await page.evaluate(() => window.clipboardFallbackSelected
-            && !document.querySelector('body > textarea[readonly]')
-            && document.querySelector('#uf-codex-token').textContent === window.getSelection().toString()));
+        check(
+          'denied agent clipboard write preserves manual selection and cleans up the temporary field',
+          await page.evaluate(
+            () =>
+              window.clipboardFallbackSelected &&
+              !document.querySelector('body > textarea[readonly]') &&
+              document.querySelector('#uf-codex-token').textContent === window.getSelection().toString(),
+          ),
+        );
       }
-      check(`clipboard form interactions have no script errors at ${viewport.width}px`, errors.length === 0, errors.join(' | '));
+      check(
+        `clipboard form interactions have no script errors at ${viewport.width}px`,
+        errors.length === 0,
+        errors.join(' | '),
+      );
     } finally {
       await context.close();
     }
@@ -1841,20 +2675,28 @@ async function testIntegrationForms(instance, cookies) {
   await openSettings(admin.page, 'integrations');
 
   // Verify Add Integration button attributes
-  const addBtnAttrs = await admin.page.$eval('#unified-intg-add-btn', btn => ({
+  const addBtnAttrs = await admin.page.$eval('#unified-intg-add-btn', (btn) => ({
     hasPopup: btn.getAttribute('aria-haspopup'),
     expanded: btn.getAttribute('aria-expanded'),
   }));
-  check('Add Integration button exposes menu popup and collapsed state', addBtnAttrs.hasPopup === 'menu' && addBtnAttrs.expanded === 'false', JSON.stringify(addBtnAttrs));
+  check(
+    'Add Integration button exposes menu popup and collapsed state',
+    addBtnAttrs.hasPopup === 'menu' && addBtnAttrs.expanded === 'false',
+    JSON.stringify(addBtnAttrs),
+  );
 
   // Open menu
   await admin.page.click('#unified-intg-add-btn');
-  const menuAttrs = await admin.page.$eval('.uf-add-menu', menu => ({
+  const menuAttrs = await admin.page.$eval('.uf-add-menu', (menu) => ({
     role: menu.getAttribute('role'),
     optionsCount: menu.querySelectorAll('.uf-type-option').length,
     firstRole: menu.querySelector('.uf-type-option')?.getAttribute('role'),
   }));
-  check('Add Integration menu has role menu with menuitem options', menuAttrs.role === 'menu' && menuAttrs.optionsCount >= 8 && menuAttrs.firstRole === 'menuitem', JSON.stringify(menuAttrs));
+  check(
+    'Add Integration menu has role menu with menuitem options',
+    menuAttrs.role === 'menu' && menuAttrs.optionsCount >= 8 && menuAttrs.firstRole === 'menuitem',
+    JSON.stringify(menuAttrs),
+  );
 
   // Dismiss menu with Escape
   await admin.page.keyboard.press('Escape');
@@ -1866,10 +2708,19 @@ async function testIntegrationForms(instance, cookies) {
   for (const type of types) {
     await admin.page.click('#unified-intg-add-btn');
     await admin.page.click(`.uf-type-option[data-value="${type}"]`);
-    await admin.page.waitForFunction(() => {
-      const form = document.querySelector('#unified-intg-form');
-      return form && getComputedStyle(form).display !== 'none' && form.querySelectorAll('input:not([type="hidden"]), select, button').length > 0 && form.contains(document.activeElement);
-    }, null, { timeout: 8000 });
+    await admin.page.waitForFunction(
+      () => {
+        const form = document.querySelector('#unified-intg-form');
+        return (
+          form &&
+          getComputedStyle(form).display !== 'none' &&
+          form.querySelectorAll('input:not([type="hidden"]), select, button').length > 0 &&
+          form.contains(document.activeElement)
+        );
+      },
+      null,
+      { timeout: 8000 },
+    );
 
     const formState = await admin.page.evaluate(() => {
       const form = document.querySelector('#unified-intg-form');
@@ -1885,7 +2736,11 @@ async function testIntegrationForms(instance, cookies) {
         activeId: activeEl?.id || activeEl?.className,
       };
     });
-    check(`integration form for ${type} opens visibly`, formState.isVisible && formState.inputsCount > 0, JSON.stringify(formState));
+    check(
+      `integration form for ${type} opens visibly`,
+      formState.isVisible && formState.inputsCount > 0,
+      JSON.stringify(formState),
+    );
     check(`keyboard focus enters the ${type} form on open`, formState.focusedInside, JSON.stringify(formState));
 
     // Check specific form fields & accessible labels
@@ -1902,7 +2757,11 @@ async function testIntegrationForms(instance, cookies) {
           urlRequired: urlInput?.hasAttribute('required') || urlInput?.getAttribute('aria-required') === 'true',
         };
       });
-      check('API form controls are labelled and identify required fields', apiCheck.nameLabel && apiCheck.urlLabel && apiCheck.nameRequired && apiCheck.urlRequired, JSON.stringify(apiCheck));
+      check(
+        'API form controls are labelled and identify required fields',
+        apiCheck.nameLabel && apiCheck.urlLabel && apiCheck.nameRequired && apiCheck.urlRequired,
+        JSON.stringify(apiCheck),
+      );
     } else if (type === 'caldav') {
       const caldavCheck = await admin.page.evaluate(() => {
         const urlInput = document.querySelector('#uf-caldav-url');
@@ -1912,7 +2771,11 @@ async function testIntegrationForms(instance, cookies) {
           urlRequired: urlInput?.hasAttribute('required') || urlInput?.getAttribute('aria-required') === 'true',
         };
       });
-      check('CalDAV form controls are labelled and identify required fields', caldavCheck.urlLabel && caldavCheck.urlRequired, JSON.stringify(caldavCheck));
+      check(
+        'CalDAV form controls are labelled and identify required fields',
+        caldavCheck.urlLabel && caldavCheck.urlRequired,
+        JSON.stringify(caldavCheck),
+      );
     } else if (type === 'email') {
       const emailCheck = await admin.page.evaluate(() => {
         const fromInput = document.querySelector('#uf-email-from');
@@ -1924,7 +2787,11 @@ async function testIntegrationForms(instance, cookies) {
           fromRequired: fromInput?.hasAttribute('required') || fromInput?.getAttribute('aria-required') === 'true',
         };
       });
-      check('Email form controls are labelled and identify required fields', emailCheck.fromLabel && emailCheck.imapLabel && emailCheck.fromRequired, JSON.stringify(emailCheck));
+      check(
+        'Email form controls are labelled and identify required fields',
+        emailCheck.fromLabel && emailCheck.imapLabel && emailCheck.fromRequired,
+        JSON.stringify(emailCheck),
+      );
     } else if (type === 'mcp') {
       const mcpCheck = await admin.page.evaluate(() => {
         const nameInput = document.querySelector('#uf-mcp-name');
@@ -1934,7 +2801,11 @@ async function testIntegrationForms(instance, cookies) {
           nameRequired: nameInput?.hasAttribute('required') || nameInput?.getAttribute('aria-required') === 'true',
         };
       });
-      check('MCP form controls are labelled and identify required fields', mcpCheck.nameLabel && mcpCheck.nameRequired, JSON.stringify(mcpCheck));
+      check(
+        'MCP form controls are labelled and identify required fields',
+        mcpCheck.nameLabel && mcpCheck.nameRequired,
+        JSON.stringify(mcpCheck),
+      );
     } else if (type === 'claude' || type === 'codex') {
       const agentCheck = await admin.page.evaluate(() => {
         const nameInput = document.querySelector('#uf-codex-name-input');
@@ -1943,25 +2814,38 @@ async function testIntegrationForms(instance, cookies) {
           placeholder: nameInput?.getAttribute('placeholder'),
         };
       });
-      check(`${type} agent form has accessible label on name input`, agentCheck.hasAriaLabel && agentCheck.placeholder?.toLowerCase().includes(type), JSON.stringify(agentCheck));
+      check(
+        `${type} agent form has accessible label on name input`,
+        agentCheck.hasAriaLabel && agentCheck.placeholder?.toLowerCase().includes(type),
+        JSON.stringify(agentCheck),
+      );
     }
 
     await screenshot(admin.page, `integration-form-${type}`);
 
     // Click Cancel
-    const cancelSelector = (type === 'claude' || type === 'codex')
-      ? '#uf-codex-cancel'
-      : (type === 'caldav' ? '#uf-caldav-cancel'
-        : type === 'carddav' || type === 'contacts' ? '#uf-carddav-cancel'
-        : type === 'email' ? '#uf-email-cancel'
-        : type === 'mcp' ? '#uf-mcp-cancel'
-        : '#uf-api-cancel');
+    const cancelSelector =
+      type === 'claude' || type === 'codex'
+        ? '#uf-codex-cancel'
+        : type === 'caldav'
+          ? '#uf-caldav-cancel'
+          : type === 'carddav' || type === 'contacts'
+            ? '#uf-carddav-cancel'
+            : type === 'email'
+              ? '#uf-email-cancel'
+              : type === 'mcp'
+                ? '#uf-mcp-cancel'
+                : '#uf-api-cancel';
 
     await admin.page.click(cancelSelector);
-    await admin.page.waitForFunction(() => {
-      const form = document.querySelector('#unified-intg-form');
-      return form && getComputedStyle(form).display === 'none' && form.innerHTML === '';
-    }, null, { timeout: 8000 });
+    await admin.page.waitForFunction(
+      () => {
+        const form = document.querySelector('#unified-intg-form');
+        return form && getComputedStyle(form).display === 'none' && form.innerHTML === '';
+      },
+      null,
+      { timeout: 8000 },
+    );
 
     const closedState = await admin.page.evaluate(() => {
       const form = document.querySelector('#unified-intg-form');
@@ -1971,7 +2855,11 @@ async function testIntegrationForms(instance, cookies) {
         activeCardCount: document.querySelectorAll('.intg-card.intg-card-active').length,
       };
     });
-    check(`cancelling ${type} form clears form DOM and active card highlight`, closedState.displayNone && closedState.innerHTML === '' && closedState.activeCardCount === 0, JSON.stringify(closedState));
+    check(
+      `cancelling ${type} form clears form DOM and active card highlight`,
+      closedState.displayNone && closedState.innerHTML === '' && closedState.activeCardCount === 0,
+      JSON.stringify(closedState),
+    );
   }
 
   // Safe save & delete lifecycle using an isolated API integration
@@ -1981,11 +2869,13 @@ async function testIntegrationForms(instance, cookies) {
   await admin.page.fill('#uf-api-name', serviceName);
   await admin.page.fill('#uf-api-url', 'http://127.0.0.1:8080');
   await admin.page.click('#uf-api-save');
-  await admin.page.waitForFunction(() => document.querySelector('#uf-api-msg')?.textContent === 'Saved', null, { timeout: 8000 });
+  await admin.page.waitForFunction(() => document.querySelector('#uf-api-msg')?.textContent === 'Saved', null, {
+    timeout: 8000,
+  });
   check('saving API integration displays Saved confirmation', true);
 
   await admin.page.waitForSelector('.intg-card[data-intg-type="api"]');
-  const createdCard = await admin.page.$eval('.intg-card[data-intg-type="api"]', card => card.textContent);
+  const createdCard = await admin.page.$eval('.intg-card[data-intg-type="api"]', (card) => card.textContent);
   check('saved API integration appears in integrations list', createdCard.includes(serviceName));
 
   await admin.page.click('#uf-api-cancel');
@@ -1995,8 +2885,8 @@ async function testIntegrationForms(instance, cookies) {
   await admin.page.click('.intg-card[data-intg-type="api"]');
   await admin.page.waitForSelector('#uf-api-name');
   await admin.page.waitForFunction(
-    ({ name, url }) => document.querySelector('#uf-api-name')?.value === name
-      && document.querySelector('#uf-api-url')?.value === url,
+    ({ name, url }) =>
+      document.querySelector('#uf-api-name')?.value === name && document.querySelector('#uf-api-url')?.value === url,
     { name: serviceName, url: 'http://127.0.0.1:8080' },
     { timeout: 8000 },
   );
@@ -2004,23 +2894,31 @@ async function testIntegrationForms(instance, cookies) {
     name: document.querySelector('#uf-api-name').value,
     url: document.querySelector('#uf-api-url').value,
   }));
-  check('editing API integration populates existing values', editVals.name === serviceName && editVals.url === 'http://127.0.0.1:8080', JSON.stringify(editVals));
+  check(
+    'editing API integration populates existing values',
+    editVals.name === serviceName && editVals.url === 'http://127.0.0.1:8080',
+    JSON.stringify(editVals),
+  );
 
   // API form hints are plain text: no markup, and title matches aria-label.
-  const apiHints = await admin.page.$$eval('#uf-api-name >> xpath=ancestor::*[contains(@class,"admin-card")][1]//*[contains(@class,"uf-hint")]', nodes => nodes.map(n => ({
-    title: n.getAttribute('title') || '',
-    aria: n.getAttribute('aria-label') || '',
-  })));
+  const apiHints = await admin.page.$$eval(
+    '#uf-api-name >> xpath=ancestor::*[contains(@class,"admin-card")][1]//*[contains(@class,"uf-hint")]',
+    (nodes) =>
+      nodes.map((n) => ({
+        title: n.getAttribute('title') || '',
+        aria: n.getAttribute('aria-label') || '',
+      })),
+  );
   check('API form renders its three field hints', apiHints.length === 3, JSON.stringify(apiHints));
   check(
     'API form hint tooltips are plain text matching aria-label',
-    apiHints.length > 0 && apiHints.every(h => h.title.length > 20 && h.title === h.aria && !/[<>]/.test(h.title)),
+    apiHints.length > 0 && apiHints.every((h) => h.title.length > 20 && h.title === h.aria && !/[<>]/.test(h.title)),
     JSON.stringify(apiHints),
   );
   check(
     'API auth hint keeps its mode descriptions without markup',
-    apiHints.some(h => /Bearer = sends/.test(h.title) && /None = the API is open/.test(h.title)),
-    JSON.stringify(apiHints.map(h => h.title.slice(0, 80))),
+    apiHints.some((h) => /Bearer = sends/.test(h.title) && /None = the API is open/.test(h.title)),
+    JSON.stringify(apiHints.map((h) => h.title.slice(0, 80))),
   );
 
   // Cancel edit view
@@ -2032,7 +2930,9 @@ async function testIntegrationForms(instance, cookies) {
   });
   await admin.page.click('.intg-card[data-intg-type="api"] .intg-del-btn');
   await admin.page.waitForSelector('.intg-card[data-intg-type="api"]', { state: 'detached', timeout: 8000 });
-  const deletedCard = await admin.page.evaluate(() => Boolean(document.querySelector('.intg-card[data-intg-type="api"]')));
+  const deletedCard = await admin.page.evaluate(() =>
+    Boolean(document.querySelector('.intg-card[data-intg-type="api"]')),
+  );
   check('deleting API integration removes it from the list', !deletedCard);
 
   check('admin integration forms session has no script errors', admin.errors.length === 0, admin.errors.join(' | '));
@@ -2070,7 +2970,7 @@ async function testUnknownTabAndRepeatedOpen(instance, cookies) {
     (await import(src)).open('completely-unknown-panel-xyz');
   });
   await member.page.waitForSelector('#settings-modal:not(.hidden)');
-  const memberLanding = await member.page.$eval('[data-settings-tab].active', btn => btn.dataset.settingsTab);
+  const memberLanding = await member.page.$eval('[data-settings-tab].active', (btn) => btn.dataset.settingsTab);
   check('member open with unknown panel id lands safely on an offered panel', memberLanding === 'ai', memberLanding);
 
   await member.page.evaluate(async () => {
@@ -2093,7 +2993,9 @@ async function testUnknownTabAndRepeatedOpen(instance, cookies) {
     (await import(src)).close();
   });
   await member.page.waitForSelector('#settings-modal.hidden', { state: 'attached' });
-  const appearanceClosed = await member.page.evaluate(() => !document.body.classList.contains('settings-appearance-open'));
+  const appearanceClosed = await member.page.evaluate(
+    () => !document.body.classList.contains('settings-appearance-open'),
+  );
   check('closing Settings clears appearance-open from body', appearanceClosed);
 
   for (let i = 0; i < 5; i++) {
@@ -2121,8 +3023,8 @@ async function checkResponsiveSettings(page, vpName, scheme, errors) {
     !overflowResult.found
       ? 'missing .settings-modal-content'
       : errors.length
-      ? errors.join(' | ')
-      : `overflow: ${overflowResult.overflow}px`,
+        ? errors.join(' | ')
+        : `overflow: ${overflowResult.overflow}px`,
   );
   await screenshot(page, `settings-${vpName}-${scheme}`);
 }
@@ -2132,7 +3034,10 @@ async function testAccessibilityAndThemes(instance, cookies) {
   const desktopDark = await pageAs(instance, cookies.adminCookie, { width: 1280, height: 860 }, 'dark');
   await openSettings(desktopDark.page, 'ai');
   await checkResponsiveSettings(desktopDark.page, 'desktop', 'dark', desktopDark.errors);
-  for (const vp of [{ name: 'laptop', width: 1024, height: 768 }, { name: 'tablet', width: 768, height: 1024 }]) {
+  for (const vp of [
+    { name: 'laptop', width: 1024, height: 768 },
+    { name: 'tablet', width: 768, height: 1024 },
+  ]) {
     await desktopDark.page.setViewportSize({ width: vp.width, height: vp.height });
     await checkResponsiveSettings(desktopDark.page, vp.name, 'dark', desktopDark.errors);
   }
@@ -2143,7 +3048,10 @@ async function testAccessibilityAndThemes(instance, cookies) {
   await desktopLight.page.evaluate(() => window.themeModule?.applyColors?.(window.themeModule.THEMES.light));
   await openSettings(desktopLight.page, 'ai');
   await checkResponsiveSettings(desktopLight.page, 'desktop', 'light', desktopLight.errors);
-  for (const vp of [{ name: 'laptop', width: 1024, height: 768 }, { name: 'tablet', width: 768, height: 1024 }]) {
+  for (const vp of [
+    { name: 'laptop', width: 1024, height: 768 },
+    { name: 'tablet', width: 768, height: 1024 },
+  ]) {
     await desktopLight.page.setViewportSize({ width: vp.width, height: vp.height });
     await checkResponsiveSettings(desktopLight.page, vp.name, 'light', desktopLight.errors);
   }
@@ -2187,9 +3095,27 @@ async function testAccessibilityAndThemes(instance, cookies) {
     };
   });
 
-  check('locked vision card has explanatory scope badge and note', lockedA11y && lockedA11y.badgeText === 'Set by admin' && lockedA11y.noteRole === 'note' && lockedA11y.noteText.includes('Only an administrator can change this'), JSON.stringify(lockedA11y));
-  check('locked card explanatory labels and descriptions are NOT inert (remain accessible)', lockedA11y && lockedA11y.subtitleInert === false && lockedA11y.modelLabelInert === false, JSON.stringify(lockedA11y));
-  check('locked card interactive controls are disabled and inert', lockedA11y && lockedA11y.selectDisabled === true && lockedA11y.selectInert === true && lockedA11y.toggleInert === true, JSON.stringify(lockedA11y));
+  check(
+    'locked vision card has explanatory scope badge and note',
+    lockedA11y &&
+      lockedA11y.badgeText === 'Set by admin' &&
+      lockedA11y.noteRole === 'note' &&
+      lockedA11y.noteText.includes('Only an administrator can change this'),
+    JSON.stringify(lockedA11y),
+  );
+  check(
+    'locked card explanatory labels and descriptions are NOT inert (remain accessible)',
+    lockedA11y && lockedA11y.subtitleInert === false && lockedA11y.modelLabelInert === false,
+    JSON.stringify(lockedA11y),
+  );
+  check(
+    'locked card interactive controls are disabled and inert',
+    lockedA11y &&
+      lockedA11y.selectDisabled === true &&
+      lockedA11y.selectInert === true &&
+      lockedA11y.toggleInert === true,
+    JSON.stringify(lockedA11y),
+  );
 
   await member.page.fill('#settings-nav-search', 'chat');
   await member.page.waitForSelector('[data-settings-search-result]');
@@ -2204,7 +3130,11 @@ async function testAccessibilityAndThemes(instance, cookies) {
       resultsCount: results.length,
     };
   });
-  check('search results announce match count via live status region', searchA11y.liveRole === 'status' && searchA11y.liveText?.includes('available') && searchA11y.resultsCount > 0, JSON.stringify(searchA11y));
+  check(
+    'search results announce match count via live status region',
+    searchA11y.liveRole === 'status' && searchA11y.liveText?.includes('available') && searchA11y.resultsCount > 0,
+    JSON.stringify(searchA11y),
+  );
   await screenshot(member.page, 'settings-search-results-announced');
 
   await member.context.close();
@@ -2235,22 +3165,38 @@ async function main() {
   })();
 
   await timeScenario('testFinder', () => testFinder(authInstance, cookies));
-  await timeScenario('testMemberLoadFailureAndFallbackCompatibility', () => testMemberLoadFailureAndFallbackCompatibility(authInstance, cookies));
+  await timeScenario('testMemberLoadFailureAndFallbackCompatibility', () =>
+    testMemberLoadFailureAndFallbackCompatibility(authInstance, cookies),
+  );
   await timeScenario('testMemberScope', () => testMemberScope(authInstance, cookies));
   await timeScenario('testAdminScope', () => testAdminScope(authInstance, cookies));
   await timeScenario('testPersonalDefaultLabel', () => testPersonalDefaultLabel(authInstance, cookies));
   await timeScenario('testAdminLoadFailure', () => testAdminLoadFailure(authInstance, cookies));
   await timeScenario('testRestrictedNavigation', () => testRestrictedNavigation(authInstance, cookies));
-  await timeScenario('testMemberUtilityFallbackRecovery', () => testMemberUtilityFallbackRecovery(authInstance, cookies));
+  await timeScenario('testMemberUtilityFallbackRecovery', () =>
+    testMemberUtilityFallbackRecovery(authInstance, cookies),
+  );
   await timeScenario('testMemberStatusRecovery', () => testMemberStatusRecovery(authInstance, cookies));
-  await timeScenario('testDelayedAuthorizationResolution', () => testDelayedAuthorizationResolution(authInstance, cookies));
-  await timeScenario('testEarlyEndpointRefreshAndRepeatedOpen', () => testEarlyEndpointRefreshAndRepeatedOpen(authInstance, cookies));
+  await timeScenario('testDelayedAuthorizationResolution', () =>
+    testDelayedAuthorizationResolution(authInstance, cookies),
+  );
+  await timeScenario('testEarlyEndpointRefreshAndRepeatedOpen', () =>
+    testEarlyEndpointRefreshAndRepeatedOpen(authInstance, cookies),
+  );
   await timeScenario('testIntegrationForms', () => testIntegrationForms(authInstance, cookies));
   await timeScenario('testIntegrationClipboard', () => testIntegrationClipboard(authInstance, cookies));
-  await timeScenario('testIntegrationsAuthRecovery (admin)', () => testIntegrationsAuthRecovery(authInstance, cookies, { admin: true }));
-  await timeScenario('testIntegrationsAuthRecovery (member)', () => testIntegrationsAuthRecovery(authInstance, cookies, { admin: false }));
-  await timeScenario('testIntegrationsRapidReopenDuringRecovery', () => testIntegrationsRapidReopenDuringRecovery(authInstance, cookies));
-  await timeScenario('testIntegrationsIgnoreStaleListResponse', () => testIntegrationsIgnoreStaleListResponse(authInstance, cookies));
+  await timeScenario('testIntegrationsAuthRecovery (admin)', () =>
+    testIntegrationsAuthRecovery(authInstance, cookies, { admin: true }),
+  );
+  await timeScenario('testIntegrationsAuthRecovery (member)', () =>
+    testIntegrationsAuthRecovery(authInstance, cookies, { admin: false }),
+  );
+  await timeScenario('testIntegrationsRapidReopenDuringRecovery', () =>
+    testIntegrationsRapidReopenDuringRecovery(authInstance, cookies),
+  );
+  await timeScenario('testIntegrationsIgnoreStaleListResponse', () =>
+    testIntegrationsIgnoreStaleListResponse(authInstance, cookies),
+  );
   await timeScenario('testUnknownTabAndRepeatedOpen', () => testUnknownTabAndRepeatedOpen(authInstance, cookies));
   await timeScenario('testAccessibilityAndThemes', () => testAccessibilityAndThemes(authInstance, cookies));
 
@@ -2260,7 +3206,9 @@ async function main() {
     if (openInstanceError) throw openInstanceError;
   });
   await timeScenario('testAuthDisabledOperator', () => testAuthDisabledOperator(openInstance));
-  await timeScenario('testIntegrationsAuthRecovery (noauth operator)', () => testIntegrationsAuthRecovery(openInstance, {}, { admin: true, authDisabled: true }));
+  await timeScenario('testIntegrationsAuthRecovery (noauth operator)', () =>
+    testIntegrationsAuthRecovery(openInstance, {}, { admin: true, authDisabled: true }),
+  );
 
   if (PROFILE && scenarioTimings.length > 0) {
     console.log('\n================ SCENARIO TIMING BREAKDOWN ================');
@@ -2276,18 +3224,20 @@ async function main() {
   }
 
   console.log(`\n401/403 responses seen per persona: ${JSON.stringify(forbiddenReport)}`);
-  const failed = results.filter(result => !result.pass);
+  const failed = results.filter((result) => !result.pass);
   console.log(`\n${results.length - failed.length}/${results.length} browser checks passed`);
   if (failed.length) {
-    for (const instance of instances) console.log(`--- ${instance.name} server log tail ---\n${instance.log().slice(-3000)}`);
+    for (const instance of instances)
+      console.log(`--- ${instance.name} server log tail ---\n${instance.log().slice(-3000)}`);
     process.exitCode = 1;
   }
 }
 
 main()
-  .catch(error => {
+  .catch((error) => {
     console.error(error);
-    for (const instance of instances) console.error(`--- ${instance.name} server log tail ---\n${instance.log().slice(-3000)}`);
+    for (const instance of instances)
+      console.error(`--- ${instance.name} server log tail ---\n${instance.log().slice(-3000)}`);
     process.exitCode = 1;
   })
   .finally(stopAll);

@@ -35,8 +35,8 @@ export function createZoom({
   function _applyZoom({ resetPan = false } = {}) {
     _invalidateCoordsCaches();
     if (!state.mainCanvas) return;
-    state.mainCanvas.style.width = (state.imgWidth * state.zoom) + 'px';
-    state.mainCanvas.style.height = (state.imgHeight * state.zoom) + 'px';
+    state.mainCanvas.style.width = state.imgWidth * state.zoom + 'px';
+    state.mainCanvas.style.height = state.imgHeight * state.zoom + 'px';
     const label = state.container.querySelector('.ge-zoom-label');
     if (label) label.textContent = Math.round(state.zoom * 100) + '%';
     _syncZoomControls();
@@ -53,7 +53,7 @@ export function createZoom({
   // Photoshop-style — keeps the current pan and only changes the scale.
   function _zoomToolClick(e) {
     const zoomOut = !!(e && (e.altKey || e.metaKey));
-    const factor = zoomOut ? (1 / 1.5) : 1.5;
+    const factor = zoomOut ? 1 / 1.5 : 1.5;
     const next = Math.max(0.02, Math.min(64, (state.zoom || 1) * factor));
     if (Math.abs(next - state.zoom) < 0.0001) return;
     state.zoom = next;
@@ -64,18 +64,23 @@ export function createZoom({
   function _syncZoomControls() {
     const actualBtn = document.getElementById('ge-zoom-100');
     const fit = _getFitZoom();
-    const isFit = fit !== null && Math.abs(state.zoom - fit) < 0.001 &&
-      (fit < 0.999 || state.zoomViewMode !== 'scale');
+    const isFit = fit !== null && Math.abs(state.zoom - fit) < 0.001 && (fit < 0.999 || state.zoomViewMode !== 'scale');
     if (actualBtn) {
       const isActual = !isFit && Math.abs(state.zoom - 1) < 0.001;
       actualBtn.classList.toggle('active', isFit || isActual);
       actualBtn.setAttribute('aria-pressed', isActual ? 'true' : 'false');
       actualBtn.title = isActual ? 'Switch to fit view' : 'Switch to actual size';
-      actualBtn.setAttribute('aria-label', isActual ? 'Actual size; switch to fit view' : 'Fit view; switch to actual size');
+      actualBtn.setAttribute(
+        'aria-label',
+        isActual ? 'Actual size; switch to fit view' : 'Fit view; switch to actual size',
+      );
       const label = actualBtn.querySelector('.ge-stacked-label');
       if (label) label.textContent = isActual ? 'SCALE' : 'FIT';
       const glyph = actualBtn.querySelector('.ge-stacked-glyph');
-      if (glyph) glyph.innerHTML = isActual ? '1:1' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 4 20 10 20"/><polyline points="20 10 20 4 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+      if (glyph)
+        glyph.innerHTML = isActual
+          ? '1:1'
+          : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 4 20 10 20"/><polyline points="20 10 20 4 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
     }
   }
 

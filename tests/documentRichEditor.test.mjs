@@ -10,9 +10,7 @@
 import test, { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  createMiniDomPurify,
-} from './helpers/miniDom.mjs';
+import { createMiniDomPurify } from './helpers/miniDom.mjs';
 
 import {
   _emailPlainTextToHtml,
@@ -20,7 +18,7 @@ import {
   _sanitizedRichTextHtml,
   _richTextContentToHtml,
   _emailRichbodyActive,
-  _syncEmailRichbody
+  _syncEmailRichbody,
 } from '../frontend/src/features/documents/ui/richEditor/richBodySync.js';
 
 import {
@@ -34,7 +32,7 @@ import {
   _toggleRichInlineCode,
   _applyRichLineSpacing,
   _selectedRichImage,
-  _activeRichImage
+  _activeRichImage,
 } from '../frontend/src/features/documents/ui/richEditor/richOperations.js';
 
 import {
@@ -44,7 +42,7 @@ import {
   _deleteRichImage,
   _normalizeRichTextImages,
   _replaceRichImage,
-  _replaceRichImageFigure
+  _replaceRichImageFigure,
 } from '../frontend/src/features/documents/ui/richEditor/imageOps.js';
 
 import {
@@ -52,7 +50,7 @@ import {
   _removeRichLink,
   _editRichImageAlt,
   _editRichImageCaption,
-  _applyRichImageAction
+  _applyRichImageAction,
 } from '../frontend/src/features/documents/ui/richEditor/links.js';
 
 import {
@@ -61,27 +59,23 @@ import {
   _richMenuColorHex,
   _richSelectionHasFormatting,
   applyMdFormat,
-  _saveFormatSelection
+  _saveFormatSelection,
 } from '../frontend/src/features/documents/ui/richEditor/formatting.js';
 
 import {
   _applyRichBlockInputRule,
   _richSlashContext,
-  _chooseRichSlashCommand
+  _chooseRichSlashCommand,
 } from '../frontend/src/features/documents/ui/richEditor/slashMenu.js';
 
 import {
   _hideRichSelectionToolbar,
-  _scheduleRichSelectionToolbar
+  _scheduleRichSelectionToolbar,
 } from '../frontend/src/features/documents/ui/richEditor/selectionToolbar.js';
 
-import {
-  _showRichImageSourceMenu
-} from '../frontend/src/features/documents/ui/richEditor/imageMenus.js';
+import { _showRichImageSourceMenu } from '../frontend/src/features/documents/ui/richEditor/imageMenus.js';
 
-import {
-  _richDropdownCurrentActions
-} from '../frontend/src/features/documents/ui/richEditor/formatMenus.js';
+import { _richDropdownCurrentActions } from '../frontend/src/features/documents/ui/richEditor/formatMenus.js';
 
 // ============================================================================
 // Lightweight Mock DOM Environment
@@ -221,24 +215,31 @@ class MockElement {
     this.parentNode = null;
     this.isConnected = true;
 
-    this.style = new Proxy({}, {
-      get: (target, prop) => {
-        if (prop === 'getPropertyValue') {
-          return (p) => target[p] || '';
-        }
-        if (prop === 'setProperty') {
-          return (p, v) => { target[p] = String(v); };
-        }
-        if (prop === 'removeProperty') {
-          return (p) => { delete target[p]; };
-        }
-        return target[prop] || '';
+    this.style = new Proxy(
+      {},
+      {
+        get: (target, prop) => {
+          if (prop === 'getPropertyValue') {
+            return (p) => target[p] || '';
+          }
+          if (prop === 'setProperty') {
+            return (p, v) => {
+              target[p] = String(v);
+            };
+          }
+          if (prop === 'removeProperty') {
+            return (p) => {
+              delete target[p];
+            };
+          }
+          return target[prop] || '';
+        },
+        set: (target, prop, val) => {
+          target[prop] = String(val);
+          return true;
+        },
       },
-      set: (target, prop, val) => {
-        target[prop] = String(val);
-        return true;
-      }
-    });
+    );
 
     if (this.tagName === 'TEMPLATE') {
       this.content = new MockElement('fragment', 11);
@@ -256,7 +257,7 @@ class MockElement {
   }
 
   _syncClassAttribute() {
-    const existing = this.attributes.find(a => a.name === 'class');
+    const existing = this.attributes.find((a) => a.name === 'class');
     if (this._className) {
       if (existing) existing.value = this._className;
       else this.attributes.push({ name: 'class', value: this._className });
@@ -268,30 +269,33 @@ class MockElement {
 
   get dataset() {
     const self = this;
-    return new Proxy({}, {
-      get(target, prop) {
-        if (typeof prop !== 'string') return undefined;
-        const attr = 'data-' + prop.replace(/([A-Z])/g, '-$1').toLowerCase();
-        return self.getAttribute(attr) ?? undefined;
+    return new Proxy(
+      {},
+      {
+        get(target, prop) {
+          if (typeof prop !== 'string') return undefined;
+          const attr = 'data-' + prop.replace(/([A-Z])/g, '-$1').toLowerCase();
+          return self.getAttribute(attr) ?? undefined;
+        },
+        set(target, prop, val) {
+          if (typeof prop !== 'string') return true;
+          const attr = 'data-' + prop.replace(/([A-Z])/g, '-$1').toLowerCase();
+          self.setAttribute(attr, String(val));
+          return true;
+        },
+        deleteProperty(target, prop) {
+          if (typeof prop !== 'string') return true;
+          const attr = 'data-' + prop.replace(/([A-Z])/g, '-$1').toLowerCase();
+          self.removeAttribute(attr);
+          return true;
+        },
       },
-      set(target, prop, val) {
-        if (typeof prop !== 'string') return true;
-        const attr = 'data-' + prop.replace(/([A-Z])/g, '-$1').toLowerCase();
-        self.setAttribute(attr, String(val));
-        return true;
-      },
-      deleteProperty(target, prop) {
-        if (typeof prop !== 'string') return true;
-        const attr = 'data-' + prop.replace(/([A-Z])/g, '-$1').toLowerCase();
-        self.removeAttribute(attr);
-        return true;
-      }
-    });
+    );
   }
 
   get textContent() {
     if (this.content) return this.content.textContent;
-    return this.childNodes.map(c => c.textContent).join('');
+    return this.childNodes.map((c) => c.textContent).join('');
   }
   set textContent(v) {
     if (this.content) {
@@ -337,18 +341,18 @@ class MockElement {
 
   get nextElementSibling() {
     if (!this.parentElement) return null;
-    const siblings = this.parentElement.childNodes.filter(n => n.nodeType === 1);
+    const siblings = this.parentElement.childNodes.filter((n) => n.nodeType === 1);
     const idx = siblings.indexOf(this);
     return idx !== -1 && idx + 1 < siblings.length ? siblings[idx + 1] : null;
   }
 
   get children() {
-    return this.childNodes.filter(n => n.nodeType === 1);
+    return this.childNodes.filter((n) => n.nodeType === 1);
   }
 
   setAttribute(name, value) {
     const lower = name.toLowerCase();
-    const existing = this.attributes.find(a => a.name === lower);
+    const existing = this.attributes.find((a) => a.name === lower);
     if (existing) {
       existing.value = String(value);
     } else {
@@ -362,18 +366,18 @@ class MockElement {
 
   getAttribute(name) {
     const lower = name.toLowerCase();
-    const attr = this.attributes.find(a => a.name === lower);
+    const attr = this.attributes.find((a) => a.name === lower);
     return attr ? attr.value : null;
   }
 
   hasAttribute(name) {
     const lower = name.toLowerCase();
-    return this.attributes.some(a => a.name === lower);
+    return this.attributes.some((a) => a.name === lower);
   }
 
   removeAttribute(name) {
     const lower = name.toLowerCase();
-    const idx = this.attributes.findIndex(a => a.name === lower);
+    const idx = this.attributes.findIndex((a) => a.name === lower);
     if (idx !== -1) {
       this.attributes.splice(idx, 1);
     }
@@ -445,14 +449,14 @@ class MockElement {
   matches(sel) {
     if (!sel) return false;
     if (sel.includes(',')) {
-      return sel.split(',').some(part => this.matches(part.trim()));
+      return sel.split(',').some((part) => this.matches(part.trim()));
     }
     if (sel.includes('.')) {
       const parts = sel.split('.');
       const tag = parts[0];
       const cls = parts.slice(1);
       if (tag && this.tagName.toLowerCase() !== tag.toLowerCase()) return false;
-      return cls.every(c => this.classList.contains(c));
+      return cls.every((c) => this.classList.contains(c));
     }
     if (sel.startsWith('.')) return this.classList.contains(sel.slice(1));
     if (sel.startsWith('#')) return this.getAttribute('id') === sel.slice(1);
@@ -475,7 +479,7 @@ class MockElement {
     const target = this.content || this;
     if (sel.startsWith(':scope > ')) {
       const childSel = sel.slice(':scope > '.length).trim();
-      return target.childNodes.filter(c => c.nodeType === 1 && c.matches(childSel));
+      return target.childNodes.filter((c) => c.nodeType === 1 && c.matches(childSel));
     }
     const res = [];
     const walk = (node) => {
@@ -484,13 +488,16 @@ class MockElement {
           let matches = false;
           if (sel === '*') matches = true;
           else if (sel.includes(',')) {
-            matches = sel.split(',').some(part => c.matches(part.trim()));
+            matches = sel.split(',').some((part) => c.matches(part.trim()));
           } else if (sel.includes(' ')) {
             const parts = sel.split(/\s+/);
             if (parts.length === 2 && c.matches(parts[1])) {
               let parent = c.parentElement;
               while (parent) {
-                if (parent.matches(parts[0])) { matches = true; break; }
+                if (parent.matches(parts[0])) {
+                  matches = true;
+                  break;
+                }
                 parent = parent.parentElement;
               }
             }
@@ -515,7 +522,9 @@ class MockElement {
     return null;
   }
 
-  focus() { if (globalThis.document) globalThis.document.activeElement = this; }
+  focus() {
+    if (globalThis.document) globalThis.document.activeElement = this;
+  }
   getBoundingClientRect() {
     return { top: 100, bottom: 120, left: 50, right: 200, width: 150, height: 20 };
   }
@@ -626,10 +635,10 @@ beforeEach(() => {
   globalThis.Node = {
     ELEMENT_NODE: 1,
     TEXT_NODE: 3,
-    DOCUMENT_FRAGMENT_NODE: 11
+    DOCUMENT_FRAGMENT_NODE: 11,
   };
   globalThis.NodeFilter = {
-    SHOW_TEXT: 4
+    SHOW_TEXT: 4,
   };
   globalThis.DOMParser = class MockDOMParser {
     parseFromString(html) {
@@ -641,15 +650,15 @@ beforeEach(() => {
   const miniDomPurify = createMiniDomPurify();
   globalThis.markdownModule = {
     sanitizeAllowedHtml: (html) => miniDomPurify.sanitize(html),
-    mdToHtml: (raw) => `<p>${raw}</p>`
+    mdToHtml: (raw) => `<p>${raw}</p>`,
   };
   globalThis.uiModule = {
-    showToast: () => {}
+    showToast: () => {},
   };
   globalThis.topPortalZ = () => 1000;
   globalThis.getComputedStyle = (el) => ({
     color: 'rgb(0, 0, 0)',
-    getPropertyValue: () => ''
+    getPropertyValue: () => '',
   });
 
   // Image menus observer boundary stubs
@@ -671,7 +680,7 @@ beforeEach(() => {
       walk(root);
       let idx = 0;
       return {
-        nextNode: () => textNodes[idx++] || null
+        nextNode: () => textNodes[idx++] || null,
       };
     },
     getElementById: () => null,
@@ -692,7 +701,7 @@ beforeEach(() => {
       return true;
     },
     addEventListener: () => {},
-    removeEventListener: () => {}
+    removeEventListener: () => {},
   };
 
   globalThis.window = {
@@ -700,10 +709,14 @@ beforeEach(() => {
     innerHeight: 768,
     getSelection: () => ({
       rangeCount: activeRange ? 1 : 0,
-      getRangeAt: (i) => i === 0 ? activeRange : null,
-      removeAllRanges: () => { activeRange = null; },
-      addRange: (r) => { activeRange = r; }
-    })
+      getRangeAt: (i) => (i === 0 ? activeRange : null),
+      removeAllRanges: () => {
+        activeRange = null;
+      },
+      addRange: (r) => {
+        activeRange = r;
+      },
+    }),
   };
 
   globalThis.requestAnimationFrame = (fn) => setTimeout(fn, 0);
@@ -715,7 +728,6 @@ beforeEach(() => {
 // ============================================================================
 
 describe('Document Editor Rich-Text Subsystem', () => {
-
   describe('Content Sanitization and Transformation (richBodySync)', () => {
     it('_emailPlainTextToHtml escapes text and replaces newlines with <br>', () => {
       assert.equal(_emailPlainTextToHtml(null), '');
@@ -734,11 +746,11 @@ describe('Document Editor Rich-Text Subsystem', () => {
       assert.equal(_emailHtmlToPlainText('<p>Line 1</p><p>Line 2</p>'), 'Line 1\n\nLine 2');
       assert.equal(
         _emailHtmlToPlainText('<p>Hi &amp; bye</p><script>alert("x")</script><style>.a{}</style>'),
-        'Hi & bye'
+        'Hi & bye',
       );
       assert.equal(
         _emailHtmlToPlainText('<scr<script>ipt>alert(1)</script><img alt="a > b" src=x onerror=alert(1)>Tail'),
-        'ipt>alert(1)Tail'
+        'ipt>alert(1)Tail',
       );
       // Decoding escaped tags to plaintext must remain non-executable when rendered back via _emailPlainTextToHtml.
       const decoded = _emailHtmlToPlainText('&lt;img src=x onerror="alert(1)"&gt; &amp;lt;b&amp;gt;');
@@ -760,7 +772,7 @@ describe('Document Editor Rich-Text Subsystem', () => {
       try {
         const el = new MockElement('div');
         el.style.display = 'block';
-        document.getElementById = (id) => id === 'doc-email-richbody' ? el : null;
+        document.getElementById = (id) => (id === 'doc-email-richbody' ? el : null);
         assert.equal(_emailRichbodyActive(), el);
 
         el.style.display = 'none';
@@ -1016,7 +1028,7 @@ describe('Document Editor Rich-Text Subsystem', () => {
       btn.className = 'md-dd-toggle';
       const evt = {
         type: 'pointerdown',
-        target: btn
+        target: btn,
       };
 
       const ta = new MockElement('textarea');
@@ -1024,11 +1036,14 @@ describe('Document Editor Rich-Text Subsystem', () => {
       ta.value = 'Hello world formatting';
       ta.selectionStart = 0;
       ta.selectionEnd = 5;
-      ta.setSelectionRange = (s, e) => { ta.selectionStart = s; ta.selectionEnd = e; };
+      ta.setSelectionRange = (s, e) => {
+        ta.selectionStart = s;
+        ta.selectionEnd = e;
+      };
 
       const origGet = document.getElementById;
       try {
-        document.getElementById = (id) => id === 'doc-editor-textarea' ? ta : null;
+        document.getElementById = (id) => (id === 'doc-editor-textarea' ? ta : null);
         const saved = _saveFormatSelection(evt);
         assert.equal(saved, true, 'selection successfully saved');
 
@@ -1105,7 +1120,7 @@ describe('Document Editor Rich-Text Subsystem', () => {
         // Even with a permissive sanitizer, blocked containers and unsafe links must be removed
         globalThis.markdownModule.sanitizeAllowedHtml = (html) => html;
         const cleaned = _cleanRichTextPasteHtml(
-          '<p><b>Keep</b></p><svg onload="alert(1)"><text>bad</text></svg><iframe src="https://evil.example"></iframe><a href="java\tscript:alert(1)">Link</a>'
+          '<p><b>Keep</b></p><svg onload="alert(1)"><text>bad</text></svg><iframe src="https://evil.example"></iframe><a href="java\tscript:alert(1)">Link</a>',
         );
         assert.ok(cleaned.includes('<b>Keep</b>'), 'valid formatting preserved');
         assert.ok(!cleaned.includes('<svg'), 'svg removed');
@@ -1117,5 +1132,4 @@ describe('Document Editor Rich-Text Subsystem', () => {
       }
     });
   });
-
 });

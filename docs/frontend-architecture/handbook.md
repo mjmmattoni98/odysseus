@@ -40,17 +40,17 @@ shared simply to satisfy an import rule.
 
 ## Mechanically checked dependency contract
 
-| Importer | Permitted maintained-source targets |
-| --- | --- |
-| App composition | Other app code, shared code, feature `index.js` APIs |
-| Feature index | Its own responsibility modules and shared code; other feature public indexes |
-| Feature domain | Its own domain and shared domain/stateless leaves |
-| Feature application | Its own application/domain, shared domain, other feature public indexes |
-| Feature infrastructure | Its own infrastructure/domain, shared domain/platform |
-| Feature UI | Its own UI/application/domain, shared domain/platform/UI |
-| Shared domain leaf | Shared domain leaves only |
-| Shared platform | Shared platform/domain only |
-| Shared UI | Shared UI/platform/domain only |
+| Importer               | Permitted maintained-source targets                                          |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| App composition        | Other app code, shared code, feature `index.js` APIs                         |
+| Feature index          | Its own responsibility modules and shared code; other feature public indexes |
+| Feature domain         | Its own domain and shared domain/stateless leaves                            |
+| Feature application    | Its own application/domain, shared domain, other feature public indexes      |
+| Feature infrastructure | Its own infrastructure/domain, shared domain/platform                        |
+| Feature UI             | Its own UI/application/domain, shared domain/platform/UI                     |
+| Shared domain leaf     | Shared domain leaves only                                                    |
+| Shared platform        | Shared platform/domain only                                                  |
+| Shared UI              | Shared UI/platform/domain only                                               |
 
 No feature imports app composition. No shared code imports a feature. No external
 feature imports private responsibility modules. UI and infrastructure communicate

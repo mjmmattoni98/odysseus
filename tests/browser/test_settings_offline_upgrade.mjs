@@ -95,7 +95,7 @@ async function waitFor(url, timeoutMs = 60000) {
     try {
       if ((await fetch(url)).status < 500) return;
     } catch (_) {}
-    await new Promise(r => setTimeout(r, 300));
+    await new Promise((r) => setTimeout(r, 300));
   }
   throw new Error(`Server did not start at ${url}`);
 }
@@ -148,9 +148,13 @@ async function startApp(name, appRoot, port) {
     { env, cwd: appRoot, detached: true, stdio: ['ignore', 'pipe', 'pipe'] },
   );
   let log = '';
-  proc.stdout.on('data', d => { log += d; });
-  proc.stderr.on('data', d => { log += d; });
-  const exited = new Promise(done => proc.once('exit', done));
+  proc.stdout.on('data', (d) => {
+    log += d;
+  });
+  proc.stderr.on('data', (d) => {
+    log += d;
+  });
+  const exited = new Promise((done) => proc.once('exit', done));
   const server = { name, proc, exited, log: () => log };
   servers.push(server);
   await waitFor(`http://127.0.0.1:${port}/api/health`);
@@ -158,36 +162,45 @@ async function startApp(name, appRoot, port) {
 }
 
 async function stopApp(server) {
-  try { process.kill(-server.proc.pid, 'SIGKILL'); } catch (_) {
-    try { server.proc.kill('SIGKILL'); } catch (_) {}
+  try {
+    process.kill(-server.proc.pid, 'SIGKILL');
+  } catch (_) {
+    try {
+      server.proc.kill('SIGKILL');
+    } catch (_) {}
   }
-  await Promise.race([server.exited, new Promise(r => setTimeout(r, 5000))]);
+  await Promise.race([server.exited, new Promise((r) => setTimeout(r, 5000))]);
 }
 
 function cleanup() {
   for (const server of servers.splice(0)) {
-    try { process.kill(-server.proc.pid, 'SIGKILL'); } catch (_) {}
+    try {
+      process.kill(-server.proc.pid, 'SIGKILL');
+    } catch (_) {}
   }
   for (const dir of scratch.splice(0)) {
     if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
   }
 }
 process.on('exit', cleanup);
-process.on('SIGINT', () => { cleanup(); process.exit(130); });
+process.on('SIGINT', () => {
+  cleanup();
+  process.exit(130);
+});
 
 // What a given application version says about its own worker.
 function describeVersion(appRoot) {
   const sw = readFileSync(join(appRoot, 'static', 'sw.js'), 'utf8');
   const index = readFileSync(join(appRoot, 'static', 'index.html'), 'utf8');
-  const lists = ['PRECACHE', 'PANEL_PRECACHE'].flatMap(name => {
+  const lists = ['PRECACHE', 'PANEL_PRECACHE'].flatMap((name) => {
     const block = sw.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\n\\];`));
-    return block ? [...block[1].matchAll(/^\s+'(\/[^']+)',?$/gm)].map(match => match[1]) : [];
+    return block ? [...block[1].matchAll(/^\s+'(\/[^']+)',?$/gm)].map((match) => match[1]) : [];
   });
   return {
     cacheName: sw.match(/const CACHE_NAME = '([^']+)'/)[1],
     registration: index.match(/serviceWorker\.register\('([^']+)'\)/)[1],
-    settingsEntry: lists.find(url => url.startsWith('/static/js/settings.js?')),
-    probePage: lists.find(url => url.startsWith('/static/js/panels.js')),
+    settingsEntry: lists.find((url) => url.startsWith('/static/js/settings.js?')),
+    probePage: lists.find((url) => url.startsWith('/static/js/panels.js')),
     precache: new Set(lists),
   };
 }
@@ -197,7 +210,7 @@ async function until(page, predicate, argument, timeoutMs = 60000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     if (await page.evaluate(predicate, argument)) return;
-    await new Promise(r => setTimeout(r, 250));
+    await new Promise((r) => setTimeout(r, 250));
   }
   throw new Error(`timed out waiting for: ${predicate}`);
 }
@@ -207,24 +220,34 @@ async function until(page, predicate, argument, timeoutMs = 60000) {
 // outside the Settings module graph; any other uncached module fails the test.
 const KNOWN_LAZY_GAPS = new Set(['/static/js/emailLibrary.js?v=20260915trashmove2']);
 
-const MODULE_LOAD_FAILURE = /Failed to fetch dynamically imported module|Failed to load module script|Failed to resolve module specifier|error loading dynamically imported module/i;
+const MODULE_LOAD_FAILURE =
+  /Failed to fetch dynamically imported module|Failed to load module script|Failed to resolve module specifier|error loading dynamically imported module/i;
 
 async function main() {
   const previousRoot = extractPrevious();
   const previous = describeVersion(previousRoot);
   const candidate = describeVersion(REPO_ROOT);
-  check('versions differ in cache name', previous.cacheName !== candidate.cacheName, `${previous.cacheName} vs ${candidate.cacheName}`);
-  check('the previous version predates the new Settings modules', !existsSync(join(previousRoot, 'static/js/settings/access.js')) && !previous.precache.has('/static/js/settings/access.js'));
+  check(
+    'versions differ in cache name',
+    previous.cacheName !== candidate.cacheName,
+    `${previous.cacheName} vs ${candidate.cacheName}`,
+  );
+  check(
+    'the previous version predates the new Settings modules',
+    !existsSync(join(previousRoot, 'static/js/settings/access.js')) &&
+      !previous.precache.has('/static/js/settings/access.js'),
+  );
 
   const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
   const profile = tempDir('profile');
-  const launch = () => chromium.launchPersistentContext(profile, {
-    headless: true,
-    serviceWorkers: 'allow',
-    viewport: { width: 1280, height: 860 },
-    args: ['--disable-dev-shm-usage', '--no-sandbox'],
-  });
+  const launch = () =>
+    chromium.launchPersistentContext(profile, {
+      headless: true,
+      serviceWorkers: 'allow',
+      viewport: { width: 1280, height: 860 },
+      args: ['--disable-dev-shm-usage', '--no-sandbox'],
+    });
 
   // 1. Previous application, with its own worker.
   const previousServer = await startApp('previous', previousRoot, port);
@@ -237,18 +260,35 @@ async function main() {
     return {
       controller: Boolean(navigator.serviceWorker.controller),
       rootRegistration: Boolean(await navigator.serviceWorker.getRegistration('/')),
-      scopes: (await navigator.serviceWorker.getRegistrations()).map(reg => new URL(reg.scope).pathname),
+      scopes: (await navigator.serviceWorker.getRegistrations()).map((reg) => new URL(reg.scope).pathname),
     };
   });
-  check('the app registers its worker at /static/ and does not control the SPA root', root.scopes.join() === '/static/' && !root.controller && !root.rootRegistration, JSON.stringify(root));
+  check(
+    'the app registers its worker at /static/ and does not control the SPA root',
+    root.scopes.join() === '/static/' && !root.controller && !root.rootRegistration,
+    JSON.stringify(root),
+  );
   await page.goto(`${origin}${previous.probePage}`, { waitUntil: 'domcontentloaded' });
   await until(page, async () => {
     const registration = (await navigator.serviceWorker.getRegistrations())[0];
     return registration?.active?.state === 'activated' && !registration.installing && !registration.waiting;
   });
-  const before = await page.evaluate(async () => ({ caches: await caches.keys(), regs: (await navigator.serviceWorker.getRegistrations()).map(reg => ({ scope: reg.scope, active: reg.active?.state, installing: reg.installing?.state, waiting: reg.waiting?.state })), controller: navigator.serviceWorker.controller?.state }));
+  const before = await page.evaluate(async () => ({
+    caches: await caches.keys(),
+    regs: (await navigator.serviceWorker.getRegistrations()).map((reg) => ({
+      scope: reg.scope,
+      active: reg.active?.state,
+      installing: reg.installing?.state,
+      waiting: reg.waiting?.state,
+    })),
+    controller: navigator.serviceWorker.controller?.state,
+  }));
   before.state = before.regs[0]?.active;
-  check('previous worker is active with its own cache', before.state === 'activated' && before.caches.join() === previous.cacheName, JSON.stringify(before));
+  check(
+    'previous worker is active with its own cache',
+    before.state === 'activated' && before.caches.join() === previous.cacheName,
+    JSON.stringify(before),
+  );
   await context.close();
   context = null;
   await stopApp(previousServer);
@@ -258,36 +298,64 @@ async function main() {
   context = await launch();
   const settingsRequests = [];
   const workerWarnings = [];
-  context.on('request', request => {
+  context.on('request', (request) => {
     if (/\/static\/js\/settings(\/|\.js)/.test(new URL(request.url()).pathname) && !request.serviceWorker()) {
       settingsRequests.push(`${request.method()} ${new URL(request.url()).pathname}`);
     }
   });
-  context.on('serviceworker', worker => worker.on('console', message => {
-    if (message.type() === 'warning') workerWarnings.push(message.text());
-  }));
+  context.on('serviceworker', (worker) =>
+    worker.on('console', (message) => {
+      if (message.type() === 'warning') workerWarnings.push(message.text());
+    }),
+  );
   page = await context.newPage();
   await page.goto(`${origin}${candidate.probePage}`, { waitUntil: 'domcontentloaded' });
 
   // 3. Let the browser find, install and activate the candidate worker.
-  const registrations = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(reg => ({ scope: new URL(reg.scope).pathname, active: reg.active?.state || null })));
-  check('the existing installation keeps its registration across the browser restart', registrations.length === 1 && registrations[0].active === 'activated', JSON.stringify(registrations));
-  await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistrations())[0].update(); });
-  await until(page, async name => (await caches.keys()).join() === name, candidate.cacheName);
+  const registrations = await page.evaluate(async () =>
+    (await navigator.serviceWorker.getRegistrations()).map((reg) => ({
+      scope: new URL(reg.scope).pathname,
+      active: reg.active?.state || null,
+    })),
+  );
+  check(
+    'the existing installation keeps its registration across the browser restart',
+    registrations.length === 1 && registrations[0].active === 'activated',
+    JSON.stringify(registrations),
+  );
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.getRegistrations())[0].update();
+  });
+  await until(page, async (name) => (await caches.keys()).join() === name, candidate.cacheName);
   await until(page, async () => {
     const registration = (await navigator.serviceWorker.getRegistrations())[0];
     return registration.active?.state === 'activated' && !registration.installing && !registration.waiting;
   });
-  const installed = await page.evaluate(async name => {
+  const installed = await page.evaluate(async (name) => {
     const cache = await caches.open(name);
-    return { keys: (await cache.keys()).map(request => new URL(request.url).pathname + new URL(request.url).search), all: await caches.keys() };
+    return {
+      keys: (await cache.keys()).map((request) => new URL(request.url).pathname + new URL(request.url).search),
+      all: await caches.keys(),
+    };
   }, candidate.cacheName);
-  check('upgrade installed and activated; the previous cache was removed', installed.all.join() === candidate.cacheName, JSON.stringify(installed.all));
-  const wanted = [...candidate.precache].filter(url => url !== '/');
-  const notCached = wanted.filter(url => !installed.keys.includes(url));
-  check('every manifest URL is in CacheStorage after the upgrade', notCached.length === 0, `${notCached.length} missing: ${notCached.slice(0, 8).join(', ')}`);
+  check(
+    'upgrade installed and activated; the previous cache was removed',
+    installed.all.join() === candidate.cacheName,
+    JSON.stringify(installed.all),
+  );
+  const wanted = [...candidate.precache].filter((url) => url !== '/');
+  const notCached = wanted.filter((url) => !installed.keys.includes(url));
+  check(
+    'every manifest URL is in CacheStorage after the upgrade',
+    notCached.length === 0,
+    `${notCached.length} missing: ${notCached.slice(0, 8).join(', ')}`,
+  );
   check('worker install reported no uncached URL', workerWarnings.length === 0, workerWarnings.join(' | '));
-  check('no page requested a Settings module before the offline phase', settingsRequests.length === 0, settingsRequests.join(', '));
+  check(
+    'no page requested a Settings module before the offline phase',
+    settingsRequests.length === 0,
+    settingsRequests.join(', '),
+  );
 
   // The shell markup is read here, from outside the browser, so nothing in the
   // browser's own caches ever holds a Settings module.
@@ -300,7 +368,10 @@ async function main() {
   const candidateServer = servers[servers.length - 1];
   await stopApp(candidateServer);
   await context.setOffline(true);
-  const stillUp = await fetch(`${origin}/api/health`).then(() => true, () => false);
+  const stillUp = await fetch(`${origin}/api/health`).then(
+    () => true,
+    () => false,
+  );
   check('the application server is unreachable', !stillUp);
 
   // 5. Settings, offline, from an in-scope page.
@@ -308,54 +379,90 @@ async function main() {
   const failed = [];
   const consoleErrors = [];
   const pageErrors = [];
-  offline.on('requestfailed', request => failed.push(new URL(request.url()).pathname + new URL(request.url()).search));
-  offline.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
-  offline.on('pageerror', error => pageErrors.push(error.message));
+  offline.on('requestfailed', (request) =>
+    failed.push(new URL(request.url()).pathname + new URL(request.url()).search),
+  );
+  offline.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
+  offline.on('pageerror', (error) => pageErrors.push(error.message));
   await offline.goto(`${origin}${candidate.probePage}`, { waitUntil: 'domcontentloaded' });
   const controlled = await offline.evaluate(() => Boolean(navigator.serviceWorker.controller));
   check('the offline page is controlled by the upgraded worker', controlled);
 
-  const outcome = await offline.evaluate(async ({ html, entry }) => {
-    const shell = new DOMParser().parseFromString(html, 'text/html').getElementById('settings-modal');
-    if (!shell) return { error: 'settings-modal missing from the application shell' };
-    document.body.replaceChildren(document.adoptNode(shell));
-    let settings;
-    try {
-      settings = await import(entry);
-    } catch (error) {
-      return { error: `import failed: ${error && error.message}` };
-    }
-    settings.default.open('ai');
-    await new Promise(done => setTimeout(done, 800));
-    const modal = document.getElementById('settings-modal');
-    const visited = [];
-    for (const tab of modal.querySelectorAll('[data-settings-tab]')) {
-      if (getComputedStyle(tab).display === 'none' || tab.closest('[hidden]')) continue;
-      tab.click();
-      await new Promise(done => setTimeout(done, 150));
-      visited.push({ tab: tab.dataset.settingsTab, active: modal.querySelector('[data-settings-tab].active')?.dataset.settingsTab });
-    }
-    const loaded = performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname + new URL(entry.name).search);
-    return { exports: Object.keys(settings.default).sort(), visited, loaded, opened: !modal.classList.contains('hidden') };
-  }, { html: indexHtml, entry: candidate.settingsEntry });
+  const outcome = await offline.evaluate(
+    async ({ html, entry }) => {
+      const shell = new DOMParser().parseFromString(html, 'text/html').getElementById('settings-modal');
+      if (!shell) return { error: 'settings-modal missing from the application shell' };
+      document.body.replaceChildren(document.adoptNode(shell));
+      let settings;
+      try {
+        settings = await import(entry);
+      } catch (error) {
+        return { error: `import failed: ${error && error.message}` };
+      }
+      settings.default.open('ai');
+      await new Promise((done) => setTimeout(done, 800));
+      const modal = document.getElementById('settings-modal');
+      const visited = [];
+      for (const tab of modal.querySelectorAll('[data-settings-tab]')) {
+        if (getComputedStyle(tab).display === 'none' || tab.closest('[hidden]')) continue;
+        tab.click();
+        await new Promise((done) => setTimeout(done, 150));
+        visited.push({
+          tab: tab.dataset.settingsTab,
+          active: modal.querySelector('[data-settings-tab].active')?.dataset.settingsTab,
+        });
+      }
+      const loaded = performance
+        .getEntriesByType('resource')
+        .map((entry) => new URL(entry.name).pathname + new URL(entry.name).search);
+      return {
+        exports: Object.keys(settings.default).sort(),
+        visited,
+        loaded,
+        opened: !modal.classList.contains('hidden'),
+      };
+    },
+    { html: indexHtml, entry: candidate.settingsEntry },
+  );
 
-  check('Settings imports offline with its complete module graph', !outcome.error && outcome.exports?.includes('open'), outcome.error || JSON.stringify(outcome.exports));
-  const navigable = (outcome.visited || []).filter(step => step.tab === step.active);
-  check('Settings opens offline and every offered panel can be visited', outcome.opened && navigable.length >= 5 && navigable.length === (outcome.visited || []).length, JSON.stringify(outcome.visited));
-  const loadedModules = (outcome.loaded || []).filter(url => url.startsWith('/static/js/'));
-  const uncached = loadedModules.filter(url => !installed.keys.includes(url));
-  const unexpected = uncached.filter(url => !KNOWN_LAZY_GAPS.has(url));
-  check('every module the page loaded was already in the worker cache', loadedModules.length > 60 && unexpected.length === 0, `${loadedModules.length} loaded; not cached: ${unexpected.join(', ')}`);
-  const failedStatic = failed.filter(url => url.startsWith('/static/'));
-  const unexpectedFailures = failedStatic.filter(url => !KNOWN_LAZY_GAPS.has(url));
-  check('no static request failed offline except the known lazy gap', unexpectedFailures.length === 0, unexpectedFailures.join(', '));
-  const settingsFailures = failedStatic.filter(url => /^\/static\/js\/settings(\/|\.js)/.test(url));
+  check(
+    'Settings imports offline with its complete module graph',
+    !outcome.error && outcome.exports?.includes('open'),
+    outcome.error || JSON.stringify(outcome.exports),
+  );
+  const navigable = (outcome.visited || []).filter((step) => step.tab === step.active);
+  check(
+    'Settings opens offline and every offered panel can be visited',
+    outcome.opened && navigable.length >= 5 && navigable.length === (outcome.visited || []).length,
+    JSON.stringify(outcome.visited),
+  );
+  const loadedModules = (outcome.loaded || []).filter((url) => url.startsWith('/static/js/'));
+  const uncached = loadedModules.filter((url) => !installed.keys.includes(url));
+  const unexpected = uncached.filter((url) => !KNOWN_LAZY_GAPS.has(url));
+  check(
+    'every module the page loaded was already in the worker cache',
+    loadedModules.length > 60 && unexpected.length === 0,
+    `${loadedModules.length} loaded; not cached: ${unexpected.join(', ')}`,
+  );
+  const failedStatic = failed.filter((url) => url.startsWith('/static/'));
+  const unexpectedFailures = failedStatic.filter((url) => !KNOWN_LAZY_GAPS.has(url));
+  check(
+    'no static request failed offline except the known lazy gap',
+    unexpectedFailures.length === 0,
+    unexpectedFailures.join(', '),
+  );
+  const settingsFailures = failedStatic.filter((url) => /^\/static\/js\/settings(\/|\.js)/.test(url));
   check('no Settings module request failed offline', settingsFailures.length === 0, settingsFailures.join(', '));
-  if (uncached.length) console.log(`INFO known lazy imports not in the precache (pre-existing): ${uncached.join(', ')}`);
-  const loadFailures = [...consoleErrors, ...pageErrors].filter(text => MODULE_LOAD_FAILURE.test(text));
+  if (uncached.length)
+    console.log(`INFO known lazy imports not in the precache (pre-existing): ${uncached.join(', ')}`);
+  const loadFailures = [...consoleErrors, ...pageErrors].filter((text) => MODULE_LOAD_FAILURE.test(text));
   check('no module load error was reported', loadFailures.length === 0, loadFailures.join(' | '));
-  const otherErrors = [...consoleErrors, ...pageErrors].filter(text => !MODULE_LOAD_FAILURE.test(text));
-  console.log(`INFO ${otherErrors.length} non-module console/page errors while offline (expected: API calls cannot succeed)`);
+  const otherErrors = [...consoleErrors, ...pageErrors].filter((text) => !MODULE_LOAD_FAILURE.test(text));
+  console.log(
+    `INFO ${otherErrors.length} non-module console/page errors while offline (expected: API calls cannot succeed)`,
+  );
   if (ARTIFACT_DIR) {
     mkdirSync(ARTIFACT_DIR, { recursive: true });
     await offline.screenshot({ path: join(ARTIFACT_DIR, 'settings-offline-after-upgrade.png') });
@@ -364,13 +471,13 @@ async function main() {
 }
 
 main()
-  .catch(error => {
+  .catch((error) => {
     console.error(error);
     check('the upgrade test ran to completion', false, String(error && error.message));
   })
   .finally(async () => {
     if (context) await context.close().catch(() => {});
-    const failed = results.filter(result => !result.pass);
+    const failed = results.filter((result) => !result.pass);
     console.log(`\n${results.length - failed.length}/${results.length} offline-upgrade checks passed`);
     if (failed.length) {
       for (const server of servers) console.log(`--- ${server.name} server log tail ---\n${server.log().slice(-2000)}`);

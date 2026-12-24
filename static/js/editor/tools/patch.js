@@ -8,13 +8,7 @@
 
 import { state } from '../state.js';
 
-export function createPatchTool({
-  activeLayer,
-  canvasCoords,
-  saveState,
-  showToast,
-  onApply,
-}) {
+export function createPatchTool({ activeLayer, canvasCoords, saveState, showToast, onApply }) {
   let active = false;
   let start = null;
 

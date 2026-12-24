@@ -11,14 +11,8 @@
     "provider_error": "does not support chat"
   },
   "gallery": {
-    "uploaded_size": [
-      320,
-      180
-    ],
-    "rotated_api_size": [
-      180,
-      320
-    ],
+    "uploaded_size": [320, 180],
+    "rotated_api_size": [180, 320],
     "inspector_size_after_rotation": "320 x 180",
     "created_at": "2026-10-11T23:59:55.397856",
     "browser_now": "Mon Oct 12 2026 02:00:28 GMT+0200",
@@ -33,10 +27,7 @@
     "following_reply": "17"
   },
   "mobile": {
-    "viewport": [
-      375,
-      667
-    ],
+    "viewport": [375, 667],
     "document_scroll_width": 375,
     "chat_width": 355
   },

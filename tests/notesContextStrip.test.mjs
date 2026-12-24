@@ -5,16 +5,19 @@ import { createContextStrip, openNoteOverChat } from '../frontend/src/features/n
 
 const note = (id, extra = {}) => ({ id, title: id, content: '', ...extra });
 
-test('the chat\'s own note comes first and cannot be removed; selected notes follow, once each', () => {
+test("the chat's own note comes first and cannot be removed; selected notes follow, once each", () => {
   assert.deepEqual(contextNoteIds('scope', ['a', 'scope', 'b', 'a']), [
-    { id: 'scope', removable: false }, { id: 'a', removable: true }, { id: 'b', removable: true },
+    { id: 'scope', removable: false },
+    { id: 'a', removable: true },
+    { id: 'b', removable: true },
   ]);
   assert.deepEqual(contextNoteIds(null, []), []);
   assert.deepEqual(contextNoteIds(null, ['a']), [{ id: 'a', removable: true }]);
 });
 
 test('a text note shows its first three lines, without blank lines, code or images', () => {
-  const content = 'Line one\n\n![photo](/api/upload/abc)\n```\nsecret code\n```\nLine **two** ![x](/a.png)\nLine three\nLine four';
+  const content =
+    'Line one\n\n![photo](/api/upload/abc)\n```\nsecret code\n```\nLine **two** ![x](/a.png)\nLine three\nLine four';
   assert.equal(noteExcerpt(note('t', { content })), 'Line one\nLine **two**\nLine three');
   assert.equal(noteExcerpt(note('e')), '');
 });
@@ -29,35 +32,74 @@ test('a checklist shows its first open items', () => {
 });
 
 test('a sent message records id and title only', () => {
-  assert.deepEqual(contextNoteRecord([note('a', { title: 'Trip', content: 'x', owner: 'me' }), null, { title: 'no id' }]), [{ id: 'a', title: 'Trip' }]);
+  assert.deepEqual(
+    contextNoteRecord([note('a', { title: 'Trip', content: 'x', owner: 'me' }), null, { title: 'no id' }]),
+    [{ id: 'a', title: 'Trip' }],
+  );
 });
 
-function harness({ server = { n1: note('n1', { title: 'Trip', content: 'hello' }), n2: note('n2', { title: 'Milk' }) }, scope = null, local = {} } = {}) {
+function harness({
+  server = { n1: note('n1', { title: 'Trip', content: 'hello' }), n2: note('n2', { title: 'Milk' }) },
+  scope = null,
+  local = {},
+} = {}) {
   const listeners = {};
   const winListeners = {};
-  const strip = { hidden: true, innerHTML: '', addEventListener: (type, fn) => { listeners[type] = fn; } };
+  const strip = {
+    hidden: true,
+    innerHTML: '',
+    addEventListener: (type, fn) => {
+      listeners[type] = fn;
+    },
+  };
   // The chat history: a list of children; clearing it is what loading a chat does.
   const history = {
     children: [],
-    get firstChild() { return this.children[0] || null; },
-    insertBefore(el, ref) { this.children = this.children.filter(c => c !== el); const at = ref ? this.children.indexOf(ref) : this.children.length; this.children.splice(at < 0 ? this.children.length : at, 0, el); },
+    get firstChild() {
+      return this.children[0] || null;
+    },
+    insertBefore(el, ref) {
+      this.children = this.children.filter((c) => c !== el);
+      const at = ref ? this.children.indexOf(ref) : this.children.length;
+      this.children.splice(at < 0 ? this.children.length : at, 0, el);
+    },
   };
   const doc = {
-    getElementById: id => ({ 'notes-context-strip': strip, 'chat-history': history })[id] || null,
+    getElementById: (id) => ({ 'notes-context-strip': strip, 'chat-history': history })[id] || null,
     createElement: () => {
-      const el = { dataset: {}, innerHTML: '', listeners: {}, setAttribute() {}, addEventListener(type, fn) { el.listeners[type] = fn; }, remove() { history.children = history.children.filter(c => c !== el); } };
+      const el = {
+        dataset: {},
+        innerHTML: '',
+        listeners: {},
+        setAttribute() {},
+        addEventListener(type, fn) {
+          el.listeners[type] = fn;
+        },
+        remove() {
+          history.children = history.children.filter((c) => c !== el);
+        },
+      };
       return el;
     },
   };
   let observed = null;
-  class Observer { constructor(fn) { observed = fn; } observe() {} }
-  const win = { addEventListener: (type, fn) => { winListeners[type] = fn; } };
+  class Observer {
+    constructor(fn) {
+      observed = fn;
+    }
+    observe() {}
+  }
+  const win = {
+    addEventListener: (type, fn) => {
+      winListeners[type] = fn;
+    },
+  };
   const calls = { get: [], opened: [], removed: [] };
   const pending = [];
   const timers = [];
   const state = { scope, hold: false };
   const api = {
-    getNote: id => {
+    getNote: (id) => {
       calls.get.push(id);
       const reply = () => (server[id] ? Promise.resolve({ ...server[id] }) : Promise.reject(new Error('404')));
       if (state.hold) return new Promise((resolve, reject) => pending.push(() => reply().then(resolve, reject)));
@@ -66,38 +108,67 @@ function harness({ server = { n1: note('n1', { title: 'Trip', content: 'hello' }
   };
   const ui = createContextStrip({
     api,
-    esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
-    renderMarkdown: src => `<md>${src}</md>`,
-    localNote: id => local[id] || null,
+    esc: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
+    renderMarkdown: (src) => `<md>${src}</md>`,
+    localNote: (id) => local[id] || null,
     scopeNoteId: () => state.scope,
     openNote: (id, n) => calls.opened.push([id, n?.title]),
-    removeFromContext: id => calls.removed.push(id),
-    scheduler: { setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout: () => { timers.length = 0; } },
+    removeFromContext: (id) => calls.removed.push(id),
+    scheduler: {
+      setTimeout: (fn) => {
+        timers.push(fn);
+        return timers.length;
+      },
+      clearTimeout: () => {
+        timers.length = 0;
+      },
+    },
     doc,
     win,
     Observer,
   });
-  const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
   return {
-    ui, strip, calls, server, state, pending, settle, local, history,
-    header: () => history.children.find(c => c.dataset.chatNoteId) || null,
-    clearHistory: msgs => { history.children = msgs || []; observed?.(); },
+    ui,
+    strip,
+    calls,
+    server,
+    state,
+    pending,
+    settle,
+    local,
+    history,
+    header: () => history.children.find((c) => c.dataset.chatNoteId) || null,
+    clearHistory: (msgs) => {
+      history.children = msgs || [];
+      observed?.();
+    },
     emit: (type, detail) => winListeners[type]({ detail }),
-    flushTimers: () => timers.splice(0).forEach(fn => fn()),
-    click: target => listeners.click({ target }),
-    key: (key, target) => { let prevented = false; listeners.keydown({ key, target, preventDefault: () => { prevented = true; } }); return prevented; },
+    flushTimers: () => timers.splice(0).forEach((fn) => fn()),
+    click: (target) => listeners.click({ target }),
+    key: (key, target) => {
+      let prevented = false;
+      listeners.keydown({
+        key,
+        target,
+        preventDefault: () => {
+          prevented = true;
+        },
+      });
+      return prevented;
+    },
   };
 }
 
-const cardIds = html => [...html.matchAll(/data-context-note-id="([^"]+)"/g)].map(m => m[1]);
-const removable = html => [...html.matchAll(/data-context-remove="([^"]+)"/g)].map(m => m[1]);
-const target = attrs => ({
-  closest: sel => {
+const cardIds = (html) => [...html.matchAll(/data-context-note-id="([^"]+)"/g)].map((m) => m[1]);
+const removable = (html) => [...html.matchAll(/data-context-remove="([^"]+)"/g)].map((m) => m[1]);
+const target = (attrs) => ({
+  closest: (sel) => {
     if (sel === '[data-context-remove]') return attrs.remove ? { dataset: { contextRemove: attrs.remove } } : null;
     if (sel === '[data-context-note-id]') return attrs.id ? { dataset: { contextNoteId: attrs.id } } : null;
     return null;
   },
-  matches: sel => sel === '[data-context-note-id]' && !!attrs.id && !attrs.remove,
+  matches: (sel) => sel === '[data-context-note-id]' && !!attrs.id && !attrs.remove,
 });
 
 test('by default no note is on screen and nothing is read', async () => {
@@ -110,7 +181,7 @@ test('by default no note is on screen and nothing is read', async () => {
   assert.deepEqual(h.ui.current(), []);
 });
 
-test('selected notes are cards with an x above the composer; the chat\'s own note is a card at the top of the conversation', async () => {
+test("selected notes are cards with an x above the composer; the chat's own note is a card at the top of the conversation", async () => {
   const h = harness({ scope: 'n2' });
   h.ui.start();
   h.emit('odysseus:notes-context-changed', { noteIds: ['n1'] });
@@ -124,7 +195,10 @@ test('selected notes are cards with an x above the composer; the chat\'s own not
   assert.match(h.header().innerHTML, /This chat's note/);
   // The message about to be sent carries both, the chat's note first.
   assert.match(h.strip.innerHTML, /<md>hello<\/md>/);
-  assert.deepEqual(h.ui.current(), [{ id: 'n2', title: 'Milk' }, { id: 'n1', title: 'Trip' }]);
+  assert.deepEqual(h.ui.current(), [
+    { id: 'n2', title: 'Milk' },
+    { id: 'n1', title: 'Trip' },
+  ]);
   // Not a .note-card[data-note-id]: reminder glows and the panel's handlers look those up page-wide.
   assert.doesNotMatch(h.strip.innerHTML, /data-note-id=/);
 });
@@ -140,7 +214,7 @@ test('a chat started from a note shows that note at the top, and nothing above t
   assert.deepEqual(h.calls.opened, [['n1', 'Trip']]);
 });
 
-test('loading the chat\'s messages keeps its note first', async () => {
+test("loading the chat's messages keeps its note first", async () => {
   const msg = { dataset: {} };
   const h = harness({ scope: 'n1' });
   h.ui.start();
@@ -155,7 +229,7 @@ test('loading the chat\'s messages keeps its note first', async () => {
   assert.deepEqual(h.history.children, [msg]);
 });
 
-test('the sessions list arriving later brings the chat\'s note in', async () => {
+test("the sessions list arriving later brings the chat's note in", async () => {
   const h = harness();
   h.ui.start();
   await h.settle();
@@ -204,10 +278,10 @@ test('a note that cannot be read is left out, and not asked for again', async ()
   assert.deepEqual(cardIds(h.strip.innerHTML), ['n1']);
   h.emit('odysseus:notes-context-changed', { noteIds: ['gone', 'n1'] });
   await h.settle();
-  assert.equal(h.calls.get.filter(id => id === 'gone').length, 1);
+  assert.equal(h.calls.get.filter((id) => id === 'gone').length, 1);
 });
 
-test('a note already loaded is not read again; the panel\'s copy is used when it has one', async () => {
+test("a note already loaded is not read again; the panel's copy is used when it has one", async () => {
   const h = harness({ local: { n2: note('n2', { title: 'Milk (local)' }) } });
   h.ui.start();
   h.emit('odysseus:notes-context-changed', { noteIds: ['n1', 'n2'] });
@@ -248,7 +322,7 @@ test('a slower, older read never overwrites a newer selection', async () => {
   h.state.hold = false;
   h.emit('odysseus:notes-context-changed', { noteIds: [] });
   await h.settle();
-  h.pending.forEach(release => release());
+  h.pending.forEach((release) => release());
   await h.settle();
   await h.settle();
   assert.equal(h.strip.hidden, true);
@@ -264,7 +338,7 @@ test('an older read of a note never overwrites a newer one', async () => {
   await h.ui.sync({ reload: true });
   assert.match(h.strip.innerHTML, /Newer/);
   h.server.n1 = note('n1', { title: 'Older' });
-  h.pending.forEach(release => release());
+  h.pending.forEach((release) => release());
   await h.settle();
   await h.settle();
   assert.match(h.strip.innerHTML, /Newer/);
@@ -280,15 +354,24 @@ test('titles are escaped', async () => {
   assert.match(h.strip.innerHTML, /&lt;img/);
 });
 
-test('a note opens in the window over the chat, added to the page\'s list when it is missing', () => {
+test("a note opens in the window over the chat, added to the page's list when it is missing", () => {
   const make = ({ has = false, open = false, archived = false, loading = false } = {}) => {
     let list = has ? [note('n1')] : [];
     const log = [];
     const deps = {
       state: { open, showingArchived: archived, loading },
-      app: { prependNote: n => { log.push(['add', n.id]); list = [n, ...list]; } },
-      openWindow: id => { const ok = list.some(n => n.id === id); log.push(['window', id, ok]); return ok; },
-      openInPanel: id => log.push(['panel', id]),
+      app: {
+        prependNote: (n) => {
+          log.push(['add', n.id]);
+          list = [n, ...list];
+        },
+      },
+      openWindow: (id) => {
+        const ok = list.some((n) => n.id === id);
+        log.push(['window', id, ok]);
+        return ok;
+      },
+      openInPanel: (id) => log.push(['panel', id]),
     };
     return { deps, log };
   };
@@ -297,12 +380,19 @@ test('a note opens in the window over the chat, added to the page\'s list when i
   assert.deepEqual(h.log, [['window', 'n1', true]]);
   h = make();
   assert.equal(openNoteOverChat('n1', note('n1'), h.deps), 'window');
-  assert.deepEqual(h.log, [['window', 'n1', false], ['add', 'n1'], ['window', 'n1', true]]);
+  assert.deepEqual(h.log, [
+    ['window', 'n1', false],
+    ['add', 'n1'],
+    ['window', 'n1', true],
+  ]);
   h = make();
   assert.equal(openNoteOverChat('n1', null, h.deps), 'panel');
   for (const flags of [{ open: true }, { archived: true }, { loading: true }]) {
     h = make(flags);
     assert.equal(openNoteOverChat('n1', note('n1'), h.deps), 'panel');
-    assert.deepEqual(h.log, [['window', 'n1', false], ['panel', 'n1']]);
+    assert.deepEqual(h.log, [
+      ['window', 'n1', false],
+      ['panel', 'n1'],
+    ]);
   }
 });

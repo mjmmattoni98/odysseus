@@ -33,16 +33,33 @@
  */
 import { wireSubmenuToggles } from './submenu-toggles.js';
 
-const MENU_ITEM_SELECTOR = '[data-layer-action],[data-type-action],[data-window-action],[data-file-action],[data-edit-action],[data-help-action],[data-image-action],[data-selection-action],[data-filter-action],[data-view-action],[data-3d-action],[data-plugins-action]';
+const MENU_ITEM_SELECTOR =
+  '[data-layer-action],[data-type-action],[data-window-action],[data-file-action],[data-edit-action],[data-help-action],[data-image-action],[data-selection-action],[data-filter-action],[data-view-action],[data-3d-action],[data-plugins-action]';
 
 // Window-menu rows that map to a dock/side panel (everything else is a dialog
 // or a workspace preset handled separately).
-const WINDOW_PANEL_ACTIONS = ['options', 'layers', 'properties', 'character', 'adjustments', 'swatches', 'gradients', 'channels', 'paths', 'patterns', 'histogram', 'info', 'navigator', 'actions'];
-
+const WINDOW_PANEL_ACTIONS = [
+  'options',
+  'layers',
+  'properties',
+  'character',
+  'adjustments',
+  'swatches',
+  'gradients',
+  'channels',
+  'paths',
+  'patterns',
+  'histogram',
+  'info',
+  'navigator',
+  'actions',
+];
 
 function wireMenuKeyboard(container) {
-  const focusableItems = (menu) => [...menu.querySelectorAll('.dropdown-item-compact')]
-    .filter(el => MENU_ITEM_SELECTOR.split(',').some(sel => el.matches(sel)) && !el.disabled);
+  const focusableItems = (menu) =>
+    [...menu.querySelectorAll('.dropdown-item-compact')].filter(
+      (el) => MENU_ITEM_SELECTOR.split(',').some((sel) => el.matches(sel)) && !el.disabled,
+    );
   const focusItem = (menu, index) => {
     const items = focusableItems(menu);
     if (!items.length) return;
@@ -83,8 +100,8 @@ function wireMenuKeyboard(container) {
     if (btn && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
       btn.click();
-      const openMenu = document.getElementById(btn.getAttribute('aria-controls'))
-        || btn.parentElement?.querySelector('.dropdown');
+      const openMenu =
+        document.getElementById(btn.getAttribute('aria-controls')) || btn.parentElement?.querySelector('.dropdown');
       if (openMenu) {
         requestAnimationFrame(() => focusItem(openMenu, event.key === 'ArrowUp' ? -1 : 0));
       }
@@ -92,7 +109,22 @@ function wireMenuKeyboard(container) {
   });
 }
 
-export function wireExtraMenus({ closeOtherTopbarMenus, registerDocClickAway, dock, combineShapes, workspace, saveWorkspace, uiModule, exportLayeredPsd, syncWindowChecks, togglePanel, toggleQuickEdit, newDocument, promptNewDocument, newFromClipboard }) {
+export function wireExtraMenus({
+  closeOtherTopbarMenus,
+  registerDocClickAway,
+  dock,
+  combineShapes,
+  workspace,
+  saveWorkspace,
+  uiModule,
+  exportLayeredPsd,
+  syncWindowChecks,
+  togglePanel,
+  toggleQuickEdit,
+  newDocument,
+  promptNewDocument,
+  newFromClipboard,
+}) {
   const click = (id) => document.getElementById(id)?.click();
   // Picking a workspace is a one-shot choice, so it closes the Window menu
   // (and any open flyout) unlike the panel toggles, which keep it open.
@@ -120,15 +152,24 @@ export function wireExtraMenus({ closeOtherTopbarMenus, registerDocClickAway, do
     btn.addEventListener('click', (event) => {
       event.stopPropagation();
       const willOpen = menu.hidden;
-      if (willOpen) { closeOtherTopbarMenus(menuId); onOpen?.(); }
+      if (willOpen) {
+        closeOtherTopbarMenus(menuId);
+        onOpen?.();
+      }
       menu.hidden = !menu.hidden;
     });
     menu.addEventListener('click', (event) => {
-      const item = event.target.closest('[data-layer-action],[data-type-action],[data-window-action],[data-file-action],[data-edit-action],[data-help-action],[data-3d-action],[data-plugins-action]');
+      const item = event.target.closest(
+        '[data-layer-action],[data-type-action],[data-window-action],[data-file-action],[data-edit-action],[data-help-action],[data-3d-action],[data-plugins-action]',
+      );
       if (!item || item.disabled) return;
       if (!keepOpen) menu.hidden = true;
       suppressAway = true;
-      try { handler(item); } finally { suppressAway = false; }
+      try {
+        handler(item);
+      } finally {
+        suppressAway = false;
+      }
       // Toggle menus stay open so several panels can be flipped in a row; the
       // freshly-toggled state is re-read so the dot indicator stays truthful.
       if (keepOpen) onOpen?.();
@@ -145,8 +186,10 @@ export function wireExtraMenus({ closeOtherTopbarMenus, registerDocClickAway, do
   bind('ge-layer-menu-btn', 'ge-layer-menu', (item) => {
     const action = item.dataset.layerAction;
     if (action === 'new') click('ge-add-layer');
-    else if (action === 'new-fill') { click('ge-add-layer'); click('ge-layer-fill'); }
-    else if (action === 'duplicate') window.geEditorControl?.invoke('layers.duplicate', {});
+    else if (action === 'new-fill') {
+      click('ge-add-layer');
+      click('ge-layer-fill');
+    } else if (action === 'duplicate') window.geEditorControl?.invoke('layers.duplicate', {});
     else if (action === 'delete') window.geEditorControl?.invoke('layers.delete', {});
     else if (action === 'rasterize') window.geEditorControl?.invoke('layers.rasterize', {});
     else if (action === 'arrange-front') window.geEditorControl?.invoke('layers.reorder', { direction: 'top' });
@@ -160,7 +203,8 @@ export function wireExtraMenus({ closeOtherTopbarMenus, registerDocClickAway, do
     else if (action === 'flatten') window.geEditorControl?.invoke('layers.flatten', {});
     else if (action === 'select-all') click('ge-select-all-layers');
     else if (action === 'vector-mask-reveal') window.geEditorControl?.invoke('layers.addMaskFromSelection', {});
-    else if (action === 'vector-mask-hide') window.geEditorControl?.invoke('layers.addMaskFromSelection', { invert: true });
+    else if (action === 'vector-mask-hide')
+      window.geEditorControl?.invoke('layers.addMaskFromSelection', { invert: true });
     else if (action === 'group') click('ge-group-selected');
     else if (action === 'combine-unite') combineShapes?.('unite');
     else if (action === 'combine-subtract') combineShapes?.('subtract');
@@ -180,21 +224,29 @@ export function wireExtraMenus({ closeOtherTopbarMenus, registerDocClickAway, do
 
   // Window menu: every row is a real toggle, so it stays open and its dot
   // indicator is refreshed after each click (see `bind` keepOpen).
-  bind('ge-window-menu-btn', 'ge-window-menu', (item) => {
-    const action = item.dataset.windowAction;
-    if (action === 'history') click('ge-history-btn');
-    else if (action === 'shortcuts') click('ge-shortcuts-btn');
-    else if (action === 'workspace-save') {
-      saveWorkspace?.();
-      closeWindowMenu();
-    } else if (action.startsWith('workspace-')) {
-      const name = action.slice('workspace-'.length);
-      try { localStorage.setItem('ge-active-workspace', name); } catch {}
-      workspace?.(name);
-      closeWindowMenu();
-    } else if (action === 'quick-edit') toggleQuickEdit?.();
-    else if (WINDOW_PANEL_ACTIONS.includes(action)) togglePanel?.(action);
-  }, () => syncWindowChecks?.(document.getElementById('ge-window-menu')), true);
+  bind(
+    'ge-window-menu-btn',
+    'ge-window-menu',
+    (item) => {
+      const action = item.dataset.windowAction;
+      if (action === 'history') click('ge-history-btn');
+      else if (action === 'shortcuts') click('ge-shortcuts-btn');
+      else if (action === 'workspace-save') {
+        saveWorkspace?.();
+        closeWindowMenu();
+      } else if (action.startsWith('workspace-')) {
+        const name = action.slice('workspace-'.length);
+        try {
+          localStorage.setItem('ge-active-workspace', name);
+        } catch {}
+        workspace?.(name);
+        closeWindowMenu();
+      } else if (action === 'quick-edit') toggleQuickEdit?.();
+      else if (WINDOW_PANEL_ACTIONS.includes(action)) togglePanel?.(action);
+    },
+    () => syncWindowChecks?.(document.getElementById('ge-window-menu')),
+    true,
+  );
 
   bind('ge-file-menu-btn', 'ge-file-menu', (item) => {
     const action = item.dataset.fileAction;
@@ -208,8 +260,7 @@ export function wireExtraMenus({ closeOtherTopbarMenus, registerDocClickAway, do
       Promise.resolve(promptNewDocument?.()).then((size) => {
         if (size && size.w > 0 && size.h > 0) newDocument?.(size.w, size.h);
       });
-    }
-    else if (action === 'save') click('ge-save');
+    } else if (action === 'save') click('ge-save');
     else if (action === 'save-copy') click('ge-export-gallery');
     else if (action === 'export') click('ge-download');
     else if (action === 'export-psd') exportLayeredPsd?.();
@@ -230,13 +281,18 @@ export function wireExtraMenus({ closeOtherTopbarMenus, registerDocClickAway, do
     else if (action === 'content-aware-move') {
       const raw = window.prompt('Content-Aware Move — shift the selection by (x,y) in pixels, e.g. "40,-20"', '40,0');
       if (raw != null) {
-        const parts = String(raw).split(/[\s,]+/).map(Number).filter(Number.isFinite);
+        const parts = String(raw)
+          .split(/[\s,]+/)
+          .map(Number)
+          .filter(Number.isFinite);
         if (parts.length >= 2) {
-          window.geEditorControl?.invoke('edit.contentAwareMove', { dx: Math.round(parts[0]), dy: Math.round(parts[1]) });
+          window.geEditorControl?.invoke('edit.contentAwareMove', {
+            dx: Math.round(parts[0]),
+            dy: Math.round(parts[1]),
+          });
         }
       }
-    }
-    else if (action === 'stroke') document.querySelector('[data-filter-action="effect-stroke"]')?.click();
+    } else if (action === 'stroke') document.querySelector('[data-filter-action="effect-stroke"]')?.click();
     else if (action === 'define-brush') click('ge-brush-preset-save');
   });
 

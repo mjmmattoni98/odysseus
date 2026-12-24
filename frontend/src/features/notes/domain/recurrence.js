@@ -65,8 +65,8 @@ export function _nextWeekDate(clock) {
 
 export function _toLocalDatetimeStr(d) {
   // Format as YYYY-MM-DDTHH:MM (local, no TZ)
-  const pad = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function _formatReminderTag(dateStr, clock) {
@@ -75,7 +75,8 @@ export function _formatReminderTag(dateStr, clock) {
   if (isNaN(d)) return '';
   const now = new Date(clock.now());
   const sameDay = d.toDateString() === now.toDateString();
-  const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
   const isTomorrow = d.toDateString() === tomorrow.toDateString();
   const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   if (sameDay) return `Today, ${time}`;
@@ -154,7 +155,10 @@ export function _snapToRepeat(currentDate, normRepeat, clock) {
       target.setHours(hh, mm, 0, 0);
       if (target.getTime() > now && target.getTime() >= anchor.getTime()) return target;
       m++;
-      if (m > 11) { m = 0; y++; }
+      if (m > 11) {
+        m = 0;
+        y++;
+      }
     }
     return null;
   }
@@ -246,7 +250,8 @@ export function _advanceRecurring(dateStr, repeat, clock) {
         const wd = parseInt(parts[2], 10);
         target = _lastWeekdayOfMonth(ny, nm, wd);
       } else {
-        d = null; return;
+        d = null;
+        return;
       }
       target.setHours(hh, mm, 0, 0);
       d = target;

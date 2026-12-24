@@ -12,8 +12,9 @@ export function _repoLooksAwqLike(model, repo) {
 export function _repoLooksGgufLike(model, repo) {
   const q = String(model?.quant || '').toUpperCase();
   const n = `${repo || ''} ${model?.repo_id || ''} ${model?.name || ''} ${model?.path || ''}`.toLowerCase();
-  const hasGgufFile = Array.isArray(model?.gguf_files)
-    && model.gguf_files.some(f => f && typeof f.rel_path === 'string' && /\.gguf$/i.test(f.rel_path));
+  const hasGgufFile =
+    Array.isArray(model?.gguf_files) &&
+    model.gguf_files.some((f) => f && typeof f.rel_path === 'string' && /\.gguf$/i.test(f.rel_path));
   return !!model?.is_gguf || hasGgufFile || /^Q[2-8]/.test(q) || /^IQ/.test(q) || q === 'GGUF' || n.includes('gguf');
 }
 
@@ -21,15 +22,15 @@ export function _modelSizeGb(model, explicitGb = 0) {
   const explicit = Number(explicitGb || 0);
   if (Number.isFinite(explicit) && explicit > 0) return explicit;
   const bytes = Number(model?.size_bytes || 0);
-  if (Number.isFinite(bytes) && bytes > 0) return bytes / (1024 ** 3);
+  if (Number.isFinite(bytes) && bytes > 0) return bytes / 1024 ** 3;
   const gb = Number(
-    model?.size_gb
-    || model?.required_gb
-    || model?.vram_needed
-    || model?.min_vram_gb
-    || model?.recommended_ram_gb
-    || model?.min_ram_gb
-    || 0
+    model?.size_gb ||
+      model?.required_gb ||
+      model?.vram_needed ||
+      model?.min_vram_gb ||
+      model?.recommended_ram_gb ||
+      model?.min_ram_gb ||
+      0,
   );
   if (Number.isFinite(gb) && gb > 0) return gb;
   if (_isMiniMaxM3Model(model)) return 240;
@@ -65,16 +66,19 @@ function _modelIdentityText(model) {
     model?.served_model_name,
     model?.quant,
     model?.format,
-  ].filter(Boolean).join(' ').toLowerCase();
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
 }
 
 export function _isMiniMaxM3Model(model) {
   const name = _modelIdentityText(model);
   return (
-    (/minimax/.test(name) && /\bm3\b/.test(name))
-    || /minimax-m3/.test(name)
-    || /models--cyankiwi--minimax-m3-awq-int4/.test(name)
-    || /cyankiwi\/minimax-m3-awq-int4/.test(name)
+    (/minimax/.test(name) && /\bm3\b/.test(name)) ||
+    /minimax-m3/.test(name) ||
+    /models--cyankiwi--minimax-m3-awq-int4/.test(name) ||
+    /cyankiwi\/minimax-m3-awq-int4/.test(name)
   );
 }
 
@@ -99,7 +103,14 @@ export function _modelContextMaxForServe(model, explicitMax) {
 
 // Cached-list ordering. Sorts the given list in place, then floats favorites
 // to the top; Array#sort is stable, so each group keeps the chosen order.
-const _parseSize = (s) => { const m = (s || '').match(/([\d.]+)\s*(GB|MB|KB)/i); if (!m) return 0; const n = parseFloat(m[1]); if (m[2] === 'GB') return n * 1024; if (m[2] === 'MB') return n; return n / 1024; };
+const _parseSize = (s) => {
+  const m = (s || '').match(/([\d.]+)\s*(GB|MB|KB)/i);
+  if (!m) return 0;
+  const n = parseFloat(m[1]);
+  if (m[2] === 'GB') return n * 1024;
+  if (m[2] === 'MB') return n;
+  return n / 1024;
+};
 
 export function _sortCachedModels(allModels, sortVal, favorites) {
   if (sortVal === 'name') allModels.sort((a, b) => (a.repo_id || '').localeCompare(b.repo_id || ''));
@@ -117,18 +128,27 @@ export function _sortCachedModels(allModels, sortVal, favorites) {
 // Cached-list type tag and provider family. The first matching family wins;
 // Ollama models without a known family fall back to 'ollama'.
 const _families = [
-  [/qwen/i, 'qwen'], [/llama/i, 'llama'], [/mistral|mixtral/i, 'mistral'],
-  [/deepseek/i, 'deepseek'], [/gemma/i, 'gemma'], [/phi/i, 'phi'],
-  [/minimax/i, 'minimax'], [/glm/i, 'glm'],
-  [/whisper/i, 'whisper'], [/command|cohere/i, 'cohere'],
-  [/yi-/i, 'yi'], [/intern/i, 'intern'], [/falcon/i, 'falcon'],
+  [/qwen/i, 'qwen'],
+  [/llama/i, 'llama'],
+  [/mistral|mixtral/i, 'mistral'],
+  [/deepseek/i, 'deepseek'],
+  [/gemma/i, 'gemma'],
+  [/phi/i, 'phi'],
+  [/minimax/i, 'minimax'],
+  [/glm/i, 'glm'],
+  [/whisper/i, 'whisper'],
+  [/command|cohere/i, 'cohere'],
+  [/yi-/i, 'yi'],
+  [/intern/i, 'intern'],
+  [/falcon/i, 'falcon'],
 ];
 
 export function _classifyCachedModel(m) {
   const n = (m.repo_id || '').toLowerCase();
   let tag = 'other';
   if (m.backend === 'ollama' || m.is_ollama) tag = 'llm';
-  else if (m.is_diffusion || m.is_video || m.is_image_gen || /(?:^|[-_/])(diffusion|image)(?:[-_/]|$)/i.test(n)) tag = 'image';
+  else if (m.is_diffusion || m.is_video || m.is_image_gen || /(?:^|[-_/])(diffusion|image)(?:[-_/]|$)/i.test(n))
+    tag = 'image';
   else if (/whisper|stt|asr/i.test(n)) tag = 'stt';
   else if (/tts|cosyvoice|parler/i.test(n)) tag = 'tts';
   else if (/embed|bge|minilm|e5-/i.test(n)) tag = 'embedding';
@@ -136,7 +156,10 @@ export function _classifyCachedModel(m) {
   else tag = 'llm';
   let family = '';
   for (const [re, fam] of _families) {
-    if (re.test(n)) { family = fam; break; }
+    if (re.test(n)) {
+      family = fam;
+      break;
+    }
   }
   if ((m.backend === 'ollama' || m.is_ollama) && !family) family = 'ollama';
   return { tag, family };

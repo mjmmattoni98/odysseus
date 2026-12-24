@@ -12,22 +12,16 @@
 import { state } from './state.js';
 import { canvasCoords as _canvasCoords } from './canvas-coords.js';
 import { activeLayer } from './layer-model.js';
-import {
-  commitSelectionMask as _commitSelectionMask,
-  showWandLoading as _showWandLoading,
-} from './wand-selection.js';
+import { commitSelectionMask as _commitSelectionMask, showWandLoading as _showWandLoading } from './wand-selection.js';
 
-export function createSamSelection({
-  _saveState,
-  composite,
-  _syncToolClearIndicators,
-  uiModule,
-}) {
+export function createSamSelection({ _saveState, composite, _syncToolClearIndicators, uiModule }) {
   let _samAbortController = null;
 
   function _cancelSamQuery(showToast = true) {
     if (!_samAbortController) return false;
-    try { _samAbortController.abort(); } catch {}
+    try {
+      _samAbortController.abort();
+    } catch {}
     if (showToast && uiModule) uiModule.showToast('SAM query cancelled');
     return true;
   }
@@ -57,9 +51,15 @@ export function createSamSelection({
     _samAbortController = controller;
     const cleanup = _showWandLoading();
     try {
-      await _requestAndApplySamMask(layer, {
-        points: [{ x: lx, y: ly, label: 1 }],
-      }, mode, { x: coords.x, y: coords.y }, { signal: controller.signal });
+      await _requestAndApplySamMask(
+        layer,
+        {
+          points: [{ x: lx, y: ly, label: 1 }],
+        },
+        mode,
+        { x: coords.x, y: coords.y },
+        { signal: controller.signal },
+      );
     } catch (err) {
       if (err?.name !== 'AbortError' && uiModule) {
         uiModule.showToast(err.message || String(err), 7000);
@@ -111,20 +111,24 @@ export function createSamSelection({
 
   async function _requestAndApplySamMask(layer, payload, mode, seedPoint, opts = {}) {
     const res = await fetch('/api/image/mask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: opts.signal,
-        body: JSON.stringify({
-          image: layer.canvas.toDataURL('image/png').split(',')[1],
-          ...payload,
-        }),
-      });
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: opts.signal,
+      body: JSON.stringify({
+        image: layer.canvas.toDataURL('image/png').split(',')[1],
+        ...payload,
+      }),
+    });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.mask) {
       throw new Error(data.detail || data.error || `Mask failed (${res.status})`);
     }
     if (!data.bbox) {
-      throw new Error(data.grounding ? `Found ${data.grounding.label || 'object'}, but SAM returned an empty mask` : 'SAM returned an empty mask');
+      throw new Error(
+        data.grounding
+          ? `Found ${data.grounding.label || 'object'}, but SAM returned an empty mask`
+          : 'SAM returned an empty mask',
+      );
     }
 
     const img = new Image();

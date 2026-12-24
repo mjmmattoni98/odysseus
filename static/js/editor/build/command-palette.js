@@ -21,7 +21,7 @@ export function createCommandPalette({ commands = [], onRun = null } = {}) {
 
   function render() {
     const query = input.value.trim().toLowerCase();
-    filtered = commands.filter(cmd => !query || String(cmd.label).toLowerCase().includes(query));
+    filtered = commands.filter((cmd) => !query || String(cmd.label).toLowerCase().includes(query));
     list.innerHTML = '';
     if (!filtered.length) {
       const empty = document.createElement('p');
@@ -61,14 +61,30 @@ export function createCommandPalette({ commands = [], onRun = null } = {}) {
     overlay.hidden = true;
   }
 
-  input.addEventListener('input', () => { activeIndex = 0; render(); });
-  input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') { event.preventDefault(); close(); }
-    else if (event.key === 'ArrowDown') { event.preventDefault(); activeIndex = Math.min(activeIndex + 1, filtered.length - 1); render(); }
-    else if (event.key === 'ArrowUp') { event.preventDefault(); activeIndex = Math.max(activeIndex - 1, 0); render(); }
-    else if (event.key === 'Enter') { event.preventDefault(); if (filtered[activeIndex]) run(filtered[activeIndex]); }
+  input.addEventListener('input', () => {
+    activeIndex = 0;
+    render();
   });
-  overlay.addEventListener('pointerdown', (event) => { if (event.target === overlay) close(); });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      close();
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      activeIndex = Math.min(activeIndex + 1, filtered.length - 1);
+      render();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      activeIndex = Math.max(activeIndex - 1, 0);
+      render();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (filtered[activeIndex]) run(filtered[activeIndex]);
+    }
+  });
+  overlay.addEventListener('pointerdown', (event) => {
+    if (event.target === overlay) close();
+  });
 
   return {
     element: overlay,

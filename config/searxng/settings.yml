@@ -1,7 +1,7 @@
 use_default_settings: true
 
 server:
-  secret_key: "__SEARXNG_SECRET__"
+  secret_key: '__SEARXNG_SECRET__'
   # Bound to localhost / internal container network only; disabling the reverse-proxy
   # limiter prevents spurious "X-Forwarded-For nor X-Real-IP header is set!" errors.
   limiter: false

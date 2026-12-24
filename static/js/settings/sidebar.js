@@ -13,10 +13,7 @@ const _bound = new WeakSet();
 function clampWidth(value) {
   const width = Number(value);
   if (!Number.isFinite(width)) return SETTINGS_SIDEBAR_DEFAULT_WIDTH;
-  return Math.max(
-    SETTINGS_SIDEBAR_MIN_WIDTH,
-    Math.min(SETTINGS_SIDEBAR_MAX_WIDTH, width),
-  );
+  return Math.max(SETTINGS_SIDEBAR_MIN_WIDTH, Math.min(SETTINGS_SIDEBAR_MAX_WIDTH, width));
 }
 
 function readStoredWidth() {
@@ -60,10 +57,7 @@ function syncResizeHandleAria(modalEl, width = null) {
 
   const current = collapsed
     ? SETTINGS_SIDEBAR_MIN_WIDTH
-    : clampWidth(
-        width ?? sidebar?.getBoundingClientRect?.().width
-          ?? SETTINGS_SIDEBAR_DEFAULT_WIDTH
-      );
+    : clampWidth(width ?? sidebar?.getBoundingClientRect?.().width ?? SETTINGS_SIDEBAR_DEFAULT_WIDTH);
 
   handle.setAttribute('aria-valuemin', String(SETTINGS_SIDEBAR_MIN_WIDTH));
   handle.setAttribute('aria-valuemax', String(SETTINGS_SIDEBAR_MAX_WIDTH));
@@ -90,13 +84,8 @@ export function setSettingsSidebarCollapsed(modalEl, collapsed, options = {}) {
   const toggle = sidebar.querySelector('#settings-sidebar-toggle');
   if (toggle) {
     toggle.setAttribute('aria-expanded', next ? 'false' : 'true');
-    toggle.setAttribute(
-      'aria-label',
-      next ? 'Expand settings navigation' : 'Collapse settings navigation',
-    );
-    toggle.title = next
-      ? 'Expand settings navigation'
-      : 'Collapse settings navigation';
+    toggle.setAttribute('aria-label', next ? 'Expand settings navigation' : 'Collapse settings navigation');
+    toggle.title = next ? 'Expand settings navigation' : 'Collapse settings navigation';
   }
 
   if (!next) {
@@ -178,13 +167,9 @@ export function bindSettingsSidebar(modalEl) {
   if (!sidebar || !handle || !toggle) return;
 
   setSettingsSidebarWidth(modalEl, readStoredWidth(), { persist: false });
-  setSettingsSidebarCollapsed(
-    modalEl,
-    readStoredCollapsed(),
-    { persist: false },
-  );
+  setSettingsSidebarCollapsed(modalEl, readStoredCollapsed(), { persist: false });
 
-  toggle.addEventListener('click', event => {
+  toggle.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -221,10 +206,7 @@ export function bindSettingsSidebar(modalEl) {
     const rawWidth = startWidth + (event.clientX - startX);
 
     if (rawWidth < SETTINGS_SIDEBAR_COLLAPSE_THRESHOLD) {
-      sidebar.style.setProperty(
-        '--settings-sidebar-width',
-        `${Math.max(34, rawWidth)}px`,
-      );
+      sidebar.style.setProperty('--settings-sidebar-width', `${Math.max(34, rawWidth)}px`);
       return;
     }
 
@@ -232,7 +214,7 @@ export function bindSettingsSidebar(modalEl) {
     setSettingsSidebarWidth(modalEl, rawWidth, { persist: false });
   }
 
-  handle.addEventListener('pointerdown', event => {
+  handle.addEventListener('pointerdown', (event) => {
     if (!isDesktopSidebarMode(modalEl)) return;
 
     event.preventDefault();
@@ -247,7 +229,7 @@ export function bindSettingsSidebar(modalEl) {
     window.addEventListener('pointerup', stopResize);
   });
 
-  handle.addEventListener('keydown', event => {
+  handle.addEventListener('keydown', (event) => {
     if (!isDesktopSidebarMode(modalEl)) return;
 
     if (event.key === 'Enter' || event.key === ' ') {
@@ -271,10 +253,7 @@ export function bindSettingsSidebar(modalEl) {
     // collapses the rail. Without this explicit boundary transition the width
     // setter clamps 134px back to 150px forever, making keyboard collapse via
     // ArrowLeft unreachable.
-    if (
-      event.key === 'ArrowLeft'
-      && current <= SETTINGS_SIDEBAR_MIN_WIDTH
-    ) {
+    if (event.key === 'ArrowLeft' && current <= SETTINGS_SIDEBAR_MIN_WIDTH) {
       setSettingsSidebarCollapsed(modalEl, true);
       return;
     }

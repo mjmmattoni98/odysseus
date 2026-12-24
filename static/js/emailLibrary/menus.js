@@ -15,11 +15,7 @@ import { bindMenuDismiss, dismissOrRemove } from '../escMenuStack.js';
 import { topPortalZ } from '../toolWindowZOrder.js';
 import { showError as showEmailMoveError, showToast, styledConfirm } from '../ui.js?v=20260916largetoolscroll1';
 import { state } from './state.js';
-import {
-  _handleAiReplyButton,
-  _showEmailTranslateSubmenu,
-  _showLibRemindSubmenu,
-} from './aiReply.js';
+import { _handleAiReplyButton, _showEmailTranslateSubmenu, _showLibRemindSubmenu } from './aiReply.js';
 import {
   _acct,
   _animateEmailCardRemoval,
@@ -61,15 +57,24 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
   dropdown.style.cssText = `position:fixed;z-index:${topPortalZ()};min-width:180px;background:var(--panel,var(--bg));border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.3);padding:4px;font-size:12px;top:${rect.bottom + 4}px;right:${window.innerWidth - rect.right}px;`;
 
   const _icon = (svg) => `<span class="dropdown-icon">${svg}</span>`;
-  const _unreadIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
-  const _archIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
-  const _spamIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
-  const _trashIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
-  const _deleteForeverIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="14" y2="15"/><line x1="14" y1="11" x2="10" y2="15"/></svg>';
-  const _bellIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
-  const _newTabIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
-  const _checkIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-  const _translateIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary, var(--red))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>';
+  const _unreadIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+  const _archIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
+  const _spamIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+  const _trashIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+  const _deleteForeverIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="14" y2="15"/><line x1="14" y1="11" x2="10" y2="15"/></svg>';
+  const _bellIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+  const _newTabIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+  const _checkIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  const _translateIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary, var(--red))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>';
 
   const closeAndRemove = async () => {
     // Pick the next neighbour BEFORE we re-render so we know which email to
@@ -78,36 +83,43 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
     const sibling = _findSiblingEmailCard(card, +1) || _findSiblingEmailCard(card, -1);
     const nextUid = sibling ? sibling.dataset.uid : null;
     await _animateEmailCardRemoval([em.uid]);
-    state._libEmails = state._libEmails.filter(e => String(e.uid) !== String(em.uid));
+    state._libEmails = state._libEmails.filter((e) => String(e.uid) !== String(em.uid));
     _renderGrid();
     _libCacheWriteBack();
     if (!nextUid) return;
     // After _renderGrid, the card nodes are fresh — re-resolve and expand.
     const grid = document.getElementById('email-lib-grid');
     const nextCard = grid?.querySelector(`.doclib-card[data-uid="${CSS.escape(String(nextUid))}"]`);
-    const nextEm = state._libEmails.find(e => String(e.uid) === String(nextUid));
+    const nextEm = state._libEmails.find((e) => String(e.uid) === String(nextUid));
     if (nextCard && nextEm) {
       _toggleCardPreview(nextCard, nextEm);
       nextCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   };
 
-  const _bubblesIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
-  const _contactIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>';
+  const _bubblesIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  const _contactIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>';
   // Three groups separated by dividers:
   //   1. Open / Mark Unread / Remind — the per-email view actions
   //   2. Save sender / Not Done / Archive — non-destructive state changes
   //   3. Move to Spam / Move to Trash / Delete — destructive
-  const overflowActions = Array.from(reader.querySelectorAll('.reader-action-overflowed')).map(button => ({
+  const overflowActions = Array.from(reader.querySelectorAll('.reader-action-overflowed')).map((button) => ({
     label: button.querySelector('.reader-btn-label')?.textContent?.trim() || button.title || 'Action',
     icon: button.querySelector('svg')?.outerHTML || '',
     button,
     action: (positionAnchor) => {
       if (button.dataset.act === 'ai-reply') {
-        _handleAiReplyButton({
-          currentTarget: button,
-          stopPropagation() {},
-        }, em, data, positionAnchor || button);
+        _handleAiReplyButton(
+          {
+            currentTarget: button,
+            stopPropagation() {},
+          },
+          em,
+          data,
+          positionAnchor || button,
+        );
       } else {
         button.click();
       }
@@ -143,11 +155,19 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
         _syncEmailReadState(em.uid, newRead);
         try {
           if (newRead) {
-            await fetch(`${API_BASE}/api/email/mark-read/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
+            await fetch(
+              `${API_BASE}/api/email/mark-read/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+              { method: 'POST' },
+            );
           } else {
-            await fetch(`${API_BASE}/api/email/mark-unread/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
+            await fetch(
+              `${API_BASE}/api/email/mark-unread/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+              { method: 'POST' },
+            );
           }
-        } catch (e) { console.error(e); }
+        } catch (e) {
+          console.error(e);
+        }
         _renderGrid();
       },
     },
@@ -157,13 +177,19 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
       // consistent. Toggling updates em.is_flagged and re-sorts via
       // _renderGrid (favorited rows are always pinned at the top).
       label: em.is_flagged ? 'Unfavorite' : 'Favorite (pin to top)',
-      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="' + (em.is_flagged ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+      icon:
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="' +
+        (em.is_flagged ? 'currentColor' : 'none') +
+        '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
       action: async () => {
         const next = !em.is_flagged;
         em.is_flagged = next;
         _renderGrid();
         try {
-          await fetch(`${API_BASE}/api/email/flag/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}&on=${next ? 'true' : 'false'}`, { method: 'POST' });
+          await fetch(
+            `${API_BASE}/api/email/flag/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}&on=${next ? 'true' : 'false'}`,
+            { method: 'POST' },
+          );
         } catch (e) {
           // Roll back the optimistic flip if the server didn't take it.
           em.is_flagged = !next;
@@ -184,12 +210,23 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
         }
         try {
           if (newState) {
-            await fetch(`${API_BASE}/api/email/mark-answered/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
-            await fetch(`${API_BASE}/api/email/mark-read/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
+            await fetch(
+              `${API_BASE}/api/email/mark-answered/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+              { method: 'POST' },
+            );
+            await fetch(
+              `${API_BASE}/api/email/mark-read/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+              { method: 'POST' },
+            );
           } else {
-            await fetch(`${API_BASE}/api/email/clear-answered/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
+            await fetch(
+              `${API_BASE}/api/email/clear-answered/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+              { method: 'POST' },
+            );
           }
-        } catch (e) { console.error('Failed to toggle done:', e); }
+        } catch (e) {
+          console.error('Failed to toggle done:', e);
+        }
         _renderGrid();
       },
     },
@@ -198,8 +235,13 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
       icon: _archIcon,
       action: async () => {
         try {
-          await fetch(`${API_BASE}/api/email/archive/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
-        } catch (e) { console.error(e); }
+          await fetch(
+            `${API_BASE}/api/email/archive/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+            { method: 'POST' },
+          );
+        } catch (e) {
+          console.error(e);
+        }
         await closeAndRemove();
       },
     },
@@ -211,25 +253,32 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
       action: async () => {
         const email = (em.from_address || em.from || '').trim();
         if (!email) {
-          import('../ui.js?v=20260916largetoolscroll1').then(m => m.showError && m.showError('No sender address')).catch(() => {});
+          import('../ui.js?v=20260916largetoolscroll1')
+            .then((m) => m.showError && m.showError('No sender address'))
+            .catch(() => {});
           return;
         }
         const name = (em.from_name || '').trim() || email.split('@')[0];
         try {
           const r = await fetch(`${API_BASE}/api/contacts/add`, {
-            method: 'POST', credentials: 'same-origin',
+            method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, email }),
           });
           const d = await r.json();
-          import('../ui.js?v=20260916largetoolscroll1').then(m => {
-            if (!m.showToast) return;
-            if (d.success && d.message === 'Already exists') m.showToast('Already in contacts');
-            else if (d.success) m.showToast('Saved to contacts');
-            else m.showError && m.showError('Failed to save contact');
-          }).catch(() => {});
+          import('../ui.js?v=20260916largetoolscroll1')
+            .then((m) => {
+              if (!m.showToast) return;
+              if (d.success && d.message === 'Already exists') m.showToast('Already in contacts');
+              else if (d.success) m.showToast('Saved to contacts');
+              else m.showError && m.showError('Failed to save contact');
+            })
+            .catch(() => {});
         } catch (_) {
-          import('../ui.js?v=20260916largetoolscroll1').then(m => m.showError && m.showError('Failed to save contact')).catch(() => {});
+          import('../ui.js?v=20260916largetoolscroll1')
+            .then((m) => m.showError && m.showError('Failed to save contact'))
+            .catch(() => {});
         }
       },
     },
@@ -239,7 +288,10 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
       icon: _spamIcon,
       action: async () => {
         try {
-          const response = await fetch(`${API_BASE}/api/email/move/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}&dest=Junk`, { method: 'POST' });
+          const response = await fetch(
+            `${API_BASE}/api/email/move/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}&dest=Junk`,
+            { method: 'POST' },
+          );
           await _requireSuccessfulEmailMutation(response, 'Failed to move email to Spam');
           await closeAndRemove();
         } catch (e) {
@@ -255,7 +307,10 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
         const busy = _showEmailDeleteOverlay(card);
         await busy?.ready;
         try {
-          const response = await fetch(`${API_BASE}/api/email/delete/${encodeURIComponent(em.uid)}?${_emailMutationQuery(em)}`, { method: 'DELETE' });
+          const response = await fetch(
+            `${API_BASE}/api/email/delete/${encodeURIComponent(em.uid)}?${_emailMutationQuery(em)}`,
+            { method: 'DELETE' },
+          );
           await _requireSuccessfulEmailMutation(response, 'Failed to delete email');
         } catch (e) {
           console.error(e);
@@ -273,15 +328,19 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
       danger: true,
       action: async () => {
         const subject = em.subject || '(no subject)';
-        const ok = await styledConfirm(
-          `Permanently delete "${subject}"? This cannot be undone.`,
-          { confirmText: 'Delete', cancelText: 'Cancel', danger: true }
-        );
+        const ok = await styledConfirm(`Permanently delete "${subject}"? This cannot be undone.`, {
+          confirmText: 'Delete',
+          cancelText: 'Cancel',
+          danger: true,
+        });
         if (!ok) return;
         const busy = _showEmailDeleteOverlay(card);
         await busy?.ready;
         try {
-          const response = await fetch(`${API_BASE}/api/email/delete-permanent/${encodeURIComponent(em.uid)}?${_emailMutationQuery(em)}`, { method: 'DELETE' });
+          const response = await fetch(
+            `${API_BASE}/api/email/delete-permanent/${encodeURIComponent(em.uid)}?${_emailMutationQuery(em)}`,
+            { method: 'DELETE' },
+          );
           await _requireSuccessfulEmailMutation(response, 'Failed to delete email');
         } catch (e) {
           console.error(e);
@@ -340,7 +399,8 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
   }
   // Mobile-only Cancel item — explicit close for touch users. CSS hides it
   // on desktop where outside-click already dismisses cleanly.
-  const _cancelIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+  const _cancelIco =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
   const cancelItem = document.createElement('div');
   cancelItem.className = 'dropdown-item-compact dropdown-cancel-mobile';
   cancelItem.innerHTML = _icon(_cancelIco) + '<span>Cancel</span>';
@@ -352,10 +412,14 @@ export function _showReaderMoreMenu(em, card, reader, anchor, data) {
 
   document.body.appendChild(dropdown);
   _fitEmailDropdown(dropdown, rect);
-  const close = bindMenuDismiss(dropdown, () => {
-    dropdown.remove();
-    anchor.classList.remove('reader-more-active');
-  }, (ev) => !dropdown.contains(ev.target) && ev.target !== anchor);
+  const close = bindMenuDismiss(
+    dropdown,
+    () => {
+      dropdown.remove();
+      anchor.classList.remove('reader-more-active');
+    },
+    (ev) => !dropdown.contains(ev.target) && ev.target !== anchor,
+  );
 }
 
 export function _showCardMenu(em, anchor) {
@@ -373,31 +437,46 @@ export function _showCardMenu(em, anchor) {
   dropdown.style.cssText = `position:fixed;z-index:${topPortalZ()};min-width:140px;background:var(--panel,var(--bg));border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.3);padding:4px;font-size:12px;top:${rect.bottom + 4}px;right:${window.innerWidth - rect.right}px;`;
 
   const _icon = (svg) => `<span class="dropdown-icon">${svg}</span>`;
-  const _replyIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>';
-  const _archIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
-  const _delIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
-  const _unreadIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
-  const _checkIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-  const _cardBellIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+  const _replyIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>';
+  const _archIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
+  const _delIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+  const _unreadIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+  const _checkIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  const _cardBellIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
 
   const isSentFolder = /sent/i.test(state._libFolder);
 
-  const _newTabIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+  const _newTabIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
   const actions = [
-    { label: 'Open', icon: _replyIcon, action: async () => {
-      // Just expand inline (same as tapping the row).
-      const card = anchor.closest('.doclib-card');
-      if (card && !card.classList.contains('doclib-card-expanded')) {
-        await _toggleCardPreview(card, em);
-      }
-    }},
-    { label: 'Open in new tab', icon: _newTabIcon, action: async () => {
-      // Open this email as its own in-app modal that registers a dock
-      // chip — multiple emails can be opened simultaneously, each gets
-      // its own chip in the minimized dock.
-      const folder = state._libFolder || 'INBOX';
-      await _openEmailAsTab(em, folder);
-    }},
+    {
+      label: 'Open',
+      icon: _replyIcon,
+      action: async () => {
+        // Just expand inline (same as tapping the row).
+        const card = anchor.closest('.doclib-card');
+        if (card && !card.classList.contains('doclib-card-expanded')) {
+          await _toggleCardPreview(card, em);
+        }
+      },
+    },
+    {
+      label: 'Open in new tab',
+      icon: _newTabIcon,
+      action: async () => {
+        // Open this email as its own in-app modal that registers a dock
+        // chip — multiple emails can be opened simultaneously, each gets
+        // its own chip in the minimized dock.
+        const folder = state._libFolder || 'INBOX';
+        await _openEmailAsTab(em, folder);
+      },
+    },
     { label: 'Remind to reply', icon: _cardBellIcon, submenu: 'remind' },
   ];
 
@@ -423,30 +502,49 @@ export function _showCardMenu(em, anchor) {
         }
         try {
           if (newState) {
-            await fetch(`${API_BASE}/api/email/mark-answered/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
-            await fetch(`${API_BASE}/api/email/mark-read/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
+            await fetch(
+              `${API_BASE}/api/email/mark-answered/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+              { method: 'POST' },
+            );
+            await fetch(
+              `${API_BASE}/api/email/mark-read/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+              { method: 'POST' },
+            );
           } else {
-            await fetch(`${API_BASE}/api/email/clear-answered/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
+            await fetch(
+              `${API_BASE}/api/email/clear-answered/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+              { method: 'POST' },
+            );
           }
-        } catch (e) { console.error('Failed to toggle done:', e); }
+        } catch (e) {
+          console.error('Failed to toggle done:', e);
+        }
         if (card) {
           if (check) check.classList.toggle('active', newState);
           if (newState) {
             _syncEmailReadState(em.uid, true);
-            card.querySelectorAll('.email-tag-urgent, .email-tag-reply-soon, .email-tag-action-needed').forEach(n => n.remove());
+            card
+              .querySelectorAll('.email-tag-urgent, .email-tag-reply-soon, .email-tag-action-needed')
+              .forEach((n) => n.remove());
           }
         }
       },
     });
     actions.push({
       label: em.is_flagged ? 'Unfavorite' : 'Favorite (pin to top)',
-      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="' + (em.is_flagged ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+      icon:
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="' +
+        (em.is_flagged ? 'currentColor' : 'none') +
+        '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
       action: async () => {
         const next = !em.is_flagged;
         em.is_flagged = next;
         _renderGrid();
         try {
-          await fetch(`${API_BASE}/api/email/flag/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}&on=${next ? 'true' : 'false'}`, { method: 'POST' });
+          await fetch(
+            `${API_BASE}/api/email/flag/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}&on=${next ? 'true' : 'false'}`,
+            { method: 'POST' },
+          );
         } catch (e) {
           em.is_flagged = !next;
           _renderGrid();
@@ -458,9 +556,12 @@ export function _showCardMenu(em, anchor) {
       label: 'Archive',
       icon: _archIcon,
       action: async () => {
-        await fetch(`${API_BASE}/api/email/archive/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
+        await fetch(
+          `${API_BASE}/api/email/archive/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+          { method: 'POST' },
+        );
         await _animateEmailCardRemoval([em.uid]);
-        state._libEmails = state._libEmails.filter(e => String(e.uid) !== String(em.uid));
+        state._libEmails = state._libEmails.filter((e) => String(e.uid) !== String(em.uid));
         _renderGrid();
         _libCacheWriteBack();
       },
@@ -468,13 +569,19 @@ export function _showCardMenu(em, anchor) {
   } else {
     actions.push({
       label: em.is_flagged ? 'Unfavorite' : 'Favorite (pin to top)',
-      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="' + (em.is_flagged ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+      icon:
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="' +
+        (em.is_flagged ? 'currentColor' : 'none') +
+        '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
       action: async () => {
         const next = !em.is_flagged;
         em.is_flagged = next;
         _renderGrid();
         try {
-          await fetch(`${API_BASE}/api/email/flag/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}&on=${next ? 'true' : 'false'}`, { method: 'POST' });
+          await fetch(
+            `${API_BASE}/api/email/flag/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}&on=${next ? 'true' : 'false'}`,
+            { method: 'POST' },
+          );
         } catch (e) {
           em.is_flagged = !next;
           _renderGrid();
@@ -486,9 +593,12 @@ export function _showCardMenu(em, anchor) {
       label: 'Archive',
       icon: _archIcon,
       action: async () => {
-        await fetch(`${API_BASE}/api/email/archive/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
+        await fetch(
+          `${API_BASE}/api/email/archive/${em.uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+          { method: 'POST' },
+        );
         await _animateEmailCardRemoval([em.uid]);
-        state._libEmails = state._libEmails.filter(e => String(e.uid) !== String(em.uid));
+        state._libEmails = state._libEmails.filter((e) => String(e.uid) !== String(em.uid));
         _renderGrid();
         _libCacheWriteBack();
       },
@@ -512,16 +622,26 @@ export function _showCardMenu(em, anchor) {
     },
   });
 
-  actions.push(
-    { label: 'Delete', icon: _delIcon, danger: true, action: async () => {
+  actions.push({
+    label: 'Delete',
+    icon: _delIcon,
+    danger: true,
+    action: async () => {
       const subject = em.subject || '(no subject)';
-      const ok = await styledConfirm(`Delete "${subject}"?`, { confirmText: 'Delete', cancelText: 'Cancel', danger: true });
+      const ok = await styledConfirm(`Delete "${subject}"?`, {
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        danger: true,
+      });
       if (!ok) return;
       const card = document.querySelector(`#email-lib-grid .doclib-card[data-uid="${CSS.escape(String(em.uid))}"]`);
       const busy = _showEmailDeleteOverlay(card);
       await busy?.ready;
       try {
-        const response = await fetch(`${API_BASE}/api/email/delete/${encodeURIComponent(em.uid)}?${_emailMutationQuery(em)}`, { method: 'DELETE' });
+        const response = await fetch(
+          `${API_BASE}/api/email/delete/${encodeURIComponent(em.uid)}?${_emailMutationQuery(em)}`,
+          { method: 'DELETE' },
+        );
         await _requireSuccessfulEmailMutation(response, 'Failed to delete email');
       } catch (e) {
         busy?.remove?.();
@@ -530,11 +650,11 @@ export function _showCardMenu(em, anchor) {
       }
       busy?.remove?.();
       await _animateEmailCardRemoval([em.uid]);
-      state._libEmails = state._libEmails.filter(e => String(e.uid) !== String(em.uid));
+      state._libEmails = state._libEmails.filter((e) => String(e.uid) !== String(em.uid));
       _renderGrid();
       _libCacheWriteBack();
-    }},
-  );
+    },
+  });
 
   const orderedActions = orderActionMenuItems(actions);
   let addedActionDivider = false;
@@ -562,7 +682,8 @@ export function _showCardMenu(em, anchor) {
   }
   // Mobile-only Cancel item — explicit close for touch users. CSS hides it
   // on desktop where outside-click already dismisses cleanly.
-  const _cancelIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+  const _cancelIco =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
   const cancelItem = document.createElement('div');
   cancelItem.className = 'dropdown-item-compact dropdown-cancel-mobile';
   cancelItem.innerHTML = _icon(_cancelIco) + '<span>Cancel</span>';
@@ -574,10 +695,14 @@ export function _showCardMenu(em, anchor) {
 
   document.body.appendChild(dropdown);
   _fitEmailDropdown(dropdown, rect);
-  const close = bindMenuDismiss(dropdown, () => {
-    dropdown.remove();
-    anchor.classList.remove('reader-more-active');
-  }, (ev) => !dropdown.contains(ev.target) && ev.target !== anchor);
+  const close = bindMenuDismiss(
+    dropdown,
+    () => {
+      dropdown.remove();
+      anchor.classList.remove('reader-more-active');
+    },
+    (ev) => !dropdown.contains(ev.target) && ev.target !== anchor,
+  );
 }
 
 // Bulk "Actions" dropdown for select mode — Delete is a separate visible button.
@@ -587,12 +712,18 @@ export function _showBulkActionsMenu(anchor) {
   dropdown.className = 'email-card-dropdown email-bulk-menu';
   const rect = anchor.getBoundingClientRect();
   dropdown.style.cssText = `position:fixed;z-index:${topPortalZ()};min-width:160px;background:var(--panel,var(--bg));border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.3);padding:4px;font-size:12px;top:${rect.bottom + 4}px;left:${rect.left}px;`;
-  const _readIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>';
-  const _unreadIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
-  const _doneIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-  const _exportIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
-  const _emailIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
-  const _pdfIco = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 15h8M8 18h5"/></svg>';
+  const _readIco =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>';
+  const _unreadIco =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+  const _doneIco =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  const _exportIco =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+  const _emailIco =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
+  const _pdfIco =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 15h8M8 18h5"/></svg>';
   const items = [
     { label: 'Export Emails', icon: _exportIco, submenu: true },
     { label: 'Export Attachments', icon: _exportIco, action: () => _exportSelectedAttachments() },
@@ -645,7 +776,8 @@ export function _showBulkActionsMenu(anchor) {
     dropdown.appendChild(it);
   }
   // Mobile-only Cancel — matches the per-card and sidebar dropdowns.
-  const _cancelIco2 = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+  const _cancelIco2 =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
   const cancelIt = document.createElement('div');
   cancelIt.className = 'dropdown-item-compact dropdown-cancel-mobile';
   cancelIt.innerHTML = `<span class="dropdown-icon">${_cancelIco2}</span><span>Cancel</span>`;
@@ -662,9 +794,13 @@ export function _showBulkActionsMenu(anchor) {
   dropdown.appendChild(cancelIt);
   document.body.appendChild(dropdown);
   _fitEmailDropdown(dropdown, rect);
-  const close = bindMenuDismiss(dropdown, () => {
-    dropdown.remove();
-  }, (ev) => !dropdown.contains(ev.target) && ev.target !== anchor);
+  const close = bindMenuDismiss(
+    dropdown,
+    () => {
+      dropdown.remove();
+    },
+    (ev) => !dropdown.contains(ev.target) && ev.target !== anchor,
+  );
 }
 
 export function _updateBulkBar() {
@@ -680,7 +816,7 @@ export function _updateBulkBar() {
   const count = document.getElementById('email-lib-selected-count');
   if (count) count.textContent = `${state._selectedUids.size} Selected`;
   const all = document.getElementById('email-lib-select-all');
-  if (all) all.checked = state._libEmails.length > 0 && state._libEmails.every(e => state._selectedUids.has(e.uid));
+  if (all) all.checked = state._libEmails.length > 0 && state._libEmails.every((e) => state._selectedUids.has(e.uid));
   // When something's selected, brighten Actions to the same full --fg color as
   // the "N Selected" count (the button is a dimmer 60% --fg by default).
   const actions = document.getElementById('email-lib-bulk-actions');
@@ -695,16 +831,17 @@ export async function _bulkAction(action) {
   let failedReadSync = 0;
   const failedUids = new Set();
   if (action === 'delete') {
-    const ok = await styledConfirm(
-      `Delete ${uids.length} selected email${uids.length === 1 ? '' : 's'}?`,
-      { confirmText: 'Delete', cancelText: 'Cancel', danger: true },
-    );
+    const ok = await styledConfirm(`Delete ${uids.length} selected email${uids.length === 1 ? '' : 's'}?`, {
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      danger: true,
+    });
     if (!ok) return;
     // Deletion is intentionally optimistic. The user should not have to keep
     // the mail window open while IMAP moves a batch; refresh and restore the
     // cards only if the provider rejects the background operation.
-    const removed = new Set(uids.map(uid => String(uid)));
-    state._libEmails = state._libEmails.filter(e => !removed.has(String(e.uid)));
+    const removed = new Set(uids.map((uid) => String(uid)));
+    state._libEmails = state._libEmails.filter((e) => !removed.has(String(e.uid)));
     state._selectedUids.clear();
     state._selectMode = false;
     _updateBulkBar();
@@ -715,16 +852,18 @@ export async function _bulkAction(action) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ uids, folder: state._libFolder, account_id: state._libAccountId || null }),
-    }).then(async (res) => {
-      const data = await res.json().catch(() => null);
-      if (!res.ok || data?.success === false || (data?.failed_uids || []).length) {
-        throw new Error(data?.error || `${data?.failed_uids?.length || 0} emails could not be deleted`);
-      }
-    }).catch((error) => {
-      console.error('Background bulk email delete failed:', error);
-      showToast('Delete failed; restoring mailbox');
-      _loadEmailsFresh({ force: true, useCache: false, refreshAfterCache: false }).catch(() => {});
-    });
+    })
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (!res.ok || data?.success === false || (data?.failed_uids || []).length) {
+          throw new Error(data?.error || `${data?.failed_uids?.length || 0} emails could not be deleted`);
+        }
+      })
+      .catch((error) => {
+        console.error('Background bulk email delete failed:', error);
+        showToast('Delete failed; restoring mailbox');
+        _loadEmailsFresh({ force: true, useCache: false, refreshAfterCache: false }).catch(() => {});
+      });
     return;
   }
 
@@ -741,13 +880,14 @@ export async function _bulkAction(action) {
   // with sequential requests and the user got zero feedback. Now the
   // Actions button (or Delete button) shows a whirlpool + verb-ing
   // label, and the count surfaces progress.
-  const verbing = {
-    delete: 'Deleting',
-    archive: 'Archiving',
-    done: 'Marking done',
-    read: 'Marking read',
-    unread: 'Marking unread',
-  }[action] || 'Updating';
+  const verbing =
+    {
+      delete: 'Deleting',
+      archive: 'Archiving',
+      done: 'Marking done',
+      read: 'Marking read',
+      unread: 'Marking unread',
+    }[action] || 'Updating';
   const targetBtn = action === 'delete' ? deleteBtn : actionsBtn;
   let originalTargetHtml = '';
   if (targetBtn) {
@@ -766,28 +906,37 @@ export async function _bulkAction(action) {
   if (cancelBtn) cancelBtn.disabled = true;
   if (selectAll) selectAll.disabled = true;
   if (countEl) countEl.textContent = `${verbing} ${uids.length}…`;
-  const deleteOverlays = action === 'delete'
-    ? uids.map(uid => {
-        const card = document.querySelector(`#email-lib-grid .doclib-card[data-uid="${CSS.escape(String(uid))}"]`);
-        return _showEmailDeleteOverlay(card);
-      }).filter(Boolean)
-    : [];
+  const deleteOverlays =
+    action === 'delete'
+      ? uids
+          .map((uid) => {
+            const card = document.querySelector(`#email-lib-grid .doclib-card[data-uid="${CSS.escape(String(uid))}"]`);
+            return _showEmailDeleteOverlay(card);
+          })
+          .filter(Boolean)
+      : [];
   if (deleteOverlays.length) {
-    await Promise.all(deleteOverlays.map(busy => busy.ready).filter(Boolean));
+    await Promise.all(deleteOverlays.map((busy) => busy.ready).filter(Boolean));
   }
 
   // Single-uid worker.
   const handleOne = async (uid) => {
     try {
       if (action === 'archive') {
-        const res = await fetch(`${API_BASE}/api/email/archive/${uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
+        const res = await fetch(
+          `${API_BASE}/api/email/archive/${uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+          { method: 'POST' },
+        );
         const data = await res.json().catch(() => null);
         if (!res.ok || data?.success === false) throw new Error(data?.error || `HTTP ${res.status}`);
       } else if (action === 'delete') {
         // Bulk Delete matches the permanent-delete behavior used by the
         // library and albums. Moving a batch through provider Trash folders
         // is unreliable on several IMAP implementations.
-        const res = await fetch(`${API_BASE}/api/email/delete-permanent/${uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'DELETE' });
+        const res = await fetch(
+          `${API_BASE}/api/email/delete-permanent/${uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+          { method: 'DELETE' },
+        );
         const data = await res.json().catch(() => null);
         if (!res.ok || data?.success === false) throw new Error(data?.error || `HTTP ${res.status}`);
       } else if (action === 'done') {
@@ -795,20 +944,31 @@ export async function _bulkAction(action) {
         // numeric (or vice versa) — coerce both sides so the in-memory
         // state actually flips and the post-loop re-render shows the
         // done checkmark.
-        const em = state._libEmails.find(e => String(e.uid) === String(uid));
+        const em = state._libEmails.find((e) => String(e.uid) === String(uid));
         if (em) {
           em.is_answered = true;
           em.is_read = true;
           _clearDoneResponseTagsLocal(em);
         }
-        const ansRes = await fetch(`${API_BASE}/api/email/mark-answered/${uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
-        const readRes = await fetch(`${API_BASE}/api/email/mark-read/${uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
+        const ansRes = await fetch(
+          `${API_BASE}/api/email/mark-answered/${uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+          { method: 'POST' },
+        );
+        const readRes = await fetch(
+          `${API_BASE}/api/email/mark-read/${uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+          { method: 'POST' },
+        );
         if (!ansRes.ok || !readRes.ok) throw new Error(`mark-done HTTP ${ansRes.status}/${readRes.status}`);
       } else if (action === 'read' || action === 'unread') {
         const endpoint = action === 'read' ? 'mark-read' : 'mark-unread';
-        const res = await fetch(`${API_BASE}/api/email/${endpoint}/${uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`, { method: 'POST' });
+        const res = await fetch(
+          `${API_BASE}/api/email/${endpoint}/${uid}?folder=${encodeURIComponent(state._libFolder)}${_acct()}`,
+          { method: 'POST' },
+        );
         let data = null;
-        try { data = await res.json(); } catch (_) {}
+        try {
+          data = await res.json();
+        } catch (_) {}
         if (!res.ok || data?.success === false) {
           throw new Error(data?.error || `HTTP ${res.status}`);
         }
@@ -842,43 +1002,44 @@ export async function _bulkAction(action) {
       for (const uid of data?.failed_uids || []) failedUids.add(String(uid));
       bulkDeletedUids = (data?.deleted_uids || []).map(String);
       if (countEl) countEl.textContent = `${verbing} ${bulkDeletedUids.length}/${uids.length}…`;
-    } else await new Promise((resolve) => {
-      const launch = () => {
-        while (inFlight < CONCURRENCY && nextSlot < queue.length) {
-          const uid = queue[nextSlot++];
-          inFlight++;
-          handleOne(uid).finally(() => {
-            inFlight--;
-            finishedCount++;
-            if (countEl) countEl.textContent = `${verbing} ${finishedCount}/${queue.length}…`;
-            if (nextSlot >= queue.length && inFlight === 0) resolve();
-            else launch();
-          });
-        }
-        if (queue.length === 0) resolve();
-      };
-      launch();
-    });
+    } else
+      await new Promise((resolve) => {
+        const launch = () => {
+          while (inFlight < CONCURRENCY && nextSlot < queue.length) {
+            const uid = queue[nextSlot++];
+            inFlight++;
+            handleOne(uid).finally(() => {
+              inFlight--;
+              finishedCount++;
+              if (countEl) countEl.textContent = `${verbing} ${finishedCount}/${queue.length}…`;
+              if (nextSlot >= queue.length && inFlight === 0) resolve();
+              else launch();
+            });
+          }
+          if (queue.length === 0) resolve();
+        };
+        launch();
+      });
 
     if (action === 'archive' || action === 'delete') {
-      const successfulUids = bulkDeletedUids || uids.filter(uid => !failedUids.has(String(uid)));
+      const successfulUids = bulkDeletedUids || uids.filter((uid) => !failedUids.has(String(uid)));
       if (action === 'delete') {
-        deleteOverlays.forEach(busy => busy.remove?.());
+        deleteOverlays.forEach((busy) => busy.remove?.());
       }
       await _animateEmailCardRemoval(successfulUids);
-      const removed = new Set(successfulUids.map(uid => String(uid)));
-      state._libEmails = state._libEmails.filter(e => !removed.has(String(e.uid)));
+      const removed = new Set(successfulUids.map((uid) => String(uid)));
+      state._libEmails = state._libEmails.filter((e) => !removed.has(String(e.uid)));
     } else if (action === 'done' && state._libFilter === 'undone') {
       // The undone filter is a "show only not-done" view — after marking
       // selected emails done, they no longer match. Animate them out and
       // drop them from the local list so the view reflects the filter
       // instead of leaving freshly-done cards sitting there.
       await _animateEmailCardRemoval(uids);
-      const removed = new Set(uids.map(uid => String(uid)));
-      state._libEmails = state._libEmails.filter(e => !removed.has(String(e.uid)));
+      const removed = new Set(uids.map((uid) => String(uid)));
+      state._libEmails = state._libEmails.filter((e) => !removed.has(String(e.uid)));
     }
   } finally {
-    deleteOverlays.forEach(busy => busy.remove?.());
+    deleteOverlays.forEach((busy) => busy.remove?.());
     if (busySpinner) busySpinner.destroy();
     // Restore whichever button we hijacked (delete vs actions).
     if (targetBtn) {
@@ -903,7 +1064,9 @@ export async function _bulkAction(action) {
     showToast(`Failed to update ${failedReadSync} email${failedReadSync === 1 ? '' : 's'}`);
   }
   if (failedUids.size > 0 && (action === 'delete' || action === 'archive')) {
-    showToast(`${failedUids.size} email${failedUids.size === 1 ? '' : 's'} could not be ${action === 'delete' ? 'deleted' : 'archived'}`);
+    showToast(
+      `${failedUids.size} email${failedUids.size === 1 ? '' : 's'} could not be ${action === 'delete' ? 'deleted' : 'archived'}`,
+    );
   }
   // Sync successful local mutations into the SWR cache so reopen doesn't
   // briefly show the pre-bulk state.

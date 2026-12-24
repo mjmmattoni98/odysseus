@@ -42,22 +42,22 @@ TurnContract, generic process containment (Wave 3-S), effects/provenance
 
 ## Failure modes found and their resolution
 
-| # | Failure | Resolution |
-|---|---------|------------|
-| F1 | Cancellation not handled; CLI, daemon and Chrome survived until idle timeout | `execute` catches `CancelledError`, kills every CLI client of the call and cleans the session tree, then re-raises |
-| F2 | Timeout/exception killed only the daemon; Chrome reparented and leaked | `browser_lifecycle.force_cleanup` kills the daemon's whole POSIX session, removes runtime files and the profile, and verifies no survivor |
-| F3 | Shutdown force-kill used `os.environ` and only the legacy layout | Shutdown uses each session's recorded launch environment, closes only verified live daemons, then force-cleans and verifies |
-| F4 | Missing `session_id` used agent-browser's shared `default` session | A sessionless call gets an ephemeral session that is closed and verified before the call returns |
-| F5 | Launch failure left the daemon alive | Launch-failure output triggers forced cleanup and a truthful error |
-| F6 | Concurrent actions on one session raced one daemon | Per-session `asyncio.Lock` serializes actions |
-| F7 | Observation after a failed navigation silently showed the old page | Sessions track navigation generation, page URL and failed navigation; such observations are prefixed with an explicit stale notice and flagged `stale_observation`. A batch's navigation outcome comes from its per-command rows; when it cannot be determined the page is treated as unknown |
-| F8 | Recovery recursed through `execute` with a model-visible retry flag and no overall deadline | One deadline per call (action timeout + 75s); at most one retry, only for local read-only HTML open; model-supplied `_odysseus_browser_retry` is ignored |
-| F9 | `research_navigator` passed `timeout`, which the tool ignored | Passes `timeout_ms` |
-| F10 | No lifecycle evidence | Every result carries `browser_lifecycle` with stages, timings, ownership, state and cleanup receipt |
-| F11 | Pid lookup assumed `/run/user/<uid>`; containers without `XDG_RUNTIME_DIR` were never cleaned | Runtime root follows agent-browser's own resolution from the launch environment |
-| F12 | Per-call timeout swept every Chrome under the runtime `TMPDIR`, killing other sessions | Per-call cleanup is limited to the session tree; the `TMPDIR` sweep only runs at runtime shutdown |
-| F13 | `read` used a command agent-browser does not have | `read URL` runs `open` and `get text body` in one batch; success requires both rows; `read` without URL extracts the current page |
-| F14 | Playwright MCP calls had no time bound | `builtin_browser` calls are bounded by `ODYSSEUS_BROWSER_MCP_CALL_TIMEOUT_S` (default 90) and are not retried |
+| #   | Failure                                                                                       | Resolution                                                                                                                                                                                                                                                                                    |
+| --- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1  | Cancellation not handled; CLI, daemon and Chrome survived until idle timeout                  | `execute` catches `CancelledError`, kills every CLI client of the call and cleans the session tree, then re-raises                                                                                                                                                                            |
+| F2  | Timeout/exception killed only the daemon; Chrome reparented and leaked                        | `browser_lifecycle.force_cleanup` kills the daemon's whole POSIX session, removes runtime files and the profile, and verifies no survivor                                                                                                                                                     |
+| F3  | Shutdown force-kill used `os.environ` and only the legacy layout                              | Shutdown uses each session's recorded launch environment, closes only verified live daemons, then force-cleans and verifies                                                                                                                                                                   |
+| F4  | Missing `session_id` used agent-browser's shared `default` session                            | A sessionless call gets an ephemeral session that is closed and verified before the call returns                                                                                                                                                                                              |
+| F5  | Launch failure left the daemon alive                                                          | Launch-failure output triggers forced cleanup and a truthful error                                                                                                                                                                                                                            |
+| F6  | Concurrent actions on one session raced one daemon                                            | Per-session `asyncio.Lock` serializes actions                                                                                                                                                                                                                                                 |
+| F7  | Observation after a failed navigation silently showed the old page                            | Sessions track navigation generation, page URL and failed navigation; such observations are prefixed with an explicit stale notice and flagged `stale_observation`. A batch's navigation outcome comes from its per-command rows; when it cannot be determined the page is treated as unknown |
+| F8  | Recovery recursed through `execute` with a model-visible retry flag and no overall deadline   | One deadline per call (action timeout + 75s); at most one retry, only for local read-only HTML open; model-supplied `_odysseus_browser_retry` is ignored                                                                                                                                      |
+| F9  | `research_navigator` passed `timeout`, which the tool ignored                                 | Passes `timeout_ms`                                                                                                                                                                                                                                                                           |
+| F10 | No lifecycle evidence                                                                         | Every result carries `browser_lifecycle` with stages, timings, ownership, state and cleanup receipt                                                                                                                                                                                           |
+| F11 | Pid lookup assumed `/run/user/<uid>`; containers without `XDG_RUNTIME_DIR` were never cleaned | Runtime root follows agent-browser's own resolution from the launch environment                                                                                                                                                                                                               |
+| F12 | Per-call timeout swept every Chrome under the runtime `TMPDIR`, killing other sessions        | Per-call cleanup is limited to the session tree; the `TMPDIR` sweep only runs at runtime shutdown                                                                                                                                                                                             |
+| F13 | `read` used a command agent-browser does not have                                             | `read URL` runs `open` and `get text body` in one batch; success requires both rows; `read` without URL extracts the current page                                                                                                                                                             |
+| F14 | Playwright MCP calls had no time bound                                                        | `builtin_browser` calls are bounded by `ODYSSEUS_BROWSER_MCP_CALL_TIMEOUT_S` (default 90) and are not retried                                                                                                                                                                                 |
 
 ## Lifecycle model
 
@@ -71,11 +71,19 @@ observable. Ownership is `retained` for a chat session (bounded by
 The `browser_lifecycle` result field:
 
 ```json
-{"session": "ody-...", "ownership": "retained", "state": "ready",
- "navigation_generation": 2, "page_url": "file:///...",
- "stages": [{"stage": "open", "ms": 210, "ok": true, "cold_start": true}],
- "elapsed_ms": 230, "cleanup": {"method": "forced", "verified": true, "...": "..."},
- "recovery_attempts": 1, "stale_observation": true, "closed_page_url": "..."}
+{
+  "session": "ody-...",
+  "ownership": "retained",
+  "state": "ready",
+  "navigation_generation": 2,
+  "page_url": "file:///...",
+  "stages": [{ "stage": "open", "ms": 210, "ok": true, "cold_start": true }],
+  "elapsed_ms": 230,
+  "cleanup": { "method": "forced", "verified": true, "...": "..." },
+  "recovery_attempts": 1,
+  "stale_observation": true,
+  "closed_page_url": "..."
+}
 ```
 
 Optional keys appear only when relevant.

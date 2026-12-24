@@ -10,19 +10,19 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const entryPath = path.join(root, 'frontend/src/features/documents/ui/editor/markdownImages.js');
 const calls = { autosave: [], errors: [], toasts: [], rich: [], previews: [], titles: [], lines: [] };
 const state = { API_BASE: 'https://odysseus.test', activeDocId: 'doc-1', language: 'markdown', emailRich: false };
-const ui = { showError: value => calls.errors.push(value), showToast: value => calls.toasts.push(value) };
+const ui = { showError: (value) => calls.errors.push(value), showToast: (value) => calls.toasts.push(value) };
 const mockExports = {
   'documentState.js': { API_BASE: state.API_BASE, activeDocId: state.activeDocId },
   'persistence.js': { _scheduleAutoSave: (...args) => calls.autosave.push(args) },
   'documentKinds.js': {
-    _isMarkdownImageFile: file => file.type?.startsWith('image/'),
-    _isRichTextLang: language => language === 'richtext',
-    _markdownImageAlt: name => String(name || '').replace(/[\[\]]/g, ''),
+    _isMarkdownImageFile: (file) => file.type?.startsWith('image/'),
+    _isRichTextLang: (language) => language === 'richtext',
+    _markdownImageAlt: (name) => String(name || '').replace(/[\[\]]/g, ''),
   },
-  'documentActions.js': { autoTitleFromContent: value => calls.titles.push(value) },
+  'documentActions.js': { autoTitleFromContent: (value) => calls.titles.push(value) },
   'host.js': { uiModule: ui },
   'documentStatus.js': { _activeDocLanguage: () => state.language },
-  'imageOps.js': { _insertRichTextImages: files => calls.rich.push(files) },
+  'imageOps.js': { _insertRichTextImages: (files) => calls.rich.push(files) },
   'richBodySync.js': { _emailRichbodyActive: () => state.emailRich },
   'sourceEditor.js': {
     scheduleSourceEditorWork: (...args) => calls.titles.push(args),
@@ -31,7 +31,8 @@ const mockExports = {
       ta.value = ta.value.slice(0, start) + value + ta.value.slice(end);
       ta.selectionStart = ta.selectionEnd = start + value.length;
     },
-    syncHighlighting() {}, updateLineNumbers: value => calls.lines.push(value),
+    syncHighlighting() {},
+    updateLineNumbers: (value) => calls.lines.push(value),
   },
 };
 
@@ -46,9 +47,13 @@ async function loadModule() {
     if (mockExports[name]) {
       const values = mockExports[name];
       const names = Object.keys(values);
-      const mod = new SyntheticModule(names, function init() {
-        for (const key of names) this.setExport(key, values[key]);
-      }, { identifier: url });
+      const mod = new SyntheticModule(
+        names,
+        function init() {
+          for (const key of names) this.setExport(key, values[key]);
+        },
+        { identifier: url },
+      );
       cache.set(url, mod);
       await mod.link(linker);
       return mod;
@@ -68,17 +73,29 @@ async function loadModule() {
 
 let api;
 describe('markdownImages', () => {
-  before(async () => { installDom(); api = await loadModule(); });
+  before(async () => {
+    installDom();
+    api = await loadModule();
+  });
   beforeEach(() => {
     clearDom();
     mount('doc-editor-pane', 'div', { isConnected: true, dataset: { activeDocumentId: 'doc-1' } });
     for (const key of Object.keys(calls)) calls[key].length = 0;
-    state.language = 'markdown'; state.emailRich = false;
+    state.language = 'markdown';
+    state.emailRich = false;
     globalThis.fetch = async () => ({ ok: true, json: async () => ({ files: [{ id: 'up 1', name: 'map[1].png' }] }) });
   });
 
   it('uploads markdown images and schedules insertion autosave', async () => {
-    const ta = mount('doc-editor-textarea', 'textarea', { value: 'before after', selectionStart: 7, selectionEnd: 7, scrollHeight: 80, focus() { this.focused = true; } });
+    const ta = mount('doc-editor-textarea', 'textarea', {
+      value: 'before after',
+      selectionStart: 7,
+      selectionEnd: 7,
+      scrollHeight: 80,
+      focus() {
+        this.focused = true;
+      },
+    });
     mount('doc-editor-code', 'pre', { dataset: {} });
     const file = { type: 'image/png', name: 'map[1].png' };
     await api._uploadMarkdownImages([file]);

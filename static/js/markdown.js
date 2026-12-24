@@ -187,16 +187,21 @@ function linkHtml(text, url, notes = false, stamp = '') {
 }
 
 function linkifyPlainEmailUidLines(src) {
-  return String(src || '').split('\n').map((line) => {
-    if (!/\bUID:?\s*\d+\b/i.test(line)) return line;
-    if (line.includes('#email-') || /\]\s*\(/.test(line) || line.includes('|')) return line;
-    const match = line.match(/^(\s*(?:[-*]\s+|\d+[.)]\s+)?)(.{3,220}?)(\s+(?:--|—|-)\s+(?=(?:[Ff]rom\b|[A-Z][a-z]{2}\s+\d|20\d{2}|\b[Uu][Ii][Dd]\b|[A-Z][A-Za-z]+ [A-Z][A-Za-z]+[, ])).{0,320}?\b[Uu][Ii][Dd]:?\s*(\d+)\b.*)$/);
-    if (!match) return line;
-    const [, prefix, rawLabel, rest, uid] = match;
-    const label = rawLabel.trim().replace(/^\*\*([\s\S]+)\*\*$/, '$1');
-    if (!label || /\bUID:?\s*\d+\b/i.test(label)) return line;
-    return `${prefix}[${label}](#email-${uid})${rest}`;
-  }).join('\n');
+  return String(src || '')
+    .split('\n')
+    .map((line) => {
+      if (!/\bUID:?\s*\d+\b/i.test(line)) return line;
+      if (line.includes('#email-') || /\]\s*\(/.test(line) || line.includes('|')) return line;
+      const match = line.match(
+        /^(\s*(?:[-*]\s+|\d+[.)]\s+)?)(.{3,220}?)(\s+(?:--|—|-)\s+(?=(?:[Ff]rom\b|[A-Z][a-z]{2}\s+\d|20\d{2}|\b[Uu][Ii][Dd]\b|[A-Z][A-Za-z]+ [A-Z][A-Za-z]+[, ])).{0,320}?\b[Uu][Ii][Dd]:?\s*(\d+)\b.*)$/,
+      );
+      if (!match) return line;
+      const [, prefix, rawLabel, rest, uid] = match;
+      const label = rawLabel.trim().replace(/^\*\*([\s\S]+)\*\*$/, '$1');
+      if (!label || /\bUID:?\s*\d+\b/i.test(label)) return line;
+      return `${prefix}[${label}](#email-${uid})${rest}`;
+    })
+    .join('\n');
 }
 
 function linkifyRawEmailToolBlocks(src) {
@@ -243,42 +248,48 @@ function linkifyRawEmailReadBlocks(src) {
 }
 
 function linkifyRawCookbookLists(src) {
-  return String(src || '').split('\n').map(line => {
-    if (/\]\(#cookbook-/.test(line)) return line;
-    const session = line.match(/^(\s*[-*]\s+)([^:\n]{2,160})(:\s+.*?\bsession:\s*)([A-Za-z0-9_.-]+)(\).*)$/i);
-    if (session) {
-      const [, prefix, label, middle, sessionId, suffix] = session;
-      return `${prefix}[${label}](#cookbook-session-${sessionId})${middle}${sessionId}${suffix}`;
-    }
-    const model = line.match(/^(\s*[-*]\s+)([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(\s+(?:—|-).*)$/);
-    if (model) {
-      const repo = model[2].replace('/', '~');
-      return `${model[1]}[${model[2]}](#cookbook-model-${repo})${model[3]}`;
-    }
-    return line;
-  }).join('\n');
+  return String(src || '')
+    .split('\n')
+    .map((line) => {
+      if (/\]\(#cookbook-/.test(line)) return line;
+      const session = line.match(/^(\s*[-*]\s+)([^:\n]{2,160})(:\s+.*?\bsession:\s*)([A-Za-z0-9_.-]+)(\).*)$/i);
+      if (session) {
+        const [, prefix, label, middle, sessionId, suffix] = session;
+        return `${prefix}[${label}](#cookbook-session-${sessionId})${middle}${sessionId}${suffix}`;
+      }
+      const model = line.match(/^(\s*[-*]\s+)([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(\s+(?:—|-).*)$/);
+      if (model) {
+        const repo = model[2].replace('/', '~');
+        return `${model[1]}[${model[2]}](#cookbook-model-${repo})${model[3]}`;
+      }
+      return line;
+    })
+    .join('\n');
 }
 
 // Older Ajax skill inventories were saved with plain slugs. Make those
 // existing chat rows open the same Skills panel as current linked results.
 function linkifyPlainSkillLists(src) {
   let inSkills = false;
-  return String(src || '').split('\n').map(line => {
-    if (/^Skills \(\d+\):\s*$|^Skill matches \(\d+\):\s*$/.test(line)) {
-      inSkills = true;
-      return line;
-    }
-    if (!inSkills) return line;
-    if (/^\*\*(?:Published|Drafts)\*\*\s*$/.test(line) || !line.trim()) return line;
-    if (/^#{1,6}\s|^[A-Za-z][^\n]*:\s*$/.test(line)) {
-      inSkills = false;
-      return line;
-    }
-    if (/\]\(#skill-/.test(line)) return line;
-    const row = line.match(/^(\s*-\s+)(?:\*\*)?([A-Za-z0-9][A-Za-z0-9._-]*)(?:\*\*)?(?=\s|$)(.*)$/);
-    if (!row || row[2] === '...and') return line;
-    return `${row[1]}[${row[2]}](#skill-${encodeURIComponent(row[2])})${row[3]}`;
-  }).join('\n');
+  return String(src || '')
+    .split('\n')
+    .map((line) => {
+      if (/^Skills \(\d+\):\s*$|^Skill matches \(\d+\):\s*$/.test(line)) {
+        inSkills = true;
+        return line;
+      }
+      if (!inSkills) return line;
+      if (/^\*\*(?:Published|Drafts)\*\*\s*$/.test(line) || !line.trim()) return line;
+      if (/^#{1,6}\s|^[A-Za-z][^\n]*:\s*$/.test(line)) {
+        inSkills = false;
+        return line;
+      }
+      if (/\]\(#skill-/.test(line)) return line;
+      const row = line.match(/^(\s*-\s+)(?:\*\*)?([A-Za-z0-9][A-Za-z0-9._-]*)(?:\*\*)?(?=\s|$)(.*)$/);
+      if (!row || row[2] === '...and') return line;
+      return `${row[1]}[${row[2]}](#skill-${encodeURIComponent(row[2])})${row[3]}`;
+    })
+    .join('\n');
 }
 
 function flattenLegacyNoteMoreDetails(src) {
@@ -292,29 +303,30 @@ const _moreListPayloads = new Map();
 
 function extractMoreListPayloads(src) {
   let lastByKind = {};
-  return String(src || '').replace(
-    /<!--\s*ody-more-(notes|skills|memories|events|sessions):([A-Za-z0-9_-]{6,40})\s*\n([\s\S]*?)\n\s*-->/g,
-    (_match, kind, id, payload) => {
-      _moreListPayloads.set(`${kind}:${id}`, String(payload || '').trim());
-      lastByKind[kind] = id;
-      return '';
-    },
-  ).replace(
-    /(^|\n)(\.\.\.and\s+\d+\s+more\s+notes?)\b/g,
-    (match, prefix, label) => lastByKind.notes ? `${prefix}[${label}](#notes-more-${lastByKind.notes})` : match,
-  ).replace(
-    /(^|\n)(\.\.\.and\s+\d+\s+more\s+skills?)\b/g,
-    (match, prefix, label) => lastByKind.skills ? `${prefix}[${label}](#skills-more-${lastByKind.skills})` : match,
-  ).replace(
-    /(^|\n)(\.\.\.and\s+\d+\s+more\s+saved\s+memories?)\.?\b/g,
-    (match, prefix, label) => lastByKind.memories ? `${prefix}[${label}](#memories-more-${lastByKind.memories})` : match,
-  ).replace(
-    /(^|\n)(\.\.\.and\s+\d+\s+more\s+events?)\b/g,
-    (match, prefix, label) => lastByKind.events ? `${prefix}[${label}](#events-more-${lastByKind.events})` : match,
-  ).replace(
-    /(^|\n)(\.\.\.and\s+\d+\s+more\s+(?:chats?|sessions?))\b/g,
-    (match, prefix, label) => lastByKind.sessions ? `${prefix}[${label}](#sessions-more-${lastByKind.sessions})` : match,
-  );
+  return String(src || '')
+    .replace(
+      /<!--\s*ody-more-(notes|skills|memories|events|sessions):([A-Za-z0-9_-]{6,40})\s*\n([\s\S]*?)\n\s*-->/g,
+      (_match, kind, id, payload) => {
+        _moreListPayloads.set(`${kind}:${id}`, String(payload || '').trim());
+        lastByKind[kind] = id;
+        return '';
+      },
+    )
+    .replace(/(^|\n)(\.\.\.and\s+\d+\s+more\s+notes?)\b/g, (match, prefix, label) =>
+      lastByKind.notes ? `${prefix}[${label}](#notes-more-${lastByKind.notes})` : match,
+    )
+    .replace(/(^|\n)(\.\.\.and\s+\d+\s+more\s+skills?)\b/g, (match, prefix, label) =>
+      lastByKind.skills ? `${prefix}[${label}](#skills-more-${lastByKind.skills})` : match,
+    )
+    .replace(/(^|\n)(\.\.\.and\s+\d+\s+more\s+saved\s+memories?)\.?\b/g, (match, prefix, label) =>
+      lastByKind.memories ? `${prefix}[${label}](#memories-more-${lastByKind.memories})` : match,
+    )
+    .replace(/(^|\n)(\.\.\.and\s+\d+\s+more\s+events?)\b/g, (match, prefix, label) =>
+      lastByKind.events ? `${prefix}[${label}](#events-more-${lastByKind.events})` : match,
+    )
+    .replace(/(^|\n)(\.\.\.and\s+\d+\s+more\s+(?:chats?|sessions?))\b/g, (match, prefix, label) =>
+      lastByKind.sessions ? `${prefix}[${label}](#sessions-more-${lastByKind.sessions})` : match,
+    );
 }
 
 function moreListPayloadFromHref(href) {
@@ -364,17 +376,26 @@ function imageHtml(alt, url, title) {
 function _bindChatImageFallback() {
   if (typeof document === 'undefined' || !document.addEventListener) return;
   const wrapOf = (target) => {
-    if (!target || target.tagName !== 'IMG' || !target.classList || !target.classList.contains('chat-inline-image')) return null;
+    if (!target || target.tagName !== 'IMG' || !target.classList || !target.classList.contains('chat-inline-image'))
+      return null;
     return target.closest ? target.closest('a.chat-image') : null;
   };
-  document.addEventListener('error', (event) => {
-    const wrap = wrapOf(event && event.target);
-    if (wrap) wrap.classList.add('image-broken');
-  }, true);
-  document.addEventListener('load', (event) => {
-    const wrap = wrapOf(event && event.target);
-    if (wrap) wrap.classList.remove('image-broken');
-  }, true);
+  document.addEventListener(
+    'error',
+    (event) => {
+      const wrap = wrapOf(event && event.target);
+      if (wrap) wrap.classList.add('image-broken');
+    },
+    true,
+  );
+  document.addEventListener(
+    'load',
+    (event) => {
+      const wrap = wrapOf(event && event.target);
+      if (wrap) wrap.classList.remove('image-broken');
+    },
+    true,
+  );
 }
 _bindChatImageFallback();
 
@@ -404,17 +425,34 @@ function _isModelEndpointUrl(rawUrl) {
  * dangerous URL schemes before the (now safe) fragment is handed back.
  */
 const _ALLOWED_HTML_BAD_TAGS = new Set([
-  'SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META',
-  'STYLE', 'BASE', 'FORM', 'NOSCRIPT', 'TEMPLATE',
+  'SCRIPT',
+  'IFRAME',
+  'OBJECT',
+  'EMBED',
+  'LINK',
+  'META',
+  'STYLE',
+  'BASE',
+  'FORM',
+  'NOSCRIPT',
+  'TEMPLATE',
   // Foreign-content roots. SVG/MathML have their own parser rules and are a
   // classic mutation-XSS vehicle — e.g. an SVG-namespaced <script>, whose
   // `tagName` is the lower-case 'script' and would slip a name check that
   // assumed HTML's upper-casing. They aren't needed in the <details>/<a>
   // fragments we preserve, so drop the whole subtree.
-  'SVG', 'MATH',
+  'SVG',
+  'MATH',
 ]);
 const _ALLOWED_HTML_URL_ATTRS = new Set([
-  'href', 'src', 'srcset', 'xlink:href', 'action', 'formaction', 'background', 'poster',
+  'href',
+  'src',
+  'srcset',
+  'xlink:href',
+  'action',
+  'formaction',
+  'background',
+  'poster',
 ]);
 
 function _isDangerousUrl(value) {
@@ -422,31 +460,54 @@ function _isDangerousUrl(value) {
 }
 
 function _isDangerousSrcset(value) {
-  return String(value || '').split(',').some(candidate => _isDangerousUrl(candidate));
+  return String(value || '')
+    .split(',')
+    .some((candidate) => _isDangerousUrl(candidate));
 }
 
 const _ALLOWED_HTML_PURIFY_CONFIG = {
   RETURN_TRUSTED_TYPE: false,
   USE_PROFILES: { html: true },
   FORBID_TAGS: [
-    'script', 'iframe', 'object', 'embed', 'link', 'meta',
-    'style', 'base', 'form', 'noscript', 'template', 'svg', 'math',
+    'script',
+    'iframe',
+    'object',
+    'embed',
+    'link',
+    'meta',
+    'style',
+    'base',
+    'form',
+    'noscript',
+    'template',
+    'svg',
+    'math',
   ],
   FORBID_ATTR: ['srcdoc'],
   ADD_ATTR: ['target', 'referrerpolicy'],
 };
 
-const _RENDERED_MARKDOWN_BAD_TAGS = new Set([
-  'IMAGE', 'USE', 'FEIMAGE', 'FOREIGNOBJECT',
-]);
+const _RENDERED_MARKDOWN_BAD_TAGS = new Set(['IMAGE', 'USE', 'FEIMAGE', 'FOREIGNOBJECT']);
 
 const _RENDERED_MARKDOWN_PURIFY_CONFIG = {
   RETURN_TRUSTED_TYPE: false,
   USE_PROFILES: { html: true, svg: true, mathMl: true },
   FORBID_TAGS: [
-    'script', 'iframe', 'object', 'embed', 'link', 'meta',
-    'style', 'base', 'form', 'noscript', 'template',
-    'image', 'use', 'feimage', 'foreignobject',
+    'script',
+    'iframe',
+    'object',
+    'embed',
+    'link',
+    'meta',
+    'style',
+    'base',
+    'form',
+    'noscript',
+    'template',
+    'image',
+    'use',
+    'feimage',
+    'foreignobject',
   ],
   FORBID_ATTR: ['srcdoc'],
   ADD_ATTR: ['target', 'referrerpolicy'],
@@ -459,14 +520,23 @@ function _ensurePurifyHooks() {
   DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
     const attrName = String(data?.attrName || '').toLowerCase();
     if (attrName === 'referrerpolicy') {
-      if (String(data.attrValue || '').trim().toLowerCase() !== 'no-referrer') {
+      if (
+        String(data.attrValue || '')
+          .trim()
+          .toLowerCase() !== 'no-referrer'
+      ) {
         data.keepAttr = false;
       } else {
         data.attrValue = 'no-referrer';
       }
     } else if (attrName === 'target') {
       const tag = String(node?.tagName || '').toUpperCase();
-      if (tag !== 'A' || String(data.attrValue || '').trim().toLowerCase() !== '_blank') {
+      if (
+        tag !== 'A' ||
+        String(data.attrValue || '')
+          .trim()
+          .toLowerCase() !== '_blank'
+      ) {
         data.keepAttr = false;
       } else {
         data.attrValue = '_blank';
@@ -482,7 +552,7 @@ function _randomSlotToken() {
   if (globalThis.crypto?.getRandomValues) {
     const buf = new Uint32Array(4);
     globalThis.crypto.getRandomValues(buf);
-    return Array.from(buf, n => n.toString(16).padStart(8, '0')).join('');
+    return Array.from(buf, (n) => n.toString(16).padStart(8, '0')).join('');
   }
   throw new Error('Secure random source unavailable for SVG preview slot generation');
 }
@@ -508,8 +578,10 @@ function _stripHtmlTags(text) {
 function _enforceSafeElementAttributes(el, note) {
   for (const attr of Array.from(el.attributes)) {
     const name = attr.name.toLowerCase();
-    if (note && ((note.images && _isNoteFetch(name, attr.value))
-      || (NOTE_LINK_ATTRS.has(name) && !noteLinkAllowed(attr.value)))) {
+    if (
+      note &&
+      ((note.images && _isNoteFetch(name, attr.value)) || (NOTE_LINK_ATTRS.has(name) && !noteLinkAllowed(attr.value)))
+    ) {
       el.removeAttribute(attr.name);
       continue;
     }
@@ -532,7 +604,12 @@ function _enforceSafeElementAttributes(el, note) {
         el.removeAttribute(attr.name);
       } else {
         if (attr.value !== '_blank') el.setAttribute('target', '_blank');
-        const relTokens = new Set(String(el.getAttribute('rel') || '').toLowerCase().split(/\s+/).filter(Boolean));
+        const relTokens = new Set(
+          String(el.getAttribute('rel') || '')
+            .toLowerCase()
+            .split(/\s+/)
+            .filter(Boolean),
+        );
         const hadOpener = relTokens.delete('opener');
         if (hadOpener || !relTokens.has('noopener') || !relTokens.has('noreferrer')) {
           relTokens.add('noopener');
@@ -560,7 +637,12 @@ function _enforceSafeElementAttributes(el, note) {
 }
 
 function _cleanAllowedHtmlOnce(htmlString, note) {
-  if (!DOMPurify || !DOMPurify.isSupported || typeof DOMPurify.sanitize !== 'function' || typeof DOMParser !== 'function') {
+  if (
+    !DOMPurify ||
+    !DOMPurify.isSupported ||
+    typeof DOMPurify.sanitize !== 'function' ||
+    typeof DOMParser !== 'function'
+  ) {
     return escapeHtml(String(htmlString || ''));
   }
   _ensurePurifyHooks();
@@ -591,13 +673,18 @@ export function replaceWithSanitizedHtml(element, html) {
     return;
   }
   const parsed = new DOMParser().parseFromString(sanitizeAllowedHtml(html), 'text/html');
-  const nodes = Array.from(parsed.body.childNodes, node => document.importNode(node, true));
+  const nodes = Array.from(parsed.body.childNodes, (node) => document.importNode(node, true));
   element.replaceChildren(...nodes);
 }
 
 export function replaceWithRenderedMarkdown(element, renderedHtml) {
   const raw = String(renderedHtml == null ? '' : renderedHtml);
-  if (!DOMPurify || !DOMPurify.isSupported || typeof DOMPurify.sanitize !== 'function' || typeof DOMParser !== 'function') {
+  if (
+    !DOMPurify ||
+    !DOMPurify.isSupported ||
+    typeof DOMPurify.sanitize !== 'function' ||
+    typeof DOMParser !== 'function'
+  ) {
     element.textContent = raw;
     return;
   }
@@ -612,13 +699,18 @@ export function replaceWithRenderedMarkdown(element, renderedHtml) {
     }
     _enforceSafeElementAttributes(el, null);
   }
-  const nodes = Array.from(parsed.body.childNodes, node => document.importNode(node, true));
+  const nodes = Array.from(parsed.body.childNodes, (node) => document.importNode(node, true));
   element.replaceChildren(...nodes);
 }
 
 export function replaceWithProcessedMarkdown(element, rawMarkdown) {
   const source = String(rawMarkdown == null ? '' : rawMarkdown);
-  if (!DOMPurify || !DOMPurify.isSupported || typeof DOMPurify.sanitize !== 'function' || typeof DOMParser !== 'function') {
+  if (
+    !DOMPurify ||
+    !DOMPurify.isSupported ||
+    typeof DOMPurify.sanitize !== 'function' ||
+    typeof DOMParser !== 'function'
+  ) {
     element.textContent = source;
     return;
   }
@@ -631,7 +723,11 @@ export function replaceWithProcessedMarkdown(element, rawMarkdown) {
   replaceWithRenderedMarkdown(element, renderedHtml);
   if (svgVisualSlots.size === 0) return;
   for (const placeholder of Array.from(element.querySelectorAll('[data-svg-visual-slot]'))) {
-    if (placeholder.tagName.toUpperCase() !== 'DIV' || placeholder.attributes.length !== 1 || placeholder.childNodes.length !== 0) {
+    if (
+      placeholder.tagName.toUpperCase() !== 'DIV' ||
+      placeholder.attributes.length !== 1 ||
+      placeholder.childNodes.length !== 0
+    ) {
       continue;
     }
     const slotId = placeholder.getAttribute('data-svg-visual-slot');
@@ -668,16 +764,17 @@ function _sanitizeAllowedHtmlTo(html, note) {
 export function hasUnclosedThinkTag(text) {
   text = normalizeThinkingMarkup(text || '');
   const openCount =
-    (text.match(/<(?:think(?:ing)?|thought)(?:\s+[^>]*)?>/gi) || []).length
-    + (text.match(/<\|channel>thought/gi) || []).length;
+    (text.match(/<(?:think(?:ing)?|thought)(?:\s+[^>]*)?>/gi) || []).length +
+    (text.match(/<\|channel>thought/gi) || []).length;
   const closeCount =
-    (text.match(/<\/(?:think(?:ing)?|thought)>/gi) || []).length
-    + (text.match(/<channel\|>/gi) || []).length;
+    (text.match(/<\/(?:think(?:ing)?|thought)>/gi) || []).length + (text.match(/<channel\|>/gi) || []).length;
   return openCount > closeCount;
 }
 
 export function startsWithReasoningPrefix(text) {
-  return /^\s*(?:thinking(?:\s+process)?\s*:|the user |user wants|we need |i need |i should |i will |i'll |i am going |let me (?:think|look|see|check|read|review|analyze|parse|figure|draft|write)|they are |the question |i can )/i.test(text || '');
+  return /^\s*(?:thinking(?:\s+process)?\s*:|the user |user wants|we need |i need |i should |i will |i'll |i am going |let me (?:think|look|see|check|read|review|analyze|parse|figure|draft|write)|they are |the question |i can )/i.test(
+    text || '',
+  );
 }
 
 export function normalizeThinkingMarkup(text) {
@@ -693,7 +790,10 @@ export function normalizeThinkingMarkup(text) {
     const thought = String(content || '').trim();
     return thought ? `<think>${thought}</think>\n` : '';
   });
-  normalized = normalized.replace(/<\|channel>response\s*\n?([\s\S]*?)<channel\|>/gi, (_m, content = '') => content || '');
+  normalized = normalized.replace(
+    /<\|channel>response\s*\n?([\s\S]*?)<channel\|>/gi,
+    (_m, content = '') => content || '',
+  );
   normalized = normalized.replace(/<\|channel>response\s*\n?/gi, '');
   normalized = normalized.replace(/<channel\|>/gi, '');
   return normalized;
@@ -708,15 +808,32 @@ function normalizePlainThinking(text) {
   if (!startsWithReasoningPrefix(trimmed)) return text;
 
   const replyStarts = [
-    'Hey', 'Hi ', 'Hi!', 'Hello', 'Sure', 'Yes', 'No ', 'No,', 'Yo', 'OK',
-    'Here', 'Absolutely', 'Of course', 'Great', 'Alright', 'Thanks', 'Welcome',
-    'Good ', "I'm happy", "I'd be"
+    'Hey',
+    'Hi ',
+    'Hi!',
+    'Hello',
+    'Sure',
+    'Yes',
+    'No ',
+    'No,',
+    'Yo',
+    'OK',
+    'Here',
+    'Absolutely',
+    'Of course',
+    'Great',
+    'Alright',
+    'Thanks',
+    'Welcome',
+    'Good ',
+    "I'm happy",
+    "I'd be",
   ];
   const prefixRegex = /^(thinking(?:\s+process)?\s*:)\s*/i;
   const escapedReplyStarts = replyStarts.map((value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const boundaryRegex = new RegExp(
     `^([\\s\\S]*?)(\\n\\n(?=${escapedReplyStarts.join('|')}|I |What|Let|This |As ))[\\s\\S]*$`,
-    'i'
+    'i',
   );
   const boundaryMatch = boundaryRegex.exec(trimmed);
 
@@ -748,7 +865,11 @@ function normalizePlainThinking(text) {
     }
   }
 
-  if (/^\s*(?:thinking(?:\s+process)?\s*:|the user |user wants|we need |let me (?:think|look|see|check|read|review|analyze|parse|figure|draft|write)|i need to |i should |i will |i'll |i am going )/i.test(trimmed)) {
+  if (
+    /^\s*(?:thinking(?:\s+process)?\s*:|the user |user wants|we need |let me (?:think|look|see|check|read|review|analyze|parse|figure|draft|write)|i need to |i should |i will |i'll |i am going )/i.test(
+      trimmed,
+    )
+  ) {
     const thinkBlock = withoutPrefix.trim();
     if (thinkBlock) return `<think>${thinkBlock}</think>`;
   }
@@ -766,9 +887,12 @@ export function extractThinkingBlocks(text) {
   let normalized = normalizePlainThinking(text);
   // Collapse <think>short</think>...real thinking...</think> into one block
   // Models sometimes emit a trivial first block then continue thinking outside tags
-  normalized = normalized.replace(/<think(?:ing)?(?:\s+[^>]*)?>.{0,30}<\/think(?:ing)?>\s*([\s\S]*?)<\/think(?:ing)?>/gi, (m, content) => {
-    return '<think>' + content.trim() + '</think>';
-  });
+  normalized = normalized.replace(
+    /<think(?:ing)?(?:\s+[^>]*)?>.{0,30}<\/think(?:ing)?>\s*([\s\S]*?)<\/think(?:ing)?>/gi,
+    (m, content) => {
+      return '<think>' + content.trim() + '</think>';
+    },
+  );
 
   // Merge consecutive <think> blocks (some models split thinking across multiple tags)
   normalized = normalized.replace(/<\/think(?:ing)?>\s*<think(?:ing)?(?:\s+[^>]*)?>/gi, '\n\n');
@@ -830,9 +954,7 @@ export function extractThinkingBlocks(text) {
   cleanContent = cleanContent.replace(/<\/think(?:ing)?>/gi, '');
 
   // Merge all thinking blocks into one — no reason to show multiple dropdowns
-  const mergedBlocks = thinkingBlocks.length > 1
-    ? [thinkingBlocks.join('\n\n')]
-    : thinkingBlocks;
+  const mergedBlocks = thinkingBlocks.length > 1 ? [thinkingBlocks.join('\n\n')] : thinkingBlocks;
 
   return {
     thinkingBlocks: mergedBlocks,
@@ -846,7 +968,9 @@ export function extractThinkingBlocks(text) {
  */
 function createThinkingSection(thinkingContent, index = 0, thinkingTime = null, mdOpts = null) {
   const id = `thinking-${Date.now()}-${index}`;
-  const timeHtml = thinkingTime ? `<span style="font-size:11px;opacity:0.4;font-variant-numeric:tabular-nums;">${thinkingTime}s</span>` : '';
+  const timeHtml = thinkingTime
+    ? `<span style="font-size:11px;opacity:0.4;font-variant-numeric:tabular-nums;">${thinkingTime}s</span>`
+    : '';
   return `
     <div class="thinking-section">
       <div class="thinking-header" data-thinking-id="${id}">
@@ -886,14 +1010,17 @@ function createTaskCompletedMarker() {
 // the surrounding text color (project rule: never colorful emoji). Operates on
 // rendered HTML: only touches text outside tags and skips <code>/<pre>.
 const _EMOJI_RE = /\p{Extended_Pictographic}/u;
-const _emojiSeg = (typeof Intl !== 'undefined' && Intl.Segmenter)
-  ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+const _emojiSeg =
+  typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
 
 function _emojiCodepoints(emoji) {
   // Twemoji filename rule: strip U+FE0F unless the sequence has a ZWJ (U+200D).
   const s = emoji.indexOf('‍') >= 0 ? emoji : emoji.replace(/️/g, '');
   const cps = [];
-  for (const ch of s) { const c = ch.codePointAt(0); if (c) cps.push(c.toString(16)); }
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    if (c) cps.push(c.toString(16));
+  }
   return cps.join('-');
 }
 function _emojiImg(emoji) {
@@ -931,7 +1058,7 @@ export function svgifyEmoji(html, opts) {
   const hasUnicode = _EMOJI_RE.test(html);
   const hasShortcode = allowShortcodes && hasEmojiShortcode(html);
   if (!hasUnicode && !hasShortcode) return html;
-  const parts = html.split(/(<[^>]*>)/);   // odd indices = tags
+  const parts = html.split(/(<[^>]*>)/); // odd indices = tags
   let codeDepth = 0;
   for (let i = 0; i < parts.length; i++) {
     if (i % 2 === 1) {
@@ -1030,12 +1157,14 @@ function svgThemeCss() {
     if (typeof CSS !== 'undefined' && CSS.supports && !CSS.supports('color', candidate)) return fallback;
     return candidate;
   };
-  return Object.entries(sources).map(([target, names]) => {
-    const resolved = computed
-      ? names.map(name => computed.getPropertyValue(name)).find(value => String(value || '').trim())
-      : '';
-    return `${target}:${safeColor(resolved, defaults[target])}`;
-  }).join(';');
+  return Object.entries(sources)
+    .map(([target, names]) => {
+      const resolved = computed
+        ? names.map((name) => computed.getPropertyValue(name)).find((value) => String(value || '').trim())
+        : '';
+      return `${target}:${safeColor(resolved, defaults[target])}`;
+    })
+    .join(';');
 }
 
 function renderSvgSandbox(source) {
@@ -1048,33 +1177,32 @@ function _buildSvgSandboxSpec(source) {
   const viewBox = cleaned.match(/\bviewBox\s*=\s*["']\s*[-+\d.]+\s+[-+\d.]+\s+([-+\d.]+)\s+([-+\d.]+)\s*["']/i);
   const width = viewBox ? Number(viewBox[1]) : 16;
   const height = viewBox ? Number(viewBox[2]) : 9;
-  const ratio = Number.isFinite(width / height) && width > 0 && height > 0
-    ? Math.max(0.5, Math.min(3, width / height)) : (16 / 9);
+  const ratio =
+    Number.isFinite(width / height) && width > 0 && height > 0 ? Math.max(0.5, Math.min(3, width / height)) : 16 / 9;
   // Extract only a strict text-only SVG title. Do not reparse model output as DOM.
   // Nested or malformed title markup falls back to the generic accessible label.
-  const decodeSvgTitleEntities = value => String(value || '').replace(
-    /&(?:#([0-9]+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));/gi,
-    (entity, decimal, hex, named) => {
-      if (named) {
-        return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[named.toLowerCase()];
-      }
-      const codePoint = Number.parseInt(decimal || hex, decimal ? 10 : 16);
-      if (
-        !Number.isInteger(codePoint)
-        || codePoint < 0
-        || codePoint > 0x10ffff
-        || (codePoint >= 0xd800 && codePoint <= 0xdfff)
-      ) {
-        return '\uFFFD';
-      }
-      return String.fromCodePoint(codePoint);
-    },
-  );
+  const decodeSvgTitleEntities = (value) =>
+    String(value || '').replace(
+      /&(?:#([0-9]+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));/gi,
+      (entity, decimal, hex, named) => {
+        if (named) {
+          return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[named.toLowerCase()];
+        }
+        const codePoint = Number.parseInt(decimal || hex, decimal ? 10 : 16);
+        if (
+          !Number.isInteger(codePoint) ||
+          codePoint < 0 ||
+          codePoint > 0x10ffff ||
+          (codePoint >= 0xd800 && codePoint <= 0xdfff)
+        ) {
+          return '\uFFFD';
+        }
+        return String.fromCodePoint(codePoint);
+      },
+    );
 
   const titleMatch = /<title(?:\s[^<>]*)?>([^<>]*)<\/title\s*>/i.exec(cleaned);
-  const extractedTitle = titleMatch
-    ? decodeSvgTitleEntities(titleMatch[1]).trim()
-    : '';
+  const extractedTitle = titleMatch ? decodeSvgTitleEntities(titleMatch[1]).trim() : '';
   const title = extractedTitle || 'Visual explanation';
   const csp = "default-src 'none'; img-src 'none'; media-src 'none'; font-src 'none'; style-src 'unsafe-inline'";
   const srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${csp}"><style>:root{${svgThemeCss()}}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);overflow:hidden}body{display:grid;place-items:center}svg{display:block;width:100%;height:100%;max-width:100%;background:var(--bg);color:var(--fg)}</style></head><body>${cleaned}</body></html>`;
@@ -1103,7 +1231,7 @@ function replaceRawSvgBlocks(source, makePlaceholder) {
   let cursor = 0;
   let output = '';
 
-  const isTagBoundary = index => index >= lower.length || /[\s/>]/.test(lower[index]);
+  const isTagBoundary = (index) => index >= lower.length || /[\s/>]/.test(lower[index]);
   while (cursor < input.length) {
     let start = lower.indexOf('<svg', cursor);
     while (start !== -1 && !isTagBoundary(start + 4)) {
@@ -1202,10 +1330,16 @@ function extractCodeSpansAndEscapes(source, makeCodeSpan, escapeToken) {
       while (source[index + run] === '`') run++;
       let close = -1;
       for (let probe = index + run; probe < source.length;) {
-        if (source[probe] !== '`') { probe++; continue; }
+        if (source[probe] !== '`') {
+          probe++;
+          continue;
+        }
         let length = 1;
         while (source[probe + length] === '`') length++;
-        if (length === run) { close = probe; break; }
+        if (length === run) {
+          close = probe;
+          break;
+        }
         probe += length;
       }
       const code = close === -1 ? '' : source.slice(index + run, close);
@@ -1254,7 +1388,12 @@ function _noteTaskIndent(ws) {
 // fence can be a task or a fence for the task walk in core/notes_markdown.py
 // or markdownTasks.js (each starts with `>`), so task numbering is unchanged.
 const NOTE_QUOTE_PREFIX = '> ';
-const quotedLine = raw => (raw === NOTE_QUOTE_PREFIX.trimEnd() ? '' : raw.startsWith(NOTE_QUOTE_PREFIX) ? raw.slice(NOTE_QUOTE_PREFIX.length) : null);
+const quotedLine = (raw) =>
+  raw === NOTE_QUOTE_PREFIX.trimEnd()
+    ? ''
+    : raw.startsWith(NOTE_QUOTE_PREFIX)
+      ? raw.slice(NOTE_QUOTE_PREFIX.length)
+      : null;
 
 function prepareNoteTasks(src, renderFence, { quotes = false } = {}) {
   const out = [];
@@ -1262,9 +1401,11 @@ function prepareNoteTasks(src, renderFence, { quotes = false } = {}) {
   let index = 0;
   // `raw`: the fence as written, less the quote prefix of its first line,
   // which stays in front of the placeholder.
-  const emit = close => {
+  const emit = (close) => {
     const raw = [fence.open, ...fence.raw, ...(close == null ? [] : [fence.closeRaw])].join('\n');
-    out.push(`${fence.quoted ? NOTE_QUOTE_PREFIX : ''}${renderFence(fence.lang, fence.body.join('\n'), { open: fence.open, close, body: fence.body, raw })}`);
+    out.push(
+      `${fence.quoted ? NOTE_QUOTE_PREFIX : ''}${renderFence(fence.lang, fence.body.join('\n'), { open: fence.open, close, body: fence.body, raw })}`,
+    );
     fence = null;
   };
   for (const raw of String(src).replace(/\r\n/g, '\n').split('\n')) {
@@ -1272,7 +1413,11 @@ function prepareNoteTasks(src, renderFence, { quotes = false } = {}) {
       const line = quotedLine(raw);
       if (line !== null) {
         const marker = NOTE_FENCE_RE.exec(line);
-        if (marker && marker[1][0] === fence.char && marker[1].length >= fence.len) { fence.closeRaw = raw; emit(line); continue; }
+        if (marker && marker[1][0] === fence.char && marker[1].length >= fence.len) {
+          fence.closeRaw = raw;
+          emit(line);
+          continue;
+        }
         fence.body.push(line);
         fence.raw.push(raw);
         continue;
@@ -1292,12 +1437,29 @@ function prepareNoteTasks(src, renderFence, { quotes = false } = {}) {
       continue;
     }
     if (marker) {
-      fence = { char: marker[1][0], len: marker[1].length, lang: (/^\s*(\w+)/.exec(marker[2]) || [])[1], body: [], raw: [], open: raw, quoted: false };
+      fence = {
+        char: marker[1][0],
+        len: marker[1].length,
+        lang: (/^\s*(\w+)/.exec(marker[2]) || [])[1],
+        body: [],
+        raw: [],
+        open: raw,
+        quoted: false,
+      };
       continue;
     }
-    const quotedMarker = quotes && raw.startsWith(NOTE_QUOTE_PREFIX) ? NOTE_FENCE_RE.exec(raw.slice(NOTE_QUOTE_PREFIX.length)) : null;
+    const quotedMarker =
+      quotes && raw.startsWith(NOTE_QUOTE_PREFIX) ? NOTE_FENCE_RE.exec(raw.slice(NOTE_QUOTE_PREFIX.length)) : null;
     if (quotedMarker) {
-      fence = { char: quotedMarker[1][0], len: quotedMarker[1].length, lang: (/^\s*(\w+)/.exec(quotedMarker[2]) || [])[1], body: [], raw: [], open: raw.slice(NOTE_QUOTE_PREFIX.length), quoted: true };
+      fence = {
+        char: quotedMarker[1][0],
+        len: quotedMarker[1].length,
+        lang: (/^\s*(\w+)/.exec(quotedMarker[2]) || [])[1],
+        body: [],
+        raw: [],
+        open: raw.slice(NOTE_QUOTE_PREFIX.length),
+        quoted: true,
+      };
       continue;
     }
     const task = NOTE_TASK_RE.exec(raw);
@@ -1325,8 +1487,10 @@ export function noteImageSrc(rawUrl) {
   try {
     if (/^blob:/i.test(url)) return new URL(url.slice(5)).origin === window.location.origin ? url : '';
     const parsed = new URL(url, window.location.origin);
-    if (parsed.origin === window.location.origin
-      && (parsed.pathname.startsWith('/api/upload/') || NOTE_MEDIA_PATH_RE.test(parsed.pathname))) {
+    if (
+      parsed.origin === window.location.origin &&
+      (parsed.pathname.startsWith('/api/upload/') || NOTE_MEDIA_PATH_RE.test(parsed.pathname))
+    ) {
       return parsed.pathname + parsed.search;
     }
   } catch (_) {
@@ -1343,8 +1507,13 @@ const NOTE_UPLOAD_PATH_RE = /^\/api\/upload\/[0-9a-f]{32}(?:\.[a-z0-9]{1,16})?$/
 function noteUploadElsewhere(rawUrl) {
   try {
     const parsed = new URL(String(rawUrl || '').trim());
-    if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && !parsed.search && !parsed.hash
-      && NOTE_UPLOAD_PATH_RE.test(parsed.pathname)) return parsed.pathname;
+    if (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      !parsed.search &&
+      !parsed.hash &&
+      NOTE_UPLOAD_PATH_RE.test(parsed.pathname)
+    )
+      return parsed.pathname;
   } catch (_) {}
   return '';
 }
@@ -1412,9 +1581,15 @@ export function noteLinkAllowed(value) {
 // attributes in the same inert template walk. Inline styles can also load
 // resources, so notes keep none.
 function _isNoteFetch(name, value) {
-  return name === 'srcset' || name === 'poster' || name === 'background' || name === 'ping' || name === 'xlink:href'
-    || name === 'style'
-    || (name === 'src' && !noteImageSrc(value));
+  return (
+    name === 'srcset' ||
+    name === 'poster' ||
+    name === 'background' ||
+    name === 'ping' ||
+    name === 'xlink:href' ||
+    name === 'style' ||
+    (name === 'src' && !noteImageSrc(value))
+  );
 }
 
 // The notes dialect (`opts.dialect === 'notes'`) is what the note editor
@@ -1427,7 +1602,8 @@ function _isNoteFetch(name, value) {
 // backslash, then `]`) never closes it: the editor writes a typed `\[c\]` as
 // `\\\[c\\]`, which reads back as text, not as math around `c\`.
 const NOTE_DISPLAY_MATH_RE = /\\\[((?:[^\\]|\\[\s\S])*?)\\\]/g;
-const NOTE_ESCAPE_RE = /((?<!`)(`+)(?!`)[\s\S]*?(?<!`)\2(?!`))|(\\\[(?:[^\\]|\\[\s\S])*?\\\]|\\\([^\n]*?\\\))|\\([\\`*~#\-+.>|$<_!\[\]:])/g;
+const NOTE_ESCAPE_RE =
+  /((?<!`)(`+)(?!`)[\s\S]*?(?<!`)\2(?!`))|(\\\[(?:[^\\]|\\[\s\S])*?\\\]|\\\([^\n]*?\\\))|\\([\\`*~#\-+.>|$<_!\[\]:])/g;
 // A code span in a note is any run of backticks closed by a run of the same
 // length, so code can hold a backtick (CommonMark). Chat keeps single ticks.
 const NOTE_CODE_SPAN_RE = /(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g;
@@ -1441,7 +1617,8 @@ const ISLAND_CLASS = 'md-island';
 
 // A finished task line in notes mode: its checkbox, then its text up to the
 // end of the item (task items never nest a list, see data-indent).
-const NOTE_TASK_LABEL_RE = /(<span class="md-task-box" role="checkbox" aria-checked="(?:true|false)" tabindex="0")><\/span><span class="md-task-text">([^\n]*?)<\/span><\/li>/g;
+const NOTE_TASK_LABEL_RE =
+  /(<span class="md-task-box" role="checkbox" aria-checked="(?:true|false)" tabindex="0")><\/span><span class="md-task-text">([^\n]*?)<\/span><\/li>/g;
 
 // The text a fragment of the renderer's own markup shows, as textContent
 // would read it, without parsing it.
@@ -1450,7 +1627,10 @@ function _htmlText(html) {
   // tag always ends at its first `>`); entities are decoded after.
   let text = '';
   for (let at = 0, s = String(html); at < s.length; at++) {
-    if (s[at] !== '<') { text += s[at]; continue; }
+    if (s[at] !== '<') {
+      text += s[at];
+      continue;
+    }
     const end = s.indexOf('>', at);
     if (end < 0) break;
     at = end;
@@ -1485,9 +1665,13 @@ export function mdToHtml(src, opts) {
   const rawFences = new Map();
   const rawSource = (text, afterEscape = false) => {
     let out = String(text);
-    for (let i = 0; i < 4 && /___(?:MD_ESC|INLINE_CODE|ALLOWED_HTML|MD_TAG|CODE_BLOCK|MERMAID_BLOCK|SVG_BLOCK)_/.test(out); i++) {
+    for (
+      let i = 0;
+      i < 4 && /___(?:MD_ESC|INLINE_CODE|ALLOWED_HTML|MD_TAG|CODE_BLOCK|MERMAID_BLOCK|SVG_BLOCK)_/.test(out);
+      i++
+    ) {
       out = out
-        .replace(/___(?:CODE|MERMAID|SVG)_BLOCK_\d+___/g, m => rawFences.get(m) ?? m)
+        .replace(/___(?:CODE|MERMAID|SVG)_BLOCK_\d+___/g, (m) => rawFences.get(m) ?? m)
         .replace(/___INLINE_CODE_(\d+)___/g, (_m, n) => rawInlineCode[Number(n)] ?? '')
         .replace(/___ALLOWED_HTML_(\d+)___/g, (_m, n) => rawAllowedHtml[Number(n)] ?? '')
         .replace(/___MD_ESC_(\d+)___/g, (_m, n) => `\\${escapedChars[Number(n)]}`)
@@ -1507,16 +1691,16 @@ export function mdToHtml(src, opts) {
   // Raw HTML is sanitized while the notes dialect still holds its escaped
   // characters as placeholders, so they go back first: the sanitizer must
   // see `javascript\:` as the `javascript:` the page would end up with.
-  const restoreNoteEscapes = html => (escapedChars.length ? html.replace(/___MD_ESC_(\d+)___/g, (_m, i) => escapeHtml(escapedChars[Number(i)])) : html);
+  const restoreNoteEscapes = (html) =>
+    escapedChars.length ? html.replace(/___MD_ESC_(\d+)___/g, (_m, i) => escapeHtml(escapedChars[Number(i)])) : html;
   const noteHtml = notesImages || notesDialect || interactiveTasks ? { images: notesImages } : null;
   const allowedHtmlBlocks = [];
   const codeBlocks = [];
   const inlineCodeBlocks = [];
   const mermaidBlocks = [];
   const svgVisualSlots = opts && opts._svgVisualSlots instanceof Map ? opts._svgVisualSlots : null;
-  const svgVisualSlotNonce = opts && typeof opts._svgVisualSlotNonce === 'string' && opts._svgVisualSlotNonce
-    ? opts._svgVisualSlotNonce
-    : '';
+  const svgVisualSlotNonce =
+    opts && typeof opts._svgVisualSlotNonce === 'string' && opts._svgVisualSlotNonce ? opts._svgVisualSlotNonce : '';
   const emitSvgVisual = (svgSource) => {
     if (svgVisualSlots && svgVisualSlotNonce) {
       const slotId = `${svgVisualSlotNonce}-${svgVisualSlots.size}`;
@@ -1540,7 +1724,8 @@ export function mdToHtml(src, opts) {
     return placeholder;
   };
   const renderFenceBlock = (lang, code, fence) => {
-    const fenceSource = sourceMap && fence ? [fence.open, ...fence.body, ...(fence.close == null ? [] : [fence.close])].join('\n') : '';
+    const fenceSource =
+      sourceMap && fence ? [fence.open, ...fence.body, ...(fence.close == null ? [] : [fence.close])].join('\n') : '';
     const cleaned = code
       .replace(/\r\n/g, '\n')
       .replace(/[ \t]+$/gm, '')
@@ -1568,19 +1753,26 @@ export function mdToHtml(src, opts) {
     }
 
     // Documents keep the fenced text exactly; chat trims it as it always has.
-    const escaped = (commonmark ? code.replace(/\r\n/g, '\n') : cleaned).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const escaped = (commonmark ? code.replace(/\r\n/g, '\n') : cleaned)
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&');
     const placeholder = `___CODE_BLOCK_${codeBlocks.length}___`;
 
     const langClass = lang ? ` class="language-${lang}"` : '';
-    const runnableLangs = ['python','py','javascript','js','html','bash','sh','shell','zsh'];
-    const runBtn = (lang && runnableLangs.includes(lang.toLowerCase()))
-      ? `<button type="button" class="run-code" data-code="${escapeHtml(escaped)}" data-lang="${lang}" title="Run code"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>`
-      : '';
+    const runnableLangs = ['python', 'py', 'javascript', 'js', 'html', 'bash', 'sh', 'shell', 'zsh'];
+    const runBtn =
+      lang && runnableLangs.includes(lang.toLowerCase())
+        ? `<button type="button" class="run-code" data-code="${escapeHtml(escaped)}" data-lang="${lang}" title="Run code"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>`
+        : '';
     const editBtn = `<button type="button" class="edit-code" title="Edit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>`;
-    const fenceStamp = sourceMap && fence
-      ? ` data-md-open="${escapeHtml(fence.open)}"${fence.close == null ? '' : ` data-md-close="${escapeHtml(fence.close)}"`}`
-      : '';
-    codeBlocks.push(`<pre${fenceStamp}><code${langClass} data-lang="${lang || ''}">${escapeHtml(escaped)}</code>${runBtn}${editBtn}<button type="button" class="copy-code" data-code="${escapeHtml(escaped)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></pre>`);
+    const fenceStamp =
+      sourceMap && fence
+        ? ` data-md-open="${escapeHtml(fence.open)}"${fence.close == null ? '' : ` data-md-close="${escapeHtml(fence.close)}"`}`
+        : '';
+    codeBlocks.push(
+      `<pre${fenceStamp}><code${langClass} data-lang="${lang || ''}">${escapeHtml(escaped)}</code>${runBtn}${editBtn}<button type="button" class="copy-code" data-code="${escapeHtml(escaped)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></pre>`,
+    );
 
     return placeholder;
   };
@@ -1595,10 +1787,13 @@ export function mdToHtml(src, opts) {
   let escapePrefix = '___ESC_';
   for (let suffix = 0; commonmark && s.includes(escapePrefix); suffix++) escapePrefix = `___ESC${suffix}_`;
   const escapePattern = commonmark ? new RegExp(`${escapePrefix}(\\d{2,3})___`, 'g') : null;
-  const restoreEscapes = (text, encode) => commonmark ? text.replace(escapePattern, (_, code) => {
-    const char = String.fromCharCode(Number(code));
-    return encode ? encode(char) : char;
-  }) : text;
+  const restoreEscapes = (text, encode) =>
+    commonmark
+      ? text.replace(escapePattern, (_, code) => {
+          const char = String.fromCharCode(Number(code));
+          return encode ? encode(char) : char;
+        })
+      : text;
 
   s = commonmark
     ? replaceFencedBlocks(s, renderFence)
@@ -1619,19 +1814,24 @@ export function mdToHtml(src, opts) {
   // ___ALLOWED_HTML_ placeholder — corrupting the command. The old inline-code
   // pass ran after those passes, too late to protect it.
   const inlineCode = (match, code) => {
-    if (code.startsWith('___CODE_BLOCK_') || code.startsWith('___MERMAID_BLOCK_') || code.startsWith('___SVG_BLOCK_')) return match;
+    if (code.startsWith('___CODE_BLOCK_') || code.startsWith('___MERMAID_BLOCK_') || code.startsWith('___SVG_BLOCK_'))
+      return match;
     const placeholder = `___INLINE_CODE_${inlineCodeBlocks.length}___`;
     inlineCodeBlocks.push(`<code>${escapeHtml(code)}</code>`);
     rawInlineCode.push(match);
     return placeholder;
   };
   if (commonmark) {
-    s = extractCodeSpansAndEscapes(s, (code) => {
-      const placeholder = `___INLINE_CODE_${inlineCodeBlocks.length}___`;
-      inlineCodeBlocks.push(`<code>${escapeHtml(code)}</code>`);
-      rawInlineCode.push(code);
-      return placeholder;
-    }, (char) => `${escapePrefix}${char.charCodeAt(0)}___`);
+    s = extractCodeSpansAndEscapes(
+      s,
+      (code) => {
+        const placeholder = `___INLINE_CODE_${inlineCodeBlocks.length}___`;
+        inlineCodeBlocks.push(`<code>${escapeHtml(code)}</code>`);
+        rawInlineCode.push(code);
+        return placeholder;
+      },
+      (char) => `${escapePrefix}${char.charCodeAt(0)}___`,
+    );
   } else if (notesDialect) {
     s = s.replace(NOTE_CODE_SPAN_RE, (match, _run, code) => {
       if (!code) return match;
@@ -1644,7 +1844,10 @@ export function mdToHtml(src, opts) {
     // Underline, superscript, subscript and highlight survive the escape
     // pass below as tokens, and become their tags at the end.
     for (let i = 0; i < 4; i++) {
-      const next = s.replace(NOTE_HTML_MARK_RE, (_m, tag, inner) => `___MD_TAG_${tag.toLowerCase()}___${inner}___MD_TAG_/${tag.toLowerCase()}___`);
+      const next = s.replace(
+        NOTE_HTML_MARK_RE,
+        (_m, tag, inner) => `___MD_TAG_${tag.toLowerCase()}___${inner}___MD_TAG_/${tag.toLowerCase()}___`,
+      );
       if (next === s) break;
       s = next;
     }
@@ -1657,7 +1860,7 @@ export function mdToHtml(src, opts) {
   // Some models occasionally omit the requested ```svg fence. Treat a
   // complete raw SVG element as the same visual artifact, while fenced and
   // inline-code examples remain protected by the extraction passes above.
-  s = replaceRawSvgBlocks(s, rawSvg => {
+  s = replaceRawSvgBlocks(s, (rawSvg) => {
     const placeholder = `___SVG_BLOCK_${svgBlocks.length}___`;
     svgBlocks.push(sourceMap ? island(rawSource(rawSvg), emitSvgVisual(rawSvg), true) : emitSvgVisual(rawSvg));
     return placeholder;
@@ -1671,23 +1874,14 @@ export function mdToHtml(src, opts) {
   const ANCHOR_KIND = '(?:session|document|note|image|email|event|task|skill|research|cookbook)';
   // Case A: `[Name] [#kind-id]` — agent put the URL in brackets, often
   // in a table cell next to the label. Pair them.
-  s = s.replace(
-    new RegExp(`\\[([^\\]\\n]+?)\\]\\s*\\[#(${ANCHOR_KIND}-[A-Za-z0-9_-]+)\\]`, 'g'),
-    '[$1](#$2)',
-  );
+  s = s.replace(new RegExp(`\\[([^\\]\\n]+?)\\]\\s*\\[#(${ANCHOR_KIND}-[A-Za-z0-9_-]+)\\]`, 'g'), '[$1](#$2)');
   // Case B: bare `[#kind-id]` with no preceding label — give it a
   // generic "→ open" link text so it still renders as a button.
-  s = s.replace(
-    new RegExp(`\\[#(${ANCHOR_KIND}-[A-Za-z0-9_-]+)\\]`, 'g'),
-    '[→ open](#$1)',
-  );
+  s = s.replace(new RegExp(`\\[#(${ANCHOR_KIND}-[A-Za-z0-9_-]+)\\]`, 'g'), '[→ open](#$1)');
   // Case C: bare `#kind-id` in plain text — only when it's word-
   // boundary delimited and NOT already inside a markdown link or
   // anchor syntax. Use a lookbehind for `](` or `[` to skip those.
-  s = s.replace(
-    new RegExp(`(^|[^\\[(])#(${ANCHOR_KIND}-[A-Za-z0-9_-]+)\\b`, 'g'),
-    '$1[#$2](#$2)',
-  );
+  s = s.replace(new RegExp(`(^|[^\\[(])#(${ANCHOR_KIND}-[A-Za-z0-9_-]+)\\b`, 'g'), '$1[#$2](#$2)');
   // Legacy search_chats output used bare session hashes (`#<uuid>`). Upgrade
   // those too so old answers and model summaries remain clickable.
   s = s.replace(
@@ -1714,8 +1908,11 @@ export function mdToHtml(src, opts) {
   // before it checks the parsed HTML: the notes dialect's escapes first, then
   // the documents' tokens. Character references cannot introduce structural
   // markup.
-  const cleanAllowedHtml = (html) => _sanitizeAllowedHtmlTo(
-    restoreEscapes(restoreNoteEscapes(html), (char) => `&#${char.charCodeAt(0)};`), noteHtml);
+  const cleanAllowedHtml = (html) =>
+    _sanitizeAllowedHtmlTo(
+      restoreEscapes(restoreNoteEscapes(html), (char) => `&#${char.charCodeAt(0)};`),
+      noteHtml,
+    );
   // `raw` is what the block stood for in the source, for the editor's stamps.
   const pushAllowedHtml = (html, raw) => {
     const placeholder = `___ALLOWED_HTML_${allowedHtmlBlocks.length}___`;
@@ -1732,9 +1929,10 @@ export function mdToHtml(src, opts) {
     if (title !== undefined) title = literal(title);
     if (!notesImages) return imageHtml(alt, url, title);
     // The image's markdown as written, for the editor's stamps.
-    const stamps = (extra = '') => (sourceMap
-      ? ` data-md-image=""${extra} data-md-alt="${escapeHtml(rawSource(alt))}" data-md-dest="${escapeHtml(rawSource(match.slice(match.indexOf('](') + 2, -1)))}"`
-      : '');
+    const stamps = (extra = '') =>
+      sourceMap
+        ? ` data-md-image=""${extra} data-md-alt="${escapeHtml(rawSource(alt))}" data-md-dest="${escapeHtml(rawSource(match.slice(match.indexOf('](') + 2, -1)))}"`
+        : '';
     // Every <img> below is built from escaped parts here, so it skips the
     // allowed-HTML sanitizer, which would strip the data: URLs this policy
     // accepts and every external src. Raw HTML never reaches this branch.
@@ -1743,14 +1941,20 @@ export function mdToHtml(src, opts) {
     if (uploadSrc) {
       // Written back as the note wrote it until it loads here (see
       // noteImages.js): an upload this server does not have keeps its address.
-      return pushAllowedHtml(`<img class="md-note-image" src="${escapeHtml(noteMediaSrc(uploadSrc, mediaNote))}" alt="${escapeHtml(alt || '')}"${noteImageSize(title)}${stamps(' data-md-upload=""')} loading="lazy" decoding="async">`, rawSource(match));
+      return pushAllowedHtml(
+        `<img class="md-note-image" src="${escapeHtml(noteMediaSrc(uploadSrc, mediaNote))}" alt="${escapeHtml(alt || '')}"${noteImageSize(title)}${stamps(' data-md-upload=""')} loading="lazy" decoding="async">`,
+        rawSource(match),
+      );
     }
     const externalSrc = !imgSrc && externalImages ? noteExternalImageSrc(url) : '';
     if (externalSrc) {
       // Stamped like the link it would otherwise be, so the editor writes
       // back the markdown as written whatever the rendering shows. It never
       // sends a referrer or a credential.
-      return pushAllowedHtml(`<img class="md-note-image md-note-external" src="${escapeHtml(externalSrc)}" alt="${escapeHtml(alt || '')}"${noteImageSize(title)}${stamps()} referrerpolicy="no-referrer" loading="lazy" decoding="async">`, rawSource(match));
+      return pushAllowedHtml(
+        `<img class="md-note-image md-note-external" src="${escapeHtml(externalSrc)}" alt="${escapeHtml(alt || '')}"${noteImageSize(title)}${stamps()} referrerpolicy="no-referrer" loading="lazy" decoding="async">`,
+        rawSource(match),
+      );
     }
     if (!imgSrc) {
       if (!sourceMap) return linkHtml(alt || url, url);
@@ -1758,7 +1962,10 @@ export function mdToHtml(src, opts) {
       // the editor writes back as the image it is.
       return pushAllowedHtml(cleanAllowedHtml(linkHtml(alt || url, url, false, stamps())), rawSource(match));
     }
-    return pushAllowedHtml(`<img class="md-note-image" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(alt || '')}"${noteImageSize(title)} loading="lazy" decoding="async">`, rawSource(match));
+    return pushAllowedHtml(
+      `<img class="md-note-image" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(alt || '')}"${noteImageSize(title)} loading="lazy" decoding="async">`,
+      rawSource(match),
+    );
   });
 
   // Convert markdown links [text](url) to clickable links
@@ -1766,26 +1973,26 @@ export function mdToHtml(src, opts) {
   s = s.replace(/\[((?:\\.|[^\]\\\n])+)\]\(([^)]+)\)/g, (match, text, url) => {
     const label = text.replace(/\\([\[\]])/g, '$1');
     if (!sourceMap) return linkHtml(label, literal(url), notesDialect);
-    return pushAllowedHtml(cleanAllowedHtml(linkHtml(label, literal(url), true, ` data-md-dest="${escapeHtml(rawSource(url))}"`)), rawSource(match));
+    return pushAllowedHtml(
+      cleanAllowedHtml(linkHtml(label, literal(url), true, ` data-md-dest="${escapeHtml(rawSource(url))}"`)),
+      rawSource(match),
+    );
   });
 
   // Autolink bare URLs (http/https). Skips URLs already inside <a> tags
   // (placed by markdown link replacement above) and URLs in backticks.
-  s = s.replace(
-    /(^|[\s(<])(https?:\/\/[^\s<>"'`\]]+[^\s<>"'`\].,;:!?])/g,
-    (match, prefix, url) => {
-      // A ")" the URL never opened closes the text around it, as in
-      // "(see https://example.com/booking)": it stays out of the link.
-      // Balanced ones, as in Wikipedia's ".../Mercury_(planet)", stay in.
-      let trail = '';
-      const unopened = () => url.endsWith(')') && (url.match(/\)/g) || []).length > (url.match(/\(/g) || []).length;
-      while (unopened() || (trail && /[.,;:!?]$/.test(url))) {
-        trail = url.slice(-1) + trail;
-        url = url.slice(0, -1);
-      }
-      return `${prefix}${linkHtml(literal(url), literal(url))}${trail}`;
+  s = s.replace(/(^|[\s(<])(https?:\/\/[^\s<>"'`\]]+[^\s<>"'`\].,;:!?])/g, (match, prefix, url) => {
+    // A ")" the URL never opened closes the text around it, as in
+    // "(see https://example.com/booking)": it stays out of the link.
+    // Balanced ones, as in Wikipedia's ".../Mercury_(planet)", stay in.
+    let trail = '';
+    const unopened = () => url.endsWith(')') && (url.match(/\)/g) || []).length > (url.match(/\(/g) || []).length;
+    while (unopened() || (trail && /[.,;:!?]$/.test(url))) {
+      trail = url.slice(-1) + trail;
+      url = url.slice(0, -1);
     }
-  );
+    return `${prefix}${linkHtml(literal(url), literal(url))}${trail}`;
+  });
 
   // Autolink scheme-less domains the model often emits as plain text
   // (e.g. "techcrunch.com/ai", "perplexity.ai", "www.wired.com"). The TLD
@@ -1801,7 +2008,7 @@ export function mdToHtml(src, opts) {
       const trail = (domain.match(/[.,;:!?)]+$/) || [''])[0];
       const core = trail ? domain.slice(0, -trail.length) : domain;
       return `${prefix}${linkHtml(literal(core), 'https://' + literal(core))}${trail}`;
-    }
+    },
   );
 
   // Extract <details>...</details> blocks and replace with placeholders.
@@ -1812,8 +2019,9 @@ export function mdToHtml(src, opts) {
 
   // ALSO preserve <a>/<img> tags the same way (they're now in the HTML from
   // markdown conversion)
-  s = s.replace(/<(?:a\s+[^>]*>.*?<\/a|img\s+[^>]*?)>/gi,
-    (match) => pushAllowedHtml(cleanAllowedHtml(match), rawSource(_stripHtmlTags(match))));
+  s = s.replace(/<(?:a\s+[^>]*>.*?<\/a|img\s+[^>]*?)>/gi, (match) =>
+    pushAllowedHtml(cleanAllowedHtml(match), rawSource(_stripHtmlTags(match))),
+  );
 
   // Now escape everything else
   s = escapeHtmlText(s);
@@ -1843,23 +2051,39 @@ export function mdToHtml(src, opts) {
   // Display math: \[ ... \]  — GPT-style delimiter (gpt-5.x, Claude, etc.).
   // Handle before $$/$ so all common delimiters render.
   s = s.replace(notesDialect ? NOTE_DISPLAY_MATH_RE : /\\\[([\s\S]*?)\\\]/g, (match, math) => {
-    try { return pushMath(math, true, match); } catch (e) { return match; }
+    try {
+      return pushMath(math, true, match);
+    } catch (e) {
+      return match;
+    }
   });
   // Inline math: \( ... \)  — GPT-style inline delimiter. Single-line only
   // ([^\n]) so a stray escaped paren in prose can't swallow across lines.
   s = s.replace(/\\\(([^\n]*?)\\\)/g, (match, math) => {
-    try { return pushMath(math, false, match); } catch (e) { return match; }
+    try {
+      return pushMath(math, false, match);
+    } catch (e) {
+      return match;
+    }
   });
   // Display math: $$...$$
   s = s.replace(/\$\$([\s\S]*?)\$\$/g, (match, math) => {
-    try { return pushMath(math, true, match); } catch (e) { return match; }
+    try {
+      return pushMath(math, true, match);
+    } catch (e) {
+      return match;
+    }
   });
   // Inline math: $...$ — single line only, and Pandoc-style delimiter rules so
   // currency doesn't render as math ("$5 to $10"): the opening $ must be
   // immediately followed by a non-space, the closing $ must be immediately
   // preceded by a non-space and not followed by a digit.
   s = s.replace(/(?<![\$\d])\$(?!\$)(?=\S)([^\$\n]+?)(?<=\S)\$(?!\$|\d)/g, (match, math) => {
-    try { return pushMath(math, false, match); } catch (e) { return match; }
+    try {
+      return pushMath(math, false, match);
+    } catch (e) {
+      return match;
+    }
   });
 
   if (sawPendingMath) _scheduleMathFlush();
@@ -1877,13 +2101,14 @@ export function mdToHtml(src, opts) {
 
     let html = '<table style="border-collapse: collapse; width: 100%; margin: 10px 0;">';
     // A note keeps a column's alignment (`:--`, `:-:`, `--:`).
-    const aligns = notesDialect && /^[\s|:\-]+$/.test(rows[1])
-      ? splitTableRow(rows[1]).map(cell => {
-        const left = cell.startsWith(':');
-        const right = cell.endsWith(':');
-        return left && right ? 'center' : right ? 'right' : left ? 'left' : '';
-      })
-      : [];
+    const aligns =
+      notesDialect && /^[\s|:\-]+$/.test(rows[1])
+        ? splitTableRow(rows[1]).map((cell) => {
+            const left = cell.startsWith(':');
+            const right = cell.endsWith(':');
+            return left && right ? 'center' : right ? 'right' : left ? 'left' : '';
+          })
+        : [];
 
     rows.forEach((row, idx) => {
       if (idx === 1 && /^[\s|:\-]+$/.test(row)) {
@@ -1916,24 +2141,28 @@ export function mdToHtml(src, opts) {
     // Documents: adjacent and nested emphasis, with escaped markers left alone.
     s = s.replace(/(?<!\\)\*\*\*([^*\n]+)(?<!\\)\*\*\*/g, '<strong><em>$1</em></strong>');
     s = s.replace(/(?<!\\)\*\*((?:[^*\n]|(?<!\\)\*(?!\s)[^*\n]+(?<!\s)(?<!\\)\*)+)(?<!\\)\*\*/g, '<strong>$1</strong>');
-    s = s.replace(/(?<!\\)\*\*([^*\n]+)(?<!\\)\*\*/g, '<strong>$1</strong>').replace(/(?<!\\)\*(?!\s)([^*\n]+?)(?<!\s)(?<!\\)\*/g, '<em>$1</em>');
+    s = s
+      .replace(/(?<!\\)\*\*([^*\n]+)(?<!\\)\*\*/g, '<strong>$1</strong>')
+      .replace(/(?<!\\)\*(?!\s)([^*\n]+?)(?<!\s)(?<!\\)\*/g, '<em>$1</em>');
     s = s.replace(/(?<!\\)~~([^~\n]+)(?<!\\)~~/g, '<del>$1</del>');
   } else {
     // In a note, a single `*` only opens emphasis when text follows it and only
     // closes it after text, on the same line, as in CommonMark. Otherwise the
     // `* ` of a bullet paired with the next bullet's and the list became italics.
-    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-         .replace(notesDialect ? /\*(?![\s*])([^*\n]*[^\s*])\*/g : /\*([^*]+)\*/g, '<em>$1</em>');
+    s = s
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(notesDialect ? /\*(?![\s*])([^*\n]*[^\s*])\*/g : /\*([^*]+)\*/g, '<em>$1</em>');
     s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
   }
 
   // Headers
-  s = s.replace(/^###### (.*)$/gm, '<h6>$1</h6>')
-       .replace(/^##### (.*)$/gm, '<h5>$1</h5>')
-       .replace(/^#### (.*)$/gm, '<h4>$1</h4>')
-       .replace(/^### (.*)$/gm, '<h3>$1</h3>')
-       .replace(/^## (.*)$/gm, '<h2>$1</h2>')
-       .replace(/^# (.*)$/gm, '<h1>$1</h1>');
+  s = s
+    .replace(/^###### (.*)$/gm, '<h6>$1</h6>')
+    .replace(/^##### (.*)$/gm, '<h5>$1</h5>')
+    .replace(/^#### (.*)$/gm, '<h4>$1</h4>')
+    .replace(/^### (.*)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.*)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.*)$/gm, '<h1>$1</h1>');
 
   // Ordered lists (1. 2. 3. etc.)
   // Documents also accept indented items (nested lists render flat) and `+` bullets.
@@ -1941,25 +2170,35 @@ export function mdToHtml(src, opts) {
   // the <ol> at the end, once the paragraph pass has recognised the bare tag.
   const orderedStarts = [];
   s = s.replace(commonmark ? /^[ \t]*(\d+)\. (.*)$/gm : /^(\d+)\. (.*)$/gm, (_m, n, text) => {
-    if (notesDialect && n !== '1') { orderedStarts.push(n); return `<oli>___MD_OL_${orderedStarts.length - 1}___${text}</oli>`; }
+    if (notesDialect && n !== '1') {
+      orderedStarts.push(n);
+      return `<oli>___MD_OL_${orderedStarts.length - 1}___${text}</oli>`;
+    }
     return `<oli>${text}</oli>`;
   });
   // In a note the newline before the list stays: dropping it glued the <ol>
   // onto a bullet right above it, which then took the list in as its own item.
-  s = s.replace(/(^|\n)(<oli>[\s\S]*?)(?=\n(?!<oli>)|$)/g, (_m, prefix, list) => `${notesDialect ? prefix : ''}<ol>${list.trim().replace(/<\/?oli>/g, (t) => t === '<oli>' ? '<li>' : '</li>')}</ol>`);
+  s = s.replace(
+    /(^|\n)(<oli>[\s\S]*?)(?=\n(?!<oli>)|$)/g,
+    (_m, prefix, list) =>
+      `${notesDialect ? prefix : ''}<ol>${list.trim().replace(/<\/?oli>/g, (t) => (t === '<oli>' ? '<li>' : '</li>'))}</ol>`,
+  );
 
   // GitHub-style task lists (- [ ] / - [x]) → checkbox items. Must run before
   // the generic unordered-list rule so the "- " prefix isn't consumed first.
   // Emits <uli> (with a class) so the unordered-list wrapper below treats it
   // as a list item. Used by plan mode: plan + progress render as a checklist.
-  s = s.replace(commonmark ? /^[ \t]*(?:[-*+] )\[([ xX])\] (.*)$/gm : /^(?:- |\* )\[([ xX])\] (.*)$/gm, (_m, mark, text) => {
-    const done = mark.toLowerCase() === 'x';
-    const token = interactiveTasks ? NOTE_TASK_TOKEN_RE.exec(text) : null;
-    if (token) {
-      return `<uli class="md-task${done ? ' md-task-done' : ''}" data-task-index="${token[1]}" data-done="${done}" data-indent="${token[2]}"><span class="md-task-box" role="checkbox" aria-checked="${done}" tabindex="0"></span><span class="md-task-text">${text.slice(token[0].length)}</span></uli>`;
-    }
-    return `<uli class="task-item${done ? ' task-done' : ''}"><span class="task-check" aria-hidden="true"></span><span class="task-text">${text}</span></uli>`;
-  });
+  s = s.replace(
+    commonmark ? /^[ \t]*(?:[-*+] )\[([ xX])\] (.*)$/gm : /^(?:- |\* )\[([ xX])\] (.*)$/gm,
+    (_m, mark, text) => {
+      const done = mark.toLowerCase() === 'x';
+      const token = interactiveTasks ? NOTE_TASK_TOKEN_RE.exec(text) : null;
+      if (token) {
+        return `<uli class="md-task${done ? ' md-task-done' : ''}" data-task-index="${token[1]}" data-done="${done}" data-indent="${token[2]}"><span class="md-task-box" role="checkbox" aria-checked="${done}" tabindex="0"></span><span class="md-task-text">${text.slice(token[0].length)}</span></uli>`;
+      }
+      return `<uli class="task-item${done ? ' task-done' : ''}"><span class="task-check" aria-hidden="true"></span><span class="task-text">${text}</span></uli>`;
+    },
+  );
 
   // Unordered lists. <uli> may carry attributes (task-item class), so the
   // wrapper preserves them when converting <uli ...> → <li ...>.
@@ -1971,20 +2210,38 @@ export function mdToHtml(src, opts) {
   } else {
     s = s.replace(commonmark ? /^[ \t]*(?:[-*+] )(.*)$/gm : /^(?:- |\* )(.*)$/gm, '<uli>$1</uli>');
   }
-  s = s.replace(/(^|\n)((?:<uli\b[^>]*>[^\n]*<\/uli>(?:\n|$))+)/g, (_, prefix, block) =>
-    `${prefix}<ul>${block.trim().replace(/<uli\b([^>]*)>/g, '<li$1>').replace(/<\/uli>/g, '</li>')}</ul>`);
+  s = s.replace(
+    /(^|\n)((?:<uli\b[^>]*>[^\n]*<\/uli>(?:\n|$))+)/g,
+    (_, prefix, block) =>
+      `${prefix}<ul>${block
+        .trim()
+        .replace(/<uli\b([^>]*)>/g, '<li$1>')
+        .replace(/<\/uli>/g, '</li>')}</ul>`,
+  );
 
   // Blockquotes
   s = s.replace(/^&gt; (.*)$/gm, '<bq>$1</bq>');
-  s = s.replace(/(?:^|\n)(<bq>[\s\S]*?)(?=\n(?!<bq>)|$)/g, m =>
-    `<blockquote>${m.trim().replace(/<\/?bq>/g, (t) => t === '<bq>' ? '<p>' : '</p>')}</blockquote>`);
+  s = s.replace(
+    /(?:^|\n)(<bq>[\s\S]*?)(?=\n(?!<bq>)|$)/g,
+    (m) => `<blockquote>${m.trim().replace(/<\/?bq>/g, (t) => (t === '<bq>' ? '<p>' : '</p>'))}</blockquote>`,
+  );
 
   // Paragraphs - but NOT for code block placeholders or allowed HTML
-  s = s.replace(/^(?!<h\d|<ul>|<ol>|<li|<oli>|<\/li>|<pre>|<blockquote>|<bq>|<hr>|___CODE_BLOCK_|___ALLOWED_HTML_|___MATH_BLOCK_|___MERMAID_BLOCK_|___SVG_BLOCK_)([^\n]+)$/gm, '<p>$1</p>');
+  s = s.replace(
+    /^(?!<h\d|<ul>|<ol>|<li|<oli>|<\/li>|<pre>|<blockquote>|<bq>|<hr>|___CODE_BLOCK_|___ALLOWED_HTML_|___MATH_BLOCK_|___MERMAID_BLOCK_|___SVG_BLOCK_)([^\n]+)$/gm,
+    '<p>$1</p>',
+  );
 
   // Line breaks within paragraphs
   s = s.replace(/<p>([\s\S]*?)<\/p>/g, (match, content) => {
-    if (content.includes('___CODE_BLOCK_') || content.includes('___ALLOWED_HTML_') || content.includes('___MATH_BLOCK_') || content.includes('___MERMAID_BLOCK_') || content.includes('___SVG_BLOCK_')) return match;
+    if (
+      content.includes('___CODE_BLOCK_') ||
+      content.includes('___ALLOWED_HTML_') ||
+      content.includes('___MATH_BLOCK_') ||
+      content.includes('___MERMAID_BLOCK_') ||
+      content.includes('___SVG_BLOCK_')
+    )
+      return match;
     const withLineBreaks = content.replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>');
     return `<p>${withLineBreaks}</p>`;
   });
@@ -2003,7 +2260,7 @@ export function mdToHtml(src, opts) {
 
   // Restore escapes in the rendered text before reinserting protected blocks.
   // Encode underscores so escaping cannot create another block's placeholder.
-  s = restoreEscapes(s, (char) => char === '_' ? '&#95;' : escapeHtml(char));
+  s = restoreEscapes(s, (char) => (char === '_' ? '&#95;' : escapeHtml(char)));
 
   // Every restore below passes a function replacer rather than the block string
   // itself. With a string replacement, `String.replace` reads `$&`, `` $` ``,
@@ -2060,7 +2317,12 @@ export function mdToHtml(src, opts) {
   if (notesDialect) s = s.replace(NOTE_HTML_MARK_TOKEN_RE, (_m, close, tag) => `<${close}${tag}>`);
   // A task's checkbox is named after its text, for screen readers. Read off
   // the finished markup as a string, so the note is never parsed a second time.
-  if (interactiveTasks) s = s.replace(NOTE_TASK_LABEL_RE, (_m, box, text) => `${box} aria-label="${escapeHtml(_htmlText(text))}"></span><span class="md-task-text">${text}</span></li>`);
+  if (interactiveTasks)
+    s = s.replace(
+      NOTE_TASK_LABEL_RE,
+      (_m, box, text) =>
+        `${box} aria-label="${escapeHtml(_htmlText(text))}"></span><span class="md-task-text">${text}</span></li>`,
+    );
   return _useSvgEmoji() ? svgifyEmoji(s, opts) : s;
 }
 
@@ -2068,7 +2330,7 @@ export function mdToHtml(src, opts) {
  * Reduce excessive whitespace outside of code blocks
  */
 export function squashOutsideCode(s) {
-  if (!s) return "";
+  if (!s) return '';
   const parts = String(s).split(/```/);
   for (let i = 0; i < parts.length; i += 2) {
     parts[i] = parts[i]
@@ -2107,12 +2369,15 @@ export function renderMermaid(container) {
     .then((mermaid) => {
       // Re-query after the load: during streaming the renderer replaces the
       // message body repeatedly, so the nodes seen before the fetch are stale.
-      const nodes = [...target.querySelectorAll('pre.mermaid:not([data-processed])')]
-        .filter((node) => node.isConnected);
+      const nodes = [...target.querySelectorAll('pre.mermaid:not([data-processed])')].filter(
+        (node) => node.isConnected,
+      );
       if (nodes.length === 0) return;
       return mermaid.run({ nodes });
     })
-    .catch((e) => { console.warn('Mermaid render error:', e); });
+    .catch((e) => {
+      console.warn('Mermaid render error:', e);
+    });
 }
 
 /**
@@ -2135,7 +2400,9 @@ export function renderMath(container) {
         }
       });
     })
-    .catch((e) => { console.warn('KaTeX render error:', e); });
+    .catch((e) => {
+      console.warn('KaTeX render error:', e);
+    });
 }
 
 const markdownModule = {
@@ -2156,7 +2423,7 @@ const markdownModule = {
   renderMermaid,
   renderMath,
   ensureMermaid,
-  ensureKatex
+  ensureKatex,
 };
 
 export default markdownModule;
@@ -2168,8 +2435,11 @@ export default markdownModule;
 // history and re-expand matching sections as they're inserted.
 const THINK_EXPANDED_KEY = 'odysseus-thinking-expanded';
 function _loadExpandedSet() {
-  try { return new Set(JSON.parse(localStorage.getItem(THINK_EXPANDED_KEY) || '[]')); }
-  catch { return new Set(); }
+  try {
+    return new Set(JSON.parse(localStorage.getItem(THINK_EXPANDED_KEY) || '[]'));
+  } catch {
+    return new Set();
+  }
 }
 function _saveExpandedSet(set) {
   try {
@@ -2201,8 +2471,10 @@ function _setThinkingExpanded(content, toggle, header, expanded) {
 }
 
 // Delegated click handler for thinking toggle (CSP-safe, no inline onclick)
-document.addEventListener('click', function(e) {
-  const listMore = e.target.closest?.('a.chat-link[href^="#notes-more-"], a.chat-link[href^="#skills-more-"], a.chat-link[href^="#memories-more-"], a.chat-link[href^="#events-more-"], a.chat-link[href^="#sessions-more-"]');
+document.addEventListener('click', function (e) {
+  const listMore = e.target.closest?.(
+    'a.chat-link[href^="#notes-more-"], a.chat-link[href^="#skills-more-"], a.chat-link[href^="#memories-more-"], a.chat-link[href^="#events-more-"], a.chat-link[href^="#sessions-more-"]',
+  );
   if (listMore) {
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -2277,9 +2549,7 @@ document.addEventListener('click', function(e) {
   window._thinkingWatcherWired = true;
   const _apply = (root) => {
     if (!root || !root.querySelectorAll) return;
-    const sections = root.matches?.('.thinking-section')
-      ? [root]
-      : [...root.querySelectorAll('.thinking-section')];
+    const sections = root.matches?.('.thinking-section') ? [root] : [...root.querySelectorAll('.thinking-section')];
     if (!sections.length) return;
     const set = _loadExpandedSet();
     if (!set.size) return;
@@ -2327,9 +2597,7 @@ function _endpointNameFromUrl(url) {
 
 function _appendEndpointAddButtons(root) {
   if (!root || !root.querySelectorAll) return;
-  const anchors = root.matches?.('a[href]')
-    ? [root]
-    : [...root.querySelectorAll('a[href]')];
+  const anchors = root.matches?.('a[href]') ? [root] : [...root.querySelectorAll('a[href]')];
   for (const anchor of anchors) {
     if (anchor.dataset.endpointAddChecked === '1') continue;
     anchor.dataset.endpointAddChecked = '1';

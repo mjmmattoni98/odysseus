@@ -63,17 +63,28 @@ export function createSettingsAccess({ onResolved }) {
     if (access) return Promise.resolve(access);
     if (!request) {
       request = loadSettingsAccess()
-        .then(function(answer) {
+        .then(function (answer) {
           if (!access) {
             access = answer;
             onResolved(answer);
           }
           return access;
         })
-        .finally(function() { request = null; });
+        .finally(function () {
+          request = null;
+        });
     }
     return request;
   }
 
-  return { canManage, accountsEnabled, known, restricted, resolve, isResolved: function() { return Boolean(access); } };
+  return {
+    canManage,
+    accountsEnabled,
+    known,
+    restricted,
+    resolve,
+    isResolved: function () {
+      return Boolean(access);
+    },
+  };
 }

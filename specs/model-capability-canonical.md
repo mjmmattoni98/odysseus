@@ -57,7 +57,7 @@ Provider transport support and per-model support are separate facts. Request and
     "output": ["text"]
   },
   "capabilities": ["tool_call", "vision"],
-  "limits": {"context_tokens": 131072},
+  "limits": { "context_tokens": 131072 },
   "source": "provider_reader",
   "confidence": "provider_reported"
 }

@@ -34,12 +34,12 @@ Small and obvious fixes may go straight to a focused PR, consistent with [CONTRI
 
 Use P0-P3 as **triage shorthand**, not as a substitute for verified exploitability or the project's actual GitHub labels:
 
-| Priority | Typical impact | Expected response |
-|---|---|---|
-| P0 | Active exploitation, broad irreversible loss, catastrophic outage | Immediate containment and escalation |
-| P1 | Credible severe security or data-integrity vulnerability | Urgent owner assignment and validated fix |
-| P2 | Significant correctness, security, or operational regression | Prioritize and resolve before approving affected high-risk changes |
-| P3 | Limited impact, maintainability, or low-risk polish | Fix or explicitly track with rationale |
+| Priority | Typical impact                                                    | Expected response                                                  |
+| -------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| P0       | Active exploitation, broad irreversible loss, catastrophic outage | Immediate containment and escalation                               |
+| P1       | Credible severe security or data-integrity vulnerability          | Urgent owner assignment and validated fix                          |
+| P2       | Significant correctness, security, or operational regression      | Prioritize and resolve before approving affected high-risk changes |
+| P3       | Limited impact, maintainability, or low-risk polish               | Fix or explicitly track with rationale                             |
 
 Do not call a concern harmless merely because an automated check is green. Escalate privately when reproduction would disclose a vulnerability.
 

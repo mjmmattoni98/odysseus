@@ -35,7 +35,7 @@ const HISTORY_PAGE_LIMIT_DESKTOP = 24;
 const SIDEBAR_MAX_VISIBLE = 10;
 const FOLDER_MAX_VISIBLE = 5;
 let _showAllSessions = false;
-let _expandedFolders = {};  // folderName -> true if "show more" clicked
+let _expandedFolders = {}; // folderName -> true if "show more" clicked
 let _sortMode = Storage.get('odysseus-session-sort') || 'active'; // default to last active
 const DATE_SECTION_COLLAPSE_KEY = 'ody-session-date-section-collapsed';
 let _autoCreateInProgress = false; // guard against recursive auto-create
@@ -108,10 +108,12 @@ async function _copyChatHeaderFor(s) {
       const eps = await res.json();
       const list = Array.isArray(eps) ? eps : [];
       const model = (s && s.model) || '';
-      const ep = list.find((x) => x && (
-        (s && s.endpoint_id != null && x.id === s.endpoint_id) ||
-        (s && s.endpoint_url && x.base_url === s.endpoint_url)
-      ));
+      const ep = list.find(
+        (x) =>
+          x &&
+          ((s && s.endpoint_id != null && x.id === s.endpoint_id) ||
+            (s && s.endpoint_url && x.base_url === s.endpoint_url)),
+      );
       if (ep && ep.model_tool_modes && model) {
         toolSurface = _toolSurfaceLabel(ep.model_tool_modes[model]);
       }
@@ -156,8 +158,9 @@ function _flushAndClearOutgoingComposer(outgoingId) {
   const outgoingInput = document.getElementById('message');
   const drafts = _drafts();
   const ownsOutgoing = !!(outgoingId && _composerOwnerSessionId === outgoingId);
-  const outgoingWasIncognito = !!(outgoingId && _isIncognitoSession(outgoingId))
-    || !!(outgoingId && drafts?.isIncognitoSession?.(outgoingId, { sessionModule }));
+  const outgoingWasIncognito =
+    !!(outgoingId && _isIncognitoSession(outgoingId)) ||
+    !!(outgoingId && drafts?.isIncognitoSession?.(outgoingId, { sessionModule }));
   if (outgoingInput) {
     if (ownsOutgoing && drafts?.flushForSession) {
       drafts.flushForSession(outgoingId, outgoingInput.value, { incognito: outgoingWasIncognito });
@@ -186,7 +189,8 @@ function _forceExitIncognitoUi() {
   if (btn) {
     btn.classList.remove('active');
     btn.title = 'Enable Nobody mode — no memory or skill injection, no history saved';
-    btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span class="incognito-label">Nobody</span>';
+    btn.innerHTML =
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span class="incognito-label">Nobody</span>';
   }
 
   const welcomeName = document.querySelector('.welcome-name');
@@ -241,7 +245,7 @@ function _paintSessionLoading(chatHistory, label = 'Loading chat') {
   for (let i = 0; i < bubbleCount; i += 1) {
     const bubble = document.createElement('div');
     bubble.className = `session-skeleton-bubble ${i % 2 ? 'is-user' : 'is-ai'}`;
-    const lines = i % 4 === 1 ? 2 : (i % 4 === 3 ? 3 : 4);
+    const lines = i % 4 === 1 ? 2 : i % 4 === 3 ? 3 : 4;
     for (let j = 0; j < lines; j += 1) {
       const line = document.createElement('div');
       line.className = 'session-skeleton-line';
@@ -259,7 +263,7 @@ function _updateSessionLoading(chatHistory, label) {
 }
 
 function _nextPaint() {
-  return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
 function _displayHistoryContent(content) {
@@ -282,10 +286,12 @@ function _displayHistoryContent(content) {
 }
 
 function _stripUserVisionBlocks(text) {
-  return String(text || '').replace(
-    /\n*\[Image: ([^\]]+)\]\n[\s\S]*?(?=\n*\[Image: |\n*\[Image attached: |\n*=== File: |\n*\[PDF content\]:|$)/g,
-    ''
-  ).trim();
+  return String(text || '')
+    .replace(
+      /\n*\[Image: ([^\]]+)\]\n[\s\S]*?(?=\n*\[Image: |\n*\[Image attached: |\n*=== File: |\n*\[PDF content\]:|$)/g,
+      '',
+    )
+    .trim();
 }
 
 function _historyPageLimit() {
@@ -319,9 +325,10 @@ function _highlightCodeBlocksChunked(blocks, navToken, sessionId) {
   }
   if (_hljsRunning || !_hljsQueue.length) return;
   _hljsRunning = true;
-  const yieldToMain = () => (typeof window.scheduler?.yield === 'function'
-    ? window.scheduler.yield()
-    : new Promise((resolve) => setTimeout(resolve, 0)));
+  const yieldToMain = () =>
+    typeof window.scheduler?.yield === 'function'
+      ? window.scheduler.yield()
+      : new Promise((resolve) => setTimeout(resolve, 0));
   (async () => {
     try {
       let batch = 0;
@@ -332,7 +339,9 @@ function _highlightCodeBlocksChunked(blocks, navToken, sessionId) {
         }
         const block = _hljsQueue.shift();
         if (block && block.isConnected && !block.classList.contains('hljs')) {
-          try { window.hljs.highlightElement(block); } catch (_) {}
+          try {
+            window.hljs.highlightElement(block);
+          } catch (_) {}
           batch++;
         }
         if (batch >= 6 && _hljsQueue.length) {
@@ -366,7 +375,7 @@ function _addHistoryMessageWithFullRenderer(role, content, modelName, meta) {
     node = next;
   }
   marker.remove();
-  return nodes.length ? nodes : (rendered ? [rendered] : []);
+  return nodes.length ? nodes : rendered ? [rendered] : [];
 }
 
 function _renderHistoryMessage(msg, modelName) {
@@ -375,15 +384,20 @@ function _renderHistoryMessage(msg, modelName) {
   if (typeof msg.content === 'string') {
     displayContent = _displayHistoryContent(msg.content);
   } else if (Array.isArray(msg.content)) {
-    displayContent = _displayHistoryContent(msg.content.filter(p => p.type === 'text').map(p => p.text).join('\n').trim());
+    displayContent = _displayHistoryContent(
+      msg.content
+        .filter((p) => p.type === 'text')
+        .map((p) => p.text)
+        .join('\n')
+        .trim(),
+    );
   } else {
     displayContent = '';
   }
   let displayRole = msg.role;
   // Peer turns remain user-role context for the model, but are agent replies
   // in history. Only explicit identity plus its exact prefix can opt in.
-  if (displayRole === 'user' && meta?.group_peer === true
-      && typeof meta.group_model === 'string' && meta.group_model) {
+  if (displayRole === 'user' && meta?.group_peer === true && typeof meta.group_model === 'string' && meta.group_model) {
     const prefix = `[${meta.group_model}]: `;
     if (displayContent.startsWith(prefix)) {
       displayRole = 'assistant';
@@ -402,7 +416,9 @@ function _renderHistoryMessage(msg, modelName) {
     ) {
       return null;
     }
-    const docEditMatch = displayContent.match(/^In the document, edit this specific text \((lines? [\d-]+)\):\n```\n([\s\S]*?)\n```\n\nInstruction: ([\s\S]*)$/);
+    const docEditMatch = displayContent.match(
+      /^In the document, edit this specific text \((lines? [\d-]+)\):\n```\n([\s\S]*?)\n```\n\nInstruction: ([\s\S]*)$/,
+    );
     if (docEditMatch) {
       displayContent = `[Doc edit: ${docEditMatch[1]}] ${docEditMatch[3]}`;
     }
@@ -532,7 +548,14 @@ export async function scrollToMessage(messageId, { snippet = '', shouldAbort = n
       // Fall through to bounded pager attempt if locate request failed
     }
 
-    while (!targetEl && pager && _historyPager === pager && !pager.done && currentSessionId === sid && !shouldAbort?.()) {
+    while (
+      !targetEl &&
+      pager &&
+      _historyPager === pager &&
+      !pager.done &&
+      currentSessionId === sid &&
+      !shouldAbort?.()
+    ) {
       if (targetOffset !== null && pager.offset <= targetOffset) break;
       const prevOffset = pager.offset;
       await pager.pending;
@@ -553,12 +576,17 @@ export async function scrollToMessage(messageId, { snippet = '', shouldAbort = n
       return false;
     }
   } else if (!targetEl && !targetId && snippet) {
-    const needle = String(snippet).replace(/^\.\.\.|\.\.\.$/g, '').trim().toLowerCase().slice(0, 60);
+    const needle = String(snippet)
+      .replace(/^\.\.\.|\.\.\.$/g, '')
+      .trim()
+      .toLowerCase()
+      .slice(0, 60);
     if (needle.length >= 4) {
-      targetEl = Array.from(box.querySelectorAll('.msg')).find((el) => {
-        const body = el.querySelector('.body') || el;
-        return (body.textContent || '').toLowerCase().includes(needle);
-      }) || null;
+      targetEl =
+        Array.from(box.querySelectorAll('.msg')).find((el) => {
+          const body = el.querySelector('.body') || el;
+          return (body.textContent || '').toLowerCase().includes(needle);
+        }) || null;
     }
   }
 
@@ -596,41 +624,56 @@ export async function prepareHistoryForPrint() {
 }
 
 function _getIncognitoIds() {
-  try { return JSON.parse(sessionStorage.getItem(_INCOGNITO_SESSIONS_KEY) || '[]'); } catch { return []; }
+  try {
+    return JSON.parse(sessionStorage.getItem(_INCOGNITO_SESSIONS_KEY) || '[]');
+  } catch {
+    return [];
+  }
 }
 function _markIncognito(sid) {
   const ids = _getIncognitoIds();
-  if (!ids.includes(sid)) { ids.push(sid); sessionStorage.setItem(_INCOGNITO_SESSIONS_KEY, JSON.stringify(ids)); }
+  if (!ids.includes(sid)) {
+    ids.push(sid);
+    sessionStorage.setItem(_INCOGNITO_SESSIONS_KEY, JSON.stringify(ids));
+  }
 }
-function _isIncognitoSession(sid) { return _getIncognitoIds().includes(sid); }
-function _isIncognitoEntry(s) { return !!s && (!!s.is_incognito || _isIncognitoSession(s.id)); }
+function _isIncognitoSession(sid) {
+  return _getIncognitoIds().includes(sid);
+}
+function _isIncognitoEntry(s) {
+  return !!s && (!!s.is_incognito || _isIncognitoSession(s.id));
+}
 async function _cleanupIncognitoSessions() {
   const ids = _getIncognitoIds();
   if (ids.length === 0) return;
   // Keep the current active incognito session alive, delete the rest
-  const toDelete = ids.filter(sid => sid !== currentSessionId);
+  const toDelete = ids.filter((sid) => sid !== currentSessionId);
   if (toDelete.length === 0) return;
-  const keep = ids.filter(sid => sid === currentSessionId);
+  const keep = ids.filter((sid) => sid === currentSessionId);
   sessionStorage.setItem(_INCOGNITO_SESSIONS_KEY, JSON.stringify(keep));
-  await Promise.all(toDelete.map(sid =>
-    fetch(_sessionDeletionUrl(sid), { method: 'DELETE' }).catch(() => {})
-  ));
+  await Promise.all(toDelete.map((sid) => fetch(_sessionDeletionUrl(sid), { method: 'DELETE' }).catch(() => {})));
 }
 
 // Research indicator tracking
 const _researchingSessions = new Set();
-const _streamingSessions = new Set();   // Background chat streams (not polled against research API)
+const _streamingSessions = new Set(); // Background chat streams (not polled against research API)
 const _COMPLETED_SESSIONS_KEY = 'odysseus-completed-chat-sessions-v1';
-const _completedSessions = new Set((() => {
-  try {
-    const ids = JSON.parse(localStorage.getItem(_COMPLETED_SESSIONS_KEY) || '[]');
-    return Array.isArray(ids) ? ids.map(String) : [];
-  } catch (_) { return []; }
-})());
+const _completedSessions = new Set(
+  (() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem(_COMPLETED_SESSIONS_KEY) || '[]');
+      return Array.isArray(ids) ? ids.map(String) : [];
+    } catch (_) {
+      return [];
+    }
+  })(),
+);
 let _researchPollTimer = null;
 
 function _persistCompletedSessions() {
-  try { localStorage.setItem(_COMPLETED_SESSIONS_KEY, JSON.stringify([..._completedSessions])); } catch (_) {}
+  try {
+    localStorage.setItem(_COMPLETED_SESSIONS_KEY, JSON.stringify([..._completedSessions]));
+  } catch (_) {}
 }
 
 // Session list keyboard navigation state
@@ -663,9 +706,11 @@ function _deselectCurrentSession(sid) {
   if (currentSessionId !== sid) return;
   currentSessionId = null;
   assistantControls.loadSession(null);
-  window.dispatchEvent(new CustomEvent('odysseus:session-changed', {
-    detail: { sessionId: null },
-  }));
+  window.dispatchEvent(
+    new CustomEvent('odysseus:session-changed', {
+      detail: { sessionId: null },
+    }),
+  );
   uiModule.el('chat-history').innerHTML = '';
   uiModule.el('current-meta').textContent = 'Odysseus Chat';
   Storage.remove('lastSessionId');
@@ -686,20 +731,20 @@ function _deselectCurrentSession(sid) {
 function _removeSessionFromLocalState(sid) {
   if (!sid) return;
   const id = String(sid);
-  sessions = sessions.filter(s => String(s.id) !== id);
+  sessions = sessions.filter((s) => String(s.id) !== id);
   _selectedIds.delete(id);
   try {
     const savedOrder = Storage.get('session-order');
     if (savedOrder) {
       const orderIds = JSON.parse(savedOrder);
-      if (Array.isArray(orderIds) && orderIds.some(x => String(x) === id)) {
-        Storage.set('session-order', JSON.stringify(orderIds.filter(x => String(x) !== id)));
+      if (Array.isArray(orderIds) && orderIds.some((x) => String(x) === id)) {
+        Storage.set('session-order', JSON.stringify(orderIds.filter((x) => String(x) !== id)));
       }
     }
   } catch (e) {
     console.warn('Failed to prune deleted session order:', e);
   }
-  document.querySelectorAll('.list-item[data-session-id]').forEach(el => {
+  document.querySelectorAll('.list-item[data-session-id]').forEach((el) => {
     if (String(el.dataset.sessionId) === id) el.remove();
   });
   _deselectCurrentSession(id);
@@ -742,7 +787,9 @@ function saveFolderOrder(order) {
 /** Get all unique folder names from current sessions. */
 function getFolderNames() {
   const names = new Set();
-  sessions.forEach(s => { if (s.folder) names.add(s.folder); });
+  sessions.forEach((s) => {
+    if (s.folder) names.add(s.folder);
+  });
   return Array.from(names).sort();
 }
 
@@ -752,7 +799,7 @@ async function moveToFolder(sessionId, folderName) {
   fd.append('folder', folderName || '');
   await fetch(`${API_BASE}/api/session/${encodeURIComponent(sessionId)}`, { method: 'PATCH', body: fd });
   // Update local data
-  const s = sessions.find(x => x.id === sessionId);
+  const s = sessions.find((x) => x.id === sessionId);
   if (s) s.folder = folderName || null;
   renderSessionList();
 }
@@ -776,7 +823,7 @@ function wireFolderDropTarget(header, folderName) {
     header.classList.remove('drag-over');
     const sessionId = e.dataTransfer.getData('application/x-odysseus-session');
     if (!sessionId) return;
-    const session = sessions.find(s => String(s.id) === String(sessionId));
+    const session = sessions.find((s) => String(s.id) === String(sessionId));
     if (!session || (session.folder || '') === (folderName || '')) return;
     await moveToFolder(sessionId, folderName);
     uiModule.showToast(folderName ? `Moved to ${folderName}` : 'Removed from folder');
@@ -790,7 +837,8 @@ function buildFolderSubmenu(sessionId, currentFolder, dropdown) {
   const moveItem = document.createElement('div');
   moveItem.className = 'dropdown-item-compact';
   moveItem.style.position = 'relative';
-  const _folderIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
+  const _folderIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
   moveItem.innerHTML = '<span class="dropdown-icon">' + _folderIcon + '</span><span>Move to folder</span>';
 
   const sub = document.createElement('div');
@@ -810,7 +858,7 @@ function buildFolderSubmenu(sessionId, currentFolder, dropdown) {
   sub.appendChild(noneOpt);
 
   // Existing folders
-  folders.forEach(f => {
+  folders.forEach((f) => {
     const opt = document.createElement('div');
     opt.className = 'dropdown-item-compact';
     if (f === currentFolder) opt.style.opacity = '0.5';
@@ -857,7 +905,9 @@ function buildFolderSubmenu(sessionId, currentFolder, dropdown) {
     } else {
       sub._escapeUnregister?.();
       sub._escapeUnregister = registerEscapeLayer(
-        () => { sub.style.display = 'none'; },
+        () => {
+          sub.style.display = 'none';
+        },
         () => sub.isConnected && sub.style.display === 'block',
       );
       const rect = moveItem.getBoundingClientRect();
@@ -895,7 +945,9 @@ function buildFolderSubmenu(sessionId, currentFolder, dropdown) {
   });
 
   sub.addEventListener('click', (e) => e.stopPropagation());
-  document.addEventListener('click', () => { sub.style.display = 'none'; });
+  document.addEventListener('click', () => {
+    sub.style.display = 'none';
+  });
   document.body.appendChild(sub);
 
   return moveItem;
@@ -945,26 +997,33 @@ function createSessionItem(s) {
   const _isGroup = s.name && s.name.startsWith('[GRP]');
   icon.className = 'session-icon' + (s.has_documents ? ' has-docs' : '');
   if (_isGroup) {
-    icon.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+    icon.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
   } else if (_isFork) {
     icon.textContent = '\u2ADD';
     icon.style.fontSize = '14px';
   } else if (s.has_documents) {
-    icon.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+    icon.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
   } else if (s.has_images) {
-    icon.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
+    icon.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
   } else if (s.mode === 'agent') {
-    icon.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>';
+    icon.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>';
   } else if (s.mode === 'research') {
-    icon.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
+    icon.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
   } else {
-    icon.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+    icon.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
   }
   // Favorite bookmark replaces session-icon when important
   if (s.is_important && !isOpenClaw) {
     icon.className = 'session-icon session-fav';
     icon.title = 'Unfavorite';
-    icon.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+    icon.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
     icon.addEventListener('click', async (e) => {
       e.stopPropagation();
       const fd = new FormData();
@@ -988,7 +1047,7 @@ function createSessionItem(s) {
   });
   div.addEventListener('dragend', () => {
     div.classList.remove('dragging-to-folder');
-    document.querySelectorAll('.session-folder-header.drag-over').forEach(h => h.classList.remove('drag-over'));
+    document.querySelectorAll('.session-folder-header.drag-over').forEach((h) => h.classList.remove('drag-over'));
   });
 
   const span = document.createElement('span');
@@ -1039,8 +1098,16 @@ function createSessionItem(s) {
       };
       input.addEventListener('blur', commit);
       input.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
-        if (ev.key === 'Escape') { input.removeEventListener('blur', commit); _forceSidebarOpen(); renderSessionList(); _stopGuard(); }
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          input.blur();
+        }
+        if (ev.key === 'Escape') {
+          input.removeEventListener('blur', commit);
+          _forceSidebarOpen();
+          renderSessionList();
+          _stopGuard();
+        }
       });
     });
   }
@@ -1112,63 +1179,105 @@ function createSessionItem(s) {
     document.addEventListener('pointerup', _finishFolderPointerDrag);
     document.addEventListener('pointercancel', _finishFolderPointerDrag);
   });
-  div.addEventListener('touchstart', (e) => {
-    _touchMoved = false;
-    _longPressed = false;
-    const touch = e.touches && e.touches[0];
-    if (touch) {
-      _touchStartX = touch.clientX;
-      _touchStartY = touch.clientY;
-    }
-    if (window.innerWidth > 768) return;
-    _longPressTimer = setTimeout(() => {
-      _longPressed = true;
-      // Haptic feedback if available
-      if (navigator.vibrate) navigator.vibrate(30);
-      // Show the session dropdown directly (menu button is hidden on mobile)
-      const dd = div._sessionDropdown;
-      if (dd) {
-        // Close any other open dropdowns
-        document.querySelectorAll('.dropdown').forEach(d => { if (d !== dd) d.style.display = 'none'; });
-        const rect = div.getBoundingClientRect();
-        dd.style.position = 'fixed';
-        dd.style.left = rect.left + 'px';
-        dd.style.top = (rect.bottom + 4) + 'px';
-        dd.style.right = 'auto';
-        dd.style.display = 'block';
-        dd.style.zIndex = '1000';
-        dd._escapeUnregister?.();
-        dd._escapeUnregister = registerEscapeLayer(
-          () => { dd.style.display = 'none'; },
-          () => dd.isConnected && dd.style.display === 'block',
-        );
-        // Clamp to viewport
-        requestAnimationFrame(() => {
-          const mr = dd.getBoundingClientRect();
-          if (mr.bottom > window.innerHeight - 8) dd.style.top = (rect.top - mr.height - 4) + 'px';
-          if (mr.right > window.innerWidth - 8) { dd.style.left = 'auto'; dd.style.right = '8px'; }
-        });
-        // Close on tap outside
-        const close = (ev) => { if (!dd.contains(ev.target)) { dd.style.display = 'none'; document.removeEventListener('click', close, true); } };
-        setTimeout(() => document.addEventListener('click', close, true), 100);
+  div.addEventListener(
+    'touchstart',
+    (e) => {
+      _touchMoved = false;
+      _longPressed = false;
+      const touch = e.touches && e.touches[0];
+      if (touch) {
+        _touchStartX = touch.clientX;
+        _touchStartY = touch.clientY;
       }
-    }, 500);
-  }, { passive: true });
-  div.addEventListener('touchmove', (e) => {
-    const touch = e.touches && e.touches[0];
-    // Browsers can emit a tiny touchmove during an ordinary tap. Only treat
-    // a meaningful displacement as scrolling so taps still open the chat.
-    if (touch && (Math.abs(touch.clientX - _touchStartX) > 8 || Math.abs(touch.clientY - _touchStartY) > 8)) {
-      _touchMoved = true;
-    }
-    if (_longPressTimer) { clearTimeout(_longPressTimer); _longPressTimer = null; }
-  }, { passive: true });
-  div.addEventListener('touchend', () => {
-    if (_longPressTimer) { clearTimeout(_longPressTimer); _longPressTimer = null; }
-  }, { passive: true });
+      if (window.innerWidth > 768) return;
+      _longPressTimer = setTimeout(() => {
+        _longPressed = true;
+        // Haptic feedback if available
+        if (navigator.vibrate) navigator.vibrate(30);
+        // Show the session dropdown directly (menu button is hidden on mobile)
+        const dd = div._sessionDropdown;
+        if (dd) {
+          // Close any other open dropdowns
+          document.querySelectorAll('.dropdown').forEach((d) => {
+            if (d !== dd) d.style.display = 'none';
+          });
+          const rect = div.getBoundingClientRect();
+          dd.style.position = 'fixed';
+          dd.style.left = rect.left + 'px';
+          dd.style.top = rect.bottom + 4 + 'px';
+          dd.style.right = 'auto';
+          dd.style.display = 'block';
+          dd.style.zIndex = '1000';
+          dd._escapeUnregister?.();
+          dd._escapeUnregister = registerEscapeLayer(
+            () => {
+              dd.style.display = 'none';
+            },
+            () => dd.isConnected && dd.style.display === 'block',
+          );
+          // Clamp to viewport
+          requestAnimationFrame(() => {
+            const mr = dd.getBoundingClientRect();
+            if (mr.bottom > window.innerHeight - 8) dd.style.top = rect.top - mr.height - 4 + 'px';
+            if (mr.right > window.innerWidth - 8) {
+              dd.style.left = 'auto';
+              dd.style.right = '8px';
+            }
+          });
+          // Close on tap outside
+          const close = (ev) => {
+            if (!dd.contains(ev.target)) {
+              dd.style.display = 'none';
+              document.removeEventListener('click', close, true);
+            }
+          };
+          setTimeout(() => document.addEventListener('click', close, true), 100);
+        }
+      }, 500);
+    },
+    { passive: true },
+  );
+  div.addEventListener(
+    'touchmove',
+    (e) => {
+      const touch = e.touches && e.touches[0];
+      // Browsers can emit a tiny touchmove during an ordinary tap. Only treat
+      // a meaningful displacement as scrolling so taps still open the chat.
+      if (touch && (Math.abs(touch.clientX - _touchStartX) > 8 || Math.abs(touch.clientY - _touchStartY) > 8)) {
+        _touchMoved = true;
+      }
+      if (_longPressTimer) {
+        clearTimeout(_longPressTimer);
+        _longPressTimer = null;
+      }
+    },
+    { passive: true },
+  );
+  div.addEventListener(
+    'touchend',
+    () => {
+      if (_longPressTimer) {
+        clearTimeout(_longPressTimer);
+        _longPressTimer = null;
+      }
+    },
+    { passive: true },
+  );
   div.addEventListener('click', (e) => {
-    if (e.target.closest('.item-drag-handle') || e.target.closest('.session-fav') || e.target.closest('.hamburger') || e.target.closest('.session-dropdown') || e.target.closest('.session-rename-input') || e.target.closest('.session-select-cb')) return;
-    if (_touchMoved || _longPressed) { _touchMoved = false; _longPressed = false; return; }
+    if (
+      e.target.closest('.item-drag-handle') ||
+      e.target.closest('.session-fav') ||
+      e.target.closest('.hamburger') ||
+      e.target.closest('.session-dropdown') ||
+      e.target.closest('.session-rename-input') ||
+      e.target.closest('.session-select-cb')
+    )
+      return;
+    if (_touchMoved || _longPressed) {
+      _touchMoved = false;
+      _longPressed = false;
+      return;
+    }
     // In select mode, toggle dot instead of navigating
     if (_selectMode) {
       const dot = div.querySelector('.session-select-cb');
@@ -1180,7 +1289,8 @@ function createSessionItem(s) {
 
   // Create a dropdown menu button
   const menuBtn = document.createElement('button');
-  menuBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+  menuBtn.innerHTML =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
   menuBtn.title = 'Session actions';
   menuBtn.className = 'hamburger session-menu-btn';
 
@@ -1190,10 +1300,14 @@ function createSessionItem(s) {
 
   // Create menu items
   const _icon = (svg) => `<span class="dropdown-icon">${svg}</span>`;
-  const _renameIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
-  const _archiveIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
-  const _deleteIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
-  const _copyIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const _renameIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+  const _archiveIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
+  const _deleteIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+  const _copyIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 
   const renameItem = document.createElement('div');
   renameItem.className = 'dropdown-item-compact';
@@ -1205,9 +1319,8 @@ function createSessionItem(s) {
 
   const deleteItem = document.createElement('div');
   deleteItem.className = 'dropdown-item-compact dropdown-item-danger';
-  deleteItem.innerHTML = _icon(_deleteIcon) + '<span>Delete</span><span class="dropdown-shortcut">' + _mod + '+Alt+D</span>';
-
-
+  deleteItem.innerHTML =
+    _icon(_deleteIcon) + '<span>Delete</span><span class="dropdown-shortcut">' + _mod + '+Alt+D</span>';
 
   dropdown.appendChild(renameItem);
 
@@ -1218,7 +1331,13 @@ function createSessionItem(s) {
       : '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
     const starItem = document.createElement('div');
     starItem.className = 'dropdown-item-compact';
-    starItem.innerHTML = _icon(_favIcon) + '<span>' + (s.is_important ? 'Unfavorite' : 'Favorite') + '</span><span class="dropdown-shortcut">' + _mod + '+Alt+F</span>';
+    starItem.innerHTML =
+      _icon(_favIcon) +
+      '<span>' +
+      (s.is_important ? 'Unfavorite' : 'Favorite') +
+      '</span><span class="dropdown-shortcut">' +
+      _mod +
+      '+Alt+F</span>';
     starItem.addEventListener('click', async (e) => {
       e.stopPropagation();
       const newVal = !s.is_important;
@@ -1242,10 +1361,13 @@ function createSessionItem(s) {
       const res = await fetch(`${API_BASE}/api/history/${s.id}`);
       const data = await res.json();
       const msgs = data.history || [];
-      if (!msgs.length) { uiModule.showToast('No messages to copy'); return; }
+      if (!msgs.length) {
+        uiModule.showToast('No messages to copy');
+        return;
+      }
       const lines = msgs
-        .filter(m => m.role === 'user' || m.role === 'assistant')
-        .map(m => {
+        .filter((m) => m.role === 'user' || m.role === 'assistant')
+        .map((m) => {
           const label = m.role === 'user' ? 'You' : 'AI';
           const text = typeof m.content === 'string' ? m.content.trim() : JSON.stringify(m.content);
           return `${label}: ${text}`;
@@ -1256,7 +1378,7 @@ function createSessionItem(s) {
         await navigator.clipboard.writeText(text);
       } catch (_clipErr) {
         // Fallback for non-secure contexts
-        withClipboardTextarea(text, 'position:fixed;left:-9999px', field => {
+        withClipboardTextarea(text, 'position:fixed;left:-9999px', (field) => {
           field.select();
           document.execCommand('copy');
         });
@@ -1280,7 +1402,14 @@ function createSessionItem(s) {
       dropdown.style.display = 'none';
       _enterSelectMode();
       const dot = div.querySelector('.session-select-cb');
-      if (dot) { dot._checked = true; dot.innerHTML = '●'; dot.style.opacity = '1'; dot.style.color = 'var(--accent, var(--red))'; _selectedIds.add(s.id); _updateBulkCount(); }
+      if (dot) {
+        dot._checked = true;
+        dot.innerHTML = '●';
+        dot.style.opacity = '1';
+        dot.style.color = 'var(--accent, var(--red))';
+        _selectedIds.add(s.id);
+        _updateBulkCount();
+      }
     });
     // On mobile, "Select" is the primary multi-pick action — put it at the top
     // of the menu. On desktop keep its original position.
@@ -1306,7 +1435,8 @@ function createSessionItem(s) {
 
   // Mobile-only Cancel — explicit close for touch users. CSS hides it on
   // desktop (outside-click already dismisses cleanly there).
-  const _cancelIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+  const _cancelIcon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
   const cancelItem = document.createElement('div');
   cancelItem.className = 'dropdown-item-compact dropdown-cancel-mobile';
   cancelItem.innerHTML = _icon(_cancelIcon) + '<span>Cancel</span>';
@@ -1320,20 +1450,22 @@ function createSessionItem(s) {
   // Product-specific session actions retain their authored order.
   _sep.remove();
   const orderedSessionItems = orderActionMenuItems(
-    Array.from(dropdown.children).map(node => ({
+    Array.from(dropdown.children).map((node) => ({
       node,
-      label: node.querySelector(':scope > span:not(.dropdown-icon):not(.dropdown-shortcut)')?.textContent || node.textContent,
+      label:
+        node.querySelector(':scope > span:not(.dropdown-icon):not(.dropdown-shortcut)')?.textContent ||
+        node.textContent,
     })),
   );
-  orderedSessionItems.forEach(item => dropdown.appendChild(item.node));
-  const archiveBoundary = orderedSessionItems.find(item => actionMenuRank(item) >= 700);
+  orderedSessionItems.forEach((item) => dropdown.appendChild(item.node));
+  const archiveBoundary = orderedSessionItems.find((item) => actionMenuRank(item) >= 700);
   if (archiveBoundary) dropdown.insertBefore(_sep, archiveBoundary.node);
 
   // Add event listeners
   menuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     // Close any other open dropdowns
-    document.querySelectorAll('.dropdown').forEach(d => {
+    document.querySelectorAll('.dropdown').forEach((d) => {
       if (d !== dropdown) d.style.display = 'none';
     });
     // Toggle this dropdown
@@ -1344,7 +1476,7 @@ function createSessionItem(s) {
       // Position the dropdown using viewport coords
       const rect = menuBtn.getBoundingClientRect();
       dropdown.style.left = '';
-      dropdown.style.right = (window.innerWidth - rect.right) + 'px';
+      dropdown.style.right = window.innerWidth - rect.right + 'px';
       // Show off-screen first to measure height
       dropdown.style.top = '-9999px';
       dropdown.style.display = 'block';
@@ -1389,8 +1521,16 @@ function createSessionItem(s) {
     };
     input.addEventListener('blur', commit);
     input.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
-      if (ev.key === 'Escape') { input.removeEventListener('blur', commit); _forceSidebarOpen(); renderSessionList(); _stopGuard(); }
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        input.blur();
+      }
+      if (ev.key === 'Escape') {
+        input.removeEventListener('blur', commit);
+        _forceSidebarOpen();
+        renderSessionList();
+        _stopGuard();
+      }
     });
   });
 
@@ -1401,7 +1541,7 @@ function createSessionItem(s) {
       return;
     }
     dropdown.style.display = 'none';
-    if (!await _confirmSessionDeletion([s.id])) {
+    if (!(await _confirmSessionDeletion([s.id]))) {
       _forceSidebarOpen();
       return;
     }
@@ -1430,7 +1570,9 @@ function createSessionItem(s) {
     // Await API deletion, then reload the authoritative list from the server
     try {
       await fetch(_sessionDeletionUrl(s.id), { method: 'DELETE' });
-    } catch (e) { /* network error — session may still exist server-side */ }
+    } catch (e) {
+      /* network error — session may still exist server-side */
+    }
     await loadSessions();
   });
 
@@ -1440,7 +1582,7 @@ function createSessionItem(s) {
     try {
       const response = await fetch(`${API_BASE}/api/session/${s.id}/archive`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json' },
       });
       if (response.ok) {
         _forceSidebarOpen();
@@ -1466,7 +1608,9 @@ function createSessionItem(s) {
   const registerDropdownEscape = () => {
     dropdown._escapeUnregister?.();
     dropdown._escapeUnregister = registerEscapeLayer(
-      () => { dropdown.style.display = 'none'; },
+      () => {
+        dropdown.style.display = 'none';
+      },
       () => dropdown.isConnected && dropdown.style.display === 'block',
     );
   };
@@ -1524,7 +1668,10 @@ function _dateBucketLabel(value) {
   if (diff >= 180) return '6 months ago';
   if (diff >= 30) return `${Math.floor(diff / 30) * 30} days ago`;
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString([], sameYear ? { month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString(
+    [],
+    sameYear ? { month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' },
+  );
 }
 
 function _sessionBucketDate(s) {
@@ -1626,21 +1773,23 @@ function _renderSessionListImpl() {
 
   // Get saved order from localStorage
   const savedOrder = Storage.get('session-order');
-  let orderedSessions = sessions.filter(s => !s.archived && s.folder !== 'Assistant' && !_isUnsavedCompareSession(s) && !_isIncognitoEntry(s));
+  let orderedSessions = sessions.filter(
+    (s) => !s.archived && s.folder !== 'Assistant' && !_isUnsavedCompareSession(s) && !_isIncognitoEntry(s),
+  );
 
   if (savedOrder) {
     try {
       const orderIds = JSON.parse(savedOrder);
-      const sessionMap = new Map(orderedSessions.map(s => [s.id, s]));
+      const sessionMap = new Map(orderedSessions.map((s) => [s.id, s]));
       const ordered = [];
-      orderIds.forEach(id => {
+      orderIds.forEach((id) => {
         if (sessionMap.has(id)) {
           ordered.push(sessionMap.get(id));
           sessionMap.delete(id);
         }
       });
       // Append any new sessions not in saved order
-      sessionMap.forEach(s => ordered.push(s));
+      sessionMap.forEach((s) => ordered.push(s));
       orderedSessions = ordered;
     } catch (e) {
       console.warn('Failed to restore session order:', e);
@@ -1648,7 +1797,7 @@ function _renderSessionListImpl() {
   }
 
   // Clean up any previous session dropdowns and folder submenus from body
-  document.querySelectorAll('.session-dropdown, .folder-submenu').forEach(d => d.remove());
+  document.querySelectorAll('.session-dropdown, .folder-submenu').forEach((d) => d.remove());
 
   const _frag = document.createDocumentFragment();
 
@@ -1673,15 +1822,15 @@ function _renderSessionListImpl() {
     // Favorites are a global pinned block above date buckets, not just
     // promoted within the day they belong to.
     const allFlat = [
-      ...orderedSessions.filter(s => s.is_important),
-      ...orderedSessions.filter(s => !s.is_important),
+      ...orderedSessions.filter((s) => s.is_important),
+      ...orderedSessions.filter((s) => !s.is_important),
     ];
 
     const limit = _showAllSessions ? allFlat.length : SIDEBAR_MAX_VISIBLE;
     const visible = allFlat.slice(0, limit);
 
-    const visibleFavorites = visible.filter(s => s.is_important);
-    const visibleRegular = visible.filter(s => !s.is_important);
+    const visibleFavorites = visible.filter((s) => s.is_important);
+    const visibleRegular = visible.filter((s) => !s.is_important);
     _appendFavoriteSessionItems(_frag, visibleFavorites);
     _appendSessionItemsWithDateHeaders(_frag, visibleRegular);
 
@@ -1709,7 +1858,7 @@ function _renderSessionListImpl() {
   const folders = {}; // folderName -> [sessions]
   const unfiled = [];
 
-  orderedSessions.forEach(s => {
+  orderedSessions.forEach((s) => {
     if (s.folder) {
       if (!folders[s.folder]) folders[s.folder] = [];
       folders[s.folder].push(s);
@@ -1720,26 +1869,26 @@ function _renderSessionListImpl() {
 
   // Move starred sessions to top of each group, preserving relative order
   const starPartition = (arr) => {
-    const starred = arr.filter(s => s.is_important);
-    const rest = arr.filter(s => !s.is_important);
+    const starred = arr.filter((s) => s.is_important);
+    const rest = arr.filter((s) => !s.is_important);
     arr.length = 0;
     arr.push(...starred, ...rest);
   };
   starPartition(unfiled);
-  Object.values(folders).forEach(arr => starPartition(arr));
+  Object.values(folders).forEach((arr) => starPartition(arr));
 
   // Render folders first (above unfiled sessions)
   const savedFolderOrder = loadFolderOrder();
   const allFolderNames = Object.keys(folders);
   const orderedFolderNames = [];
-  savedFolderOrder.forEach(name => {
+  savedFolderOrder.forEach((name) => {
     if (allFolderNames.includes(name)) orderedFolderNames.push(name);
   });
-  allFolderNames.forEach(name => {
+  allFolderNames.forEach((name) => {
     if (!orderedFolderNames.includes(name)) orderedFolderNames.push(name);
   });
 
-  orderedFolderNames.forEach(folderName => {
+  orderedFolderNames.forEach((folderName) => {
     const folderDiv = document.createElement('div');
     folderDiv.className = 'session-folder';
     folderDiv.dataset.folderName = folderName;
@@ -1779,7 +1928,13 @@ function _renderSessionListImpl() {
     deleteBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const count = folders[folderName].length;
-      if (!await _confirmSessionDeletion(folders[folderName].map(s => s.id), `Delete folder "${folderName}" and all ${count} chats inside it?`)) return;
+      if (
+        !(await _confirmSessionDeletion(
+          folders[folderName].map((s) => s.id),
+          `Delete folder "${folderName}" and all ${count} chats inside it?`,
+        ))
+      )
+        return;
       for (const s of folders[folderName]) {
         try {
           await fetch(_sessionDeletionUrl(s.id), { method: 'DELETE' });
@@ -1794,12 +1949,27 @@ function _renderSessionListImpl() {
     wireFolderDropTarget(header, folderName);
 
     let _folderTouchMoved = false;
-    header.addEventListener('touchstart', () => { _folderTouchMoved = false; }, { passive: true });
-    header.addEventListener('touchmove', () => { _folderTouchMoved = true; }, { passive: true });
+    header.addEventListener(
+      'touchstart',
+      () => {
+        _folderTouchMoved = false;
+      },
+      { passive: true },
+    );
+    header.addEventListener(
+      'touchmove',
+      () => {
+        _folderTouchMoved = true;
+      },
+      { passive: true },
+    );
     header.addEventListener('click', (e) => {
       e.stopPropagation();
       if (e.target.closest('.folder-drag-handle') || e.target.closest('.folder-delete-btn')) return;
-      if (_folderTouchMoved) { _folderTouchMoved = false; return; }
+      if (_folderTouchMoved) {
+        _folderTouchMoved = false;
+        return;
+      }
       const state = loadFolderState();
       const isCollapsed = state[folderName] === false;
       state[folderName] = isCollapsed ? true : false;
@@ -1817,7 +1987,7 @@ function _renderSessionListImpl() {
         confirmText: 'Rename',
       });
       if (!newName || !newName.trim() || newName.trim() === folderName) return;
-      const promises = folders[folderName].map(s => moveToFolder(s.id, newName.trim()));
+      const promises = folders[folderName].map((s) => moveToFolder(s.id, newName.trim()));
       Promise.all(promises).then(() => loadSessions());
     });
 
@@ -1891,7 +2061,13 @@ function _renderSessionListImpl() {
     deleteBtn.title = 'Delete all unsorted sessions';
     deleteBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
-      if (!await _confirmSessionDeletion(unfiled.map(s => s.id), `Delete all ${unfiled.length} unsorted chats?`)) return;
+      if (
+        !(await _confirmSessionDeletion(
+          unfiled.map((s) => s.id),
+          `Delete all ${unfiled.length} unsorted chats?`,
+        ))
+      )
+        return;
       for (const s of unfiled) {
         try {
           await fetch(_sessionDeletionUrl(s.id), { method: 'DELETE' });
@@ -1970,7 +2146,9 @@ function _initKeyboardNav(list) {
   if (!list._kbInit) {
     list._kbInit = true;
     list.addEventListener('keydown', _onSessionListKeydown);
-    list.addEventListener('focusin', () => { _sessionListFocused = true; });
+    list.addEventListener('focusin', () => {
+      _sessionListFocused = true;
+    });
     list.addEventListener('focusout', (e) => {
       if (!list.contains(e.relatedTarget)) _sessionListFocused = false;
     });
@@ -1991,8 +2169,12 @@ function _showSwipeHint(list) {
       hint.innerHTML = '<span class="swipe-hint-arrow">\u2190</span> swipe to delete';
       firstItem.style.position = 'relative';
       firstItem.appendChild(hint);
-      setTimeout(() => { hint.style.opacity = '0'; }, 3000);
-      setTimeout(() => { hint.remove(); }, 3500);
+      setTimeout(() => {
+        hint.style.opacity = '0';
+      }, 3000);
+      setTimeout(() => {
+        hint.remove();
+      }, 3500);
     }
   }
 }
@@ -2003,7 +2185,9 @@ function _forceSidebarOpen() {
   // Suppress backdrop close
   if (window._suppressSidebarClose !== undefined) {
     window._suppressSidebarClose = true;
-    setTimeout(() => { window._suppressSidebarClose = false; }, 2000);
+    setTimeout(() => {
+      window._suppressSidebarClose = false;
+    }, 2000);
   }
   // Force sidebar visible
   requestAnimationFrame(() => {
@@ -2048,12 +2232,13 @@ function _enterSelectMode() {
   const selectBtn = document.getElementById('session-select-btn');
   if (selectBtn) selectBtn.style.opacity = '1';
   // Add select dots to all session items
-  document.querySelectorAll('.list-item[data-session-id]').forEach(item => {
+  document.querySelectorAll('.list-item[data-session-id]').forEach((item) => {
     if (item.querySelector('.session-select-cb')) return;
     const dot = document.createElement('span');
     dot.className = 'session-select-cb';
     dot.innerHTML = '○';
-    dot.style.cssText = 'cursor:pointer;font-size:16px;flex-shrink:0;opacity:0.4;transition:opacity 0.1s;user-select:none;';
+    dot.style.cssText =
+      'cursor:pointer;font-size:16px;flex-shrink:0;opacity:0.4;transition:opacity 0.1s;user-select:none;';
     dot._checked = false;
     dot.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2081,15 +2266,21 @@ function _exitSelectMode() {
   const selectAll = document.getElementById('session-select-all');
   if (selectAll) selectAll.checked = false;
   // Remove checkboxes
-  document.querySelectorAll('.session-select-cb').forEach(cb => cb.remove());
+  document.querySelectorAll('.session-select-cb').forEach((cb) => cb.remove());
 }
 
 function _updateBulkCount() {
   const count = _selectedIds.size;
   const archiveBtn = document.getElementById('session-bulk-archive');
   const deleteBtn = document.getElementById('session-bulk-delete');
-  if (archiveBtn) { archiveBtn.disabled = count === 0; archiveBtn.style.opacity = count === 0 ? '0.2' : ''; }
-  if (deleteBtn) { deleteBtn.disabled = count === 0; deleteBtn.style.opacity = count === 0 ? '0.2' : ''; }
+  if (archiveBtn) {
+    archiveBtn.disabled = count === 0;
+    archiveBtn.style.opacity = count === 0 ? '0.2' : '';
+  }
+  if (deleteBtn) {
+    deleteBtn.disabled = count === 0;
+    deleteBtn.style.opacity = count === 0 ? '0.2' : '';
+  }
 }
 
 function _initBulkSelect() {
@@ -2130,7 +2321,7 @@ function _initBulkSelect() {
       selectAllDot.innerHTML = selectAll.checked ? '●' : '○';
       selectAllDot.style.opacity = selectAll.checked ? '1' : '0.4';
       selectAllDot.style.color = selectAll.checked ? 'var(--accent, var(--red))' : '';
-      document.querySelectorAll('.session-select-cb').forEach(dot => {
+      document.querySelectorAll('.session-select-cb').forEach((dot) => {
         dot._checked = selectAll.checked;
         dot.innerHTML = selectAll.checked ? '●' : '○';
         dot.style.opacity = selectAll.checked ? '1' : '0.4';
@@ -2152,14 +2343,22 @@ function _initBulkSelect() {
     archiveBtn.addEventListener('click', async () => {
       if (_selectedIds.size === 0) return;
       const count = _selectedIds.size;
-      if (!await uiModule.styledConfirm(`Archive ${count} session(s)?`, { confirmText: 'Archive' })) return;
+      if (!(await uiModule.styledConfirm(`Archive ${count} session(s)?`, { confirmText: 'Archive' }))) return;
       for (const sid of _selectedIds) {
         try {
-          await fetch(`${API_BASE}/api/session/${sid}/archive`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+          await fetch(`${API_BASE}/api/session/${sid}/archive`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+          });
         } catch (_) {}
       }
       _exitSelectMode();
-      if (window._suppressSidebarClose !== undefined) { window._suppressSidebarClose = true; setTimeout(() => { window._suppressSidebarClose = false; }, 1500); }
+      if (window._suppressSidebarClose !== undefined) {
+        window._suppressSidebarClose = true;
+        setTimeout(() => {
+          window._suppressSidebarClose = false;
+        }, 1500);
+      }
       await loadSessions();
       uiModule.showToast(`${count} session(s) archived`);
     });
@@ -2170,7 +2369,7 @@ function _initBulkSelect() {
     deleteBtn.addEventListener('click', async () => {
       if (_selectedIds.size === 0) return;
       const count = _selectedIds.size;
-      if (!await _confirmSessionDeletion([..._selectedIds], `Delete ${count} chats? This cannot be undone.`)) return;
+      if (!(await _confirmSessionDeletion([..._selectedIds], `Delete ${count} chats? This cannot be undone.`))) return;
       const deletedIds = [];
       for (const sid of _selectedIds) {
         try {
@@ -2180,7 +2379,12 @@ function _initBulkSelect() {
       }
       await _animateSessionRowsRemoving(deletedIds, '#session-list .list-item[data-session-id]');
       _exitSelectMode();
-      if (window._suppressSidebarClose !== undefined) { window._suppressSidebarClose = true; setTimeout(() => { window._suppressSidebarClose = false; }, 1500); }
+      if (window._suppressSidebarClose !== undefined) {
+        window._suppressSidebarClose = true;
+        setTimeout(() => {
+          window._suppressSidebarClose = false;
+        }, 1500);
+      }
       await loadSessions();
       uiModule.showToast(`${deletedIds.length} session(s) deleted`);
     });
@@ -2188,16 +2392,17 @@ function _initBulkSelect() {
 }
 
 function _animateSessionRowsRemoving(ids, selector) {
-  const idSet = new Set((ids || []).map(id => String(id)));
+  const idSet = new Set((ids || []).map((id) => String(id)));
   if (!idSet.size) return Promise.resolve();
-  const rows = Array.from(document.querySelectorAll(selector || '.list-item[data-session-id]'))
-    .filter(row => idSet.has(String(row.dataset.sessionId || row.dataset.sid)));
+  const rows = Array.from(document.querySelectorAll(selector || '.list-item[data-session-id]')).filter((row) =>
+    idSet.has(String(row.dataset.sessionId || row.dataset.sid)),
+  );
   if (!rows.length) return Promise.resolve();
   for (const row of rows) {
     row.style.maxHeight = `${Math.max(row.getBoundingClientRect().height, row.scrollHeight)}px`;
     row.classList.add('memory-tidy-removing');
   }
-  return new Promise(resolve => setTimeout(resolve, 520));
+  return new Promise((resolve) => setTimeout(resolve, 520));
 }
 
 export async function loadSessions() {
@@ -2213,7 +2418,10 @@ export async function loadSessions() {
       fetched = JSON.parse(prefetched);
     } else {
       let url = `${API_BASE}/api/sessions`;
-      const _curIsIncognito = !!(currentSessionId && (_isIncognitoSession(currentSessionId) || sessions.some(s => s.id === currentSessionId && s.is_incognito)));
+      const _curIsIncognito = !!(
+        currentSessionId &&
+        (_isIncognitoSession(currentSessionId) || sessions.some((s) => s.id === currentSessionId && s.is_incognito))
+      );
       if (_curIsIncognito) {
         url += `?active_incognito_id=${encodeURIComponent(currentSessionId)}`;
       }
@@ -2239,20 +2447,23 @@ export async function loadSessions() {
     window.dispatchEvent(new CustomEvent('odysseus:sessions-loaded'));
 
     const sessionsSection = uiModule.el('sessions-section');
-    const visibleSessions = sessions.filter(s => !s.archived && !_isUnsavedCompareSession(s) && !_isIncognitoEntry(s));
+    const visibleSessions = sessions.filter(
+      (s) => !s.archived && !_isUnsavedCompareSession(s) && !_isIncognitoEntry(s),
+    );
     if (visibleSessions.length === 0) {
       sessionsSection.classList.add('hidden');
     } else {
       sessionsSection.classList.remove('hidden');
     }
 
-    const activeSessions = sessions.filter(s => !s.archived && !_isUnsavedCompareSession(s) && !_isIncognitoEntry(s));
+    const activeSessions = sessions.filter((s) => !s.archived && !_isUnsavedCompareSession(s) && !_isIncognitoEntry(s));
     // "Transient" sessions = the singleton Assistant chat + any task-output
     // session + explicit incognito sessions. Treat them as not-restorable so
     // coming back to the app lands on the user's last actual conversation, not
     // an ephemeral incognito or check-in task session.
-    const _isTransient = (s) => !!s && (s.folder === 'Assistant' || s.folder === 'Tasks' || _isUnsavedCompareSession(s) || _isIncognitoEntry(s));
-    const _realSessions = activeSessions.filter(s => !_isTransient(s));
+    const _isTransient = (s) =>
+      !!s && (s.folder === 'Assistant' || s.folder === 'Tasks' || _isUnsavedCompareSession(s) || _isIncognitoEntry(s));
+    const _realSessions = activeSessions.filter((s) => !_isTransient(s));
     let hashId = window.location.hash.replace('#', '');
     if (/^(document|note|image|email|event|task|skill|research)-/.test(hashId) || /^open=notes&note=/.test(hashId)) {
       // A reload with a note open: the chat it was open over, not a fresh root load.
@@ -2268,14 +2479,14 @@ export async function loadSessions() {
     // If the persisted lastSessionId points to a transient session (legacy
     // state from before the persistence-guard was added), drop it.
     if (savedId) {
-      const _saved = sessions.find(s => s.id === savedId);
+      const _saved = sessions.find((s) => s.id === savedId);
       if (_saved && _isTransient(_saved)) {
         Storage.remove('lastSessionId');
         savedId = null;
       }
     }
     const hasPendingChat = !!_pendingChat;
-    const hashSession = hashId ? activeSessions.find(s => s.id === hashId) : null;
+    const hashSession = hashId ? activeSessions.find((s) => s.id === hashId) : null;
     let targetId = null;
     if (hasPendingChat) {
       // A model was picked and the UI is showing a fresh New Chat, but the
@@ -2285,12 +2496,12 @@ export async function loadSessions() {
       targetId = null;
     } else if (hashSession) {
       targetId = hashSession.id;
-    } else if (currentSessionId && activeSessions.some(s => s.id === currentSessionId)) {
+    } else if (currentSessionId && activeSessions.some((s) => s.id === currentSessionId)) {
       targetId = currentSessionId;
     } else if (currentSessionId) {
       // Session was just created but may not be in the list yet — keep it
       targetId = currentSessionId;
-    } else if (!_freshRootLoad && savedId && activeSessions.some(s => s.id === savedId)) {
+    } else if (!_freshRootLoad && savedId && activeSessions.some((s) => s.id === savedId)) {
       targetId = savedId;
     } else if (!_freshRootLoad && !_skipAutoSelect && _realSessions.length > 0) {
       // Most-recent NON-transient session — skip Assistant / Tasks so the
@@ -2332,7 +2543,7 @@ export async function loadSessions() {
       await selectSession(targetId, { keepSidebar: true, showLoading });
     } else if (targetId && targetId === currentSessionId) {
       // Same session — just refresh the header name in case it was auto-generated
-      const s = sessions.find(x => x.id === targetId);
+      const s = sessions.find((x) => x.id === targetId);
       const metaEl = document.getElementById('current-meta');
       if (metaEl && s) metaEl.textContent = s.name;
     }
@@ -2354,9 +2565,11 @@ export async function loadSessions() {
         try {
           const dc = await _getPreferredDefaultChat();
           if (dc && dc.endpoint_url && dc.model) {
-              await createDirectChat(dc.endpoint_url, dc.model, dc.endpoint_id, { source: 'default' });
+            await createDirectChat(dc.endpoint_url, dc.model, dc.endpoint_id, { source: 'default' });
           }
-        } catch (_) { /* no default model — that's fine, user can /setup */ }
+        } catch (_) {
+          /* no default model — that's fine, user can /setup */
+        }
         _autoCreateInProgress = false;
       }
     }
@@ -2402,22 +2615,29 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     _checkPeekCleanup(id);
     // Clear any leftover document text selection so it doesn't bleed into the new chat
     if (prevSessionId !== id && window.documentModule?.clearSelection) {
-      try { window.documentModule.clearSelection(); } catch {}
+      try {
+        window.documentModule.clearSelection();
+      } catch {}
     }
     currentSessionId = id;
     assistantControls.loadSession(id);
-    window.dispatchEvent(new CustomEvent('odysseus:session-changed', {
-      detail: { sessionId: id ? id : null },
-    }));
-    try { window.__odysseusLastSelectedSessionId = id; } catch (_) {}
+    window.dispatchEvent(
+      new CustomEvent('odysseus:session-changed', {
+        detail: { sessionId: id ? id : null },
+      }),
+    );
+    try {
+      window.__odysseusLastSelectedSessionId = id;
+    } catch (_) {}
     // Identify Assistant / task-output sessions so we don't "trap" the user
     // there on return. Skipped from both `lastSessionId` persistence and the
     // URL hash — the user complained that coming back to Odysseus kept
     // landing them on the auto-firing task-log chat instead of their last
     // real conversation.
-    const _meta = sessions.find(s => s.id === id);
+    const _meta = sessions.find((s) => s.id === id);
     const _isIncognitoTarget = _isIncognitoEntry(_meta) || _isIncognitoSession(id);
-    const _isTransientChat = _isIncognitoTarget || (!!_meta && (_meta.folder === 'Assistant' || _meta.folder === 'Tasks'));
+    const _isTransientChat =
+      _isIncognitoTarget || (!!_meta && (_meta.folder === 'Assistant' || _meta.folder === 'Tasks'));
     if (!_isTransientChat) {
       Storage.set('lastSessionId', id);
       // Update URL hash without triggering hashchange handler
@@ -2431,7 +2651,7 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
       const presetsModule = window.presetsModule || (await import('./presets.js?v=20260908personaname1')).default;
       if (presetsModule && presetsModule.onSessionSwitch) presetsModule.onSessionSwitch(id);
     } catch (e) {}
-    const meta = sessions.find(s => s.id === id);
+    const meta = sessions.find((s) => s.id === id);
 
     // Detach any in-flight stream to background instead of aborting
     try {
@@ -2453,7 +2673,8 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     const sendBtn = document.querySelector('.send-btn');
     if (sendBtn && sendBtn.dataset.mode === 'streaming') {
       sendBtn.dataset.mode = '';
-      sendBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+      sendBtn.innerHTML =
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
       setActionLabel(sendBtn, 'Send message');
     }
     // Deactivate compare mode on session switch
@@ -2491,7 +2712,7 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     }
 
     // Highlight active session in sidebar
-    document.querySelectorAll('.list-item.active-session').forEach(el => el.classList.remove('active-session'));
+    document.querySelectorAll('.list-item.active-session').forEach((el) => el.classList.remove('active-session'));
     const activeEl = document.querySelector(`.list-item[data-session-id="${id}"]`);
     if (activeEl) activeEl.classList.add('active-session');
 
@@ -2513,13 +2734,15 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     // declaration had been removed while leaving the references in
     // place, producing a ReferenceError every selectSession.)
     const isOC = meta && (meta.is_openclaw || id === 'openclaw');
-    let msgHistory = [], modelName = null, pageInfo = null;
+    let msgHistory = [],
+      modelName = null,
+      pageInfo = null;
     let paintedLoading = false;
     let loadingTimer = null;
     let loadingPaintReady = Promise.resolve();
     if (!isOC) {
       if (showLoading && chatHistory && prevSessionId !== id) {
-        const loadingDelayMs = immediateLoading ? 0 : (window.innerWidth <= 768 ? 900 : 500);
+        const loadingDelayMs = immediateLoading ? 0 : window.innerWidth <= 768 ? 900 : 500;
         loadingTimer = setTimeout(() => {
           if (navToken !== _sessionNavToken || currentSessionId !== id) return;
           _paintSessionLoading(chatHistory, 'Loading chat');
@@ -2551,7 +2774,7 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
       // never diverge from what's actually sent (the "picker says Minimax
       // but it used the default" bug after a restart / stale cache).
       if (modelName) {
-        const sMeta = sessions.find(s => s.id === id);
+        const sMeta = sessions.find((s) => s.id === id);
         if (sMeta && sMeta.model !== modelName) {
           sMeta.model = modelName;
           updateModelPicker();
@@ -2564,7 +2787,7 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     // returns []), preserve the DOM instead of wiping it. This fixes the
     // "reply flashes for 0.1s then empty" bug when selectSession is called
     // after a streaming completion in an incognito chat.
-    const isSameSession = (prevSessionId === id);
+    const isSameSession = prevSessionId === id;
     const hasExistingBubbles = chatHistory && chatHistory.querySelectorAll('.msg').length > 0;
     const wouldWipe = !isOC && !msgHistory.length && isSameSession && hasExistingBubbles;
     if (wouldWipe) {
@@ -2586,7 +2809,7 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     if (chatHistory && !paintedLoading) {
       chatHistory.style.transition = 'opacity 0.12s ease-out';
       chatHistory.style.opacity = '0';
-      await new Promise(r => setTimeout(r, 120));
+      await new Promise((r) => setTimeout(r, 120));
       if (navToken !== _sessionNavToken || currentSessionId !== id) return;
       chatHistory.innerHTML = '';
     }
@@ -2597,10 +2820,12 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     // Populate new content while invisible
     if (isOC) {
       if (window.chatModule && window.chatModule.showWelcomeScreen) window.chatModule.showWelcomeScreen();
-      window.chatModule.addMessage('assistant',
+      window.chatModule.addMessage(
+        'assistant',
         `<p>\uD83E\uDD9E <strong>OpenClaw Agent Connected</strong></p>
          <p>Messages will be routed through your OpenClaw agent. The agent has access to tools, memory, and skills configured in your OpenClaw workspace.</p>`,
-        'OpenClaw');
+        'OpenClaw',
+      );
     } else if (msgHistory.length) {
       for (const msg of msgHistory) {
         try {
@@ -2616,7 +2841,7 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
       // new email/reply chat starts empty but immediately owns an email doc.
       const isDocScopedEmptySession = !!(meta && (meta.has_documents || /^Email:|^New Email$/i.test(meta.name || '')));
       if (!isDocScopedEmptySession) {
-        document.querySelectorAll('.list-item.active-session').forEach(el => el.classList.remove('active-session'));
+        document.querySelectorAll('.list-item.active-session').forEach((el) => el.classList.remove('active-session'));
       }
     }
     uiModule.scrollHistoryInstant();
@@ -2631,11 +2856,7 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
       chatHistory.classList.remove('no-animate');
     }
     if (window.hljs && chatHistory) {
-      _highlightCodeBlocksChunked(
-        Array.from(chatHistory.querySelectorAll('pre code:not(.hljs)')),
-        navToken,
-        id,
-      );
+      _highlightCodeBlocksChunked(Array.from(chatHistory.querySelectorAll('pre code:not(.hljs)')), navToken, id);
     }
     // Hide research button on session switch — it's only for the session that started it
     var _rBtn = document.getElementById('research-toggle-btn');
@@ -2675,7 +2896,7 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     // Document panel: keep open if next session also wants it, otherwise close
     if (window.documentModule) {
       const docBtn = document.getElementById('overflow-doc-btn');
-      const meta = sessions.find(s => s.id === id);
+      const meta = sessions.find((s) => s.id === id);
       const shouldOpen = localStorage.getItem('odysseus-doc-open-' + id) === '1';
       const hasDocs = !!(meta && meta.has_documents);
       if (docBtn) {
@@ -2691,7 +2912,6 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
         window.documentModule.closePanel();
       }
     }
-
   } catch (error) {
     console.error('Error in selectSession:', error);
     const chatHistory = uiModule.el('chat-history');
@@ -2711,7 +2931,13 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
       if (msgInput) {
         msgInput.disabled = false;
         const drafts = _drafts();
-        if (_composerOwnerSessionId !== id && !msgInput.value && drafts && !_isIncognitoSession(id) && !drafts.isIncognitoSession(id, { sessionModule })) {
+        if (
+          _composerOwnerSessionId !== id &&
+          !msgInput.value &&
+          drafts &&
+          !_isIncognitoSession(id) &&
+          !drafts.isIncognitoSession(id, { sessionModule })
+        ) {
           const restoredDraft = drafts.getDraft(id);
           if (restoredDraft) {
             msgInput.value = restoredDraft;
@@ -2729,9 +2955,10 @@ export async function selectSession(id, { keepSidebar = false, showLoading = tru
     // is idle.
     if (window.memoryModule && window.memoryModule.loadMemories) {
       setTimeout(() => {
-        const busy = !!window.__odysseusChatBusy
-          || Date.now() < (window.__odysseusChatBusyUntil || 0)
-          || !!document.querySelector('.send-btn[data-mode="streaming"], .send-btn.send-pending');
+        const busy =
+          !!window.__odysseusChatBusy ||
+          Date.now() < (window.__odysseusChatBusyUntil || 0) ||
+          !!document.querySelector('.send-btn[data-mode="streaming"], .send-btn.send-pending');
         if (!busy) window.memoryModule.loadMemories().catch(() => {});
       }, 2500);
     }
@@ -2779,12 +3006,7 @@ async function _getPreferredDefaultChat() {
 export function createDirectChat(url, modelId, endpointId, opts = {}) {
   const incomingSource = opts.source || 'manual';
   const keepDocument = !!opts.keepDocument;
-  if (
-    _pendingChat &&
-    _pendingChat.modelId &&
-    _pendingChat.source === 'manual' &&
-    incomingSource !== 'manual'
-  ) {
+  if (_pendingChat && _pendingChat.modelId && _pendingChat.source === 'manual' && incomingSource !== 'manual') {
     updateModelPicker();
     return;
   }
@@ -2799,7 +3021,9 @@ export function createDirectChat(url, modelId, endpointId, opts = {}) {
   // Stop an active GROUP chat too — otherwise its in-flight parallel/round-robin
   // streams keep rendering into the brand-new chat (abort the group's fetches).
   if (window.groupModule && window.groupModule.isActive && window.groupModule.isActive()) {
-    try { window.groupModule.stopGroup(); } catch {}
+    try {
+      window.groupModule.stopGroup();
+    } catch {}
     if (window._syncGroupIndicator) window._syncGroupIndicator(false);
   }
 
@@ -2810,13 +3034,17 @@ export function createDirectChat(url, modelId, endpointId, opts = {}) {
   _suppressNextSessionLoading = true;
   currentSessionId = null;
   assistantControls.loadSession(null);
-  window.dispatchEvent(new CustomEvent('odysseus:session-changed', {
-    detail: { sessionId: null },
-  }));
-  try { window.__odysseusLastSelectedSessionId = ''; } catch (_) {}
+  window.dispatchEvent(
+    new CustomEvent('odysseus:session-changed', {
+      detail: { sessionId: null },
+    }),
+  );
+  try {
+    window.__odysseusLastSelectedSessionId = '';
+  } catch (_) {}
   Storage.remove('lastSessionId');
   _writeChatHash(null);
-  document.querySelectorAll('.list-item.active-session, .session-item.active').forEach(el => {
+  document.querySelectorAll('.list-item.active-session, .session-item.active').forEach((el) => {
     el.classList.remove('active-session', 'active');
   });
 
@@ -2866,7 +3094,6 @@ export async function materializePendingSession() {
   if (!pending) return false;
 
   const materializePromise = (async () => {
-
     const incognitoChk = document.getElementById('incognito-toggle');
     const isIncognito = incognitoChk && incognitoChk.checked;
     const base = (pending.modelId || 'model').split('/').pop();
@@ -2922,14 +3149,18 @@ export async function materializePendingSession() {
 
     // Clear any leftover document text selection from the previous session
     if (window.documentModule?.clearSelection) {
-      try { window.documentModule.clearSelection(); } catch {}
+      try {
+        window.documentModule.clearSelection();
+      } catch {}
     }
     _pendingChat = null;
     currentSessionId = payload.id;
     _composerOwnerSessionId = payload.id;
-    window.dispatchEvent(new CustomEvent('odysseus:session-changed', {
-      detail: { sessionId: payload.id, materialized: true },
-    }));
+    window.dispatchEvent(
+      new CustomEvent('odysseus:session-changed', {
+        detail: { sessionId: payload.id, materialized: true },
+      }),
+    );
     if (!isIncognito) {
       Storage.set('lastSessionId', payload.id);
       _writeChatHash(payload.id);
@@ -2967,8 +3198,12 @@ export function preMaterializePendingSession() {
   }, 250);
 }
 
-export function hasPendingChat() { return !!_pendingChat; }
-export function getPendingChat() { return _pendingChat; }
+export function hasPendingChat() {
+  return !!_pendingChat;
+}
+export function getPendingChat() {
+  return _pendingChat;
+}
 // Getters for external access
 export function getCurrentSessionId() {
   return currentSessionId;
@@ -2979,7 +3214,10 @@ export function getComposerOwnerSessionId() {
 }
 
 export function isCurrentSessionIncognito() {
-  return !!(currentSessionId && (_isIncognitoSession(currentSessionId) || sessions.some(s => s.id === currentSessionId && s.is_incognito)));
+  return !!(
+    currentSessionId &&
+    (_isIncognitoSession(currentSessionId) || sessions.some((s) => s.id === currentSessionId && s.is_incognito))
+  );
 }
 
 export function getSessions() {
@@ -2987,7 +3225,7 @@ export function getSessions() {
 }
 
 export function getCurrentModel() {
-  const sess = sessions.find(x => x.id === currentSessionId);
+  const sess = sessions.find((x) => x.id === currentSessionId);
   if (sess && sess.model) return sess.model;
   if (_pendingChat && _pendingChat.modelId) return _pendingChat.modelId;
   return null;
@@ -2996,7 +3234,7 @@ export function getCurrentModel() {
 /** Endpoint URL serving the current (or pending) session's model. Used to
  *  decide whether a model is local (free) vs a billable cloud provider. */
 export function getCurrentEndpointUrl() {
-  const sess = sessions.find(x => x.id === currentSessionId);
+  const sess = sessions.find((x) => x.id === currentSessionId);
   if (sess && sess.endpoint_url) return sess.endpoint_url;
   if (_pendingChat && _pendingChat.url) return _pendingChat.url;
   return null;
@@ -3007,15 +3245,19 @@ export function setCurrentSessionId(id) {
   currentSessionId = id;
   _composerOwnerSessionId = id || null;
   assistantControls.loadSession(id);
-  window.dispatchEvent(new CustomEvent('odysseus:session-changed', {
-    detail: { sessionId: id ? id : null },
-  }));
-  try { window.__odysseusLastSelectedSessionId = id || ''; } catch (_) {}
+  window.dispatchEvent(
+    new CustomEvent('odysseus:session-changed', {
+      detail: { sessionId: id ? id : null },
+    }),
+  );
+  try {
+    window.__odysseusLastSelectedSessionId = id || '';
+  } catch (_) {}
   if (!id) {
     _suppressNextSessionLoading = true;
     Storage.remove('lastSessionId');
     _writeChatHash(null);
-    document.querySelectorAll('.list-item.active-session, .session-item.active').forEach(el => {
+    document.querySelectorAll('.list-item.active-session, .session-item.active').forEach((el) => {
       el.classList.remove('active-session', 'active');
     });
   }
@@ -3025,21 +3267,23 @@ const _sessionImageDeletionChoices = new Map();
 
 async function _confirmSessionDeletion(ids, message = 'Delete this chat?') {
   const uniqueIds = [...new Set(ids)];
-  uniqueIds.forEach(id => _sessionImageDeletionChoices.delete(String(id)));
+  uniqueIds.forEach((id) => _sessionImageDeletionChoices.delete(String(id)));
   let counts;
   try {
-    counts = await Promise.all(uniqueIds.map(async id => {
-      const response = await fetch(`${API_BASE}/api/session/${encodeURIComponent(id)}/deletion-info`);
-      if (!response.ok) throw new Error('Unable to check attached images');
-      const info = await response.json();
-      if (!Number.isInteger(info.image_count) || info.image_count < 0) throw new Error('Invalid image count');
-      return info.image_count;
-    }));
+    counts = await Promise.all(
+      uniqueIds.map(async (id) => {
+        const response = await fetch(`${API_BASE}/api/session/${encodeURIComponent(id)}/deletion-info`);
+        if (!response.ok) throw new Error('Unable to check attached images');
+        const info = await response.json();
+        if (!Number.isInteger(info.image_count) || info.image_count < 0) throw new Error('Invalid image count');
+        return info.image_count;
+      }),
+    );
   } catch (_) {
     uiModule.showError('Could not check this chat’s images. Nothing was deleted. Please try again.');
     return false;
   }
-  const hasImages = counts.some(count => count > 0);
+  const hasImages = counts.some((count) => count > 0);
   const answer = await uiModule.styledConfirm(
     hasImages
       ? `${message} ${uniqueIds.length === 1 ? 'This chat has' : 'These chats have'} images in Gallery. Delete those images as well? Keeping them also keeps them in their albums.`
@@ -3049,7 +3293,7 @@ async function _confirmSessionDeletion(ids, message = 'Delete this chat?') {
       : { confirmText: 'Delete', danger: true },
   );
   if (!answer) return false;
-  uniqueIds.forEach(id => _sessionImageDeletionChoices.set(String(id), answer === 'alternate'));
+  uniqueIds.forEach((id) => _sessionImageDeletionChoices.set(String(id), answer === 'alternate'));
   return true;
 }
 
@@ -3065,12 +3309,12 @@ export async function deleteCurrentSessionFromTopMenu() {
     uiModule.showToast('No chat to delete');
     return false;
   }
-  const session = sessions.find(s => String(s.id) === String(sid));
+  const session = sessions.find((s) => String(s.id) === String(sid));
   if (session?.is_important) {
     uiModule.showToast('Unfavorite before deleting');
     return false;
   }
-  if (!await _confirmSessionDeletion([sid])) {
+  if (!(await _confirmSessionDeletion([sid]))) {
     return false;
   }
   if (window.chatModule && window.chatModule.abortCurrentRequest) {
@@ -3118,7 +3362,7 @@ async function _onSessionListKeydown(e) {
     if (item.querySelector('.session-rename-input')) return;
     e.preventDefault();
     const sid = item.dataset.sessionId;
-    const s = sessions.find(x => x.id === sid);
+    const s = sessions.find((x) => x.id === sid);
     if (!s) return;
     if (s.is_important) {
       uiModule.showToast('Unfavorite before deleting');
@@ -3162,7 +3406,7 @@ export function initDragSort() {
     instanceKey: 'session-folders',
     handleSelector: '.folder-drag-handle',
     onReorder: (items) => {
-      const order = items.map(f => f.dataset.folderName).filter(Boolean);
+      const order = items.map((f) => f.dataset.folderName).filter(Boolean);
       saveFolderOrder(order);
     },
   });
@@ -3183,16 +3427,17 @@ export function initDragSort() {
 // session navigation (which would reset the active chat).
 window.addEventListener('hashchange', () => {
   const hashId = window.location.hash.replace('#', '');
-  if (/^(document|note|image|email|event|task|skill|research)-/.test(hashId) || /^open=notes&note=/.test(hashId)) return;
+  if (/^(document|note|image|email|event|task|skill|research)-/.test(hashId) || /^open=notes&note=/.test(hashId))
+    return;
   if (hashId && hashId !== currentSessionId) {
-    const target = sessions.find(s => s.id === hashId && !s.archived && !_isIncognitoEntry(s));
+    const target = sessions.find((s) => s.id === hashId && !s.archived && !_isIncognitoEntry(s));
     if (target) selectSession(target.id);
   }
 });
 
 // ── Research indicator management ──
 function _updateResearchDots() {
-  document.querySelectorAll('.session-star[data-session-id]').forEach(function(star) {
+  document.querySelectorAll('.session-star[data-session-id]').forEach(function (star) {
     var sid = star.dataset.sessionId;
     var isRunning = _researchingSessions.has(sid) || _streamingSessions.has(sid);
     var isCompleted = _completedSessions.has(sid) && !isRunning;
@@ -3219,7 +3464,7 @@ function _updateResearchDots() {
 
 function _startResearchPolling() {
   if (_researchPollTimer) return;
-  _researchPollTimer = setInterval(async function() {
+  _researchPollTimer = setInterval(async function () {
     if (_researchingSessions.size === 0) {
       clearInterval(_researchPollTimer);
       _researchPollTimer = null;
@@ -3228,7 +3473,10 @@ function _startResearchPolling() {
     for (var sid of _researchingSessions) {
       try {
         var res = await fetch(`${API_BASE}/api/research/status/${sid}`);
-        if (!res.ok) { _researchingSessions.delete(sid); continue; }
+        if (!res.ok) {
+          _researchingSessions.delete(sid);
+          continue;
+        }
         var data = await res.json();
         if (data.status !== 'running') {
           _researchingSessions.delete(sid);
@@ -3303,7 +3551,7 @@ export function markStreamComplete(sessionId, { force = false } = {}) {
     if (dot) dot.style.display = 'inline-block';
   }
   // Safety net: re-apply after a tick in case a concurrent renderSessionList overwrites the DOM
-  setTimeout(function() {
+  setTimeout(function () {
     if (_completedSessions.has(sessionId)) {
       _updateResearchDots();
     }
@@ -3449,7 +3697,10 @@ export function clearStreamComplete(sessionId) {
   var item = document.querySelector(`.list-item[data-session-id="${sessionId}"]`);
   if (item) item.classList.remove('stream-complete');
   var star = document.querySelector(`.session-star[data-session-id="${sessionId}"]`);
-  if (star) { star.classList.remove('notify', 'processing'); star.style.opacity = ''; }
+  if (star) {
+    star.classList.remove('notify', 'processing');
+    star.style.opacity = '';
+  }
   _updateResearchDots();
   _updateRailNotifs();
 }
@@ -3460,7 +3711,9 @@ function _initAllDropdowns() {
     getCurrentSessionId: () => currentSessionId,
     getSessions: () => sessions,
     getPendingChat: () => _pendingChat,
-    setPendingChat: (v) => { _pendingChat = v; },
+    setPendingChat: (v) => {
+      _pendingChat = v;
+    },
     createDirectChat,
   });
   _initDropdownDismiss();
@@ -3476,7 +3729,9 @@ if (document.readyState === 'loading') {
 function _initDropdownDismiss() {
   document.addEventListener('click', (e) => {
     if (e.target.closest('.session-dropdown-menu, .session-folder-submenu')) return;
-    document.querySelectorAll('.session-dropdown-menu, .session-folder-submenu').forEach(d => d.style.display = 'none');
+    document
+      .querySelectorAll('.session-dropdown-menu, .session-folder-submenu')
+      .forEach((d) => (d.style.display = 'none'));
   });
   // Watch the sidebar — when it's hidden (any path: hamburger, swipe, mobile
   // collapse), close any open session dropdowns so they don't orphan over
@@ -3485,7 +3740,9 @@ function _initDropdownDismiss() {
   if (_sb) {
     new MutationObserver(() => {
       if (_sb.classList.contains('hidden')) {
-        document.querySelectorAll('.session-dropdown-menu, .session-folder-submenu').forEach(d => d.style.display = 'none');
+        document
+          .querySelectorAll('.session-dropdown-menu, .session-folder-submenu')
+          .forEach((d) => (d.style.display = 'none'));
       }
     }).observe(_sb, { attributes: true, attributeFilter: ['class'] });
   }
@@ -3503,7 +3760,7 @@ function _initDropdownDismiss() {
  */
 function _showDropdown(anchorEl, items) {
   // Close any open archive dropdown
-  document.querySelectorAll('.session-dropdown-menu.archive-dd').forEach(d => d.remove());
+  document.querySelectorAll('.session-dropdown-menu.archive-dd').forEach((d) => d.remove());
 
   const dd = document.createElement('div');
   dd.className = 'dropdown session-dropdown-menu archive-dd';
@@ -3522,14 +3779,14 @@ function _showDropdown(anchorEl, items) {
 
   // Position using viewport coords (same pattern as session menus)
   const rect = anchorEl.getBoundingClientRect();
-  dd.style.right = (window.innerWidth - rect.right) + 'px';
+  dd.style.right = window.innerWidth - rect.right + 'px';
   dd.style.top = '-9999px';
   dd.style.display = 'block';
   const ddRect = dd.getBoundingClientRect();
   if (rect.bottom + 4 + ddRect.height > window.innerHeight) {
     dd.style.top = Math.max(4, rect.top - ddRect.height - 4) + 'px';
   } else {
-    dd.style.top = (rect.bottom + 4) + 'px';
+    dd.style.top = rect.bottom + 4 + 'px';
   }
 
   const close = () => {
@@ -3537,17 +3794,27 @@ function _showDropdown(anchorEl, items) {
     unregister = () => {};
     dd.remove();
   };
-  let unregister = bindMenuDismiss(dd, close, e => dd.contains(e.target) || e.target === anchorEl);
+  let unregister = bindMenuDismiss(dd, close, (e) => dd.contains(e.target) || e.target === anchorEl);
   return close;
 }
-
 
 // ──────────────────────────────────────────────
 // Archive Browser
 // ──────────────────────────────────────────────
 
 // All mutable archive state lives here; reset on each openArchive().
-const _arc = { data: [], total: 0, search: '', offset: 0, sort: 'recent', model: '', debounce: null, selectMode: false, selected: new Set(), allModelCounts: null };
+const _arc = {
+  data: [],
+  total: 0,
+  search: '',
+  offset: 0,
+  sort: 'recent',
+  model: '',
+  debounce: null,
+  selectMode: false,
+  selected: new Set(),
+  allModelCounts: null,
+};
 
 function _arcRelativeTime(iso) {
   return formatArchiveAge(iso, Date.now());
@@ -3572,7 +3839,7 @@ async function _arcPeekOpen(sid) {
     assistantControls.loadSession(sid);
 
     // Find the archived session metadata
-    const meta = _arc.data.find(s => s.id === sid);
+    const meta = _arc.data.find((s) => s.id === sid);
     const metaEl = document.getElementById('current-meta');
     if (metaEl) metaEl.textContent = (meta?.name || 'Archived') + ' (archived)';
 
@@ -3586,8 +3853,17 @@ async function _arcPeekOpen(sid) {
       for (const msg of history) {
         if (msg.role === 'user' || msg.role === 'assistant') {
           const model = String((msg.metadata && msg.metadata.model) || '');
-          const content = typeof msg.content === 'string' ? msg.content : (Array.isArray(msg.content) ? msg.content : String(msg.content || ''));
-          try { addMsg(msg.role, content, model, msg.metadata || null); } catch (e) { console.warn('Failed to render message:', e); }
+          const content =
+            typeof msg.content === 'string'
+              ? msg.content
+              : Array.isArray(msg.content)
+                ? msg.content
+                : String(msg.content || '');
+          try {
+            addMsg(msg.role, content, model, msg.metadata || null);
+          } catch (e) {
+            console.warn('Failed to render message:', e);
+          }
         }
       }
     }
@@ -3613,11 +3889,13 @@ async function _arcRestore(sid) {
     _arcRefreshUI();
     uiModule.showToast('Session restored');
     loadSessions();
-  } catch { uiModule.showError('Failed to restore session'); }
+  } catch {
+    uiModule.showError('Failed to restore session');
+  }
 }
 
 async function _arcDelete(sid) {
-  if (!await _confirmSessionDeletion([sid], 'Delete this chat permanently?')) return;
+  if (!(await _confirmSessionDeletion([sid], 'Delete this chat permanently?'))) return;
   try {
     const res = await fetch(_sessionDeletionUrl(sid), { method: 'DELETE' });
     if (!res.ok) throw new Error('Failed');
@@ -3625,11 +3903,13 @@ async function _arcDelete(sid) {
     _arcRemove(sid);
     _arcRefreshUI();
     uiModule.showToast('Session deleted');
-  } catch { uiModule.showError('Failed to delete session'); }
+  } catch {
+    uiModule.showError('Failed to delete session');
+  }
 }
 
 function _arcRemove(sid) {
-  _arc.data = _arc.data.filter(x => x.id !== sid);
+  _arc.data = _arc.data.filter((x) => x.id !== sid);
   _arc.total--;
   _arc.selected.delete(sid);
 }
@@ -3704,7 +3984,7 @@ async function _arcFetch(append) {
     // Cache model counts from unfiltered first fetch
     if (!_arc.allModelCounts && !_arc.model && !_arc.search) {
       const counts = {};
-      _arc.data.forEach(s => {
+      _arc.data.forEach((s) => {
         const m = (s.model || '').split('/').pop();
         if (m) counts[m] = (counts[m] || 0) + 1;
       });
@@ -3739,17 +4019,23 @@ function _arcRenderChips() {
   if (!cached) return;
   const modelCounts = cached.counts;
   const models = Object.keys(modelCounts).sort();
-  if (models.length < 2) { el.innerHTML = ''; return; }
+  if (models.length < 2) {
+    el.innerHTML = '';
+    return;
+  }
   el.innerHTML = '';
   const mkChip = (label, value, count) => {
     const chip = document.createElement('button');
     chip.className = 'doclib-chip' + (_arc.model === value ? ' active' : '');
     chip.textContent = `${label} (${count})`;
-    chip.addEventListener('click', () => { _arc.model = (_arc.model === value ? '' : value); _arcFetch(false); });
+    chip.addEventListener('click', () => {
+      _arc.model = _arc.model === value ? '' : value;
+      _arcFetch(false);
+    });
     el.appendChild(chip);
   };
   mkChip('All', '', cached.total);
-  models.forEach(m => mkChip(m, m, modelCounts[m]));
+  models.forEach((m) => mkChip(m, m, modelCounts[m]));
 }
 
 function _arcRenderCard(s) {
@@ -3829,7 +4115,6 @@ function _arcRenderLoadMore() {
   btn.style.display = _arc.data.length < _arc.total ? '' : 'none';
 }
 
-
 // ── Unified Library Modal (Chats / Documents / Archive) ──
 
 const _lib = { tab: 'chats', search: '', sort: 'recent', debounce: null, selectMode: false, selected: new Set() };
@@ -3841,7 +4126,14 @@ export function openLibrary(defaultTab) {
     return;
   }
   if (document.getElementById('library-modal')) return;
-  Object.assign(_lib, { tab: defaultTab || 'chats', search: '', sort: 'recent', debounce: null, selectMode: false, selected: new Set() });
+  Object.assign(_lib, {
+    tab: defaultTab || 'chats',
+    search: '',
+    sort: 'recent',
+    debounce: null,
+    selectMode: false,
+    selected: new Set(),
+  });
 
   const modal = document.createElement('div');
   modal.className = 'modal';
@@ -3891,7 +4183,7 @@ export function openLibrary(defaultTab) {
   document.getElementById('lib-close').addEventListener('click', closeLibrary);
 
   // Tab switching
-  modal.querySelectorAll('.lib-tab').forEach(tab => {
+  modal.querySelectorAll('.lib-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
       // Documents tab — open the document module's library (has expand/preview)
       if (tab.dataset.libTab === 'documents' && window.documentModule && window.documentModule.openLibrary) {
@@ -3903,28 +4195,40 @@ export function openLibrary(defaultTab) {
       _lib.search = '';
       _lib.selectMode = false;
       _lib.selected.clear();
-      modal.querySelectorAll('.lib-tab').forEach(t => t.classList.remove('active'));
+      modal.querySelectorAll('.lib-tab').forEach((t) => t.classList.remove('active'));
       tab.classList.add('active');
       document.getElementById('lib-search').value = '';
       document.getElementById('lib-bulk-bar').classList.add('hidden');
       // Update bulk action button label based on tab
       const action1 = document.getElementById('lib-bulk-action1');
-      if (_lib.tab === 'archive') { action1.textContent = 'Restore'; }
-      else if (_lib.tab === 'chats') { action1.textContent = 'Archive'; }
-      else if (_lib.tab === 'research') { action1.textContent = 'Open Report'; }
-      else { action1.textContent = 'Export'; }
+      if (_lib.tab === 'archive') {
+        action1.textContent = 'Restore';
+      } else if (_lib.tab === 'chats') {
+        action1.textContent = 'Archive';
+      } else if (_lib.tab === 'research') {
+        action1.textContent = 'Open Report';
+      } else {
+        action1.textContent = 'Export';
+      }
       _renderLibGrid();
     });
   });
 
   // Set initial bulk action label
   const _initAction = document.getElementById('lib-bulk-action1');
-  if (_initAction) _initAction.textContent = _lib.tab === 'archive' ? 'Restore' : _lib.tab === 'documents' ? 'Export' : 'Archive';
+  if (_initAction)
+    _initAction.textContent = _lib.tab === 'archive' ? 'Restore' : _lib.tab === 'documents' ? 'Export' : 'Archive';
 
-  document.getElementById('lib-sort').addEventListener('change', () => { _lib.sort = document.getElementById('lib-sort').value; _renderLibGrid(); });
+  document.getElementById('lib-sort').addEventListener('change', () => {
+    _lib.sort = document.getElementById('lib-sort').value;
+    _renderLibGrid();
+  });
   document.getElementById('lib-search').addEventListener('input', (e) => {
     clearTimeout(_lib.debounce);
-    _lib.debounce = setTimeout(() => { _lib.search = e.target.value.trim().toLowerCase(); _renderLibGrid(); }, 200);
+    _lib.debounce = setTimeout(() => {
+      _lib.search = e.target.value.trim().toLowerCase();
+      _renderLibGrid();
+    }, 200);
   });
 
   // Select mode
@@ -3938,10 +4242,15 @@ export function openLibrary(defaultTab) {
   });
   document.getElementById('lib-select-all').addEventListener('change', (e) => {
     const checked = e.target.checked;
-    document.querySelectorAll('#lib-grid .memory-select-cb').forEach(cb => { cb.checked = checked; });
-    document.querySelectorAll('#lib-grid .doclib-card').forEach(card => {
+    document.querySelectorAll('#lib-grid .memory-select-cb').forEach((cb) => {
+      cb.checked = checked;
+    });
+    document.querySelectorAll('#lib-grid .doclib-card').forEach((card) => {
       const id = card.dataset.sessionId || card.dataset.docId;
-      if (id) { if (checked) _lib.selected.add(id); else _lib.selected.delete(id); }
+      if (id) {
+        if (checked) _lib.selected.add(id);
+        else _lib.selected.delete(id);
+      }
     });
     _updateLibCount();
   });
@@ -3949,7 +4258,11 @@ export function openLibrary(defaultTab) {
   // Bulk action 1 (Archive/Restore/Export)
   document.getElementById('lib-bulk-action1').addEventListener('click', async () => {
     if (_lib.tab === 'chats') {
-      for (const sid of _lib.selected) await fetch(`${API_BASE}/api/session/${sid}/archive`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      for (const sid of _lib.selected)
+        await fetch(`${API_BASE}/api/session/${sid}/archive`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
       uiModule.showToast(`Archived ${_lib.selected.size} sessions`);
     } else if (_lib.tab === 'archive') {
       for (const sid of _lib.selected) await fetch(`${API_BASE}/api/session/${sid}/restore`, { method: 'POST' });
@@ -3966,9 +4279,10 @@ export function openLibrary(defaultTab) {
 
   // Bulk delete
   document.getElementById('lib-bulk-delete').addEventListener('click', async () => {
-    const confirmed = (_lib.tab === 'chats' || _lib.tab === 'archive')
-      ? await _confirmSessionDeletion([..._lib.selected], `Delete ${_lib.selected.size} chats?`)
-      : await uiModule.styledConfirm(`Delete ${_lib.selected.size} items?`, { confirmText: 'Delete', danger: true });
+    const confirmed =
+      _lib.tab === 'chats' || _lib.tab === 'archive'
+        ? await _confirmSessionDeletion([..._lib.selected], `Delete ${_lib.selected.size} chats?`)
+        : await uiModule.styledConfirm(`Delete ${_lib.selected.size} items?`, { confirmText: 'Delete', danger: true });
     if (!confirmed) return;
     if (_lib.tab === 'chats' || _lib.tab === 'archive') {
       for (const sid of _lib.selected) await fetch(_sessionDeletionUrl(sid), { method: 'DELETE' });
@@ -4009,34 +4323,75 @@ function _renderLibChats(grid) {
     grid.innerHTML = '<div class="doclib-empty">No sessions loaded</div>';
     return;
   }
-  let filtered = sessions.filter(s => !s.archived);
+  let filtered = sessions.filter((s) => !s.archived);
   if (_lib.search) {
     const q = _lib.search;
-    filtered = filtered.filter(s => (s.name || '').toLowerCase().includes(q) || (s.model || '').toLowerCase().includes(q));
+    filtered = filtered.filter(
+      (s) => (s.name || '').toLowerCase().includes(q) || (s.model || '').toLowerCase().includes(q),
+    );
   }
-  if (_lib.sort === 'oldest') filtered.sort((a, b) => (a.created_at || '') > (b.created_at || '') ? 1 : -1);
+  if (_lib.sort === 'oldest') filtered.sort((a, b) => ((a.created_at || '') > (b.created_at || '') ? 1 : -1));
   else if (_lib.sort === 'most-messages') filtered.sort((a, b) => (b.message_count || 0) - (a.message_count || 0));
   else if (_lib.sort === 'alpha') filtered.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-  else filtered.sort((a, b) => (b.updated_at || '') > (a.updated_at || '') ? 1 : -1);
+  else filtered.sort((a, b) => ((b.updated_at || '') > (a.updated_at || '') ? 1 : -1));
 
   const stats = document.getElementById('lib-stats');
   if (stats) stats.textContent = `(${filtered.length})`;
 
-  if (!filtered.length) { grid.innerHTML = '<div class="doclib-empty">No chats found</div>'; return; }
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="doclib-empty">No chats found</div>';
+    return;
+  }
   grid.innerHTML = '';
   for (const s of filtered) {
-    const card = _buildLibCard(s.id, s.name || 'Untitled', s.message_count || 0, (s.model || '').split('/').pop(), s.updated_at, s.id === currentSessionId);
+    const card = _buildLibCard(
+      s.id,
+      s.name || 'Untitled',
+      s.message_count || 0,
+      (s.model || '').split('/').pop(),
+      s.updated_at,
+      s.id === currentSessionId,
+    );
     card.addEventListener('click', (e) => {
       if (e.target.closest('.archive-menu-btn,.memory-select-cb')) return;
-      if (_lib.selectMode) { _toggleLibSelect(card, s.id); return; }
-      closeLibrary(); selectSession(s.id);
+      if (_lib.selectMode) {
+        _toggleLibSelect(card, s.id);
+        return;
+      }
+      closeLibrary();
+      selectSession(s.id);
     });
     card.querySelector('.archive-menu-btn').addEventListener('click', (e) => {
       e.stopPropagation();
       _showDropdown(e.currentTarget, [
-        { label: 'Open', action: () => { closeLibrary(); selectSession(s.id); } },
-        { label: 'Archive', action: async () => { await fetch(`${API_BASE}/api/session/${s.id}/archive`, { method: 'POST', headers: { 'Content-Type': 'application/json' } }); await loadSessions(); _renderLibGrid(); } },
-        { label: 'Delete', action: async () => { if (!await _confirmSessionDeletion([s.id])) return; await fetch(_sessionDeletionUrl(s.id), { method: 'DELETE' }); await loadSessions(); _renderLibGrid(); }, danger: true },
+        {
+          label: 'Open',
+          action: () => {
+            closeLibrary();
+            selectSession(s.id);
+          },
+        },
+        {
+          label: 'Archive',
+          action: async () => {
+            await fetch(`${API_BASE}/api/session/${s.id}/archive`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+            });
+            await loadSessions();
+            _renderLibGrid();
+          },
+        },
+        {
+          label: 'Delete',
+          action: async () => {
+            if (!(await _confirmSessionDeletion([s.id]))) return;
+            await fetch(_sessionDeletionUrl(s.id), { method: 'DELETE' });
+            await loadSessions();
+            _renderLibGrid();
+          },
+          danger: true,
+        },
       ]);
     });
     grid.appendChild(card);
@@ -4054,24 +4409,54 @@ async function _renderLibArchive(grid) {
     const items = data.sessions || [];
     const stats = document.getElementById('lib-stats');
     if (stats) stats.textContent = `(${data.total || items.length})`;
-    if (!items.length) { grid.innerHTML = '<div class="doclib-empty">No archived sessions</div>'; return; }
+    if (!items.length) {
+      grid.innerHTML = '<div class="doclib-empty">No archived sessions</div>';
+      return;
+    }
     grid.innerHTML = '';
     for (const s of items) {
-      const card = _buildLibCard(s.id, s.name || 'Untitled', s.message_count || 0, (s.model || '').split('/').pop(), s.updated_at);
+      const card = _buildLibCard(
+        s.id,
+        s.name || 'Untitled',
+        s.message_count || 0,
+        (s.model || '').split('/').pop(),
+        s.updated_at,
+      );
       card.addEventListener('click', (e) => {
         if (e.target.closest('.archive-menu-btn,.memory-select-cb')) return;
-        if (_lib.selectMode) { _toggleLibSelect(card, s.id); return; }
+        if (_lib.selectMode) {
+          _toggleLibSelect(card, s.id);
+          return;
+        }
       });
       card.querySelector('.archive-menu-btn').addEventListener('click', (e) => {
         e.stopPropagation();
         _showDropdown(e.currentTarget, [
-          { label: 'Restore', action: async () => { await fetch(`${API_BASE}/api/session/${s.id}/restore`, { method: 'POST' }); await loadSessions(); _renderLibGrid(); } },
-          { label: 'Delete', action: async () => { if (!await _confirmSessionDeletion([s.id])) return; await fetch(_sessionDeletionUrl(s.id), { method: 'DELETE' }); _renderLibGrid(); }, danger: true },
+          {
+            label: 'Restore',
+            action: async () => {
+              await fetch(`${API_BASE}/api/session/${s.id}/restore`, { method: 'POST' });
+              await loadSessions();
+              _renderLibGrid();
+            },
+          },
+          {
+            label: 'Delete',
+            action: async () => {
+              if (!(await _confirmSessionDeletion([s.id]))) return;
+              await fetch(_sessionDeletionUrl(s.id), { method: 'DELETE' });
+              _renderLibGrid();
+            },
+            danger: true,
+          },
         ]);
       });
       grid.appendChild(card);
     }
-  } catch (e) { console.error('Library archive error:', e); grid.innerHTML = '<div class="doclib-empty">Failed to load archive</div>'; }
+  } catch (e) {
+    console.error('Library archive error:', e);
+    grid.innerHTML = '<div class="doclib-empty">Failed to load archive</div>';
+  }
 }
 
 async function _renderLibDocuments(grid) {
@@ -4085,31 +4470,66 @@ async function _renderLibDocuments(grid) {
     const docs = data.documents || [];
     const stats = document.getElementById('lib-stats');
     if (stats) stats.textContent = `(${data.total || docs.length})`;
-    if (!docs.length) { grid.innerHTML = '<div class="doclib-empty">No documents found</div>'; return; }
+    if (!docs.length) {
+      grid.innerHTML = '<div class="doclib-empty">No documents found</div>';
+      return;
+    }
     grid.innerHTML = '';
     for (const d of docs) {
-      const card = _buildLibCard(d.id, d.title || 'Untitled', d.version_count || 1, d.language || 'text', d.updated_at, false, true);
+      const card = _buildLibCard(
+        d.id,
+        d.title || 'Untitled',
+        d.version_count || 1,
+        d.language || 'text',
+        d.updated_at,
+        false,
+        true,
+      );
       card.dataset.docId = d.id;
       card.addEventListener('click', (e) => {
         if (e.target.closest('.archive-menu-btn,.memory-select-cb')) return;
-        if (_lib.selectMode) { _toggleLibSelect(card, d.id); return; }
+        if (_lib.selectMode) {
+          _toggleLibSelect(card, d.id);
+          return;
+        }
         // Open document in its session
         if (d.session_id && window.documentModule) {
           closeLibrary();
           selectSession(d.session_id);
-          setTimeout(() => { if (window.documentModule.loadSessionDocs) window.documentModule.loadSessionDocs(d.session_id); }, 300);
+          setTimeout(() => {
+            if (window.documentModule.loadSessionDocs) window.documentModule.loadSessionDocs(d.session_id);
+          }, 300);
         }
       });
       card.querySelector('.archive-menu-btn').addEventListener('click', (e) => {
         e.stopPropagation();
         _showDropdown(e.currentTarget, [
-          { label: 'Open', action: () => { if (d.session_id) { closeLibrary(); selectSession(d.session_id); } } },
-          { label: 'Delete', action: async () => { if (!await uiModule.styledConfirm('Delete?', { confirmText: 'Delete', danger: true })) return; await fetch(`${API_BASE}/api/document/${d.id}`, { method: 'DELETE' }); _renderLibGrid(); }, danger: true },
+          {
+            label: 'Open',
+            action: () => {
+              if (d.session_id) {
+                closeLibrary();
+                selectSession(d.session_id);
+              }
+            },
+          },
+          {
+            label: 'Delete',
+            action: async () => {
+              if (!(await uiModule.styledConfirm('Delete?', { confirmText: 'Delete', danger: true }))) return;
+              await fetch(`${API_BASE}/api/document/${d.id}`, { method: 'DELETE' });
+              _renderLibGrid();
+            },
+            danger: true,
+          },
         ]);
       });
       grid.appendChild(card);
     }
-  } catch (e) { console.error('Library documents error:', e); grid.innerHTML = '<div class="doclib-empty">Failed to load documents</div>'; }
+  } catch (e) {
+    console.error('Library documents error:', e);
+    grid.innerHTML = '<div class="doclib-empty">Failed to load documents</div>';
+  }
 }
 
 async function _renderLibResearch(grid) {
@@ -4130,14 +4550,15 @@ async function _renderLibResearch(grid) {
       return;
     }
     for (const item of items) {
-      const meta = [
-        item.duration || '',
-        item.rounds ? item.rounds + ' rounds' : '',
-      ].filter(Boolean).join(' \u00b7 ');
+      const meta = [item.duration || '', item.rounds ? item.rounds + ' rounds' : ''].filter(Boolean).join(' \u00b7 ');
       const card = _buildLibCard(
-        item.id, item.query || '(untitled)', item.source_count || 0,
-        meta, item.completed_at ? new Date(item.completed_at * 1000).toISOString() : '',
-        false, false,
+        item.id,
+        item.query || '(untitled)',
+        item.source_count || 0,
+        meta,
+        item.completed_at ? new Date(item.completed_at * 1000).toISOString() : '',
+        false,
+        false,
       );
       const metaEl = card.querySelector('.memory-item-meta');
       if (metaEl) metaEl.textContent = metaEl.textContent.replace(/\d+ msgs?/, (item.source_count || 0) + ' sources');
@@ -4151,24 +4572,38 @@ async function _renderLibResearch(grid) {
           e.stopPropagation();
           _showDropdown(e.currentTarget, [
             { label: 'Open Report', action: () => window.open(`${API_BASE}/api/research/report/${item.id}`, '_blank') },
-            { label: 'Re-run', action: () => {
-              const modal = document.getElementById('library-modal');
-              if (modal) modal.style.display = 'none';
-              const msgInput = document.getElementById('message');
-              if (msgInput) { msgInput.value = item.query; msgInput.focus(); }
-              uiModule.showToast('Toggle Research and send to re-run');
-            }},
-            { label: 'Delete', danger: true, action: async () => {
-              if (!await window.styledConfirm('Delete this research?', { confirmText: 'Delete', danger: true })) return;
-              await fetch(`${API_BASE}/api/research/${item.id}`, { method: 'DELETE' });
-              _renderLibGrid();
-            }},
+            {
+              label: 'Re-run',
+              action: () => {
+                const modal = document.getElementById('library-modal');
+                if (modal) modal.style.display = 'none';
+                const msgInput = document.getElementById('message');
+                if (msgInput) {
+                  msgInput.value = item.query;
+                  msgInput.focus();
+                }
+                uiModule.showToast('Toggle Research and send to re-run');
+              },
+            },
+            {
+              label: 'Delete',
+              danger: true,
+              action: async () => {
+                if (!(await window.styledConfirm('Delete this research?', { confirmText: 'Delete', danger: true })))
+                  return;
+                await fetch(`${API_BASE}/api/research/${item.id}`, { method: 'DELETE' });
+                _renderLibGrid();
+              },
+            },
           ]);
         });
       }
       grid.appendChild(card);
     }
-  } catch (e) { console.error('Library research error:', e); grid.innerHTML = '<div class="doclib-empty">Failed to load research</div>'; }
+  } catch (e) {
+    console.error('Library research error:', e);
+    grid.innerHTML = '<div class="doclib-empty">Failed to load research</div>';
+  }
 }
 
 function _buildLibCard(id, title, count, meta, time, isActive, isDoc) {
@@ -4176,7 +4611,9 @@ function _buildLibCard(id, title, count, meta, time, isActive, isDoc) {
   card.className = 'memory-item';
   card.dataset.sessionId = id;
   if (isDoc) card.dataset.docId = id;
-  const cbHtml = _lib.selectMode ? `<input type="checkbox" class="memory-select-cb"${_lib.selected.has(id) ? ' checked' : ''}>` : '';
+  const cbHtml = _lib.selectMode
+    ? `<input type="checkbox" class="memory-select-cb"${_lib.selected.has(id) ? ' checked' : ''}>`
+    : '';
   const metaParts = [];
   if (meta) metaParts.push(uiModule.esc(meta));
   metaParts.push(isDoc ? 'v' + count : count + ' msg' + (count !== 1 ? 's' : ''));
@@ -4194,14 +4631,23 @@ function _buildLibCard(id, title, count, meta, time, isActive, isDoc) {
   const cb = card.querySelector('.memory-select-cb');
   if (cb) {
     cb.addEventListener('click', (e) => e.stopPropagation());
-    cb.addEventListener('change', () => { if (cb.checked) _lib.selected.add(id); else _lib.selected.delete(id); _updateLibCount(); });
+    cb.addEventListener('change', () => {
+      if (cb.checked) _lib.selected.add(id);
+      else _lib.selected.delete(id);
+      _updateLibCount();
+    });
   }
   return card;
 }
 
 function _toggleLibSelect(card, id) {
   const cb = card.querySelector('.memory-select-cb');
-  if (cb) { cb.checked = !cb.checked; if (cb.checked) _lib.selected.add(id); else _lib.selected.delete(id); _updateLibCount(); }
+  if (cb) {
+    cb.checked = !cb.checked;
+    if (cb.checked) _lib.selected.add(id);
+    else _lib.selected.delete(id);
+    _updateLibCount();
+  }
 }
 
 export function closeLibrary() {
@@ -4211,7 +4657,9 @@ export function closeLibrary() {
     if (content) {
       content.classList.add('modal-closing');
       content.addEventListener('animationend', () => modal.remove(), { once: true });
-      setTimeout(() => { if (modal.parentElement) modal.remove(); }, 250);
+      setTimeout(() => {
+        if (modal.parentElement) modal.remove();
+      }, 250);
     } else {
       modal.remove();
     }
@@ -4220,7 +4668,18 @@ export function closeLibrary() {
 
 export function openArchive() {
   if (document.getElementById('archive-modal')) return;
-  Object.assign(_arc, { data: [], total: 0, search: '', offset: 0, sort: 'recent', model: '', debounce: null, selectMode: false, selected: new Set(), allModelCounts: null });
+  Object.assign(_arc, {
+    data: [],
+    total: 0,
+    search: '',
+    offset: 0,
+    sort: 'recent',
+    model: '',
+    debounce: null,
+    selectMode: false,
+    selected: new Set(),
+    allModelCounts: null,
+  });
 
   const modal = document.createElement('div');
   modal.className = 'modal';
@@ -4264,21 +4723,33 @@ export function openArchive() {
   }
 
   document.getElementById('archive-close').addEventListener('click', closeArchive);
-  document.getElementById('archive-sort').addEventListener('change', (e) => { _arc.sort = e.target.value; _arcFetch(false); });
+  document.getElementById('archive-sort').addEventListener('change', (e) => {
+    _arc.sort = e.target.value;
+    _arcFetch(false);
+  });
   document.getElementById('archive-search').addEventListener('input', (e) => {
     clearTimeout(_arc.debounce);
-    _arc.debounce = setTimeout(() => { _arc.search = e.target.value.trim(); _arcFetch(false); }, 300);
+    _arc.debounce = setTimeout(() => {
+      _arc.search = e.target.value.trim();
+      _arcFetch(false);
+    }, 300);
   });
-  document.getElementById('archive-load-more').addEventListener('click', () => { _arc.offset = _arc.data.length; _arcFetch(true); });
+  document.getElementById('archive-load-more').addEventListener('click', () => {
+    _arc.offset = _arc.data.length;
+    _arcFetch(true);
+  });
   document.getElementById('archive-select-btn').addEventListener('click', _arcToggleSelectMode);
   document.getElementById('archive-bulk-restore').addEventListener('click', _arcBulkRestore);
   document.getElementById('archive-bulk-delete').addEventListener('click', _arcBulkDelete);
   document.getElementById('archive-select-all').addEventListener('change', (e) => {
-    if (e.target.checked) _arc.data.forEach(s => _arc.selected.add(s.id));
+    if (e.target.checked) _arc.data.forEach((s) => _arc.selected.add(s.id));
     else _arc.selected.clear();
     _arcRefreshUI();
   });
-  modal.addEventListener('click', (e) => { if (uiModule.isTouchInsideModal()) return; if (e.target === modal) closeArchive(); });
+  modal.addEventListener('click', (e) => {
+    if (uiModule.isTouchInsideModal()) return;
+    if (e.target === modal) closeArchive();
+  });
 
   _arcFetch(false);
 }
@@ -4290,7 +4761,9 @@ export function closeArchive() {
     if (content) {
       content.classList.add('modal-closing');
       content.addEventListener('animationend', () => modal.remove(), { once: true });
-      setTimeout(() => { if (modal.parentElement) modal.remove(); }, 250);
+      setTimeout(() => {
+        if (modal.parentElement) modal.remove();
+      }, 250);
     } else {
       modal.remove();
     }
@@ -4298,7 +4771,9 @@ export function closeArchive() {
 }
 
 /** Update has_documents flag for a session and re-render the sidebar icon */
-export function getSortMode() { return _sortMode; }
+export function getSortMode() {
+  return _sortMode;
+}
 export function setSortMode(mode) {
   _sortMode = mode || null;
   if (mode) Storage.set('odysseus-session-sort', mode);
@@ -4307,7 +4782,7 @@ export function setSortMode(mode) {
 }
 
 export function setSessionHasDocs(sessionId, hasDocs) {
-  const s = sessions.find(s => s.id === sessionId);
+  const s = sessions.find((s) => s.id === sessionId);
   if (s && s.has_documents !== hasDocs) {
     s.has_documents = hasDocs;
     renderSessionList();
@@ -4349,7 +4824,7 @@ const sessionModule = {
   setSessionHasDocs,
   getSortMode,
   setSortMode,
-  deleteCurrentSessionFromTopMenu
+  deleteCurrentSessionFromTopMenu,
 };
 
 export { updateModelPicker };

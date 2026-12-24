@@ -5,7 +5,9 @@ import { reminderBody, reminderText } from '../frontend/src/features/notes/domai
 
 // The server's reminder builder wrote these bodies (core.notes_markdown.reminder_body);
 // the browser's local notification must say the same.
-const { reminder } = JSON.parse(fs.readFileSync(new URL('./fixtures/notes_reminder_vectors.json', import.meta.url), 'utf8'));
+const { reminder } = JSON.parse(
+  fs.readFileSync(new URL('./fixtures/notes_reminder_vectors.json', import.meta.url), 'utf8'),
+);
 
 for (const vector of reminder) {
   test(`reminder body matches the server: ${vector.name}`, () => {

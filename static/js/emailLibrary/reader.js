@@ -17,16 +17,8 @@ import { showToast } from '../ui.js?v=20260916largetoolscroll1';
 import { state } from './state.js';
 import { _esc, _extractName, _renderEmailSummaryError } from './utils.js';
 import { _aiReplyIcon, _handleAiReplyButton, _hasMultipleRecipients } from './aiReply.js';
-import {
-  _buildAttsHtmlFor,
-  _loadDeferredAttachmentsIntoReader,
-  _wireEmailAttachmentWrap,
-} from './attachments.js';
-import {
-  _renderEmailBody,
-  _safeRenderEmailBody,
-  _wireEmailInlineImages,
-} from './bodyRender.js';
+import { _buildAttsHtmlFor, _loadDeferredAttachmentsIntoReader, _wireEmailAttachmentWrap } from './attachments.js';
+import { _renderEmailBody, _safeRenderEmailBody, _wireEmailInlineImages } from './bodyRender.js';
 import {
   _acct,
   _emailReaderSkeletonHtml,
@@ -95,7 +87,7 @@ function _syncEmailTabBadge() {
   // Stamp each chip with its persistent slot number. CSS reads
   // data-tab-num via attr() instead of using a counter so the number
   // stays stable when other tabs close.
-  readers.forEach(chip => {
+  readers.forEach((chip) => {
     const slot = _emailReaderSlots.get(chip.dataset.modalId);
     if (slot) chip.dataset.tabNum = String(slot);
   });
@@ -119,7 +111,10 @@ function _ensureEmailTabObserver() {
   };
   const tryWire = () => {
     const dock = document.getElementById('minimized-dock');
-    if (!dock) { setTimeout(tryWire, 200); return; }
+    if (!dock) {
+      setTimeout(tryWire, 200);
+      return;
+    }
     // Only watch what we care about: chip add/remove in the dock.
     const obs = new MutationObserver(handler);
     obs.observe(dock, { childList: true });
@@ -127,7 +122,10 @@ function _ensureEmailTabObserver() {
     // updates the lib chip's "has-expanded" badge in real time.
     const wireGridObs = () => {
       const grid = document.getElementById('email-lib-grid');
-      if (!grid) { setTimeout(wireGridObs, 500); return; }
+      if (!grid) {
+        setTimeout(wireGridObs, 500);
+        return;
+      }
       const gridObs = new MutationObserver(handler);
       gridObs.observe(grid, { subtree: true, attributes: true, attributeFilter: ['class'] });
     };
@@ -199,7 +197,7 @@ export async function _openEmailAsTab(em, folder) {
             Modals.minimize('email-lib-modal');
           }
         } catch {}
-        document.querySelectorAll('.modal[id^="email-reader-"]').forEach(other => {
+        document.querySelectorAll('.modal[id^="email-reader-"]').forEach((other) => {
           if (other.id === modalId) return;
           try {
             if (Modals.isRegistered(other.id) && !Modals.isMinimized(other.id)) {
@@ -212,7 +210,9 @@ export async function _openEmailAsTab(em, folder) {
   });
   // Wire the `_` minimize button via modalManager (it sees our .minimize-btn
   // already exists and just binds the click handler).
-  try { Modals.injectMinimizeButton(modal, modalId); } catch {}
+  try {
+    Modals.injectMinimizeButton(modal, modalId);
+  } catch {}
   // X button fully closes the tab (tears down and unregisters).
   modal.querySelector('.close-btn')?.addEventListener('click', (ev) => {
     ev.stopPropagation();
@@ -225,12 +225,18 @@ export async function _openEmailAsTab(em, folder) {
   const content = modal.querySelector('.modal-content');
   const mh = modal.querySelector('.modal-header');
   if (mh && content) {
-    let dragX = 0, dragY = 0, startLeft = 0, startTop = 0, dragging = false;
+    let dragX = 0,
+      dragY = 0,
+      startLeft = 0,
+      startTop = 0,
+      dragging = false;
     const startDrag = (clientX, clientY) => {
       dragging = true;
       const rect = content.getBoundingClientRect();
-      dragX = clientX; dragY = clientY;
-      startLeft = rect.left; startTop = rect.top;
+      dragX = clientX;
+      dragY = clientY;
+      startLeft = rect.left;
+      startTop = rect.top;
       content.style.position = 'fixed';
       content.style.left = startLeft + 'px';
       content.style.top = startTop + 'px';
@@ -238,8 +244,8 @@ export async function _openEmailAsTab(em, folder) {
     };
     const onDrag = (e) => {
       if (!dragging) return;
-      content.style.left = (startLeft + e.clientX - dragX) + 'px';
-      content.style.top = (startTop + e.clientY - dragY) + 'px';
+      content.style.left = startLeft + e.clientX - dragX + 'px';
+      content.style.top = startTop + e.clientY - dragY + 'px';
     };
     const stopDrag = () => {
       dragging = false;
@@ -269,7 +275,7 @@ export async function _openEmailAsTab(em, folder) {
         Modals.minimize('email-lib-modal');
       }
     } catch {}
-    document.querySelectorAll('.modal[id^="email-reader-"]').forEach(other => {
+    document.querySelectorAll('.modal[id^="email-reader-"]').forEach((other) => {
       if (other.id === modalId) return;
       try {
         if (Modals.isRegistered(other.id) && !Modals.isMinimized(other.id)) {
@@ -285,10 +291,20 @@ export async function _openEmailAsTab(em, folder) {
   // _toggleCardPreview so the visuals match perfectly.
   const reader = modal.querySelector('.email-card-reader');
   const showFailedTab = (message) => {
-    try { showToast(message || 'Failed to load email'); } catch (_) {}
+    try {
+      showToast(message || 'Failed to load email');
+    } catch (_) {}
     _showEmailReaderLoadError(reader, message, () => {
-      try { Modals.close(modalId); } catch (_) { try { modal.remove(); } catch (_) {} }
-      setTimeout(() => { _openEmailAsTab(em, useFolder); }, 0);
+      try {
+        Modals.close(modalId);
+      } catch (_) {
+        try {
+          modal.remove();
+        } catch (_) {}
+      }
+      setTimeout(() => {
+        _openEmailAsTab(em, useFolder);
+      }, 0);
     });
   };
   _markEmailReaderActive(reader);
@@ -313,14 +329,22 @@ export async function _openEmailAsTab(em, folder) {
     _stampReaderContext(reader, data, useFolder, state._libAccountId);
     const buildChips = (str) => {
       if (!str) return '';
-      return _splitRecipientList(str).map(a => {
-        const name = _extractName(a);
-        return _recipientChipHtml(a, name);
-      }).join('');
+      return _splitRecipientList(str)
+        .map((a) => {
+          const name = _extractName(a);
+          return _recipientChipHtml(a, name);
+        })
+        .join('');
     };
-    const fromChip = _recipientChipHtml(`${data.from_name || ''} <${data.from_address || ''}>`, data.from_name || data.from_address, 'from-chip');
+    const fromChip = _recipientChipHtml(
+      `${data.from_name || ''} <${data.from_address || ''}>`,
+      data.from_name || data.from_address,
+      'from-chip',
+    );
     let attsHtml = '';
-    try { attsHtml = _buildAttsHtmlFor(em.uid, data); } catch {}
+    try {
+      attsHtml = _buildAttsHtmlFor(em.uid, data);
+    } catch {}
     reader.innerHTML = `
       <div class="email-reader-header">
         <div class="email-reader-meta">
@@ -328,10 +352,14 @@ export async function _openEmailAsTab(em, folder) {
             <strong>From:</strong>
             <span class="recipient-chips">${fromChip}${_recipientMetaToggleHtml(data)}</span>
           </div>
-          ${(data.to || data.cc) ? `<div class="email-reader-meta-details" hidden>
+          ${
+            data.to || data.cc
+              ? `<div class="email-reader-meta-details" hidden>
             ${data.to ? `<div class="email-reader-meta-row"><strong>To:</strong><span class="recipient-chips">${buildChips(data.to)}</span></div>` : ''}
             ${data.cc ? `<div class="email-reader-meta-row"><strong>Cc:</strong><span class="recipient-chips">${buildChips(data.cc)}</span></div>` : ''}
-          </div>` : ''}
+          </div>`
+              : ''
+          }
           <div class="email-reader-actions-inline">
             <button class="memory-toolbar-btn reader-icon-btn" data-act="ai-reply" title="${data.cached_ai_reply ? 'AI Reply (cached draft ready)' : 'AI Reply'}">${_aiReplyIcon(data)}<span class="reader-btn-label">AI reply</span></button>
             <button class="memory-toolbar-btn reader-icon-btn" data-act="reply" title="Reply"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg><span class="reader-btn-label">Reply</span></button>
@@ -363,26 +391,31 @@ export async function _openEmailAsTab(em, folder) {
       _snapEmailModalToLeftSidebar(ev.currentTarget.closest('.modal'));
       if (state._onEmailClick) await state._onEmailClick({ email: em, emailData: data, mode: 'reply-all' });
     });
-    reader.querySelector('[data-act="ai-reply"]')?.addEventListener('click', (ev) => _handleAiReplyButton(ev, em, data));
+    reader
+      .querySelector('[data-act="ai-reply"]')
+      ?.addEventListener('click', (ev) => _handleAiReplyButton(ev, em, data));
     reader.querySelector('[data-act="forward"]')?.addEventListener('click', async (ev) => {
       ev.stopPropagation();
       if (state._onEmailClick) await state._onEmailClick({ email: em, emailData: data, mode: 'forward' });
     });
     reader.querySelector('[data-act="summarize"]')?.addEventListener('click', async (ev) => {
       ev.stopPropagation();
-      try { await _summarizeEmail(reader, data, ev.currentTarget); } catch {}
+      try {
+        await _summarizeEmail(reader, data, ev.currentTarget);
+      } catch {}
     });
     _wireMetaToggle(reader);
     _wireReaderActionOverflow(reader);
     reader.querySelector('[data-act="more"]')?.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      try { _showReaderMoreMenu(em, modal, reader, ev.currentTarget, data); } catch {}
+      try {
+        _showReaderMoreMenu(em, modal, reader, ev.currentTarget, data);
+      } catch {}
     });
   } catch (err) {
     showFailedTab(err?.message ? `Failed to load email: ${err.message}` : 'Failed to load email');
   }
 }
-
 
 // "Open in new window" — spawns a floating draggable modal that shows just
 // the email content. Multiple windows can stack; each has its own DOM id
@@ -428,14 +461,17 @@ export async function _openEmailWindow(em, folder) {
     content.style.position = 'fixed';
     content.style.pointerEvents = 'auto';
     requestAnimationFrame(() => {
-      const w = content.offsetWidth, h = content.offsetHeight;
+      const w = content.offsetWidth,
+        h = content.offsetHeight;
       const off = (_emailWindowSeq % 6) * 28;
-      content.style.left = clampWindowLeft(Math.max(20, (window.innerWidth  - w) / 2 + off), w) + 'px';
-      content.style.top  = Math.max(20, (window.innerHeight - h) / 3 + off) + 'px';
+      content.style.left = clampWindowLeft(Math.max(20, (window.innerWidth - w) / 2 + off), w) + 'px';
+      content.style.top = Math.max(20, (window.innerHeight - h) / 3 + off) + 'px';
     });
   }
   modal.querySelector('.close-btn')?.addEventListener('click', () => modal.remove());
-  try { _makeDraggable(content, modal, 'email-window-fullscreen'); } catch {}
+  try {
+    _makeDraggable(content, modal, 'email-window-fullscreen');
+  } catch {}
 
   // Load + render
   const bodyEl = modal.querySelector('.email-window-body');
@@ -464,14 +500,22 @@ export async function _openEmailWindow(em, folder) {
     const _chipsFor = (addrs) => {
       if (!addrs) return '';
       const list = _splitRecipientList(addrs);
-      return list.map(a => {
-        const name = _extractName(a);
-        return _recipientChipHtml(a, name);
-      }).join('');
+      return list
+        .map((a) => {
+          const name = _extractName(a);
+          return _recipientChipHtml(a, name);
+        })
+        .join('');
     };
-    const fromChip = _recipientChipHtml(`${data.from_name || ''} <${data.from_address || ''}>`, data.from_name || data.from_address, 'from-chip');
+    const fromChip = _recipientChipHtml(
+      `${data.from_name || ''} <${data.from_address || ''}>`,
+      data.from_name || data.from_address,
+      'from-chip',
+    );
     let attsHtml = '';
-    try { attsHtml = _buildAttsHtmlFor(em.uid, data); } catch {}
+    try {
+      attsHtml = _buildAttsHtmlFor(em.uid, data);
+    } catch {}
     // Repurpose bodyEl as a full email-card-reader so the inline reader's
     // CSS applies (sized header, action buttons in two rows, etc.).
     bodyEl.classList.add('email-card-reader');
@@ -486,10 +530,14 @@ export async function _openEmailWindow(em, folder) {
             <strong>From:</strong>
             <span class="recipient-chips">${fromChip}${_recipientMetaToggleHtml(data)}</span>
           </div>
-          ${(data.to || data.cc) ? `<div class="email-reader-meta-details" hidden>
+          ${
+            data.to || data.cc
+              ? `<div class="email-reader-meta-details" hidden>
             ${data.to ? `<div class="email-reader-meta-row"><strong>To:</strong><span class="recipient-chips">${_chipsFor(data.to)}</span></div>` : ''}
             ${data.cc ? `<div class="email-reader-meta-row"><strong>Cc:</strong><span class="recipient-chips">${_chipsFor(data.cc)}</span></div>` : ''}
-          </div>` : ''}
+          </div>`
+              : ''
+          }
           <div class="email-reader-actions-inline">
             <button class="memory-toolbar-btn reader-icon-btn" data-act="ai-reply" title="${data.cached_ai_reply ? 'AI Reply (cached draft ready)' : 'AI Reply (suggest a draft)'}">${_aiReplyIcon(data)}<span class="reader-btn-label">AI reply</span></button>
             <button class="memory-toolbar-btn reader-icon-btn" data-act="reply" title="Reply"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg><span class="reader-btn-label">Reply</span></button>
@@ -521,14 +569,18 @@ export async function _openEmailWindow(em, folder) {
       _snapEmailModalToLeftSidebar(ev.currentTarget.closest('.modal'));
       if (state._onEmailClick) await state._onEmailClick({ email: em, emailData: data, mode: 'reply-all' });
     });
-    bodyEl.querySelector('[data-act="ai-reply"]')?.addEventListener('click', (ev) => _handleAiReplyButton(ev, em, data));
+    bodyEl
+      .querySelector('[data-act="ai-reply"]')
+      ?.addEventListener('click', (ev) => _handleAiReplyButton(ev, em, data));
     bodyEl.querySelector('[data-act="forward"]')?.addEventListener('click', async (ev) => {
       ev.stopPropagation();
       if (state._onEmailClick) await state._onEmailClick({ email: em, emailData: data, mode: 'forward' });
     });
     bodyEl.querySelector('[data-act="summarize"]')?.addEventListener('click', async (ev) => {
       ev.stopPropagation();
-      try { await _summarizeEmail(bodyEl, data, ev.currentTarget); } catch {}
+      try {
+        await _summarizeEmail(bodyEl, data, ev.currentTarget);
+      } catch {}
     });
     _wireMetaToggle(bodyEl);
     _wireReaderActionOverflow(bodyEl);
@@ -538,7 +590,9 @@ export async function _openEmailWindow(em, folder) {
       // element and the email data. The card param is mostly used to find
       // the next sibling; the standalone window has none so we just pass
       // bodyEl as a stand-in.
-      try { _showReaderMoreMenu(em, modal, bodyEl, ev.currentTarget, data); } catch {}
+      try {
+        _showReaderMoreMenu(em, modal, bodyEl, ev.currentTarget, data);
+      } catch {}
     });
   } catch (err) {
     bodyEl.innerHTML = `<div style="color:var(--red,#e55);padding:16px;">Failed to load: ${_esc(String(err))}</div>`;
@@ -607,12 +661,12 @@ async function _generateSummary(reader, data, btn) {
   const panel = document.createElement('div');
   panel.className = 'email-summary-panel';
   panel.innerHTML =
-    '<div class="email-summary-header email-summary-toggle" role="button" tabindex="0">'
-    +   '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0L14.59 8.41L23 12L14.59 15.59L12 24L9.41 15.59L1 12L9.41 8.41Z"/></svg>'
-    +   '<span>Summary</span>'
-    +   '<svg class="email-summary-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;transition:transform .15s ease;"><polyline points="6 9 12 15 18 9"/></svg>'
-    + '</div>'
-    + '<div class="email-summary-content"></div>';
+    '<div class="email-summary-header email-summary-toggle" role="button" tabindex="0">' +
+    '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0L14.59 8.41L23 12L14.59 15.59L12 24L9.41 15.59L1 12L9.41 8.41Z"/></svg>' +
+    '<span>Summary</span>' +
+    '<svg class="email-summary-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;transition:transform .15s ease;"><polyline points="6 9 12 15 18 9"/></svg>' +
+    '</div>' +
+    '<div class="email-summary-content"></div>';
   if (_summaryCollapsedPref()) panel.classList.add('collapsed');
   body.insertBefore(panel, body.firstChild);
   const _genToggle = panel.querySelector('.email-summary-toggle');
@@ -621,9 +675,15 @@ async function _generateSummary(reader, data, btn) {
       panel.classList.toggle('collapsed');
       _setSummaryCollapsedPref(panel.classList.contains('collapsed'));
     };
-    _genToggle.addEventListener('click', (ev) => { ev.stopPropagation(); _genFlip(); });
+    _genToggle.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      _genFlip();
+    });
     _genToggle.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); _genFlip(); }
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        _genFlip();
+      }
     });
   }
 
@@ -674,6 +734,8 @@ export function _emailBodyTextForTranslate(reader) {
   const body = reader?.querySelector?.('.email-reader-body');
   if (!body) return '';
   const clone = body.cloneNode(true);
-  clone.querySelectorAll('.email-summary-panel, details.email-quote-fold, details.email-sig-fold').forEach(n => n.remove());
+  clone
+    .querySelectorAll('.email-summary-panel, details.email-quote-fold, details.email-sig-fold')
+    .forEach((n) => n.remove());
   return (clone.innerText || clone.textContent || '').trim();
 }

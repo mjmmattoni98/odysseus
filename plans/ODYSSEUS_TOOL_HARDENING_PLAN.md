@@ -58,7 +58,7 @@ Current evidence is a baseline, not a ship claim:
   to the sole offered `update_document` writer until one successful write, then
   tools are removed for the confirmation round. The deployed real-route email
   regression passes 3/3—including the exact unspecified `Write reply to this
-  email` form—with one write, verified mutation, and preserved reply headers.
+email` form—with one write, verified mutation, and preserved reply headers.
   Clean-v3 now also emits the established `doc_update` event and flattened
   document metadata on `tool_output`, so a successful database write updates
   the already-open editor instead of leaving stale UI beside a success message.

@@ -81,12 +81,20 @@ export function createQuickEdit({
 
   /** The model the Quick Edit box will use (explicit picker, else inpaint/Auto). */
   function _getSelectedQuickEditModel() {
-    try { return resolveQuickEditModel(); } catch (_) { return { endpoint: '', model: '', label: '' }; }
+    try {
+      return resolveQuickEditModel();
+    } catch (_) {
+      return { endpoint: '', model: '', label: '' };
+    }
   }
 
   /** The AGENT (planner) model the Quick Edit box will use. */
   function _getSelectedQuickEditAgentModel() {
-    try { return resolveQuickEditAgentModel(); } catch (_) { return { agent: '', endpoint: '', label: '' }; }
+    try {
+      return resolveQuickEditAgentModel();
+    } catch (_) {
+      return { agent: '', endpoint: '', label: '' };
+    }
   }
 
   /**
@@ -103,7 +111,7 @@ export function createQuickEdit({
     if (v === 'image') return 'gen';
     if (v === 'quick') return 'auto';
     if (v === 'agent') return 'edit';
-    return (v === 'gen' || v === 'edit') ? v : 'auto';
+    return v === 'gen' || v === 'edit' ? v : 'auto';
   }
 
   /** Shared helper: flatten layers → POST to API → add result as new layer. */
@@ -113,11 +121,11 @@ export function createQuickEdit({
   // neutral "Processing…" when the layer name doesn't match a known verb.
   const _BUSY_LABELS = {
     'bg removed': 'Removing…',
-    'sharpened': 'Sharpening…',
-    'enhanced': 'Enhancing…',
-    'harmonized': 'Harmonizing…',
-    'upscaled': 'Upscaling…',
-    'styled': 'Styling…',
+    sharpened: 'Sharpening…',
+    enhanced: 'Enhancing…',
+    harmonized: 'Harmonizing…',
+    upscaled: 'Upscaling…',
+    styled: 'Styling…',
   };
   function _deriveBusyLabel(layerName) {
     if (!layerName) return 'Processing…';
@@ -178,7 +186,11 @@ export function createQuickEdit({
     // Remove any stray overlays (incl. legacy vector canvases) so no orphan
     // skeleton is left behind in a corner.
     area.querySelectorAll('.ge-ai-ascii-fireflies, .ge-ai-fireflies').forEach((node) => {
-      if (node !== _aiFireflies?.el) { try { node.remove(); } catch (_) {} }
+      if (node !== _aiFireflies?.el) {
+        try {
+          node.remove();
+        } catch (_) {}
+      }
     });
     let el = area.querySelector('.ge-ai-ascii-fireflies');
     if (!el) {
@@ -208,7 +220,9 @@ export function createQuickEdit({
     const rows = Math.max(4, Math.ceil(h / fontSize) + 1);
     source.width = columns * 2;
     source.height = rows * 2;
-    if (_aiFireflies && _aiFireflies.raf) { cancelAnimationFrame(_aiFireflies.raf); }
+    if (_aiFireflies && _aiFireflies.raf) {
+      cancelAnimationFrame(_aiFireflies.raf);
+    }
     const st = { el, sctx, source, raf: 0, columns, rows, ramp, t: 0, sec: 0, last: 0, lastSample: 0, lum: null };
     _aiFireflies = st;
     // Sample the AFFECTED region of the live canvas into the small offscreen
@@ -220,15 +234,19 @@ export function createQuickEdit({
       // The skeleton covers the whole canvas area now, so stretch the entire
       // photo across the offscreen buffer — every glyph gets fed and there are no
       // bare strips at the sides/bottom where the image didn't reach.
-      try { sctx.drawImage(main, 0, 0, main.width, main.height, 0, 0, source.width, source.height); }
-      catch (_) { return false; }
+      try {
+        sctx.drawImage(main, 0, 0, main.width, main.height, 0, 0, source.width, source.height);
+      } catch (_) {
+        return false;
+      }
       const W = source.width;
       const pixels = sctx.getImageData(0, 0, W, source.height).data;
       const lum = new Float32Array(columns * rows);
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < columns; x++) {
           let s = 0;
-          for (let sy2 = 0; sy2 < 2; sy2++) for (let sx2 = 0; sx2 < 2; sx2++) s += pixels[((y * 2 + sy2) * W + x * 2 + sx2) * 4];
+          for (let sy2 = 0; sy2 < 2; sy2++)
+            for (let sx2 = 0; sx2 < 2; sx2++) s += pixels[((y * 2 + sy2) * W + x * 2 + sx2) * 4];
           lum[y * columns + x] = s / 4;
         }
       }
@@ -252,7 +270,7 @@ export function createQuickEdit({
           // glyph, so the wave vanishes there ("full" corner); mixing keeps the
           // full glyph swing in both dark and bright areas.
           const v = (base * 0.5 + wave * 0.5) * 255;
-          line += ramp[Math.min(ramp.length - 1, Math.max(0, Math.floor(v / 256 * ramp.length)))];
+          line += ramp[Math.min(ramp.length - 1, Math.max(0, Math.floor((v / 256) * ramp.length)))];
         }
         lines.push(line);
       }
@@ -260,10 +278,16 @@ export function createQuickEdit({
     };
     const step = (now) => {
       const host = state.container?.querySelector('.ge-canvas-area');
-      if (!host || !host.classList.contains('ge-canvas-ai-busy') || st.el !== _aiFireflies?.el) { st.raf = 0; return; }
+      if (!host || !host.classList.contains('ge-canvas-ai-busy') || st.el !== _aiFireflies?.el) {
+        st.raf = 0;
+        return;
+      }
       st.raf = requestAnimationFrame(step);
       st.sec = now / 1000;
-      if (now - st.lastSample > 420) { st.lastSample = now; sample(); }
+      if (now - st.lastSample > 420) {
+        st.lastSample = now;
+        sample();
+      }
       if (now - st.last < 80) return;
       st.last = now;
       render(st.sec);
@@ -277,22 +301,40 @@ export function createQuickEdit({
   function _aiFirefliesStop() {
     const st = _aiFireflies;
     if (st) {
-      if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
-      try { st.el.remove(); } catch (_) { /* already gone */ }
+      if (st.raf) {
+        cancelAnimationFrame(st.raf);
+        st.raf = 0;
+      }
+      try {
+        st.el.remove();
+      } catch (_) {
+        /* already gone */
+      }
     }
     // Sweep any orphaned overlays (e.g. from a previous editor session).
     try {
-      state.container?.querySelectorAll('.ge-ai-ascii-fireflies, .ge-ai-fireflies')
-        .forEach((node) => { try { node.remove(); } catch (_) {} });
-    } catch (_) { /* noop */ }
+      state.container?.querySelectorAll('.ge-ai-ascii-fireflies, .ge-ai-fireflies').forEach((node) => {
+        try {
+          node.remove();
+        } catch (_) {}
+      });
+    } catch (_) {
+      /* noop */
+    }
     _aiFireflies = null;
   }
 
   function _setCanvasAiBusy(busy) {
     const area = state.container?.querySelector('.ge-canvas-area');
-    if (!area) { if (!busy) _aiFirefliesStop(); return; }
+    if (!area) {
+      if (!busy) _aiFirefliesStop();
+      return;
+    }
     area.classList.toggle('ge-canvas-ai-busy', !!busy);
-    if (!busy) { _aiFirefliesStop(); return; }
+    if (!busy) {
+      _aiFirefliesStop();
+      return;
+    }
     const r = _aiBusyTargetRect();
     if (!r) return;
     area.style.setProperty('--ge-ai-busy-x', `${Math.round(r.left)}px`);
@@ -330,26 +372,37 @@ export function createQuickEdit({
       pending = true;
       try {
         const epQuery = endpointId ? `&endpoint_id=${encodeURIComponent(endpointId)}` : '';
-        const r = await fetch(`/api/image/edit-progress?request_id=${encodeURIComponent(requestId)}` + epQuery, { credentials: 'same-origin' });
+        const r = await fetch(`/api/image/edit-progress?request_id=${encodeURIComponent(requestId)}` + epQuery, {
+          credentials: 'same-origin',
+        });
         if (!r.ok) return;
         const p = await r.json();
         if (epoch !== _aiProgressEpoch) return;
         const st = p.stage || '';
-        if (st === 'done' || st === 'error') { _setAiProgress(1, st === 'done' ? 'Done' : 'Failed'); return; }
+        if (st === 'done' || st === 'error') {
+          _setAiProgress(1, st === 'done' ? 'Done' : 'Failed');
+          return;
+        }
         const frac = typeof p.progress === 'number' ? p.progress : 0;
         const stepTxt = p.steps ? ` ${p.step || 0}/${p.steps}` : '';
-        const eta = (typeof p.eta_s === 'number' && p.eta_s > 0) ? ` · ETA ${p.eta_s}s` : '';
-        const verb = st === 'editing' ? 'Generating' : (st ? st[0].toUpperCase() + st.slice(1) : 'Working');
+        const eta = typeof p.eta_s === 'number' && p.eta_s > 0 ? ` · ETA ${p.eta_s}s` : '';
+        const verb = st === 'editing' ? 'Generating' : st ? st[0].toUpperCase() + st.slice(1) : 'Working';
         _setAiProgress(frac, `${verb}…${stepTxt}${eta}`);
         _setAiCommandStatus(`${verb}…${stepTxt}${eta}`, 'running');
-      } catch (_) {} finally { pending = false; }
+      } catch (_) {
+      } finally {
+        pending = false;
+      }
     };
     _aiProgressTimer = setInterval(tick, 1000);
     tick();
   }
   function _stopAiProgress() {
     _aiProgressEpoch++;
-    if (_aiProgressTimer) { clearInterval(_aiProgressTimer); _aiProgressTimer = null; }
+    if (_aiProgressTimer) {
+      clearInterval(_aiProgressTimer);
+      _aiProgressTimer = null;
+    }
     _setAiProgress(null);
   }
 
@@ -375,18 +428,23 @@ export function createQuickEdit({
   }
 
   function _escapeAiCommandText(value) {
-    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    }[ch]));
+    return String(value ?? '').replace(
+      /[&<>"']/g,
+      (ch) =>
+        ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        })[ch],
+    );
   }
 
   function _clickToolButton(toolId) {
-    const btn = state.container?.querySelector(`.ge-tool-btn[data-tool="${toolId}"]`)
-      || state.container?.querySelector(`[data-tool-option="${toolId}"]`);
+    const btn =
+      state.container?.querySelector(`.ge-tool-btn[data-tool="${toolId}"]`) ||
+      state.container?.querySelector(`[data-tool-option="${toolId}"]`);
     if (btn) btn.click();
   }
 
@@ -408,11 +466,12 @@ export function createQuickEdit({
   // Quick Edit "Harmonize" action: hand the image-edit model a purpose-built
   // prompt that re-blends every composited layer into one coherent image. Kept
   // in one place so the suggestion, the router and the tests agree.
-  const _HARMONIZE_PROMPT = 'Blend all the composited elements into one coherent, photorealistic image. '
-    + 'Unify the global lighting direction, colour temperature and white balance across the whole frame; '
-    + 'add matching shadows, contact shadows and reflections beneath each subject; unify perspective, scale and depth of field; '
-    + 'clean up seams, halos and hard cutout edges between pasted layers. '
-    + 'Keep every subject, its position and the overall composition unchanged.';
+  const _HARMONIZE_PROMPT =
+    'Blend all the composited elements into one coherent, photorealistic image. ' +
+    'Unify the global lighting direction, colour temperature and white balance across the whole frame; ' +
+    'add matching shadows, contact shadows and reflections beneath each subject; unify perspective, scale and depth of field; ' +
+    'clean up seams, halos and hard cutout edges between pasted layers. ' +
+    'Keep every subject, its position and the overall composition unchanged.';
 
   // Detect an explicit "harmonize / blend the layers" instruction so it routes to
   // the image model with the crafted prompt above, in every routing mode.
@@ -436,7 +495,9 @@ export function createQuickEdit({
       const raw = JSON.parse(localStorage.getItem(_AI_RECENT_KEY) || '[]');
       if (!Array.isArray(raw)) return [];
       return raw.filter((v) => typeof v === 'string' && v.trim()).slice(0, _AI_RECENT_MAX);
-    } catch (_) { return []; }
+    } catch (_) {
+      return [];
+    }
   };
   const _pushRecentPrompt = (prompt) => {
     const p = String(prompt || '').trim();
@@ -502,27 +563,156 @@ export function createQuickEdit({
   }
 
   const _AI_COMMAND_SUGGESTIONS = [
-    { label: 'Undo', insert: 'undo', hint: 'Revert the last change', kind: 'Local', aliases: ['undo', 'revert', 'go back', 'step back'] },
+    {
+      label: 'Undo',
+      insert: 'undo',
+      hint: 'Revert the last change',
+      kind: 'Local',
+      aliases: ['undo', 'revert', 'go back', 'step back'],
+    },
     { label: 'Redo', insert: 'redo', hint: 'Re-apply the last undone change', kind: 'Local', aliases: ['redo'] },
-    { label: 'Rotate 90', insert: 'rotate 90', hint: 'Turn the image clockwise', kind: 'Local', aliases: ['ro', 'rotate', 'right', 'clockwise', 'turn', 'flip 90'] },
-    { label: 'Rotate left', insert: 'rotate left', hint: 'Turn the image counter-clockwise', kind: 'Local', aliases: ['rotate left', 'left', 'counter clockwise', 'ccw'] },
-    { label: 'Rotate 180', insert: 'rotate 180', hint: 'Flip the canvas upside down', kind: 'Local', aliases: ['rotate 180', 'upside down', 'flip 180'] },
-    { label: 'Flip horizontal', insert: 'flip horizontal', hint: 'Mirror left to right', kind: 'Local', aliases: ['flip', 'mirror', 'horizontal'] },
-    { label: 'Flip vertical', insert: 'flip vertical', hint: 'Mirror top to bottom', kind: 'Local', aliases: ['flip vertical', 'vertical'] },
-    { label: 'New layer', insert: 'new layer', hint: 'Add an empty layer', kind: 'Local', aliases: ['new layer', 'add layer', 'create layer', 'blank layer'] },
-    { label: 'Duplicate layer', insert: 'duplicate layer', hint: 'Copy the active layer', kind: 'Local', aliases: ['duplicate layer', 'copy layer', 'clone layer'] },
-    { label: 'Delete layer', insert: 'delete layer', hint: 'Remove the selected layer', kind: 'Local', aliases: ['delete layer', 'remove layer', 'trash layer'] },
-    { label: 'Hide layer', insert: 'hide layer', hint: 'Toggle layer visibility', kind: 'Local', aliases: ['hide layer', 'show layer', 'toggle layer'] },
-    { label: 'Merge down', insert: 'merge down', hint: 'Merge into the layer below', kind: 'Local', aliases: ['merge down', 'merge layer', 'flatten', 'merge all'] },
-    { label: 'Fill canvas', insert: 'fill the canvas with ', hint: 'Fill the whole canvas with a colour', kind: 'Local', aliases: ['fill canvas', 'fill layer', 'fill everything', 'fill with', 'bucket', 'fill'] },
-    { label: 'AI fill', insert: 'ai fill', hint: 'Fill the empty areas with generated content', kind: 'AI', aliases: ['ai fill', 'fill empty', 'fill the gaps', 'complete the canvas', 'outpaint'] },
-    { label: 'Harmonize', insert: 'harmonize the layers', hint: 'Blend every layer into one coherent image with the AI model', kind: 'AI', aliases: ['harmonize', 'harmonise', 'blend layers', 'blend into one', 'unify layers', 'seamless blend', 'blend everything', 'make it cohesive'] },
-    { label: 'Remove background', insert: 'remove background', hint: 'Make the background transparent', kind: 'AI', aliases: ['remove bg', 'background', 'transparent', 'cut out'] },
-    { label: 'Upscale', insert: 'upscale 2x', hint: 'Increase image resolution', kind: 'AI', aliases: ['upscale', 'bigger', 'larger', '2x', '4x'] },
-    { label: 'Denoise', insert: 'denoise', hint: 'Reduce grain and noise', kind: 'AI', aliases: ['denoise', 'noise', 'grain', 'clean up'] },
-    { label: 'Sharpen', insert: 'sharpen', hint: 'Make details crisper', kind: 'AI', aliases: ['sharpen', 'sharp', 'clearer', 'crisp', 'enhance'] },
-    { label: 'Enhance face', insert: 'enhance face', hint: 'Restore portrait and skin detail', kind: 'AI', aliases: ['face', 'portrait', 'skin', 'selfie', 'restore'] },
-    { label: 'Style edit', insert: 'style: ', hint: 'Run a full-image prompt edit', kind: 'AI', aliases: ['style', 'paint', 'anime', 'photo', 'prompt'] },
+    {
+      label: 'Rotate 90',
+      insert: 'rotate 90',
+      hint: 'Turn the image clockwise',
+      kind: 'Local',
+      aliases: ['ro', 'rotate', 'right', 'clockwise', 'turn', 'flip 90'],
+    },
+    {
+      label: 'Rotate left',
+      insert: 'rotate left',
+      hint: 'Turn the image counter-clockwise',
+      kind: 'Local',
+      aliases: ['rotate left', 'left', 'counter clockwise', 'ccw'],
+    },
+    {
+      label: 'Rotate 180',
+      insert: 'rotate 180',
+      hint: 'Flip the canvas upside down',
+      kind: 'Local',
+      aliases: ['rotate 180', 'upside down', 'flip 180'],
+    },
+    {
+      label: 'Flip horizontal',
+      insert: 'flip horizontal',
+      hint: 'Mirror left to right',
+      kind: 'Local',
+      aliases: ['flip', 'mirror', 'horizontal'],
+    },
+    {
+      label: 'Flip vertical',
+      insert: 'flip vertical',
+      hint: 'Mirror top to bottom',
+      kind: 'Local',
+      aliases: ['flip vertical', 'vertical'],
+    },
+    {
+      label: 'New layer',
+      insert: 'new layer',
+      hint: 'Add an empty layer',
+      kind: 'Local',
+      aliases: ['new layer', 'add layer', 'create layer', 'blank layer'],
+    },
+    {
+      label: 'Duplicate layer',
+      insert: 'duplicate layer',
+      hint: 'Copy the active layer',
+      kind: 'Local',
+      aliases: ['duplicate layer', 'copy layer', 'clone layer'],
+    },
+    {
+      label: 'Delete layer',
+      insert: 'delete layer',
+      hint: 'Remove the selected layer',
+      kind: 'Local',
+      aliases: ['delete layer', 'remove layer', 'trash layer'],
+    },
+    {
+      label: 'Hide layer',
+      insert: 'hide layer',
+      hint: 'Toggle layer visibility',
+      kind: 'Local',
+      aliases: ['hide layer', 'show layer', 'toggle layer'],
+    },
+    {
+      label: 'Merge down',
+      insert: 'merge down',
+      hint: 'Merge into the layer below',
+      kind: 'Local',
+      aliases: ['merge down', 'merge layer', 'flatten', 'merge all'],
+    },
+    {
+      label: 'Fill canvas',
+      insert: 'fill the canvas with ',
+      hint: 'Fill the whole canvas with a colour',
+      kind: 'Local',
+      aliases: ['fill canvas', 'fill layer', 'fill everything', 'fill with', 'bucket', 'fill'],
+    },
+    {
+      label: 'AI fill',
+      insert: 'ai fill',
+      hint: 'Fill the empty areas with generated content',
+      kind: 'AI',
+      aliases: ['ai fill', 'fill empty', 'fill the gaps', 'complete the canvas', 'outpaint'],
+    },
+    {
+      label: 'Harmonize',
+      insert: 'harmonize the layers',
+      hint: 'Blend every layer into one coherent image with the AI model',
+      kind: 'AI',
+      aliases: [
+        'harmonize',
+        'harmonise',
+        'blend layers',
+        'blend into one',
+        'unify layers',
+        'seamless blend',
+        'blend everything',
+        'make it cohesive',
+      ],
+    },
+    {
+      label: 'Remove background',
+      insert: 'remove background',
+      hint: 'Make the background transparent',
+      kind: 'AI',
+      aliases: ['remove bg', 'background', 'transparent', 'cut out'],
+    },
+    {
+      label: 'Upscale',
+      insert: 'upscale 2x',
+      hint: 'Increase image resolution',
+      kind: 'AI',
+      aliases: ['upscale', 'bigger', 'larger', '2x', '4x'],
+    },
+    {
+      label: 'Denoise',
+      insert: 'denoise',
+      hint: 'Reduce grain and noise',
+      kind: 'AI',
+      aliases: ['denoise', 'noise', 'grain', 'clean up'],
+    },
+    {
+      label: 'Sharpen',
+      insert: 'sharpen',
+      hint: 'Make details crisper',
+      kind: 'AI',
+      aliases: ['sharpen', 'sharp', 'clearer', 'crisp', 'enhance'],
+    },
+    {
+      label: 'Enhance face',
+      insert: 'enhance face',
+      hint: 'Restore portrait and skin detail',
+      kind: 'AI',
+      aliases: ['face', 'portrait', 'skin', 'selfie', 'restore'],
+    },
+    {
+      label: 'Style edit',
+      insert: 'style: ',
+      hint: 'Run a full-image prompt edit',
+      kind: 'AI',
+      aliases: ['style', 'paint', 'anime', 'photo', 'prompt'],
+    },
   ];
 
   // Curated starter prompts shown the moment Quick Edit opens with an empty field
@@ -555,13 +745,21 @@ export function createQuickEdit({
   // tool name to a toolbar tool id. Only tool-verb phrasing or an exact name
   // matches, so ordinary edit prompts never trip it.
   function _matchTool(text) {
-    const q = String(text || '').toLowerCase().trim();
+    const q = String(text || '')
+      .toLowerCase()
+      .trim();
     if (!q) return null;
-    const names = _QUICK_EDIT_TOOL_SUGGESTIONS.map((item) => [item.toolId, item.label.toLowerCase(), item.toolId.toLowerCase()]);
+    const names = _QUICK_EDIT_TOOL_SUGGESTIONS.map((item) => [
+      item.toolId,
+      item.label.toLowerCase(),
+      item.toolId.toLowerCase(),
+    ]);
     for (const [id, label, tid] of names) {
       if (q === label || q === tid) return id;
     }
-    const m = q.match(/\b(?:use|select|switch\s+to|open|pick|choose|activate|apply)\b\s+(?:the\s+)?(.+?)\s*(?:tool|brush)?\b/);
+    const m = q.match(
+      /\b(?:use|select|switch\s+to|open|pick|choose|activate|apply)\b\s+(?:the\s+)?(.+?)\s*(?:tool|brush)?\b/,
+    );
     if (m) {
       const want = m[1].replace(/\s+tool$/, '').trim();
       for (const [id, label, tid] of names) {
@@ -576,16 +774,16 @@ export function createQuickEdit({
     if (!q) return [];
     return _QUICK_EDIT_CATALOG
       .map((item) => {
-        const hay = [item.label, item.insert, ...(item.aliases || [])].map(v => String(v || '').toLowerCase());
-        const starts = hay.some(v => v.startsWith(q));
-        const contains = hay.some(v => v.includes(q));
+        const hay = [item.label, item.insert, ...(item.aliases || [])].map((v) => String(v || '').toLowerCase());
+        const starts = hay.some((v) => v.startsWith(q));
+        const contains = hay.some((v) => v.includes(q));
         if (!starts && !contains) return null;
         return { item, score: starts ? 0 : 1 };
       })
       .filter(Boolean)
       .sort((a, b) => a.score - b.score || a.item.label.localeCompare(b.item.label))
       .slice(0, 4)
-      .map(hit => hit.item);
+      .map((hit) => hit.item);
   }
 
   // On phones the layers panel is a bottom sheet that can cover the editor
@@ -599,26 +797,43 @@ export function createQuickEdit({
     const area = document.querySelector('.ge-canvas-area');
     const _clear = () => {
       footer.classList.remove('ge-footer-floating');
-      footer.style.position = ''; footer.style.left = ''; footer.style.right = '';
-      footer.style.bottom = ''; footer.style.zIndex = '';
+      footer.style.position = '';
+      footer.style.left = '';
+      footer.style.right = '';
+      footer.style.bottom = '';
+      footer.style.zIndex = '';
       document.body.classList.remove('ge-footer-docked');
       state._footerDocked = false;
       if (area && (area.style.marginBottom || area.style.height || area.style.flex || area.style.minHeight)) {
-        area.style.marginBottom = ''; area.style.height = ''; area.style.flex = ''; area.style.minHeight = '';
+        area.style.marginBottom = '';
+        area.style.height = '';
+        area.style.flex = '';
+        area.style.minHeight = '';
         _lastFooterDelta = 0;
         // The sheet may have squeezed fit view to a few pixels. Restore fit
         // after releasing that constraint, while retaining an explicit zoom.
         if (state.zoomViewMode === 'fit') {
-          try { _fitZoom(); } catch (_) {}
+          try {
+            _fitZoom();
+          } catch (_) {}
         }
       }
     };
-    if (window.innerWidth > 700) { _clear(); return; }
+    if (window.innerWidth > 700) {
+      _clear();
+      return;
+    }
     const sheet = document.querySelector('.ge-right-panel');
-    if (!sheet || sheet.classList.contains('minimized') || sheet.classList.contains('expanded')) { _clear(); return; }
+    if (!sheet || sheet.classList.contains('minimized') || sheet.classList.contains('expanded')) {
+      _clear();
+      return;
+    }
     const r = sheet.getBoundingClientRect();
     const vh = window.innerHeight;
-    if (r.height <= 0 || r.top >= vh || r.top <= 140) { _clear(); return; }
+    if (r.height <= 0 || r.top >= vh || r.top <= 140) {
+      _clear();
+      return;
+    }
     footer.classList.add('ge-footer-floating');
     footer.style.position = 'fixed';
     footer.style.left = '0';
@@ -644,7 +859,9 @@ export function createQuickEdit({
         area.style.height = want ? want + 'px' : '';
         _lastFooterDelta = want;
         if (state.zoomViewMode === 'fit') {
-          try { _fitZoom(); } catch (_) {}
+          try {
+            _fitZoom();
+          } catch (_) {}
         }
       }
     }
@@ -666,12 +883,16 @@ export function createQuickEdit({
     const selfCheckToggle = document.getElementById('ge-ai-command-selfcheck');
     try {
       window.geQuickEditSelfCheck = localStorage.getItem('ge-ai-self-check') === '1';
-    } catch (_) { window.geQuickEditSelfCheck = false; }
+    } catch (_) {
+      window.geQuickEditSelfCheck = false;
+    }
     if (selfCheckToggle) {
       selfCheckToggle.checked = !!window.geQuickEditSelfCheck;
       selfCheckToggle.addEventListener('change', () => {
         window.geQuickEditSelfCheck = !!selfCheckToggle.checked;
-        try { localStorage.setItem('ge-ai-self-check', selfCheckToggle.checked ? '1' : '0'); } catch (_) {}
+        try {
+          localStorage.setItem('ge-ai-self-check', selfCheckToggle.checked ? '1' : '0');
+        } catch (_) {}
       });
     }
     // Routing mode: Auto (deterministic → image model), Gen, Edit.
@@ -679,17 +900,16 @@ export function createQuickEdit({
     if (modeSelect) {
       try {
         const saved = localStorage.getItem('ge-ai-command-mode');
-        const migrated = saved === 'image' ? 'gen'
-          : saved === 'agent' ? 'edit'
-            : saved === 'quick' ? 'auto'
-              : saved;
+        const migrated = saved === 'image' ? 'gen' : saved === 'agent' ? 'edit' : saved === 'quick' ? 'auto' : saved;
         if (migrated === 'auto' || migrated === 'gen' || migrated === 'edit') {
           modeSelect.value = migrated;
           if (migrated !== saved) localStorage.setItem('ge-ai-command-mode', migrated);
         }
       } catch (_) {}
       modeSelect.addEventListener('change', () => {
-        try { localStorage.setItem('ge-ai-command-mode', modeSelect.value); } catch (_) {}
+        try {
+          localStorage.setItem('ge-ai-command-mode', modeSelect.value);
+        } catch (_) {}
         syncEditScope();
       });
     }
@@ -707,7 +927,9 @@ export function createQuickEdit({
         if (savedScope === 'layer' || savedScope === 'all') scopeSelect.value = savedScope;
       } catch (_) {}
       scopeSelect.addEventListener('change', () => {
-        try { localStorage.setItem('ge-ai-command-edit-scope', scopeSelect.value); } catch (_) {}
+        try {
+          localStorage.setItem('ge-ai-command-edit-scope', scopeSelect.value);
+        } catch (_) {}
       });
       syncEditScope();
     }
@@ -740,14 +962,18 @@ export function createQuickEdit({
         return;
       }
       suggestions.hidden = false;
-      suggestions.innerHTML = suggestionItems.map((item, idx) => `
+      suggestions.innerHTML = suggestionItems
+        .map(
+          (item, idx) => `
       <button type="button" class="ge-ai-command-suggestion${idx === suggestionIndex ? ' active' : ''}" data-ai-command-suggestion="${idx}">
         <span class="ge-ai-command-suggestion-icon" aria-hidden="true">${item.icon || ''}</span>
         <span class="ge-ai-command-suggestion-kind">${_escapeAiCommandText(item.kind || 'Edit')}</span>
         <span class="ge-ai-command-suggestion-main">${_escapeAiCommandText(item.label)}</span>
         <span class="ge-ai-command-suggestion-hint">${_escapeAiCommandText(item.hint || item.insert)}</span>
       </button>
-    `).join('');
+    `,
+        )
+        .join('');
     };
     const pickSuggestion = (idx, run = false) => {
       const item = suggestionItems[idx];
@@ -776,10 +1002,14 @@ export function createQuickEdit({
     // popup. Use capture so it still fires when another handler stops
     // propagation first; clicks inside `wrap` (input, clear/run, the popup
     // itself) are skipped so picking a suggestion is never lost.
-    document.addEventListener('pointerdown', (e) => {
-      if (!suggestions || suggestions.hidden) return;
-      if (!wrap.contains(e.target)) hideSuggestions();
-    }, { capture: true, signal });
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (!suggestions || suggestions.hidden) return;
+        if (!wrap.contains(e.target)) hideSuggestions();
+      },
+      { capture: true, signal },
+    );
     suggestions?.addEventListener('pointerdown', (e) => e.preventDefault());
     suggestions?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-ai-command-suggestion]');
@@ -797,14 +1027,16 @@ export function createQuickEdit({
         // to its peek height and let the bar sit above it.
         if (window.innerWidth <= 700) {
           const sheet = document.querySelector('.ge-right-panel');
-          if (sheet) { sheet.classList.remove('expanded'); sheet.classList.remove('minimized'); }
+          if (sheet) {
+            sheet.classList.remove('expanded');
+            sheet.classList.remove('minimized');
+          }
         }
         requestAnimationFrame(() => {
           input.focus();
           renderSuggestions();
         });
-      }
-      else hideSuggestions();
+      } else hideSuggestions();
     };
     wrap.addEventListener('ge-ai-command-close', () => setOpen(false));
     wrap.addEventListener('ge-ai-command-open', () => setOpen(true));
@@ -826,9 +1058,10 @@ export function createQuickEdit({
       const open = suggestions && !suggestions.hidden && suggestionItems.length;
       if (open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
         e.preventDefault();
-        suggestionIndex = e.key === 'ArrowDown'
-          ? (suggestionIndex + 1) % suggestionItems.length
-          : (suggestionIndex - 1 + suggestionItems.length) % suggestionItems.length;
+        suggestionIndex =
+          e.key === 'ArrowDown'
+            ? (suggestionIndex + 1) % suggestionItems.length
+            : (suggestionIndex - 1 + suggestionItems.length) % suggestionItems.length;
         renderSuggestions();
         return;
       }
@@ -847,7 +1080,9 @@ export function createQuickEdit({
         const opts = Array.from(ms.options).map((o) => o.value);
         const cur = Math.max(0, opts.indexOf(ms.value));
         ms.value = opts[(cur + 1) % opts.length];
-        try { localStorage.setItem('ge-ai-command-mode', ms.value); } catch (_) {}
+        try {
+          localStorage.setItem('ge-ai-command-mode', ms.value);
+        } catch (_) {}
         ms.dispatchEvent(new Event('change', { bubbles: true }));
         return;
       }
@@ -862,9 +1097,12 @@ export function createQuickEdit({
     // that overlap. While the prompt is focused we also poll for a moment, since
     // iOS fires visualViewport resize/scroll late as the keyboard slides up.
     const _liftQuickEdit = () => {
-      if (!wrap.isConnected) { _stopLift(); return; }
+      if (!wrap.isConnected) {
+        _stopLift();
+        return;
+      }
       const vv = window.visualViewport;
-      const visibleBottom = vv ? (vv.offsetTop + vv.height) : window.innerHeight;
+      const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
       const host = wrap.parentElement || wrap;
       const hostBottom = host.getBoundingClientRect().bottom || window.innerHeight;
       let lift = Math.max(0, Math.round(Math.min(hostBottom, window.innerHeight) - visibleBottom));
@@ -890,7 +1128,10 @@ export function createQuickEdit({
     };
     let _liftPoller = null;
     const _stopLift = () => {
-      if (_liftPoller) { clearInterval(_liftPoller); _liftPoller = null; }
+      if (_liftPoller) {
+        clearInterval(_liftPoller);
+        _liftPoller = null;
+      }
       window.visualViewport?.removeEventListener('resize', _liftQuickEdit);
       window.visualViewport?.removeEventListener('scroll', _liftQuickEdit);
       window.removeEventListener('resize', _liftQuickEdit);
@@ -899,14 +1140,26 @@ export function createQuickEdit({
       _liftQuickEdit();
       if (_liftPoller) clearInterval(_liftPoller);
       let n = 0;
-      _liftPoller = setInterval(() => { _liftQuickEdit(); if (++n >= 30) { clearInterval(_liftPoller); _liftPoller = null; } }, 100);
+      _liftPoller = setInterval(() => {
+        _liftQuickEdit();
+        if (++n >= 30) {
+          clearInterval(_liftPoller);
+          _liftPoller = null;
+        }
+      }, 100);
     };
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', _trackLift, { signal });
       window.visualViewport.addEventListener('scroll', _liftQuickEdit, { signal });
     }
     window.addEventListener('resize', _liftQuickEdit, { signal });
-    document.addEventListener('focusin', (e) => { if (wrap.contains(e.target)) _trackLift(); }, { signal });
+    document.addEventListener(
+      'focusin',
+      (e) => {
+        if (wrap.contains(e.target)) _trackLift();
+      },
+      { signal },
+    );
     input.addEventListener('focus', _trackLift);
     input.addEventListener('click', _trackLift);
     wrap.addEventListener('focusin', _trackLift);
@@ -914,12 +1167,18 @@ export function createQuickEdit({
     // The layers sheet expands/collapses (and its peek height grows as layers
     // render) independently of the keyboard; watch it so the bar and the footer
     // keep clear of the sheet's top edge as it moves.
-    const _syncMobileChrome = () => { _liftQuickEdit(); _placeMobileFooter(); };
+    const _syncMobileChrome = () => {
+      _liftQuickEdit();
+      _placeMobileFooter();
+    };
     // The sheet animates (transform .22s), so a single sample lands mid-flight;
     // re-sample for a moment after it changes.
     const _settleMobileChrome = () => {
       let n = 0;
-      const t = setInterval(() => { _syncMobileChrome(); if (++n >= 14) clearInterval(t); }, 60);
+      const t = setInterval(() => {
+        _syncMobileChrome();
+        if (++n >= 14) clearInterval(t);
+      }, 60);
     };
     const _watchSheetForLift = () => {
       const sheet = document.querySelector('.ge-right-panel');
@@ -942,14 +1201,25 @@ export function createQuickEdit({
     };
     _watchSheetForLift();
     window.addEventListener('resize', _syncMobileChrome, { signal });
-    signal?.addEventListener('abort', () => {
-      clearInterval(_liftPoller);
-      _liftPoller = null;
-      clearInterval(_chromeSettleId);
-    }, { once: true });
-    requestAnimationFrame(() => { _watchSheetForLift(); _syncMobileChrome(); });
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearInterval(_liftPoller);
+        _liftPoller = null;
+        clearInterval(_chromeSettleId);
+      },
+      { once: true },
+    );
+    requestAnimationFrame(() => {
+      _watchSheetForLift();
+      _syncMobileChrome();
+    });
     let _chromeSettle = 0;
-    const _chromeSettleId = setInterval(() => { _watchSheetForLift(); _syncMobileChrome(); if (++_chromeSettle >= 12) clearInterval(_chromeSettleId); }, 150);
+    const _chromeSettleId = setInterval(() => {
+      _watchSheetForLift();
+      _syncMobileChrome();
+      if (++_chromeSettle >= 12) clearInterval(_chromeSettleId);
+    }, 150);
     // Client-side fallback planner. Quick Edit normally delegates the routing
     // decision to the server planner (`window.geEditorAgent`, HARNESS-owned) —
     // that planner decides deterministic-ops-first and always sends generative
@@ -967,9 +1237,15 @@ export function createQuickEdit({
         // Chain a tone step when the prompt also asks for one
         // ("remove the background and make it brighter", "...and warm it up").
         if (/\b(bright(?:er|en)?|lighten|exposure|well[-\s]*lit)\b/.test(p)) {
-          await _runQuickControlOp('adjustments.apply', { type: 'brightness-contrast', params: { brightness: 16, contrast: 4 } });
+          await _runQuickControlOp('adjustments.apply', {
+            type: 'brightness-contrast',
+            params: { brightness: 16, contrast: 4 },
+          });
         } else if (/\b(dark(?:er|en)?|dimmer)\b/.test(p)) {
-          await _runQuickControlOp('adjustments.apply', { type: 'brightness-contrast', params: { brightness: -14, contrast: 4 } });
+          await _runQuickControlOp('adjustments.apply', {
+            type: 'brightness-contrast',
+            params: { brightness: -14, contrast: 4 },
+          });
         } else if (/\b(warm(?:er)?)\b/.test(p)) {
           await _runQuickControlOp('adjustments.apply', { type: 'white-balance', params: { temperature: 18 } });
         } else if (/\b(cool(?:er)?)\b/.test(p)) {
@@ -987,22 +1263,33 @@ export function createQuickEdit({
       // exactly. Keep this BEFORE the creative-repaint branch so a plain tone word
       // ("cinematic", "moody") grades rather than repaints.
       // Resize: "resize to 1920 wide", "resize to 1080 tall", "resize to 1200x800".
-      const resizeM = p.match(/\bresize\b[^.]*?\b(\d{2,5})\s*(?:px|pixels?)?\s*(wide|width|tall|height|high)?\b/)
-        || p.match(/\bresize\b[^.]*?\b(\d{2,5})\s*[x×]\s*(\d{2,5})\b/);
+      const resizeM =
+        p.match(/\bresize\b[^.]*?\b(\d{2,5})\s*(?:px|pixels?)?\s*(wide|width|tall|height|high)?\b/) ||
+        p.match(/\bresize\b[^.]*?\b(\d{2,5})\s*[x×]\s*(\d{2,5})\b/);
       if (/\bresize\b/.test(p) && resizeM) {
         const n = Number(resizeM[1]);
         const second = Number(resizeM[2]);
         const ar = state.imgWidth / state.imgHeight;
         let w, h;
-        if (Number.isFinite(second) && /^\d{2,5}$/.test(String(resizeM[2]))) { w = n; h = second; }
-        else if (/tall|height|high/i.test(String(resizeM[2] || ''))) { h = n; w = Math.round(h * ar); }
-        else { w = n; h = Math.round(w / ar); }
+        if (Number.isFinite(second) && /^\d{2,5}$/.test(String(resizeM[2]))) {
+          w = n;
+          h = second;
+        } else if (/tall|height|high/i.test(String(resizeM[2] || ''))) {
+          h = n;
+          w = Math.round(h * ar);
+        } else {
+          w = n;
+          h = Math.round(w / ar);
+        }
         await _runQuickControlOp('document.resizeCanvas', { width: w, height: h });
         _setAiCommandStatus(`Resized to ${w}×${h}.`, 'done');
         return;
       }
       // Export: "save as PSD", "export to photoshop".
-      if (/\bpsd\b|\bphotoshop\s+document\b/.test(p) || (/\b(?:save|export)\b/.test(p) && /\b(?:psd|photoshop|layered)\b/.test(p))) {
+      if (
+        /\bpsd\b|\bphotoshop\s+document\b/.test(p) ||
+        (/\b(?:save|export)\b/.test(p) && /\b(?:psd|photoshop|layered)\b/.test(p))
+      ) {
         await _runQuickControlOp('document.savePsd', {});
         _setAiCommandStatus('Exported a layered PSD.', 'done');
         return;
@@ -1013,8 +1300,10 @@ export function createQuickEdit({
       //   multiplier at 0 (the internal scale is 1 = neutral, 0 = grayscale —
       //   see fx/pixel-pass.js). Guard the phrase so "remove the colour cast"
       //   (a white-balance fix) is not mistaken for a desaturate.
-      if (/\bde-?satur\w*/.test(p)
-        || /\b(?:remove|strip|drop|take\s+out)\s+(?:all\s+|the\s+)?colou?rs?\b(?!\s*cast)/.test(p)) {
+      if (
+        /\bde-?satur\w*/.test(p) ||
+        /\b(?:remove|strip|drop|take\s+out)\s+(?:all\s+|the\s+)?colou?rs?\b(?!\s*cast)/.test(p)
+      ) {
         await _runQuickControlOp('adjustments.apply', { type: 'hue-saturation', params: { saturation: 0 } });
         _setAiCommandStatus('Desaturated the photo.', 'done');
         return;
@@ -1075,8 +1364,8 @@ export function createQuickEdit({
       // overlap the blur / sharpen / vignette branches above. A null matcher
       // uses the shared _specNoise test (an "add noise / film grain" phrase).
       {
-        const _specNoise = /\b(?:add|apply|give|more)\b[^.]*\b(?:film\s+)?(?:noise|grain)\b/.test(p)
-          || /\bfilm\s+grain\b/.test(p);
+        const _specNoise =
+          /\b(?:add|apply|give|more)\b[^.]*\b(?:film\s+)?(?:noise|grain)\b/.test(p) || /\bfilm\s+grain\b/.test(p);
         const SPECIALTY_FILTERS = [
           [/\bunsharp(?:\s+mask)?\b/, 'unsharp-mask', 'Unsharp Mask'],
           [/\bpixelate\b|\bmosaic\b/, 'pixelate-mosaic', 'Pixelate'],
@@ -1108,7 +1397,10 @@ export function createQuickEdit({
       // Cinematic / moody / dramatic / dreamy → a deterministic film grade.
       if (/\bcinematic\b|\bmoody\b|\bdramatic\b|\bdreamy\b|\bethereal\b|\batmospheric\b|\bfilmic\b/.test(p)) {
         await _runQuickControlOp('adjustments.apply', { type: 'white-balance', params: { temperature: -16, tint: 8 } });
-        await _runQuickControlOp('adjustments.apply', { type: 'brightness-contrast', params: { brightness: -10, contrast: 20 } });
+        await _runQuickControlOp('adjustments.apply', {
+          type: 'brightness-contrast',
+          params: { brightness: -10, contrast: 20 },
+        });
         await _runQuickControlOp('adjustments.apply', { type: 'vibrance', params: { vibrance: -10 } });
         _setAiCommandStatus('Applied a cinematic grade.', 'done');
         return;
@@ -1141,8 +1433,11 @@ export function createQuickEdit({
         _setAiCommandStatus(`Applying ${_lookRec.name} look…`, 'running');
         try {
           for (const step of _lookRec.steps) {
-            try { await _runQuickControlOp(step.op, step.params || {}); }
-            catch (err) { console.warn('[ge-ai-command] look step failed', step.op, err); }
+            try {
+              await _runQuickControlOp(step.op, step.params || {});
+            } catch (err) {
+              console.warn('[ge-ai-command] look step failed', step.op, err);
+            }
           }
         } finally {
           _setAiCommandStatus('', '');
@@ -1164,7 +1459,9 @@ export function createQuickEdit({
           return;
         } catch (err) {
           console.warn('[ge-ai-command] creative repaint failed', err);
-          try { await _runQuickControlOp('selection.deselect', {}); } catch (_) {}
+          try {
+            await _runQuickControlOp('selection.deselect', {});
+          } catch (_) {}
           _setAiCommandStatus('', '');
           return false;
         }
@@ -1172,9 +1469,10 @@ export function createQuickEdit({
       // "rotate/flip the whole image/canvas/photo" targets the whole document
       // (all layers + canvas, like Image > Image Rotation); everything else
       // targets the active layer (like Edit > Transform).
-      const wholeImage = /\b(?:whole|entire|full)\s+(?:image|canvas|photo|picture|document)\b/.test(p)
-        || /\b(?:rotate|flip|mirror|turn)\s+the\s+(?:whole\s+)?(?:image|canvas|photo|picture|document)\b/.test(p)
-        || (/\b(?:canvas|document)\b/.test(p) && /\b(?:rotate|flip|mirror|turn)\b/.test(p));
+      const wholeImage =
+        /\b(?:whole|entire|full)\s+(?:image|canvas|photo|picture|document)\b/.test(p) ||
+        /\b(?:rotate|flip|mirror|turn)\s+the\s+(?:whole\s+)?(?:image|canvas|photo|picture|document)\b/.test(p) ||
+        (/\b(?:canvas|document)\b/.test(p) && /\b(?:rotate|flip|mirror|turn)\b/.test(p));
       const doRotate = async (deg) => {
         await _runQuickControlOp(wholeImage ? 'document.rotate' : 'layer.rotate', { degrees: deg });
       };
@@ -1219,9 +1517,15 @@ export function createQuickEdit({
         // the active layer; "transform the selection" acts on the marquee's pixel
         // contents. Requires an explicit free-transform / selection phrase so a
         // generative "transform the photo into a painting" still reaches the model.
-        if (/\bfree[-\s]*transform\b/.test(p)
-          || (/\btransform\b/.test(p) && /\b(?:selection|selected|marquee)\b/.test(p))) {
-          if (/\b(?:selection|selected|marquee)\b/.test(p) && state.wandMask && typeof _startSelectionTransform === 'function') {
+        if (
+          /\bfree[-\s]*transform\b/.test(p) ||
+          (/\btransform\b/.test(p) && /\b(?:selection|selected|marquee)\b/.test(p))
+        ) {
+          if (
+            /\b(?:selection|selected|marquee)\b/.test(p) &&
+            state.wandMask &&
+            typeof _startSelectionTransform === 'function'
+          ) {
             _startSelectionTransform();
             _setAiCommandStatus('Transforming the selection. Drag the handles, then press Enter.', 'done');
           } else {
@@ -1234,20 +1538,31 @@ export function createQuickEdit({
         // Photoshop Layer ▸ Combine Shapes boolean. Requires an explicit combine
         // verb AND a shape noun so it never collides with "merge down" / "flatten"
         // (handled by the layer-visibility block below) or plain "subtract".
-        if (/\b(?:unite|combine|merge|intersect|exclude|subtract)\b[^.]*\b(?:shapes?|rectangles?|ellipses?|circles?)\b/.test(p)) {
+        if (
+          /\b(?:unite|combine|merge|intersect|exclude|subtract)\b[^.]*\b(?:shapes?|rectangles?|ellipses?|circles?)\b/.test(
+            p,
+          )
+        ) {
           const _combineShapes = (state.layers || []).filter((l) => l && (l.kind === 'shape' || l.shape));
           if (_combineShapes.length < 2) {
             _setAiCommandStatus('Add at least two shapes to combine.', '');
             return;
           }
-          const _combineOp = /\bintersect\b/.test(p) ? 'intersect'
-            : /\bexclude\b/.test(p) ? 'exclude'
-            : (/\bsubtract\b/.test(p) || /\bminus\b/.test(p)) ? 'subtract'
-            : 'unite';
+          const _combineOp = /\bintersect\b/.test(p)
+            ? 'intersect'
+            : /\bexclude\b/.test(p)
+              ? 'exclude'
+              : /\bsubtract\b/.test(p) || /\bminus\b/.test(p)
+                ? 'subtract'
+                : 'unite';
           const _cOrder = new Map(state.layers.map((l, i) => [l.id, i]));
           _combineShapes.sort((a, b) => (_cOrder.get(a.id) ?? 0) - (_cOrder.get(b.id) ?? 0));
           const _cOffsets = _combineShapes.map((l) => state.layerOffsets.get(l.id) || { x: 0, y: 0 });
-          const _cResult = _combineLayers(_combineShapes, _combineOp, { width: state.imgWidth, height: state.imgHeight, offsets: _cOffsets });
+          const _cResult = _combineLayers(_combineShapes, _combineOp, {
+            width: state.imgWidth,
+            height: state.imgHeight,
+            offsets: _cOffsets,
+          });
           if (_cResult) {
             const _cBase = _combineShapes[0];
             _saveState('Combine shapes');
@@ -1262,7 +1577,8 @@ export function createQuickEdit({
             state.layerOffsets.set(_cBase.id, { x: 0, y: 0 });
             const _cRemove = new Set(_combineShapes.slice(1).map((l) => l.id));
             state.layers = state.layers.filter((l) => !_cRemove.has(l.id));
-            if (state.layers[0]?.id !== _cBase.id) state.layers = [_cBase, ...state.layers.filter((l) => l.id !== _cBase.id)];
+            if (state.layers[0]?.id !== _cBase.id)
+              state.layers = [_cBase, ...state.layers.filter((l) => l.id !== _cBase.id)];
             state.selectedLayerIds = [_cBase.id];
             state.activeLayerId = _cBase.id;
             composite();
@@ -1311,9 +1627,13 @@ export function createQuickEdit({
             return;
           }
           if (/\b(?:add|create|make|new|reveal|show|hide|mask|conceal)\b/.test(p)) {
-            const _mHide = /\b(?:hide|conceal|mask\s*out|mask\s*away|invert)\b/.test(p) && !/\breveal\b|\bshow\b/.test(p);
+            const _mHide =
+              /\b(?:hide|conceal|mask\s*out|mask\s*away|invert)\b/.test(p) && !/\breveal\b|\bshow\b/.test(p);
             await _runQuickControlOp('layers.addMaskFromSelection', _mHide ? { invert: true } : {});
-            _setAiCommandStatus(_mHide ? 'Added a layer mask (hiding the selection).' : 'Added a layer mask (revealing the selection).', 'done');
+            _setAiCommandStatus(
+              _mHide ? 'Added a layer mask (hiding the selection).' : 'Added a layer mask (revealing the selection).',
+              'done',
+            );
             return;
           }
         }
@@ -1338,22 +1658,39 @@ export function createQuickEdit({
         // ("make it grayscale") or a tone prompt ("make it darker") is unaffected.
         if (/\bblend(?:ing)?\b/.test(p) && !_looksGenerative(p)) {
           const _BLEND = [
-            ['linear dodge', 'linear-dodge'], ['linear burn', 'linear-burn'],
-            ['darker color', 'darker-color'], ['darker colour', 'darker-color'],
-            ['lighter color', 'lighter-color'], ['lighter colour', 'lighter-color'],
-            ['vivid light', 'vivid-light'], ['linear light', 'linear-light'],
-            ['pin light', 'pin-light'], ['hard mix', 'hard-mix'],
-            ['color dodge', 'color-dodge'], ['colour dodge', 'color-dodge'],
-            ['color burn', 'color-burn'], ['colour burn', 'color-burn'],
-            ['hard light', 'hard-light'], ['soft light', 'soft-light'],
+            ['linear dodge', 'linear-dodge'],
+            ['linear burn', 'linear-burn'],
+            ['darker color', 'darker-color'],
+            ['darker colour', 'darker-color'],
+            ['lighter color', 'lighter-color'],
+            ['lighter colour', 'lighter-color'],
+            ['vivid light', 'vivid-light'],
+            ['linear light', 'linear-light'],
+            ['pin light', 'pin-light'],
+            ['hard mix', 'hard-mix'],
+            ['color dodge', 'color-dodge'],
+            ['colour dodge', 'color-dodge'],
+            ['color burn', 'color-burn'],
+            ['colour burn', 'color-burn'],
+            ['hard light', 'hard-light'],
+            ['soft light', 'soft-light'],
             ['source over', 'source-over'],
-            ['multiply', 'multiply'], ['screen', 'screen'], ['overlay', 'overlay'],
-            ['darken', 'darken'], ['lighten', 'lighten'],
-            ['difference', 'difference'], ['exclusion', 'exclusion'],
-            ['luminosity', 'luminosity'], ['saturation', 'saturation'],
-            ['color', 'color'], ['colour', 'color'],
-            ['subtract', 'subtract'], ['divide', 'divide'], ['dissolve', 'dissolve'],
-            ['add', 'linear-dodge'], ['normal', 'source-over'],
+            ['multiply', 'multiply'],
+            ['screen', 'screen'],
+            ['overlay', 'overlay'],
+            ['darken', 'darken'],
+            ['lighten', 'lighten'],
+            ['difference', 'difference'],
+            ['exclusion', 'exclusion'],
+            ['luminosity', 'luminosity'],
+            ['saturation', 'saturation'],
+            ['color', 'color'],
+            ['colour', 'color'],
+            ['subtract', 'subtract'],
+            ['divide', 'divide'],
+            ['dissolve', 'dissolve'],
+            ['add', 'linear-dodge'],
+            ['normal', 'source-over'],
           ];
           const _hit = _BLEND.find(([word]) => new RegExp(`\\b${word.replace(/ /g, '\\s+')}\\b`).test(p));
           if (_hit) {
@@ -1366,7 +1703,10 @@ export function createQuickEdit({
         // A layer-style / effect request ("add a stroke to the layer") mentions
         // "layer" but is not a management command — let it fall through to the
         // keyword planner that emits layers.addStyle.
-        const _styleOrEffect = /\b(stroke|outline|drop\s*shadow|shadow|overlay|glow|bevel|emboss|color\s*overlay|colour\s*overlay|gradient\s*map|blur|sharpen|vignette|effect|filter|align)\b/.test(p);
+        const _styleOrEffect =
+          /\b(stroke|outline|drop\s*shadow|shadow|overlay|glow|bevel|emboss|color\s*overlay|colour\s*overlay|gradient\s*map|blur|sharpen|vignette|effect|filter|align)\b/.test(
+            p,
+          );
         if (!_styleOrEffect && (/\blayers?\b/.test(p) || /\bflatten\b|\bmerge\s+down\b|\bun\s*group\b/.test(p))) {
           const rm = p.match(/\b(?:rename|call)\b[^]*?\blayers?\b\s*(?:to|as)?\s*(.+)$/);
           if (rm) {
@@ -1422,7 +1762,7 @@ export function createQuickEdit({
             _setAiCommandStatus('Deleted the layer.', 'done');
             return;
           }
-          const reorder = (/\b(new|add|create|make|blank|empty)\b/.test(p)) ? null : _layerReorderDirection(p);
+          const reorder = /\b(new|add|create|make|blank|empty)\b/.test(p) ? null : _layerReorderDirection(p);
           if (reorder) {
             await _runQuickControlOp('layers.reorder', { direction: reorder });
             _setAiCommandStatus(`Moved the layer ${reorder}.`, 'done');
@@ -1440,8 +1780,10 @@ export function createQuickEdit({
             return;
           }
         }
-        if (!/\b(text|title|caption|font|heading|subtitle)\b/.test(p)
-          && /\b(upscale|higher\s*res|increase\s*resolution|bigger|2x|4x)\b/.test(p)) {
+        if (
+          !/\b(text|title|caption|font|heading|subtitle)\b/.test(p) &&
+          /\b(upscale|higher\s*res|increase\s*resolution|bigger|2x|4x)\b/.test(p)
+        ) {
           // Use the real upscale op (Real-ESRGAN, basic-upscale fallback). The
           // old code clicked a #ge-upscale-ai button that no longer exists, so
           // every upscale prompt failed with an availability error.
@@ -1453,7 +1795,9 @@ export function createQuickEdit({
         }
         if (/\b(denoise|noise|grain|grainy|clean\s*up)\b/.test(p)) {
           _setAiCommandStatus('Denoising image...', 'running');
-          await _applyImageTool('/api/image/denoise', { strength: 0.55 }, 'Denoised', runBtn, { busyLabel: 'Denoising...' });
+          await _applyImageTool('/api/image/denoise', { strength: 0.55 }, 'Denoised', runBtn, {
+            busyLabel: 'Denoising...',
+          });
           _setAiCommandStatus('Added denoised layer.', 'done');
           return;
         }
@@ -1466,15 +1810,25 @@ export function createQuickEdit({
           return;
         }
         if (/\beyes?\b/.test(p) && /\b(bright|brighten|whiten|white|clear|sparkle|pop|catch\s*light)\b/.test(p)) {
-          try { await _runQuickControlOp('selection.samText', { text: 'eyes' }); }
-          catch (_) { try { await _runQuickControlOp('selection.face', {}); } catch (_) {} }
+          try {
+            await _runQuickControlOp('selection.samText', { text: 'eyes' });
+          } catch (_) {
+            try {
+              await _runQuickControlOp('selection.face', {});
+            } catch (_) {}
+          }
           await _runQuickControlOp('adjustments.applyMasked', { brightness: 18, contrast: 8 });
           _setAiCommandStatus('Brightened the eyes.', 'done');
           return;
         }
         if (/\b(shine|shiny|shinier|oily|oil|glossy|greasy|dewy|sweaty|glare|reflection)\b/.test(p)) {
-          try { await _runQuickControlOp('selection.face', {}); } catch (_) {}
-          await _runQuickControlOp('adjustments.apply', { type: 'shadows-highlights', params: { highlights: -40, shadows: 8 } });
+          try {
+            await _runQuickControlOp('selection.face', {});
+          } catch (_) {}
+          await _runQuickControlOp('adjustments.apply', {
+            type: 'shadows-highlights',
+            params: { highlights: -40, shadows: 8 },
+          });
           _setAiCommandStatus('Reduced the shine.', 'done');
           return;
         }
@@ -1488,17 +1842,29 @@ export function createQuickEdit({
           _setAiCommandStatus('Cooled the photo.', 'done');
           return;
         }
-        if (/\b(brighten|brighter|lighten|exposure|too\s+dark|backlit|well[-\s]*lit)\b/.test(p) && !_looksGenerative(p)) {
-          await _runQuickControlOp('adjustments.apply', { type: 'brightness-contrast', params: { brightness: 14, contrast: 4 } });
+        if (
+          /\b(brighten|brighter|lighten|exposure|too\s+dark|backlit|well[-\s]*lit)\b/.test(p) &&
+          !_looksGenerative(p)
+        ) {
+          await _runQuickControlOp('adjustments.apply', {
+            type: 'brightness-contrast',
+            params: { brightness: 14, contrast: 4 },
+          });
           _setAiCommandStatus('Brightened the photo.', 'done');
           return;
         }
         if (/\b(darken|darker|dimmer|reduce\s+exposure|too\s+bright)\b/.test(p) && !_looksGenerative(p)) {
-          await _runQuickControlOp('adjustments.apply', { type: 'brightness-contrast', params: { brightness: -12, contrast: 4 } });
+          await _runQuickControlOp('adjustments.apply', {
+            type: 'brightness-contrast',
+            params: { brightness: -12, contrast: 4 },
+          });
           _setAiCommandStatus('Darkened the photo.', 'done');
           return;
         }
-        const _portraitAttr = /\b(warm|cool|golden|bright|dark|exposure|shine|shiny|oily|glossy|teeth|eyes?|skin|smooth|blemish|acne|pores|sharpen|contrast|vivid|hdr|vintage|glow|blur|soft)\b/.test(p);
+        const _portraitAttr =
+          /\b(warm|cool|golden|bright|dark|exposure|shine|shiny|oily|glossy|teeth|eyes?|skin|smooth|blemish|acne|pores|sharpen|contrast|vivid|hdr|vintage|glow|blur|soft)\b/.test(
+            p,
+          );
         if (/\b(face|portrait|selfie)\b/.test(p) && !_portraitAttr) {
           _setAiCommandStatus('Enhancing face/portrait...', 'running');
           await _applyImageTool('/api/image/enhance-face', {}, 'Enhanced Face', runBtn, { busyLabel: 'Enhancing...' });
@@ -1522,14 +1888,22 @@ export function createQuickEdit({
 
         // --- AI fill: fill the empty/transparent parts of the canvas with
         //     generated content (deterministic empty-region mask + inpaint). ---
-        const _extendAsk = /\b(?:extend|expand|outpaint|wider|taller|aspect|ratio)\b|\d{1,2}\s*[:\-x]\s*\d{1,2}\b/i.test(p);
-        const _fillRegion = /\b(?:sky|clouds?|background|foreground|subject|water|mountains?|trees?|grass|field|meadow|person|face|portrait)\b/i.test(p);
-        if ((/\b(?:ai|generative)\s*fill\b|\boutpaint\b/i.test(p) && !_extendAsk && !_fillRegion)
-          || (/\bfill\b[^.]*\b(?:empty|gap|gaps|blank|missing|transparent|rest|remainder)\b/i.test(p) && !_fillRegion)
-          || /\b(?:complete|finish)\s+the\s+(?:canvas|image|photo|picture)\b/i.test(p)) {
+        const _extendAsk =
+          /\b(?:extend|expand|outpaint|wider|taller|aspect|ratio)\b|\d{1,2}\s*[:\-x]\s*\d{1,2}\b/i.test(p);
+        const _fillRegion =
+          /\b(?:sky|clouds?|background|foreground|subject|water|mountains?|trees?|grass|field|meadow|person|face|portrait)\b/i.test(
+            p,
+          );
+        if (
+          (/\b(?:ai|generative)\s*fill\b|\boutpaint\b/i.test(p) && !_extendAsk && !_fillRegion) ||
+          (/\bfill\b[^.]*\b(?:empty|gap|gaps|blank|missing|transparent|rest|remainder)\b/i.test(p) && !_fillRegion) ||
+          /\b(?:complete|finish)\s+the\s+(?:canvas|image|photo|picture)\b/i.test(p)
+        ) {
           _setAiCommandStatus('Filling with AI…', 'running');
           try {
-            await _runQuickControlOp('ai.fillEmpty', { prompt: 'continue the surrounding scene and lighting naturally into the empty area' });
+            await _runQuickControlOp('ai.fillEmpty', {
+              prompt: 'continue the surrounding scene and lighting naturally into the empty area',
+            });
             _setAiCommandStatus('', '');
           } catch (err) {
             _setAiCommandStatus(`Could not fill — ${err && err.message ? err.message : 'failed'}`, 'error');
@@ -1538,23 +1912,34 @@ export function createQuickEdit({
         }
 
         // --- Fill / paint bucket (deterministic, no model call) ---
-        const FILL_WORDS = 'red|blue|green|yellow|orange|purple|pink|black|white|grey|gray|cyan|magenta|brown|teal|#[0-9a-fA-F]{3,6}';
-        const fillWith = p.match(new RegExp(`\\bfill\\b[^.]*?\\bwith\\s+(${FILL_WORDS})\\b`, 'i'))
-          || p.match(new RegExp(`\\b(?:paint|flood\\s*fill|flood-fill|bucket)\\b[^.]*?\\b(${FILL_WORDS})\\b`, 'i'))
-          || p.match(new RegExp(`\\bfill\\b[^.]*?\\b(${FILL_WORDS})\\b`, 'i'));
+        const FILL_WORDS =
+          'red|blue|green|yellow|orange|purple|pink|black|white|grey|gray|cyan|magenta|brown|teal|#[0-9a-fA-F]{3,6}';
+        const fillWith =
+          p.match(new RegExp(`\\bfill\\b[^.]*?\\bwith\\s+(${FILL_WORDS})\\b`, 'i')) ||
+          p.match(new RegExp(`\\b(?:paint|flood\\s*fill|flood-fill|bucket)\\b[^.]*?\\b(${FILL_WORDS})\\b`, 'i')) ||
+          p.match(new RegExp(`\\bfill\\b[^.]*?\\b(${FILL_WORDS})\\b`, 'i'));
         // Photoshop Edit ▸ Fill ▸ Contents: "fill with the foreground/background
         // colour". Requires an explicit "with/using the …" so it never collides
         // with a background *region* phrase ("fill the background with blue").
-        const _fillFgBg = /\b(?:with|using)\s+(?:the\s+)?foreground(?:\s*colou?r)?\b/.test(p) ? (state.color || '#000000')
-          : /\b(?:with|using)\s+(?:the\s+)?background(?:\s*colou?r)?\b/.test(p) ? (state.bgColor || '#ffffff') : null;
+        const _fillFgBg = /\b(?:with|using)\s+(?:the\s+)?foreground(?:\s*colou?r)?\b/.test(p)
+          ? state.color || '#000000'
+          : /\b(?:with|using)\s+(?:the\s+)?background(?:\s*colou?r)?\b/.test(p)
+            ? state.bgColor || '#ffffff'
+            : null;
         // A "fill the canvas" request must NOT swallow a generative extend/expand
         // ("extend the canvas to 16:9 with generative fill") — that needs the model.
-        const _fillIsGenerative = /\b(?:extend|expand|generative|genfill|outpaint|aspect|ratio)\b|\d+\s*:\s*\d+/.test(p);
-        if (!_fillIsGenerative && (/\bfill\b|\bflood\s*fill\b|\bpaint\s*bucket\b/.test(p)) && /\b(?:canvas|whole|entire|everything|all|layer)\b/.test(p)) {
+        const _fillIsGenerative = /\b(?:extend|expand|generative|genfill|outpaint|aspect|ratio)\b|\d+\s*:\s*\d+/.test(
+          p,
+        );
+        if (
+          !_fillIsGenerative &&
+          /\bfill\b|\bflood\s*fill\b|\bpaint\s*bucket\b/.test(p) &&
+          /\b(?:canvas|whole|entire|everything|all|layer)\b/.test(p)
+        ) {
           // "fill the canvas/layer" — fill everything, defaulting to the current
           // foreground colour when the prompt names no colour (e.g. the
           // "Fill canvas" suggestion inserts "fill the canvas with ").
-          const fillAllColor = fillWith ? _colorForName(fillWith[1]) : (_fillFgBg || state.color || '#000000');
+          const fillAllColor = fillWith ? _colorForName(fillWith[1]) : _fillFgBg || state.color || '#000000';
           await _runQuickControlOp('selection.selectAll', {});
           await _runQuickControlOp('selection.fill', { color: fillAllColor });
           await _runQuickControlOp('selection.deselect', {});
@@ -1587,7 +1972,9 @@ export function createQuickEdit({
             _setAiCommandStatus('Filled the subject.', 'done');
             return;
           }
-          const regionColor = p.match(new RegExp(`\\b(?:the\\s+)?(${FILL_WORDS})\\s+(?:area|region|part|background|section|block)\\b`, 'i'));
+          const regionColor = p.match(
+            new RegExp(`\\b(?:the\\s+)?(${FILL_WORDS})\\s+(?:area|region|part|background|section|block)\\b`, 'i'),
+          );
           const layer = activeLayer();
           if (regionColor && layer) {
             const pt = _findColorPoint(layer, _namedRgb(regionColor[1]));
@@ -1609,7 +1996,12 @@ export function createQuickEdit({
               _setAiCommandStatus(`Filled the layer with the ${_fgBgLabel} colour (${color}).`, 'done');
               return;
             }
-            await _runQuickControlOp('fill.flood', { x: Math.round(layer.canvas.width / 2), y: Math.round(layer.canvas.height / 2), color, tolerance: 40 });
+            await _runQuickControlOp('fill.flood', {
+              x: Math.round(layer.canvas.width / 2),
+              y: Math.round(layer.canvas.height / 2),
+              color,
+              tolerance: 40,
+            });
             _setAiCommandStatus('Filled from the centre.', 'done');
             return;
           }
@@ -1631,8 +2023,10 @@ export function createQuickEdit({
         // so "invert the selection" still routes to Select ▸ Inverse (handled by
         // the selection block just below). Sits before it so the plain "invert"
         // keyword cannot hijack an image invert.
-        if (/\binvert\b[^.]*\b(?:colou?rs?|tones?|image|photo|picture)\b/.test(p)
-          || /\b(?:colou?rs?|image|photo|picture)\b[^.]*\binvert\b/.test(p)) {
+        if (
+          /\binvert\b[^.]*\b(?:colou?rs?|tones?|image|photo|picture)\b/.test(p) ||
+          /\b(?:colou?rs?|image|photo|picture)\b[^.]*\binvert\b/.test(p)
+        ) {
           await _runQuickControlOp('adjustments.apply', { type: 'invert' });
           _setAiCommandStatus('Inverted the colours.', 'done');
           return;
@@ -1646,13 +2040,17 @@ export function createQuickEdit({
         // an add-ish verb for the shadow/glow/stroke cases) so a plain "shadow" /
         // "stroke" filter word cannot hijack an unrelated edit.
         {
-          const _STYLE_COLOURS = 'red|blue|green|yellow|orange|purple|pink|black|white|grey|gray|cyan|magenta|brown|teal|#[0-9a-fA-F]{3,6}';
+          const _STYLE_COLOURS =
+            'red|blue|green|yellow|orange|purple|pink|black|white|grey|gray|cyan|magenta|brown|teal|#[0-9a-fA-F]{3,6}';
           const _addVerb = /\b(?:add|apply|give|put|create|cast|with)\b/.test(p);
           let styleType = null;
           if (/\bcolou?r\s*overlay\b/.test(p)) styleType = 'color-overlay';
           else if (/\bgradient\s*overlay\b/.test(p)) styleType = 'gradient-overlay';
-          else if (/\bdrop\s*shadow\b/.test(p)
-            || (_addVerb && /\bshadow\b(?!\s*(?:detail|recovery|highlight|highlights))/i.test(p))) styleType = 'drop-shadow';
+          else if (
+            /\bdrop\s*shadow\b/.test(p) ||
+            (_addVerb && /\bshadow\b(?!\s*(?:detail|recovery|highlight|highlights))/i.test(p))
+          )
+            styleType = 'drop-shadow';
           else if (_addVerb && /\b(?:outer\s*)?glow\b/.test(p)) styleType = 'outer-glow';
           else if (_addVerb && /\b(?:stroke|outline)\b/.test(p)) styleType = 'stroke';
           if (styleType && !_looksGenerative(p)) {
@@ -1712,7 +2110,7 @@ export function createQuickEdit({
             }
             const lc = name.toLowerCase();
             let target = name
-              ? saved.find(s => s.name.toLowerCase() === lc) || saved.find(s => lc.includes(s.name.toLowerCase()))
+              ? saved.find((s) => s.name.toLowerCase() === lc) || saved.find((s) => lc.includes(s.name.toLowerCase()))
               : null;
             if (!target && saved.length === 1) target = saved[0];
             if (!target) target = saved[saved.length - 1];
@@ -1723,7 +2121,10 @@ export function createQuickEdit({
             }
             return;
           }
-          if (/\bselect\s+(?:all|everything)\b|\bselect\s+the\s+(?:whole|entire)\b|\ball\b/.test(p) && /\bselect\b/.test(p)) {
+          if (
+            /\bselect\s+(?:all|everything)\b|\bselect\s+the\s+(?:whole|entire)\b|\ball\b/.test(p) &&
+            /\bselect\b/.test(p)
+          ) {
             await _runQuickControlOp('selection.selectAll', {});
             _setAiCommandStatus('Selected all.', 'done');
             return;
@@ -1768,7 +2169,10 @@ export function createQuickEdit({
           // deterministic mask operations from the shared refine pipeline.
           if (/\bborder\b/.test(p)) {
             const base = _selectionMaskAsDocument({ materializeLasso: true });
-            if (!base) { _setAiCommandStatus('There is no active selection to border.', ''); return; }
+            if (!base) {
+              _setAiCommandStatus('There is no active selection to border.', '');
+              return;
+            }
             const width = Math.min(100, Math.max(1, _selAmount(5)));
             _saveState('Border selection');
             state.wandMask = _refineSelectionMask(base, { border: width });
@@ -1780,7 +2184,10 @@ export function createQuickEdit({
           }
           if (/\bsmooth\b/.test(p)) {
             const base = _selectionMaskAsDocument({ materializeLasso: true });
-            if (!base) { _setAiCommandStatus('There is no active selection to smooth.', ''); return; }
+            if (!base) {
+              _setAiCommandStatus('There is no active selection to smooth.', '');
+              return;
+            }
             const amount = Math.min(50, Math.max(1, _selAmount(4)));
             _saveState('Smooth selection');
             state.wandMask = _refineSelectionMask(base, { smooth: amount });
@@ -1822,8 +2229,9 @@ export function createQuickEdit({
         // --- Align (deterministic) ---
         // Skip when the prompt also asks to add text (e.g. "add a subtitle and
         // align it") so the keyword planner adds the text before aligning.
-        const alignWantsText = /\b(?:add|create|write|put|insert)\b[^.]*\b(?:title|caption|label|text|word|subtitle)\b/.test(p)
-          || /\bwith\s+the\s+(?:text|title|word|caption|label)\b/.test(p);
+        const alignWantsText =
+          /\b(?:add|create|write|put|insert)\b[^.]*\b(?:title|caption|label|text|word|subtitle)\b/.test(p) ||
+          /\bwith\s+the\s+(?:text|title|word|caption|label)\b/.test(p);
         const alignM = p.match(/\balign\b[^.]*?\b(centre|center|left|right|top|middle|bottom)\b/);
         if (/\balign\b/.test(p) && alignM && !alignWantsText) {
           const raw = alignM[1].toLowerCase();
@@ -1854,8 +2262,12 @@ export function createQuickEdit({
           else if (/\bflag\b/.test(p)) style = 'flag';
           else if (/\barc\b/.test(p)) style = 'arc';
           const _wAm = p.match(/\b(?:by|amount|to)\s*(-?\d{1,3})\b/);
-          const _wAmount = style === 'none' ? 0 : (_wAm ? Math.max(-100, Math.min(100, Math.round(Number(_wAm[1])))) : 50);
-          const _wLayer = (state.layers || []).slice().reverse().find((l) => l && l.kind === 'text' && l.text);
+          const _wAmount =
+            style === 'none' ? 0 : _wAm ? Math.max(-100, Math.min(100, Math.round(Number(_wAm[1])))) : 50;
+          const _wLayer = (state.layers || [])
+            .slice()
+            .reverse()
+            .find((l) => l && l.kind === 'text' && l.text);
           if (!_wLayer) {
             _setAiCommandStatus('There is no text layer to warp.', '');
             return;
@@ -1868,7 +2280,10 @@ export function createQuickEdit({
         }
 
         // --- Text edit (deterministic) ---
-        if (/\btext\b|\btitle\b|\bcaption\b|\bfont\b|\bheading\b/.test(p) && !/\b(add|create|write|put|insert)\b/.test(p)) {
+        if (
+          /\btext\b|\btitle\b|\bcaption\b|\bfont\b|\bheading\b/.test(p) &&
+          !/\b(add|create|write|put|insert)\b/.test(p)
+        ) {
           const tp = {};
           if (/\b(bigger|larger|increase|grow|enlarge)\b/.test(p)) tp.size = 96;
           else if (/\b(smaller|reduce|decrease|shrink|tiny)\b/.test(p)) tp.size = 28;
@@ -1893,9 +2308,16 @@ export function createQuickEdit({
 
         // --- Crop to a named aspect ratio (deterministic) ---
         // "extend/expand … to 16:9" grows the canvas (generative), not crops it.
-        const cropRect = (/\bextend\b|\bexpand\b/.test(p)) ? null : _formatCropRect(prompt, state.imgWidth, state.imgHeight);
+        const cropRect = /\bextend\b|\bexpand\b/.test(p)
+          ? null
+          : _formatCropRect(prompt, state.imgWidth, state.imgHeight);
         if (cropRect) {
-          await _runQuickControlOp('document.crop', { x: cropRect.x, y: cropRect.y, width: cropRect.width, height: cropRect.height });
+          await _runQuickControlOp('document.crop', {
+            x: cropRect.x,
+            y: cropRect.y,
+            width: cropRect.width,
+            height: cropRect.height,
+          });
           _setAiCommandStatus(`Cropped to ${cropRect.width}×${cropRect.height}.`, 'done');
           return;
         }
@@ -1930,7 +2352,12 @@ export function createQuickEdit({
         // a generative prompt ("add a grid of windows") is not mistaken for one.
         if (/\b(rulers?|grid|guides?|snap(?:ping)?)\b/.test(p)) {
           const viewItem = (action) => document.querySelector(`#ge-view-menu [data-view-action="${action}"]`);
-          const viewIsOn = { rulers: !!state.rulersVisible, grid: !!state.gridVisible, snap: !!state.snapEnabled, 'snap-grid': !!state.snapToGrid };
+          const viewIsOn = {
+            rulers: !!state.rulersVisible,
+            grid: !!state.gridVisible,
+            snap: !!state.snapEnabled,
+            'snap-grid': !!state.snapToGrid,
+          };
           const viewOff = /\b(hide|turn\s+off|switch\s+off|disable|remove|clear)\b/.test(p);
           const viewToggle = /\btoggle\b/.test(p);
           const viewOn = /\b(show|display|reveal|turn\s+on|switch\s+on|enable)\b/.test(p);
@@ -1947,12 +2374,19 @@ export function createQuickEdit({
             return;
           }
           if (viewOn || viewOff || viewToggle) {
-            for (const [re, action, label] of [[/\bsnap(?:ping)?\b/, 'snap', 'Snapping'], [/\bgrid\b/, 'grid', 'Grid'], [/\brulers?\b/, 'rulers', 'Rulers']]) {
+            for (const [re, action, label] of [
+              [/\bsnap(?:ping)?\b/, 'snap', 'Snapping'],
+              [/\bgrid\b/, 'grid', 'Grid'],
+              [/\brulers?\b/, 'rulers', 'Rulers'],
+            ]) {
               if (!re.test(p)) continue;
               const want = viewOff ? false : viewToggle ? !viewIsOn[action] : true;
               const item = viewItem(action);
               if (item && viewIsOn[action] !== want) item.click();
-              _setAiCommandStatus(action === 'snap' ? `Snapping ${want ? 'is on' : 'is off'}.` : `${label} ${want ? 'shown' : 'hidden'}.`, 'done');
+              _setAiCommandStatus(
+                action === 'snap' ? `Snapping ${want ? 'is on' : 'is off'}.` : `${label} ${want ? 'shown' : 'hidden'}.`,
+                'done',
+              );
               return;
             }
           }
@@ -1972,28 +2406,51 @@ export function createQuickEdit({
     // local adjustment/filter. Deterministic requests (colour, light, rotation,
     // layers, text, selection, …) are handled locally first.
     // Nouns/subjects that mean "add a real thing to the picture" -> generative.
-    const GEN_ADD_NOUNS = 'person|man|woman|men|women|people|boy|girl|child|kid|dog|cat|animal|horse|bird|birds|car|truck|boat|ship|plane|balloon|tree|trees|forest|flower|flowers|wildflowers|plant|bush|moon|sun|stars?|clouds?|rainbow|building|house|castle|mountain|mountains|lake|river|waterfall|fog|mist|hat|sunglasses|glasses|beard|mustache|smile|tattoo|balloon|logo|object|snow|snowfall';
-    const GEN_COLORS = 'red|blue|green|yellow|orange|purple|violet|pink|teal|cyan|magenta|brown|gold|golden|grey|gray|black|white|turquoise|azure';
-    const GEN_RECOLOR = 'red|blue|green|yellow|orange|purple|violet|pink|teal|cyan|magenta|brown|gold|golden|turquoise|azure';
+    const GEN_ADD_NOUNS =
+      'person|man|woman|men|women|people|boy|girl|child|kid|dog|cat|animal|horse|bird|birds|car|truck|boat|ship|plane|balloon|tree|trees|forest|flower|flowers|wildflowers|plant|bush|moon|sun|stars?|clouds?|rainbow|building|house|castle|mountain|mountains|lake|river|waterfall|fog|mist|hat|sunglasses|glasses|beard|mustache|smile|tattoo|balloon|logo|object|snow|snowfall';
+    const GEN_COLORS =
+      'red|blue|green|yellow|orange|purple|violet|pink|teal|cyan|magenta|brown|gold|golden|grey|gray|black|white|turquoise|azure';
+    const GEN_RECOLOR =
+      'red|blue|green|yellow|orange|purple|violet|pink|teal|cyan|magenta|brown|gold|golden|turquoise|azure';
     const _looksGenerative = (text) => {
       const t = String(text || '');
-      if (/\b(?:remove|erase|get\s+rid\s+of|replace|swap|change\s+(?:the\s+)?background|background|scene|sky|beach|mountain|forest|ocean|sea|desert|city|night|sunset|sunrise|stars?s|snowy?|rain(?:y)?|generate|generative\s*fill|inpaint|extend|expand\s+the|insert)\b/i.test(t)) return true;
+      if (
+        /\b(?:remove|erase|get\s+rid\s+of|replace|swap|change\s+(?:the\s+)?background|background|scene|sky|beach|mountain|forest|ocean|sea|desert|city|night|sunset|sunrise|stars?s|snowy?|rain(?:y)?|generate|generative\s*fill|inpaint|extend|expand\s+the|insert)\b/i.test(
+          t,
+        )
+      )
+        return true;
       // "add <up to 3 words> <generative noun>" (covers adjectives: dramatic clouds, wildflowers, ...).
-      if (new RegExp(`\\badd\\s+(?:a\\s+|an\\s+|the\\s+)?(?:\\w+\\s+){0,3}?(?:${GEN_ADD_NOUNS})\\b`, 'i').test(t)) return true;
+      if (new RegExp(`\\badd\\s+(?:a\\s+|an\\s+|the\\s+)?(?:\\w+\\s+){0,3}?(?:${GEN_ADD_NOUNS})\\b`, 'i').test(t))
+        return true;
       // "put <something> on <something>" (e.g. put sunglasses on her).
       if (/\bput\s+\w+(?:\s+\w+){0,2}\s+on\b/i.test(t)) return true;
       // "make it look/feel like X" or a scene/season change.
       if (/\bmake\s+(?:it|the\s+\w+)\s+(?:look|feel)\s+like\b/i.test(t)) return true;
-      if (/\bmake\s+it\s+(?:look\s+)?(?:snowy|snow|autumn|fall|winter|spring|summer|rainy|rain|foggy|fog|misty|stormy|storm|sunny|tropical|desert|underwater)\b/i.test(t)) return true;
+      if (
+        /\bmake\s+it\s+(?:look\s+)?(?:snowy|snow|autumn|fall|winter|spring|summer|rainy|rain|foggy|fog|misty|stormy|storm|sunny|tropical|desert|underwater)\b/i.test(
+          t,
+        )
+      )
+        return true;
       if (/\bmake\s+it\s+(?:autumn|winter|spring|summer|snowy|rainy|stormy)\b/i.test(t)) return true;
       // Targeted recolour: only the model can repaint a specific object.
       if (/\brecolou?r\b/i.test(t)) return true;
       if (/\bmake\s+only\b/i.test(t)) return true;
-      if (new RegExp(`\\b(?:change|turn|convert)\\b[^.]*\\b(?:to|into)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:${GEN_COLORS})\\b`, 'i').test(t)) return true;
+      if (
+        new RegExp(
+          `\\b(?:change|turn|convert)\\b[^.]*\\b(?:to|into)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:${GEN_COLORS})\\b`,
+          'i',
+        ).test(t)
+      )
+        return true;
       // "make/turn <object> <colour>" repaints a specific object (exclude tone looks
       // like "make it black and white" and text-colour edits "make the title red").
-      if (new RegExp(`\\b(?:make|turn)\\s+(?:the\\s+|only\\s+)?(?:\\w+\\s+){0,2}(?:${GEN_RECOLOR})\\b`, 'i').test(t)
-        && !/\b(text|title|caption|font|heading|subtitle|label|black\s+and\s+white|b&w|grayscale|monochrome)\b/i.test(t)) return true;
+      if (
+        new RegExp(`\\b(?:make|turn)\\s+(?:the\\s+|only\\s+)?(?:\\w+\\s+){0,2}(?:${GEN_RECOLOR})\\b`, 'i').test(t) &&
+        !/\b(text|title|caption|font|heading|subtitle|label|black\s+and\s+white|b&w|grayscale|monochrome)\b/i.test(t)
+      )
+        return true;
       return false;
     };
 
@@ -2003,9 +2460,18 @@ export function createQuickEdit({
       const t = String(text || '');
       if (/\brecolou?r\b/i.test(t)) return true;
       if (/\bmake\s+only\b/i.test(t)) return true;
-      if (new RegExp(`\\b(?:change|turn|convert|paint|colou?r)\\b[^.]*\\b(?:to|into)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:${GEN_COLORS})\\b`, 'i').test(t)) return true;
-      if (new RegExp(`\\b(?:make|turn)\\s+(?:the\\s+|only\\s+)?(?:\\w+\\s+){0,2}(?:${GEN_RECOLOR})\\b`, 'i').test(t)
-        && !/\b(text|title|caption|font|heading|subtitle|label|black\s+and\s+white|b&w|grayscale|monochrome)\b/i.test(t)) return true;
+      if (
+        new RegExp(
+          `\\b(?:change|turn|convert|paint|colou?r)\\b[^.]*\\b(?:to|into)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:${GEN_COLORS})\\b`,
+          'i',
+        ).test(t)
+      )
+        return true;
+      if (
+        new RegExp(`\\b(?:make|turn)\\s+(?:the\\s+|only\\s+)?(?:\\w+\\s+){0,2}(?:${GEN_RECOLOR})\\b`, 'i').test(t) &&
+        !/\b(text|title|caption|font|heading|subtitle|label|black\s+and\s+white|b&w|grayscale|monochrome)\b/i.test(t)
+      )
+        return true;
       return false;
     };
 
@@ -2016,22 +2482,39 @@ export function createQuickEdit({
     // away from the generative model.
     const _looksBackgroundRemoval = (text) => {
       const p = String(text || '').toLowerCase();
-      return /\b(?:remov\w*|erase|delete|drop|get\s*rid\s*of|cut\s*out|cutout|knock\s*out|isolate|strip|clear|transparent|no|without|rm)\b[^.]*\b(?:bg|background|backdrop|back\s*ground)\b/.test(p)
-        || /\b(?:bg|background|backdrop|back\s*ground)\b[^.]*\b(?:remov\w*|erase|delete|drop|cut\s*out|cutout|transparent|gone|less|out)\b/.test(p)
-        || /\b(?:cutout|cut\s*out|knock\s*out|isolate)\b[^.]*\b(?:subject|foreground|person|them|him|her|object|it)\b/.test(p);
+      return (
+        /\b(?:remov\w*|erase|delete|drop|get\s*rid\s*of|cut\s*out|cutout|knock\s*out|isolate|strip|clear|transparent|no|without|rm)\b[^.]*\b(?:bg|background|backdrop|back\s*ground)\b/.test(
+          p,
+        ) ||
+        /\b(?:bg|background|backdrop|back\s*ground)\b[^.]*\b(?:remov\w*|erase|delete|drop|cut\s*out|cutout|transparent|gone|less|out)\b/.test(
+          p,
+        ) ||
+        /\b(?:cutout|cut\s*out|knock\s*out|isolate)\b[^.]*\b(?:subject|foreground|person|them|him|her|object|it)\b/.test(
+          p,
+        )
+      );
     };
 
     // Style/"look" edits: the whole feel changes (often generative or a heavy
     // grade). Used to decide when the VL self-check should run.
-    const _looksLook = (text) => /\b(?:look|style|vintage|retro|cinematic|dramatic|moody|film|polaroid|glamou?r|glossy|editorial|headshot|poster|noir|neon|sepia|faded|washed|instagram|wes\s+anderson|ghibli|blade\s+runner|national\s+geographic)\b/i.test(String(text || ''));
+    const _looksLook = (text) =>
+      /\b(?:look|style|vintage|retro|cinematic|dramatic|moody|film|polaroid|glamou?r|glossy|editorial|headshot|poster|noir|neon|sepia|faded|washed|instagram|wes\s+anderson|ghibli|blade\s+runner|national\s+geographic)\b/i.test(
+        String(text || ''),
+      );
 
     // The server has deterministic named-look recipes keyed on specific words
     // (cyberpunk, "vintage film", wes anderson, ghibli, film noir). Map common
     // phrasings that miss those keywords onto them so e.g. "Blade Runner neon
     // night" hits the cyberpunk instruction edit instead of a generic tweak.
     const _LOOK_ALIASES = [
-      [/\b(blade\s*runner|neon\s*(?:night|city|glow|soaked)|synthwave|vaporwave|futuristic\s+(?:city|neon))\b/i, 'cyberpunk'],
-      [/\b(1970s|70s|seventies|analog\s+film|film\s+photograph|polaroid|instant\s+camera|instant\s+photo|kodak)\b/i, 'vintage film'],
+      [
+        /\b(blade\s*runner|neon\s*(?:night|city|glow|soaked)|synthwave|vaporwave|futuristic\s+(?:city|neon))\b/i,
+        'cyberpunk',
+      ],
+      [
+        /\b(1970s|70s|seventies|analog\s+film|film\s+photograph|polaroid|instant\s+camera|instant\s+photo|kodak)\b/i,
+        'vintage film',
+      ],
     ];
     const _enrichLookPrompt = (text) => {
       const t = String(text || '');
@@ -2045,7 +2528,8 @@ export function createQuickEdit({
     // Creative / artistic requests (art mediums and strong moods). These should
     // actually REPAINT the image with the model, never a quiet slider tweak
     // (vibrance + brightness), which is what users notice as "nothing creative".
-    const _CREATIVE_STYLES = 'painting|watercolo?ur|oil\\s+paint|acrylic|gouache|pastel|sketch|pencil|charcoal|ink\\s+drawing|line\\s*art|comic(?:\\s*book)?|cartoon|anime|manga|illustration|illustrated|3d\\s*render|cgi|claymation|clay|pixel\\s*art|voxel|low\\s*poly|mosaic|stained\\s*glass|pop\\s*art|art\\s+nouveau|ukiyo|surreal|fantasy\\s+(?:art|landscape)|steampunk|cyberpunk|vaporwave|synthwave|graffiti|woodcut|linocut|etching|lithograph|impressionis\\w*|cubis\\w*|abstract|doodle|vector\\s*art|flat\\s+design|posteriz\\w*|neon\\s+sign|neon|blade\\s*runner|bloom|holograph\\w*|epic|painterly|artistic|psychedelic|trippy|gothic|retro\\s+future';
+    const _CREATIVE_STYLES =
+      'painting|watercolo?ur|oil\\s+paint|acrylic|gouache|pastel|sketch|pencil|charcoal|ink\\s+drawing|line\\s*art|comic(?:\\s*book)?|cartoon|anime|manga|illustration|illustrated|3d\\s*render|cgi|claymation|clay|pixel\\s*art|voxel|low\\s*poly|mosaic|stained\\s*glass|pop\\s*art|art\\s+nouveau|ukiyo|surreal|fantasy\\s+(?:art|landscape)|steampunk|cyberpunk|vaporwave|synthwave|graffiti|woodcut|linocut|etching|lithograph|impressionis\\w*|cubis\\w*|abstract|doodle|vector\\s*art|flat\\s+design|posteriz\\w*|neon\\s+sign|neon|blade\\s*runner|bloom|holograph\\w*|epic|painterly|artistic|psychedelic|trippy|gothic|retro\\s+future';
     const _looksCreative = (text) => new RegExp(`\\b(?:${_CREATIVE_STYLES})\\b`, 'i').test(String(text || ''));
     // Look-grade strength (localStorage, set by the AI settings Strength slider);
     // default strong enough that a grade reads at a glance.
@@ -2060,21 +2544,29 @@ export function createQuickEdit({
     // Clearly vague / meaningless requests. The planner must not answer these
     // with a silent default brightness/vibrance tweak; ask what was meant and
     // offer a couple of concrete options instead.
-    const _VAGUE_PATTERNS = /\b(?:make it better|make it nice|make it good|make it pretty|make it amazing|fix it|fix this|do the thing|do something|improve it|clean it up|edit this|edit the photo)\b/i;
+    const _VAGUE_PATTERNS =
+      /\b(?:make it better|make it nice|make it good|make it pretty|make it amazing|fix it|fix this|do the thing|do something|improve it|clean it up|edit this|edit the photo)\b/i;
     // Concrete named looks / styles we can actually honour. If a prompt says
     // "look ..." but names none of these, we do not know what to do.
-    const _NAMED_LOOK = /\b(?:vintage|retro|cinematic|dramatic|moody|film|noir|polaroid|kodachrome|kodak|sepia|faded|glamou?r|glossy|editorial|headshot|poster|neon|instagram|wes\s*anderson|ghibli|blade\s*runner|national\s*geographic|natgeo|technicolor|kurosawa|wong\s*kar|vhs|ansel\s*adams|cyberpunk|synthwave|vaporwave|futuristic|dreamy|ethereal|golden\s*hour|teal\s*(?:and|&)\s*orange|western|documentary|disposable|camera|attenborough|super\s*8|8mm|16mm)\b/i;
+    const _NAMED_LOOK =
+      /\b(?:vintage|retro|cinematic|dramatic|moody|film|noir|polaroid|kodachrome|kodak|sepia|faded|glamou?r|glossy|editorial|headshot|poster|neon|instagram|wes\s*anderson|ghibli|blade\s*runner|national\s*geographic|natgeo|technicolor|kurosawa|wong\s*kar|vhs|ansel\s*adams|cyberpunk|synthwave|vaporwave|futuristic|dreamy|ethereal|golden\s*hour|teal\s*(?:and|&)\s*orange|western|documentary|disposable|camera|attenborough|super\s*8|8mm|16mm)\b/i;
     const _isVague = (text) => {
       const s = String(text || '').trim();
       if (!s || _VAGUE_PATTERNS.test(s)) return true;
       // A prompt a deterministic control op can handle is never "vague" — never
       // let the image-model fallback swallow a local command.
-      if (/\b(?:psd|png|jpe?g|webp|export|save|resize|scale|vignette|punchy|cinematic|moody|dramatic|dreamy|ethereal|atmospheric|warmer|cooler|brighter|darker|brighten|darken|warm|cool|rotate|flip|mirror|crop|trim|blur|sharpen|upscale|denoise|grayscale|greyscale|monochrome|sepia|vibrance|saturation|contrast|auto[-\s]?tone|black\s*and\s*white)\b/.test(s)) return false;
+      if (
+        /\b(?:psd|png|jpe?g|webp|export|save|resize|scale|vignette|punchy|cinematic|moody|dramatic|dreamy|ethereal|atmospheric|warmer|cooler|brighter|darker|brighten|darken|warm|cool|rotate|flip|mirror|crop|trim|blur|sharpen|upscale|denoise|grayscale|greyscale|monochrome|sepia|vibrance|saturation|contrast|auto[-\s]?tone|black\s*and\s*white)\b/.test(
+          s,
+        )
+      )
+        return false;
       // "look <something we don't know>" — e.g. "make it look proffesional".
       if (_looksLook(s) && !_NAMED_LOOK.test(s) && !_looksGenerative(s)) return true;
       // Very short prompts the planner could not make sense of.
       const words = s.split(/\s+/).filter(Boolean);
-      if (words.length <= 3 && !_looksGenerative(s) && !_looksCreative(s) && !_looksRecolor(s) && !_NAMED_LOOK.test(s)) return true;
+      if (words.length <= 3 && !_looksGenerative(s) && !_looksCreative(s) && !_looksRecolor(s) && !_NAMED_LOOK.test(s))
+        return true;
       return false;
     };
 
@@ -2082,9 +2574,11 @@ export function createQuickEdit({
     const _captureShot = async () => {
       try {
         const r = await window.geEditorControl?.invoke('screenshot');
-        const res = (r && r.result) ? r.result : r;
+        const res = r && r.result ? r.result : r;
         return (res && (res.dataUrl || res)) || null;
-      } catch (_) { return null; }
+      } catch (_) {
+        return null;
+      }
     };
 
     // VL self-check: ask the agent VL model to compare BEFORE/AFTER and decide
@@ -2107,7 +2601,9 @@ export function createQuickEdit({
       const logJudge = (res) => {
         try {
           (window.__selfCheckLog = window.__selfCheckLog || []).push({
-            prompt, verdict: res.verdict || (res.done ? 'DONE' : ''), retry: res.retryPrompt || null,
+            prompt,
+            verdict: res.verdict || (res.done ? 'DONE' : ''),
+            retry: res.retryPrompt || null,
           });
         } catch (_) {}
         return res;
@@ -2117,7 +2613,8 @@ export function createQuickEdit({
       // POST /api/editor/self-check {model,prompt,before,after} -> {text}.
       try {
         const r = await fetch('/api/editor/self-check', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ prompt: judgePrompt, before, after }),
         });
         if (r.ok) {
@@ -2125,27 +2622,39 @@ export function createQuickEdit({
           return logJudge(parseJudge((j && (j.text || j.content || j.reply)) || ''));
         }
         if (r.status !== 404 && r.status !== 405) return logJudge({ done: true, verdict: 'proxy-error' });
-      } catch (_) { /* proxy not available -> try direct */ }
+      } catch (_) {
+        /* proxy not available -> try direct */
+      }
       const body = {
         model,
         temperature: 0,
         max_tokens: 120,
-        messages: [{ role: 'user', content: [
-          { type: 'text', text: judgePrompt },
-          { type: 'image_url', image_url: { url: before } },
-          { type: 'image_url', image_url: { url: after } },
-        ] }],
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: judgePrompt },
+              { type: 'image_url', image_url: { url: before } },
+              { type: 'image_url', image_url: { url: after } },
+            ],
+          },
+        ],
       };
       if (!ep) return { done: true };
       try {
         const resp = await fetch(ep.replace(/\/$/, '') + '/chat/completions', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
         });
         if (!resp.ok) return { done: true };
         const json = await resp.json();
-        const txt = (json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || '';
+        const txt =
+          (json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || '';
         return logJudge(parseJudge(txt));
-      } catch (_) { return { done: true }; }
+      } catch (_) {
+        return { done: true };
+      }
     };
 
     // Run the client's deterministic keyword planner (no server, no model) and
@@ -2162,7 +2671,7 @@ export function createQuickEdit({
         // be applied — it would mask the request with a meaningless tweak. Let
         // the prompt escalate to the planner/AI instead.
         if (planned && planned.fallback) return false;
-        steps = Array.isArray(planned) ? planned : (planned && Array.isArray(planned.steps) ? planned.steps : []);
+        steps = Array.isArray(planned) ? planned : planned && Array.isArray(planned.steps) ? planned.steps : [];
       } catch (_) {
         steps = [];
       }
@@ -2192,11 +2701,17 @@ export function createQuickEdit({
     // purple") go here directly — never to a filter/adjustment planner.
     const _regionSelectionOp = (text) => {
       const t = String(text || '').toLowerCase();
-      if (/\b(?:sky|clouds?|sun(?:set|rise)?|moon|stars?|horizon|sunbeams?|night\s*sky|rainbow)\b/.test(t)) return 'selection.sky';
+      if (/\b(?:sky|clouds?|sun(?:set|rise)?|moon|stars?|horizon|sunbeams?|night\s*sky|rainbow)\b/.test(t))
+        return 'selection.sky';
       // Background/scene/location replacement OR "put <subject> on/in <place>":
       // keep the subject and repaint only the background (subject-keeping pipeline).
       if (/\b(?:background|backdrop)\b/.test(t)) return 'selection.background';
-      if (/\b(?:change|replace|swap|put|set)\b[^.]*\b(?:scene|setting|location|surroundings|beach|forest|mountains?|ocean|sea|desert|cityscape|street|field|meadow)\b/.test(t)) return 'selection.background';
+      if (
+        /\b(?:change|replace|swap|put|set)\b[^.]*\b(?:scene|setting|location|surroundings|beach|forest|mountains?|ocean|sea|desert|cityscape|street|field|meadow)\b/.test(
+          t,
+        )
+      )
+        return 'selection.background';
       if (/\bput\s+(?:her|him|them|it|me|us|the\s+\w+)\s+(?:in|on|into|at)\b/.test(t)) return 'selection.background';
       return null;
     };
@@ -2210,16 +2725,29 @@ export function createQuickEdit({
       try {
         // One undo group for the whole generative edit (select → fill → deselect).
         let mark = null;
-        try { mark = await _runQuickControlOp('history.mark', {}); } catch (_) {}
+        try {
+          mark = await _runQuickControlOp('history.mark', {});
+        } catch (_) {}
         // Extend/outpaint to a ratio → grow the canvas and generative-fill the
         // new border (the image model alone cannot change the canvas size).
         const ratioAsk = prompt.match(/\b(\d{1,2})\s*[:\-x]\s*(\d{1,2})\b/);
         if (ratioAsk && /\bextend|\bexpand|outpaint|wider|taller|more\s+(?:sky|room|space)\b/.test(prompt)) {
           const ar = Number(ratioAsk[1]) / Number(ratioAsk[2]);
-          let tw = state.imgWidth, th = Math.round(tw / ar);
-          if (th < state.imgHeight) { th = state.imgHeight; tw = Math.round(th * ar); }
-          await _runQuickControlOp('ai.outpaint', { prompt, ratio: `${ratioAsk[1]}:${ratioAsk[2]}`, size: `${tw}x${th}`, steps: 4 });
-          try { if (typeof mark === 'number') await _runQuickControlOp('history.collapse', { mark }); } catch (_) {}
+          let tw = state.imgWidth,
+            th = Math.round(tw / ar);
+          if (th < state.imgHeight) {
+            th = state.imgHeight;
+            tw = Math.round(th * ar);
+          }
+          await _runQuickControlOp('ai.outpaint', {
+            prompt,
+            ratio: `${ratioAsk[1]}:${ratioAsk[2]}`,
+            size: `${tw}x${th}`,
+            steps: 4,
+          });
+          try {
+            if (typeof mark === 'number') await _runQuickControlOp('history.collapse', { mark });
+          } catch (_) {}
           _setAiCommandStatus('', '');
           return { ok: true };
         }
@@ -2229,7 +2757,9 @@ export function createQuickEdit({
         const regionOp = _regionSelectionOp(prompt);
         if (regionOp === 'selection.background') {
           await _runQuickControlOp('ai.replaceBackground', { prompt, steps: 4 });
-          try { if (typeof mark === 'number') await _runQuickControlOp('history.collapse', { mark }); } catch (_) {}
+          try {
+            if (typeof mark === 'number') await _runQuickControlOp('history.collapse', { mark });
+          } catch (_) {}
           _setAiCommandStatus('', '');
           return { ok: true };
         }
@@ -2237,7 +2767,9 @@ export function createQuickEdit({
         // only that area and the rest of the photo is preserved.
         let scoped = false;
         if (regionOp) {
-          try { await _runQuickControlOp(regionOp, {}); } catch (_) {}
+          try {
+            await _runQuickControlOp(regionOp, {});
+          } catch (_) {}
           scoped = !!(state.wandMask && state.wandMask.width && state.wandMask.height);
         }
         if (!scoped) await _runQuickControlOp('selection.selectAll', {});
@@ -2253,14 +2785,19 @@ export function createQuickEdit({
           _setAiCommandStatus('', '');
           return { ok: false, cancelled: true };
         }
-        try { await _runQuickControlOp('selection.deselect', {}); } catch (_) {}
+        try {
+          await _runQuickControlOp('selection.deselect', {});
+        } catch (_) {}
         const _genErr = err && err.message ? err.message : String(err);
         _setAiCommandStatus(_isGenOfflineMsg(_genErr) ? _genErr : `Could not generate that edit: ${_genErr}`, 'error');
         return { ok: false, error: _genErr };
       }
     };
 
-    const executeQuickEdit = async (prompt, { forceAi = false, _noSelfCheck = false, _retried = false, signal = null } = {}) => {
+    const executeQuickEdit = async (
+      prompt,
+      { forceAi = false, _noSelfCheck = false, _retried = false, signal = null } = {},
+    ) => {
       if (signal && signal.aborted) return { ok: false, cancelled: true };
       // Routing mode (chosen in the Quick Edit box):
       //   auto  – deterministic ops first, else the IMAGE MODEL (never a filter planner)
@@ -2276,9 +2813,16 @@ export function createQuickEdit({
       // "remove the empty/uniform borders", which we can do exactly on the
       // client — never send it to the AI model.
       const cropText = String(prompt || '');
-      const hasRatio = /\b(?:1:1|16:9|9:16|4:5|5:4|4:3|3:2|2:3|21:9|square|portrait|landscape|story|widescreen|banner|profile|instagram|facebook|twitter|youtube)\b/i.test(cropText)
-        || /\b\d{2,4}\s*[x×]\s*\d{2,4}\b/i.test(cropText);
-      if (tryLocal && /\b(?:crop|trim)\b/i.test(cropText) && !hasRatio && !/\bselection\b|\bselected\b/i.test(cropText)) {
+      const hasRatio =
+        /\b(?:1:1|16:9|9:16|4:5|5:4|4:3|3:2|2:3|21:9|square|portrait|landscape|story|widescreen|banner|profile|instagram|facebook|twitter|youtube)\b/i.test(
+          cropText,
+        ) || /\b\d{2,4}\s*[x×]\s*\d{2,4}\b/i.test(cropText);
+      if (
+        tryLocal &&
+        /\b(?:crop|trim)\b/i.test(cropText) &&
+        !hasRatio &&
+        !/\bselection\b|\bselected\b/i.test(cropText)
+      ) {
         const b = _contentBounds();
         const full = !b || (b.x <= 0 && b.y <= 0 && b.w >= state.imgWidth && b.h >= state.imgHeight);
         if (full) {
@@ -2306,7 +2850,10 @@ export function createQuickEdit({
           await _executeQuickEditLocal(prompt);
           return { ok: true };
         } catch (err) {
-          if (signal && signal.aborted) { _setAiCommandStatus('', ''); return { ok: false, cancelled: true }; }
+          if (signal && signal.aborted) {
+            _setAiCommandStatus('', '');
+            return { ok: false, cancelled: true };
+          }
           const msg = err && err.message ? err.message : String(err);
           _setAiCommandStatus(`Could not remove the background: ${msg}`, 'error');
           return { ok: false, error: msg };
@@ -2374,9 +2921,8 @@ export function createQuickEdit({
       //    (opt-in): after the edit the VL compares before/after and may request
       //    one retry (max 1).
       if (forceAgent) {
-        const selfCheckEligible = !_noSelfCheck
-          && window.geQuickEditSelfCheck === true
-          && (_looksGenerative(prompt) || _looksLook(prompt));
+        const selfCheckEligible =
+          !_noSelfCheck && window.geQuickEditSelfCheck === true && (_looksGenerative(prompt) || _looksLook(prompt));
         const beforeShot = selfCheckEligible ? await _captureShot() : null;
         const agent = window.geEditorAgent;
         if (agent) {
@@ -2398,7 +2944,9 @@ export function createQuickEdit({
           }
           if (out && !out.unavailable) {
             if (out.blocked) {
-              const rolled = out.rolledBack ? ` (rolled back ${out.rolledBack} partial edit${out.rolledBack === 1 ? '' : 's'})` : '';
+              const rolled = out.rolledBack
+                ? ` (rolled back ${out.rolledBack} partial edit${out.rolledBack === 1 ? '' : 's'})`
+                : '';
               _setAiCommandStatus(`${out.message || 'Could not complete that edit.'}${rolled}`, 'error');
             } else if (out.ok) {
               _setAiCommandStatus('', '');
@@ -2407,7 +2955,12 @@ export function createQuickEdit({
                 const judge = await _vlJudgeAfter(prompt, beforeShot, afterShot);
                 if (!judge.done) {
                   _setAiCommandStatus('Retrying…', 'running');
-                  const retryOut = await executeQuickEdit(judge.retryPrompt || prompt, { forceAi: true, _noSelfCheck: true, _retried: true, signal });
+                  const retryOut = await executeQuickEdit(judge.retryPrompt || prompt, {
+                    forceAi: true,
+                    _noSelfCheck: true,
+                    _retried: true,
+                    signal,
+                  });
                   if (retryOut && retryOut.ok) return retryOut;
                   _setAiCommandStatus('', '');
                   return out;
@@ -2431,8 +2984,7 @@ export function createQuickEdit({
           onStep: (entry, i, n) => _setAiCommandStatus(`Step ${i}/${n}: ${entry.op}`, 'running'),
         });
         _setAiCommandStatus(
-          out.ok ? ''
-                 : `Stopped at ${out.failed?.op || 'step'}: ${out.failed?.error || 'failed'}`,
+          out.ok ? '' : `Stopped at ${out.failed?.op || 'step'}: ${out.failed?.error || 'failed'}`,
           out.ok ? '' : 'error',
         );
         return out;
@@ -2444,7 +2996,9 @@ export function createQuickEdit({
     // Expose the real Quick Edit entry point (the local-first hybrid path) so the
     // benchmark/coverage runners and other callers exercise exactly what the
     // command box does, not the raw server agent.
-    try { window.geQuickEditRun = (prompt, opts) => executeQuickEdit(prompt, opts || {}); } catch (_) {}
+    try {
+      window.geQuickEditRun = (prompt, opts) => executeQuickEdit(prompt, opts || {});
+    } catch (_) {}
 
     // Stacked prompt queue. Prompts run one at a time (the document is a single
     // state), and the stack shows which are queued, running, done or failed —
@@ -2454,12 +3008,14 @@ export function createQuickEdit({
     let pumping = false;
     const stackEl = document.getElementById('ge-ai-command-stack');
 
-    const jobIcon = (status) => (
-      status === 'done' ? '\u2713'
-        : status === 'error' ? '!'
-          : status === 'running' ? ''
-            : '<span class="ge-ai-job-dot" aria-hidden="true"></span>'
-    );
+    const jobIcon = (status) =>
+      status === 'done'
+        ? '\u2713'
+        : status === 'error'
+          ? '!'
+          : status === 'running'
+            ? ''
+            : '<span class="ge-ai-job-dot" aria-hidden="true"></span>';
 
     // Transient "jelly" notifications: a prompt shows a row while it is queued and
     // running, then fades out on completion and removes itself — no persistent
@@ -2479,10 +3035,11 @@ export function createQuickEdit({
           el = document.createElement('div');
           el.dataset.aiJob = job.id;
           el.setAttribute('role', 'status');
-          el.innerHTML = '<span class="ge-ai-job-icon" aria-hidden="true"></span>'
-            + '<span class="ge-ai-job-body"><span class="ge-ai-job-prompt"></span>'
-            + '<span class="ge-ai-job-detail"></span></span>'
-            + '<button type="button" class="ge-ai-job-cancel" title="Cancel this request" aria-label="Cancel this request" hidden>Cancel</button>';
+          el.innerHTML =
+            '<span class="ge-ai-job-icon" aria-hidden="true"></span>' +
+            '<span class="ge-ai-job-body"><span class="ge-ai-job-prompt"></span>' +
+            '<span class="ge-ai-job-detail"></span></span>' +
+            '<button type="button" class="ge-ai-job-cancel" title="Cancel this request" aria-label="Cancel this request" hidden>Cancel</button>';
           job.el = el;
         }
         el.className = `ge-ai-job ge-ai-job-${job.status}${job.leaving ? ' ge-ai-job-leaving' : ''}`;
@@ -2491,11 +3048,15 @@ export function createQuickEdit({
         if (job.status === 'running') {
           if (!job.spinner) {
             job.spinner = spinnerModule.createWhirlpool(16);
-            try { job.spinner.start(); } catch (_) {}
+            try {
+              job.spinner.start();
+            } catch (_) {}
           }
           if (iconEl.firstChild !== job.spinner.element) iconEl.appendChild(job.spinner.element);
         } else if (job.spinner) {
-          try { job.spinner.destroy(); } catch (_) {}
+          try {
+            job.spinner.destroy();
+          } catch (_) {}
           job.spinner = null;
         }
         el.querySelector('.ge-ai-job-prompt').textContent = job.prompt;
@@ -2508,9 +3069,9 @@ export function createQuickEdit({
         if (stackEl.children[i] !== el) stackEl.insertBefore(el, stackEl.children[i] || null);
       });
       Array.from(stackEl.children).forEach((child) => {
-        if (!jobs.some(j => j.id === child.dataset.aiJob)) child.remove();
+        if (!jobs.some((j) => j.id === child.dataset.aiJob)) child.remove();
       });
-      const running = jobs.some(j => j.status === 'running');
+      const running = jobs.some((j) => j.status === 'running');
       wrap.classList.toggle('ge-ai-command-busy', running);
       if (runBtn) runBtn.title = running ? 'Editing — new prompts are queued' : 'Run AI edit';
     };
@@ -2522,14 +3083,19 @@ export function createQuickEdit({
       renderJobStack();
       setTimeout(() => {
         const idx = jobs.indexOf(job);
-        if (job.spinner) { try { job.spinner.destroy(); } catch (_) {} job.spinner = null; }
+        if (job.spinner) {
+          try {
+            job.spinner.destroy();
+          } catch (_) {}
+          job.spinner = null;
+        }
         if (idx >= 0) jobs.splice(idx, 1);
         renderJobStack();
       }, 360);
     };
 
     const updateJob = (id, patch) => {
-      const job = jobs.find(j => j.id === id);
+      const job = jobs.find((j) => j.id === id);
       if (!job) return;
       Object.assign(job, patch);
       renderJobStack();
@@ -2540,10 +3106,19 @@ export function createQuickEdit({
     const cancelJob = (job) => {
       if (!job || job.status === 'done' || job.status === 'error') return;
       job.cancelled = true;
-      try { job.controller?.abort(); } catch (_) {}
-      try { _aiEditAbort?.abort(); } catch (_) {}
+      try {
+        job.controller?.abort();
+      } catch (_) {}
+      try {
+        _aiEditAbort?.abort();
+      } catch (_) {}
       if (_quickEditActiveJob === job) _quickEditActiveJob = null;
-      if (job.spinner) { try { job.spinner.destroy(); } catch (_) {} job.spinner = null; }
+      if (job.spinner) {
+        try {
+          job.spinner.destroy();
+        } catch (_) {}
+        job.spinner = null;
+      }
       const idx = jobs.indexOf(job);
       if (idx >= 0) jobs.splice(idx, 1);
       renderJobStack();
@@ -2554,7 +3129,7 @@ export function createQuickEdit({
         const btn = e.target.closest && e.target.closest('.ge-ai-job-cancel');
         if (!btn) return;
         const row = btn.closest('.ge-ai-job');
-        const job = jobs.find(j => j.id === (row && row.dataset.aiJob));
+        const job = jobs.find((j) => j.id === (row && row.dataset.aiJob));
         if (job) cancelJob(job);
       });
     }
@@ -2564,18 +3139,21 @@ export function createQuickEdit({
       pumping = true;
       try {
         for (;;) {
-          const job = jobs.find(j => j.status === 'queued');
+          const job = jobs.find((j) => j.status === 'queued');
           if (!job) break;
           job.status = 'running';
           job.detail = 'Working\u2026';
           job.onChange = renderJobStack;
-          const controller = (typeof AbortController === 'function') ? new AbortController() : null;
+          const controller = typeof AbortController === 'function' ? new AbortController() : null;
           job.controller = controller;
           renderJobStack();
           _quickEditActiveJob = job;
           let result;
           try {
-            result = await executeQuickEdit(job.prompt, { forceAi: !!job.forceAi, signal: controller ? controller.signal : null });
+            result = await executeQuickEdit(job.prompt, {
+              forceAi: !!job.forceAi,
+              signal: controller ? controller.signal : null,
+            });
           } catch (err) {
             if (!job.cancelled) {
               job.status = 'error';
@@ -2609,7 +3187,12 @@ export function createQuickEdit({
       input.value = '';
       syncClearButton();
       const job = {
-        id: `job-${++jobSeq}`, prompt: trimmed, status: 'queued', detail: 'Queued', onChange: null, forceAi,
+        id: `job-${++jobSeq}`,
+        prompt: trimmed,
+        status: 'queued',
+        detail: 'Queued',
+        onChange: null,
+        forceAi,
       };
       jobs.push(job);
       while (jobs.length > 12) jobs.shift();
@@ -2632,7 +3215,9 @@ export function createQuickEdit({
 
   // Read and written by _buildEditor's image edit request in galleryEditor.js.
   const _getAiEditAbort = () => _aiEditAbort;
-  const _setAiEditAbort = (controller) => { _aiEditAbort = controller; };
+  const _setAiEditAbort = (controller) => {
+    _aiEditAbort = controller;
+  };
   const _getQuickEditActiveJob = () => _quickEditActiveJob;
 
   return {

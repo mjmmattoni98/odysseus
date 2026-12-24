@@ -3,13 +3,23 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import {
-  createMarkdownDocument, openApp, openDocument, placeCaretAtEnd, readDocument, reopenApp,
-  saveAndWait, semanticSummary, tolerateNoAuthNotificationLogs,
+  createMarkdownDocument,
+  openApp,
+  openDocument,
+  placeCaretAtEnd,
+  readDocument,
+  reopenApp,
+  saveAndWait,
+  semanticSummary,
+  tolerateNoAuthNotificationLogs,
 } from './realAppHelpers.mjs';
 
 const browser = await chromium.launch({ headless: true });
 const results = [];
-const record = (name) => { results.push(name); console.log(`[PASS] ${name}`); };
+const record = (name) => {
+  results.push(name);
+  console.log(`[PASS] ${name}`);
+};
 
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -22,50 +32,67 @@ try {
   configure(page);
   await openApp(page);
 
-  const content = (id) => page.evaluate(async (docId) => {
-    const { docs } = await import('/static/js/document/application/documentState.js');
-    return docs.get(docId)?.content;
-  }, id);
-  const selectText = (needle) => page.evaluate((target) => {
-    const rich = document.getElementById('doc-email-richbody');
-    const walker = document.createTreeWalker(rich, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      const at = node.data.indexOf(target);
-      if (at !== -1) {
-        rich.focus();
-        const range = document.createRange();
-        range.setStart(node, at);
-        range.setEnd(node, at + target.length);
-        const selection = getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        return;
+  const content = (id) =>
+    page.evaluate(async (docId) => {
+      const { docs } = await import('/static/js/document/application/documentState.js');
+      return docs.get(docId)?.content;
+    }, id);
+  const selectText = (needle) =>
+    page.evaluate((target) => {
+      const rich = document.getElementById('doc-email-richbody');
+      const walker = document.createTreeWalker(rich, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const at = node.data.indexOf(target);
+        if (at !== -1) {
+          rich.focus();
+          const range = document.createRange();
+          range.setStart(node, at);
+          range.setEnd(node, at + target.length);
+          const selection = getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          return;
+        }
       }
-    }
-    throw new Error(`text not found: ${target}`);
-  }, needle);
-  const caretAfter = (needle) => page.evaluate((target) => {
-    const rich = document.getElementById('doc-email-richbody');
-    const walker = document.createTreeWalker(rich, NodeFilter.SHOW_TEXT);
-    let node; let found = null;
-    while ((node = walker.nextNode())) if (node.data.includes(target)) found = node;
-    if (!found) throw new Error(`text not found: ${target}`);
-    rich.focus();
-    const range = document.createRange();
-    range.setStart(found, found.data.indexOf(target) + target.length);
-    range.collapse(true);
-    const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range);
-  }, needle);
+      throw new Error(`text not found: ${target}`);
+    }, needle);
+  const caretAfter = (needle) =>
+    page.evaluate((target) => {
+      const rich = document.getElementById('doc-email-richbody');
+      const walker = document.createTreeWalker(rich, NodeFilter.SHOW_TEXT);
+      let node;
+      let found = null;
+      while ((node = walker.nextNode())) if (node.data.includes(target)) found = node;
+      if (!found) throw new Error(`text not found: ${target}`);
+      rich.focus();
+      const range = document.createRange();
+      range.setStart(found, found.data.indexOf(target) + target.length);
+      range.collapse(true);
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }, needle);
 
   // --- Formatting, undo and redo with real keys -------------------------------
-  const base = await createMarkdownDocument(context, 'Formatting', '# Title\n\nPlain words here.\n\n- one\n- two\n\n- [ ] task a\n- [x] task b');
+  const base = await createMarkdownDocument(
+    context,
+    'Formatting',
+    '# Title\n\nPlain words here.\n\n- one\n- two\n\n- [ ] task a\n- [x] task b',
+  );
   await openDocument(page, base.id);
   await selectText('words');
   await page.keyboard.press('Control+b');
-  assert.equal(await content(base.id), '# Title\n\nPlain **words** here.\n\n- one\n- two\n\n- [ ] task a\n- [x] task b');
+  assert.equal(
+    await content(base.id),
+    '# Title\n\nPlain **words** here.\n\n- one\n- two\n\n- [ ] task a\n- [x] task b',
+  );
   await page.keyboard.press('Control+z');
-  assert.equal(await content(base.id), '# Title\n\nPlain words here.\n\n- one\n- two\n\n- [ ] task a\n- [x] task b', 'undo restores the source');
+  assert.equal(
+    await content(base.id),
+    '# Title\n\nPlain words here.\n\n- one\n- two\n\n- [ ] task a\n- [x] task b',
+    'undo restores the source',
+  );
   await page.keyboard.press('Control+Shift+z');
   assert.ok((await content(base.id)).includes('**words**'), 'redo reapplies bold');
   record('bold, undo and redo with real shortcuts');
@@ -91,7 +118,11 @@ try {
   record('formatted document persists exactly');
 
   // --- Table column alignment and the alert menu ------------------------------
-  const rich = await createMarkdownDocument(context, 'Table and alert', '| A | B |\n| --- | --- |\n| x | `y` |\n\n> [!NOTE]\n> About this.\n\ntail');
+  const rich = await createMarkdownDocument(
+    context,
+    'Table and alert',
+    '| A | B |\n| --- | --- |\n| x | `y` |\n\n> [!NOTE]\n> About this.\n\ntail',
+  );
   await openDocument(page, rich.id);
   await page.locator('#doc-email-richbody td').first().click();
   await page.locator('[data-dd="table"]').click();
@@ -108,23 +139,38 @@ try {
   const visual = await semanticSummary(page, '#doc-email-richbody');
   await page.locator('#doc-header-preview-btn').click();
   await page.waitForSelector('#doc-md-preview', { state: 'visible' });
-  assert.equal(await page.locator('#doc-md-preview blockquote.markdown-alert-warning').count(), 1, 'Preview renders the alert');
+  assert.equal(
+    await page.locator('#doc-md-preview blockquote.markdown-alert-warning').count(),
+    1,
+    'Preview renders the alert',
+  );
   const preview = await semanticSummary(page, '#doc-md-preview');
-  assert.deepEqual(preview.blocks.filter((b) => b.table), visual.blocks.filter((b) => b.table));
+  assert.deepEqual(
+    preview.blocks.filter((b) => b.table),
+    visual.blocks.filter((b) => b.table),
+  );
   assert.deepEqual(preview.code, visual.code);
   await page.locator('#doc-header-preview-btn').click();
   record('Preview matches Visual for the aligned table and the alert');
 
   // --- Links and images survive a localized edit ------------------------------
-  const rich2 = await createMarkdownDocument(context, 'Links', 'See [docs](https://example.com/a_b) and ![logo](https://example.com/logo.png).\n\nSecond paragraph.');
+  const rich2 = await createMarkdownDocument(
+    context,
+    'Links',
+    'See [docs](https://example.com/a_b) and ![logo](https://example.com/logo.png).\n\nSecond paragraph.',
+  );
   await openDocument(page, rich2.id);
   await placeCaretAtEnd(page);
   await page.keyboard.type(' More.');
-  assert.equal(await content(rich2.id), 'See [docs](https://example.com/a_b) and ![logo](https://example.com/logo.png).\n\nSecond paragraph. More.');
+  assert.equal(
+    await content(rich2.id),
+    'See [docs](https://example.com/a_b) and ![logo](https://example.com/logo.png).\n\nSecond paragraph. More.',
+  );
   record('links and images stay byte for byte through a neighbouring edit');
 
   // --- Noncanonical LF and CRLF documents -------------------------------------
-  const lf = 'Edit me\n\n* star item\n* second   item\n\n| Name  | Value |\n|:------|------:|\n| A     |   001 |\n\n~~~text\nfence\n~~~';
+  const lf =
+    'Edit me\n\n* star item\n* second   item\n\n| Name  | Value |\n|:------|------:|\n| A     |   001 |\n\n~~~text\nfence\n~~~';
   const lfDoc = await createMarkdownDocument(context, 'Noncanonical LF', lf);
   await openDocument(page, lfDoc.id);
   await placeCaretAtEnd(page);
@@ -166,7 +212,13 @@ try {
   const banner = await page.locator('#doc-visual-compat-banner').innerText();
   assert.match(banner, /Source mode/);
   assert.match(banner, /has not been changed/);
-  assert.equal(await page.locator('#doc-email-richbody.markdown-visual-mode').isVisible().catch(() => false), false);
+  assert.equal(
+    await page
+      .locator('#doc-email-richbody.markdown-visual-mode')
+      .isVisible()
+      .catch(() => false),
+    false,
+  );
   assert.equal(await page.locator('#doc-editor-textarea').inputValue(), unsupported);
   await page.locator('#doc-editor-textarea').click();
   await page.keyboard.press('Control+End');

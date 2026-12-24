@@ -24,7 +24,7 @@
   background: var(--panel);
   border-radius: 50%;
   transition: transform 0.08s;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 .admin-switch input:checked + .admin-slider {
   background: var(--red);
@@ -51,7 +51,10 @@
   align-items: center;
   gap: 8px;
 }
-.admin-user-name { font-size: 13px; font-weight: 500; }
+.admin-user-name {
+  font-size: 13px;
+  font-weight: 500;
+}
 /* Inline endpoint rename: the input keeps the name's typography so the row doesn't shift */
 .adm-ep-rename-btn {
   background: none;
@@ -63,12 +66,20 @@
   opacity: 0.45;
 }
 .adm-ep-rename-btn:hover,
-.adm-ep-rename-btn:focus-visible { opacity: 0.9; }
+.adm-ep-rename-btn:focus-visible {
+  opacity: 0.9;
+}
 @media (hover: hover) {
-  .adm-ep-rename-btn { opacity: 0; }
-  .admin-user-row:hover .adm-ep-rename-btn { opacity: 0.45; }
+  .adm-ep-rename-btn {
+    opacity: 0;
+  }
+  .admin-user-row:hover .adm-ep-rename-btn {
+    opacity: 0.45;
+  }
   .admin-user-row .adm-ep-rename-btn:hover,
-  .adm-ep-rename-btn:focus-visible { opacity: 0.9; }
+  .adm-ep-rename-btn:focus-visible {
+    opacity: 0.9;
+  }
 }
 .admin-user-row input.adm-ep-rename-input {
   width: auto;
@@ -84,7 +95,9 @@
   border-radius: 0;
   outline: none;
 }
-.admin-user-info:has(.adm-ep-name, .adm-ep-rename-input) { min-width: 0; }
+.admin-user-info:has(.adm-ep-name, .adm-ep-rename-input) {
+  min-width: 0;
+}
 .adm-ep-name {
   min-width: 0;
   overflow: hidden;
@@ -94,7 +107,10 @@
 /* Privilege panel */
 .admin-priv-panel {
   max-height: 600px;
-  transition: max-height 0.3s ease, opacity 0.2s ease, padding 0.2s ease;
+  transition:
+    max-height 0.3s ease,
+    opacity 0.2s ease,
+    padding 0.2s ease;
   overflow: hidden;
 }
 .admin-priv-panel.hidden {
@@ -151,7 +167,7 @@
 .priv-models-list label:hover {
   background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
-.priv-models-list input[type="checkbox"] {
+.priv-models-list input[type='checkbox'] {
   accent-color: var(--accent, var(--red));
   margin: 0;
   flex-shrink: 0;
@@ -178,7 +194,10 @@
   border-top: 1px solid var(--border);
   margin-top: 8px;
   max-height: 600px;
-  transition: max-height 0.3s ease, opacity 0.2s ease, padding 0.2s ease;
+  transition:
+    max-height 0.3s ease,
+    opacity 0.2s ease,
+    padding 0.2s ease;
   overflow: hidden;
 }
 .mcp-tools-panel.hidden {
@@ -247,7 +266,7 @@
 .mcp-tools-list label:hover {
   background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
-.mcp-tools-list input[type="checkbox"] {
+.mcp-tools-list input[type='checkbox'] {
   accent-color: var(--accent, var(--red));
   margin: 0;
   flex-shrink: 0;
@@ -274,7 +293,10 @@
   border-radius: 50%;
   border: 1.5px solid color-mix(in srgb, var(--fg) 35%, transparent);
   position: relative;
-  transition: background 0.2s, border-color 0.2s, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .adm-model-row {
   display: flex;
@@ -366,8 +388,9 @@
 }
 /* Disabled endpoints — dim the row but keep the toggle/delete buttons
    at full opacity so the user can re-enable or remove without squinting. */
-.admin-user-row.admin-ep-disabled { opacity: 0.55; }
-
+.admin-user-row.admin-ep-disabled {
+  opacity: 0.55;
+}
 
 .admin-user-row.adm-ep-just-added {
   border-radius: 8px;
@@ -375,7 +398,9 @@
 }
 .admin-user-row.admin-ep-disabled .admin-btn-sm,
 .admin-user-row.admin-ep-disabled .admin-btn-delete,
-.admin-user-row.admin-ep-disabled .admin-badge-off { opacity: 1; }
+.admin-user-row.admin-ep-disabled .admin-badge-off {
+  opacity: 1;
+}
 /* Local / API subsection labels inside the Endpoints card */
 .adm-ep-section-head {
   display: flex;
@@ -401,14 +426,19 @@
   padding: 6px 9px;
   margin-bottom: 6px;
   background: color-mix(in srgb, var(--fg) 4%, transparent);
-  transition: border-color 0.12s, background 0.12s, opacity 0.12s;
+  transition:
+    border-color 0.12s,
+    background 0.12s,
+    opacity 0.12s;
 }
 .adm-section-toggle:hover {
   opacity: 1;
   border-color: var(--red);
   background: color-mix(in srgb, var(--red) 8%, transparent);
 }
-.adm-section-toggle .adm-section-caret { opacity: 0.6; }
+.adm-section-toggle .adm-section-caret {
+  opacity: 0.6;
+}
 /* When expanded, square off the bottom so the header reads as attached to
    the form it controls. */
 .adm-add-section:not(.collapsed) .adm-section-toggle {
@@ -449,7 +479,10 @@
 }
 
 /* Custom provider picker (logo + name) replacing the native <select> */
-.adm-provider-picker { position: relative; margin-bottom: 6px; }
+.adm-provider-picker {
+  position: relative;
+  margin-bottom: 6px;
+}
 .adm-provider-combo {
   display: flex;
   align-items: stretch;
@@ -462,11 +495,18 @@
 }
 .adm-provider-btn {
   width: 100%;
-  display: flex; align-items: center; gap: 8px;
-  background: var(--bg); color: var(--fg);
-  border: 1px solid var(--border); border-radius: 6px;
-  padding: 5px 8px; font-family: inherit; font-size: 12px;
-  cursor: pointer; text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
 }
 .adm-provider-combo .adm-provider-btn {
   width: 128px;
@@ -476,33 +516,62 @@
   border-bottom-left-radius: 0;
   justify-content: space-between;
 }
-.adm-provider-btn:hover { border-color: color-mix(in srgb, var(--fg) 30%, var(--border)); }
-.adm-provider-current { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.adm-provider-logo {
-  width: 14px; height: 14px;
-  display: inline-flex; align-items: center; justify-content: center;
-  flex-shrink: 0; color: var(--fg); opacity: 0.85;
+.adm-provider-btn:hover {
+  border-color: color-mix(in srgb, var(--fg) 30%, var(--border));
 }
-.adm-provider-logo svg { width: 14px; height: 14px; }
-.adm-model-logo { margin-right: 8px; }
+.adm-provider-current {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.adm-provider-logo {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--fg);
+  opacity: 0.85;
+}
+.adm-provider-logo svg {
+  width: 14px;
+  height: 14px;
+}
+.adm-model-logo {
+  margin-right: 8px;
+}
 /* Pull the settings-select 4px closer to its logo chip so the row
    reads as logo+select instead of having an extra gap. */
-.adm-model-logo + .settings-select { margin-left: -4px; }
+.adm-model-logo + .settings-select {
+  margin-left: -4px;
+}
 /* Fallback rows: stretch the model select so the trash button on
    the right aligns with the right edge of the Endpoint and Model
    dropdowns above the fallback list. Without flex:1 the model
    select shrinks to its content and the trash button rides up
    tight to it. */
-.settings-fallback-row > .settings-select { flex: 1 1 0; min-width: 0; }
-.settings-fallback-row > .settings-select:first-of-type { flex: 0 1 128px; max-width: 34%; }
-.settings-fallback-row > .settings-select.settings-fallback-effort { flex: 0 1 130px; max-width: 32%; }
+.settings-fallback-row > .settings-select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.settings-fallback-row > .settings-select:first-of-type {
+  flex: 0 1 128px;
+  max-width: 34%;
+}
+.settings-fallback-row > .settings-select.settings-fallback-effort {
+  flex: 0 1 130px;
+  max-width: 32%;
+}
 /* Constrain logo SVGs in settings dropdown chips. Many provider
    icons in providers.js declare only viewBox (no width/height),
    so without this rule the browser falls back to 300x150 and
    blows up the row. */
-.settings-fallback-row > span[style*="width:18px"] svg:not([width]),
-.settings-row > span[style*="width:18px"] svg:not([width]),
-span[id$="-logo"] svg:not([width]) {
+.settings-fallback-row > span[style*='width:18px'] svg:not([width]),
+.settings-row > span[style*='width:18px'] svg:not([width]),
+span[id$='-logo'] svg:not([width]) {
   width: 100%;
   height: 100%;
   display: block;
@@ -511,26 +580,45 @@ span[id$="-logo"] svg:not([width]) {
   background: color-mix(in srgb, var(--fg) 12%, transparent);
   border-radius: 50%;
 }
-.adm-provider-caret { flex-shrink: 0; transition: transform 0.15s; }
+.adm-provider-caret {
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
 .adm-provider-picker:has(.adm-provider-menu:not(.hidden)) .adm-provider-caret {
   transform: rotate(180deg);
 }
 .adm-provider-menu {
-  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 100;
-  max-height: 280px; overflow-y: auto;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 100;
+  max-height: 280px;
+  overflow-y: auto;
   background: var(--panel);
-  border: 1px solid var(--border); border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
   padding: 4px;
 }
-.adm-provider-menu.hidden { display: none; }
-.adm-provider-item {
-  display: flex; align-items: center; gap: 8px;
-  padding: 5px 8px; border-radius: 4px;
-  font-size: 12px; cursor: pointer;
+.adm-provider-menu.hidden {
+  display: none;
 }
-.adm-provider-item:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
-.adm-provider-item.active { background: color-mix(in srgb, var(--accent, var(--red)) 14%, transparent); }
+.adm-provider-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.adm-provider-item:hover {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.adm-provider-item.active {
+  background: color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);
+}
 
 /* When the Appearance tab is open, the #settings-modal-opacity slider (in
    the header) fades the modal so the user can see the rest of the UI react
@@ -540,36 +628,74 @@ span[id$="-logo"] svg:not([width]) {
 
 /* Search provider fallback chain — chips + drag-reorder */
 .search-fallback-chain {
-  flex: 1; display: flex; align-items: center;
-  flex-wrap: wrap; gap: 6px; min-height: 28px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
 }
 .search-fb-chip {
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 3px 4px 3px 6px;
   background: color-mix(in srgb, var(--fg) 6%, transparent);
-  border: 1px solid var(--border); border-radius: 10px;
-  font-size: 11px; cursor: grab; user-select: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 11px;
+  cursor: grab;
+  user-select: none;
 }
-.search-fb-chip.dragging { opacity: 0.4; }
-.search-fb-grip { opacity: 0.35; font-size: 10px; line-height: 1; cursor: grab; }
+.search-fb-chip.dragging {
+  opacity: 0.4;
+}
+.search-fb-grip {
+  opacity: 0.35;
+  font-size: 10px;
+  line-height: 1;
+  cursor: grab;
+}
 .search-fb-logo {
-  width: 12px; height: 12px;
-  display: inline-flex; align-items: center; justify-content: center;
-  flex-shrink: 0; opacity: 0.85;
+  width: 12px;
+  height: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0.85;
 }
-.search-fb-logo svg { width: 12px; height: 12px; }
+.search-fb-logo svg {
+  width: 12px;
+  height: 12px;
+}
 .search-fb-remove {
-  background: none; border: none; color: var(--fg);
-  opacity: 0.45; cursor: pointer;
-  font-size: 14px; line-height: 1; padding: 0 2px;
-  transition: opacity 0.15s, color 0.15s;
+  background: none;
+  border: none;
+  color: var(--fg);
+  opacity: 0.45;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+  transition:
+    opacity 0.15s,
+    color 0.15s;
 }
-.search-fb-remove:hover { opacity: 1; color: var(--red); }
+.search-fb-remove:hover {
+  opacity: 1;
+  color: var(--red);
+}
 .search-fb-add {
-  background: var(--bg); color: var(--fg);
-  border: 1px dashed var(--border); border-radius: 10px;
-  padding: 2px 6px; font-family: inherit; font-size: 11px;
-  outline: none; cursor: pointer;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
 }
 .search-fb-add:focus,
 .search-fb-add:hover {
@@ -641,7 +767,10 @@ span[id$="-logo"] svg:not([width]) {
   font-size: 11px;
   font-family: inherit;
   box-sizing: border-box;
-  transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+  transition:
+    opacity 0.15s,
+    background 0.15s,
+    border-color 0.15s;
 }
 .admin-btn-add:hover {
   background: var(--accent, var(--red));
@@ -697,7 +826,10 @@ span[id$="-logo"] svg:not([width]) {
   font-family: inherit;
   font-size: 12px;
 }
-.admin-add-form input:focus { outline: none; border-color: var(--red); }
+.admin-add-form input:focus {
+  outline: none;
+  border-color: var(--red);
+}
 .admin-switch-inline {
   display: flex;
   align-items: center;
@@ -722,18 +854,21 @@ span[id$="-logo"] svg:not([width]) {
   color: var(--fg);
   font-size: 12px;
 }
-.admin-model-form input:focus { outline: none; border-color: var(--red); }
+.admin-model-form input:focus {
+  outline: none;
+  border-color: var(--red);
+}
 .admin-model-form-row {
   display: flex;
   gap: 6px;
-  flex-wrap: wrap;       /* let buttons drop to a new row on narrow widths
+  flex-wrap: wrap; /* let buttons drop to a new row on narrow widths
                              instead of overflowing the modal */
   align-items: center;
 }
 .admin-model-form-row input {
-  flex: 1 1 180px;       /* api-key input takes the long axis but allows
+  flex: 1 1 180px; /* api-key input takes the long axis but allows
                              dropping below the buttons at small widths */
-  min-width: 0;          /* don't refuse to shrink past content width */
+  min-width: 0; /* don't refuse to shrink past content width */
 }
 .admin-model-form-row select {
   flex: 0 0 auto;
@@ -745,8 +880,12 @@ span[id$="-logo"] svg:not([width]) {
 /* On narrow screens, give buttons their own row + push the Add button
    to the right so it remains the obvious primary action. */
 @media (max-width: 540px) {
-  .admin-model-form-row input { flex-basis: 100%; }
-  .admin-model-form-row .admin-btn-add { margin-left: auto; }
+  .admin-model-form-row input {
+    flex-basis: 100%;
+  }
+  .admin-model-form-row .admin-btn-add {
+    margin-left: auto;
+  }
 }
 .adm-ep-inline-msg {
   min-height: 16px;
@@ -765,8 +904,14 @@ span[id$="-logo"] svg:not([width]) {
   margin-bottom: 4px;
   font-size: 12px;
 }
-.admin-ep-info { flex: 1; overflow: hidden; }
-.admin-ep-name { color: var(--fg); font-weight: 500; }
+.admin-ep-info {
+  flex: 1;
+  overflow: hidden;
+}
+.admin-ep-name {
+  color: var(--fg);
+  font-weight: 500;
+}
 .admin-ep-detail {
   color: color-mix(in srgb, var(--fg) 40%, transparent);
   font-size: 10px;
@@ -782,22 +927,34 @@ span[id$="-logo"] svg:not([width]) {
    stroke="currentColor", so setting color propagates; existing inline
    opacity:0.6 stays so the tint reads soft. */
 /* Selected integration card — class beats inline borderColor reset */
-.intg-card.intg-card-active { border-color: var(--accent, var(--red)) !important; }
+.intg-card.intg-card-active {
+  border-color: var(--accent, var(--red)) !important;
+}
 
 /* Edge-dock resize handle: invisible at rest, accent stripe animates in
    on hover. Inline background:transparent + transition come from
    modalSnap.js; this rule paints the accent gradient on hover, beating
    the inline style with !important. */
 .edge-dock-resize-handle-left:hover {
-  background: linear-gradient(to right, transparent 0 3px, color-mix(in srgb, var(--accent, var(--red)) 35%, transparent) 3px 7px, transparent 7px 10px) !important;
+  background: linear-gradient(
+    to right,
+    transparent 0 3px,
+    color-mix(in srgb, var(--accent, var(--red)) 35%, transparent) 3px 7px,
+    transparent 7px 10px
+  ) !important;
 }
 .edge-dock-resize-handle-right:hover {
-  background: linear-gradient(to left, transparent 0 3px, color-mix(in srgb, var(--accent, var(--red)) 35%, transparent) 3px 7px, transparent 7px 10px) !important;
+  background: linear-gradient(
+    to left,
+    transparent 0 3px,
+    color-mix(in srgb, var(--accent, var(--red)) 35%, transparent) 3px 7px,
+    transparent 7px 10px
+  ) !important;
 }
 
 [data-settings-panel] .admin-card > h2 > svg,
 #theme-popup .admin-card > h2 > svg,
-[data-settings-panel="added-models"] .adm-ep-section-head > svg {
+[data-settings-panel='added-models'] .adm-ep-section-head > svg {
   color: var(--accent, var(--red));
 }
 .admin-ep-actions {
@@ -807,8 +964,16 @@ span[id$="-logo"] svg:not([width]) {
 }
 
 /* Status messages */
-.admin-error { color: var(--color-error); font-size: 11px; margin-top: 4px; }
-.admin-success { color: var(--color-success); font-size: 11px; margin-top: 4px; }
+.admin-error {
+  color: var(--color-error);
+  font-size: 11px;
+  margin-top: 4px;
+}
+.admin-success {
+  color: var(--color-success);
+  font-size: 11px;
+  margin-top: 4px;
+}
 .admin-empty {
   color: color-mix(in srgb, var(--fg) 40%, transparent);
   font-size: 12px;
@@ -832,7 +997,9 @@ span[id$="-logo"] svg:not([width]) {
   padding: 14px;
   text-align: center;
   cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
   margin-bottom: 8px;
 }
 .admin-rag-upload-zone:hover,
@@ -845,7 +1012,9 @@ span[id$="-logo"] svg:not([width]) {
   font-size: 11px;
   margin-top: 4px;
 }
-.admin-rag-icon { font-size: 18px; }
+.admin-rag-icon {
+  font-size: 18px;
+}
 .admin-rag-dir-row {
   display: flex;
   gap: 6px;
@@ -860,7 +1029,10 @@ span[id$="-logo"] svg:not([width]) {
   color: var(--fg);
   font-size: 12px;
 }
-.admin-rag-dir-row input:focus { outline: none; border-color: var(--red); }
+.admin-rag-dir-row input:focus {
+  outline: none;
+  border-color: var(--red);
+}
 .admin-rag-dir-row button {
   padding: 5px 8px;
   border: none;
@@ -991,7 +1163,10 @@ span[id$="-logo"] svg:not([width]) {
   outline: none;
   transition: border-color 0.15s;
 }
-#archive-select-btn { height: auto; padding: 5px 8px; }
+#archive-select-btn {
+  height: auto;
+  padding: 5px 8px;
+}
 .doclib-search:focus {
   border-color: var(--red);
 }
@@ -1021,7 +1196,9 @@ span[id$="-logo"] svg:not([width]) {
   color: var(--fg-muted);
   cursor: pointer;
   user-select: none;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 .doclib-chip:hover {
   border-color: var(--red);
@@ -1040,7 +1217,9 @@ span[id$="-logo"] svg:not([width]) {
   max-height: 52px;
   overflow-y: auto;
 }
-.doclib-lang-chips:empty { display: none; }
+.doclib-lang-chips:empty {
+  display: none;
+}
 /* Mobile: keep tag chips on ONE row and scroll horizontally instead of wrapping
    into a tall multi-line block (Serve, library — anywhere .doclib-lang-chips is used). */
 @media (max-width: 768px) {
@@ -1052,10 +1231,16 @@ span[id$="-logo"] svg:not([width]) {
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
-  .doclib-lang-chips::-webkit-scrollbar { display: none; }
-  .doclib-lang-chips > * { flex-shrink: 0; }
+  .doclib-lang-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .doclib-lang-chips > * {
+    flex-shrink: 0;
+  }
 }
-#doclib-tidy-btn, #doclib-select-btn, #doclib-chats-tidy-btn {
+#doclib-tidy-btn,
+#doclib-select-btn,
+#doclib-chats-tidy-btn {
   position: relative;
   top: -3px;
 }
@@ -1076,27 +1261,69 @@ span[id$="-logo"] svg:not([width]) {
 .gallery-just-opened > .gallery-card {
   animation: section-domino-in 0.36s cubic-bezier(0.22, 1.61, 0.36, 1) backwards;
 }
-.gallery-just-opened > :nth-child(1)  { animation-delay: 0.02s; }
-.gallery-just-opened > :nth-child(2)  { animation-delay: 0.04s; }
-.gallery-just-opened > :nth-child(3)  { animation-delay: 0.06s; }
-.gallery-just-opened > :nth-child(4)  { animation-delay: 0.08s; }
-.gallery-just-opened > :nth-child(5)  { animation-delay: 0.10s; }
-.gallery-just-opened > :nth-child(6)  { animation-delay: 0.12s; }
-.gallery-just-opened > :nth-child(7)  { animation-delay: 0.14s; }
-.gallery-just-opened > :nth-child(8)  { animation-delay: 0.16s; }
-.gallery-just-opened > :nth-child(9)  { animation-delay: 0.18s; }
-.gallery-just-opened > :nth-child(10) { animation-delay: 0.20s; }
-.gallery-just-opened > :nth-child(11) { animation-delay: 0.22s; }
-.gallery-just-opened > :nth-child(12) { animation-delay: 0.24s; }
-.gallery-just-opened > :nth-child(13) { animation-delay: 0.26s; }
-.gallery-just-opened > :nth-child(14) { animation-delay: 0.28s; }
-.gallery-just-opened > :nth-child(15) { animation-delay: 0.30s; }
-.gallery-just-opened > :nth-child(16) { animation-delay: 0.32s; }
-.gallery-just-opened > :nth-child(17) { animation-delay: 0.34s; }
-.gallery-just-opened > :nth-child(18) { animation-delay: 0.36s; }
-.gallery-just-opened > :nth-child(19) { animation-delay: 0.38s; }
-.gallery-just-opened > :nth-child(20) { animation-delay: 0.40s; }
-.gallery-just-opened > :nth-child(n+21) { animation-delay: 0.42s; }
+.gallery-just-opened > :nth-child(1) {
+  animation-delay: 0.02s;
+}
+.gallery-just-opened > :nth-child(2) {
+  animation-delay: 0.04s;
+}
+.gallery-just-opened > :nth-child(3) {
+  animation-delay: 0.06s;
+}
+.gallery-just-opened > :nth-child(4) {
+  animation-delay: 0.08s;
+}
+.gallery-just-opened > :nth-child(5) {
+  animation-delay: 0.1s;
+}
+.gallery-just-opened > :nth-child(6) {
+  animation-delay: 0.12s;
+}
+.gallery-just-opened > :nth-child(7) {
+  animation-delay: 0.14s;
+}
+.gallery-just-opened > :nth-child(8) {
+  animation-delay: 0.16s;
+}
+.gallery-just-opened > :nth-child(9) {
+  animation-delay: 0.18s;
+}
+.gallery-just-opened > :nth-child(10) {
+  animation-delay: 0.2s;
+}
+.gallery-just-opened > :nth-child(11) {
+  animation-delay: 0.22s;
+}
+.gallery-just-opened > :nth-child(12) {
+  animation-delay: 0.24s;
+}
+.gallery-just-opened > :nth-child(13) {
+  animation-delay: 0.26s;
+}
+.gallery-just-opened > :nth-child(14) {
+  animation-delay: 0.28s;
+}
+.gallery-just-opened > :nth-child(15) {
+  animation-delay: 0.3s;
+}
+.gallery-just-opened > :nth-child(16) {
+  animation-delay: 0.32s;
+}
+.gallery-just-opened > :nth-child(17) {
+  animation-delay: 0.34s;
+}
+.gallery-just-opened > :nth-child(18) {
+  animation-delay: 0.36s;
+}
+.gallery-just-opened > :nth-child(19) {
+  animation-delay: 0.38s;
+}
+.gallery-just-opened > :nth-child(20) {
+  animation-delay: 0.4s;
+}
+.gallery-just-opened > :nth-child(n + 21) {
+  animation-delay: 0.42s;
+}
 
 /* Tasks list domino-in cascade on open — mirrors gallery / doclib. Applied to
    #tasks-list in tasks.js on the first render after each open, removed after
@@ -1104,27 +1331,69 @@ span[id$="-logo"] svg:not([width]) {
 .tasks-just-opened > .task-card {
   animation: section-domino-in 0.36s cubic-bezier(0.22, 1.61, 0.36, 1) backwards;
 }
-.tasks-just-opened > :nth-child(1)  { animation-delay: 0.02s; }
-.tasks-just-opened > :nth-child(2)  { animation-delay: 0.04s; }
-.tasks-just-opened > :nth-child(3)  { animation-delay: 0.06s; }
-.tasks-just-opened > :nth-child(4)  { animation-delay: 0.08s; }
-.tasks-just-opened > :nth-child(5)  { animation-delay: 0.10s; }
-.tasks-just-opened > :nth-child(6)  { animation-delay: 0.12s; }
-.tasks-just-opened > :nth-child(7)  { animation-delay: 0.14s; }
-.tasks-just-opened > :nth-child(8)  { animation-delay: 0.16s; }
-.tasks-just-opened > :nth-child(9)  { animation-delay: 0.18s; }
-.tasks-just-opened > :nth-child(10) { animation-delay: 0.20s; }
-.tasks-just-opened > :nth-child(11) { animation-delay: 0.22s; }
-.tasks-just-opened > :nth-child(12) { animation-delay: 0.24s; }
-.tasks-just-opened > :nth-child(13) { animation-delay: 0.26s; }
-.tasks-just-opened > :nth-child(14) { animation-delay: 0.28s; }
-.tasks-just-opened > :nth-child(15) { animation-delay: 0.30s; }
-.tasks-just-opened > :nth-child(16) { animation-delay: 0.32s; }
-.tasks-just-opened > :nth-child(17) { animation-delay: 0.34s; }
-.tasks-just-opened > :nth-child(18) { animation-delay: 0.36s; }
-.tasks-just-opened > :nth-child(19) { animation-delay: 0.38s; }
-.tasks-just-opened > :nth-child(20) { animation-delay: 0.40s; }
-.tasks-just-opened > :nth-child(n+21) { animation-delay: 0.42s; }
+.tasks-just-opened > :nth-child(1) {
+  animation-delay: 0.02s;
+}
+.tasks-just-opened > :nth-child(2) {
+  animation-delay: 0.04s;
+}
+.tasks-just-opened > :nth-child(3) {
+  animation-delay: 0.06s;
+}
+.tasks-just-opened > :nth-child(4) {
+  animation-delay: 0.08s;
+}
+.tasks-just-opened > :nth-child(5) {
+  animation-delay: 0.1s;
+}
+.tasks-just-opened > :nth-child(6) {
+  animation-delay: 0.12s;
+}
+.tasks-just-opened > :nth-child(7) {
+  animation-delay: 0.14s;
+}
+.tasks-just-opened > :nth-child(8) {
+  animation-delay: 0.16s;
+}
+.tasks-just-opened > :nth-child(9) {
+  animation-delay: 0.18s;
+}
+.tasks-just-opened > :nth-child(10) {
+  animation-delay: 0.2s;
+}
+.tasks-just-opened > :nth-child(11) {
+  animation-delay: 0.22s;
+}
+.tasks-just-opened > :nth-child(12) {
+  animation-delay: 0.24s;
+}
+.tasks-just-opened > :nth-child(13) {
+  animation-delay: 0.26s;
+}
+.tasks-just-opened > :nth-child(14) {
+  animation-delay: 0.28s;
+}
+.tasks-just-opened > :nth-child(15) {
+  animation-delay: 0.3s;
+}
+.tasks-just-opened > :nth-child(16) {
+  animation-delay: 0.32s;
+}
+.tasks-just-opened > :nth-child(17) {
+  animation-delay: 0.34s;
+}
+.tasks-just-opened > :nth-child(18) {
+  animation-delay: 0.36s;
+}
+.tasks-just-opened > :nth-child(19) {
+  animation-delay: 0.38s;
+}
+.tasks-just-opened > :nth-child(20) {
+  animation-delay: 0.4s;
+}
+.tasks-just-opened > :nth-child(n + 21) {
+  animation-delay: 0.42s;
+}
 
 /* Document library cascade — same recipe as email library, applied per-tab
    the first time content loads (chats / archive / research / documents).
@@ -1134,27 +1403,69 @@ span[id$="-logo"] svg:not([width]) {
 .doclib-just-opened > .doclib-card {
   animation: section-domino-in 0.36s cubic-bezier(0.22, 1.61, 0.36, 1) backwards;
 }
-.doclib-just-opened > :nth-child(1)  { animation-delay: 0.02s; }
-.doclib-just-opened > :nth-child(2)  { animation-delay: 0.04s; }
-.doclib-just-opened > :nth-child(3)  { animation-delay: 0.06s; }
-.doclib-just-opened > :nth-child(4)  { animation-delay: 0.08s; }
-.doclib-just-opened > :nth-child(5)  { animation-delay: 0.10s; }
-.doclib-just-opened > :nth-child(6)  { animation-delay: 0.12s; }
-.doclib-just-opened > :nth-child(7)  { animation-delay: 0.14s; }
-.doclib-just-opened > :nth-child(8)  { animation-delay: 0.16s; }
-.doclib-just-opened > :nth-child(9)  { animation-delay: 0.18s; }
-.doclib-just-opened > :nth-child(10) { animation-delay: 0.20s; }
-.doclib-just-opened > :nth-child(11) { animation-delay: 0.22s; }
-.doclib-just-opened > :nth-child(12) { animation-delay: 0.24s; }
-.doclib-just-opened > :nth-child(13) { animation-delay: 0.26s; }
-.doclib-just-opened > :nth-child(14) { animation-delay: 0.28s; }
-.doclib-just-opened > :nth-child(15) { animation-delay: 0.30s; }
-.doclib-just-opened > :nth-child(16) { animation-delay: 0.32s; }
-.doclib-just-opened > :nth-child(17) { animation-delay: 0.34s; }
-.doclib-just-opened > :nth-child(18) { animation-delay: 0.36s; }
-.doclib-just-opened > :nth-child(19) { animation-delay: 0.38s; }
-.doclib-just-opened > :nth-child(20) { animation-delay: 0.40s; }
-.doclib-just-opened > :nth-child(n+21) { animation-delay: 0.42s; }
+.doclib-just-opened > :nth-child(1) {
+  animation-delay: 0.02s;
+}
+.doclib-just-opened > :nth-child(2) {
+  animation-delay: 0.04s;
+}
+.doclib-just-opened > :nth-child(3) {
+  animation-delay: 0.06s;
+}
+.doclib-just-opened > :nth-child(4) {
+  animation-delay: 0.08s;
+}
+.doclib-just-opened > :nth-child(5) {
+  animation-delay: 0.1s;
+}
+.doclib-just-opened > :nth-child(6) {
+  animation-delay: 0.12s;
+}
+.doclib-just-opened > :nth-child(7) {
+  animation-delay: 0.14s;
+}
+.doclib-just-opened > :nth-child(8) {
+  animation-delay: 0.16s;
+}
+.doclib-just-opened > :nth-child(9) {
+  animation-delay: 0.18s;
+}
+.doclib-just-opened > :nth-child(10) {
+  animation-delay: 0.2s;
+}
+.doclib-just-opened > :nth-child(11) {
+  animation-delay: 0.22s;
+}
+.doclib-just-opened > :nth-child(12) {
+  animation-delay: 0.24s;
+}
+.doclib-just-opened > :nth-child(13) {
+  animation-delay: 0.26s;
+}
+.doclib-just-opened > :nth-child(14) {
+  animation-delay: 0.28s;
+}
+.doclib-just-opened > :nth-child(15) {
+  animation-delay: 0.3s;
+}
+.doclib-just-opened > :nth-child(16) {
+  animation-delay: 0.32s;
+}
+.doclib-just-opened > :nth-child(17) {
+  animation-delay: 0.34s;
+}
+.doclib-just-opened > :nth-child(18) {
+  animation-delay: 0.36s;
+}
+.doclib-just-opened > :nth-child(19) {
+  animation-delay: 0.38s;
+}
+.doclib-just-opened > :nth-child(20) {
+  animation-delay: 0.4s;
+}
+.doclib-just-opened > :nth-child(n + 21) {
+  animation-delay: 0.42s;
+}
 
 /* Domino cascade on first open of the email library — mirrors the sidebar
    .section-just-expanded recipe so list items spring in staggered. Class
@@ -1163,29 +1474,71 @@ span[id$="-logo"] svg:not([width]) {
 .email-lib-just-opened :is(.doclib-card, .date-section-header) {
   animation: section-domino-in 0.36s cubic-bezier(0.22, 1.61, 0.36, 1) backwards;
 }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(1)  { animation-delay: 0.02s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(2)  { animation-delay: 0.04s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(3)  { animation-delay: 0.06s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(4)  { animation-delay: 0.08s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(5)  { animation-delay: 0.10s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(6)  { animation-delay: 0.12s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(7)  { animation-delay: 0.14s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(8)  { animation-delay: 0.16s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(9)  { animation-delay: 0.18s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(10) { animation-delay: 0.20s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(11) { animation-delay: 0.22s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(12) { animation-delay: 0.24s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(13) { animation-delay: 0.26s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(14) { animation-delay: 0.28s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(15) { animation-delay: 0.30s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(16) { animation-delay: 0.32s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(17) { animation-delay: 0.34s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(18) { animation-delay: 0.36s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(19) { animation-delay: 0.38s; }
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(20) { animation-delay: 0.40s; }
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(1) {
+  animation-delay: 0.02s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(2) {
+  animation-delay: 0.04s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(3) {
+  animation-delay: 0.06s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(4) {
+  animation-delay: 0.08s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(5) {
+  animation-delay: 0.1s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(6) {
+  animation-delay: 0.12s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(7) {
+  animation-delay: 0.14s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(8) {
+  animation-delay: 0.16s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(9) {
+  animation-delay: 0.18s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(10) {
+  animation-delay: 0.2s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(11) {
+  animation-delay: 0.22s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(12) {
+  animation-delay: 0.24s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(13) {
+  animation-delay: 0.26s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(14) {
+  animation-delay: 0.28s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(15) {
+  animation-delay: 0.3s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(16) {
+  animation-delay: 0.32s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(17) {
+  animation-delay: 0.34s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(18) {
+  animation-delay: 0.36s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(19) {
+  animation-delay: 0.38s;
+}
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(20) {
+  animation-delay: 0.4s;
+}
 /* Cap the cascade at 20 — beyond that they animate together so opening a
    long inbox doesn't take forever to settle. */
-.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(n+21) { animation-delay: 0.42s; }
+.email-lib-just-opened :is(.doclib-card, .date-section-header):nth-child(n + 21) {
+  animation-delay: 0.42s;
+}
 
 /* Inside the email library modal, the grid needs to grow with the modal —
    but `flex: 1 1 0` collapses to 0 when the parent isn't height-constrained
@@ -1203,12 +1556,18 @@ span[id$="-logo"] svg:not([width]) {
    Replaces the top-right "New" button on phones with a round mail-icon button
    bottom-right that collapses to a circle while the list scrolls and springs
    back out to "New" when scrolling stops. Desktop is unchanged. */
-.email-lib-fab { display: none; }
+.email-lib-fab {
+  display: none;
+}
 @media (max-width: 768px) {
   /* The absolute FAB anchors to the email panel card. */
-  #email-lib-modal .admin-card { position: relative; }
+  #email-lib-modal .admin-card {
+    position: relative;
+  }
   /* Hide the toolbar "New" button — the FAB is the mobile entry point. */
-  #email-lib-compose-btn { display: none; }
+  #email-lib-compose-btn {
+    display: none;
+  }
 
   #email-lib-modal .email-lib-fab {
     --fab-size: 56px;
@@ -1236,7 +1595,9 @@ span[id$="-logo"] svg:not([width]) {
     font-weight: 600;
     line-height: 1;
     cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0,0,0,.38), 0 2px 6px rgba(0,0,0,.28);
+    box-shadow:
+      0 6px 18px rgba(0, 0, 0, 0.38),
+      0 2px 6px rgba(0, 0, 0, 0.28);
     z-index: 30;
     pointer-events: auto;
     /* This (base) transition governs the EXPAND — slower + graceful. */
@@ -1247,7 +1608,10 @@ span[id$="-logo"] svg:not([width]) {
       background 140ms ease;
     will-change: padding, transform;
   }
-  #email-lib-modal .email-lib-fab svg { flex: 0 0 auto; display: block; }
+  #email-lib-modal .email-lib-fab svg {
+    flex: 0 0 auto;
+    display: block;
+  }
   #email-lib-modal .email-lib-fab .email-lib-fab-label {
     overflow: hidden;
     white-space: nowrap;
@@ -1292,23 +1656,36 @@ span[id$="-logo"] svg:not([width]) {
   #email-lib-modal .email-lib-fab:active {
     transform: scale(0.93);
     filter: brightness(0.92);
-    box-shadow: 0 3px 10px rgba(0,0,0,.4);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
   }
 }
 @keyframes emailFabPop {
-  from { transform: scale(0); opacity: 0; }
-  60%  { transform: scale(1.06); opacity: 1; }
-  to   { transform: scale(1); opacity: 1; }
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   #email-lib-modal .email-lib-fab,
-  #email-lib-modal .email-lib-fab .email-lib-fab-label { transition-duration: 1ms; }
-  #email-lib-modal .email-lib-fab.fab-revealed { animation: none; }
+  #email-lib-modal .email-lib-fab .email-lib-fab-label {
+    transition-duration: 1ms;
+  }
+  #email-lib-modal .email-lib-fab.fab-revealed {
+    animation: none;
+  }
 }
 /* When the modal-content has explicit height (fullscreen or user-resized),
    drop the floor so the grid sizes purely from flex. */
 #email-lib-modal.email-lib-fullscreen .doclib-grid,
-#email-lib-modal .modal-content[style*="height"] .doclib-grid {
+#email-lib-modal .modal-content[style*='height'] .doclib-grid {
   min-height: 0;
 }
 /* Document library: same fix as the email library (#74). When fullscreened
@@ -1412,8 +1789,8 @@ span[id$="-logo"] svg:not([width]) {
 @media (min-width: 769px) {
   body.email-doc-split-active.doc-view #email-lib-modal,
   body.email-doc-split-active.doc-view.email-front #email-lib-modal,
-  body.email-doc-split-active.doc-view .modal[id^="email-reader-"],
-  body.email-doc-split-active.doc-view.email-front .modal[id^="email-reader-"] {
+  body.email-doc-split-active.doc-view .modal[id^='email-reader-'],
+  body.email-doc-split-active.doc-view.email-front .modal[id^='email-reader-'] {
     z-index: 150 !important;
   }
   body.email-doc-split-active #email-lib-modal.email-snap-left,
@@ -1425,8 +1802,8 @@ span[id$="-logo"] svg:not([width]) {
   }
   body.email-doc-split-active #email-lib-modal.email-snap-left:not(.modal-dragging) .modal-content,
   body.email-doc-split-active #email-lib-modal.modal-left-docked:not(.modal-dragging) .modal-content,
-  body.email-doc-split-active .modal[id^="email-reader-"].email-snap-left:not(.modal-dragging) .modal-content,
-  body.email-doc-split-active .modal[id^="email-reader-"].modal-left-docked:not(.modal-dragging) .modal-content {
+  body.email-doc-split-active .modal[id^='email-reader-'].email-snap-left:not(.modal-dragging) .modal-content,
+  body.email-doc-split-active .modal[id^='email-reader-'].modal-left-docked:not(.modal-dragging) .modal-content {
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;

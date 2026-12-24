@@ -57,7 +57,17 @@ function _drawEyedropperLoupe(canvas, sample) {
   const radius = 5;
   const size = radius * 2 + 1;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sample.canvas, Math.floor(sample.x) - radius, Math.floor(sample.y) - radius, size, size, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(
+    sample.canvas,
+    Math.floor(sample.x) - radius,
+    Math.floor(sample.y) - radius,
+    size,
+    size,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
   ctx.strokeStyle = 'rgba(224, 108, 117, 0.92)';
   ctx.lineWidth = canvas.width >= 90 ? 3 : 2;
   ctx.beginPath();

@@ -38,8 +38,11 @@ import { state } from './state.js';
 import { selectionMaskToDocument } from './selection-mask.js';
 
 export function wireRembgAndSharpen({
-  applyImageTool, openCookbookForDependency,
-  composite, renderLayerPanel, uiModule,
+  applyImageTool,
+  openCookbookForDependency,
+  composite,
+  renderLayerPanel,
+  uiModule,
 }) {
   // ── Sharpen ──
   const sharpenPrev = document.getElementById('ge-sharpen-preview');
@@ -68,8 +71,16 @@ export function wireRembgAndSharpen({
     // Reset sliders so the new cutout starts clean.
     const f = document.getElementById('ge-rembg-feather');
     const g = document.getElementById('ge-rembg-grow');
-    if (f) { f.value = 0; document.getElementById('ge-rembg-feather-label').textContent = '0px'; syncRembgFeather(0); }
-    if (g) { g.value = 0; document.getElementById('ge-rembg-grow-label').textContent = '0px'; syncRembgGrow(0); }
+    if (f) {
+      f.value = 0;
+      document.getElementById('ge-rembg-feather-label').textContent = '0px';
+      syncRembgFeather(0);
+    }
+    if (g) {
+      g.value = 0;
+      document.getElementById('ge-rembg-grow-label').textContent = '0px';
+      syncRembgGrow(0);
+    }
     if (editedLayer) bindRembgLiveTuner(editedLayer);
   });
 
@@ -78,18 +89,23 @@ export function wireRembgAndSharpen({
   // rebuild alpha from that snapshot.
   function bindRembgLiveTuner(layer) {
     if (!layer) return;
-    const w = layer.canvas.width, h = layer.canvas.height;
+    const w = layer.canvas.width,
+      h = layer.canvas.height;
     const snap = document.createElement('canvas');
-    snap.width = w; snap.height = h;
+    snap.width = w;
+    snap.height = h;
     snap.getContext('2d').drawImage(layer.canvas, 0, 0);
     state.rembgLiveLayer = layer;
     state.rembgLiveSnap = snap;
-    rembgApplyEdgeNow();  // initial pass (no-op at 0/0)
+    rembgApplyEdgeNow(); // initial pass (no-op at 0/0)
   }
   let rembgRaf = null;
   function scheduleRembgApply() {
     if (rembgRaf) return;
-    rembgRaf = requestAnimationFrame(() => { rembgRaf = null; rembgApplyEdgeNow(); });
+    rembgRaf = requestAnimationFrame(() => {
+      rembgRaf = null;
+      rembgApplyEdgeNow();
+    });
   }
   function rembgApplyEdgeNow() {
     if (!state.rembgLiveLayer || !state.rembgLiveSnap) return;
@@ -97,7 +113,8 @@ export function wireRembgAndSharpen({
     const grow = parseInt(document.getElementById('ge-rembg-grow')?.value || '0', 10);
     const layer = state.rembgLiveLayer;
     const snap = state.rembgLiveSnap;
-    const w = snap.width, h = snap.height;
+    const w = snap.width,
+      h = snap.height;
     const lctx = layer.ctx;
 
     // 1) Start fresh from the pristine cutout snapshot.
@@ -110,7 +127,8 @@ export function wireRembgAndSharpen({
     //    RGB is kept; only alpha is replaced.
     if (grow !== 0) {
       const blurC = document.createElement('canvas');
-      blurC.width = w; blurC.height = h;
+      blurC.width = w;
+      blurC.height = h;
       const bctx = blurC.getContext('2d');
       bctx.filter = `blur(${Math.abs(grow)}px)`;
       bctx.drawImage(snap, 0, 0);
@@ -131,7 +149,8 @@ export function wireRembgAndSharpen({
     //    colour fringing from the original background.
     if (feather > 0) {
       const fC = document.createElement('canvas');
-      fC.width = w; fC.height = h;
+      fC.width = w;
+      fC.height = h;
       const fctx = fC.getContext('2d');
       fctx.filter = `blur(${feather}px)`;
       fctx.drawImage(layer.canvas, 0, 0);
@@ -177,21 +196,17 @@ export function wireRembgAndSharpen({
   // prefix) of whichever selection is active — wand first, lasso
   // second. Returns null if neither has a selection.
   function buildSelectionHintMask() {
-    const w = state.imgWidth, h = state.imgHeight;
+    const w = state.imgWidth,
+      h = state.imgHeight;
     if (state.wandMask && state.wandLayerId) {
       const off = state.layerOffsets.get(state.wandLayerId) || { x: 0, y: 0 };
-      const c = selectionMaskToDocument(
-        state.wandMask,
-        state.wandMaskSpace || 'layer',
-        off,
-        w,
-        h,
-      );
+      const c = selectionMaskToDocument(state.wandMask, state.wandMaskSpace || 'layer', off, w, h);
       return c.toDataURL('image/png').split(',')[1];
     }
     if (state.lassoPoints.length >= 3 && !state.lassoActive) {
       const c = document.createElement('canvas');
-      c.width = w; c.height = h;
+      c.width = w;
+      c.height = h;
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#fff';
       ctx.beginPath();

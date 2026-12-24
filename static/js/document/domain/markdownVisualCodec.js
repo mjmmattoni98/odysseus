@@ -178,11 +178,11 @@ function _isTableSeparatorLine(line) {
   if (!trimmed.includes('|') && !/^:?-{3,}:?$/.test(trimmed)) return false;
   const cells = _splitTableCells(trimmed);
   if (!cells.length) return false;
-  return cells.every(cell => /^:?-+:?$/.test(cell));
+  return cells.every((cell) => /^:?-+:?$/.test(cell));
 }
 
 function _parseTableAlignments(line) {
-  return _splitTableCells(line).map(cell => {
+  return _splitTableCells(line).map((cell) => {
     const left = cell.startsWith(':');
     const right = cell.endsWith(':');
     if (left && right) return 'center';
@@ -313,9 +313,13 @@ export function inspectMarkdownVisualCompatibility(markdown) {
 
     const item = _parseListItemLine(line);
     const indented = /^[ \t]/.test(line);
-    const softBreakContinuation = Boolean(listOffsets && !item && indented
-      && /(?: {2,}|\\)$/.test(lines[i - 1] || '')
-      && _columns(line.match(/^[ \t]*/)[0]) >= listOffsets[listOffsets.length - 1]);
+    const softBreakContinuation = Boolean(
+      listOffsets &&
+      !item &&
+      indented &&
+      /(?: {2,}|\\)$/.test(lines[i - 1] || '') &&
+      _columns(line.match(/^[ \t]*/)[0]) >= listOffsets[listOffsets.length - 1],
+    );
 
     // Content that belongs to a list item beyond its first line is restructured by
     // the visual list model, so it is rejected instead of silently moved.
@@ -415,11 +419,13 @@ export function inspectMarkdownVisualCompatibility(markdown) {
     inQuote = isQuote;
     prevWasListItem = Boolean(item) || softBreakContinuation;
     prevBlank = false;
-    prevLinePlainText = !item && !softBreakContinuation
-      && !ATX_START_RE.test(line)
-      && !HR_RE.test(line)
-      && !isQuote
-      && !line.includes('|');
+    prevLinePlainText =
+      !item &&
+      !softBreakContinuation &&
+      !ATX_START_RE.test(line) &&
+      !HR_RE.test(line) &&
+      !isQuote &&
+      !line.includes('|');
   }
 
   if (activeFence) {
@@ -492,14 +498,18 @@ function _renderInlineMarkdown(rawText) {
   s = s.replace(/!\[([^\]\n]*)\]\(([^)\s]+)\)/g, (match, alt, url) => {
     const safeUrl = _normalizeVisualImageUrl(url);
     if (!safeUrl) return match;
-    return pushToken(`<img class="richtext-image" src="${_escHtml(safeUrl)}" alt="${_escHtml(_restoreTokens(alt, tokens.map(_htmlTokenText)))}">`);
+    return pushToken(
+      `<img class="richtext-image" src="${_escHtml(safeUrl)}" alt="${_escHtml(_restoreTokens(alt, tokens.map(_htmlTokenText)))}">`,
+    );
   });
 
   // 3. Links: [label](url)
   s = s.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (match, label, url) => {
     const safeUrl = _normalizeRichLinkUrl(url);
     if (!safeUrl) return label;
-    return pushToken(`<a href="${_escHtml(safeUrl)}" rel="noopener noreferrer">${_renderInlineFormattingOnly(label, tokens)}</a>`);
+    return pushToken(
+      `<a href="${_escHtml(safeUrl)}" rel="noopener noreferrer">${_renderInlineFormattingOnly(label, tokens)}</a>`,
+    );
   });
 
   s = _renderInlineFormattingOnly(s, tokens);
@@ -686,8 +696,8 @@ function _renderInlineFormattingOnly(text, tokens) {
     opener.count -= take;
     curr.count -= take;
 
-    const openTag = curr.char === '~' ? '<del>' : (take === 2 ? '<strong>' : '<em>');
-    const closeTag = curr.char === '~' ? '</del>' : (take === 2 ? '</strong>' : '</em>');
+    const openTag = curr.char === '~' ? '<del>' : take === 2 ? '<strong>' : '<em>';
+    const closeTag = curr.char === '~' ? '</del>' : take === 2 ? '</strong>' : '</em>';
 
     opener.after = openTag + (opener.after || '');
     curr.before = (curr.before || '') + closeTag;
@@ -737,17 +747,26 @@ function _buildListTree(items) {
 function _renderListTree(list) {
   const tag = list.kind === 'ol' ? 'ol' : 'ul';
   const classAttr = list.kind === 'check' ? ' class="rich-checklist"' : '';
-  const startAttr = list.kind === 'ol' && Number.isInteger(list.start) && list.start !== 1
-    ? ` start="${list.start}"`
-    : '';
-  const items = list.entries.map(({ item, lists }) => {
-    const checkedAttrs = item.kind === 'check'
-      ? ` data-checked="${item.checked ? 'true' : 'false'}" aria-checked="${item.checked ? 'true' : 'false'}"`
-      : '';
-    const nested = lists.map(_renderListTree).join('');
-    const body = item.text ? item.text.split('\n').map(line => _renderInlineMarkdown(line.replace(/(?: {2,}|\\)$/, ''))).join('<br>') : (nested ? '' : '<br>');
-    return `<li${checkedAttrs}>${body}${nested}</li>`;
-  }).join('');
+  const startAttr =
+    list.kind === 'ol' && Number.isInteger(list.start) && list.start !== 1 ? ` start="${list.start}"` : '';
+  const items = list.entries
+    .map(({ item, lists }) => {
+      const checkedAttrs =
+        item.kind === 'check'
+          ? ` data-checked="${item.checked ? 'true' : 'false'}" aria-checked="${item.checked ? 'true' : 'false'}"`
+          : '';
+      const nested = lists.map(_renderListTree).join('');
+      const body = item.text
+        ? item.text
+            .split('\n')
+            .map((line) => _renderInlineMarkdown(line.replace(/(?: {2,}|\\)$/, '')))
+            .join('<br>')
+        : nested
+          ? ''
+          : '<br>';
+      return `<li${checkedAttrs}>${body}${nested}</li>`;
+    })
+    .join('');
   return `<${tag}${classAttr}${startAttr}>${items}</${tag}>`;
 }
 
@@ -829,10 +848,12 @@ export function markdownToVisualHtml(markdown) {
         return `<${tag}${styleAttr}>${html}</${tag}>`;
       };
       const thead = `<thead><tr>${headerCells.map((c, idx) => renderCell('th', c, idx)).join('')}</tr></thead>`;
-      const tbodyRows = bodyRows.map(row => {
-        const padded = headerCells.map((_, idx) => row[idx] || '');
-        return `<tr>${padded.map((c, idx) => renderCell('td', c, idx)).join('')}</tr>`;
-      }).join('');
+      const tbodyRows = bodyRows
+        .map((row) => {
+          const padded = headerCells.map((_, idx) => row[idx] || '');
+          return `<tr>${padded.map((c, idx) => renderCell('td', c, idx)).join('')}</tr>`;
+        })
+        .join('');
       blocks.push(`<table>${thead}<tbody>${tbodyRows}</tbody></table>`);
       continue;
     }
@@ -854,16 +875,20 @@ export function markdownToVisualHtml(markdown) {
         i++;
       }
       if (current.length) paragraphs.push(current);
-      const alertMatch = paragraphs.length > 0 && paragraphs[0].length > 0
-        ? paragraphs[0][0].trim().match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$/i) : null;
+      const alertMatch =
+        paragraphs.length > 0 && paragraphs[0].length > 0
+          ? paragraphs[0][0].trim().match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$/i)
+          : null;
       const alertType = alertMatch ? alertMatch[1].toLowerCase() : null;
-      const bqClass = alertType ? ` class="markdown-alert markdown-alert-${alertType}" data-alert="${alertType.toUpperCase()}"` : '';
+      const bqClass = alertType
+        ? ` class="markdown-alert markdown-alert-${alertType}" data-alert="${alertType.toUpperCase()}"`
+        : '';
       if (alertType) {
         paragraphs[0].shift();
         if (!paragraphs[0].length) paragraphs.shift();
       }
       const inner = paragraphs.length
-        ? `${alertType ? `<p><span class="markdown-alert-label" contenteditable="false" data-alert-label="${alertType.toUpperCase()}">${alertType[0].toUpperCase()}${alertType.slice(1)}</span></p>` : ''}${paragraphs.map(p => `<p>${p.map(_renderInlineMarkdown).join('<br>')}</p>`).join('')}`
+        ? `${alertType ? `<p><span class="markdown-alert-label" contenteditable="false" data-alert-label="${alertType.toUpperCase()}">${alertType[0].toUpperCase()}${alertType.slice(1)}</span></p>` : ''}${paragraphs.map((p) => `<p>${p.map(_renderInlineMarkdown).join('<br>')}</p>`).join('')}`
         : '<p><br></p>';
       blocks.push(`<blockquote${bqClass}>${inner}</blockquote>`);
       continue;
@@ -877,8 +902,12 @@ export function markdownToVisualHtml(markdown) {
         if (!item) {
           const previous = items[items.length - 1];
           const continuation = lines[i];
-          if (previous && /(?: {2,}|\\)$/.test(previous.text)
-              && _columns(continuation.match(/^[ \t]*/)[0]) >= previous.offset && continuation.trim()) {
+          if (
+            previous &&
+            /(?: {2,}|\\)$/.test(previous.text) &&
+            _columns(continuation.match(/^[ \t]*/)[0]) >= previous.offset &&
+            continuation.trim()
+          ) {
             previous.text += '\n' + continuation.trimStart();
             i++;
             continue;
@@ -897,13 +926,15 @@ export function markdownToVisualHtml(markdown) {
     while (i < lines.length) {
       const cur = lines[i];
       if (!cur.trim()) break;
-      if (paraLines.length && (
-        FENCE_OPEN_RE.test(cur)
-          || ATX_START_RE.test(cur)
-          || HR_RE.test(cur)
-          || BLOCKQUOTE_RE.test(cur)
-          || _parseListItemLine(cur)
-          || (cur.includes('|') && i + 1 < lines.length && _isTableSeparatorLine(lines[i + 1])))) {
+      if (
+        paraLines.length &&
+        (FENCE_OPEN_RE.test(cur) ||
+          ATX_START_RE.test(cur) ||
+          HR_RE.test(cur) ||
+          BLOCKQUOTE_RE.test(cur) ||
+          _parseListItemLine(cur) ||
+          (cur.includes('|') && i + 1 < lines.length && _isTableSeparatorLine(lines[i + 1])))
+      ) {
         break;
       }
       paraLines.push(cur.replace(/^[ \t]+/, ''));
@@ -927,7 +958,9 @@ function _wrapInlineMarker(text, marker) {
 }
 
 function _formatInlineCode(raw) {
-  const text = String(raw || '').replace(/​/g, '').replace(/ /g, ' ');
+  const text = String(raw || '')
+    .replace(/​/g, '')
+    .replace(/ /g, ' ');
   if (!text) return '';
   let maxRun = 0;
   let cur = 0;
@@ -940,7 +973,8 @@ function _formatInlineCode(raw) {
     }
   }
   const fence = '`'.repeat(maxRun + 1);
-  const needsPad = text.startsWith('`') || text.endsWith('`') || (fence.length > 1 && (text.startsWith(' ') || text.endsWith(' ')));
+  const needsPad =
+    text.startsWith('`') || text.endsWith('`') || (fence.length > 1 && (text.startsWith(' ') || text.endsWith(' ')));
   return needsPad ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
 }
 
@@ -950,11 +984,15 @@ function _escapeLinkLabel(text) {
 }
 
 function _escapeLinkUrl(url) {
-  return String(url || '').replace(/\)/g, '%29').replace(/\s/g, '%20');
+  return String(url || '')
+    .replace(/\)/g, '%29')
+    .replace(/\s/g, '%20');
 }
 
 function _normalizeVisualText(text) {
-  return String(text || '').replace(/​/g, '').replace(/ /g, ' ');
+  return String(text || '')
+    .replace(/​/g, '')
+    .replace(/ /g, ' ');
 }
 
 /**
@@ -984,9 +1022,9 @@ function _areMergeableFormattingElements(a, b) {
   if (['br', 'img', 'a'].includes(a.tag) || ['br', 'img', 'a'].includes(b.tag)) return false;
   if (_isInlineCodeNode(a) && _isInlineCodeNode(b)) return true;
   if (_isInlineCodeNode(a) || _isInlineCodeNode(b)) return false;
-  return _isBoldNode(a) === _isBoldNode(b)
-    && _isItalicNode(a) === _isItalicNode(b)
-    && _isStrikeNode(a) === _isStrikeNode(b);
+  return (
+    _isBoldNode(a) === _isBoldNode(b) && _isItalicNode(a) === _isItalicNode(b) && _isStrikeNode(a) === _isStrikeNode(b)
+  );
 }
 
 function _mergeInlineNodes(nodes) {
@@ -1002,9 +1040,8 @@ function _mergeInlineNodes(nodes) {
         children: _mergeInlineNodes([...(prev.children || []), ...(node.children || [])]),
       };
     } else {
-      const copy = node.type === 'element' && node.children
-        ? { ...node, children: _mergeInlineNodes(node.children) }
-        : node;
+      const copy =
+        node.type === 'element' && node.children ? { ...node, children: _mergeInlineNodes(node.children) } : node;
       merged.push(copy);
     }
   }
@@ -1084,7 +1121,9 @@ function _serializeInlineNodes(nodes, escapeAll = false) {
     if (tag === 'img') {
       const safeSrc = _normalizeVisualImageUrl(node.attrs?.src || '');
       if (safeSrc) {
-        const alt = String(node.attrs?.alt || '').replace(/[[\]\n\r]/g, ' ').trim();
+        const alt = String(node.attrs?.alt || '')
+          .replace(/[[\]\n\r]/g, ' ')
+          .trim();
         out += `![${alt}](${_escapeLinkUrl(safeSrc)})`;
       }
       continue;
@@ -1127,7 +1166,10 @@ function _expectedInlinePlainText(nodes) {
 }
 
 function _comparablePlainLines(text) {
-  return String(text).split('\n').map(line => line.trim()).join('\n');
+  return String(text)
+    .split('\n')
+    .map((line) => line.trim())
+    .join('\n');
 }
 
 function _extractNodeRuns(nodes, current = { b: false, i: false, s: false, c: false, a: '' }) {
@@ -1152,7 +1194,7 @@ function _extractNodeRuns(nodes, current = { b: false, i: false, s: false, c: fa
     const b = current.b || _isBoldNode(n);
     const i = current.i || _isItalicNode(n);
     const s = current.s || _isStrikeNode(n);
-    const a = n.tag === 'a' ? (n.attrs?.href || '') : current.a;
+    const a = n.tag === 'a' ? n.attrs?.href || '' : current.a;
     runs.push(..._extractNodeRuns(n.children || [], { b, i, s, c, a }));
   }
   return runs;
@@ -1167,11 +1209,11 @@ function _extractHtmlRuns(html) {
   while ((match = tagRe.exec(html))) {
     const text = html.slice(last, match.index);
     if (text) {
-      const b = stack.some(s => s.tag === 'strong' || s.tag === 'b');
-      const i = stack.some(s => s.tag === 'em' || s.tag === 'i');
-      const s = stack.some(s => s.tag === 'del' || s.tag === 's');
-      const c = stack.some(s => s.tag === 'code');
-      const aNode = stack.find(s => s.tag === 'a');
+      const b = stack.some((s) => s.tag === 'strong' || s.tag === 'b');
+      const i = stack.some((s) => s.tag === 'em' || s.tag === 'i');
+      const s = stack.some((s) => s.tag === 'del' || s.tag === 's');
+      const c = stack.some((s) => s.tag === 'code');
+      const aNode = stack.find((s) => s.tag === 'a');
       const a = aNode ? aNode.href : '';
       runs.push({ text: _htmlToPlainText(text), b, i, s, c, a });
     }
@@ -1188,10 +1230,10 @@ function _extractHtmlRuns(html) {
     }
     if (tag === 'img') {
       const m = rawAttrs.match(/src="([^"]*)"/);
-      const b = stack.some(s => s.tag === 'strong' || s.tag === 'b');
-      const i = stack.some(s => s.tag === 'em' || s.tag === 'i');
-      const s = stack.some(s => s.tag === 'del' || s.tag === 's');
-      const c = stack.some(s => s.tag === 'code');
+      const b = stack.some((s) => s.tag === 'strong' || s.tag === 'b');
+      const i = stack.some((s) => s.tag === 'em' || s.tag === 'i');
+      const s = stack.some((s) => s.tag === 'del' || s.tag === 's');
+      const c = stack.some((s) => s.tag === 'code');
       runs.push({ text: '', img: m ? m[1] : '', b, i, s, c, a: '' });
       continue;
     }
@@ -1201,11 +1243,11 @@ function _extractHtmlRuns(html) {
   }
   const trailing = html.slice(last);
   if (trailing) {
-    const b = stack.some(s => s.tag === 'strong' || s.tag === 'b');
-    const i = stack.some(s => s.tag === 'em' || s.tag === 'i');
-    const s = stack.some(s => s.tag === 'del' || s.tag === 's');
-    const c = stack.some(s => s.tag === 'code');
-    const aNode = stack.find(s => s.tag === 'a');
+    const b = stack.some((s) => s.tag === 'strong' || s.tag === 'b');
+    const i = stack.some((s) => s.tag === 'em' || s.tag === 'i');
+    const s = stack.some((s) => s.tag === 'del' || s.tag === 's');
+    const c = stack.some((s) => s.tag === 'code');
+    const aNode = stack.find((s) => s.tag === 'a');
     const a = aNode ? aNode.href : '';
     runs.push({ text: _htmlToPlainText(trailing), b, i, s, c, a });
   }
@@ -1222,19 +1264,22 @@ function _coalesceRuns(runs) {
     const r = run.c || run.a || run.img ? run : { ...run, text: run.text.replace(/[ \t]/g, '') };
     if (!r.text && !r.img) continue;
     const prev = out[out.length - 1];
-    if (prev
-        && prev.b === r.b
-        && prev.i === r.i
-        && prev.s === r.s
-        && prev.c === r.c
-        && prev.a === r.a
-        && !prev.img && !r.img) {
+    if (
+      prev &&
+      prev.b === r.b &&
+      prev.i === r.i &&
+      prev.s === r.s &&
+      prev.c === r.c &&
+      prev.a === r.a &&
+      !prev.img &&
+      !r.img
+    ) {
       prev.text += r.text;
     } else {
       out.push({ ...r });
     }
   }
-  return out.filter(r => r.text || r.img);
+  return out.filter((r) => r.text || r.img);
 }
 
 function _inlineFormattingMatches(expectedNodes, renderedHtml) {
@@ -1264,18 +1309,22 @@ function _inlineFormattingMatches(expectedNodes, renderedHtml) {
  */
 function _serializeInlineBlock(nodes, context = null) {
   const minimal = _serializeInlineNodes(nodes, false);
-  const renderedLines = minimal.split('\n').map(line => _renderInlineMarkdown(line));
+  const renderedLines = minimal.split('\n').map((line) => _renderInlineMarkdown(line));
   const rendered = renderedLines.map(_htmlToPlainText).join('\n');
-  if (_comparablePlainLines(rendered) === _comparablePlainLines(_expectedInlinePlainText(nodes))
-      && _inlineFormattingMatches(nodes, renderedLines.join('\n'))) {
+  if (
+    _comparablePlainLines(rendered) === _comparablePlainLines(_expectedInlinePlainText(nodes)) &&
+    _inlineFormattingMatches(nodes, renderedLines.join('\n'))
+  ) {
     return minimal;
   }
 
   const escaped = _serializeInlineNodes(nodes, true);
-  const escapedRenderedLines = escaped.split('\n').map(line => _renderInlineMarkdown(line));
+  const escapedRenderedLines = escaped.split('\n').map((line) => _renderInlineMarkdown(line));
   const escapedRendered = escapedRenderedLines.map(_htmlToPlainText).join('\n');
-  if (_comparablePlainLines(escapedRendered) === _comparablePlainLines(_expectedInlinePlainText(nodes))
-      && _inlineFormattingMatches(nodes, escapedRenderedLines.join('\n'))) {
+  if (
+    _comparablePlainLines(escapedRendered) === _comparablePlainLines(_expectedInlinePlainText(nodes)) &&
+    _inlineFormattingMatches(nodes, escapedRenderedLines.join('\n'))
+  ) {
     return escaped;
   }
 
@@ -1313,24 +1362,25 @@ function _isEmptyParagraphPlaceholder(nodes) {
   const { tag, children = [] } = nodes[0];
   if (tag === 'br') return children.length === 0;
   // Native Enter can carry active inline marks into the new, empty paragraph.
-  return ['b', 'strong', 'i', 'em', 's', 'strike', 'del'].includes(tag)
-    && _isEmptyParagraphPlaceholder(children);
+  return ['b', 'strong', 'i', 'em', 's', 'strike', 'del'].includes(tag) && _isEmptyParagraphPlaceholder(children);
 }
 
 function _serializeParagraphLines(nodes, context = null) {
   if (_isEmptyParagraphPlaceholder(nodes)) return '';
   return _serializeInlineBlock(nodes, context)
     .split('\n')
-    .map(line => _escapeBlockStart(line).replace(/[ \t]+$/, ''))
+    .map((line) => _escapeBlockStart(line).replace(/[ \t]+$/, ''))
     .join('\n')
     .trim();
 }
 
 function _isBlockElement(node) {
-  return node?.type === 'element' && [
-    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div', 'ul', 'ol',
-    'blockquote', 'pre', 'hr', 'table', 'figure',
-  ].includes(node.tag);
+  return (
+    node?.type === 'element' &&
+    ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div', 'ul', 'ol', 'blockquote', 'pre', 'hr', 'table', 'figure'].includes(
+      node.tag,
+    )
+  );
 }
 
 function _listStart(listNode) {
@@ -1351,7 +1401,7 @@ function _serializeListNode(listNode, indent = '', context = null) {
   let number = isOrdered ? _listStart(listNode) : 1;
   let childIndent = `${indent}  `;
 
-  for (const child of (listNode.children || [])) {
+  for (const child of listNode.children || []) {
     if (!child || child.type !== 'element') continue;
     if (child.tag === 'ul' || child.tag === 'ol') {
       const nested = _serializeListNode(child, childIndent, context);
@@ -1362,7 +1412,7 @@ function _serializeListNode(listNode, indent = '', context = null) {
 
     const inlineParts = [];
     const nestedLists = [];
-    for (const liChild of (child.children || [])) {
+    for (const liChild of child.children || []) {
       if (liChild?.type === 'element' && (liChild.tag === 'ul' || liChild.tag === 'ol')) {
         nestedLists.push(liChild);
       } else {
@@ -1428,7 +1478,7 @@ function _escapeTableCellPipes(text) {
 function _serializeTableNode(tableNode, context = null) {
   const rows = [];
   const collectRows = (node) => {
-    for (const child of (node.children || [])) {
+    for (const child of node.children || []) {
       if (!child || child.type !== 'element') continue;
       if (child.tag === 'tr') rows.push(child);
       else if (['thead', 'tbody', 'tfoot'].includes(child.tag)) collectRows(child);
@@ -1437,30 +1487,32 @@ function _serializeTableNode(tableNode, context = null) {
   collectRows(tableNode);
   if (!rows.length) return '';
 
-  const parsedRows = rows.map(tr =>
-    (tr.children || [])
-      .filter(c => c?.type === 'element' && (c.tag === 'th' || c.tag === 'td'))
-      .map(cell => {
-        const children = cell.children || [];
-        // A single break is the contenteditable placeholder in an empty cell.
-        // Multiple breaks or text around a break are actual cell content.
-        const placeholder = children.length === 1 && children[0]?.tag === 'br';
-        const text = placeholder ? '' : _serializeInlineBlock(children, context);
-        if (text.includes('\n') || children.some(_isBlockElement)) {
-          _reportVisualStructureLoss(context, 'line breaks or paragraphs in table cells');
-        }
-        if (Number(cell.attrs?.colspan || 1) > 1 || Number(cell.attrs?.rowspan || 1) > 1) {
-          _reportVisualStructureLoss(context, 'merged table cells');
-        }
-        return {
-          align: String(cell.style?.textAlign || '').toLowerCase(),
-          text: _escapeTableCellPipes(text),
-        };
-      })
-  ).filter(r => r.length > 0);
+  const parsedRows = rows
+    .map((tr) =>
+      (tr.children || [])
+        .filter((c) => c?.type === 'element' && (c.tag === 'th' || c.tag === 'td'))
+        .map((cell) => {
+          const children = cell.children || [];
+          // A single break is the contenteditable placeholder in an empty cell.
+          // Multiple breaks or text around a break are actual cell content.
+          const placeholder = children.length === 1 && children[0]?.tag === 'br';
+          const text = placeholder ? '' : _serializeInlineBlock(children, context);
+          if (text.includes('\n') || children.some(_isBlockElement)) {
+            _reportVisualStructureLoss(context, 'line breaks or paragraphs in table cells');
+          }
+          if (Number(cell.attrs?.colspan || 1) > 1 || Number(cell.attrs?.rowspan || 1) > 1) {
+            _reportVisualStructureLoss(context, 'merged table cells');
+          }
+          return {
+            align: String(cell.style?.textAlign || '').toLowerCase(),
+            text: _escapeTableCellPipes(text),
+          };
+        }),
+    )
+    .filter((r) => r.length > 0);
 
   if (!parsedRows.length) return '';
-  const colCount = Math.max(...parsedRows.map(r => r.length));
+  const colCount = Math.max(...parsedRows.map((r) => r.length));
   const header = parsedRows[0];
   const padRow = (row) => Array.from({ length: colCount }, (_, idx) => row[idx]?.text || '');
 
@@ -1475,7 +1527,7 @@ function _serializeTableNode(tableNode, context = null) {
   const mdLines = [
     `| ${padRow(header).join(' | ')} |`,
     `| ${sepCells.join(' | ')} |`,
-    ...parsedRows.slice(1).map(row => `| ${padRow(row).join(' | ')} |`),
+    ...parsedRows.slice(1).map((row) => `| ${padRow(row).join(' | ')} |`),
   ];
   return mdLines.join('\n');
 }
@@ -1498,15 +1550,19 @@ function _serializeBlockNode(node, context = null) {
   if (tag === 'hr') return '---';
 
   if (tag === 'pre') {
-    const codeChild = (node.children || []).find(c => c?.type === 'element' && c.tag === 'code');
-    const hasFormatting = child => child?.type === 'element' && (
-      !['pre', 'code', 'span', 'br'].includes(child.tag)
-      || _isBoldNode(child) || _isItalicNode(child) || _isStrikeNode(child)
-      || (child.children || []).some(hasFormatting)
-    );
+    const codeChild = (node.children || []).find((c) => c?.type === 'element' && c.tag === 'code');
+    const hasFormatting = (child) =>
+      child?.type === 'element' &&
+      (!['pre', 'code', 'span', 'br'].includes(child.tag) ||
+        _isBoldNode(child) ||
+        _isItalicNode(child) ||
+        _isStrikeNode(child) ||
+        (child.children || []).some(hasFormatting));
     if ((node.children || []).some(hasFormatting)) _reportVisualStructureLoss(context, 'formatting inside code blocks');
     const langFromData = codeChild?.attrs?.['data-lang'] || node.attrs?.['data-lang'] || '';
-    const langFromClass = ((codeChild?.classes || node.classes || []).find(c => c.startsWith('language-')) || '').slice('language-'.length);
+    const langFromClass = (
+      (codeChild?.classes || node.classes || []).find((c) => c.startsWith('language-')) || ''
+    ).slice('language-'.length);
     const lang = (langFromData || langFromClass || '').trim();
     let raw = _nodePlainText(codeChild || node).replace(/\r\n?/g, '\n');
     if ((codeChild || node).children?.length === 1 && (codeChild || node).children[0]?.tag === 'br') raw = '';
@@ -1527,16 +1583,27 @@ function _serializeBlockNode(node, context = null) {
   if (tag === 'blockquote') {
     const alertType = String(node.attrs?.['data-alert'] || '').toUpperCase();
     const safeAlert = ['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION'].includes(alertType) ? alertType : '';
-    const children = (node.children || []).filter(child => !(child?.type === 'element'
-      && child.tag === 'p'
-      && (child.children || []).some(item => item?.type === 'element' && item.attrs?.['data-alert-label'])));
+    const children = (node.children || []).filter(
+      (child) =>
+        !(
+          child?.type === 'element' &&
+          child.tag === 'p' &&
+          (child.children || []).some((item) => item?.type === 'element' && item.attrs?.['data-alert-label'])
+        ),
+    );
     const innerBlocks = serializeVisualNodesToMarkdown(children, context);
     if (safeAlert) {
       const body = innerBlocks ? `\n${innerBlocks}` : '';
-      return `> [!${safeAlert}]${body.split('\n').map((line, index) => index === 0 ? line : `\n> ${line}`).join('')}`;
+      return `> [!${safeAlert}]${body
+        .split('\n')
+        .map((line, index) => (index === 0 ? line : `\n> ${line}`))
+        .join('')}`;
     }
     if (!innerBlocks) return '>';
-    return innerBlocks.split('\n').map(line => (line ? `> ${line}` : '>')).join('\n');
+    return innerBlocks
+      .split('\n')
+      .map((line) => (line ? `> ${line}` : '>'))
+      .join('\n');
   }
 
   if (tag === 'ul' || tag === 'ol') {
@@ -1549,7 +1616,7 @@ function _serializeBlockNode(node, context = null) {
 
   if (tag === 'figure') {
     if (_nodePlainText(node).trim()) _reportVisualStructureLoss(context, 'image captions');
-    const img = (node.children || []).find(c => c?.type === 'element' && c.tag === 'img');
+    const img = (node.children || []).find((c) => c?.type === 'element' && c.tag === 'img');
     if (!img) return '';
     return _serializeInlineNodes([img]).trim();
   }

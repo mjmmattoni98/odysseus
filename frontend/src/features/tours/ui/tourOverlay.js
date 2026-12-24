@@ -54,10 +54,10 @@ export function createTourHalo(target, { trackEntranceMs = 0 } = {}) {
   const update = () => {
     if (destroyed) return;
     const r = target.getBoundingClientRect();
-    halo.style.top = (r.top - 4) + 'px';
-    halo.style.left = (r.left - 4) + 'px';
-    halo.style.width = (r.width + 8) + 'px';
-    halo.style.height = (r.height + 8) + 'px';
+    halo.style.top = r.top - 4 + 'px';
+    halo.style.left = r.left - 4 + 'px';
+    halo.style.width = r.width + 8 + 'px';
+    halo.style.height = r.height + 8 + 'px';
   };
   update();
 
@@ -133,19 +133,28 @@ export function positionModalTooltip(tooltip, target, placement) {
 
 export function renderModalStepHtml(text, { isFirst = false, isLast = false } = {}) {
   return (
-    '<div class="tour-text">' + text + '</div>' +
+    '<div class="tour-text">' +
+    text +
+    '</div>' +
     '<div class="tour-nav">' +
-      '<button class="tour-btn-arrow' + (isFirst ? ' disabled' : '') + '" data-act="back">←</button>' +
-      '<button class="tour-btn-skip" data-act="skip">' + (isLast ? 'done' : 'skip tour') + '</button>' +
-      '<button class="tour-btn-arrow" data-act="next">' + (isLast ? '✓' : '→') + '</button>' +
+    '<button class="tour-btn-arrow' +
+    (isFirst ? ' disabled' : '') +
+    '" data-act="back">←</button>' +
+    '<button class="tour-btn-skip" data-act="skip">' +
+    (isLast ? 'done' : 'skip tour') +
+    '</button>' +
+    '<button class="tour-btn-arrow" data-act="next">' +
+    (isLast ? '✓' : '→') +
+    '</button>' +
     '</div>'
   );
 }
 
 export function clearTourOverlayDOM() {
-  document.querySelectorAll('.odysseus-highlight, .odysseus-highlight-click')
-    .forEach(e => e.classList.remove('odysseus-highlight', 'odysseus-highlight-click'));
-  document.querySelectorAll('.tour-halo').forEach(e => e.remove());
+  document
+    .querySelectorAll('.odysseus-highlight, .odysseus-highlight-click')
+    .forEach((e) => e.classList.remove('odysseus-highlight', 'odysseus-highlight-click'));
+  document.querySelectorAll('.tour-halo').forEach((e) => e.remove());
   document.getElementById('tour-tooltip')?.remove();
   document.body?.classList.remove('tour-active');
 }
@@ -187,7 +196,10 @@ export function beginTourRun() {
     document.body.classList.add('tour-active');
     tooltip = createTourTooltip();
     mounted = true;
-    unregisterEscape = registerEscapeLayer(() => teardown(), () => isActive());
+    unregisterEscape = registerEscapeLayer(
+      () => teardown(),
+      () => isActive(),
+    );
     return tooltip;
   }
 
@@ -196,7 +208,7 @@ export function beginTourRun() {
       halos.pop().destroy();
     }
     if (isActive() && mounted) {
-      document.querySelectorAll('.tour-halo').forEach(e => e.remove());
+      document.querySelectorAll('.tour-halo').forEach((e) => e.remove());
     }
   }
 
@@ -213,7 +225,7 @@ export function beginTourRun() {
   }
 
   function delay(delayMs) {
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       if (!isActive()) {
         resolve(false);
         return;
@@ -257,12 +269,14 @@ export function beginTourRun() {
     const cleanup = stepCleanup;
     stepCleanup = null;
     if (cleanup) {
-      try { cleanup(); } catch (_) {}
+      try {
+        cleanup();
+      } catch (_) {}
     }
   }
 
   function waitForStep(setup) {
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       if (!isActive()) {
         resolve('skip');
         return;
@@ -279,7 +293,11 @@ export function beginTourRun() {
       cancelWaiters.add(onCancel);
       const setCleanup = (fn) => {
         if (settled || !isActive()) {
-          if (fn) { try { fn(); } catch (_) {} }
+          if (fn) {
+            try {
+              fn();
+            } catch (_) {}
+          }
           return;
         }
         stepCleanup = fn;
@@ -308,8 +326,8 @@ export function beginTourRun() {
       tooltip = null;
     }
     if (wasCurrent && mounted) {
-      document.querySelectorAll('.odysseus-highlight').forEach(e => e.classList.remove('odysseus-highlight'));
-      document.querySelectorAll('.tour-halo').forEach(e => e.remove());
+      document.querySelectorAll('.odysseus-highlight').forEach((e) => e.classList.remove('odysseus-highlight'));
+      document.querySelectorAll('.tour-halo').forEach((e) => e.remove());
       document.body.classList.remove('tour-active');
     }
     mounted = false;
@@ -317,7 +335,9 @@ export function beginTourRun() {
   }
 
   const run = {
-    get tooltip() { return tooltip; },
+    get tooltip() {
+      return tooltip;
+    },
     isActive,
     mount,
     delay,

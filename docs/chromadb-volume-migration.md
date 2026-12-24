@@ -14,9 +14,9 @@ the ChromaDB container. However, current `chromadb/chroma` images (version 1.0+)
 database to `/data` — configured by the container image's internal `/config.yaml` (`persist_path: "/data"`).
 Because the upstream ChromaDB image declares no `VOLUME` directive:
 
-* **Any vector data written to `/data` accumulated exclusively in the container's writable layer.**
-* The mounted `chromadb-data` named volume at `/chroma/chroma` remained completely empty.
-* Any recreation or removal of the container (`docker compose down`, `docker compose up --force-recreate`, `docker rm`)
+- **Any vector data written to `/data` accumulated exclusively in the container's writable layer.**
+- The mounted `chromadb-data` named volume at `/chroma/chroma` remained completely empty.
+- Any recreation or removal of the container (`docker compose down`, `docker compose up --force-recreate`, `docker rm`)
   permanently destroys that writable layer and all vector embeddings within it.
 
 PR #6166 corrects the mount target across all Compose configurations to `chromadb-data:/data`.
@@ -66,11 +66,13 @@ docker volume ls --filter "name=chromadb"
 ```
 
 Throughout this guide:
-* `<project>` represents your Compose project (e.g. `odysseus` or `odysseus-maintainer-preview`).
-* `<container>` represents the running ChromaDB container (e.g. `<project>-chromadb-1`).
-* `<volume>` represents the named volume (e.g. `<project>_chromadb-data`).
+
+- `<project>` represents your Compose project (e.g. `odysseus` or `odysseus-maintainer-preview`).
+- `<container>` represents the running ChromaDB container (e.g. `<project>-chromadb-1`).
+- `<volume>` represents the named volume (e.g. `<project>_chromadb-data`).
 
 Set shell variables for convenience:
+
 ```bash
 PROJECT="<project>"
 CONTAINER="${PROJECT}-chromadb-1"
@@ -124,7 +126,7 @@ To ensure transactional and referential consistency across SQLite and HNSW segme
    ```bash
    docker ps -a --filter "name=${CONTAINER}" --format "table {{.ID}}\t{{.Status}}\t{{.Names}}"
    ```
-   *Do not proceed if the container is still running.*
+   _Do not proceed if the container is still running._
 
 ---
 
@@ -134,6 +136,7 @@ Because Docker Compose discovers containers via service labels, running `docker 
 could recreate and destroy the original container's writable layer.
 
 Preserve the complete writable layer into an immutable Docker image:
+
 ```bash
 BACKUP_IMAGE="${PROJECT}-chromadb-backup:pre-migration-$(date +%Y%m%d-%H%M%S)"
 docker commit "${CONTAINER}" "${BACKUP_IMAGE}"
@@ -141,6 +144,7 @@ echo "Committed container writable layer to: ${BACKUP_IMAGE}"
 ```
 
 Verify the image was created:
+
 ```bash
 docker images "${BACKUP_IMAGE}"
 ```
@@ -242,6 +246,7 @@ seeded volume and serves all collections.
    curl -s http://127.0.0.1:18199/api/v2/heartbeat || { echo "Staging container failed to respond"; exit 1; }
    ```
 2. **Compare Collection Counts with Baseline:**
+
    ```bash
    curl -s http://127.0.0.1:18199/api/v2/tenants/default_tenant/databases/default_database/collections \
      | python3 -c '
@@ -256,7 +261,8 @@ seeded volume and serves all collections.
        print(f"  {name}: {count} records")
    '
    ```
-   *Confirm that the output matches `pre_migration_inventory.txt` from Step 1.*
+
+   _Confirm that the output matches `pre_migration_inventory.txt` from Step 1._
 
 3. **Tear Down Staging Container:**
    ```bash
@@ -326,6 +332,7 @@ Once the seeded volume is proven healthy:
 ### Scenario A: Failure During Staging (Before Compose Cutover)
 
 If staging verification in Step 7 fails or reveals discrepancies:
+
 1. Remove the staging container:
    ```bash
    docker rm -f "${PROJECT}-chromadb-staging"
@@ -355,6 +362,7 @@ If an issue occurs after `docker compose up -d`:
 > ChromaDB to ignore the restored volume and boot with an empty database.
 
 To restore service:
+
 1. **Option 1 — Restore from Verified Host Backup into the `/data` Volume:**
    If the container failed due to data corruption during startup:
    ```bash
@@ -384,6 +392,7 @@ Retain the host backup directory (`${BACKUP_DIR}`) and the backup Docker image (
 for at least 7 days until routine backups have succeeded.
 
 Once you are completely confident in system stability, manually clean up:
+
 ```bash
 # Remove host backup
 rm -rf ./chromadb-backup-*
@@ -399,10 +408,10 @@ docker rmi "${BACKUP_IMAGE}"
 If an installation has already destroyed its pre-#6166 container writable layer (e.g. prior to following
 this guide), the vector embeddings cannot be restored from disk. In this scenario:
 
-* **RAG Documents:** Re-upload files under **Settings -> Memory -> RAG**. Odysseus automatically re-chunks
+- **RAG Documents:** Re-upload files under **Settings -> Memory -> RAG**. Odysseus automatically re-chunks
   and re-indexes documents upon upload.
-* **Semantic Memories:** Text memory records reside authoritatively in `data/app.db` (SQLite). Vector representations
+- **Semantic Memories:** Text memory records reside authoritatively in `data/app.db` (SQLite). Vector representations
   are re-indexed automatically when Odysseus connects to a healthy ChromaDB instance.
-* **Tool Index:** Rebuilt automatically by Odysseus upon first query.
+- **Tool Index:** Rebuilt automatically by Odysseus upon first query.
 
 Re-indexing is a disaster recovery fallback, not a substitute for preserving existing database state.

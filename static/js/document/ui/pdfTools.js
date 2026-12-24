@@ -87,13 +87,21 @@ function _dismissDocKb() {
   if (!('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0)) return;
   const ta = document.getElementById('doc-editor-textarea');
   const ae = document.activeElement;
-  const el = (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) ? ae : ta;
+  const el = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') ? ae : ta;
   if (!el) return;
   try {
     el.setAttribute('readonly', 'readonly');
     el.blur();
-    setTimeout(() => { try { el.removeAttribute('readonly'); } catch (_) {} }, 120);
-  } catch (_) { try { el.blur(); } catch (_) {} }
+    setTimeout(() => {
+      try {
+        el.removeAttribute('readonly');
+      } catch (_) {}
+    }, 120);
+  } catch (_) {
+    try {
+      el.blur();
+    } catch (_) {}
+  }
 }
 
 function _getUiModule() {
@@ -123,11 +131,12 @@ function _getSignatureModule() {
   return typeof window !== 'undefined' ? window.signatureModule : null;
 }
 
-const _escHtml = (s) => String(s || '')
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;');
+const _escHtml = (s) =>
+  String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 
 function _getPdfMeasureMirror() {
   if (typeof document === 'undefined') return null;
@@ -136,7 +145,8 @@ function _getPdfMeasureMirror() {
   _pdfMeasureMirror = document.createElement('div');
   _pdfMeasureMirror.className = 'pdf-annotation-measure';
   _pdfMeasureMirror.setAttribute('aria-hidden', 'true');
-  _pdfMeasureMirror.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-family:inherit;padding:1px 4px;left:-9999px;top:-9999px;pointer-events:none;';
+  _pdfMeasureMirror.style.cssText =
+    'position:absolute;visibility:hidden;white-space:pre;font-family:inherit;padding:1px 4px;left:-9999px;top:-9999px;pointer-events:none;';
   document.body.appendChild(_pdfMeasureMirror);
   return _pdfMeasureMirror;
 }
@@ -166,9 +176,15 @@ async function _downloadFilledPdf() {
     a.href = url;
     const cd = r.headers.get('Content-Disposition') || '';
     const m = cd.match(/filename\*?=(?:UTF-8'')?"?([^"';]+)/i);
-    const _slug = (s) => (s || 'form').replace(/\.pdf$/i, '').replace(/\s+/g, '_').replace(/[^A-Za-z0-9._-]/g, '').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'form';
+    const _slug = (s) =>
+      (s || 'form')
+        .replace(/\.pdf$/i, '')
+        .replace(/\s+/g, '_')
+        .replace(/[^A-Za-z0-9._-]/g, '')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '') || 'form';
     const doc = _getDoc(activeId);
-    a.download = (m && decodeURIComponent(m[1])) || (_slug(doc?.title) + '_annotated.pdf');
+    a.download = (m && decodeURIComponent(m[1])) || _slug(doc?.title) + '_annotated.pdf';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -225,7 +241,8 @@ async function _undoPdfPaneAction(docId = _getActiveDocId()) {
 
 function _setPdfAnnotationDragging(dragging) {
   _pdfAnnotationDragging = dragging;
-  const currentDocId = typeof _getActiveDocId === 'function' ? _getActiveDocId() : (typeof activeDocId !== 'undefined' ? activeDocId : null);
+  const currentDocId =
+    typeof _getActiveDocId === 'function' ? _getActiveDocId() : typeof activeDocId !== 'undefined' ? activeDocId : null;
   for (const ref of _pdfPaneAnnotationsByDoc.get(currentDocId) || []) {
     ref._refreshHandles?.();
     if (dragging) {
@@ -241,20 +258,28 @@ function _wirePdfAnnotationMenuDismiss() {
   const controller = new AbortController();
   _pdfMenuDismissController = controller;
   _pdfAnnotationMenuDismissWired = true;
-  document.addEventListener('pointerdown', (ev) => {
-    if (ev.target.closest('.pdf-annotation-text-menu, .pdf-annotation-menu-btn')) return;
-    document.querySelectorAll('.pdf-annotation-text-menu').forEach(menu => {
-      menu.style.display = 'none';
-      menu.dataset.lhUndoCaptured = '0';
-    });
-  }, { signal: controller.signal });
-  document.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Escape') return;
-    document.querySelectorAll('.pdf-annotation-text-menu').forEach(menu => {
-      menu.style.display = 'none';
-      menu.dataset.lhUndoCaptured = '0';
-    });
-  }, { signal: controller.signal });
+  document.addEventListener(
+    'pointerdown',
+    (ev) => {
+      if (ev.target.closest('.pdf-annotation-text-menu, .pdf-annotation-menu-btn')) return;
+      document.querySelectorAll('.pdf-annotation-text-menu').forEach((menu) => {
+        menu.style.display = 'none';
+        menu.dataset.lhUndoCaptured = '0';
+      });
+    },
+    { signal: controller.signal },
+  );
+  document.addEventListener(
+    'keydown',
+    (ev) => {
+      if (ev.key !== 'Escape') return;
+      document.querySelectorAll('.pdf-annotation-text-menu').forEach((menu) => {
+        menu.style.display = 'none';
+        menu.dataset.lhUndoCaptured = '0';
+      });
+    },
+    { signal: controller.signal },
+  );
 }
 
 function _unwirePdfAnnotationMenuDismiss() {
@@ -273,9 +298,10 @@ function _setPdfDropMode(mode) {
   for (const id of ['doc-pdf-add-text-btn', 'doc-pdf-add-check-btn', 'doc-pdf-add-sign-btn']) {
     const b = document.getElementById(id);
     if (!b) continue;
-    const want = (mode === 'text' && id === 'doc-pdf-add-text-btn')
-      || (mode === 'check' && id === 'doc-pdf-add-check-btn')
-      || (mode === 'signature' && id === 'doc-pdf-add-sign-btn');
+    const want =
+      (mode === 'text' && id === 'doc-pdf-add-text-btn') ||
+      (mode === 'check' && id === 'doc-pdf-add-check-btn') ||
+      (mode === 'signature' && id === 'doc-pdf-add-sign-btn');
     b.style.outline = want ? '2px solid var(--accent-primary, var(--red))' : '';
   }
 }
@@ -302,26 +328,34 @@ function _wirePdfPaneProximity(pane) {
   _pdfProximityPane = pane;
   _pdfPaneProximityWired = true;
   const buffer = 44;
-  pane.addEventListener('mousemove', (ev) => {
-    if (_pdfProximityRaf) return;
-    _pdfProximityRaf = requestAnimationFrame(() => {
-      _pdfProximityRaf = 0;
+  pane.addEventListener(
+    'mousemove',
+    (ev) => {
+      if (_pdfProximityRaf) return;
+      _pdfProximityRaf = requestAnimationFrame(() => {
+        _pdfProximityRaf = 0;
+        const currentDocId = _getActiveDocId();
+        const refs = _pdfPaneAnnotationsByDoc.get(currentDocId) || [];
+        for (const ref of refs) {
+          if (!ref || !ref.wrap || !ref._setHandlesVisible) continue;
+          const r = ref.wrap.getBoundingClientRect();
+          const dx = Math.max(r.left - ev.clientX, 0, ev.clientX - r.right);
+          const dy = Math.max(r.top - ev.clientY, 0, ev.clientY - r.bottom);
+          ref._setHandlesVisible(Math.hypot(dx, dy) <= buffer);
+        }
+      });
+    },
+    { signal: controller.signal },
+  );
+  pane.addEventListener(
+    'mouseleave',
+    () => {
       const currentDocId = _getActiveDocId();
       const refs = _pdfPaneAnnotationsByDoc.get(currentDocId) || [];
-      for (const ref of refs) {
-        if (!ref || !ref.wrap || !ref._setHandlesVisible) continue;
-        const r = ref.wrap.getBoundingClientRect();
-        const dx = Math.max(r.left - ev.clientX, 0, ev.clientX - r.right);
-        const dy = Math.max(r.top - ev.clientY, 0, ev.clientY - r.bottom);
-        ref._setHandlesVisible(Math.hypot(dx, dy) <= buffer);
-      }
-    });
-  }, { signal: controller.signal });
-  pane.addEventListener('mouseleave', () => {
-    const currentDocId = _getActiveDocId();
-    const refs = _pdfPaneAnnotationsByDoc.get(currentDocId) || [];
-    for (const ref of refs) ref._setHandlesVisible && ref._setHandlesVisible(false);
-  }, { signal: controller.signal });
+      for (const ref of refs) ref._setHandlesVisible && ref._setHandlesVisible(false);
+    },
+    { signal: controller.signal },
+  );
 }
 
 async function _pdfResponseErrorMessage(res) {
@@ -352,11 +386,15 @@ async function _renderPdfPane(docId = _getActiveDocId(), options = {}) {
   const renderDoc = _getDoc(docId);
   const renderContent = renderDoc?.content;
   const renderRevision = renderDoc?._editRevision;
-  const isCurrentView = () => _pdfRenderGenerationByDoc.get(docId) === generation
-    && docId === _getActiveDocId() && _pdfViewState.get(docId) !== false
-    && renderPane.isConnected && document.getElementById('doc-pdf-view') === renderPane
-    && _getDoc(docId) === renderDoc && _getDoc(docId)?.content === renderContent
-    && _getDoc(docId)?._editRevision === renderRevision;
+  const isCurrentView = () =>
+    _pdfRenderGenerationByDoc.get(docId) === generation &&
+    docId === _getActiveDocId() &&
+    _pdfViewState.get(docId) !== false &&
+    renderPane.isConnected &&
+    document.getElementById('doc-pdf-view') === renderPane &&
+    _getDoc(docId) === renderDoc &&
+    _getDoc(docId)?.content === renderContent &&
+    _getDoc(docId)?._editRevision === renderRevision;
   delete pane.dataset.renderedDocId;
   _wirePdfPaneProximity(pane);
   _pdfPaneFieldsByDoc.delete(docId);
@@ -364,7 +402,9 @@ async function _renderPdfPane(docId = _getActiveDocId(), options = {}) {
   const savedPill = document.getElementById('doc-pdf-save-pill');
   pane.innerHTML = '';
   const spinner = _getSpinnerModule();
-  const pdfLoading = spinner?.createLoadingRow ? spinner.createLoadingRow('Loading PDF…', 26) : document.createElement('div');
+  const pdfLoading = spinner?.createLoadingRow
+    ? spinner.createLoadingRow('Loading PDF…', 26)
+    : document.createElement('div');
   pdfLoading.classList.add('pdf-loading-state');
   pane.appendChild(pdfLoading);
   if (savedPill) pane.appendChild(savedPill);
@@ -377,8 +417,8 @@ async function _renderPdfPane(docId = _getActiveDocId(), options = {}) {
     if (!Array.isArray(data?.pages) || data.pages.length === 0) {
       throw new Error('PDF renderer returned no pages');
     }
-    const renderedPages = new Set(data.pages.map(page => Number(page.page)));
-    if (_parseAnnotations(renderContent || '').some(annotation => !renderedPages.has(Number(annotation.page)))) {
+    const renderedPages = new Set(data.pages.map((page) => Number(page.page)));
+    if (_parseAnnotations(renderContent || '').some((annotation) => !renderedPages.has(Number(annotation.page)))) {
       throw new Error('PDF renderer returned an incomplete annotation page set');
     }
   } catch (e) {
@@ -417,18 +457,19 @@ async function _renderPdfPane(docId = _getActiveDocId(), options = {}) {
       }
     }
   }
-  for (const page of (data.pages || [])) {
+  for (const page of data.pages || []) {
     const pageWrap = document.createElement('div');
     pageWrap.dataset.docId = docId;
     pageWrap.style.cssText = `position:relative;margin:0 auto 16px auto;width:${page.width}px;max-width:calc(100% - 24px);aspect-ratio:${page.width} / ${page.height};background:#fff;box-shadow:0 4px 16px rgba(0,0,0,0.4);container-type:size;`;
     const img = document.createElement('img');
     const apiBase = _getApiBase();
     img.src = `${apiBase}/api/document/${docId}/page/${page.page}.png`;
-    img.style.cssText = 'display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none;pointer-events:none;';
+    img.style.cssText =
+      'display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none;pointer-events:none;';
     img.draggable = false;
     pageWrap.appendChild(img);
 
-    for (const f of (page.fields || [])) {
+    for (const f of page.fields || []) {
       const rect = calculateFieldRectPct(f.rect_px || [0, 0, 0, 0], page.width, page.height);
       const { left: lPct, top: tPct, width: wPct, height: hPct } = rect;
       const [x0, y0, x1, y1] = f.rect_px || [0, 0, 0, 0];
@@ -437,12 +478,15 @@ async function _renderPdfPane(docId = _getActiveDocId(), options = {}) {
       const baseStyle = `position:absolute;left:${lPct}%;top:${tPct}%;width:${wPct}%;height:${hPct}%;box-sizing:border-box;font-family:inherit;`;
       if (isSig) {
         el = document.createElement('div');
-        el.style.cssText = baseStyle + 'cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden;';
+        el.style.cssText =
+          baseStyle + 'cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden;';
         el.dataset.fieldName = f.name;
         el.dataset.fieldType = 'signature';
 
-        const initialSigId = (typeof f.value === 'string' && f.value.startsWith('signature:'))
-          ? f.value.slice('signature:'.length).trim() : '';
+        const initialSigId =
+          typeof f.value === 'string' && f.value.startsWith('signature:')
+            ? f.value.slice('signature:'.length).trim()
+            : '';
         const renderSigUI = async (sigId) => {
           el.innerHTML = '';
           if (sigId) {
@@ -451,7 +495,8 @@ async function _renderPdfPane(docId = _getActiveDocId(), options = {}) {
             imgEl.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;pointer-events:none;';
             try {
               if (!_sigCache.has(sigId)) {
-                const sigApiBase = typeof _getApiBase === 'function' ? _getApiBase() : (typeof API_BASE !== 'undefined' ? API_BASE : '');
+                const sigApiBase =
+                  typeof _getApiBase === 'function' ? _getApiBase() : typeof API_BASE !== 'undefined' ? API_BASE : '';
                 const r = await fetch(`${sigApiBase}/api/signatures`);
                 const sdata = await r.json();
                 for (const s of sdata.signatures || []) _sigCache.set(s.id, s.data_url);
@@ -478,7 +523,12 @@ async function _renderPdfPane(docId = _getActiveDocId(), options = {}) {
         };
         el.addEventListener('click', async (ev) => {
           ev.stopPropagation();
-          const sigModule = typeof _getSignatureModule === 'function' ? _getSignatureModule() : (typeof signatureModule !== 'undefined' ? signatureModule : null);
+          const sigModule =
+            typeof _getSignatureModule === 'function'
+              ? _getSignatureModule()
+              : typeof signatureModule !== 'undefined'
+                ? signatureModule
+                : null;
           const sig = sigModule?.pick ? await sigModule.pick() : null;
           if (sig) {
             _sigCache.set(sig.id, sig.dataUrl);
@@ -495,21 +545,27 @@ async function _renderPdfPane(docId = _getActiveDocId(), options = {}) {
       } else if (f.type === 'choice' && (f.options || []).length) {
         el = document.createElement('select');
         const blank = document.createElement('option');
-        blank.value = ''; blank.textContent = '-';
+        blank.value = '';
+        blank.textContent = '-';
         el.appendChild(blank);
         for (const opt of f.options) {
           const o = document.createElement('option');
-          o.value = opt; o.textContent = opt;
+          o.value = opt;
+          o.textContent = opt;
           if (opt === f.value) o.selected = true;
           el.appendChild(o);
         }
-        el.style.cssText = baseStyle + 'border:1px solid color-mix(in srgb, var(--accent, var(--red)) 45%, transparent);background:rgba(255,255,255,0.85);font-size:11px;padding:0 2px;';
+        el.style.cssText =
+          baseStyle +
+          'border:1px solid color-mix(in srgb, var(--accent, var(--red)) 45%, transparent);background:rgba(255,255,255,0.85);font-size:11px;padding:0 2px;';
       } else {
         el = document.createElement('input');
         el.type = 'text';
         el.value = f.value == null ? '' : String(f.value);
         const fontPx = Math.max(8, Math.min(14, Math.round((y1 - y0) * 0.4)));
-        el.style.cssText = baseStyle + `border:1px solid color-mix(in srgb, var(--accent, var(--red)) 45%, transparent);background:rgba(255,255,255,0.85);font-size:${fontPx}px;padding:0 2px;`;
+        el.style.cssText =
+          baseStyle +
+          `border:1px solid color-mix(in srgb, var(--accent, var(--red)) 45%, transparent);background:rgba(255,255,255,0.85);font-size:${fontPx}px;padding:0 2px;`;
       }
       if (!isSig) {
         el.dataset.fieldName = f.name;
@@ -545,12 +601,16 @@ async function _renderPdfPane(docId = _getActiveDocId(), options = {}) {
       annotationRefs.push(built.ref);
     }
 
-    const isBlankPageTarget = target => target === pageWrap
-      || (target?.tagName === 'IMG' && target.parentElement === pageWrap);
+    const isBlankPageTarget = (target) =>
+      target === pageWrap || (target?.tagName === 'IMG' && target.parentElement === pageWrap);
     let placementStartedOnPage = false;
-    pageWrap.addEventListener('pointerdown', ev => {
-      placementStartedOnPage = isBlankPageTarget(ev.target);
-    }, true);
+    pageWrap.addEventListener(
+      'pointerdown',
+      (ev) => {
+        placementStartedOnPage = isBlankPageTarget(ev.target);
+      },
+      true,
+    );
     pageWrap.addEventListener('click', (ev) => {
       const canPlace = placementStartedOnPage;
       placementStartedOnPage = false;
@@ -595,7 +655,13 @@ function _buildAnnotation(arg1, arg2, scale) {
     pageWrap = arg2;
   }
   const capturedDocId = ann.docId || pageWrap?.dataset?.docId || null;
-  const _annotationDocId = () => capturedDocId || (typeof _getActiveDocId === 'function' ? _getActiveDocId() : (typeof activeDocId !== 'undefined' ? activeDocId : null));
+  const _annotationDocId = () =>
+    capturedDocId ||
+    (typeof _getActiveDocId === 'function'
+      ? _getActiveDocId()
+      : typeof activeDocId !== 'undefined'
+        ? activeDocId
+        : null);
   const kind = ann.kind || 'text';
   const wrap = document.createElement('div');
   wrap.className = 'pdf-annotation-wrap';
@@ -606,13 +672,16 @@ function _buildAnnotation(arg1, arg2, scale) {
   let input;
   if (kind === 'check') {
     input = document.createElement('div');
-    input.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;user-select:none;pointer-events:none;';
-    input.innerHTML = '<svg viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;"><path d="M4 12 L10 18 L20 6" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    input.style.cssText =
+      'width:100%;height:100%;display:flex;align-items:center;justify-content:center;user-select:none;pointer-events:none;';
+    input.innerHTML =
+      '<svg viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;"><path d="M4 12 L10 18 L20 6" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   } else if (kind === 'signature') {
     input = document.createElement('div');
-    input.style.cssText = 'width:100%;height:100%;box-sizing:border-box;border:1px dashed color-mix(in srgb, var(--accent, var(--red)) 65%, transparent);background:color-mix(in srgb, var(--accent, var(--red)) 10%, transparent);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;font-size:10px;color:var(--accent, var(--red));';
-    input.textContent = (ann.value && ann.value.startsWith('signature:')) ? '' : 'Sign here';
-    input.dataset.signatureId = (ann.value && ann.value.startsWith('signature:')) ? ann.value.slice(10) : '';
+    input.style.cssText =
+      'width:100%;height:100%;box-sizing:border-box;border:1px dashed color-mix(in srgb, var(--accent, var(--red)) 65%, transparent);background:color-mix(in srgb, var(--accent, var(--red)) 10%, transparent);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;font-size:10px;color:var(--accent, var(--red));';
+    input.textContent = ann.value && ann.value.startsWith('signature:') ? '' : 'Sign here';
+    input.dataset.signatureId = ann.value && ann.value.startsWith('signature:') ? ann.value.slice(10) : '';
   } else {
     input = document.createElement('textarea');
     input.value = ann.value || '';
@@ -643,7 +712,8 @@ function _buildAnnotation(arg1, arg2, scale) {
   const resize = document.createElement('div');
   resize.title = 'Drag to resize';
   resize.style.cssText = `position:absolute;bottom:${OFF}px;right:${OFF}px;width:${HS}px;height:${HS}px;border:1px solid color-mix(in srgb, var(--accent, var(--red)) 65%, transparent);background:transparent;color:var(--accent, var(--red));border-radius:3px;cursor:nwse-resize;display:${HIDE};touch-action:none;box-sizing:border-box;`;
-  resize.innerHTML = '<svg width="14" height="14" viewBox="0 0 10 10" style="display:block;margin:auto;height:100%;"><path d="M2 8 L8 2 M5 8 L8 5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
+  resize.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 10 10" style="display:block;margin:auto;height:100%;"><path d="M2 8 L8 2 M5 8 L8 5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
 
   let menuBtn = null;
   if (kind === 'text') {
@@ -659,7 +729,7 @@ function _buildAnnotation(arg1, arg2, scale) {
   const _setHandlesVisible = (show) => {
     if (!_pdfAnnotationDragging) handlesRequested = show;
     const dismissed = wrap.dataset.controlsDismissed === '1';
-    const v = (show && !dismissed && !_pdfAnnotationDragging) ? '' : 'none';
+    const v = show && !dismissed && !_pdfAnnotationDragging ? '' : 'none';
     del.style.display = v;
     grip.style.display = v;
     resize.style.display = v;
@@ -708,7 +778,8 @@ function _buildAnnotation(arg1, arg2, scale) {
       input.dataset.signatureId = sigId;
       try {
         if (!_sigCache.has(sigId)) {
-          const apiBase = typeof _getApiBase === 'function' ? _getApiBase() : (typeof API_BASE !== 'undefined' ? API_BASE : '');
+          const apiBase =
+            typeof _getApiBase === 'function' ? _getApiBase() : typeof API_BASE !== 'undefined' ? API_BASE : '';
           const r = await fetch(`${apiBase}/api/signatures`);
           const data = await r.json();
           for (const s of data.signatures || []) _sigCache.set(s.id, s.data_url);
@@ -727,7 +798,12 @@ function _buildAnnotation(arg1, arg2, scale) {
     };
     input.addEventListener('click', async (ev) => {
       ev.stopPropagation();
-      const sigModule = typeof _getSignatureModule === 'function' ? _getSignatureModule() : (typeof signatureModule !== 'undefined' ? signatureModule : null);
+      const sigModule =
+        typeof _getSignatureModule === 'function'
+          ? _getSignatureModule()
+          : typeof signatureModule !== 'undefined'
+            ? signatureModule
+            : null;
       const sig = sigModule?.pick ? await sigModule.pick() : null;
       if (sig) {
         const targetId = _annotationDocId();
@@ -801,7 +877,7 @@ function _buildAnnotation(arg1, arg2, scale) {
     ref._autoGrow = _autoGrow;
   }
 
-  del.addEventListener('pointerdown', ev => {
+  del.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
   });
@@ -819,7 +895,9 @@ function _buildAnnotation(arg1, arg2, scale) {
       ev.stopPropagation();
       const targetId = _annotationDocId();
       _pushPdfUndoSnapshot(targetId);
-      try { handle.setPointerCapture(ev.pointerId); } catch (_) {}
+      try {
+        handle.setPointerCapture(ev.pointerId);
+      } catch (_) {}
       _setPdfAnnotationDragging(true);
       for (const h of hiddenHandles) if (h) h.style.display = 'none';
       const rect = pageWrap ? pageWrap.getBoundingClientRect() : { width: 1, height: 1 };
@@ -845,26 +923,37 @@ function _buildAnnotation(arg1, arg2, scale) {
     });
   };
 
-  _bindPointerGesture(grip, [del, resize, menuBtn], () => ({ x: ref.x, y: ref.y }), (start, current, rect) => {
-    const moved = calculateDragMove(start, current, rect, ref.w, ref.h);
-    ref.x = moved.x;
-    ref.y = moved.y;
-    wrap.style.left = ref.x + '%';
-    wrap.style.top = ref.y + '%';
-  });
+  _bindPointerGesture(
+    grip,
+    [del, resize, menuBtn],
+    () => ({ x: ref.x, y: ref.y }),
+    (start, current, rect) => {
+      const moved = calculateDragMove(start, current, rect, ref.w, ref.h);
+      ref.x = moved.x;
+      ref.y = moved.y;
+      wrap.style.left = ref.x + '%';
+      wrap.style.top = ref.y + '%';
+    },
+  );
 
-  _bindPointerGesture(resize, [del, grip, menuBtn], () => ({ w: ref.w, h: ref.h }), (start, current, rect) => {
-    const resized = calculateResize(start, current, rect, ref.x, ref.y);
-    ref.w = resized.w;
-    ref.h = resized.h;
-    wrap.style.width = ref.w + '%';
-    wrap.style.height = ref.h + '%';
-  });
+  _bindPointerGesture(
+    resize,
+    [del, grip, menuBtn],
+    () => ({ w: ref.w, h: ref.h }),
+    (start, current, rect) => {
+      const resized = calculateResize(start, current, rect, ref.x, ref.y);
+      ref.w = resized.w;
+      ref.h = resized.h;
+      wrap.style.width = ref.w + '%';
+      wrap.style.height = ref.h + '%';
+    },
+  );
 
   if (kind === 'text') {
     const popover = document.createElement('div');
     popover.className = 'pdf-annotation-text-menu';
-    popover.style.cssText = 'position:absolute;bottom:calc(100% + 24px);left:0;display:none;background:#fff;border:1px solid var(--accent, var(--red));border-radius:4px;padding:6px 8px;box-shadow:0 2px 8px rgba(0,0,0,0.2);z-index:10;flex-direction:column;align-items:stretch;gap:6px;font-size:10px;color:#222;white-space:nowrap;';
+    popover.style.cssText =
+      'position:absolute;bottom:calc(100% + 24px);left:0;display:none;background:#fff;border:1px solid var(--accent, var(--red));border-radius:4px;padding:6px 8px;box-shadow:0 2px 8px rgba(0,0,0,0.2);z-index:10;flex-direction:column;align-items:stretch;gap:6px;font-size:10px;color:#222;white-space:nowrap;';
     popover.innerHTML = `
       <div style="display:flex;align-items:center;gap:6px;">
         <span style="min-width:58px;">Text size</span>
@@ -951,7 +1040,9 @@ function _buildAnnotation(arg1, arg2, scale) {
       const end = input.selectionEnd ?? start;
       input.value = input.value.slice(0, start) + text + input.value.slice(end);
       const next = start + text.length;
-      try { input.setSelectionRange(next, next); } catch (_) {}
+      try {
+        input.setSelectionRange(next, next);
+      } catch (_) {}
       ref.value = input.value;
       if (typeof ref._autoGrow === 'function') ref._autoGrow();
       _schedulePdfPaneSave(targetId);
@@ -969,7 +1060,7 @@ function _buildAnnotation(arg1, arg2, scale) {
       e.preventDefault();
       e.stopPropagation();
       const opening = popover.style.display !== 'flex';
-      document.querySelectorAll('.pdf-annotation-text-menu').forEach(menu => {
+      document.querySelectorAll('.pdf-annotation-text-menu').forEach((menu) => {
         if (menu !== popover) menu.style.display = 'none';
       });
       const targetId = _annotationDocId();
@@ -997,17 +1088,23 @@ function _buildAnnotation(arg1, arg2, scale) {
 
 function _removeAnnotation(refOrId, explicitDocId = null) {
   if (!refOrId) return;
-  const docId = explicitDocId || (typeof _getActiveDocId === 'function' ? _getActiveDocId() : (typeof activeDocId !== 'undefined' ? activeDocId : null));
+  const docId =
+    explicitDocId ||
+    (typeof _getActiveDocId === 'function'
+      ? _getActiveDocId()
+      : typeof activeDocId !== 'undefined'
+        ? activeDocId
+        : null);
   const refs = _pdfPaneAnnotationsByDoc.get(docId) || [];
   let targetRef = null;
   let idx = -1;
   if (typeof refOrId === 'string') {
-    idx = refs.findIndex(r => r && r.id === refOrId);
+    idx = refs.findIndex((r) => r && r.id === refOrId);
     targetRef = idx >= 0 ? refs[idx] : null;
   } else {
     targetRef = refOrId;
     idx = refs.indexOf(refOrId);
-    if (idx < 0 && refOrId.id) idx = refs.findIndex(r => r && r.id === refOrId.id);
+    if (idx < 0 && refOrId.id) idx = refs.findIndex((r) => r && r.id === refOrId.id);
   }
   if (idx >= 0) refs.splice(idx, 1);
   if (targetRef && targetRef.wrap && targetRef.wrap.remove) {
@@ -1026,14 +1123,18 @@ async function _aiFillAnnotations(docId = _getActiveDocId()) {
   const doc = _getDoc(docId);
   if (!doc) return;
 
-  const instruction = typeof window !== 'undefined' && window.prompt
-    ? window.prompt('What should the AI fill in?\n(e.g. "My name is Jane Doe, address 123 Main St, dob 1990-01-15")')
-    : null;
+  const instruction =
+    typeof window !== 'undefined' && window.prompt
+      ? window.prompt('What should the AI fill in?\n(e.g. "My name is Jane Doe, address 123 Main St, dob 1990-01-15")')
+      : null;
   if (!instruction || !instruction.trim()) return;
 
   _setPdfSaveStatus('saving', undefined, docId);
   const btn = typeof document !== 'undefined' ? document.getElementById('doc-pdf-ai-fill-btn') : null;
-  if (btn) { btn.disabled = true; btn.textContent = 'Thinking…'; }
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Thinking…';
+  }
   try {
     const apiBase = _getApiBase();
     const res = await fetch(`${apiBase}/api/document/${docId}/ai-fill-annotations`, {
@@ -1082,7 +1183,10 @@ async function _aiFillAnnotations(docId = _getActiveDocId()) {
     console.error('AI fill failed:', e);
     _setPdfSaveStatus('error', `AI fill failed: ${e.message || e}`, docId);
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'AI fill'; }
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'AI fill';
+    }
   }
 }
 

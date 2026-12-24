@@ -9,14 +9,37 @@
 import { PANEL_IDS } from './panel-visibility.js';
 
 export const WORKSPACES = Object.freeze({
-  essentials: Object.freeze({ label: 'Essentials', tab: 'layers', width: 300, panels: Object.freeze(['layers', 'options', 'swatches', 'gradients', 'adjustments', 'history', 'info']) }),
-  photography: Object.freeze({ label: 'Photography', tab: 'histogram', width: 320, panels: Object.freeze(['layers', 'options', 'histogram', 'info', 'navigator', 'adjustments']) }),
-  painting: Object.freeze({ label: 'Painting', tab: 'swatches', width: 300, panels: Object.freeze(['layers', 'options', 'swatches', 'gradients', 'patterns', 'character']) }),
-  graphic: Object.freeze({ label: 'Graphic & Web', tab: 'options', width: 320, panels: Object.freeze(['layers', 'options', 'character', 'properties', 'adjustments', 'paths', 'info', 'history']) }),
+  essentials: Object.freeze({
+    label: 'Essentials',
+    tab: 'layers',
+    width: 300,
+    panels: Object.freeze(['layers', 'options', 'swatches', 'gradients', 'adjustments', 'history', 'info']),
+  }),
+  photography: Object.freeze({
+    label: 'Photography',
+    tab: 'histogram',
+    width: 320,
+    panels: Object.freeze(['layers', 'options', 'histogram', 'info', 'navigator', 'adjustments']),
+  }),
+  painting: Object.freeze({
+    label: 'Painting',
+    tab: 'swatches',
+    width: 300,
+    panels: Object.freeze(['layers', 'options', 'swatches', 'gradients', 'patterns', 'character']),
+  }),
+  graphic: Object.freeze({
+    label: 'Graphic & Web',
+    tab: 'options',
+    width: 320,
+    panels: Object.freeze(['layers', 'options', 'character', 'properties', 'adjustments', 'paths', 'info', 'history']),
+  }),
   minimal: Object.freeze({ label: 'Minimal', tab: 'layers', width: 280, panels: Object.freeze(['layers', 'history']) }),
 });
 
-export function applyWorkspace(name, { dock = null, rightPanel = null, setPanelVisible = null, persistKey = 'ge-right-panel-width' } = {}) {
+export function applyWorkspace(
+  name,
+  { dock = null, rightPanel = null, setPanelVisible = null, persistKey = 'ge-right-panel-width' } = {},
+) {
   let workspace = WORKSPACES[name];
   if (!workspace) {
     // A user-saved workspace ("Save Current") is stored in localStorage under

@@ -10,14 +10,15 @@ test('selection boundary animates, moves independently, and supports Quick Mask'
   const initial = await editorState(page);
   expect(initial.selection?.space).toBe('document');
   expect(initial.selection?.bounds).toBeTruthy();
-  const layerBefore = initial.layers.find(layer => layer.id === initial.activeLayerId);
+  const layerBefore = initial.layers.find((layer) => layer.id === initial.activeLayerId);
 
-  const overlayHash = () => page.locator('.ge-selection-overlay').evaluate(canvas => {
-    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-    let hash = 0;
-    for (let i = 0; i < data.length; i += 4) if (data[i + 3]) hash = ((hash * 33) ^ data[i]) >>> 0;
-    return hash;
-  });
+  const overlayHash = () =>
+    page.locator('.ge-selection-overlay').evaluate((canvas) => {
+      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      let hash = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i + 3]) hash = ((hash * 33) ^ data[i]) >>> 0;
+      return hash;
+    });
   const firstOverlay = await overlayHash();
   expect(firstOverlay).not.toBe(0);
   await expect.poll(overlayHash, { timeout: 1200 }).not.toBe(firstOverlay);
@@ -26,7 +27,7 @@ test('selection boundary animates, moves independently, and supports Quick Mask'
   const moved = await editorState(page);
   expect(moved.selection.bounds.x).toBeGreaterThan(initial.selection.bounds.x);
   expect(moved.selection.bounds.y).toBeGreaterThan(initial.selection.bounds.y);
-  const layerAfterMove = moved.layers.find(layer => layer.id === moved.activeLayerId);
+  const layerAfterMove = moved.layers.find((layer) => layer.id === moved.activeLayerId);
   expect(layerAfterMove.offset).toEqual(layerBefore.offset);
   expect(layerAfterMove.pixelHash).toBe(layerBefore.pixelHash);
 
@@ -66,7 +67,7 @@ test('transform selection moves, scales, rotates, cancels, and preserves layer p
   await selectTool(page, 'marquee');
   await dragOnCanvas(page, { x: 0.2, y: 0.25 }, { x: 0.5, y: 0.55 });
   const original = await editorState(page);
-  const originalLayer = original.layers.find(layer => layer.id === original.activeLayerId);
+  const originalLayer = original.layers.find((layer) => layer.id === original.activeLayerId);
 
   await page.locator('#ge-selection-menu-btn').click();
   await page.locator('[data-selection-action="transform"]').click();
@@ -83,7 +84,7 @@ test('transform selection moves, scales, rotates, cancels, and preserves layer p
   await page.locator('#ge-transform-apply').click();
 
   let transformed = await editorState(page);
-  const transformedLayer = transformed.layers.find(layer => layer.id === transformed.activeLayerId);
+  const transformedLayer = transformed.layers.find((layer) => layer.id === transformed.activeLayerId);
   expect(transformed.selection.pixelHash).not.toBe(original.selection.pixelHash);
   expect(transformed.selection.bounds.width).toBeGreaterThan(original.selection.bounds.width);
   expect(transformedLayer.offset).toEqual(originalLayer.offset);
@@ -113,7 +114,9 @@ test('transform selection moves, scales, rotates, cancels, and preserves layer p
   expect(mobileSection.x + mobileSection.width).toBeLessThanOrEqual(390);
   expect(mobileSection.y + mobileSection.height).toBeLessThanOrEqual(844);
   await page.locator('#ge-transform-cancel-btn').click();
-  await expect.poll(() => page.evaluate(async () => (await import('/static/js/editor/state.js')).state.transformActive)).toBe(false);
+  await expect
+    .poll(() => page.evaluate(async () => (await import('/static/js/editor/state.js')).state.transformActive))
+    .toBe(false);
   expect((await editorState(page)).selection.pixelHash).toBe(original.selection.pixelHash);
 });
 
@@ -182,9 +185,7 @@ test('marquee released over the right panel commits a clamped selection', async 
     return {
       document: { width: state.imgWidth, height: state.imgHeight },
       start: { x: rect.left + rect.width * 0.2, y: rect.top + rect.height * 0.2 },
-      panelPoint: panelBox
-        ? { x: panelBox.left + panelBox.width / 2, y: rect.top + rect.height * 0.6 }
-        : null,
+      panelPoint: panelBox ? { x: panelBox.left + panelBox.width / 2, y: rect.top + rect.height * 0.6 } : null,
     };
   });
   expect(setup.panelPoint, 'right panel must be visible on desktop').toBeTruthy();
@@ -200,14 +201,18 @@ test('marquee released over the right panel commits a clamped selection', async 
   const result = await page.evaluate(async () => {
     const { state } = await import('/static/js/editor/state.js');
     if (!state.wandMask) return { active: false };
-    const data = state.wandMask.getContext('2d')
-      .getImageData(0, 0, state.wandMask.width, state.wandMask.height).data;
-    let left = state.wandMask.width, top = state.wandMask.height, right = -1, bottom = -1;
+    const data = state.wandMask.getContext('2d').getImageData(0, 0, state.wandMask.width, state.wandMask.height).data;
+    let left = state.wandMask.width,
+      top = state.wandMask.height,
+      right = -1,
+      bottom = -1;
     for (let y = 0; y < state.wandMask.height; y += 1) {
       for (let x = 0; x < state.wandMask.width; x += 1) {
         if (data[(y * state.wandMask.width + x) * 4 + 3] < 1) continue;
-        left = Math.min(left, x); top = Math.min(top, y);
-        right = Math.max(right, x); bottom = Math.max(bottom, y);
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x);
+        bottom = Math.max(bottom, y);
       }
     }
     return { active: true, left, top, right, bottom, width: state.wandMask.width, height: state.wandMask.height };

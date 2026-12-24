@@ -31,7 +31,4 @@ function _hideCanvasLoading() {
   if (overlay) overlay.style.display = 'none';
 }
 
-export {
-  _showCanvasLoading as showCanvasLoading,
-  _hideCanvasLoading as hideCanvasLoading,
-};
+export { _showCanvasLoading as showCanvasLoading, _hideCanvasLoading as hideCanvasLoading };

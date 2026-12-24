@@ -72,13 +72,13 @@ export function skillNeedsReview(sk, approvalThreshold = 0.85) {
 export function skillsSummaryMetrics(skills, approvalThreshold = 0.85) {
   const list = Array.isArray(skills) ? skills : [];
   const total = list.length;
-  const approved = list.filter(sk => skillIsApproved(sk, approvalThreshold)).length;
-  const proven = list.filter(sk => skillIsProven(sk, approvalThreshold)).length;
+  const approved = list.filter((sk) => skillIsApproved(sk, approvalThreshold)).length;
+  const proven = list.filter((sk) => skillIsProven(sk, approvalThreshold)).length;
   const needsAudit = list.filter(skillNeedsAudit).length;
-  const audited = list.filter(sk => !!sk?.audit_verdict).length;
-  const review = list.filter(sk => skillNeedsReview(sk, approvalThreshold)).length;
-  const drafts = list.filter(sk => (sk?.status || 'draft') === 'draft').length;
-  const binned = list.filter(sk => sk?.status === 'binned').length;
+  const audited = list.filter((sk) => !!sk?.audit_verdict).length;
+  const review = list.filter((sk) => skillNeedsReview(sk, approvalThreshold)).length;
+  const drafts = list.filter((sk) => (sk?.status || 'draft') === 'draft').length;
+  const binned = list.filter((sk) => sk?.status === 'binned').length;
   const savedTurns = list.reduce((sum, sk) => sum + Math.max(0, skillSavedTurnsValue(sk)), 0);
   return { total, approved, proven, needsAudit, audited, review, drafts, binned, savedTurns };
 }
@@ -86,15 +86,17 @@ export function skillsSummaryMetrics(skills, approvalThreshold = 0.85) {
 export function filterSkillsByQuickFilter(skills, quickFilter, approvalThreshold = 0.85) {
   const list = Array.isArray(skills) ? skills : [];
   if (quickFilter === 'all') return list;
-  if (quickFilter === 'approved') return list.filter(sk => sk.source !== 'builtin' && skillIsApproved(sk, approvalThreshold));
-  if (quickFilter === 'builtin') return list.filter(sk => sk.source === 'builtin');
-  if (quickFilter === 'draft') return list.filter(sk => sk.source !== 'builtin' && !skillIsApproved(sk, approvalThreshold));
-  if (quickFilter === 'proven') return list.filter(sk => skillIsProven(sk, approvalThreshold));
-  if (quickFilter === 'audited') return list.filter(sk => !!sk?.audit_verdict);
-  if (quickFilter === 'saved') return list.filter(sk => skillSavedTurnsValue(sk) > 0);
+  if (quickFilter === 'approved')
+    return list.filter((sk) => sk.source !== 'builtin' && skillIsApproved(sk, approvalThreshold));
+  if (quickFilter === 'builtin') return list.filter((sk) => sk.source === 'builtin');
+  if (quickFilter === 'draft')
+    return list.filter((sk) => sk.source !== 'builtin' && !skillIsApproved(sk, approvalThreshold));
+  if (quickFilter === 'proven') return list.filter((sk) => skillIsProven(sk, approvalThreshold));
+  if (quickFilter === 'audited') return list.filter((sk) => !!sk?.audit_verdict);
+  if (quickFilter === 'saved') return list.filter((sk) => skillSavedTurnsValue(sk) > 0);
   if (quickFilter === 'unaudited') return list.filter(skillNeedsAudit);
-  if (quickFilter === 'review') return list.filter(sk => skillNeedsReview(sk, approvalThreshold));
-  if (quickFilter === 'drafts') return list.filter(sk => (sk?.status || 'draft') === 'draft');
-  if (quickFilter === 'binned') return list.filter(sk => sk?.status === 'binned');
+  if (quickFilter === 'review') return list.filter((sk) => skillNeedsReview(sk, approvalThreshold));
+  if (quickFilter === 'drafts') return list.filter((sk) => (sk?.status || 'draft') === 'draft');
+  if (quickFilter === 'binned') return list.filter((sk) => sk?.status === 'binned');
   return list;
 }

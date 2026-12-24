@@ -65,7 +65,7 @@ function _syncTextControls() {
   bold?.setAttribute('aria-pressed', text.fontWeight === '700' ? 'true' : 'false');
   italic?.classList.toggle('active', text.fontStyle === 'italic');
   italic?.setAttribute('aria-pressed', text.fontStyle === 'italic' ? 'true' : 'false');
-  section.querySelectorAll('[data-text-align]').forEach(button => {
+  section.querySelectorAll('[data-text-align]').forEach((button) => {
     const active = button.dataset.textAlign === text.align;
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -115,10 +115,16 @@ function _attachTextToPath(textLayer, pathLayer) {
   const ys = raw.map((point) => Number(point.y) || 0);
   const minX = Math.min(...xs);
   const minY = Math.min(...ys);
-  const local = raw.map((point) => ({ x: (Number(point.x) || 0) - minX + pad, y: (Number(point.y) || 0) - minY + pad }));
+  const local = raw.map((point) => ({
+    x: (Number(point.x) || 0) - minX + pad,
+    y: (Number(point.y) || 0) - minY + pad,
+  }));
   textLayer.text = _normalizeTextData({ ...textLayer.text, path: local });
   const pathOffset = state.layerOffsets.get(pathLayer.id) || { x: 0, y: 0 };
-  state.layerOffsets.set(textLayer.id, { x: Math.round(pathOffset.x + minX - pad), y: Math.round(pathOffset.y + minY - pad) });
+  state.layerOffsets.set(textLayer.id, {
+    x: Math.round(pathOffset.x + minX - pad),
+    y: Math.round(pathOffset.y + minY - pad),
+  });
   _renderTextLayer(textLayer);
   return { id: textLayer.id, pathLayerId: pathLayer.id, points: local.length };
 }
@@ -130,17 +136,14 @@ function _detachTextFromPath(textLayer) {
   const center = { x: offset.x + textLayer.canvas.width / 2, y: offset.y + textLayer.canvas.height / 2 };
   textLayer.text = _normalizeTextData({ ...textLayer.text, path: null });
   _renderTextLayer(textLayer);
-  state.layerOffsets.set(textLayer.id, { x: Math.round(center.x - textLayer.canvas.width / 2), y: Math.round(center.y - textLayer.canvas.height / 2) });
+  state.layerOffsets.set(textLayer.id, {
+    x: Math.round(center.x - textLayer.canvas.width / 2),
+    y: Math.round(center.y - textLayer.canvas.height / 2),
+  });
   return true;
 }
 
-export function createTextControls({
-  _getTextEditor,
-  composite,
-  _renderLayerPanel,
-  _saveState,
-  uiModule,
-}) {
+export function createTextControls({ _getTextEditor, composite, _renderLayerPanel, _saveState, uiModule }) {
   function _rerenderTextLayer(layer, nextText, preserveCenter = true) {
     const offset = state.layerOffsets.get(layer.id) || { x: 0, y: 0 };
     const center = { x: offset.x + layer.canvas.width / 2, y: offset.y + layer.canvas.height / 2 };
@@ -172,20 +175,39 @@ export function createTextControls({
     // is applied on every device instead of a shared fallback.
     const _fontSel = section.querySelector('#ge-text-font');
     if (_fontSel) {
-      _loadEditorFonts().then(() => {
-        const allow = new Set(_availableEditorFonts());
-        Array.from(_fontSel.options).forEach((opt) => { if (!allow.has(opt.value)) opt.remove(); });
-        if (!_fontSel.options.length) _availableEditorFonts().forEach((f) => _fontSel.appendChild(new Option(f, f)));
-        let redrew = false;
-        (state.layers || []).forEach((layer) => { if (layer && layer.kind === 'text') { _renderTextLayer(layer); redrew = true; } });
-        if (redrew) { try { composite(); } catch (_) {} }
-        _syncTextControls();
-      }).catch(() => {});
+      _loadEditorFonts()
+        .then(() => {
+          const allow = new Set(_availableEditorFonts());
+          Array.from(_fontSel.options).forEach((opt) => {
+            if (!allow.has(opt.value)) opt.remove();
+          });
+          if (!_fontSel.options.length) _availableEditorFonts().forEach((f) => _fontSel.appendChild(new Option(f, f)));
+          let redrew = false;
+          (state.layers || []).forEach((layer) => {
+            if (layer && layer.kind === 'text') {
+              _renderTextLayer(layer);
+              redrew = true;
+            }
+          });
+          if (redrew) {
+            try {
+              composite();
+            } catch (_) {}
+          }
+          _syncTextControls();
+        })
+        .catch(() => {});
     }
-    const editable = section.querySelectorAll('textarea, select, input[type="number"], input[type="range"], .ge-color-picker, .ge-text-opentype-row input[type="checkbox"]');
-    editable.forEach(input => {
-      input.addEventListener('focus', () => { input.dataset.geHistorySaved = 'false'; });
-      input.addEventListener('mousedown', () => { input.dataset.geHistorySaved = 'false'; });
+    const editable = section.querySelectorAll(
+      'textarea, select, input[type="number"], input[type="range"], .ge-color-picker, .ge-text-opentype-row input[type="checkbox"]',
+    );
+    editable.forEach((input) => {
+      input.addEventListener('focus', () => {
+        input.dataset.geHistorySaved = 'false';
+      });
+      input.addEventListener('mousedown', () => {
+        input.dataset.geHistorySaved = 'false';
+      });
       input.addEventListener('input', () => {
         const layer = _activeTextLayer();
         if (!layer) return;
@@ -208,20 +230,25 @@ export function createTextControls({
       _syncTextControls();
       _renderLayerPanel();
     });
-    const toggle = (button, mutator) => button?.addEventListener('click', () => {
-      const layer = _activeTextLayer();
-      if (!layer) return;
-      _saveState('Format text');
-      mutator(button, layer);
-      _rerenderTextLayer(layer, _textDataFromControls(layer.text));
-      _renderLayerPanel();
-      _syncTextControls();
-    });
-    toggle(section.querySelector('#ge-text-bold'), button => button.classList.toggle('active'));
-    toggle(section.querySelector('#ge-text-italic'), button => button.classList.toggle('active'));
-    section.querySelectorAll('[data-text-align]').forEach(button => toggle(button, selected => {
-      section.querySelectorAll('[data-text-align]').forEach(item => item.classList.toggle('active', item === selected));
-    }));
+    const toggle = (button, mutator) =>
+      button?.addEventListener('click', () => {
+        const layer = _activeTextLayer();
+        if (!layer) return;
+        _saveState('Format text');
+        mutator(button, layer);
+        _rerenderTextLayer(layer, _textDataFromControls(layer.text));
+        _renderLayerPanel();
+        _syncTextControls();
+      });
+    toggle(section.querySelector('#ge-text-bold'), (button) => button.classList.toggle('active'));
+    toggle(section.querySelector('#ge-text-italic'), (button) => button.classList.toggle('active'));
+    section.querySelectorAll('[data-text-align]').forEach((button) =>
+      toggle(button, (selected) => {
+        section
+          .querySelectorAll('[data-text-align]')
+          .forEach((item) => item.classList.toggle('active', item === selected));
+      }),
+    );
     section.querySelector('#ge-text-rasterize')?.addEventListener('click', () => {
       const layer = _activeTextLayer();
       if (!layer) return;
@@ -242,8 +269,13 @@ export function createTextControls({
       const layer = state.layers[index];
       if (layer.kind !== 'text' || !layer.visible) continue;
       const offset = state.layerOffsets.get(layer.id) || { x: 0, y: 0 };
-      if (point.x < offset.x || point.y < offset.y ||
-          point.x > offset.x + layer.canvas.width || point.y > offset.y + layer.canvas.height) continue;
+      if (
+        point.x < offset.x ||
+        point.y < offset.y ||
+        point.x > offset.x + layer.canvas.width ||
+        point.y > offset.y + layer.canvas.height
+      )
+        continue;
       state.activeLayerId = layer.id;
       layer.activeMaskId = null;
       state.maskCanvas = null;

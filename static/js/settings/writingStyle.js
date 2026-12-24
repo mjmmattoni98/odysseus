@@ -34,13 +34,15 @@ export async function initDocumentWritingStyle() {
     if (msg) msg.textContent = 'Saving...';
     saveBtn.disabled = true;
     try {
-      const res = scope === 'admin'
-        ? await _postSettings({ document_writing_style: styleEl.value })
-        : await fetch('/api/auth/settings/document-style', {
-            method: 'PUT', credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ style: styleEl.value }),
-          });
+      const res =
+        scope === 'admin'
+          ? await _postSettings({ document_writing_style: styleEl.value })
+          : await fetch('/api/auth/settings/document-style', {
+              method: 'PUT',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ style: styleEl.value }),
+            });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       if (msg) msg.textContent = '✓ Saved';
     } catch (_) {
@@ -48,9 +50,13 @@ export async function initDocumentWritingStyle() {
     } finally {
       saveBtn.disabled = false;
     }
-    setTimeout(() => { if (msg) msg.textContent = ''; }, 3000);
+    setTimeout(() => {
+      if (msg) msg.textContent = '';
+    }, 3000);
   });
-  extractBtn?.addEventListener('click', () => { if (scope === 'admin') fileEl?.click(); });
+  extractBtn?.addEventListener('click', () => {
+    if (scope === 'admin') fileEl?.click();
+  });
   fileEl?.addEventListener('change', async () => {
     if (scope !== 'admin') return;
     const file = fileEl.files?.[0];
@@ -74,7 +80,9 @@ export async function initDocumentWritingStyle() {
       const body = new FormData();
       body.append('file', file);
       const res = await fetch('/api/auth/settings/document-style/extract', {
-        method: 'POST', credentials: 'same-origin', body,
+        method: 'POST',
+        credentials: 'same-origin',
+        body,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.style) throw new Error(data.detail || data.error || 'Extraction failed');

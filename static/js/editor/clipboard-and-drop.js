@@ -33,8 +33,14 @@ import { createPlacedData, renderPlacedLayer } from './placed-layer.js';
 let clipboardBindings;
 
 export function wireClipboardAndDrop({
-  container, saveState, createLayer, renderLayerPanel, composite,
-  handleImportedImage, uiModule, signal: sessionSignal,
+  container,
+  saveState,
+  createLayer,
+  renderLayerPanel,
+  composite,
+  handleImportedImage,
+  uiModule,
+  signal: sessionSignal,
 }) {
   clipboardBindings?.abort();
   const bindings = new AbortController();
@@ -66,47 +72,57 @@ export function wireClipboardAndDrop({
 
   // ── Paste ──
   let pasteKeyPending = false;
-  window.addEventListener('paste', (e) => {
-    if (!state.editorOpen || state.container !== container) return;
-    // Editable fields INSIDE the editor keep native paste (the Clipboard button
-    // focuses the canvas container before asking for a keyboard paste when
-    // read() is unavailable on an insecure origin). Fields OUTSIDE the editor —
-    // notably the chat composer sitting behind the editor modal — must NOT
-    // swallow an image paste: while the editor is open it owns clipboard images,
-    // so we intercept here (capture phase) before the global chat attach
-    // listener in app.js can stage the file into the chatbox.
-    // NOTE: do NOT add `[role="dialog"]` to this guard — the editor itself lives
-    // inside the gallery modal's role="dialog" modal-content, so that would
-    // swallow every paste (including the internal Clipboard + Ctrl+V).
-    const target = e.target;
-    // A paste dispatched at window has a non-Node target; contains() would throw.
-    const insideEditor = target instanceof Node && !!container && container.contains(target);
-    if (insideEditor && (target.isContentEditable || target.closest?.('input, textarea, select'))) return;
+  window.addEventListener(
+    'paste',
+    (e) => {
+      if (!state.editorOpen || state.container !== container) return;
+      // Editable fields INSIDE the editor keep native paste (the Clipboard button
+      // focuses the canvas container before asking for a keyboard paste when
+      // read() is unavailable on an insecure origin). Fields OUTSIDE the editor —
+      // notably the chat composer sitting behind the editor modal — must NOT
+      // swallow an image paste: while the editor is open it owns clipboard images,
+      // so we intercept here (capture phase) before the global chat attach
+      // listener in app.js can stage the file into the chatbox.
+      // NOTE: do NOT add `[role="dialog"]` to this guard — the editor itself lives
+      // inside the gallery modal's role="dialog" modal-content, so that would
+      // swallow every paste (including the internal Clipboard + Ctrl+V).
+      const target = e.target;
+      // A paste dispatched at window has a non-Node target; contains() would throw.
+      const insideEditor = target instanceof Node && !!container && container.contains(target);
+      if (insideEditor && (target.isContentEditable || target.closest?.('input, textarea, select'))) return;
 
-    const imageItem = Array.from(e.clipboardData?.items || []).find(item => item.type.startsWith('image/'));
-    if (imageItem) {
-      pasteKeyPending = false;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const blob = imageItem.getAsFile();
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const img = new Image();
-      // External clipboard images follow the same source-backed import path
-      // as files, gallery images, and drops. Internal selection clipboard
-      // content is handled above as an identity placed layer.
-      img.onload = () => { handleImportedImage(img, 'Pasted image'); URL.revokeObjectURL(url); };
-      img.onerror = () => { URL.revokeObjectURL(url); uiModule?.showToast('Failed to load clipboard image'); };
-      img.src = url;
-      return;
-    }
-    if (state.internalClipboard && !e.defaultPrevented && !e.clipboardData?.types?.includes?.('text/plain')) {
-      pasteKeyPending = false;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      pasteAsLayer(state.internalClipboard, 'Pasted Selection', state.internalClipboardOffset || { x: 0, y: 0 });
-    }
-  }, { capture: true, signal });
+      const imageItem = Array.from(e.clipboardData?.items || []).find((item) => item.type.startsWith('image/'));
+      if (imageItem) {
+        pasteKeyPending = false;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const blob = imageItem.getAsFile();
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        // External clipboard images follow the same source-backed import path
+        // as files, gallery images, and drops. Internal selection clipboard
+        // content is handled above as an identity placed layer.
+        img.onload = () => {
+          handleImportedImage(img, 'Pasted image');
+          URL.revokeObjectURL(url);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          uiModule?.showToast('Failed to load clipboard image');
+        };
+        img.src = url;
+        return;
+      }
+      if (state.internalClipboard && !e.defaultPrevented && !e.clipboardData?.types?.includes?.('text/plain')) {
+        pasteKeyPending = false;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        pasteAsLayer(state.internalClipboard, 'Pasted Selection', state.internalClipboardOffset || { x: 0, y: 0 });
+      }
+    },
+    { capture: true, signal },
+  );
 
   // ── Ctrl/Cmd+V ──
   // Do NOT intercept the keystroke: preventing the default here bypasses the
@@ -116,23 +132,27 @@ export function wireClipboardAndDrop({
   // handler only covers the insecure-origin case where copying a selection
   // never reached the OS clipboard, so the paste event delivers no image (and
   // possibly stale text) and nothing usable arrives.
-  window.addEventListener('keydown', (e) => {
-    if (!(state.editorOpen && state.container === container)) return;
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-    if (String(e.key || '').toLowerCase() !== 'v') return;
-    if (!state.internalClipboard) return;
-    const target = e.target;
-    if (target && (target.isContentEditable || target.closest?.('input, textarea, select'))) return;
-    pasteKeyPending = true;
-    setTimeout(() => {
-      // The paste event runs before this timer and clears the flag whenever it
-      // received a real clipboard image (or already pasted the internal copy).
-      if (!pasteKeyPending) return;
-      pasteKeyPending = false;
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!(state.editorOpen && state.container === container)) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      if (String(e.key || '').toLowerCase() !== 'v') return;
       if (!state.internalClipboard) return;
-      pasteAsLayer(state.internalClipboard, 'Pasted Selection', state.internalClipboardOffset || { x: 0, y: 0 });
-    }, 0);
-  }, { capture: true, signal });
+      const target = e.target;
+      if (target && (target.isContentEditable || target.closest?.('input, textarea, select'))) return;
+      pasteKeyPending = true;
+      setTimeout(() => {
+        // The paste event runs before this timer and clears the flag whenever it
+        // received a real clipboard image (or already pasted the internal copy).
+        if (!pasteKeyPending) return;
+        pasteKeyPending = false;
+        if (!state.internalClipboard) return;
+        pasteAsLayer(state.internalClipboard, 'Pasted Selection', state.internalClipboardOffset || { x: 0, y: 0 });
+      }, 0);
+    },
+    { capture: true, signal },
+  );
 
   // ── Drag-and-drop ──
   // Visual drop-zone overlay appears mid-drag; routes via
@@ -141,7 +161,7 @@ export function wireClipboardAndDrop({
   const dropZone = container;
   if (!dropZone) return;
   let dragDepth = 0;
-  const hasFileType = (dt) => dt && Array.from(dt.types || []).some(t => t === 'Files');
+  const hasFileType = (dt) => dt && Array.from(dt.types || []).some((t) => t === 'Files');
   const showOverlay = () => {
     if (!state.editorOpen) return;
     let ov = dropZone.querySelector('.ge-drop-overlay');
@@ -177,14 +197,17 @@ export function wireClipboardAndDrop({
     if (!state.editorOpen) return;
     dragDepth = 0;
     hideOverlay();
-    const files = Array.from(e.dataTransfer?.files || []).filter(f => f.type.startsWith('image/'));
+    const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith('image/'));
     if (!files.length) return;
     e.preventDefault();
     e.stopPropagation();
     for (const f of files) {
       const url = URL.createObjectURL(f);
       const img = new Image();
-      img.onload = () => { handleImportedImage(img); URL.revokeObjectURL(url); };
+      img.onload = () => {
+        handleImportedImage(img);
+        URL.revokeObjectURL(url);
+      };
       img.onerror = () => URL.revokeObjectURL(url);
       img.src = url;
     }

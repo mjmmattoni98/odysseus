@@ -22,7 +22,12 @@ const SESSION_FILE = process.env.SESSION_FILE || '/home/pewds/odysseus-cookbook-
 
 const CASES = [
   { id: 1, group: 'Fill', prompt: 'fill the white area with red', expect: ['fill.flood', 'selection.fill'] },
-  { id: 2, group: 'Fill', prompt: 'flood fill the sky with blue', expect: ['fill.flood', 'selection.fill', 'selection.sky'] },
+  {
+    id: 2,
+    group: 'Fill',
+    prompt: 'flood fill the sky with blue',
+    expect: ['fill.flood', 'selection.fill', 'selection.sky'],
+  },
   { id: 3, group: 'Text', prompt: 'make the text bigger', expect: ['text.edit'], setup: 'text' },
   { id: 4, group: 'Text', prompt: 'make the title red', expect: ['text.edit'], setup: 'text' },
   { id: 5, group: 'Text', prompt: 'add the title "Summer"', expect: ['text.add'] },
@@ -45,17 +50,53 @@ const CASES = [
   { id: 22, group: 'Selection', prompt: 'select the sky', expect: ['selection.sky'] },
   { id: 23, group: 'Selection', prompt: 'select all', expect: ['selection.selectAll'] },
   { id: 24, group: 'Selection', prompt: 'invert the selection', expect: ['selection.invert'] },
-  { id: 25, group: 'Background', prompt: 'remove the background', expect: ['ai.removeBackground', 'selection.background'] },
+  {
+    id: 25,
+    group: 'Background',
+    prompt: 'remove the background',
+    expect: ['ai.removeBackground', 'selection.background'],
+  },
   { id: 26, group: 'Background', prompt: 'blur the background', expect: ['filters.applyMasked', 'filters.apply'] },
-  { id: 27, group: 'Adjustment', prompt: 'make it brighter', expect: ['photo.autoTone', 'adjustments.apply', 'shadows-highlights'] },
-  { id: 28, group: 'Adjustment', prompt: 'make it black and white', expect: ['adjustments.apply', 'black-white'], assert: 'black' },
-  { id: 29, group: 'Adjustment', prompt: 'warm it up', expect: ['adjustments.apply', 'photo.autoTone', 'white-balance'] },
-  { id: 30, group: 'Adjustment', prompt: 'make it punchy', expect: ['photo.autoTone', 'adjustments.apply', 'vibrance'] },
-  { id: 31, group: 'Adjustment', prompt: 'make it moody and cinematic', expect: ['adjustments.apply', 'white-balance'] },
+  {
+    id: 27,
+    group: 'Adjustment',
+    prompt: 'make it brighter',
+    expect: ['photo.autoTone', 'adjustments.apply', 'shadows-highlights'],
+  },
+  {
+    id: 28,
+    group: 'Adjustment',
+    prompt: 'make it black and white',
+    expect: ['adjustments.apply', 'black-white'],
+    assert: 'black',
+  },
+  {
+    id: 29,
+    group: 'Adjustment',
+    prompt: 'warm it up',
+    expect: ['adjustments.apply', 'photo.autoTone', 'white-balance'],
+  },
+  {
+    id: 30,
+    group: 'Adjustment',
+    prompt: 'make it punchy',
+    expect: ['photo.autoTone', 'adjustments.apply', 'vibrance'],
+  },
+  {
+    id: 31,
+    group: 'Adjustment',
+    prompt: 'make it moody and cinematic',
+    expect: ['adjustments.apply', 'white-balance'],
+  },
   { id: 32, group: 'Restore', prompt: 'restore this old photo', expect: ['photo.autoTone', 'adjustments.apply'] },
   { id: 33, group: 'Retouch', prompt: 'smooth the skin', expect: ['retouch.skin', 'adjustments.apply'] },
   { id: 34, group: 'Retouch', prompt: 'whiten the teeth', expect: ['retouch.teeth', 'adjustments.apply'] },
-  { id: 35, group: 'Retouch', prompt: 'remove the blemishes', expect: ['retouch.blemish', 'retouch.skin', 'adjustments.apply'] },
+  {
+    id: 35,
+    group: 'Retouch',
+    prompt: 'remove the blemishes',
+    expect: ['retouch.blemish', 'retouch.skin', 'adjustments.apply'],
+  },
   { id: 36, group: 'Filter', prompt: 'sharpen it', expect: ['filters.apply', 'adjustments.apply', 'photo.autoTone'] },
   { id: 37, group: 'Filter', prompt: 'add a vignette', expect: ['filters.apply', 'adjustments.apply'] },
   { id: 38, group: 'Layers', prompt: 'add a new layer', expect: ['layers.addRaster', 'layers.addAdjustment'] },
@@ -80,17 +121,19 @@ function authToken() {
 function selected() {
   const raw = process.env.PROMPTS;
   if (!raw) return CASES;
-  const want = new Set(raw.split(',').map(s => Number(s.trim())));
-  return CASES.filter(c => want.has(c.id));
+  const want = new Set(raw.split(',').map((s) => Number(s.trim())));
+  return CASES.filter((c) => want.has(c.id));
 }
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ headless: !process.env.HEADFUL });
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
-  await context.addCookies([{ name: 'odysseus_session', value: authToken(), domain: new URL(BASE).hostname, path: '/' }]);
+  await context.addCookies([
+    { name: 'odysseus_session', value: authToken(), domain: new URL(BASE).hostname, path: '/' },
+  ]);
   const page = await context.newPage();
-  page.on('pageerror', e => console.log('  [pageerror]', String(e).slice(0, 240)));
+  page.on('pageerror', (e) => console.log('  [pageerror]', String(e).slice(0, 240)));
 
   const results = [];
   for (const c of selected()) {
@@ -117,7 +160,8 @@ function selected() {
         await page.evaluate(async (setup) => {
           const control = window.geEditorControl;
           if (setup === 'text') await control.invoke('text.add', { text: 'Summer', x: 80, y: 80, size: 64 });
-          else if (setup === 'select') await control.invoke('selection.rectangle', { x: 100, y: 100, width: 200, height: 160 });
+          else if (setup === 'select')
+            await control.invoke('selection.rectangle', { x: 100, y: 100, width: 200, height: 160 });
         }, c.setup);
       }
 
@@ -125,34 +169,48 @@ function selected() {
         const ops = [];
         const control = window.geEditorControl;
         const orig = control.invoke.bind(control);
-        control.invoke = async (op, params) => { ops.push({ op, params }); return orig(op, params); };
-        let result = null, error = null;
+        control.invoke = async (op, params) => {
+          ops.push({ op, params });
+          return orig(op, params);
+        };
+        let result = null,
+          error = null;
         try {
           result = window.geQuickEditRun
             ? await window.geQuickEditRun(prompt, {})
             : await window.geEditorAgent.run(prompt, {});
+        } catch (err) {
+          error = String((err && err.message) || err);
+        } finally {
+          control.invoke = orig;
         }
-        catch (err) { error = String((err && err.message) || err); }
-        finally { control.invoke = orig; }
         return { ops, reply: result && (result.reply || result.message), error };
       }, c.prompt);
 
-      record.ops = trace.ops.map(o => o.op);
+      record.ops = trace.ops.map((o) => o.op);
       record.reply = trace.reply;
       record.error = trace.error;
-      const opHit = c.expect.some(e => record.ops.some(o => o === e || o.startsWith(e + '.')));
-      const assertHit = !c.assert || trace.ops.some(o => JSON.stringify(o.params || {}).includes(c.assert));
+      const opHit = c.expect.some((e) => record.ops.some((o) => o === e || o.startsWith(e + '.')));
+      const assertHit = !c.assert || trace.ops.some((o) => JSON.stringify(o.params || {}).includes(c.assert));
       record.pass = opHit && assertHit;
     } catch (err) {
       record.error = String((err && err.message) || err);
     }
     results.push(record);
-    console.log(`QE ${record.pass ? 'PASS' : 'FAIL'} #${c.id} [${c.group}] "${c.prompt}" -> ${record.ops.join(', ') || record.error}`);
+    console.log(
+      `QE ${record.pass ? 'PASS' : 'FAIL'} #${c.id} [${c.group}] "${c.prompt}" -> ${record.ops.join(', ') || record.error}`,
+    );
   }
 
-  const pass = results.filter(r => r.pass).length;
-  fs.writeFileSync(path.join(OUT, 'quickedit-coverage.json'), JSON.stringify({ base: BASE, pass, total: results.length, results }, null, 2));
+  const pass = results.filter((r) => r.pass).length;
+  fs.writeFileSync(
+    path.join(OUT, 'quickedit-coverage.json'),
+    JSON.stringify({ base: BASE, pass, total: results.length, results }, null, 2),
+  );
   console.log(`QUICKEDIT_COVERAGE ${pass}/${results.length} passed -> ${path.join(OUT, 'quickedit-coverage.json')}`);
   await browser.close();
   process.exit(0);
-})().catch(err => { console.error('FAIL', err); process.exit(1); });
+})().catch((err) => {
+  console.error('FAIL', err);
+  process.exit(1);
+});

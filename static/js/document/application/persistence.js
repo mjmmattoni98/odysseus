@@ -14,14 +14,10 @@ import {
   _deletedDocIds,
   _inFlightDeletes,
   retainClosingDraft,
-  releaseClosingDraft
+  releaseClosingDraft,
 } from './documentState.js';
 
-import {
-  saveCurrentToMap,
-  renderTabs,
-  _syncDocIndicator
-} from './documentCommands.js';
+import { saveCurrentToMap, renderTabs, _syncDocIndicator } from './documentCommands.js';
 
 import { persistMarkdownDraft } from './documentSession.js';
 
@@ -100,7 +96,7 @@ const _ports = {
       badge.textContent = `v${_v}`;
       badge.style.display = _v > 1 ? '' : 'none';
     }
-  }
+  },
 };
 
 export function bindPersistenceHooks(suppliedHooks, { idempotent = false } = {}) {
@@ -122,24 +118,28 @@ export function _resetPersistenceHooksForTesting() {
 
 const uiModule = {
   showToast(...args) {
-    const m = (typeof window !== 'undefined' ? window.uiModule : null) || (typeof globalThis !== 'undefined' ? globalThis.uiModule : null);
+    const m =
+      (typeof window !== 'undefined' ? window.uiModule : null) ||
+      (typeof globalThis !== 'undefined' ? globalThis.uiModule : null);
     if (m && typeof m.showToast === 'function') {
       return m.showToast(...args);
     }
   },
   showError(...args) {
-    const m = (typeof window !== 'undefined' ? window.uiModule : null) || (typeof globalThis !== 'undefined' ? globalThis.uiModule : null);
+    const m =
+      (typeof window !== 'undefined' ? window.uiModule : null) ||
+      (typeof globalThis !== 'undefined' ? globalThis.uiModule : null);
     if (m && typeof m.showError === 'function') {
       return m.showError(...args);
     }
-  }
+  },
 };
 
 // Detached drafts retain the same object until persistence succeeds. Reopening
 // adopts that object rather than replacing a failed draft with a server row.
 export function _saveClosingDraft(docId, doc) {
   retainClosingDraft(docId, doc);
-  return saveDocument({ silent: true, docId }).then(ok => {
+  return saveDocument({ silent: true, docId }).then((ok) => {
     if (ok && doc._saveState === 'saved' && _closingDocs.get(docId) === doc) {
       releaseClosingDraft(docId, doc);
     }
@@ -189,7 +189,10 @@ export function _flushAutoSave(docId = activeDocId) {
     }
     return Promise.resolve(false);
   }
-  if ((targetDoc && targetDoc._saveState === 'dirty' || _ports._hasPendingPdfPaneSave(docId)) && !_deletedDocIds.has(docId)) {
+  if (
+    ((targetDoc && targetDoc._saveState === 'dirty') || _ports._hasPendingPdfPaneSave(docId)) &&
+    !_deletedDocIds.has(docId)
+  ) {
     return saveDocument({ silent: true, docId });
   }
   return Promise.resolve(false);
@@ -213,7 +216,13 @@ export function _markDocumentDirty(docId = activeDocId) {
 }
 
 /** Save manual edits */
-export async function saveDocument({ silent = false, forceVersion = false, docId = null, keepalive = false, skipPdfSync = false } = {}) {
+export async function saveDocument({
+  silent = false,
+  forceVersion = false,
+  docId = null,
+  keepalive = false,
+  skipPdfSync = false,
+} = {}) {
   const savingDocId = docId || _ports.getChatDocumentId();
   if (!savingDocId) return false;
   if (_deletedDocIds.has(savingDocId)) return false;
@@ -235,7 +244,9 @@ export async function saveDocument({ silent = false, forceVersion = false, docId
   if (!localDoc._visualSyncBlocked) _setDocumentSaveState('saving', savingDocId);
   const previousSave = localDoc?._saveQueueTail || Promise.resolve();
   let releaseSaveTurn = () => {};
-  const saveTurn = new Promise(resolve => { releaseSaveTurn = resolve; });
+  const saveTurn = new Promise((resolve) => {
+    releaseSaveTurn = resolve;
+  });
   if (localDoc) {
     localDoc._saveQueueTail = previousSave.catch(() => {}).then(() => saveTurn);
   }
@@ -298,14 +309,19 @@ export async function saveDocument({ silent = false, forceVersion = false, docId
         // A response acknowledges a snapshot; it never owns the current draft.
         // In particular, the editor DOM may already have been torn down.
         _setDocumentSaveState(
-          targetDoc._visualSyncBlocked ? 'blocked' : (targetDoc._editRevision || 0) === saveRevision && targetDoc.content === contentToSave ? 'saved' : 'dirty',
+          targetDoc._visualSyncBlocked
+            ? 'blocked'
+            : (targetDoc._editRevision || 0) === saveRevision && targetDoc.content === contentToSave
+              ? 'saved'
+              : 'dirty',
           savingDocId,
         );
       }
     }
     if (versionChanged) renderTabs();
     _syncDocIndicator();
-    if (!silent && uiModule && targetDoc?._saveState === 'saved') uiModule.showToast(forceVersion ? 'New version saved' : 'Document saved');
+    if (!silent && uiModule && targetDoc?._saveState === 'saved')
+      uiModule.showToast(forceVersion ? 'New version saved' : 'Document saved');
     return true;
   } catch (e) {
     if (_deletedDocIds.has(savingDocId)) {
@@ -324,8 +340,8 @@ export async function saveDocument({ silent = false, forceVersion = false, docId
     return false;
   } finally {
     releaseSaveTurn();
-    if (!docs.has(savingDocId) && localDoc._saveState === 'saved'
-        && _closingDocs.get(savingDocId) === localDoc) releaseClosingDraft(savingDocId, localDoc);
+    if (!docs.has(savingDocId) && localDoc._saveState === 'saved' && _closingDocs.get(savingDocId) === localDoc)
+      releaseClosingDraft(savingDocId, localDoc);
   }
 }
 
@@ -343,7 +359,9 @@ export async function runSerializedWrite(docId, task) {
   }
   const previousSave = doc._saveQueueTail || Promise.resolve();
   let release;
-  const turn = new Promise(resolve => { release = resolve; });
+  const turn = new Promise((resolve) => {
+    release = resolve;
+  });
   doc._saveQueueTail = previousSave.catch(() => {}).then(() => turn);
   await previousSave.catch(() => {});
   try {

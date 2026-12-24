@@ -11,21 +11,24 @@ test('transform frame exposes eight accurate handles and supports edge resize', 
     const { state } = await import('/static/js/editor/state.js');
     const { transformFrameGeometry } = await import('/static/js/editor/transform-frame-geometry.js');
     const { getHandleAt } = await import('/static/js/editor/tools/transform-handles.js');
-    const geometry = transformFrameGeometry({
-      centerX: state.transformCenter.x,
-      centerY: state.transformCenter.y,
-      width: state.transformPendingW,
-      height: state.transformPendingH,
-      rotation: state.transformPendingRot,
-    }, { zoom: state.zoom });
+    const geometry = transformFrameGeometry(
+      {
+        centerX: state.transformCenter.x,
+        centerY: state.transformCenter.y,
+        width: state.transformPendingW,
+        height: state.transformPendingH,
+        rotation: state.transformPendingRot,
+      },
+      { zoom: state.zoom },
+    );
     const canvasRect = state.mainCanvas.getBoundingClientRect();
-    const right = geometry.resizeHandles.find(handle => handle.id === 'r');
+    const right = geometry.resizeHandles.find((handle) => handle.id === 'r');
     return {
       width: state.transformPendingW,
-      ids: geometry.resizeHandles.map(handle => getHandleAt(handle.x, handle.y)),
+      ids: geometry.resizeHandles.map((handle) => getHandleAt(handle.x, handle.y)),
       rightClient: {
-        x: canvasRect.left + right.x * canvasRect.width / state.mainCanvas.width,
-        y: canvasRect.top + right.y * canvasRect.height / state.mainCanvas.height,
+        x: canvasRect.left + (right.x * canvasRect.width) / state.mainCanvas.width,
+        y: canvasRect.top + (right.y * canvasRect.height) / state.mainCanvas.height,
       },
     };
   });
@@ -36,10 +39,14 @@ test('transform frame exposes eight accurate handles and supports edge resize', 
   await page.mouse.move(frame.rightClient.x + 36, frame.rightClient.y, { steps: 6 });
   await page.mouse.up();
 
-  await expect.poll(async () => page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return state.transformPendingW;
-  })).toBeGreaterThan(frame.width);
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => {
+        const { state } = await import('/static/js/editor/state.js');
+        return state.transformPendingW;
+      }),
+    )
+    .toBeGreaterThan(frame.width);
 });
 
 test('rotated edge resize follows the frame axis and keeps its opposite edge anchored', async ({ page }) => {
@@ -50,21 +57,24 @@ test('rotated edge resize follows the frame axis and keeps its opposite edge anc
   const frame = await page.evaluate(async () => {
     const { state } = await import('/static/js/editor/state.js');
     const { transformFrameGeometry } = await import('/static/js/editor/transform-frame-geometry.js');
-    const geometry = transformFrameGeometry({
-      centerX: state.transformCenter.x,
-      centerY: state.transformCenter.y,
-      width: state.transformPendingW,
-      height: state.transformPendingH,
-      rotation: state.transformPendingRot,
-    }, { zoom: state.zoom });
-    const right = geometry.resizeHandles.find(handle => handle.id === 'r');
+    const geometry = transformFrameGeometry(
+      {
+        centerX: state.transformCenter.x,
+        centerY: state.transformCenter.y,
+        width: state.transformPendingW,
+        height: state.transformPendingH,
+        rotation: state.transformPendingRot,
+      },
+      { zoom: state.zoom },
+    );
+    const right = geometry.resizeHandles.find((handle) => handle.id === 'r');
     const canvasRect = state.mainCanvas.getBoundingClientRect();
     return {
       width: state.transformPendingW,
       center: { ...state.transformCenter },
       rightClient: {
-        x: canvasRect.left + right.x * canvasRect.width / state.mainCanvas.width,
-        y: canvasRect.top + right.y * canvasRect.height / state.mainCanvas.height,
+        x: canvasRect.left + (right.x * canvasRect.width) / state.mainCanvas.width,
+        y: canvasRect.top + (right.y * canvasRect.height) / state.mainCanvas.height,
       },
     };
   });
@@ -92,9 +102,9 @@ test('rotated frame moves only from its visible interior and supports keyboard n
     const { state } = await import('/static/js/editor/state.js');
     state.snapEnabled = false;
     const rect = state.mainCanvas.getBoundingClientRect();
-    const toClient = point => ({
-      x: rect.left + point.x * rect.width / state.mainCanvas.width,
-      y: rect.top + point.y * rect.height / state.mainCanvas.height,
+    const toClient = (point) => ({
+      x: rect.left + (point.x * rect.width) / state.mainCanvas.width,
+      y: rect.top + (point.y * rect.height) / state.mainCanvas.height,
     });
     return {
       center: { ...state.transformCenter },
@@ -148,40 +158,49 @@ test('rotated frame moves only from its visible interior and supports keyboard n
 
   await page.locator('#ge-transform-x').fill('250');
   await page.locator('#ge-transform-y').fill('180');
-  await expect.poll(async () => page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return { ...state.transformCenter };
-  })).toEqual({ x: 250, y: 180 });
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => {
+        const { state } = await import('/static/js/editor/state.js');
+        return { ...state.transformCenter };
+      }),
+    )
+    .toEqual({ x: 250, y: 180 });
 
   await page.keyboard.press('Escape');
   await expect(page.locator('#ge-transform-section')).toBeHidden();
-  await expect.poll(async () => page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    return state.transformActive;
-  })).toBe(false);
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => {
+        const { state } = await import('/static/js/editor/state.js');
+        return state.transformActive;
+      }),
+    )
+    .toBe(false);
 });
 
 test('transform previews remain source-derived and reject unsafe allocations', async ({ page }) => {
   await openBlankEditor(page, { width: 240, height: 160 }, 'Transform source integrity');
   await page.evaluate(async () => {
     const { state } = await import('/static/js/editor/state.js');
-    const layer = state.layers.find(item => item.id === state.activeLayerId);
+    const layer = state.layers.find((item) => item.id === state.activeLayerId);
     layer.ctx.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
     for (let y = 0; y < layer.canvas.height; y += 8) {
       for (let x = 0; x < layer.canvas.width; x += 8) {
-        layer.ctx.fillStyle = ((x / 8 + y / 8) % 2) ? '#f24f5f' : '#27c2a3';
+        layer.ctx.fillStyle = (x / 8 + y / 8) % 2 ? '#f24f5f' : '#27c2a3';
         layer.ctx.fillRect(x, y, 8, 8);
       }
     }
   });
-  const layerSnapshot = () => page.evaluate(async () => {
-    const { state } = await import('/static/js/editor/state.js');
-    const layer = state.layers.find(item => item.id === state.activeLayerId);
-    const pixels = layer.ctx.getImageData(0, 0, layer.canvas.width, layer.canvas.height).data;
-    let hash = 2166136261;
-    for (const value of pixels) hash = Math.imul(hash ^ value, 16777619);
-    return { width: layer.canvas.width, height: layer.canvas.height, hash: hash >>> 0 };
-  });
+  const layerSnapshot = () =>
+    page.evaluate(async () => {
+      const { state } = await import('/static/js/editor/state.js');
+      const layer = state.layers.find((item) => item.id === state.activeLayerId);
+      const pixels = layer.ctx.getImageData(0, 0, layer.canvas.width, layer.canvas.height).data;
+      let hash = 2166136261;
+      for (const value of pixels) hash = Math.imul(hash ^ value, 16777619);
+      return { width: layer.canvas.width, height: layer.canvas.height, hash: hash >>> 0 };
+    });
 
   await selectTool(page, 'transform');
   const originalWidth = Number(await page.locator('#ge-transform-w').inputValue());
@@ -220,31 +239,35 @@ test('mobile touch input can grab every transform handle', async ({ browser, bro
     const cdp = await context.newCDPSession(page);
     const ids = ['tl', 't', 'tr', 'r', 'br', 'b', 'bl', 'l', 'rot'];
 
-    const handlePoint = id => page.evaluate(async handleId => {
-      const { state } = await import('/static/js/editor/state.js');
-      const { transformFrameGeometry } = await import('/static/js/editor/transform-frame-geometry.js');
-      const frame = {
-        centerX: state.transformCenter.x,
-        centerY: state.transformCenter.y,
-        width: state.transformPendingW,
-        height: state.transformPendingH,
-        rotation: state.transformPendingRot,
-      };
-      const rect = state.mainCanvas.getBoundingClientRect();
-      const outside = transformFrameGeometry(frame, { zoom: state.zoom }).rotationHandle;
-      const x = rect.left + outside.x * rect.width / state.mainCanvas.width;
-      const y = rect.top + outside.y * rect.height / state.mainCanvas.height;
-      const area = state.container.querySelector('.ge-canvas-area').getBoundingClientRect();
-      const popup = state.transformPopup?.getBoundingClientRect();
-      const rotationInside = y < area.top + 6 || x < area.left + 6 || x > area.right - 6 ||
-        !!(popup && x >= popup.left && x <= popup.right && y >= popup.top && y <= popup.bottom);
-      const geometry = transformFrameGeometry(frame, { zoom: state.zoom, rotationInside });
-      const handle = geometry.handles.find(item => item.id === handleId);
-      return {
-        x: rect.left + handle.x * rect.width / state.mainCanvas.width,
-        y: rect.top + handle.y * rect.height / state.mainCanvas.height,
-      };
-    }, id);
+    const handlePoint = (id) =>
+      page.evaluate(async (handleId) => {
+        const { state } = await import('/static/js/editor/state.js');
+        const { transformFrameGeometry } = await import('/static/js/editor/transform-frame-geometry.js');
+        const frame = {
+          centerX: state.transformCenter.x,
+          centerY: state.transformCenter.y,
+          width: state.transformPendingW,
+          height: state.transformPendingH,
+          rotation: state.transformPendingRot,
+        };
+        const rect = state.mainCanvas.getBoundingClientRect();
+        const outside = transformFrameGeometry(frame, { zoom: state.zoom }).rotationHandle;
+        const x = rect.left + (outside.x * rect.width) / state.mainCanvas.width;
+        const y = rect.top + (outside.y * rect.height) / state.mainCanvas.height;
+        const area = state.container.querySelector('.ge-canvas-area').getBoundingClientRect();
+        const popup = state.transformPopup?.getBoundingClientRect();
+        const rotationInside =
+          y < area.top + 6 ||
+          x < area.left + 6 ||
+          x > area.right - 6 ||
+          !!(popup && x >= popup.left && x <= popup.right && y >= popup.top && y <= popup.bottom);
+        const geometry = transformFrameGeometry(frame, { zoom: state.zoom, rotationInside });
+        const handle = geometry.handles.find((item) => item.id === handleId);
+        return {
+          x: rect.left + (handle.x * rect.width) / state.mainCanvas.width,
+          y: rect.top + (handle.y * rect.height) / state.mainCanvas.height,
+        };
+      }, id);
 
     for (let index = 0; index < ids.length; index += 1) {
       const expectedId = ids[index];
@@ -253,15 +276,23 @@ test('mobile touch input can grab every transform handle', async ({ browser, bro
         type: 'touchStart',
         touchPoints: [{ x: point.x, y: point.y, id: index + 1, radiusX: 4, radiusY: 4 }],
       });
-      await expect.poll(async () => page.evaluate(async () => {
-        const { state } = await import('/static/js/editor/state.js');
-        return state.transformHandle;
-      })).toBe(expectedId);
+      await expect
+        .poll(async () =>
+          page.evaluate(async () => {
+            const { state } = await import('/static/js/editor/state.js');
+            return state.transformHandle;
+          }),
+        )
+        .toBe(expectedId);
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await expect.poll(async () => page.evaluate(async () => {
-        const { state } = await import('/static/js/editor/state.js');
-        return state.transformHandle;
-      })).toBe(null);
+      await expect
+        .poll(async () =>
+          page.evaluate(async () => {
+            const { state } = await import('/static/js/editor/state.js');
+            return state.transformHandle;
+          }),
+        )
+        .toBe(null);
     }
 
     const right = await handlePoint('r');
@@ -277,18 +308,22 @@ test('mobile touch input can grab every transform handle', async ({ browser, bro
       type: 'touchMove',
       touchPoints: [{ x: right.x + 80, y: right.y, id: 20, radiusX: 4, radiusY: 4 }],
     });
-    await expect.poll(async () => page.evaluate(async () => {
-      const { state } = await import('/static/js/editor/state.js');
-      return state.transformPendingW;
-    })).toBeGreaterThan(widthBefore);
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const { state } = await import('/static/js/editor/state.js');
+          return state.transformPendingW;
+        }),
+      )
+      .toBeGreaterThan(widthBefore);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 
     const center = await page.evaluate(async () => {
       const { state } = await import('/static/js/editor/state.js');
       const rect = state.mainCanvas.getBoundingClientRect();
       return {
-        x: rect.left + state.transformCenter.x * rect.width / state.mainCanvas.width,
-        y: rect.top + state.transformCenter.y * rect.height / state.mainCanvas.height,
+        x: rect.left + (state.transformCenter.x * rect.width) / state.mainCanvas.width,
+        y: rect.top + (state.transformCenter.y * rect.height) / state.mainCanvas.height,
         zoom: state.zoom,
       };
     });
@@ -296,10 +331,14 @@ test('mobile touch input can grab every transform handle', async ({ browser, bro
       type: 'touchStart',
       touchPoints: [{ x: center.x, y: center.y, id: 30, radiusX: 4, radiusY: 4 }],
     });
-    await expect.poll(async () => page.evaluate(async () => {
-      const { state } = await import('/static/js/editor/state.js');
-      return state.transformHandle;
-    })).toBe('move');
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const { state } = await import('/static/js/editor/state.js');
+          return state.transformHandle;
+        }),
+      )
+      .toBe('move');
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
       touchPoints: [
@@ -307,10 +346,14 @@ test('mobile touch input can grab every transform handle', async ({ browser, bro
         { x: center.x + 20, y: center.y, id: 31, radiusX: 4, radiusY: 4 },
       ],
     });
-    await expect.poll(async () => page.evaluate(async () => {
-      const { state } = await import('/static/js/editor/state.js');
-      return state.transformHandle;
-    })).toBe(null);
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const { state } = await import('/static/js/editor/state.js');
+          return state.transformHandle;
+        }),
+      )
+      .toBe(null);
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
       touchPoints: [
@@ -318,10 +361,14 @@ test('mobile touch input can grab every transform handle', async ({ browser, bro
         { x: center.x + 45, y: center.y, id: 31, radiusX: 4, radiusY: 4 },
       ],
     });
-    await expect.poll(async () => page.evaluate(async () => {
-      const { state } = await import('/static/js/editor/state.js');
-      return state.zoom;
-    })).toBeGreaterThan(center.zoom);
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const { state } = await import('/static/js/editor/state.js');
+          return state.zoom;
+        }),
+      )
+      .toBeGreaterThan(center.zoom);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   } finally {
     await context.close();
@@ -336,27 +383,28 @@ test('transform handle keeps tracking when the pointer crosses the right panel',
   const setup = await page.evaluate(async () => {
     const { state } = await import('/static/js/editor/state.js');
     const { transformFrameGeometry } = await import('/static/js/editor/transform-frame-geometry.js');
-    const geometry = transformFrameGeometry({
-      centerX: state.transformCenter.x,
-      centerY: state.transformCenter.y,
-      width: state.transformPendingW,
-      height: state.transformPendingH,
-      rotation: state.transformPendingRot,
-    }, { zoom: state.zoom });
-    const right = geometry.resizeHandles.find(handle => handle.id === 'r');
+    const geometry = transformFrameGeometry(
+      {
+        centerX: state.transformCenter.x,
+        centerY: state.transformCenter.y,
+        width: state.transformPendingW,
+        height: state.transformPendingH,
+        rotation: state.transformPendingRot,
+      },
+      { zoom: state.zoom },
+    );
+    const right = geometry.resizeHandles.find((handle) => handle.id === 'r');
     const rect = state.mainCanvas.getBoundingClientRect();
     const panel = document.querySelector('.ge-right-panel');
     const panelBox = panel ? panel.getBoundingClientRect() : null;
     return {
       width: state.transformPendingW,
       handle: {
-        x: rect.left + right.x * rect.width / state.mainCanvas.width,
-        y: rect.top + right.y * rect.height / state.mainCanvas.height,
+        x: rect.left + (right.x * rect.width) / state.mainCanvas.width,
+        y: rect.top + (right.y * rect.height) / state.mainCanvas.height,
       },
       // A point safely inside the right panel (editor chrome).
-      panelPoint: panelBox
-        ? { x: panelBox.left + panelBox.width / 2, y: rect.top + rect.height / 2 }
-        : null,
+      panelPoint: panelBox ? { x: panelBox.left + panelBox.width / 2, y: rect.top + rect.height / 2 } : null,
     };
   });
   expect(setup.panelPoint, 'right panel must be visible on desktop').toBeTruthy();
@@ -388,24 +436,28 @@ test('phone transform overlay follows the canvas through refits and zoom', async
     const fitBefore = await page.evaluate(async () => (await import('/static/js/editor/state.js')).state.zoom);
     await selectTool(page, 'transform');
     await expect(page.locator('#ge-transform-section')).toBeVisible();
-    const alignment = () => page.evaluate(async () => {
-      const { state } = await import('/static/js/editor/state.js');
-      const overlay = state.transformOverlay.getBoundingClientRect();
-      const canvas = state.mainCanvas.getBoundingClientRect();
-      return {
-        zoom: state.zoom,
-        overlayScale: overlay.width / state.transformOverlay.width,
-        covers: overlay.left <= canvas.left + 1 && overlay.top <= canvas.top + 1
-          && overlay.right >= canvas.right - 1 && overlay.bottom >= canvas.bottom - 1,
-      };
-    });
+    const alignment = () =>
+      page.evaluate(async () => {
+        const { state } = await import('/static/js/editor/state.js');
+        const overlay = state.transformOverlay.getBoundingClientRect();
+        const canvas = state.mainCanvas.getBoundingClientRect();
+        return {
+          zoom: state.zoom,
+          overlayScale: overlay.width / state.transformOverlay.width,
+          covers:
+            overlay.left <= canvas.left + 1 &&
+            overlay.top <= canvas.top + 1 &&
+            overlay.right >= canvas.right - 1 &&
+            overlay.bottom >= canvas.bottom - 1,
+        };
+      });
     // Selecting Transform collapses the Layers sheet, which refits the canvas.
     await expect.poll(async () => (await alignment()).zoom).not.toBe(fitBefore);
     let current = await alignment();
     expect(Math.abs(current.overlayScale - current.zoom)).toBeLessThan(0.002);
     expect(current.covers).toBe(true);
 
-    await page.locator('#ge-zoom-in').evaluate(button => button.click());
+    await page.locator('#ge-zoom-in').evaluate((button) => button.click());
     await expect.poll(async () => (await alignment()).zoom).toBeGreaterThan(current.zoom);
     current = await alignment();
     expect(Math.abs(current.overlayScale - current.zoom)).toBeLessThan(0.002);

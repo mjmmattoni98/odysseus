@@ -70,16 +70,16 @@ authority nor its request restrictions. Skill tests/audits in
 `routes/skills_routes.py` also invoke the loop with task/user messages; generated
 audit context must not manufacture grants.
 
-| Question | Current source |
-| --- | --- |
-| Requested operation | User intent classifiers, exact safe-read resolver; ultimately parsed/repaired model tool block |
-| Available capabilities | Registry/MCP inventory, profiles, RAG, TurnContract and request-specific schema filters |
-| Authorized capabilities | Fragmented policy, privileges, run security and approval checks; no independent envelope |
-| Restrictions | Route toggles, owner/global policy, plan/compare/incognito, dispatcher owner/workspace checks |
-| Approval required | Deterministic run-security decision; model output can propose the action but cannot consume approval |
-| Approval input scope | Server-sealed exact tool/content and owner/session/workspace/document binding |
-| Nested state | Explicit policy/contract/workspace/context forwarding and journal lineage; no authority snapshot |
-| Model influence | Tool/input proposals, repairs, recovery choices, generated task/audit prompts; availability currently participates in execution gating |
+| Question                | Current source                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Requested operation     | User intent classifiers, exact safe-read resolver; ultimately parsed/repaired model tool block                                         |
+| Available capabilities  | Registry/MCP inventory, profiles, RAG, TurnContract and request-specific schema filters                                                |
+| Authorized capabilities | Fragmented policy, privileges, run security and approval checks; no independent envelope                                               |
+| Restrictions            | Route toggles, owner/global policy, plan/compare/incognito, dispatcher owner/workspace checks                                          |
+| Approval required       | Deterministic run-security decision; model output can propose the action but cannot consume approval                                   |
+| Approval input scope    | Server-sealed exact tool/content and owner/session/workspace/document binding                                                          |
+| Nested state            | Explicit policy/contract/workspace/context forwarding and journal lineage; no authority snapshot                                       |
+| Model influence         | Tool/input proposals, repairs, recovery choices, generated task/audit prompts; availability currently participates in execution gating |
 
 ## Implementation plan and contract
 
@@ -195,21 +195,21 @@ New authority tests use the raw dispatcher and prove denial before dispatch.
 
 ## File ownership and reasons
 
-| Production file | Wave 2 change |
-| --- | --- |
-| src/agent_runtime/authority.py | Immutable intent/admission/operation API, trusted factory, intersection/context binding, task/job snapshots |
-| routes/chat_routes.py | Capture authority before availability reconciliation; pass it into execution; guard approval ingress |
-| src/agent_loop.py | Bind logical-invocation authority; capture it in approvals and teacher takeover |
-| src/tool_execution.py | Normalize/check operations before dispatch and approval claims; bind handler context; seal actual detached launch |
-| src/teacher_escalation.py | Explicit child/approval inheritance without synthetic-prompt grants |
-| src/tool_approvals.py | Bind immutable originating authority into exact approval digest |
-| src/clean_agent_preview.py | Bind authority at the supported direct preview entry |
-| core/database.py | Add nullable server-only scheduled snapshot column and additive migration |
-| routes/task/task_routes.py | Seal direct user task inputs; deny fresh grants to internal-tool HTTP payloads |
-| src/tools/system.py | Cap model-created/edited task snapshots by active authority |
-| src/task_scheduler.py | Restore original scope/workspace for loops, admit exact built-ins/research, seal new static defaults |
-| src/bg_monitor.py | Restore original detached-job scope and current hard restrictions |
-| routes/skills_routes.py | Separate explicit user task authority from generated/internal skill prompts; guard approval ingress |
+| Production file                | Wave 2 change                                                                                                     |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| src/agent_runtime/authority.py | Immutable intent/admission/operation API, trusted factory, intersection/context binding, task/job snapshots       |
+| routes/chat_routes.py          | Capture authority before availability reconciliation; pass it into execution; guard approval ingress              |
+| src/agent_loop.py              | Bind logical-invocation authority; capture it in approvals and teacher takeover                                   |
+| src/tool_execution.py          | Normalize/check operations before dispatch and approval claims; bind handler context; seal actual detached launch |
+| src/teacher_escalation.py      | Explicit child/approval inheritance without synthetic-prompt grants                                               |
+| src/tool_approvals.py          | Bind immutable originating authority into exact approval digest                                                   |
+| src/clean_agent_preview.py     | Bind authority at the supported direct preview entry                                                              |
+| core/database.py               | Add nullable server-only scheduled snapshot column and additive migration                                         |
+| routes/task/task_routes.py     | Seal direct user task inputs; deny fresh grants to internal-tool HTTP payloads                                    |
+| src/tools/system.py            | Cap model-created/edited task snapshots by active authority                                                       |
+| src/task_scheduler.py          | Restore original scope/workspace for loops, admit exact built-ins/research, seal new static defaults              |
+| src/bg_monitor.py              | Restore original detached-job scope and current hard restrictions                                                 |
+| routes/skills_routes.py        | Separate explicit user task authority from generated/internal skill prompts; guard approval ingress               |
 
 Shared hotspots touched: chat routes, agent loop, central dispatcher, preview,
 teacher escalation, approvals, task CRUD/scheduler/system handlers, database,

@@ -17,13 +17,15 @@
  * the original size.
  */
 
-const EDGE_THRESHOLD_PX = 24;     // how close to an edge counts as "near"
+const EDGE_THRESHOLD_PX = 24; // how close to an edge counts as "near"
 
 let _ghost = null;
 let _activeZone = null;
 let _tracking = null; // { content, startRect }
 
-function _isDesktop() { return window.innerWidth > 768; }
+function _isDesktop() {
+  return window.innerWidth > 768;
+}
 
 function _dockClassForSide(side) {
   return side === 'left' ? 'modal-left-docked' : 'modal-right-docked';
@@ -45,7 +47,9 @@ function _clearDockSide(side, owner = null) {
   document.body.classList.remove(side === 'left' ? 'left-dock-active' : 'right-dock-active');
   document.documentElement.style.removeProperty(side === 'left' ? '--left-dock-w' : '--right-dock-w');
   if (side === 'left') {
-    try { window._restoreSidebarIfRouteCollapsed?.(); } catch (_) {}
+    try {
+      window._restoreSidebarIfRouteCollapsed?.();
+    } catch (_) {}
   }
 }
 
@@ -64,8 +68,8 @@ function _hideGhost() {
 function _showGhost(rect) {
   const g = _ensureGhost();
   g.style.left = rect.left + 'px';
-  g.style.top  = rect.top  + 'px';
-  g.style.width  = rect.width  + 'px';
+  g.style.top = rect.top + 'px';
+  g.style.width = rect.width + 'px';
   g.style.height = rect.height + 'px';
   g.classList.add('visible');
 }
@@ -131,16 +135,14 @@ function _zoneForContent(content, x, y) {
   // crushes it. Let it tile only into the normal right half, where the nav can
   // flip to top tabs via CSS when the window gets narrow.
   if (modal && modal.id === 'settings-modal' && zone.name !== 'right-half') return null;
-  if (modal && (modal.id === 'cookbook-modal'
-      || modal.id === 'theme-modal')
-      && zone.name !== 'maximize') return null;
+  if (modal && (modal.id === 'cookbook-modal' || modal.id === 'theme-modal') && zone.name !== 'maximize') return null;
   return zone;
 }
 
 function _clearEdgeDockResidue(modal, content) {
   const hadDockState = !!(
-    (modal && (modal.classList.contains('modal-left-docked') || modal.classList.contains('modal-right-docked')))
-    || (content && (content._preDockSnapshot || content._dockSide || content._dockSuspended))
+    (modal && (modal.classList.contains('modal-left-docked') || modal.classList.contains('modal-right-docked'))) ||
+    (content && (content._preDockSnapshot || content._dockSide || content._dockSuspended))
   );
   if (modal) {
     const hadLeft = modal.classList.contains('modal-left-docked');
@@ -149,23 +151,30 @@ function _clearEdgeDockResidue(modal, content) {
     if (hadLeft) _clearDockSide('left', modal);
     if (hadRight) _clearDockSide('right', modal);
     if (modal._dockCloseWatcher) {
-      try { modal._dockCloseWatcher.obs && modal._dockCloseWatcher.obs.disconnect(); } catch (_) {}
-      try { modal._dockCloseWatcher.parentObs && modal._dockCloseWatcher.parentObs.disconnect(); } catch (_) {}
+      try {
+        modal._dockCloseWatcher.obs && modal._dockCloseWatcher.obs.disconnect();
+      } catch (_) {}
+      try {
+        modal._dockCloseWatcher.parentObs && modal._dockCloseWatcher.parentObs.disconnect();
+      } catch (_) {}
       delete modal._dockCloseWatcher;
     }
   }
   if (!content) return;
   if (content._leftDockNavObs) {
-    try { content._leftDockNavObs.navObs.disconnect(); } catch (_) {}
-    try { window.removeEventListener('resize', content._leftDockNavObs.reanchor); } catch (_) {}
+    try {
+      content._leftDockNavObs.navObs.disconnect();
+    } catch (_) {}
+    try {
+      window.removeEventListener('resize', content._leftDockNavObs.reanchor);
+    } catch (_) {}
     delete content._leftDockNavObs;
   }
   delete content._preDockSnapshot;
   delete content._dockSide;
   delete content._dockSuspended;
   if (hadDockState) {
-    ['right', 'bottom', 'max-width', 'border-radius']
-      .forEach(p => content.style.removeProperty(p));
+    ['right', 'bottom', 'max-width', 'border-radius'].forEach((p) => content.style.removeProperty(p));
   }
 }
 
@@ -190,36 +199,40 @@ function _applySnap(content, rect, zoneName) {
   if (!content.dataset._tilePreSnap) {
     content.dataset._tilePreSnap = JSON.stringify({
       position: 'fixed',
-      left:   content.style.left || (Math.round(_fromRect.left) + 'px'),
-      top:    content.style.top  || (Math.round(_fromRect.top)  + 'px'),
-      width:  content.style.width,
+      left: content.style.left || Math.round(_fromRect.left) + 'px',
+      top: content.style.top || Math.round(_fromRect.top) + 'px',
+      width: content.style.width,
       height: content.style.height,
       maxHeight: content.style.maxHeight,
       transform: content.style.transform,
     });
   }
-  content.style.transition = 'left 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)';
+  content.style.transition =
+    'left 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)';
   // Use !important — some modals (e.g. cookbook) carry inline width/height
   // and CSS that otherwise re-center the .modal-content, which made the snap
   // "jump back to the middle" on release.
   content.style.setProperty('position', 'fixed', 'important');
-  content.style.setProperty('left',   rect.left   + 'px', 'important');
-  content.style.setProperty('top',    rect.top    + 'px', 'important');
-  content.style.setProperty('width',  rect.width  + 'px', 'important');
+  content.style.setProperty('left', rect.left + 'px', 'important');
+  content.style.setProperty('top', rect.top + 'px', 'important');
+  content.style.setProperty('width', rect.width + 'px', 'important');
   content.style.setProperty('height', rect.height + 'px', 'important');
   content.style.setProperty('max-height', rect.height + 'px', 'important');
   content.style.setProperty('margin', '0', 'important');
   content.style.setProperty('transform', 'none', 'important');
   content.dataset._tileZone = zoneName;
-  setTimeout(() => { content.style.transition = ''; }, 250);
+  setTimeout(() => {
+    content.style.transition = '';
+  }, 250);
 }
 
 function _unsnap(content) {
   const pre = content.dataset._tilePreSnap;
   if (!pre) return;
   // Clear the !important snap props first — Object.assign can't override them.
-  ['position', 'left', 'top', 'width', 'height', 'max-height', 'margin', 'transform']
-    .forEach(p => content.style.removeProperty(p));
+  ['position', 'left', 'top', 'width', 'height', 'max-height', 'margin', 'transform'].forEach((p) =>
+    content.style.removeProperty(p),
+  );
   try {
     const r = JSON.parse(pre);
     Object.assign(content.style, r);
@@ -295,11 +308,12 @@ document.addEventListener('pointerup', () => {
 // Re-clamp every currently-snapped window so it keeps filling its zone after
 // the safe-rect changes (viewport resize, sidebar toggle, etc.).
 function _reclampAll(animate = false) {
-  document.querySelectorAll('.modal-content[data-_tile-zone], .research-pane[data-_tile-zone]').forEach(c => {
+  document.querySelectorAll('.modal-content[data-_tile-zone], .research-pane[data-_tile-zone]').forEach((c) => {
     const name = c.dataset._tileZone;
     if (!name) return;
     const safe = _viewportSafeRect();
-    const W = safe.right - safe.left, H = safe.bottom - safe.top;
+    const W = safe.right - safe.left,
+      H = safe.bottom - safe.top;
     let r;
     switch (name) {
       // Migrate every retired top-edge state to the single sidebar-aware one.
@@ -309,23 +323,39 @@ function _reclampAll(animate = false) {
         c.dataset._tileZone = 'maximize';
         r = { left: safe.left, top: safe.top, width: W, height: H };
         break;
-      case 'left-half':      r = { left: safe.left, top: safe.top, width: W/2, height: H }; break;
-      case 'right-half':     r = { left: safe.left + W/2, top: safe.top, width: W/2, height: H }; break;
+      case 'left-half':
+        r = { left: safe.left, top: safe.top, width: W / 2, height: H };
+        break;
+      case 'right-half':
+        r = { left: safe.left + W / 2, top: safe.top, width: W / 2, height: H };
+        break;
       case 'bottom-half':
         _unsnap(c);
         return;
-      case 'top-left':       r = { left: safe.left, top: safe.top, width: W/2, height: H/2 }; break;
-      case 'top-right':      r = { left: safe.left + W/2, top: safe.top, width: W/2, height: H/2 }; break;
-      case 'bottom-left':    r = { left: safe.left, top: safe.top + H/2, width: W/2, height: H/2 }; break;
-      case 'bottom-right':   r = { left: safe.left + W/2, top: safe.top + H/2, width: W/2, height: H/2 }; break;
-      default: return;
+      case 'top-left':
+        r = { left: safe.left, top: safe.top, width: W / 2, height: H / 2 };
+        break;
+      case 'top-right':
+        r = { left: safe.left + W / 2, top: safe.top, width: W / 2, height: H / 2 };
+        break;
+      case 'bottom-left':
+        r = { left: safe.left, top: safe.top + H / 2, width: W / 2, height: H / 2 };
+        break;
+      case 'bottom-right':
+        r = { left: safe.left + W / 2, top: safe.top + H / 2, width: W / 2, height: H / 2 };
+        break;
+      default:
+        return;
     }
     if (animate) {
-      c.style.transition = 'left 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)';
-      setTimeout(() => { c.style.transition = ''; }, 250);
+      c.style.transition =
+        'left 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)';
+      setTimeout(() => {
+        c.style.transition = '';
+      }, 250);
     }
     c.style.setProperty('left', r.left + 'px', 'important');
-    c.style.setProperty('top',  r.top  + 'px', 'important');
+    c.style.setProperty('top', r.top + 'px', 'important');
     c.style.setProperty('width', r.width + 'px', 'important');
     c.style.setProperty('height', r.height + 'px', 'important');
     c.style.setProperty('max-height', r.height + 'px', 'important');
@@ -337,7 +367,11 @@ function _reclampAllThrottled(animate) {
   if (_reclampPending) return;
   _reclampPending = true;
   requestAnimationFrame(() => {
-    try { _reclampAll(animate); } finally { _reclampPending = false; }
+    try {
+      _reclampAll(animate);
+    } finally {
+      _reclampPending = false;
+    }
   });
 }
 
@@ -366,13 +400,21 @@ if (document.readyState === 'loading') {
 
 // Show the snap-zone ghost for a point and return the zone (or null).
 export function previewZoneAt(x, y, target = null) {
-  if (!_isDesktop()) { _hideGhost(); _activeZone = null; return null; }
-  const content = target && target.querySelector
-    ? (target.querySelector('.modal-content, .research-pane') || target)
-    : null;
+  if (!_isDesktop()) {
+    _hideGhost();
+    _activeZone = null;
+    return null;
+  }
+  const content =
+    target && target.querySelector ? target.querySelector('.modal-content, .research-pane') || target : null;
   const zone = content ? _zoneForContent(content, x, y) : _zoneForPointer(x, y);
-  if (zone) { _showGhost(zone.rect); _activeZone = zone; }
-  else { _hideGhost(); _activeZone = null; }
+  if (zone) {
+    _showGhost(zone.rect);
+    _activeZone = zone;
+  } else {
+    _hideGhost();
+    _activeZone = null;
+  }
   return zone;
 }
 
@@ -392,7 +434,7 @@ export function _zoneForContentForTests(content, x, y) {
 // Snap a modal (its .modal-content) into a previously-detected zone.
 export function snapModalToZone(modal, zone) {
   if (!modal || !zone) return;
-  const content = modal.querySelector ? (modal.querySelector('.modal-content, .research-pane') || modal) : modal;
+  const content = modal.querySelector ? modal.querySelector('.modal-content, .research-pane') || modal : modal;
   if (!content) return;
   // Old callers still request `fullscreen`; keep them from recreating the
   // retired viewport-covering or half-height top states.

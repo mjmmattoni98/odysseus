@@ -92,7 +92,7 @@ function _positionToastForOpenPanel(el) {
   // layouts the panel can occupy the whole width, so retain the normal edge
   // position instead of forcing the toast underneath the panel.
   const gap = 8;
-  const availableWidth = rect.left - (gap * 2);
+  const availableWidth = rect.left - gap * 2;
   if (availableWidth < 220) return;
   el.style.left = 'auto';
   el.style.right = `${Math.max(12, vw - rect.left + gap)}px`;
@@ -144,7 +144,8 @@ function _spaceWindowId(win) {
   if (!win || !document.contains(win)) return null;
   const modal = _visibleModalForSpace(win);
   if (modal && Modals.isRegistered(modal.id)) return modal.id;
-  if (win.closest?.('.doc-editor-pane') && Modals.isRegistered('doc-panel') && !Modals.isMinimized('doc-panel')) return 'doc-panel';
+  if (win.closest?.('.doc-editor-pane') && Modals.isRegistered('doc-panel') && !Modals.isMinimized('doc-panel'))
+    return 'doc-panel';
   return null;
 }
 
@@ -155,7 +156,7 @@ function _windowAtPointer() {
   const candidates = [
     ...document.querySelectorAll('.modal:not(.hidden):not(.modal-minimized) .modal-content'),
     ...document.querySelectorAll('.doc-editor-pane'),
-  ].filter(el => {
+  ].filter((el) => {
     if (!document.contains(el)) return false;
     const r = el.getBoundingClientRect();
     return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
@@ -173,7 +174,8 @@ function _closeHoveredWindow() {
   if (!win) {
     try {
       const underPointer = document.elementFromPoint(_lastPointerClientX, _lastPointerClientY);
-      win = underPointer?.closest?.('.modal:not(.hidden):not(.modal-minimized) .modal-content, .doc-editor-pane') || null;
+      win =
+        underPointer?.closest?.('.modal:not(.hidden):not(.modal-minimized) .modal-content, .doc-editor-pane') || null;
     } catch {}
   }
   if (!win) win = hoveredToggleWindow;
@@ -182,9 +184,15 @@ function _closeHoveredWindow() {
   if (modalForWin?.id === 'email-lib-modal') {
     const closeBtn = document.getElementById('email-lib-close') || modalForWin.querySelector('.close-btn');
     if (closeBtn) {
-      try { closeBtn.click(); return true; } catch {}
+      try {
+        closeBtn.click();
+        return true;
+      } catch {}
     }
-    try { modalForWin.remove(); return true; } catch {}
+    try {
+      modalForWin.remove();
+      return true;
+    } catch {}
   }
   const id = _spaceWindowId(win);
   if (id && Modals.isRegistered(id)) {
@@ -195,9 +203,15 @@ function _closeHoveredWindow() {
   if (!modal) return false;
   const closeBtn = modal.querySelector('.close-btn, .modal-close, .modal-close-btn, [data-action="close"]');
   if (closeBtn) {
-    try { closeBtn.click(); return true; } catch {}
+    try {
+      closeBtn.click();
+      return true;
+    } catch {}
   }
-  try { modal.classList.add('hidden'); return true; } catch {}
+  try {
+    modal.classList.add('hidden');
+    return true;
+  } catch {}
   return false;
 }
 
@@ -223,7 +237,9 @@ function _activateSpaceCard(card) {
   card.dataset.spaceToggle = '1';
   card.click();
   setTimeout(() => {
-    try { delete card.dataset.spaceToggle; } catch {}
+    try {
+      delete card.dataset.spaceToggle;
+    } catch {}
   }, 0);
   return true;
 }
@@ -231,56 +247,72 @@ function _activateSpaceCard(card) {
 function _initHoverCardSpaceToggle() {
   if (document._odysseusHoverCardSpaceToggle) return;
   document._odysseusHoverCardSpaceToggle = true;
-  document.addEventListener('pointerover', (e) => {
-    _lastPointerClientX = e.clientX;
-    _lastPointerClientY = e.clientY;
-    const chip = e.target?.closest?.('.minimized-dock-chip[data-modal-id]');
-    if (chip) hoveredDockChip = chip;
-    const card = e.target?.closest?.(SPACE_CARD_SELECTOR);
-    if (card) hoveredToggleCard = card;
-    const win = e.target?.closest?.('.modal:not(.hidden):not(.modal-minimized) .modal-content, .doc-editor-pane');
-    if (win) hoveredToggleWindow = win;
-  }, true);
-  document.addEventListener('pointermove', (e) => {
-    _lastPointerClientX = e.clientX;
-    _lastPointerClientY = e.clientY;
-  }, true);
-  document.addEventListener('pointerout', (e) => {
-    const next = e.relatedTarget;
-    if (hoveredDockChip && (!next || !hoveredDockChip.contains(next))) hoveredDockChip = null;
-    if (hoveredToggleCard && (!next || !hoveredToggleCard.contains(next))) hoveredToggleCard = null;
-    if (hoveredToggleWindow && (!next || !hoveredToggleWindow.contains(next))) hoveredToggleWindow = null;
-  }, true);
-  document.addEventListener('keydown', (e) => {
-    if (e.code !== 'Space' || e.repeat) return;
-    // The image editor owns Space (hold to pan, otherwise text fields type a
-    // space). A card/window toggle must never fire while it is open, or the
-    // hovered gallery card can click itself closed underneath the editor.
-    if (document.body?.classList.contains('ge-editor-open')) return;
-    if (hoveredToggleCard && _isSpaceVisible(hoveredToggleCard)) {
-      if (_spaceIsBlocked(e, hoveredToggleCard)) return;
-      e.preventDefault();
-      _activateSpaceCard(hoveredToggleCard);
-      return;
-    }
-    if (hoveredDockChip && document.contains(hoveredDockChip)) {
-      if (_spaceIsBlocked(e, hoveredDockChip)) return;
-      const id = hoveredDockChip.dataset.modalId;
-      if (id && Modals.isRegistered(id)) {
+  document.addEventListener(
+    'pointerover',
+    (e) => {
+      _lastPointerClientX = e.clientX;
+      _lastPointerClientY = e.clientY;
+      const chip = e.target?.closest?.('.minimized-dock-chip[data-modal-id]');
+      if (chip) hoveredDockChip = chip;
+      const card = e.target?.closest?.(SPACE_CARD_SELECTOR);
+      if (card) hoveredToggleCard = card;
+      const win = e.target?.closest?.('.modal:not(.hidden):not(.modal-minimized) .modal-content, .doc-editor-pane');
+      if (win) hoveredToggleWindow = win;
+    },
+    true,
+  );
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      _lastPointerClientX = e.clientX;
+      _lastPointerClientY = e.clientY;
+    },
+    true,
+  );
+  document.addEventListener(
+    'pointerout',
+    (e) => {
+      const next = e.relatedTarget;
+      if (hoveredDockChip && (!next || !hoveredDockChip.contains(next))) hoveredDockChip = null;
+      if (hoveredToggleCard && (!next || !hoveredToggleCard.contains(next))) hoveredToggleCard = null;
+      if (hoveredToggleWindow && (!next || !hoveredToggleWindow.contains(next))) hoveredToggleWindow = null;
+    },
+    true,
+  );
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      // The image editor owns Space (hold to pan, otherwise text fields type a
+      // space). A card/window toggle must never fire while it is open, or the
+      // hovered gallery card can click itself closed underneath the editor.
+      if (document.body?.classList.contains('ge-editor-open')) return;
+      if (hoveredToggleCard && _isSpaceVisible(hoveredToggleCard)) {
+        if (_spaceIsBlocked(e, hoveredToggleCard)) return;
         e.preventDefault();
-        Modals.restore(id);
+        _activateSpaceCard(hoveredToggleCard);
+        return;
       }
-      return;
-    }
-    const id = _spaceWindowId(hoveredToggleWindow);
-    if (!id) return;
-    // A window that is read or edited in place (a note) counts as in use
-    // while it is open, even when nothing in it has focus.
-    if (hoveredToggleWindow.closest?.('[data-space-minimize="off"]')) return;
-    if (_spaceIsBlocked(e, hoveredToggleWindow)) return;
-    e.preventDefault();
-    Modals.minimize(id);
-  }, true);
+      if (hoveredDockChip && document.contains(hoveredDockChip)) {
+        if (_spaceIsBlocked(e, hoveredDockChip)) return;
+        const id = hoveredDockChip.dataset.modalId;
+        if (id && Modals.isRegistered(id)) {
+          e.preventDefault();
+          Modals.restore(id);
+        }
+        return;
+      }
+      const id = _spaceWindowId(hoveredToggleWindow);
+      if (!id) return;
+      // A window that is read or edited in place (a note) counts as in use
+      // while it is open, even when nothing in it has focus.
+      if (hoveredToggleWindow.closest?.('[data-space-minimize="off"]')) return;
+      if (_spaceIsBlocked(e, hoveredToggleWindow)) return;
+      e.preventDefault();
+      Modals.minimize(id);
+    },
+    true,
+  );
 }
 
 _initHoverCardSpaceToggle();
@@ -292,9 +324,8 @@ export async function copyToClipboard(text) {
   try {
     await navigator.clipboard.writeText(text);
     showToast('Copied');
-  }
-  catch {
-    withClipboardTextarea(text, 'position:fixed;left:-9999px;top:-9999px;opacity:0', field => {
+  } catch {
+    withClipboardTextarea(text, 'position:fixed;left:-9999px;top:-9999px;opacity:0', (field) => {
       field.select();
       document.execCommand('copy');
     });
@@ -312,29 +343,39 @@ function _wireToastSwipe(el) {
   if (!el || el._swipeWired) return;
   el._swipeWired = true;
   const DISMISS_PX = 70;
-  let startX = 0, currentX = 0, swiping = false;
-  el.addEventListener('touchstart', (e) => {
-    if (!el.classList.contains('show')) return;
-    const t = e.touches[0];
-    if (!t) return;
-    startX = t.clientX;
-    currentX = t.clientX;
-    swiping = true;
-    // Kill the slide-in transition mid-flight so the touch tracks the
-    // finger 1:1 instead of fighting a still-running animation.
-    el.style.transition = 'none';
-  }, { passive: true });
-  el.addEventListener('touchmove', (e) => {
-    if (!swiping) return;
-    const t = e.touches[0];
-    if (!t) return;
-    currentX = t.clientX;
-    const dx = currentX - startX;
-    el.style.transform = `translateX(${dx}px)`;
-    // Fade as the toast leaves the rest position — visual cue for
-    // approaching the dismiss threshold.
-    el.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 200));
-  }, { passive: true });
+  let startX = 0,
+    currentX = 0,
+    swiping = false;
+  el.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!el.classList.contains('show')) return;
+      const t = e.touches[0];
+      if (!t) return;
+      startX = t.clientX;
+      currentX = t.clientX;
+      swiping = true;
+      // Kill the slide-in transition mid-flight so the touch tracks the
+      // finger 1:1 instead of fighting a still-running animation.
+      el.style.transition = 'none';
+    },
+    { passive: true },
+  );
+  el.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!swiping) return;
+      const t = e.touches[0];
+      if (!t) return;
+      currentX = t.clientX;
+      const dx = currentX - startX;
+      el.style.transform = `translateX(${dx}px)`;
+      // Fade as the toast leaves the rest position — visual cue for
+      // approaching the dismiss threshold.
+      el.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 200));
+    },
+    { passive: true },
+  );
   const endSwipe = () => {
     if (!swiping) return;
     swiping = false;
@@ -368,7 +409,8 @@ function _wireToastSwipe(el) {
  */
 export function showToast(msg, durationOrOpts) {
   fetch('/api/tasks/notification-logs', {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ body: String(msg || ''), status: 'success' }),
   }).catch(() => {});
@@ -378,10 +420,25 @@ export function showToast(msg, durationOrOpts) {
   _wireToastSwipe(toastEl);
   toastEl.textContent = '';
   toastEl.classList.remove('error');
-  toastEl.classList.remove('toast-ai-reply-progress', 'toast-ai-reply-result', 'toast-sending', 'toast-message-sent', 'toast-transform-hint');
+  toastEl.classList.remove(
+    'toast-ai-reply-progress',
+    'toast-ai-reply-result',
+    'toast-sending',
+    'toast-message-sent',
+    'toast-transform-hint',
+  );
 
-  let duration = 1200, actionLabel = null, onAction = null, actionHint = null, actionIcon = null, leadingIcon = null, toastClass = null, aiReplyProgress = false, aiReplyResult = false;
-  let secondaryLabel = null, onSecondaryAction = null;
+  let duration = 1200,
+    actionLabel = null,
+    onAction = null,
+    actionHint = null,
+    actionIcon = null,
+    leadingIcon = null,
+    toastClass = null,
+    aiReplyProgress = false,
+    aiReplyResult = false;
+  let secondaryLabel = null,
+    onSecondaryAction = null;
   if (typeof durationOrOpts === 'object' && durationOrOpts) {
     duration = durationOrOpts.duration || 5000;
     actionLabel = durationOrOpts.action;
@@ -402,8 +459,7 @@ export function showToast(msg, durationOrOpts) {
   // ~2.5s and can never linger over the canvas or a panel (EVAL: "auto-dismiss
   // in 2.5s"). Longer informational durations (persist warnings etc.) are
   // still readable but do not pile up.
-  if (typeof document !== 'undefined' && document.body
-      && document.body.classList.contains('ge-editor-open')) {
+  if (typeof document !== 'undefined' && document.body && document.body.classList.contains('ge-editor-open')) {
     duration = Math.min(duration, 2500);
   }
   if (aiReplyProgress) toastEl.classList.add('toast-ai-reply-progress');
@@ -415,13 +471,15 @@ export function showToast(msg, durationOrOpts) {
   if (leadingIcon === 'check') {
     const icon = document.createElement('span');
     icon.className = 'toast-checkmark';
-    icon.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+    icon.innerHTML =
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
     toastEl.appendChild(icon);
   } else if (leadingIcon === 'spinner') {
     const wp = spinnerModule.createWhirlpool(14);
     const icon = wp.element;
     icon.classList.add('toast-whirlpool');
-    icon.style.cssText = 'width:14px;height:14px;margin:0 8px 0 0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;';
+    icon.style.cssText =
+      'width:14px;height:14px;margin:0 8px 0 0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;';
     toastEl.appendChild(icon);
   }
   textSpan.textContent = msg;
@@ -529,7 +587,8 @@ export function showToast(msg, durationOrOpts) {
  */
 export function showError(msg) {
   fetch('/api/tasks/notification-logs', {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ body: String(msg || ''), status: 'error' }),
   }).catch(() => {});
@@ -596,7 +655,9 @@ export function scrollHistory() {
   }
   // Throttle: only start a new scroll animation every 500ms
   if (_scrollThrottleTimer) return;
-  _scrollThrottleTimer = setTimeout(() => { _scrollThrottleTimer = null; }, 500);
+  _scrollThrottleTimer = setTimeout(() => {
+    _scrollThrottleTimer = null;
+  }, 500);
   if (!_scrollRafId) {
     _scrollRafId = requestAnimationFrame(_smoothScrollStep);
   }
@@ -635,9 +696,7 @@ export function restoreHistoryScroll(snapshot) {
   _scrollBox = box;
   const apply = () => {
     if (!box.isConnected) return;
-    box.scrollTop = snapshot.stickToBottom
-      ? Math.max(0, box.scrollHeight - box.clientHeight)
-      : snapshot.scrollTop;
+    box.scrollTop = snapshot.stickToBottom ? Math.max(0, box.scrollHeight - box.clientHeight) : snapshot.scrollTop;
   };
   apply();
   // Footer metrics and highlighted code settle on the following frames.
@@ -759,8 +818,11 @@ export function el(id) {
  * receive true/false; callers that pass alternateText can detect the third
  * action via the string 'alternate'.
  */
-export function styledConfirm(message, { confirmText = 'Confirm', cancelText = 'Cancel', alternateText = '', title = 'Confirm', danger = false } = {}) {
-  return new Promise(resolve => {
+export function styledConfirm(
+  message,
+  { confirmText = 'Confirm', cancelText = 'Cancel', alternateText = '', title = 'Confirm', danger = false } = {},
+) {
+  return new Promise((resolve) => {
     // Reuse or create the modal
     let overlay = document.getElementById('styled-confirm-overlay');
     if (!overlay) {
@@ -769,13 +831,13 @@ export function styledConfirm(message, { confirmText = 'Confirm', cancelText = '
       overlay.className = 'modal';
       overlay.innerHTML =
         '<div class="modal-content styled-confirm-box" role="dialog" aria-modal="true" aria-labelledby="styled-confirm-title" aria-describedby="styled-confirm-msg">' +
-          '<div class="modal-header"><h4 id="styled-confirm-title">Confirm</h4></div>' +
-          '<div class="modal-body"><p id="styled-confirm-msg"></p></div>' +
-          '<div class="modal-footer">' +
-            '<button id="styled-confirm-cancel"></button>' +
-            '<button id="styled-confirm-alt" style="display:none;"></button>' +
-            '<button id="styled-confirm-ok"></button>' +
-          '</div>' +
+        '<div class="modal-header"><h4 id="styled-confirm-title">Confirm</h4></div>' +
+        '<div class="modal-body"><p id="styled-confirm-msg"></p></div>' +
+        '<div class="modal-footer">' +
+        '<button id="styled-confirm-cancel"></button>' +
+        '<button id="styled-confirm-alt" style="display:none;"></button>' +
+        '<button id="styled-confirm-ok"></button>' +
+        '</div>' +
         '</div>';
       document.body.appendChild(overlay);
     }
@@ -794,7 +856,8 @@ export function styledConfirm(message, { confirmText = 'Confirm', cancelText = '
     if (titleEl) titleEl.textContent = title || 'Confirm';
     msgEl.textContent = message;
     // Labels sit in spans so CSS can nudge the text without moving the button.
-    const btnLabel = (text) => Object.assign(document.createElement('span'), { className: 'styled-confirm-btn-label', textContent: text });
+    const btnLabel = (text) =>
+      Object.assign(document.createElement('span'), { className: 'styled-confirm-btn-label', textContent: text });
     // Use the affirmative label consistently for generic confirmations.
     okBtn.replaceChildren(btnLabel(confirmText === 'OK' ? 'Yes' : confirmText));
     cancelBtn.textContent = '';
@@ -823,13 +886,23 @@ export function styledConfirm(message, { confirmText = 'Confirm', cancelText = '
       altBtn.removeEventListener('click', onAlt);
       overlay.removeEventListener('click', onBackdrop);
       document.removeEventListener('keydown', onKey, true);
-      try { _prevFocus && _prevFocus.focus && _prevFocus.focus(); } catch {}
+      try {
+        _prevFocus && _prevFocus.focus && _prevFocus.focus();
+      } catch {}
       resolve(result);
     }
-    function onOk() { cleanup(true); }
-    function onAlt() { cleanup('alternate'); }
-    function onCancel() { cleanup(false); }
-    function onBackdrop(e) { if (e.target === overlay) cleanup(false); }
+    function onOk() {
+      cleanup(true);
+    }
+    function onAlt() {
+      cleanup('alternate');
+    }
+    function onCancel() {
+      cleanup(false);
+    }
+    function onBackdrop(e) {
+      if (e.target === overlay) cleanup(false);
+    }
     function onKey(e) {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
@@ -847,7 +920,7 @@ export function styledConfirm(message, { confirmText = 'Confirm', cancelText = '
         e.preventDefault();
         const f = alternateText ? [cancelBtn, altBtn, okBtn] : [cancelBtn, okBtn];
         const i = f.indexOf(document.activeElement);
-        const n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i >= f.length - 1 ? 0 : i + 1);
+        const n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : i >= f.length - 1 ? 0 : i + 1;
         f[n].focus();
       }
     }
@@ -866,16 +939,19 @@ export function styledConfirm(message, { confirmText = 'Confirm', cancelText = '
  * Styled text-input prompt — drop-in replacement for window.prompt().
  * Resolves to the trimmed string the user typed, or null on Cancel / Escape / backdrop.
  */
-export function styledPrompt(message, {
-  title = 'Name',
-  defaultValue = '',
-  placeholder = '',
-  confirmText = 'Save',
-  cancelText = 'Cancel',
-  maxLength = 80,
-  inputType = 'text',
-} = {}) {
-  return new Promise(resolve => {
+export function styledPrompt(
+  message,
+  {
+    title = 'Name',
+    defaultValue = '',
+    placeholder = '',
+    confirmText = 'Save',
+    cancelText = 'Cancel',
+    maxLength = 80,
+    inputType = 'text',
+  } = {},
+) {
+  return new Promise((resolve) => {
     let overlay = document.getElementById('styled-prompt-overlay');
     if (!overlay) {
       overlay = document.createElement('div');
@@ -883,15 +959,15 @@ export function styledPrompt(message, {
       overlay.className = 'modal';
       overlay.innerHTML =
         '<div class="modal-content styled-confirm-box styled-prompt-box" role="dialog" aria-modal="true" aria-labelledby="styled-prompt-title" aria-describedby="styled-prompt-msg">' +
-          '<div class="modal-header"><h4 id="styled-prompt-title"></h4></div>' +
-          '<div class="modal-body">' +
-            '<p id="styled-prompt-msg"></p>' +
-            '<input type="text" id="styled-prompt-input" class="styled-prompt-input" />' +
-          '</div>' +
-          '<div class="modal-footer">' +
-            '<button id="styled-prompt-cancel" class="confirm-btn confirm-btn-secondary"></button>' +
-            '<button id="styled-prompt-ok" class="confirm-btn confirm-btn-primary"></button>' +
-          '</div>' +
+        '<div class="modal-header"><h4 id="styled-prompt-title"></h4></div>' +
+        '<div class="modal-body">' +
+        '<p id="styled-prompt-msg"></p>' +
+        '<input type="text" id="styled-prompt-input" class="styled-prompt-input" />' +
+        '</div>' +
+        '<div class="modal-footer">' +
+        '<button id="styled-prompt-cancel" class="confirm-btn confirm-btn-secondary"></button>' +
+        '<button id="styled-prompt-ok" class="confirm-btn confirm-btn-primary"></button>' +
+        '</div>' +
         '</div>';
       document.body.appendChild(overlay);
     }
@@ -927,12 +1003,20 @@ export function styledPrompt(message, {
       overlay.removeEventListener('click', onBackdrop);
       document.removeEventListener('keydown', onKey);
       input.removeEventListener('keydown', onInputKey);
-      try { _prevFocus && _prevFocus.focus && _prevFocus.focus(); } catch {}
+      try {
+        _prevFocus && _prevFocus.focus && _prevFocus.focus();
+      } catch {}
       resolve(result);
     }
-    function onOk() { cleanup(inputType === 'password' ? input.value : (input.value || '').trim()); }
-    function onCancel() { cleanup(null); }
-    function onBackdrop(e) { if (e.target === overlay) cleanup(null); }
+    function onOk() {
+      cleanup(inputType === 'password' ? input.value : (input.value || '').trim());
+    }
+    function onCancel() {
+      cleanup(null);
+    }
+    function onBackdrop(e) {
+      if (e.target === overlay) cleanup(null);
+    }
     function onKey(e) {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -944,7 +1028,7 @@ export function styledPrompt(message, {
         e.preventDefault();
         const f = [input, cancelBtn, okBtn];
         const i = f.indexOf(document.activeElement);
-        const n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i >= f.length - 1 ? 0 : i + 1);
+        const n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : i >= f.length - 1 ? 0 : i + 1;
         f[n].focus();
       }
     }
@@ -978,15 +1062,25 @@ export function esc(s) {
 // synthetic mouse events on the backdrop are ignored.
 let _touchInsideModal = false;
 if ('ontouchstart' in window) {
-  document.addEventListener('touchstart', (e) => {
-    if (e.target.closest('.modal-content')) {
-      _touchInsideModal = true;
-    }
-  }, { passive: true });
-  document.addEventListener('touchend', () => {
-    // Clear after a short delay — synthetic click fires ~300ms after touchend
-    setTimeout(() => { _touchInsideModal = false; }, 400);
-  }, { passive: true });
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.target.closest('.modal-content')) {
+        _touchInsideModal = true;
+      }
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    'touchend',
+    () => {
+      // Clear after a short delay — synthetic click fires ~300ms after touchend
+      setTimeout(() => {
+        _touchInsideModal = false;
+      }, 400);
+    },
+    { passive: true },
+  );
 }
 
 /**
@@ -1001,10 +1095,14 @@ export function isTouchInsideModal() {
 function _initScrollDismiss() {
   const chatHistory = document.getElementById('chat-history');
   if (chatHistory) {
-    chatHistory.addEventListener('scroll', () => {
-      chatHistory.querySelectorAll('.dropdown.show').forEach(d => d.classList.remove('show'));
-      document.querySelectorAll('.ctx-popup').forEach(dismissOrRemove);
-    }, { passive: true });
+    chatHistory.addEventListener(
+      'scroll',
+      () => {
+        chatHistory.querySelectorAll('.dropdown.show').forEach((d) => d.classList.remove('show'));
+        document.querySelectorAll('.ctx-popup').forEach(dismissOrRemove);
+      },
+      { passive: true },
+    );
   } else {
     // Retry once if element doesn't exist yet
     setTimeout(_initScrollDismiss, 500);
@@ -1023,19 +1121,23 @@ if (document.readyState === 'loading') {
  * (or similar) to keep the per-site visual nudge they need.
  */
 export function emptyStateIcon(kind) {
-  const SVG_OPEN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+  const SVG_OPEN =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
   const SVG_CLOSE = '</svg>';
   let inner;
   switch (kind) {
     case 'sad':
-      inner = '<circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>';
+      inner =
+        '<circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>';
       break;
     case 'neutral':
-      inner = '<circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>';
+      inner =
+        '<circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>';
       break;
     case 'smiley':
     default:
-      inner = '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>';
+      inner =
+        '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>';
       break;
   }
   return SVG_OPEN + inner + SVG_CLOSE;
@@ -1060,7 +1162,7 @@ const uiModule = {
   esc,
   isTouchInsideModal,
   emptyStateIcon,
-  registerMenuDismiss
+  registerMenuDismiss,
 };
 
 export default uiModule;
@@ -1077,8 +1179,10 @@ if (typeof window !== 'undefined') {
 // blocking any inline style changes. We clear it once the animation completes.
 if ('ontouchstart' in window || window.innerWidth <= 768) {
   document.addEventListener('animationend', (e) => {
-    if (e.animationName === 'sheet-enter' &&
-        (e.target.classList.contains('modal-content') || e.target.id === 'theme-popup')) {
+    if (
+      e.animationName === 'sheet-enter' &&
+      (e.target.classList.contains('modal-content') || e.target.id === 'theme-popup')
+    ) {
       e.target.classList.add('sheet-ready');
     }
   });
@@ -1102,204 +1206,223 @@ if ('ontouchstart' in window || window.innerWidth <= 768) {
 // Finger-following drag with velocity-based dismiss.
 // Works from grab handle, header, OR anywhere on the sheet when content is scrolled to top.
 if ('ontouchstart' in window) {
-  const DISMISS_THRESHOLD = 50;    // px — dismiss if dragged past this
-  const VELOCITY_THRESHOLD = 0.3;  // px/ms — fast flick dismisses even below threshold
-  const RUBBER_RESISTANCE = 0.35;  // drag resistance when pulling up past origin
+  const DISMISS_THRESHOLD = 50; // px — dismiss if dragged past this
+  const VELOCITY_THRESHOLD = 0.3; // px/ms — fast flick dismisses even below threshold
+  const RUBBER_RESISTANCE = 0.35; // drag resistance when pulling up past origin
 
   let _swipeTarget = null;
-  let _startY = 0, _startX = 0;
-  let _lastY = 0, _lastT = 0;
+  let _startY = 0,
+    _startX = 0;
+  let _lastY = 0,
+    _lastT = 0;
   let _velocity = 0;
-  let _dragging = false;    // true once we've committed to a vertical drag
-  let _cancelled = false;   // true if horizontal movement detected
+  let _dragging = false; // true once we've committed to a vertical drag
+  let _cancelled = false; // true if horizontal movement detected
 
   // Close any floating dropdowns/menus that hang off body via position:fixed.
   // Called when a swipe-dismiss gesture starts so the menu doesn't orphan over
   // the page after the sheet slides away.
   function _closeFloatingDropdownsForSwipe() {
-    document.querySelectorAll(
-      '.email-card-dropdown, .hwfit-cached-dropdown, .cookbook-saved-menu, .cookbook-dep-menu'
-    ).forEach(d => {
-      if (d._anchor) d._anchor.classList.remove('cookbook-menu-active', 'reader-more-active');
-      // Registered menus tear down through their own dismiss (releasing the
-      // Escape-stack entry); unregistered ones (email/dep) just get removed.
-      dismissOrRemove(d);
-    });
+    document
+      .querySelectorAll('.email-card-dropdown, .hwfit-cached-dropdown, .cookbook-saved-menu, .cookbook-dep-menu')
+      .forEach((d) => {
+        if (d._anchor) d._anchor.classList.remove('cookbook-menu-active', 'reader-more-active');
+        // Registered menus tear down through their own dismiss (releasing the
+        // Escape-stack entry); unregistered ones (email/dep) just get removed.
+        dismissOrRemove(d);
+      });
   }
 
-  document.addEventListener('touchstart', (e) => {
-    // Match .modal-content or #theme-popup (which acts as modal-content but uses its own ID)
-    const content = e.target.closest('.modal-content') || e.target.closest('#theme-popup');
-    if (!content) return;
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      // Match .modal-content or #theme-popup (which acts as modal-content but uses its own ID)
+      const content = e.target.closest('.modal-content') || e.target.closest('#theme-popup');
+      if (!content) return;
 
-    // The image editor owns all touches inside its container so the user
-    // can paint / move layers / draw selections without the modal trying
-    // to interpret it as a swipe-to-dismiss gesture. Skip the swipe init
-    // entirely when the touch starts inside the editor area.
-    if (e.target.closest('.gallery-editor, .gallery-editor-container')) return;
-    // Internal vertical drag handles (e.g. the calendar's cal-splitter that
-    // resizes the day-detail pane) consume vertical touches themselves. If
-    // we don't bail here, the swipe-dismiss path also tracks the touch and
-    // slides the whole modal down as the user drags the handle. The
-    // [data-no-swipe-dismiss] hook lets other components opt out the same
-    // way without having to hard-code their selector here.
-    if (e.target.closest('.cal-splitter, [data-no-swipe-dismiss]')) return;
+      // The image editor owns all touches inside its container so the user
+      // can paint / move layers / draw selections without the modal trying
+      // to interpret it as a swipe-to-dismiss gesture. Skip the swipe init
+      // entirely when the touch starts inside the editor area.
+      if (e.target.closest('.gallery-editor, .gallery-editor-container')) return;
+      // Internal vertical drag handles (e.g. the calendar's cal-splitter that
+      // resizes the day-detail pane) consume vertical touches themselves. If
+      // we don't bail here, the swipe-dismiss path also tracks the touch and
+      // slides the whole modal down as the user drags the handle. The
+      // [data-no-swipe-dismiss] hook lets other components opt out the same
+      // way without having to hard-code their selector here.
+      if (e.target.closest('.cal-splitter, [data-no-swipe-dismiss]')) return;
 
-    // Only allow swipe-dismiss from header or grab handle (top 48px)
-    const isHeader = !!e.target.closest('.modal-header');
-    const isButton = !!e.target.closest('button, input, select, label');
-    if (isHeader && isButton) return; // let button clicks through
-    const touch = e.touches[0];
-    const contentRect = content.getBoundingClientRect();
-    const isGrabZone = (touch.clientY - contentRect.top) < 48;
-    // Also allow swipe-dismiss from anywhere on the sheet when it's already
-    // scrolled to the top — feels natural and matches iOS bottom-sheet UX.
-    const isAtScrollTop = content.scrollTop <= 0;
+      // Only allow swipe-dismiss from header or grab handle (top 48px)
+      const isHeader = !!e.target.closest('.modal-header');
+      const isButton = !!e.target.closest('button, input, select, label');
+      if (isHeader && isButton) return; // let button clicks through
+      const touch = e.touches[0];
+      const contentRect = content.getBoundingClientRect();
+      const isGrabZone = touch.clientY - contentRect.top < 48;
+      // Also allow swipe-dismiss from anywhere on the sheet when it's already
+      // scrolled to the top — feels natural and matches iOS bottom-sheet UX.
+      const isAtScrollTop = content.scrollTop <= 0;
 
-    if (!isHeader && !isGrabZone && !isAtScrollTop) return; // body touches → let native scroll handle it
+      if (!isHeader && !isGrabZone && !isAtScrollTop) return; // body touches → let native scroll handle it
 
-    _swipeTarget = content;
-    // Ensure CSS animation is cleared so inline transform works
-    content.classList.add('sheet-ready');
-    content.style.animation = 'none';
-    _startY = touch.clientY;
-    _startX = touch.clientX;
-    _lastY = _startY;
-    _lastT = e.timeStamp;
-    _velocity = 0;
-    _dragging = false;
-    _cancelled = false;
-  }, { passive: true });
+      _swipeTarget = content;
+      // Ensure CSS animation is cleared so inline transform works
+      content.classList.add('sheet-ready');
+      content.style.animation = 'none';
+      _startY = touch.clientY;
+      _startX = touch.clientX;
+      _lastY = _startY;
+      _lastT = e.timeStamp;
+      _velocity = 0;
+      _dragging = false;
+      _cancelled = false;
+    },
+    { passive: true },
+  );
 
-  document.addEventListener('touchmove', (e) => {
-    if (!_swipeTarget || _cancelled) return;
-    const touch = e.touches[0];
-    const dx = Math.abs(touch.clientX - _startX);
-    const dy = touch.clientY - _startY;
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!_swipeTarget || _cancelled) return;
+      const touch = e.touches[0];
+      const dx = Math.abs(touch.clientX - _startX);
+      const dy = touch.clientY - _startY;
 
-    // First few pixels: decide if this is horizontal scroll or content scroll
-    if (!_dragging) {
-      if (dx > 40 && dx > Math.abs(dy) * 2) {
-        _swipeTarget.style.transform = '';
-        _swipeTarget = null;
-        _cancelled = true;
-        return;
-      }
-      if (Math.abs(dy) > 8) {
-        // Find the nearest scrollable ancestor of the touch point
-        let scrollEl = e.target;
-        while (scrollEl && scrollEl !== _swipeTarget) {
-          if (scrollEl.scrollHeight > scrollEl.clientHeight + 1) {
-            const ov = getComputedStyle(scrollEl).overflowY;
-            if (ov === 'auto' || ov === 'scroll') break;
+      // First few pixels: decide if this is horizontal scroll or content scroll
+      if (!_dragging) {
+        if (dx > 40 && dx > Math.abs(dy) * 2) {
+          _swipeTarget.style.transform = '';
+          _swipeTarget = null;
+          _cancelled = true;
+          return;
+        }
+        if (Math.abs(dy) > 8) {
+          // Find the nearest scrollable ancestor of the touch point
+          let scrollEl = e.target;
+          while (scrollEl && scrollEl !== _swipeTarget) {
+            if (scrollEl.scrollHeight > scrollEl.clientHeight + 1) {
+              const ov = getComputedStyle(scrollEl).overflowY;
+              if (ov === 'auto' || ov === 'scroll') break;
+            }
+            scrollEl = scrollEl.parentElement;
           }
-          scrollEl = scrollEl.parentElement;
-        }
-        const hasScroller = scrollEl && scrollEl !== _swipeTarget;
-        // If touch is inside a scrollable child, let native scroll handle it
-        if (hasScroller) {
-          _swipeTarget.style.transform = '';
-          _swipeTarget = null;
-          _cancelled = true;
+          const hasScroller = scrollEl && scrollEl !== _swipeTarget;
+          // If touch is inside a scrollable child, let native scroll handle it
+          if (hasScroller) {
+            _swipeTarget.style.transform = '';
+            _swipeTarget = null;
+            _cancelled = true;
+            return;
+          }
+          // If swiping up and modal-content itself is scrollable, let native handle it
+          if (dy < 0 && _swipeTarget.scrollHeight > _swipeTarget.clientHeight + 1) {
+            _swipeTarget.style.transform = '';
+            _swipeTarget = null;
+            _cancelled = true;
+            return;
+          }
+          // If swiping down but content isn't at the top, let native scroll
+          if (dy > 0 && _swipeTarget.scrollTop > 0) {
+            _swipeTarget.style.transform = '';
+            _swipeTarget = null;
+            _cancelled = true;
+            return;
+          }
+          _dragging = true;
+          _swipeTarget.style.transition = 'none';
+          _swipeTarget.style.willChange = 'transform';
+          // A swipe is starting — close any floating menus/dropdowns so they
+          // don't orphan over the page once the sheet slides away. Covers the
+          // email reader More menu, cookbook serve kebab + saved-configs, and
+          // anything else hanging off body via _anchor.
+          _closeFloatingDropdownsForSwipe();
+        } else {
           return;
         }
-        // If swiping up and modal-content itself is scrollable, let native handle it
-        if (dy < 0 && _swipeTarget.scrollHeight > _swipeTarget.clientHeight + 1) {
-          _swipeTarget.style.transform = '';
-          _swipeTarget = null;
-          _cancelled = true;
-          return;
-        }
-        // If swiping down but content isn't at the top, let native scroll
-        if (dy > 0 && _swipeTarget.scrollTop > 0) {
-          _swipeTarget.style.transform = '';
-          _swipeTarget = null;
-          _cancelled = true;
-          return;
-        }
-        _dragging = true;
-        _swipeTarget.style.transition = 'none';
-        _swipeTarget.style.willChange = 'transform';
-        // A swipe is starting — close any floating menus/dropdowns so they
-        // don't orphan over the page once the sheet slides away. Covers the
-        // email reader More menu, cookbook serve kebab + saved-configs, and
-        // anything else hanging off body via _anchor.
-        _closeFloatingDropdownsForSwipe();
+      }
+
+      // Track velocity (exponential moving average)
+      const dt = e.timeStamp - _lastT;
+      if (dt > 0) {
+        const instantV = (touch.clientY - _lastY) / dt;
+        _velocity = _velocity * 0.6 + instantV * 0.4;
+      }
+      _lastY = touch.clientY;
+      _lastT = e.timeStamp;
+
+      e.preventDefault();
+      if (dy > 0) {
+        _swipeTarget.style.transform = `translateY(${dy}px)`;
       } else {
+        const rubberDy = dy * RUBBER_RESISTANCE;
+        _swipeTarget.style.transform = `translateY(${rubberDy}px)`;
+      }
+    },
+    { passive: false },
+  );
+
+  document.addEventListener(
+    'touchend',
+    (e) => {
+      if (!_swipeTarget || !_dragging) {
+        _swipeTarget = null;
         return;
       }
-    }
-
-    // Track velocity (exponential moving average)
-    const dt = e.timeStamp - _lastT;
-    if (dt > 0) {
-      const instantV = (touch.clientY - _lastY) / dt;
-      _velocity = _velocity * 0.6 + instantV * 0.4;
-    }
-    _lastY = touch.clientY;
-    _lastT = e.timeStamp;
-
-    e.preventDefault();
-    if (dy > 0) {
-      _swipeTarget.style.transform = `translateY(${dy}px)`;
-    } else {
-      const rubberDy = dy * RUBBER_RESISTANCE;
-      _swipeTarget.style.transform = `translateY(${rubberDy}px)`;
-    }
-  }, { passive: false });
-
-  document.addEventListener('touchend', (e) => {
-    if (!_swipeTarget || !_dragging) {
+      const el = _swipeTarget;
       _swipeTarget = null;
-      return;
-    }
-    const el = _swipeTarget;
-    _swipeTarget = null;
 
-    const dy = _lastY - _startY;
-    const shouldDismiss = dy > DISMISS_THRESHOLD || (dy > 20 && _velocity > VELOCITY_THRESHOLD);
+      const dy = _lastY - _startY;
+      const shouldDismiss = dy > DISMISS_THRESHOLD || (dy > 20 && _velocity > VELOCITY_THRESHOLD);
 
-    el.style.willChange = '';
+      el.style.willChange = '';
 
-    if (shouldDismiss) {
-      // Animate out — use remaining distance to calculate duration
-      const remaining = el.offsetHeight - dy;
-      const speed = Math.max(Math.abs(_velocity), 0.8); // min speed
-      const duration = Math.min(Math.max(remaining / speed, 120), 300);
-      el.style.transition = `transform ${duration}ms cubic-bezier(0.2, 0, 0.4, 1)`;
-      el.style.transform = 'translateY(100%)';
-      setTimeout(() => {
-        const modal = el.closest('.modal');
-        if (modal) {
-          modal.classList.add('hidden');
-          // Some modals (calendar, email library) toggle visibility via
-          // inline display style which would override .hidden — clear it
-          // so the modal is actually dismissed.
-          modal.style.display = '';
-          document.querySelectorAll('#settings-menu-list .list-item.active').forEach(i => i.classList.remove('active'));
-          // Notify modules so they can sync internal open-state flags
-          window.dispatchEvent(new CustomEvent('modal-dismissed', { detail: { id: modal.id } }));
-          // Swiping a tool away to reveal a new/empty chat replays the welcome
-          // "splash" reveal — the same nice effect notes gives on dismiss.
-          // Only when the welcome screen is already the active state (new chat),
-          // so we never cover a chat that has messages.
-          const ws = document.getElementById('welcome-screen');
-          if (ws && !ws.classList.contains('hidden')) {
-            window.chatModule?.showWelcomeScreen?.();
+      if (shouldDismiss) {
+        // Animate out — use remaining distance to calculate duration
+        const remaining = el.offsetHeight - dy;
+        const speed = Math.max(Math.abs(_velocity), 0.8); // min speed
+        const duration = Math.min(Math.max(remaining / speed, 120), 300);
+        el.style.transition = `transform ${duration}ms cubic-bezier(0.2, 0, 0.4, 1)`;
+        el.style.transform = 'translateY(100%)';
+        setTimeout(() => {
+          const modal = el.closest('.modal');
+          if (modal) {
+            modal.classList.add('hidden');
+            // Some modals (calendar, email library) toggle visibility via
+            // inline display style which would override .hidden — clear it
+            // so the modal is actually dismissed.
+            modal.style.display = '';
+            document
+              .querySelectorAll('#settings-menu-list .list-item.active')
+              .forEach((i) => i.classList.remove('active'));
+            // Notify modules so they can sync internal open-state flags
+            window.dispatchEvent(new CustomEvent('modal-dismissed', { detail: { id: modal.id } }));
+            // Swiping a tool away to reveal a new/empty chat replays the welcome
+            // "splash" reveal — the same nice effect notes gives on dismiss.
+            // Only when the welcome screen is already the active state (new chat),
+            // so we never cover a chat that has messages.
+            const ws = document.getElementById('welcome-screen');
+            if (ws && !ws.classList.contains('hidden')) {
+              window.chatModule?.showWelcomeScreen?.();
+            }
           }
-        }
-        el.classList.remove('sheet-ready');
+          el.classList.remove('sheet-ready');
+          el.style.transform = '';
+          el.style.transition = '';
+          el.style.animation = '';
+        }, duration + 10);
+      } else {
+        // Snap back with spring-like easing
+        el.style.transition = 'transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.05)';
         el.style.transform = '';
-        el.style.transition = '';
-        el.style.animation = '';
-      }, duration + 10);
-    } else {
-      // Snap back with spring-like easing
-      el.style.transition = 'transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.05)';
-      el.style.transform = '';
-      setTimeout(() => { el.style.transition = ''; el.style.animation = ''; }, 260);
-    }
-  }, { passive: true });
+        setTimeout(() => {
+          el.style.transition = '';
+          el.style.animation = '';
+        }, 260);
+      }
+    },
+    { passive: true },
+  );
 }
 
 // ---- Bring modal to front on click ----
@@ -1331,10 +1454,14 @@ if ('ontouchstart' in window) {
     const content = modal.querySelector('.modal-content');
     if (content) {
       content.classList.add('modal-closing');
-      content.addEventListener('animationend', () => {
-        modal.classList.add('hidden');
-        content.classList.remove('modal-closing');
-      }, { once: true });
+      content.addEventListener(
+        'animationend',
+        () => {
+          modal.classList.add('hidden');
+          content.classList.remove('modal-closing');
+        },
+        { once: true },
+      );
       setTimeout(() => {
         if (!modal.classList.contains('hidden')) {
           modal.classList.add('hidden');
@@ -1360,8 +1487,7 @@ if ('ontouchstart' in window || window.innerWidth <= 768) {
     const el = e.target;
     if (!el || el.nodeType !== 1) return;
     const tag = el.tagName;
-    const isText = tag === 'INPUT' || tag === 'TEXTAREA' ||
-                   (tag === 'DIV' && el.isContentEditable);
+    const isText = tag === 'INPUT' || tag === 'TEXTAREA' || (tag === 'DIV' && el.isContentEditable);
     if (!isText) return;
     // A window that keeps its own fields in view while the keyboard is up
     // opts out: centring a tall editor, or a title near the top, pans the page.
@@ -1369,7 +1495,7 @@ if ('ontouchstart' in window || window.innerWidth <= 768) {
     // Inputs of type button/checkbox/radio/range/etc. don't summon a keyboard
     if (tag === 'INPUT') {
       const t = (el.type || 'text').toLowerCase();
-      if (['button','submit','reset','checkbox','radio','range','color','file','image'].includes(t)) return;
+      if (['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'color', 'file', 'image'].includes(t)) return;
     }
     if (_kbScrollTimer) clearTimeout(_kbScrollTimer);
     // The keyboard typically takes 200–300ms to slide up; do the scroll
@@ -1384,13 +1510,15 @@ if ('ontouchstart' in window || window.innerWidth <= 768) {
       // types.
       try {
         const r = el.getBoundingClientRect();
-        const vh = (window.visualViewport?.height) || window.innerHeight;
+        const vh = window.visualViewport?.height || window.innerHeight;
         const margin = 24;
         const fullyVisible = r.top >= margin && r.bottom <= vh - margin;
         if (fullyVisible) return;
         el.scrollIntoView({ block: 'center', behavior: 'smooth' });
       } catch {
-        try { el.scrollIntoView(); } catch {}
+        try {
+          el.scrollIntoView();
+        } catch {}
       }
     }, 300);
   });
@@ -1436,7 +1564,7 @@ if (!window._odyEscExpandGuard) {
   };
   new MutationObserver((muts) => {
     for (const m of muts) {
-      if (m.type === 'childList') m.addedNodes.forEach(n => n.nodeType === 1 && _promote(n));
+      if (m.type === 'childList') m.addedNodes.forEach((n) => n.nodeType === 1 && _promote(n));
       else if (m.type === 'attributes' && m.target?.classList?.contains('modal')) _promote(m.target);
     }
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
@@ -1446,136 +1574,167 @@ if (!window._odyEscExpandGuard) {
     const modals = [...document.querySelectorAll('.modal')].filter(_isVisible);
     if (!modals.length) return null;
     return modals.reduce((top, m) =>
-      (parseInt(getComputedStyle(m).zIndex, 10) || 0) >= (parseInt(getComputedStyle(top).zIndex, 10) || 0)
-        ? m : top
+      (parseInt(getComputedStyle(m).zIndex, 10) || 0) >= (parseInt(getComputedStyle(top).zIndex, 10) || 0) ? m : top,
     );
   };
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || e.defaultPrevented) return;
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
 
-    // Find the single thing to close, in priority order. The first hit wins.
-    // Important: if a thinking block is open we MUST handle it ourselves and
-    // not fall through to closing a modal — even if its header is missing
-    // (the live-stream chat rebuilds thinking DOM mid-stream so the header
-    // can briefly be absent). Toggling the `expanded` class directly is the
-    // fallback so ESC never bypasses the thinking block to hit a modal.
-    // Transient ad-hoc menus (dropdowns / context popups) live outside the
-    // .modal system and register a dismiss callback in escMenuStack. Close the
-    // most-recently-opened one first — so a menu opened over a modal dismisses
-    // before the modal — and do it BEFORE the text-input guard below, since a
-    // menu may own the focused input (e.g. a search dropdown).
-    if (dismissTopEscapeLayer()) {
-      e.stopImmediatePropagation(); e.preventDefault();
-      return;
-    }
-    // The event editor is an inner Calendar layer. Cancel it through the
-    // form's existing button before hovered-window handling can close the
-    // entire Calendar modal.
-    const calendarModal = document.getElementById('calendar-modal');
-    const calendarEventForm = calendarModal?.querySelector('.cal-form');
-    if (calendarEventForm && _isVisible(calendarModal)) {
-      e.stopImmediatePropagation(); e.preventDefault();
-      try {
-        (calendarEventForm.querySelector('#cal-f-cancel, #cal-form-mobile-cancel'))?.click();
-      } catch {}
-      return;
-    }
-    // Selection mode is rendered as a visible bulk bar in several modules.
-    // Keep it as an inner layer even where the module predates the shared
-    // registry, so Escape cancels selection instead of closing the library.
-    const selectionBars = [...document.querySelectorAll(
-      '.memory-bulk-bar:not(.hidden), .session-bulk-bar:not(.hidden)',
-    )]
-      .filter(bar => _isVisible(bar));
-    const selectionBar = selectionBars[selectionBars.length - 1];
-    let selectionCancel = selectionBar?.querySelector(
-      'button[id*="cancel"], button[title*="Cancel"], .memory-bulk-cancel',
-    );
-    // A few older library panes use the Select toggle itself as the cancel
-    // control and do not render a separate button in the bulk bar.
-    if (!selectionCancel && selectionBar) {
-      selectionCancel = [
-        '#doclib-select-btn', '#doclib-chats-select-btn',
-        '#doclib-arc-select-btn', '#doclib-research-select-btn',
-        '#memory-select-btn', '#notes-select-btn', '#skills-select-btn',
-        '#tasks-select-btn', '#session-select-btn', '#lib-select-btn',
-        '#archive-select-btn', '#email-lib-select-btn',
-      ].map(selector => document.querySelector(selector))
-        .find(button => button && _isVisible(button) && /^cancel$/i.test(button.textContent.trim()));
-    }
-    if (selectionCancel) {
-      e.stopImmediatePropagation(); e.preventDefault();
-      try { selectionCancel.click(); } catch {}
-      return;
-    }
-    // Bulk selection is an inner Gallery layer, so cancel it before the
-    // generic modal handler gets a chance to close the Gallery.
-    if (document.getElementById('gallery-modal') && window.__galleryCancelSelection?.()) {
-      e.stopImmediatePropagation(); e.preventDefault();
-      return;
-    }
-    const t = e.target;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-    // Registered card layers handle the normal path. Keep a narrow fallback
-    // for older/rebuilt rows whose module has not wired the helper yet.
-    const expanded = document.querySelector(
-      '.doclib-card-expanded, .task-card.expanded, .task-log-row.expanded',
-    );
-    const think = document.querySelector('.thinking-content.expanded');
-    if (expanded) {
-      e.stopImmediatePropagation(); e.preventDefault();
-      try { expanded.click(); } catch {}
-      return;
-    }
-    if (think) {
-      e.stopImmediatePropagation(); e.preventDefault();
-      const thinkHeader = think.closest('.thinking-section')?.querySelector('.thinking-header[data-thinking-id]');
-      if (thinkHeader) { try { thinkHeader.click(); } catch {} }
-      else {
-        // No header found — collapse the content directly.
-        try { think.classList.remove('expanded'); } catch {}
-      }
-      return;
-    }
-    // Only close the hovered outer window after its inner layers have had a
-    // chance to handle Escape. In particular, an expanded library card must
-    // collapse on the first press rather than losing the whole library.
-    if (_closeHoveredWindow()) {
-      e.stopImmediatePropagation(); e.preventDefault();
-      return;
-    }
-    const galleryEditor = document.getElementById('gallery-editor-container');
-    const galleryModal = galleryEditor?.closest('.modal');
-    const galleryEditing = !!(
-      galleryEditor &&
-      galleryModal &&
-      !galleryModal.classList.contains('hidden') &&
-      getComputedStyle(galleryEditor).display !== 'none' &&
-      _galleryEditorMounted()
-    );
-    if (galleryEditing) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      return;
-    }
-    const settingsModal = document.getElementById('settings-modal');
-    if (settingsModal && _isVisible(settingsModal)) {
-      const innerForm = settingsModal.querySelector('#unified-intg-form, #set-email-accounts-form');
-      if (innerForm && innerForm.style.display !== 'none' && innerForm.children.length > 0) {
-        e.preventDefault();
+      // Find the single thing to close, in priority order. The first hit wins.
+      // Important: if a thinking block is open we MUST handle it ourselves and
+      // not fall through to closing a modal — even if its header is missing
+      // (the live-stream chat rebuilds thinking DOM mid-stream so the header
+      // can briefly be absent). Toggling the `expanded` class directly is the
+      // fallback so ESC never bypasses the thinking block to hit a modal.
+      // Transient ad-hoc menus (dropdowns / context popups) live outside the
+      // .modal system and register a dismiss callback in escMenuStack. Close the
+      // most-recently-opened one first — so a menu opened over a modal dismisses
+      // before the modal — and do it BEFORE the text-input guard below, since a
+      // menu may own the focused input (e.g. a search dropdown).
+      if (dismissTopEscapeLayer()) {
         e.stopImmediatePropagation();
-        innerForm.style.display = 'none';
-        innerForm.innerHTML = '';
+        e.preventDefault();
         return;
       }
-    }
-    const topModal = pickTopModal();
-    if (!topModal) return;
-    const closeBtn = topModal.querySelector('.close-btn, .modal-close-btn, [data-action="close"]');
-    e.stopImmediatePropagation();
-    e.preventDefault();
-    if (closeBtn) { try { closeBtn.click(); } catch {} }
-    else { try { topModal.classList.add('hidden'); } catch {} }
-  }, true);
+      // The event editor is an inner Calendar layer. Cancel it through the
+      // form's existing button before hovered-window handling can close the
+      // entire Calendar modal.
+      const calendarModal = document.getElementById('calendar-modal');
+      const calendarEventForm = calendarModal?.querySelector('.cal-form');
+      if (calendarEventForm && _isVisible(calendarModal)) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        try {
+          calendarEventForm.querySelector('#cal-f-cancel, #cal-form-mobile-cancel')?.click();
+        } catch {}
+        return;
+      }
+      // Selection mode is rendered as a visible bulk bar in several modules.
+      // Keep it as an inner layer even where the module predates the shared
+      // registry, so Escape cancels selection instead of closing the library.
+      const selectionBars = [
+        ...document.querySelectorAll('.memory-bulk-bar:not(.hidden), .session-bulk-bar:not(.hidden)'),
+      ].filter((bar) => _isVisible(bar));
+      const selectionBar = selectionBars[selectionBars.length - 1];
+      let selectionCancel = selectionBar?.querySelector(
+        'button[id*="cancel"], button[title*="Cancel"], .memory-bulk-cancel',
+      );
+      // A few older library panes use the Select toggle itself as the cancel
+      // control and do not render a separate button in the bulk bar.
+      if (!selectionCancel && selectionBar) {
+        selectionCancel = [
+          '#doclib-select-btn',
+          '#doclib-chats-select-btn',
+          '#doclib-arc-select-btn',
+          '#doclib-research-select-btn',
+          '#memory-select-btn',
+          '#notes-select-btn',
+          '#skills-select-btn',
+          '#tasks-select-btn',
+          '#session-select-btn',
+          '#lib-select-btn',
+          '#archive-select-btn',
+          '#email-lib-select-btn',
+        ]
+          .map((selector) => document.querySelector(selector))
+          .find((button) => button && _isVisible(button) && /^cancel$/i.test(button.textContent.trim()));
+      }
+      if (selectionCancel) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        try {
+          selectionCancel.click();
+        } catch {}
+        return;
+      }
+      // Bulk selection is an inner Gallery layer, so cancel it before the
+      // generic modal handler gets a chance to close the Gallery.
+      if (document.getElementById('gallery-modal') && window.__galleryCancelSelection?.()) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      // Registered card layers handle the normal path. Keep a narrow fallback
+      // for older/rebuilt rows whose module has not wired the helper yet.
+      const expanded = document.querySelector('.doclib-card-expanded, .task-card.expanded, .task-log-row.expanded');
+      const think = document.querySelector('.thinking-content.expanded');
+      if (expanded) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        try {
+          expanded.click();
+        } catch {}
+        return;
+      }
+      if (think) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        const thinkHeader = think.closest('.thinking-section')?.querySelector('.thinking-header[data-thinking-id]');
+        if (thinkHeader) {
+          try {
+            thinkHeader.click();
+          } catch {}
+        } else {
+          // No header found — collapse the content directly.
+          try {
+            think.classList.remove('expanded');
+          } catch {}
+        }
+        return;
+      }
+      // Only close the hovered outer window after its inner layers have had a
+      // chance to handle Escape. In particular, an expanded library card must
+      // collapse on the first press rather than losing the whole library.
+      if (_closeHoveredWindow()) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+      const galleryEditor = document.getElementById('gallery-editor-container');
+      const galleryModal = galleryEditor?.closest('.modal');
+      const galleryEditing = !!(
+        galleryEditor &&
+        galleryModal &&
+        !galleryModal.classList.contains('hidden') &&
+        getComputedStyle(galleryEditor).display !== 'none' &&
+        _galleryEditorMounted()
+      );
+      if (galleryEditing) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      const settingsModal = document.getElementById('settings-modal');
+      if (settingsModal && _isVisible(settingsModal)) {
+        const innerForm = settingsModal.querySelector('#unified-intg-form, #set-email-accounts-form');
+        if (innerForm && innerForm.style.display !== 'none' && innerForm.children.length > 0) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          innerForm.style.display = 'none';
+          innerForm.innerHTML = '';
+          return;
+        }
+      }
+      const topModal = pickTopModal();
+      if (!topModal) return;
+      const closeBtn = topModal.querySelector('.close-btn, .modal-close-btn, [data-action="close"]');
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (closeBtn) {
+        try {
+          closeBtn.click();
+        } catch {}
+      } else {
+        try {
+          topModal.classList.add('hidden');
+        } catch {}
+      }
+    },
+    true,
+  );
 }

@@ -18,10 +18,10 @@ Chromium: `151.0.7922.34`; Node: `22.23.1`; Python: `3.12.3`.
 All 42 pre-existing Linux/macOS element-hash mismatches were explained by exact
 recovery of the committed hashes from raw captures:
 
-| Elements | Proven difference |
-|---|---|
-| Two document roots | Default font-family `Times` on macOS versus `"Times New Roman"` on Linux |
-| 39 elements | `BlinkMacSystemFont` serializes as `"system-ui"` on macOS |
+| Elements               | Proven difference                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| Two document roots     | Default font-family `Times` on macOS versus `"Times New Roman"` on Linux                           |
+| 39 elements            | `BlinkMacSystemFont` serializes as `"system-ui"` on macOS                                          |
 | `custom-system-prompt` | The same alias difference, plus authored `30lh` resolving to `480px` on macOS and `450px` on Linux |
 
 Independent repeated unmodified captures also changed the message textarea outline
@@ -42,13 +42,13 @@ page/variant, were byte-identical. Their canonical digest is
 `9868d50a542b7ad1`. There were no missing inventory entries. The controlled
 lab/merged comparison still differs on exactly five intended PR #40 elements:
 
-| Element | Intended reconciled change |
-|---|---|
+| Element                        | Intended reconciled change                                 |
+| ------------------------------ | ---------------------------------------------------------- |
 | app-shell/reasoning-effort-btn | Moved control to the Chat Context home; visibility changes |
-| bench/.reasoning-effort-prefix | Removed old narrow composer hiding rule |
-| bench/.doc-suggestion-card | Responsive overflow, display and minimum sizing |
-| bench/.ge-layers-header | Wrapping layer controls |
-| bench/.ge-layers-list | Minimum height and bottom padding |
+| bench/.reasoning-effort-prefix | Removed old narrow composer hiding rule                    |
+| bench/.doc-suggestion-card     | Responsive overflow, display and minimum sizing            |
+| bench/.ge-layers-header        | Wrapping layer controls                                    |
+| bench/.ge-layers-list          | Minimum height and bottom padding                          |
 
 Only 11 element hashes change from the old committed baseline: these five, the
 two pinned root fonts, the two autofocus controls (message and login username),
@@ -101,36 +101,36 @@ requirements-optional.txt. Live endpoint tests require explicit opt-in fixtures.
 Invoked with `node --experimental-vm-modules`; browser fixtures route locally or
 use isolated DOMs. The live email UI fixture was not supplied.
 
-| File | Result |
-|---|---|
-| `tests/backgroundToolJobs.test.mjs` | PASS |
-| `tests/chatEditorProgress.test.mjs` | PASS |
-| `tests/chatImageDeletion.test.mjs` | PASS |
-| `tests/chatProcessingHandoff.test.mjs` | PASS |
-| `tests/documentSelectionCaret.mjs` | PASS |
-| `tests/editor-ai-cancel.mjs` | PASS |
-| `tests/editor-layer-styles.mjs` | PASS |
-| `tests/editorRichUpdate.mjs` | PASS |
-| `tests/editorSuggestionApply.mjs` | PASS |
-| `tests/editorSuggestionButtons.mjs` | PASS |
-| `tests/emailReplyBrowser.test.mjs` | PASS; skipped 1 (opt-in UI fixture absent) |
-| `tests/emailReplyStream.test.mjs` | PASS |
-| `tests/generatedImageResult.test.mjs` | PASS |
-| `tests/historyResumeRendering.test.mjs` | PASS |
-| `tests/live_thinking_scheduler.test.mjs` | PASS |
-| `tests/markdown_codefence_placeholder_regression.mjs` | PASS |
-| `tests/noteTestOracle.test.mjs` | PASS |
-| `tests/notesDraftAutosave.test.mjs` | PASS |
-| `tests/researchMobileButtons.test.mjs` | PASS |
-| `tests/schemaThinkingProbe.test.mjs` | PASS |
-| `tests/sidebarNewChat.test.mjs` | PASS |
-| `tests/skillsApproval.test.mjs` | PASS |
-| `tests/toolFollowupOracle.test.mjs` | PASS |
-| `tests/tool_followup_oracle.test.mjs` | PASS |
-| `tests/turnRendering.test.mjs` | PASS |
-| `tests/streaming/invariant.test.mjs` | PASS |
-| `tests/streaming/segmenter.test.mjs` | PASS |
-| `tests/helpers/test_settings_shell_coordinator.mjs` | PASS |
+| File                                                  | Result                                     |
+| ----------------------------------------------------- | ------------------------------------------ |
+| `tests/backgroundToolJobs.test.mjs`                   | PASS                                       |
+| `tests/chatEditorProgress.test.mjs`                   | PASS                                       |
+| `tests/chatImageDeletion.test.mjs`                    | PASS                                       |
+| `tests/chatProcessingHandoff.test.mjs`                | PASS                                       |
+| `tests/documentSelectionCaret.mjs`                    | PASS                                       |
+| `tests/editor-ai-cancel.mjs`                          | PASS                                       |
+| `tests/editor-layer-styles.mjs`                       | PASS                                       |
+| `tests/editorRichUpdate.mjs`                          | PASS                                       |
+| `tests/editorSuggestionApply.mjs`                     | PASS                                       |
+| `tests/editorSuggestionButtons.mjs`                   | PASS                                       |
+| `tests/emailReplyBrowser.test.mjs`                    | PASS; skipped 1 (opt-in UI fixture absent) |
+| `tests/emailReplyStream.test.mjs`                     | PASS                                       |
+| `tests/generatedImageResult.test.mjs`                 | PASS                                       |
+| `tests/historyResumeRendering.test.mjs`               | PASS                                       |
+| `tests/live_thinking_scheduler.test.mjs`              | PASS                                       |
+| `tests/markdown_codefence_placeholder_regression.mjs` | PASS                                       |
+| `tests/noteTestOracle.test.mjs`                       | PASS                                       |
+| `tests/notesDraftAutosave.test.mjs`                   | PASS                                       |
+| `tests/researchMobileButtons.test.mjs`                | PASS                                       |
+| `tests/schemaThinkingProbe.test.mjs`                  | PASS                                       |
+| `tests/sidebarNewChat.test.mjs`                       | PASS                                       |
+| `tests/skillsApproval.test.mjs`                       | PASS                                       |
+| `tests/toolFollowupOracle.test.mjs`                   | PASS                                       |
+| `tests/tool_followup_oracle.test.mjs`                 | PASS                                       |
+| `tests/turnRendering.test.mjs`                        | PASS                                       |
+| `tests/streaming/invariant.test.mjs`                  | PASS                                       |
+| `tests/streaming/segmenter.test.mjs`                  | PASS                                       |
+| `tests/helpers/test_settings_shell_coordinator.mjs`   | PASS                                       |
 
 `tests/css_snapshot/capture.mjs` ran repeatedly with valid capture jobs through
 the snapshot gate, including all 72 page/variant combinations. Other helpers

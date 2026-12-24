@@ -54,15 +54,23 @@ export function createEditorAgent({
       screenshot: payload && payload.screenshot ? payload.screenshot : null,
     };
     if (executed) executed.push(entry);
-    if (activeStep) { try { activeStep(entry); } catch (_) {} }
+    if (activeStep) {
+      try {
+        activeStep(entry);
+      } catch (_) {}
+    }
     return entry;
   }
 
-  function isRunning() { return running; }
+  function isRunning() {
+    return running;
+  }
 
   async function collectState() {
     const state = {};
-    try { Object.assign(state, (await control.invoke('document.info')).result || {}); } catch (_) {}
+    try {
+      Object.assign(state, (await control.invoke('document.info')).result || {});
+    } catch (_) {}
     try {
       const ls = await control.invoke('layers.list');
       if (ls && ls.ok) state.layers = ls.result;
@@ -75,19 +83,33 @@ export function createEditorAgent({
   async function dataUrlDelta(a, b) {
     try {
       if (typeof document === 'undefined' || !a || !b) return null;
-      const load = (url) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+      const load = (url) =>
+        new Promise((res, rej) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = rej;
+          im.src = url;
+        });
       const [ia, ib] = await Promise.all([load(a), load(b)]);
-      const w = 64, h = 64;
-      const ca = document.createElement('canvas'); ca.width = w; ca.height = h;
-      const cb = document.createElement('canvas'); cb.width = w; cb.height = h;
+      const w = 64,
+        h = 64;
+      const ca = document.createElement('canvas');
+      ca.width = w;
+      ca.height = h;
+      const cb = document.createElement('canvas');
+      cb.width = w;
+      cb.height = h;
       ca.getContext('2d').drawImage(ia, 0, 0, w, h);
       cb.getContext('2d').drawImage(ib, 0, 0, w, h);
       const da = ca.getContext('2d').getImageData(0, 0, w, h).data;
       const db = cb.getContext('2d').getImageData(0, 0, w, h).data;
       let sum = 0;
-      for (let i = 0; i < da.length; i += 4) sum += Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]);
+      for (let i = 0; i < da.length; i += 4)
+        sum += Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]);
       return sum / ((da.length / 4) * 3 * 255);
-    } catch (_) { return null; }
+    } catch (_) {
+      return null;
+    }
   }
 
   // Fraction of near-white (clipped-highlight) pixels in a data-URL image, on a
@@ -95,20 +117,32 @@ export function createEditorAgent({
   async function dataUrlClipFraction(url) {
     try {
       if (typeof document === 'undefined' || !url) return null;
-      const load = (u) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; });
+      const load = (u) =>
+        new Promise((res, rej) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = rej;
+          im.src = u;
+        });
       const im = await load(url);
-      const w = 96, h = 96;
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const w = 96,
+        h = 96;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
       c.getContext('2d').drawImage(im, 0, 0, w, h);
       const d = c.getContext('2d').getImageData(0, 0, w, h).data;
-      let clipped = 0, total = 0;
+      let clipped = 0,
+        total = 0;
       for (let i = 0; i < d.length; i += 4) {
         total++;
         const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
         if (lum > 250) clipped++;
       }
       return total ? clipped / total : null;
-    } catch (_) { return null; }
+    } catch (_) {
+      return null;
+    }
   }
 
   // Exposure summary of a data-URL image on a 96px thumbnail: fractions of dark
@@ -117,13 +151,25 @@ export function createEditorAgent({
   async function dataUrlExposure(url) {
     try {
       if (typeof document === 'undefined' || !url) return null;
-      const load = (u) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; });
+      const load = (u) =>
+        new Promise((res, rej) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = rej;
+          im.src = u;
+        });
       const im = await load(url);
-      const w = 96, h = 96;
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const w = 96,
+        h = 96;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
       c.getContext('2d').drawImage(im, 0, 0, w, h);
       const d = c.getContext('2d').getImageData(0, 0, w, h).data;
-      let dark = 0, bright = 0, sum = 0, total = 0;
+      let dark = 0,
+        bright = 0,
+        sum = 0,
+        total = 0;
       for (let i = 0; i < d.length; i += 4) {
         total++;
         const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
@@ -132,7 +178,9 @@ export function createEditorAgent({
         if (lum > 214) bright++;
       }
       return total ? { dark: dark / total, bright: bright / total, mean: sum / total / 255 } : null;
-    } catch (_) { return null; }
+    } catch (_) {
+      return null;
+    }
   }
 
   async function run(prompt, { onStep: stepCb = null, signal = null } = {}) {
@@ -140,9 +188,17 @@ export function createEditorAgent({
     if (!doFetch || !endpoint) return { unavailable: true, ok: false };
     const session = getSession ? getSession() : 'default';
     let modelInfo = null;
-    try { modelInfo = getModel ? getModel() : null; } catch (_) { modelInfo = null; }
+    try {
+      modelInfo = getModel ? getModel() : null;
+    } catch (_) {
+      modelInfo = null;
+    }
     let agentInfo = null;
-    try { agentInfo = getAgentModel ? getAgentModel() : null; } catch (_) { agentInfo = null; }
+    try {
+      agentInfo = getAgentModel ? getAgentModel() : null;
+    } catch (_) {
+      agentInfo = null;
+    }
     const report = stepCb || onStep || null;
     activeStep = report;
     executed = [];
@@ -152,9 +208,14 @@ export function createEditorAgent({
     // Honest before-image (captured before any client pre-step) for the
     // imperceptible-edit check, then the history mark scoping the undo group.
     let beforeShot = null;
-    try { const s = await control.invoke('screenshot'); beforeShot = s && s.result ? s.result.dataUrl : null; } catch (_) {}
+    try {
+      const s = await control.invoke('screenshot');
+      beforeShot = s && s.result ? s.result.dataUrl : null;
+    } catch (_) {}
     let mark = 0;
-    try { mark = (await control.invoke('history.mark')).result; } catch (_) {}
+    try {
+      mark = (await control.invoke('history.mark')).result;
+    } catch (_) {}
 
     // Generic intents may get an Auto Tone/Color strengthen below IF the agent's
     // own plan turned out imperceptible (avoids double-processing a dark image).
@@ -165,10 +226,16 @@ export function createEditorAgent({
     // photo.autoTone during the run unless the photo is genuinely under- or
     // over-exposed (checked from the before-image histogram).
     const lp = String(prompt).toLowerCase();
-    const portraitIntent = /skin|complexion|blemish|acne|pores|smoot|retouch|look (better|good|amazing)|flawless|face|portrait/.test(lp);
+    const portraitIntent =
+      /skin|complexion|blemish|acne|pores|smoot|retouch|look (better|good|amazing)|flawless|face|portrait/.test(lp);
     const teethIntent = /teeth|smile/.test(lp);
     let origInvoke = null;
-    const restoreInvoke = () => { if (origInvoke) { control.invoke = origInvoke; origInvoke = null; } };
+    const restoreInvoke = () => {
+      if (origInvoke) {
+        control.invoke = origInvoke;
+        origInvoke = null;
+      }
+    };
     if (portraitIntent || teethIntent) {
       const exposure = await dataUrlExposure(beforeShot);
       const needsTone = !!(exposure && (exposure.dark > 0.32 || exposure.bright > 0.32));
@@ -176,7 +243,8 @@ export function createEditorAgent({
         origInvoke = control.invoke;
         const prev = origInvoke;
         control.invoke = function (op, params) {
-          if (op === 'photo.autoTone') return Promise.resolve({ ok: true, op, result: { skipped: true, reason: 'portrait-no-auto-tone' } });
+          if (op === 'photo.autoTone')
+            return Promise.resolve({ ok: true, op, result: { skipped: true, reason: 'portrait-no-auto-tone' } });
           return prev.call(this, op, params);
         };
       }
@@ -196,7 +264,11 @@ export function createEditorAgent({
         headers: { 'Content-Type': 'application/json' },
         signal: signal || undefined,
         body: JSON.stringify({
-          prompt, session, editor_session: session, state, screenshot,
+          prompt,
+          session,
+          editor_session: session,
+          state,
+          screenshot,
           _use_image_settings: true,
           generation_model: getGenerationModel ? getGenerationModel() : '',
           model: (modelInfo && modelInfo.model) || '',
@@ -208,18 +280,24 @@ export function createEditorAgent({
         }),
       });
     } catch (e) {
-      activeStep = null; running = false; restoreInvoke();
+      activeStep = null;
+      running = false;
+      restoreInvoke();
       return { unavailable: true, ok: false, error: String(e && e.message ? e.message : e) };
     }
 
     // No agent endpoint yet -> let the caller fall back to the local planner.
     if (!res || res.status === 404 || res.status === 405) {
-      activeStep = null; running = false; restoreInvoke();
+      activeStep = null;
+      running = false;
+      restoreInvoke();
       return { unavailable: true, ok: false };
     }
 
     let data = null;
-    try { data = await res.json(); } catch (_) {}
+    try {
+      data = await res.json();
+    } catch (_) {}
 
     const trace = executed;
 
@@ -236,23 +314,33 @@ export function createEditorAgent({
     // run any post-guard (especially the imperceptible-edit tone strengthen),
     // which would silently tweak the image for a prompt the model did not understand.
     const planSteps = Array.isArray(data && data.steps) ? data.steps : [];
-    const asked = !blocked && planSteps.length === 0 && !!((data && (data.reply || data.message)));
-    activeStep = null; running = false;
+    const asked = !blocked && planSteps.length === 0 && !!(data && (data.reply || data.message));
+    activeStep = null;
+    running = false;
 
     // Safety net: if the agent could not fulfil the request, roll back every
     // partial/substitute edit it applied instead of leaving a wrong edit behind.
     if (blocked && applied > 0) {
       for (let i = 0; i < applied; i++) {
-        try { await control.invoke('history.undo'); } catch (_) { break; }
+        try {
+          await control.invoke('history.undo');
+        } catch (_) {
+          break;
+        }
       }
     } else if (!blocked && !asked) {
       // Format/platform requests: guarantee the target aspect crop even when the
       // agent's own plan omitted document.crop (e.g. "make it instagram ready").
       // Do NOT crop when the request is to EXTEND the canvas (that adds area,
       // it does not crop the image).
-      const extendIntent = /\b(extend|expand)\b|\badd\b[^.]*\b(canvas|border|space|margin)\b|\b(wider|taller|letterbox)\b/i.test(prompt);
+      const extendIntent =
+        /\b(extend|expand)\b|\badd\b[^.]*\b(canvas|border|space|margin)\b|\b(wider|taller|letterbox)\b/i.test(prompt);
       const docOps = (trace || []).map((t) => t && t.op);
-      const alreadyFormatted = extendIntent || docOps.includes('document.crop') || docOps.includes('document.resizeCanvas') || docOps.includes('document.extend');
+      const alreadyFormatted =
+        extendIntent ||
+        docOps.includes('document.crop') ||
+        docOps.includes('document.resizeCanvas') ||
+        docOps.includes('document.extend');
       try {
         const info = (await control.invoke('document.info')).result || {};
         const rect = alreadyFormatted ? null : formatCropRect(prompt, info.width, info.height);
@@ -304,7 +392,10 @@ export function createEditorAgent({
       // bounds (top-centre with a margin) at ~10% of the image height, so they
       // sit inside the photo instead of the empty canvas margin.
       try {
-        const titleIntent = /\btitle\b|\bcaption\b|\bheading\b|\bwatermark\b|\bwordmark\b|\badd\s+(?:a\s+)?(?:text|label)\b|\bwrite\b/i.test(String(prompt));
+        const titleIntent =
+          /\btitle\b|\bcaption\b|\bheading\b|\bwatermark\b|\bwordmark\b|\badd\s+(?:a\s+)?(?:text|label)\b|\bwrite\b/i.test(
+            String(prompt),
+          );
         const traceOps2 = (trace || []).map((t) => t && t.op);
         if (titleIntent && traceOps2.includes('text.add')) {
           await control.invoke('text.layout', { anchor: 'top-center', sizePct: 0.13, marginPct: 0.05 });
@@ -320,9 +411,14 @@ export function createEditorAgent({
           const after = (await control.invoke('screenshot')).result;
           const delta = await dataUrlDelta(beforeShot, after && after.dataUrl);
           if (delta != null && delta < 0.02) {
-            try { await control.invoke('photo.autoTone', {}); } catch (_) {}
+            try {
+              await control.invoke('photo.autoTone', {});
+            } catch (_) {}
             await control.invoke('adjustments.apply', { type: 'vibrance', params: { vibrance: 22 } });
-            await control.invoke('adjustments.apply', { type: 'brightness-contrast', params: { brightness: 5, contrast: 8 } });
+            await control.invoke('adjustments.apply', {
+              type: 'brightness-contrast',
+              params: { brightness: 5, contrast: 8 },
+            });
           }
         }
       } catch (_) {}
@@ -333,7 +429,11 @@ export function createEditorAgent({
           const beforeClip = await dataUrlClipFraction(beforeShot);
           let after = (await control.invoke('screenshot')).result;
           let afterClip = await dataUrlClipFraction(after && after.dataUrl);
-          for (let guard = 0; guard < 2 && beforeClip != null && afterClip != null && (afterClip - beforeClip) > 0.12; guard++) {
+          for (
+            let guard = 0;
+            guard < 2 && beforeClip != null && afterClip != null && afterClip - beforeClip > 0.12;
+            guard++
+          ) {
             await control.invoke('history.undo');
             executed.push({ op: 'history.undo', ok: true, error: null, source: 'guard:clipped-highlights' });
             after = (await control.invoke('screenshot')).result;
@@ -342,22 +442,34 @@ export function createEditorAgent({
         }
       } catch (_) {}
       // Fold every op the agent ran (via the bridge) into one undo group.
-      try { await control.invoke('history.collapse', { mark, label: `AI edit: ${String(prompt).slice(0, 60)}` }); } catch (_) {}
+      try {
+        await control.invoke('history.collapse', { mark, label: `AI edit: ${String(prompt).slice(0, 60)}` });
+      } catch (_) {}
     }
 
     if (blocked || asked) {
-      const message = (asked ? (data && (data.reply || data.message)) : null)
-        || (data && (data.message || data.reply)) || (needsProvider
-        ? 'Removing or adding objects needs an image generation provider. Enable one in Settings > Models.'
-        : ((data && data.error) || `Agent error (${res ? res.status : 'no response'})`));
+      const message =
+        (asked ? data && (data.reply || data.message) : null) ||
+        (data && (data.message || data.reply)) ||
+        (needsProvider
+          ? 'Removing or adding objects needs an image generation provider. Enable one in Settings > Models.'
+          : (data && data.error) || `Agent error (${res ? res.status : 'no response'})`);
       restoreInvoke();
       return {
-        unavailable: false, ok: false, blocked: true, needsProvider, message,
+        unavailable: false,
+        ok: false,
+        blocked: true,
+        needsProvider,
+        message,
         asked,
         error: (data && data.error) || null,
         reply: (data && (data.reply || data.message)) || '',
         toolsOffered: (data && (data.tools_offered || data.tools)) || null,
-        steps: [], trace, session, applied, rolledBack: applied,
+        steps: [],
+        trace,
+        session,
+        applied,
+        rolledBack: applied,
       };
     }
     restoreInvoke();

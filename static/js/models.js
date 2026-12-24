@@ -126,13 +126,14 @@ function _buildModelRow(mid, url, displayName, endpointId, offline, modelType) {
     badge.className = 'model-type-badge';
     badge.textContent = 'IMG';
     badge.title = 'Image generation model';
-    badge.style.cssText = 'font-size:0.65em;padding:1px 4px;border-radius:3px;background:var(--accent,#7c3aed);color:#fff;margin-left:6px;vertical-align:middle;';
+    badge.style.cssText =
+      'font-size:0.65em;padding:1px 4px;border-radius:3px;background:var(--accent,#7c3aed);color:#fff;margin-left:6px;vertical-align:middle;';
     span.appendChild(badge);
   }
 
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.textContent = offline ? 'Offline' : (modelType === 'image' ? '+ Image' : '+ Chat');
+  btn.textContent = offline ? 'Offline' : modelType === 'image' ? '+ Image' : '+ Chat';
   btn.className = 'model-chat-btn';
   btn.style.transition = 'all 0.2s ease';
   if (offline) {
@@ -149,11 +150,26 @@ function _buildModelRow(mid, url, displayName, endpointId, offline, modelType) {
   // Clicking anywhere on the row (except drag handle and fav) starts a chat
   if (!offline) {
     let _touchMoved = false;
-    row.addEventListener('touchstart', () => { _touchMoved = false; }, { passive: true });
-    row.addEventListener('touchmove', () => { _touchMoved = true; }, { passive: true });
+    row.addEventListener(
+      'touchstart',
+      () => {
+        _touchMoved = false;
+      },
+      { passive: true },
+    );
+    row.addEventListener(
+      'touchmove',
+      () => {
+        _touchMoved = true;
+      },
+      { passive: true },
+    );
     row.addEventListener('click', (e) => {
       if (e.target.closest('.item-drag-handle') || e.target.closest('.model-fav-btn')) return;
-      if (_touchMoved) { _touchMoved = false; return; }
+      if (_touchMoved) {
+        _touchMoved = false;
+        return;
+      }
       _startChat(url, mid, endpointId);
     });
   }
@@ -174,7 +190,8 @@ export async function refreshModels(force = false, opts = {}) {
   // cold page load into an empty model list. If nothing has been fetched in this
   // tab yet, do one normal load.
   const now = Date.now();
-  const needsFetch = !(cacheOnly && hasCache) && (force || _cachedItems.length === 0 || (now - _lastFetchTime) >= _FETCH_CACHE_TTL);
+  const needsFetch =
+    !(cacheOnly && hasCache) && (force || _cachedItems.length === 0 || now - _lastFetchTime >= _FETCH_CACHE_TTL);
 
   const hadRenderedRows = !!(box && box.children && box.children.length);
   if (box && (!needsFetch || !hadRenderedRows)) box.innerHTML = '';
@@ -199,16 +216,18 @@ export async function refreshModels(force = false, opts = {}) {
         // ages out. (Bug repro: serve a model, picker is empty for ~30s
         // even though the endpoint is in the DB and online.)
         const _seq = ++_fetchSeq;
-        const _url = `${API_BASE}/api/models` + (force
-          ? `?refresh=true${opts.waitForRefresh ? '&wait_refresh=true' : ''}`
-          : '?background=false');
+        const _url =
+          `${API_BASE}/api/models` +
+          (force ? `?refresh=true${opts.waitForRefresh ? '&wait_refresh=true' : ''}` : '?background=false');
         _fetchInflight = fetch(_url, { credentials: 'same-origin' })
           .then(async (res) => {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             return { data, seq: _seq };
           })
-          .finally(() => { _fetchInflight = null; });
+          .finally(() => {
+            _fetchInflight = null;
+          });
       }
       const { data, seq } = await _fetchInflight;
       if (seq < _fetchSeq) return;
@@ -219,14 +238,15 @@ export async function refreshModels(force = false, opts = {}) {
       if (box) box.textContent = '(scan failed)';
       return;
     } finally {
-      try { _loadingSpinner && _loadingSpinner.stop && _loadingSpinner.stop(); } catch (_) {}
+      try {
+        _loadingSpinner && _loadingSpinner.stop && _loadingSpinner.stop();
+      } catch (_) {}
       if (box) box.classList.remove('models-refreshing');
       if (box) box.innerHTML = '';
     }
   }
   if (!box) return;
   try {
-
     const collapseState = _loadCollapsed();
     let groupIdx = 0; // unique ID counter for drag-sort containers
 
@@ -235,7 +255,7 @@ export async function refreshModels(force = false, opts = {}) {
     // Also track extra (non-curated) models per endpoint
     const extraGroups = { local: {}, api: {} };
     if (_cachedItems && _cachedItems.length > 0) {
-      _cachedItems.forEach(item => {
+      _cachedItems.forEach((item) => {
         const cat = item.category === 'local' ? 'local' : 'api';
         const epName = item.endpoint_name || 'Unknown';
         const isOffline = !!item.offline;
@@ -245,7 +265,8 @@ export async function refreshModels(force = false, opts = {}) {
         const epModelType = item.model_type || 'llm';
         (item.models || []).forEach((mid, i) => {
           groups[cat][epName].push({
-            mid, url: item.url,
+            mid,
+            url: item.url,
             displayName: displayNames[i] || mid,
             endpointId: item.endpoint_id || null,
             offline: isOffline,
@@ -256,7 +277,8 @@ export async function refreshModels(force = false, opts = {}) {
         const extraDisplayNames = item.models_extra_display || item.models_extra || [];
         (item.models_extra || []).forEach((mid, i) => {
           extraGroups[cat][epName].push({
-            mid, url: item.url,
+            mid,
+            url: item.url,
             displayName: extraDisplayNames[i] || mid,
             endpointId: item.endpoint_id || null,
             offline: isOffline,
@@ -320,7 +342,7 @@ export async function refreshModels(force = false, opts = {}) {
         if (!favCollapsed) {
           const favContainer = document.createElement('div');
           favContainer.className = 'models-group-content';
-          favContainer.id = 'models-group-' + (groupIdx++);
+          favContainer.id = 'models-group-' + groupIdx++;
           favModels.forEach(({ mid, url, displayName, endpointId, offline, modelType }) => {
             favContainer.appendChild(_buildModelRow(mid, url, displayName, endpointId, offline, modelType));
           });
@@ -332,8 +354,8 @@ export async function refreshModels(force = false, opts = {}) {
     const localCount = Object.values(groups.local).reduce((s, a) => s + a.length, 0);
     const apiCount = Object.values(groups.api).reduce((s, a) => s + a.length, 0);
     const hasMultipleCategories = localCount > 0 && apiCount > 0;
-    const needsGrouping = hasMultipleCategories ||
-      Object.keys(groups.local).length > 1 || Object.keys(groups.api).length > 1;
+    const needsGrouping =
+      hasMultipleCategories || Object.keys(groups.local).length > 1 || Object.keys(groups.api).length > 1;
 
     const categoryOrder = [
       { key: 'local', label: 'Local' },
@@ -432,7 +454,7 @@ export async function refreshModels(force = false, opts = {}) {
         if (needsGrouping) {
           target = document.createElement('div');
           target.className = 'models-group-content';
-          target.id = 'models-group-' + (groupIdx++);
+          target.id = 'models-group-' + groupIdx++;
           if (multiEndpoints) target.classList.add('indented');
         } else {
           target = box;
@@ -484,20 +506,20 @@ export async function refreshModels(force = false, opts = {}) {
       const savedModelOrder = Storage.getJSON('models-order', []);
       if (savedModelOrder.length) {
         const rowMap = new Map();
-        box.querySelectorAll('.models-row').forEach(r => {
+        box.querySelectorAll('.models-row').forEach((r) => {
           const mid = r.dataset.modelId;
           if (mid) rowMap.set(mid, r);
         });
         const ordered = [];
-        savedModelOrder.forEach(mid => {
+        savedModelOrder.forEach((mid) => {
           if (rowMap.has(mid)) {
             ordered.push(rowMap.get(mid));
             rowMap.delete(mid);
           }
         });
         // Append remaining rows not in saved order
-        rowMap.forEach(r => ordered.push(r));
-        ordered.forEach(r => box.appendChild(r));
+        rowMap.forEach((r) => ordered.push(r));
+        ordered.forEach((r) => box.appendChild(r));
       }
     }
 
@@ -511,7 +533,7 @@ export async function refreshModels(force = false, opts = {}) {
         });
       } else {
         // Grouped — enable sort within each group container
-        box.querySelectorAll('.models-group-content').forEach(gc => {
+        box.querySelectorAll('.models-group-content').forEach((gc) => {
           dragSortModule.enable(gc.id, '.models-row', {
             handleSelector: '.item-drag-handle',
           });
@@ -555,7 +577,7 @@ export async function refreshModels(force = false, opts = {}) {
         searchResults.innerHTML = '';
         searchResults.style.display = '';
         // Build flat results from all cached models
-        (_cachedItems || []).forEach(item => {
+        (_cachedItems || []).forEach((item) => {
           if (item.offline) return;
           const allModels = (item.models || []).concat(item.models_extra || []);
           const allDisplay = (item.models_display || []).concat(item.models_extra_display || item.models_extra || []);
@@ -563,7 +585,7 @@ export async function refreshModels(force = false, opts = {}) {
             const display = allDisplay[i] || mid;
             if (!mid.toLowerCase().includes(q) && !display.toLowerCase().includes(q)) return;
             searchResults.appendChild(
-              _buildModelRow(mid, item.url, display, item.endpoint_id || null, false, item.model_type || 'llm')
+              _buildModelRow(mid, item.url, display, item.endpoint_id || null, false, item.model_type || 'llm'),
             );
           });
         });
@@ -581,20 +603,23 @@ export async function refreshModels(force = false, opts = {}) {
       const noModels = document.createElement('div');
       noModels.className = 'models-empty-state';
       if (window._canManageSettings ?? window._isAdmin) {
-        noModels.innerHTML = '<span class="muted">No models found</span><br>'
-          + '<a href="#" onclick="document.getElementById(\'user-bar-admin\')?.click();return false;" class="accent-link">Open Admin to add endpoints</a>'
-          + '<br><span class="muted-sm">Type /setup for Local models or API setup.</span>';
+        noModels.innerHTML =
+          '<span class="muted">No models found</span><br>' +
+          '<a href="#" onclick="document.getElementById(\'user-bar-admin\')?.click();return false;" class="accent-link">Open Admin to add endpoints</a>' +
+          '<br><span class="muted-sm">Type /setup for Local models or API setup.</span>';
       } else {
-        noModels.innerHTML = '<span class="muted">No models available</span><br>'
-          + '<span class="muted-sm">Ask an admin to configure model endpoints</span>';
+        noModels.innerHTML =
+          '<span class="muted">No models available</span><br>' +
+          '<span class="muted-sm">Ask an admin to configure model endpoints</span>';
       }
       box.appendChild(noModels);
       const openAdmin = noModels.querySelector('#models-open-admin');
-      if (openAdmin) openAdmin.addEventListener('click', (e) => {
-        e.preventDefault();
-        const btn = document.getElementById('user-bar-admin');
-        if (btn) btn.click();
-      });
+      if (openAdmin)
+        openAdmin.addEventListener('click', (e) => {
+          e.preventDefault();
+          const btn = document.getElementById('user-bar-admin');
+          if (btn) btn.click();
+        });
     }
   } catch (e) {
     console.error(e);
@@ -614,13 +639,13 @@ export async function refreshProviders() {
   try {
     const res = await fetch(`${API_BASE}/api/providers`);
     const data = await res.json();
-    const openai = (data.providers || []).find(p => p.provider === 'openai');
+    const openai = (data.providers || []).find((p) => p.provider === 'openai');
 
     sel.innerHTML = '';
 
     if (openai) {
-      const models = (openai.items?.[0]?.models) || [];
-      sortModelIds(models).forEach(m => {
+      const models = openai.items?.[0]?.models || [];
+      sortModelIds(models).forEach((m) => {
         const opt = document.createElement('option');
         opt.value = m;
         opt.textContent = m;
@@ -637,7 +662,9 @@ export async function refreshProviders() {
   }
 }
 
-export function getCachedItems() { return _cachedItems; }
+export function getCachedItems() {
+  return _cachedItems;
+}
 
 const modelsModule = {
   init,

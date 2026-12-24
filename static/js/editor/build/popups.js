@@ -76,7 +76,6 @@ export function shortcutsPopupHTML() {
     `;
 }
 
-
 /**
  * History panel — sidebar listing all undo entries.
  * @param {string} historyIcon  Inline SVG markup for the title icon.
@@ -94,7 +93,6 @@ export function historyPanelHTML(historyIcon) {
     <div class="ge-history-list" id="ge-history-list"></div>
   `;
 }
-
 
 /**
  * Empty-canvas size-prompt modal — body markup (caller controls show /
@@ -131,7 +129,22 @@ export function canvasSizePromptHTML() {
             <div class="ge-canvas-anchor-options">
               <div class="ge-canvas-anchor-label">Anchor</div>
               <div class="ge-canvas-anchor-grid" role="group" aria-label="Canvas anchor">
-              ${[['0,0','Top left'],['0.5,0','Top'],['1,0','Top right'],['0,0.5','Left'],['0.5,0.5','Center'],['1,0.5','Right'],['0,1','Bottom left'],['0.5,1','Bottom'],['1,1','Bottom right']].map(([value, label], index) => `<button type="button" class="ge-canvas-anchor${index === 0 ? ' active' : ''}" data-canvas-anchor="${value}" title="${label}" aria-label="${label}"></button>`).join('')}
+              ${[
+                ['0,0', 'Top left'],
+                ['0.5,0', 'Top'],
+                ['1,0', 'Top right'],
+                ['0,0.5', 'Left'],
+                ['0.5,0.5', 'Center'],
+                ['1,0.5', 'Right'],
+                ['0,1', 'Bottom left'],
+                ['0.5,1', 'Bottom'],
+                ['1,1', 'Bottom right'],
+              ]
+                .map(
+                  ([value, label], index) =>
+                    `<button type="button" class="ge-canvas-anchor${index === 0 ? ' active' : ''}" data-canvas-anchor="${value}" title="${label}" aria-label="${label}"></button>`,
+                )
+                .join('')}
               </div>
             </div>
             <div class="ge-canvas-resize-options">

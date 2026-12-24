@@ -18,12 +18,12 @@ const HINT_SEEN_KEY = 'odysseus-hint-drag-to-snap-seen';
 const SHOW_MODALS = new Set([
   'email-lib-modal',
   'calendar-modal',
-  'compare-modal',     // not currently a real id, defensive
+  'compare-modal', // not currently a real id, defensive
   'cookbook-modal',
   'gallery-modal',
   'doclib-modal',
-  'library-modal',     // chat-history library (sessions.js)
-  'memory-modal',      // brain / memories
+  'library-modal', // chat-history library (sessions.js)
+  'memory-modal', // brain / memories
   'tasks-modal',
   'theme-modal',
 ]);
@@ -35,14 +35,20 @@ const SHOW_MODAL_PREFIXES = ['email-window-'];
 function _modalShouldShowHint(id) {
   if (!id) return false;
   if (SHOW_MODALS.has(id)) return true;
-  return SHOW_MODAL_PREFIXES.some(p => id.startsWith(p));
+  return SHOW_MODAL_PREFIXES.some((p) => id.startsWith(p));
 }
 
 let _shown = false;
 let _initialized = false;
 
-function _hasSeen() { return localStorage.getItem(HINT_SEEN_KEY) === '1'; }
-function _markSeen() { try { localStorage.setItem(HINT_SEEN_KEY, '1'); } catch {} }
+function _hasSeen() {
+  return localStorage.getItem(HINT_SEEN_KEY) === '1';
+}
+function _markSeen() {
+  try {
+    localStorage.setItem(HINT_SEEN_KEY, '1');
+  } catch {}
+}
 
 function _isVisible(el) {
   if (!el || el.classList.contains('hidden')) return false;
@@ -101,17 +107,17 @@ function _show(modal) {
     const pw = pop.offsetWidth || 260;
     const ph = pop.offsetHeight || 200;
     let left = r.right + 14;
-    let top  = r.top;
+    let top = r.top;
     if (left + pw > window.innerWidth - 8) {
       left = r.left - pw - 14;
       if (left < 8) {
         left = Math.max(8, r.left + (r.width - pw) / 2);
-        top  = r.bottom + 14;
+        top = r.bottom + 14;
         if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 14);
       }
     }
     pop.style.left = left + 'px';
-    pop.style.top  = top  + 'px';
+    pop.style.top = top + 'px';
     pop.style.opacity = '';
     pop.classList.add('tour-hint-in');
   });
@@ -145,7 +151,7 @@ function _watchModals() {
   const addObserver = new MutationObserver((muts) => {
     if (_hasSeen() || _shown) return;
     for (const m of muts) {
-      m.addedNodes.forEach(node => {
+      m.addedNodes.forEach((node) => {
         if (!(node instanceof HTMLElement)) return;
         if (node.classList.contains('modal')) observeModal(node);
         node.querySelectorAll?.('.modal').forEach(observeModal);

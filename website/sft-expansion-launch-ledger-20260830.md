@@ -84,6 +84,7 @@ are absent. Add and review natural live workflows for those domains before the
   --review tmp/sft_expansion_20260830/generated_200_review.json \
   --out-dir tmp/sft_expansion_20260830/corpus_expanded
 ```
+
 # All-Tools No-Thinking Validation Update
 
 ## Matched-control finding

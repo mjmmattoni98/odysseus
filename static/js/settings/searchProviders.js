@@ -6,21 +6,38 @@ import { postSettings as _postSettings } from './api.js';
 import searchModule from '../search.js';
 import { SEARCH_PROVIDER_LOGOS as _SEARCH_PROVIDER_LOGOS } from '../searchProviderIcons.js';
 
-var _LINK = function(href, text) {
-  return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent, var(--red));text-decoration:underline;">' + text + '</a>';
+var _LINK = function (href, text) {
+  return (
+    '<a href="' +
+    href +
+    '" target="_blank" rel="noopener noreferrer" style="color:var(--accent, var(--red));text-decoration:underline;">' +
+    text +
+    '</a>'
+  );
 };
 
 var _searchProviderHints = {
   searxng: 'Private, self-hosted instance. Leave URL empty to use the SEARXNG_INSTANCE env var.',
   duckduckgo: 'No API key needed, but rate-limited — heavy use can return empty results. Configure a fallback below.',
   brave: 'Get your API key from ' + _LINK('https://brave.com/search/api/', 'brave.com/search/api'),
-  google_pse: 'Requires a Google API key and a Programmable Search Engine ID (CX). Create one at ' + _LINK('https://programmablesearchengine.google.com/', 'programmablesearchengine.google.com'),
+  google_pse:
+    'Requires a Google API key and a Programmable Search Engine ID (CX). Create one at ' +
+    _LINK('https://programmablesearchengine.google.com/', 'programmablesearchengine.google.com'),
   tavily: 'AI-optimized search. 1,000 free credits/month at ' + _LINK('https://tavily.com/', 'tavily.com'),
   serper: 'Google results via API. 2,500 free queries at ' + _LINK('https://serper.dev/', 'serper.dev'),
-  you_com: 'Works with no key, but keyless requests are subject to usage limits and Deep Research can consume multiple requests. Optional API key from ' + _LINK('https://you.com/platform?utm_source=odysseus-dev-odysseus&utm_medium=oss_integration&utm_campaign=2026-10-oss-integrations&utm_content=settings', 'you.com/platform') + ' for higher limits.',
-  exa_mcp: 'Free keyless neural search via Exa public MCP endpoint (strong freshness, multilingual, rich highlights). Sends queries to mcp.exa.ai; no SafeSearch toggle and subject to free-tier rate limits.',
-  bing_news_rss: 'Free keyless news vertical via Bing News RSS with publication dates. Best used as a fallback or recency supplement; sends queries to bing.com and passes SafeSearch via Bing adlt.',
-  hn_algolia: 'Free keyless Hacker News story search via Algolia API (exact HN submission timestamps & discussion links). Best as a tech/release supplement; sends queries to hn.algolia.com and has no SafeSearch toggle.',
+  you_com:
+    'Works with no key, but keyless requests are subject to usage limits and Deep Research can consume multiple requests. Optional API key from ' +
+    _LINK(
+      'https://you.com/platform?utm_source=odysseus-dev-odysseus&utm_medium=oss_integration&utm_campaign=2026-10-oss-integrations&utm_content=settings',
+      'you.com/platform',
+    ) +
+    ' for higher limits.',
+  exa_mcp:
+    'Free keyless neural search via Exa public MCP endpoint (strong freshness, multilingual, rich highlights). Sends queries to mcp.exa.ai; no SafeSearch toggle and subject to free-tier rate limits.',
+  bing_news_rss:
+    'Free keyless news vertical via Bing News RSS with publication dates. Best used as a fallback or recency supplement; sends queries to bing.com and passes SafeSearch via Bing adlt.',
+  hn_algolia:
+    'Free keyless Hacker News story search via Algolia API (exact HN submission timestamps & discussion links). Best as a tech/release supplement; sends queries to hn.algolia.com and has no SafeSearch toggle.',
   disabled: 'Web search and deep research tools will be unavailable.',
 };
 
@@ -30,15 +47,24 @@ var _searchNeedsKey = { brave: 1, google_pse: 1, tavily: 1, serper: 1 };
 var _searchOptionalKey = { you_com: 1 };
 
 var _searchLabels = {
-  searxng: 'SearXNG', duckduckgo: 'DuckDuckGo', brave: 'Brave Search',
-  google_pse: 'Google PSE', tavily: 'Tavily', serper: 'Serper',
-  you_com: 'You.com', exa_mcp: 'Exa Search (free)', bing_news_rss: 'Bing News RSS (free)',
-  hn_algolia: 'Hacker News (free)', disabled: 'Disabled',
+  searxng: 'SearXNG',
+  duckduckgo: 'DuckDuckGo',
+  brave: 'Brave Search',
+  google_pse: 'Google PSE',
+  tavily: 'Tavily',
+  serper: 'Serper',
+  you_com: 'You.com',
+  exa_mcp: 'Exa Search (free)',
+  bing_news_rss: 'Bing News RSS (free)',
+  hn_algolia: 'Hacker News (free)',
+  disabled: 'Disabled',
 };
 
 var _searchKeyFields = {
-  brave: 'brave_api_key', google_pse: 'google_pse_key',
-  tavily: 'tavily_api_key', serper: 'serper_api_key',
+  brave: 'brave_api_key',
+  google_pse: 'google_pse_key',
+  tavily: 'tavily_api_key',
+  serper: 'serper_api_key',
   you_com: 'ydc_api_key',
 };
 
@@ -56,7 +82,9 @@ export async function initSearchSettings() {
   var msg = el('set-searchMsg');
   var _settings = {};
 
-  function keyFieldFor(prov) { return _searchKeyFields[prov] || ''; }
+  function keyFieldFor(prov) {
+    return _searchKeyFields[prov] || '';
+  }
 
   function loadKeyForProvider(prov) {
     var field = keyFieldFor(prov);
@@ -64,14 +92,14 @@ export async function initSearchSettings() {
     // provider so switching the dropdown never echoes a masked key from another
     // vendor into the new provider's input box.
     var activeSaved = (_settings.search_provider || '').trim().toLowerCase();
-    var legacy = (!_searchOptionalKey[prov] && prov === activeSaved) ? (_settings.search_api_key || '') : '';
-    keyInput.value = field ? (_settings[field] || legacy) : '';
+    var legacy = !_searchOptionalKey[prov] && prov === activeSaved ? _settings.search_api_key || '' : '';
+    keyInput.value = field ? _settings[field] || legacy : '';
   }
 
   function updateVisibility() {
     var prov = provSel.value;
     urlRow.style.display = prov === 'searxng' ? 'flex' : 'none';
-    keyRow.style.display = (_searchNeedsKey[prov] || _searchOptionalKey[prov]) ? 'flex' : 'none';
+    keyRow.style.display = _searchNeedsKey[prov] || _searchOptionalKey[prov] ? 'flex' : 'none';
     cxRow.style.display = prov === 'google_pse' ? 'flex' : 'none';
     hint.innerHTML = _searchProviderHints[prov] || '';
     if (prov === 'brave') keyInput.placeholder = 'Brave API key';
@@ -103,9 +131,11 @@ export async function initSearchSettings() {
     updateCountDisplay();
     if (_settings.search_url) urlInput.value = _settings.search_url;
     if (_settings.google_pse_cx) cxInput.value = _settings.google_pse_cx;
-  } catch (e) { console.warn('Failed to load search settings', e); }
+  } catch (e) {
+    console.warn('Failed to load search settings', e);
+  }
 
-  countSel.addEventListener('change', function() {
+  countSel.addEventListener('change', function () {
     if (this.value === 'custom') {
       countCustomInput.style.display = 'block';
       countCustomInput.focus();
@@ -123,7 +153,10 @@ export async function initSearchSettings() {
 
   function _enqueueSave(fn) {
     var run = _saveQueue.then(fn, fn);
-    _saveQueue = run.then(function() {}, function() {});
+    _saveQueue = run.then(
+      function () {},
+      function () {},
+    );
     return run;
   }
 
@@ -136,7 +169,7 @@ export async function initSearchSettings() {
 
   function _scheduleRefresh() {
     _cancelRefresh();
-    _refreshTimer = setTimeout(function() {
+    _refreshTimer = setTimeout(function () {
       _refreshTimer = null;
       refreshStatus();
     }, 2000);
@@ -163,7 +196,7 @@ export async function initSearchSettings() {
       var kf = keyFieldFor(active);
       var legacyKey = _searchOptionalKey[active] ? '' : (s.search_api_key || '').trim();
       // hasKey from saved settings (what /api/auth/settings returns).
-      var hasKey = kf ? ((s[kf] || '').trim() || legacyKey) : false;
+      var hasKey = kf ? (s[kf] || '').trim() || legacyKey : false;
       // For optional-key providers, also check runtime key presence via
       // /api/search/config so that a configured key (from settings or
       // environment) is reflected even when credentials are hidden or
@@ -175,7 +208,9 @@ export async function initSearchSettings() {
           if (cfg.active_provider === active && cfg.has_api_key) {
             hasKey = true;
           }
-        } catch (_) { /* /api/search/config is best-effort */ }
+        } catch (_) {
+          /* /api/search/config is best-effort */
+        }
       }
       if (_pendingSaves > 0 || seq !== _settingsSeq) return;
       if (_searchNeedsKey[active]) {
@@ -187,8 +222,11 @@ export async function initSearchSettings() {
       }
       var count = s.search_result_count || 5;
       msg.textContent = 'Active: ' + label + extra + ' \u00b7 ' + count + ' results';
-      msg.style.color = active === 'disabled' ? 'var(--red)' : (_searchNeedsKey[active] && !hasKey) ? 'var(--red)' : 'var(--fg)';
-    } catch (e) { /* ignore */ }
+      msg.style.color =
+        active === 'disabled' ? 'var(--red)' : _searchNeedsKey[active] && !hasKey ? 'var(--red)' : 'var(--fg)';
+    } catch (e) {
+      /* ignore */
+    }
   }
   refreshStatus();
 
@@ -232,11 +270,21 @@ export async function initSearchSettings() {
     _settings.google_pse_cx = payload.google_pse_cx;
     _pendingSaves += 1;
     try {
-      var savedRes = await _enqueueSave(function() { return _postSettings(payload); });
+      var savedRes = await _enqueueSave(function () {
+        return _postSettings(payload);
+      });
       var saved = null;
       if (savedRes && typeof savedRes.json === 'function') {
-        try { saved = await savedRes.json(); } catch (_) { saved = null; }
-      } else if (savedRes && typeof savedRes === 'object' && !('ok' in savedRes && 'status' in savedRes && 'headers' in savedRes)) {
+        try {
+          saved = await savedRes.json();
+        } catch (_) {
+          saved = null;
+        }
+      } else if (
+        savedRes &&
+        typeof savedRes === 'object' &&
+        !('ok' in savedRes && 'status' in savedRes && 'headers' in savedRes)
+      ) {
         saved = savedRes;
       }
       // Ignore stale responses if a newer save started while this POST was in flight.
@@ -244,7 +292,8 @@ export async function initSearchSettings() {
         if (saved && typeof saved === 'object') {
           _settings = saved;
         }
-        msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
+        msg.textContent = 'Saved';
+        msg.style.color = 'var(--fg)';
         _scheduleRefresh();
         if (searchModule && searchModule.refresh) searchModule.refresh();
       }
@@ -258,7 +307,11 @@ export async function initSearchSettings() {
     }
   }
 
-  provSel.addEventListener('change', function() { updateVisibility(); saveSearch(); _syncSearchPicker(); });
+  provSel.addEventListener('change', function () {
+    updateVisibility();
+    saveSearch();
+    _syncSearchPicker();
+  });
   countSel.addEventListener('change', saveSearch);
   urlInput.addEventListener('change', saveSearch);
   keyInput.addEventListener('change', saveSearch);
@@ -274,14 +327,26 @@ export async function initSearchSettings() {
   }
   function _renderSearchPickerMenu() {
     if (!pickerMenu) return;
-    pickerMenu.innerHTML = Array.from(provSel.options).map(function(o) {
-      var logo = _searchProviderLogoSvg(o.dataset.searchLogo);
-      var active = o.value === provSel.value ? ' active' : '';
-      return '<div class="adm-provider-item' + active + '" role="option" data-value="' + o.value.replace(/"/g, '&quot;') + '">' +
-        '<span class="adm-provider-logo">' + logo + '</span>' +
-        '<span>' + o.textContent + '</span>' +
-      '</div>';
-    }).join('');
+    pickerMenu.innerHTML = Array.from(provSel.options)
+      .map(function (o) {
+        var logo = _searchProviderLogoSvg(o.dataset.searchLogo);
+        var active = o.value === provSel.value ? ' active' : '';
+        return (
+          '<div class="adm-provider-item' +
+          active +
+          '" role="option" data-value="' +
+          o.value.replace(/"/g, '&quot;') +
+          '">' +
+          '<span class="adm-provider-logo">' +
+          logo +
+          '</span>' +
+          '<span>' +
+          o.textContent +
+          '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
   }
   function _syncSearchPicker() {
     if (!pickerCurrent) return;
@@ -293,11 +358,11 @@ export async function initSearchSettings() {
   if (picker && pickerBtn && pickerMenu && pickerCurrent) {
     _renderSearchPickerMenu();
     _syncSearchPicker();
-    pickerBtn.addEventListener('click', function(e) {
+    pickerBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       pickerMenu.classList.toggle('hidden');
     });
-    pickerMenu.addEventListener('click', function(e) {
+    pickerMenu.addEventListener('click', function (e) {
       var item = e.target.closest('.adm-provider-item');
       if (!item) return;
       provSel.value = item.dataset.value;
@@ -305,7 +370,7 @@ export async function initSearchSettings() {
       pickerMenu.classList.add('hidden');
       _renderSearchPickerMenu();
     });
-    document.addEventListener('click', function(e) {
+    document.addEventListener('click', function (e) {
       if (!picker.contains(e.target)) pickerMenu.classList.add('hidden');
     });
   }
@@ -320,31 +385,39 @@ export async function initSearchSettings() {
     var chain = _settings.search_fallback_chain || [];
     var inChain = new Set(chain.concat([primary, 'disabled']));
     return Array.from(provSel.options)
-      .map(function(o) { return { value: o.value, label: o.textContent, logo: o.dataset.searchLogo }; })
-      .filter(function(o) { return !inChain.has(o.value); });
+      .map(function (o) {
+        return { value: o.value, label: o.textContent, logo: o.dataset.searchLogo };
+      })
+      .filter(function (o) {
+        return !inChain.has(o.value);
+      });
   }
   var addBtn = el('set-searchAddFallback');
-  var TRASH_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+  var TRASH_SVG =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
   function _renderFallbackChain() {
     if (!fbWrap) return;
     var chain = (_settings.search_fallback_chain || []).slice();
     fbWrap.innerHTML = '';
-    chain.forEach(function(p, idx) {
+    chain.forEach(function (p, idx) {
       var row = document.createElement('div');
       row.className = 'settings-fallback-row';
 
       var num = document.createElement('span');
       num.className = 'settings-fallback-num';
-      num.textContent = (idx + 1) + '.';
+      num.textContent = idx + 1 + '.';
       row.appendChild(num);
 
       // Inline logo so the row identifies its provider at a glance even
       // before opening the dropdown. The <select> below still drives
       // selection; we just mirror its value into the logo span.
       var logoWrap = document.createElement('span');
-      logoWrap.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex-shrink:0;color:var(--fg);';
-      var setLogo = function(val) {
-        var srcOpt = Array.from(provSel.options).find(function(o) { return o.value === val; });
+      logoWrap.style.cssText =
+        'display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex-shrink:0;color:var(--fg);';
+      var setLogo = function (val) {
+        var srcOpt = Array.from(provSel.options).find(function (o) {
+          return o.value === val;
+        });
         logoWrap.innerHTML = srcOpt ? _searchProviderLogoSvg(srcOpt.dataset.searchLogo) : '';
       };
       setLogo(p);
@@ -354,8 +427,14 @@ export async function initSearchSettings() {
       sel.className = 'settings-select';
       // Options: this row's current value + every other provider not yet in the chain (and not the primary or 'disabled').
       var primary = provSel.value;
-      var others = new Set(chain.filter(function(x) { return x !== p; }).concat([primary, 'disabled']));
-      Array.from(provSel.options).forEach(function(o) {
+      var others = new Set(
+        chain
+          .filter(function (x) {
+            return x !== p;
+          })
+          .concat([primary, 'disabled']),
+      );
+      Array.from(provSel.options).forEach(function (o) {
         if (o.value !== p && others.has(o.value)) return;
         var opt = document.createElement('option');
         opt.value = o.value;
@@ -363,7 +442,7 @@ export async function initSearchSettings() {
         sel.appendChild(opt);
       });
       sel.value = p;
-      sel.addEventListener('change', function() {
+      sel.addEventListener('change', function () {
         setLogo(sel.value);
         var next = (_settings.search_fallback_chain || []).slice();
         next[idx] = sel.value;
@@ -376,8 +455,10 @@ export async function initSearchSettings() {
       rm.className = 'settings-fallback-remove';
       rm.title = 'Remove fallback';
       rm.innerHTML = TRASH_SVG;
-      rm.addEventListener('click', function() {
-        var next = (_settings.search_fallback_chain || []).filter(function(x, i) { return i !== idx; });
+      rm.addEventListener('click', function () {
+        var next = (_settings.search_fallback_chain || []).filter(function (x, i) {
+          return i !== idx;
+        });
         _saveFallbackChain(next);
       });
       row.appendChild(rm);
@@ -392,7 +473,7 @@ export async function initSearchSettings() {
   }
   if (addBtn && !addBtn._wired) {
     addBtn._wired = true;
-    addBtn.addEventListener('click', function() {
+    addBtn.addEventListener('click', function () {
       var avail = _availableFallbackOptions();
       if (!avail.length) return;
       var next = (_settings.search_fallback_chain || []).slice();
@@ -406,14 +487,21 @@ export async function initSearchSettings() {
     _settings.search_fallback_chain = chain;
     _pendingSaves += 1;
     try {
-      var savedRes = await _enqueueSave(function() { return _postSettings({ search_fallback_chain: chain }); });
+      var savedRes = await _enqueueSave(function () {
+        return _postSettings({ search_fallback_chain: chain });
+      });
       var saved = null;
       if (savedRes && typeof savedRes.json === 'function') {
-        try { saved = await savedRes.json(); } catch (_) { saved = null; }
+        try {
+          saved = await savedRes.json();
+        } catch (_) {
+          saved = null;
+        }
       }
       if (seq === _settingsSeq) {
         if (saved && typeof saved === 'object') _settings = saved;
-        msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
+        msg.textContent = 'Saved';
+        msg.style.color = 'var(--fg)';
         _scheduleRefresh();
       }
     } catch (e) {
@@ -433,7 +521,7 @@ export async function initSearchSettings() {
   // ── Test button ── runs a one-off query against the configured provider.
   var testBtn = el('set-searchTestBtn');
   if (testBtn) {
-    testBtn.addEventListener('click', async function() {
+    testBtn.addEventListener('click', async function () {
       var prov = provSel.value;
       if (!prov || prov === 'disabled') {
         msg.textContent = 'Pick a provider first';
@@ -473,15 +561,28 @@ export async function initSearchSettings() {
           msg.style.color = 'var(--red)';
         } else {
           var topTitle = (d.results[0].title || d.results[0].url || '').slice(0, 60);
-          msg.textContent = '✓ ' + d.results.length + ' result' + (d.results.length === 1 ? '' : 's') + ' · ' + ms + 'ms · top: ' + topTitle;
+          msg.textContent =
+            '✓ ' +
+            d.results.length +
+            ' result' +
+            (d.results.length === 1 ? '' : 's') +
+            ' · ' +
+            ms +
+            'ms · top: ' +
+            topTitle;
           msg.style.color = 'var(--fg)';
         }
       } catch (e) {
         msg.textContent = '✗ Test failed: ' + (e && e.message ? e.message : e);
         msg.style.color = 'var(--red)';
       } finally {
-        if (wp) { try { wp.destroy(); } catch (_) {} }
-        testBtn.disabled = false; testBtn.innerHTML = origHtml;
+        if (wp) {
+          try {
+            wp.destroy();
+          } catch (_) {}
+        }
+        testBtn.disabled = false;
+        testBtn.innerHTML = origHtml;
       }
     });
   }
@@ -497,19 +598,19 @@ export async function initResearchSearchSettings() {
     if (!logoEl) return;
     var opt = searchSel.selectedOptions[0];
     var key = opt && opt.dataset ? opt.dataset.searchLogo : '';
-    logoEl.innerHTML = key ? (_SEARCH_PROVIDER_LOGOS[key] || '') : '';
+    logoEl.innerHTML = key ? _SEARCH_PROVIDER_LOGOS[key] || '' : '';
   }
 
   function updateSearchOptions(settings) {
     var options = searchSel.querySelectorAll('option');
-    options.forEach(function(opt) {
+    options.forEach(function (opt) {
       var prov = opt.value;
       if (!prov) return;
       var kf = _searchKeyFields[prov];
       if (!kf) return;
       var activeSaved = (settings.search_provider || '').trim().toLowerCase();
-      var legacyKey = (!_searchOptionalKey[prov] && prov === activeSaved) ? (settings.search_api_key || '').trim() : '';
-      var hasKey = ((settings[kf] || '').trim() || legacyKey);
+      var legacyKey = !_searchOptionalKey[prov] && prov === activeSaved ? (settings.search_api_key || '').trim() : '';
+      var hasKey = (settings[kf] || '').trim() || legacyKey;
       // Optional-key providers work without a key; do not flag them as
       // misconfigured when no key is saved in settings (#6809).
       if (!hasKey && !_searchOptionalKey[prov]) {
@@ -528,15 +629,26 @@ export async function initResearchSearchSettings() {
     if (settings.research_search_provider) searchSel.value = settings.research_search_provider;
     updateSearchOptions(settings);
     updateSearchLogo();
-  } catch (e) { console.warn('Failed to load research search settings', e); }
+  } catch (e) {
+    console.warn('Failed to load research search settings', e);
+  }
 
   async function saveResearchSearch() {
     try {
       await _postSettings({ research_search_provider: searchSel.value });
-      msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
-      setTimeout(function() { msg.textContent = ''; }, 2000);
-    } catch (e) { msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save'; msg.style.color = 'var(--red)'; }
+      msg.textContent = 'Saved';
+      msg.style.color = 'var(--fg)';
+      setTimeout(function () {
+        msg.textContent = '';
+      }, 2000);
+    } catch (e) {
+      msg.textContent = e.status === 403 ? 'Admin access is required to change these settings.' : 'Failed to save';
+      msg.style.color = 'var(--red)';
+    }
   }
 
-  searchSel.addEventListener('change', function() { updateSearchLogo(); saveResearchSearch(); });
+  searchSel.addEventListener('change', function () {
+    updateSearchLogo();
+    saveResearchSearch();
+  });
 }

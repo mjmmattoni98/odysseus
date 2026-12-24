@@ -40,10 +40,10 @@
 import { makeEdgeDockController } from './modalSnap.js';
 import { makeWindowResizable } from './windowResize.js';
 
-const SNAP_PX = 6;        // cursor distance from top edge for fullscreen snap
-const UNSNAP_PX = 24;     // cursor distance from top before fullscreen exits
-const DOCK_EDGE_PX = 60;  // cursor distance from L/R edge to trigger dock
-                          // exit while still in fullscreen state
+const SNAP_PX = 6; // cursor distance from top edge for fullscreen snap
+const UNSNAP_PX = 24; // cursor distance from top before fullscreen exits
+const DOCK_EDGE_PX = 60; // cursor distance from L/R edge to trigger dock
+// exit while still in fullscreen state
 
 // CSS-var lookup for the rail+sidebar width — used to decide where the
 // "left edge" effectively is during a fullscreen drag-out (the cursor
@@ -66,7 +66,7 @@ export function makeWindowDraggable(modal, options = {}) {
   const onDragEnd = options.onDragEnd || null;
   const onDragStart = options.onDragStart || null;
   const skipSelector = options.skipSelector || 'button, input, select';
-  const mobileSkip = (typeof options.mobileSkip === 'number') ? options.mobileSkip : 768;
+  const mobileSkip = typeof options.mobileSkip === 'number' ? options.mobileSkip : 768;
   const enableTouch = options.enableTouch !== false;
   const enableDock = options.enableDock !== false && !!modal;
   // tileManager is the single source of truth for new edge snaps. Keep these
@@ -88,11 +88,12 @@ export function makeWindowDraggable(modal, options = {}) {
       mobileSkip,
       minWidth: options.minWidth,
       minHeight: options.minHeight,
-      isLocked: () => (fsClass && modal && modal.classList.contains(fsClass))
-        || (modal && _dockClasses.some((c) => modal.classList.contains(c))),
-      storageKey: options.resizeStorageKey
-        || (modal && modal.id ? 'winsize-' + modal.id
-          : (content.id ? 'winsize-' + content.id : null)),
+      isLocked: () =>
+        (fsClass && modal && modal.classList.contains(fsClass)) ||
+        (modal && _dockClasses.some((c) => modal.classList.contains(c))),
+      storageKey:
+        options.resizeStorageKey ||
+        (modal && modal.id ? 'winsize-' + modal.id : content.id ? 'winsize-' + content.id : null),
     });
   }
 
@@ -115,12 +116,14 @@ export function makeWindowDraggable(modal, options = {}) {
   // and anchors the panel beside the icon rail, so it no longer collides with
   // the navigation. Callers can still pass enableLeftDock:false for a special
   // modal that should only dock right.
-  const leftDock = (enableDock && options.enableLeftDock !== false) ? makeEdgeDockController(modal, 'left') : null;
+  const leftDock = enableDock && options.enableLeftDock !== false ? makeEdgeDockController(modal, 'left') : null;
 
   // Per-drag state, reset on mousedown.
   let dragging = false;
-  let startX = 0, startY = 0;
-  let startLeft = 0, startTop = 0;
+  let startX = 0,
+    startY = 0;
+  let startLeft = 0,
+    startTop = 0;
   let snapHint = null;
   // Whether the pointer actually moved beyond a small threshold this drag.
   // Used to suppress the synthetic click the browser fires on mouseup —
@@ -132,7 +135,10 @@ export function makeWindowDraggable(modal, options = {}) {
   const _showSnapHint = (on) => {
     // Top-edge fullscreen hint. Side hints come from the dock controllers.
     if (!on) {
-      if (snapHint) { snapHint.remove(); snapHint = null; }
+      if (snapHint) {
+        snapHint.remove();
+        snapHint = null;
+      }
       return;
     }
     if (snapHint) return;
@@ -158,8 +164,10 @@ export function makeWindowDraggable(modal, options = {}) {
     // After exit, re-anchor the drag offsets to the new windowed rect so
     // the drag continues smoothly from the cursor's position.
     const r = content.getBoundingClientRect();
-    startX = cx; startY = cy;
-    startLeft = r.left; startTop = r.top;
+    startX = cx;
+    startY = cy;
+    startLeft = r.left;
+    startTop = r.top;
   };
 
   const _isFullscreen = () => fsClass && modal && modal.classList.contains(fsClass);
@@ -170,16 +178,21 @@ export function makeWindowDraggable(modal, options = {}) {
     // Cancel any in-flight open animation so we don't pin a mid-animation
     // rect and then jump once the animation settles.
     try {
-      content.getAnimations()
-        .filter(a => a.playState !== 'finished')
-        .forEach(a => a.cancel());
+      content
+        .getAnimations()
+        .filter((a) => a.playState !== 'finished')
+        .forEach((a) => a.cancel());
     } catch (_) {}
     const rect = content.getBoundingClientRect();
     if (onDragStart) {
-      try { onDragStart({ rect, cx, cy }); } catch (_) {}
+      try {
+        onDragStart({ rect, cx, cy });
+      } catch (_) {}
     }
-    startX = cx; startY = cy;
-    startLeft = rect.left; startTop = rect.top;
+    startX = cx;
+    startY = cy;
+    startLeft = rect.left;
+    startTop = rect.top;
     // Pin position so the drag follows the cursor instead of fighting a
     // centering transform / margin. Inline styles win unless CSS uses
     // !important (the fullscreen rules do, by design).
@@ -200,8 +213,8 @@ export function makeWindowDraggable(modal, options = {}) {
       // top fullscreen band, so dragging across the top corners keeps
       // fullscreen instead of flipping into a corner dock.
       const inTopBand = cy <= SNAP_PX;
-      const nearRight = !inTopBand && (window.innerWidth - cx) <= DOCK_EDGE_PX;
-      const nearLeft = !inTopBand && (cx - _leftNavWidth()) <= DOCK_EDGE_PX;
+      const nearRight = !inTopBand && window.innerWidth - cx <= DOCK_EDGE_PX;
+      const nearLeft = !inTopBand && cx - _leftNavWidth() <= DOCK_EDGE_PX;
       // Dragging a fullscreen window to a SIDE edge → keep it fullscreen and
       // just arm the side-dock hint; releasing there docks it (handled in
       // _onEnd, which drops the fullscreen class). Previously this exited
@@ -232,16 +245,20 @@ export function makeWindowDraggable(modal, options = {}) {
     if (rightDock && modal && modal.classList.contains('modal-right-docked')) {
       if (rightDock.onMove(cx, cy)) {
         const r = content.getBoundingClientRect();
-        startX = cx; startY = cy;
-        startLeft = r.left; startTop = r.top;
+        startX = cx;
+        startY = cy;
+        startLeft = r.left;
+        startTop = r.top;
       }
       return;
     }
     if (leftDock && modal && modal.classList.contains('modal-left-docked')) {
       if (leftDock.onMove(cx, cy)) {
         const r = content.getBoundingClientRect();
-        startX = cx; startY = cy;
-        startLeft = r.left; startTop = r.top;
+        startX = cx;
+        startY = cy;
+        startLeft = r.left;
+        startTop = r.top;
       }
       return;
     }
@@ -249,8 +266,8 @@ export function makeWindowDraggable(modal, options = {}) {
     if (Math.abs(cx - startX) > MOVE_THRESHOLD || Math.abs(cy - startY) > MOVE_THRESHOLD) {
       movedDuringDrag = true;
     }
-    content.style.left = (startLeft + cx - startX) + 'px';
-    content.style.top = (startTop + cy - startY) + 'px';
+    content.style.left = startLeft + cx - startX + 'px';
+    content.style.top = startTop + cy - startY + 'px';
     // Corner guard: in the top fullscreen band the side docks stay OFF, so a
     // top corner only ever snaps to fullscreen — never the corner hybrid.
     const inTopBand = cy <= SNAP_PX;
@@ -278,7 +295,7 @@ export function makeWindowDraggable(modal, options = {}) {
     }
     if (enableDockSnap && rightDock && rightDock.hovering()) {
       if (leftDock) leftDock.release();
-      if (fsClass && modal) modal.classList.remove(fsClass);  // dock takes over from fullscreen
+      if (fsClass && modal) modal.classList.remove(fsClass); // dock takes over from fullscreen
       rightDock.commit();
       return;
     }
@@ -292,7 +309,9 @@ export function makeWindowDraggable(modal, options = {}) {
     if (leftDock) leftDock.release();
     if (onDragEnd) {
       const r = content.getBoundingClientRect();
-      try { onDragEnd({ rect: r }); } catch (_) {}
+      try {
+        onDragEnd({ rect: r });
+      } catch (_) {}
     }
   };
 
@@ -325,27 +344,31 @@ export function makeWindowDraggable(modal, options = {}) {
   });
 
   if (enableTouch) {
-    header.addEventListener('touchstart', (e) => {
-      if (mobileSkip > 0 && window.innerWidth <= mobileSkip) return;
-      if (skipSelector && e.target.closest(skipSelector)) return;
-      const t = e.touches[0];
-      if (!t) return;
-      movedDuringDrag = false;
-      _startDrag(t.clientX, t.clientY);
-      const onMove = (ev) => {
-        const tt = ev.touches[0];
-        if (tt) _onMove(tt.clientX, tt.clientY);
-      };
-      const onEnd = (ev) => {
-        const tt = (ev.changedTouches && ev.changedTouches[0]) || null;
-        _onEnd(tt ? tt.clientX : null, tt ? tt.clientY : null);
-        document.removeEventListener('touchmove', onMove);
-        document.removeEventListener('touchend', onEnd);
-        document.removeEventListener('touchcancel', onEnd);
-      };
-      document.addEventListener('touchmove', onMove, { passive: true });
-      document.addEventListener('touchend', onEnd);
-      document.addEventListener('touchcancel', onEnd);
-    }, { passive: true });
+    header.addEventListener(
+      'touchstart',
+      (e) => {
+        if (mobileSkip > 0 && window.innerWidth <= mobileSkip) return;
+        if (skipSelector && e.target.closest(skipSelector)) return;
+        const t = e.touches[0];
+        if (!t) return;
+        movedDuringDrag = false;
+        _startDrag(t.clientX, t.clientY);
+        const onMove = (ev) => {
+          const tt = ev.touches[0];
+          if (tt) _onMove(tt.clientX, tt.clientY);
+        };
+        const onEnd = (ev) => {
+          const tt = (ev.changedTouches && ev.changedTouches[0]) || null;
+          _onEnd(tt ? tt.clientX : null, tt ? tt.clientY : null);
+          document.removeEventListener('touchmove', onMove);
+          document.removeEventListener('touchend', onEnd);
+          document.removeEventListener('touchcancel', onEnd);
+        };
+        document.addEventListener('touchmove', onMove, { passive: true });
+        document.addEventListener('touchend', onEnd);
+        document.addEventListener('touchcancel', onEnd);
+      },
+      { passive: true },
+    );
   }
 }

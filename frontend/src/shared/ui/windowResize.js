@@ -22,8 +22,8 @@
 //     onResizeEnd,  // ({rect}) => void
 //   })
 
-const EDGE = 7;          // px proximity to a border that arms a resize grip
-const MIN_W = 320;       // smallest a window may be dragged to
+const EDGE = 7; // px proximity to a border that arms a resize grip
+const MIN_W = 320; // smallest a window may be dragged to
 const MIN_H = 200;
 // Controls that must keep their own click/drag behaviour even when they sit
 // within EDGE px of the window border (close buttons, sliders, inputs, links).
@@ -32,7 +32,7 @@ const INTERACTIVE = 'button, input, select, textarea, a, [contenteditable=""], [
 export function makeWindowResizable(content, options = {}) {
   if (!content) return;
   const modal = options.modal || null;
-  const mobileSkip = (typeof options.mobileSkip === 'number') ? options.mobileSkip : 768;
+  const mobileSkip = typeof options.mobileSkip === 'number' ? options.mobileSkip : 768;
   const minW = options.minWidth || MIN_W;
   const minH = options.minHeight || MIN_H;
   const isLocked = options.isLocked || (() => false);
@@ -54,7 +54,9 @@ export function makeWindowResizable(content, options = {}) {
   content._resetWindowGeometry = () => {
     if (_skip()) return false;
     if (storageKey) {
-      try { localStorage.removeItem(storageKey); } catch (_) {}
+      try {
+        localStorage.removeItem(storageKey);
+      } catch (_) {}
     }
     content.style.position = '';
     content.style.inset = '';
@@ -71,7 +73,9 @@ export function makeWindowResizable(content, options = {}) {
     content.style.cursor = '';
     requestAnimationFrame(() => {
       if (onResizeEnd) {
-        try { onResizeEnd({ rect: content.getBoundingClientRect(), reset: true }); } catch (_) {}
+        try {
+          onResizeEnd({ rect: content.getBoundingClientRect(), reset: true });
+        } catch (_) {}
       }
       content.dispatchEvent(new CustomEvent('windowgeometryreset', { bubbles: true }));
     });
@@ -83,7 +87,7 @@ export function makeWindowResizable(content, options = {}) {
   // resolve to true diagonal grips rather than the whole side.
   function edgesAt(cx, cy) {
     const r = content.getBoundingClientRect();
-    const within = (cy >= r.top - EDGE && cy <= r.bottom + EDGE && cx >= r.left - EDGE && cx <= r.right + EDGE);
+    const within = cy >= r.top - EDGE && cy <= r.bottom + EDGE && cx >= r.left - EDGE && cx <= r.right + EDGE;
     if (!within) return { l: false, r: false, t: false, b: false, rect: r };
     const onY = cy >= r.top - EDGE && cy <= r.bottom + EDGE;
     const onX = cx >= r.left - EDGE && cx <= r.right + EDGE;
@@ -106,20 +110,33 @@ export function makeWindowResizable(content, options = {}) {
 
   let hoverCursor = false;
   function clearHoverCursor() {
-    if (hoverCursor) { content.style.cursor = ''; hoverCursor = false; }
+    if (hoverCursor) {
+      content.style.cursor = '';
+      hoverCursor = false;
+    }
   }
   function onHover(ev) {
     if (resizing) return;
-    if (_skip()) { clearHoverCursor(); return; }
-    if (ev.target && ev.target.closest && ev.target.closest(INTERACTIVE)) { clearHoverCursor(); return; }
+    if (_skip()) {
+      clearHoverCursor();
+      return;
+    }
+    if (ev.target && ev.target.closest && ev.target.closest(INTERACTIVE)) {
+      clearHoverCursor();
+      return;
+    }
     const c = cursorFor(edgesAt(ev.clientX, ev.clientY));
-    if (c) { content.style.cursor = c; hoverCursor = true; }
-    else clearHoverCursor();
+    if (c) {
+      content.style.cursor = c;
+      hoverCursor = true;
+    } else clearHoverCursor();
   }
 
   let resizing = false;
   let active = null;
-  let startRect = null, startX = 0, startY = 0;
+  let startRect = null,
+    startX = 0,
+    startY = 0;
 
   function begin(cx, cy, edges) {
     resizing = true;
@@ -134,7 +151,8 @@ export function makeWindowResizable(content, options = {}) {
     content.classList.add('window-resizing');
     const r = content.getBoundingClientRect();
     startRect = { left: r.left, top: r.top, width: r.width, height: r.height };
-    startX = cx; startY = cy;
+    startX = cx;
+    startY = cy;
     // Pin to fixed with explicit box, same as the drag helper does, so the
     // centering transform / margin stops fighting the new dimensions. Drop the
     // max-width/height caps (e.g. 85vh) so the window can actually grow.
@@ -153,20 +171,40 @@ export function makeWindowResizable(content, options = {}) {
 
   function move(cx, cy) {
     if (!resizing) return;
-    const dx = cx - startX, dy = cy - startY;
+    const dx = cx - startX,
+      dy = cy - startY;
     let { left, top, width, height } = startRect;
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const vw = window.innerWidth,
+      vh = window.innerHeight;
     if (active.r) width = startRect.width + dx;
     if (active.b) height = startRect.height + dy;
-    if (active.l) { width = startRect.width - dx; left = startRect.left + dx; }
-    if (active.t) { height = startRect.height - dy; top = startRect.top + dy; }
+    if (active.l) {
+      width = startRect.width - dx;
+      left = startRect.left + dx;
+    }
+    if (active.t) {
+      height = startRect.height - dy;
+      top = startRect.top + dy;
+    }
     // Min-size clamps — keep the opposite edge anchored when pulling from
     // the left/top so the window doesn't jump.
-    if (width < minW) { if (active.l) left = startRect.left + (startRect.width - minW); width = minW; }
-    if (height < minH) { if (active.t) top = startRect.top + (startRect.height - minH); height = minH; }
+    if (width < minW) {
+      if (active.l) left = startRect.left + (startRect.width - minW);
+      width = minW;
+    }
+    if (height < minH) {
+      if (active.t) top = startRect.top + (startRect.height - minH);
+      height = minH;
+    }
     // Keep the window on-screen and never larger than the viewport.
-    if (active.l && left < 0) { width += left; left = 0; }
-    if (active.t && top < 0) { height += top; top = 0; }
+    if (active.l && left < 0) {
+      width += left;
+      left = 0;
+    }
+    if (active.t && top < 0) {
+      height += top;
+      top = 0;
+    }
     if (left + width > vw) width = Math.max(minW, vw - left);
     if (top + height > vh) height = Math.max(minH, vh - top);
     content.style.left = left + 'px';
@@ -184,9 +222,15 @@ export function makeWindowResizable(content, options = {}) {
     clearHoverCursor();
     const r = content.getBoundingClientRect();
     if (storageKey) {
-      try { localStorage.setItem(storageKey, JSON.stringify({ w: Math.round(r.width), h: Math.round(r.height) })); } catch (_) {}
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({ w: Math.round(r.width), h: Math.round(r.height) }));
+      } catch (_) {}
     }
-    if (onResizeEnd) { try { onResizeEnd({ rect: r }); } catch (_) {} }
+    if (onResizeEnd) {
+      try {
+        onResizeEnd({ rect: r });
+      } catch (_) {}
+    }
   }
 
   function armFrom(target, cx, cy) {
@@ -200,47 +244,61 @@ export function makeWindowResizable(content, options = {}) {
 
   // Capture phase: pre-empt the header's drag listener (which lives on a
   // descendant and fires in the bubble phase) when the grab lands on a border.
-  content.addEventListener('mousedown', (ev) => {
-    if (ev.button !== 0) return;
-    if (!armFrom(ev.target, ev.clientX, ev.clientY)) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    const mu = () => {
-      end();
-      document.removeEventListener('mousemove', mm);
-      document.removeEventListener('mouseup', mu);
-    };
-    // Self-heal a missed mouseup (released outside the window, dropped event,
-    // window blur): a move with no buttons pressed means the drag is over —
-    // finish instead of running away on every subsequent mousemove.
-    const mm = (e) => {
-      if (e.buttons === 0) { mu(); return; }
-      move(e.clientX, e.clientY);
-    };
-    document.addEventListener('mousemove', mm);
-    document.addEventListener('mouseup', mu);
-  }, true);
+  content.addEventListener(
+    'mousedown',
+    (ev) => {
+      if (ev.button !== 0) return;
+      if (!armFrom(ev.target, ev.clientX, ev.clientY)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const mu = () => {
+        end();
+        document.removeEventListener('mousemove', mm);
+        document.removeEventListener('mouseup', mu);
+      };
+      // Self-heal a missed mouseup (released outside the window, dropped event,
+      // window blur): a move with no buttons pressed means the drag is over —
+      // finish instead of running away on every subsequent mousemove.
+      const mm = (e) => {
+        if (e.buttons === 0) {
+          mu();
+          return;
+        }
+        move(e.clientX, e.clientY);
+      };
+      document.addEventListener('mousemove', mm);
+      document.addEventListener('mouseup', mu);
+    },
+    true,
+  );
 
   content.addEventListener('mousemove', onHover);
   content.addEventListener('mouseleave', clearHoverCursor);
 
-  content.addEventListener('touchstart', (ev) => {
-    const t = ev.touches[0];
-    if (!t) return;
-    if (!armFrom(ev.target, t.clientX, t.clientY)) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    const tm = (e) => { const tt = e.touches[0]; if (tt) move(tt.clientX, tt.clientY); };
-    const te = () => {
-      end();
-      document.removeEventListener('touchmove', tm);
-      document.removeEventListener('touchend', te);
-      document.removeEventListener('touchcancel', te);
-    };
-    document.addEventListener('touchmove', tm, { passive: false });
-    document.addEventListener('touchend', te);
-    document.addEventListener('touchcancel', te);
-  }, true);
+  content.addEventListener(
+    'touchstart',
+    (ev) => {
+      const t = ev.touches[0];
+      if (!t) return;
+      if (!armFrom(ev.target, t.clientX, t.clientY)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const tm = (e) => {
+        const tt = e.touches[0];
+        if (tt) move(tt.clientX, tt.clientY);
+      };
+      const te = () => {
+        end();
+        document.removeEventListener('touchmove', tm);
+        document.removeEventListener('touchend', te);
+        document.removeEventListener('touchcancel', te);
+      };
+      document.addEventListener('touchmove', tm, { passive: false });
+      document.addEventListener('touchend', te);
+      document.addEventListener('touchcancel', te);
+    },
+    true,
+  );
 
   // Restore a previously chosen size on (re)open. Applying width/height inline
   // while the window is still centered by its overlay keeps it centered at the

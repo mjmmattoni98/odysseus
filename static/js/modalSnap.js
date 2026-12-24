@@ -27,7 +27,9 @@ const MIN_EDGE_DOCK_WIDTH = 320;
 let _edgeDockHandlePositioner = null;
 
 function _positionEdgeDockResizeHandles() {
-  try { _edgeDockHandlePositioner && _edgeDockHandlePositioner(); } catch (_) {}
+  try {
+    _edgeDockHandlePositioner && _edgeDockHandlePositioner();
+  } catch (_) {}
 }
 
 function _dockClassForSide(side) {
@@ -54,7 +56,9 @@ export function clearDockSide(side, owner = null) {
   document.body.classList.remove(side === 'left' ? 'left-dock-active' : 'right-dock-active');
   document.documentElement.style.removeProperty(side === 'left' ? '--left-dock-w' : '--right-dock-w');
   if (side === 'left') {
-    try { window._restoreSidebarIfRouteCollapsed?.(); } catch (_) {}
+    try {
+      window._restoreSidebarIfRouteCollapsed?.();
+    } catch (_) {}
   }
   _positionEdgeDockResizeHandles();
 }
@@ -83,7 +87,9 @@ function _storedDockWidth(modal, content, side) {
 function _saveDockWidth(modal, content, side, width) {
   const key = _dockWidthStorageKey(modal, content, side);
   if (!key) return;
-  try { localStorage.setItem(key, String(Math.round(width))); } catch (_) {}
+  try {
+    localStorage.setItem(key, String(Math.round(width)));
+  } catch (_) {}
 }
 
 function _minEdgeDockWidth() {
@@ -124,11 +130,18 @@ function _clampLeftDockWidth(width, left = _leftNavRight()) {
 }
 
 function _resolveRightDockWidth(modal, content) {
-  return _clampRightDockWidth(content?._userDockWidth || _storedDockWidth(modal, content, 'right') || _defaultDockWidth());
+  return _clampRightDockWidth(
+    content?._userDockWidth || _storedDockWidth(modal, content, 'right') || _defaultDockWidth(),
+  );
 }
 
 function _resolveLeftDockWidth(content, left = _leftNavRight()) {
-  return _clampLeftDockWidth(content?._userDockWidth || _storedDockWidth(content?._dockOwner, content, 'left') || _resolveEmailDocSplitWidth(content, left), left);
+  return _clampLeftDockWidth(
+    content?._userDockWidth ||
+      _storedDockWidth(content?._dockOwner, content, 'left') ||
+      _resolveEmailDocSplitWidth(content, left),
+    left,
+  );
 }
 
 function _isEmailDockOwner(owner) {
@@ -163,9 +176,7 @@ function _shouldAutoCollapseSidebar(dockW) {
   const sidebarHidden = sidebar.classList.contains('hidden');
   if (sidebarHidden) return false;
   const sb = sidebar.getBoundingClientRect().width || 0;
-  const rl = (rail && window.getComputedStyle(rail).display !== 'none')
-    ? rail.getBoundingClientRect().width
-    : 0;
+  const rl = rail && window.getComputedStyle(rail).display !== 'none' ? rail.getBoundingClientRect().width : 0;
   const remaining = window.innerWidth - sb - rl - _activeDockWidth('left') - dockW;
   return remaining < MIN_CHAT_WIDTH;
 }
@@ -216,9 +227,15 @@ function _rightNavInset() {
   return inset;
 }
 
-export function leftNavRight() { return _leftNavRight(); }
-export function rightNavInset() { return _rightNavInset(); }
-export function safeInsetPx(side) { return _bodyPaddingPx(side); }
+export function leftNavRight() {
+  return _leftNavRight();
+}
+export function rightNavInset() {
+  return _rightNavInset();
+}
+export function safeInsetPx(side) {
+  return _bodyPaddingPx(side);
+}
 
 // Keeps a floating window between the nav and the safe areas
 export function clampWindowLeft(left, width) {
@@ -247,16 +264,26 @@ function _storedEmailDocSplitWidth() {
 }
 
 function _saveEmailDocSplitWidth(width) {
-  try { localStorage.setItem(EMAIL_DOC_SPLIT_WIDTH_KEY, String(Math.round(width))); } catch (_) {}
+  try {
+    localStorage.setItem(EMAIL_DOC_SPLIT_WIDTH_KEY, String(Math.round(width)));
+  } catch (_) {}
 }
 
 function _disconnectLeftDockObservers(content) {
   if (!content?._leftDockNavObs) return;
   const obs = content._leftDockNavObs;
-  try { obs.navObs && obs.navObs.disconnect(); } catch (_) {}
-  try { obs.bodyObs && obs.bodyObs.disconnect(); } catch (_) {}
-  try { obs.disconnectDocObs && obs.disconnectDocObs(); } catch (_) {}
-  try { window.removeEventListener('resize', obs.reanchor); } catch (_) {}
+  try {
+    obs.navObs && obs.navObs.disconnect();
+  } catch (_) {}
+  try {
+    obs.bodyObs && obs.bodyObs.disconnect();
+  } catch (_) {}
+  try {
+    obs.disconnectDocObs && obs.disconnectDocObs();
+  } catch (_) {}
+  try {
+    window.removeEventListener('resize', obs.reanchor);
+  } catch (_) {}
   delete content._leftDockNavObs;
 }
 
@@ -290,10 +317,9 @@ function _clearEmailDocSplitGeometry() {
   document.documentElement.style.removeProperty('--email-doc-split-right-x');
   const docPane = document.getElementById('doc-editor-pane');
   if (!docPane) return;
-  [
-    'position', 'left', 'right', 'top', 'bottom', 'width', 'max-width',
-    'height', 'z-index', 'transform',
-  ].forEach(prop => docPane.style.removeProperty(prop));
+  ['position', 'left', 'right', 'top', 'bottom', 'width', 'max-width', 'height', 'z-index', 'transform'].forEach(
+    (prop) => docPane.style.removeProperty(prop),
+  );
 }
 
 function _resolveEmailDocSplitWidth(content, left) {
@@ -340,7 +366,9 @@ function _anchorLeftDock(content) {
   }
 }
 
-export function collapseSidebarToRail() { return _collapseSidebarToRail(); }
+export function collapseSidebarToRail() {
+  return _collapseSidebarToRail();
+}
 function _collapseSidebarToRail() {
   const sidebar = document.getElementById('sidebar');
   const rail = document.getElementById('icon-rail');
@@ -354,7 +382,9 @@ function _collapseSidebarToRail() {
   }
   sidebar.classList.add('hidden');
   rail.classList.remove('rail-hidden');
-  try { window.syncRailSide && window.syncRailSide(); } catch (_) {}
+  try {
+    window.syncRailSide && window.syncRailSide();
+  } catch (_) {}
 }
 
 // Resolve the dock target. For .modal containers, the inner .modal-content
@@ -363,9 +393,7 @@ function _collapseSidebarToRail() {
 // {modal, content} or null when nothing usable was passed in.
 function _resolveDockNodes(target) {
   if (!target) return null;
-  const content = target.querySelector
-    ? (target.querySelector('.modal-content') || target)
-    : target;
+  const content = target.querySelector ? target.querySelector('.modal-content') || target : target;
   return { modal: target, content };
 }
 
@@ -505,8 +533,18 @@ function _applyDockInternal(modal, side, dockClass) {
       let docResizeObs = null;
       let chatResizeObs = null;
       const _bindDocResizeObs = () => {
-        if (docResizeObs) { try { docResizeObs.disconnect(); } catch (_) {} docResizeObs = null; }
-        if (chatResizeObs) { try { chatResizeObs.disconnect(); } catch (_) {} chatResizeObs = null; }
+        if (docResizeObs) {
+          try {
+            docResizeObs.disconnect();
+          } catch (_) {}
+          docResizeObs = null;
+        }
+        if (chatResizeObs) {
+          try {
+            chatResizeObs.disconnect();
+          } catch (_) {}
+          chatResizeObs = null;
+        }
         if (typeof ResizeObserver === 'undefined') return;
         const docPane = document.querySelector('.doc-editor-pane');
         if (docPane) {
@@ -527,8 +565,12 @@ function _applyDockInternal(modal, side, dockClass) {
         bodyObs,
         reanchor,
         disconnectDocObs: () => {
-          try { docResizeObs && docResizeObs.disconnect(); } catch (_) {}
-          try { chatResizeObs && chatResizeObs.disconnect(); } catch (_) {}
+          try {
+            docResizeObs && docResizeObs.disconnect();
+          } catch (_) {}
+          try {
+            chatResizeObs && chatResizeObs.disconnect();
+          } catch (_) {}
         },
       };
     }
@@ -560,10 +602,10 @@ function _applyDockInternal(modal, side, dockClass) {
     // etc. — actually close), and parent removal. Without the `style` filter
     // a display:none close left the body's dock padding on, so the chat
     // stayed shifted after the docked modal was closed.
-    const _isGone = () => !modal.isConnected
-      || modal.classList.contains('hidden')
-      || modal.style.display === 'none';
-    const obs = new MutationObserver(() => { if (_isGone()) onGone(); });
+    const _isGone = () => !modal.isConnected || modal.classList.contains('hidden') || modal.style.display === 'none';
+    const obs = new MutationObserver(() => {
+      if (_isGone()) onGone();
+    });
     obs.observe(modal, { attributes: true, attributeFilter: ['class', 'style'] });
     // A second observer catches DOM removal — childList on the parent
     // is the reliable signal for `.remove()` / `.removeChild()` calls.
@@ -587,8 +629,12 @@ function _onDockedModalGone(modal, dockClass) {
   if (!modal) return;
   const watcher = modal._dockCloseWatcher;
   if (watcher) {
-    try { watcher.obs && watcher.obs.disconnect(); } catch (_) {}
-    try { watcher.parentObs && watcher.parentObs.disconnect(); } catch (_) {}
+    try {
+      watcher.obs && watcher.obs.disconnect();
+    } catch (_) {}
+    try {
+      watcher.parentObs && watcher.parentObs.disconnect();
+    } catch (_) {}
     delete modal._dockCloseWatcher;
   }
   const _c = modal.querySelector ? modal.querySelector('.modal-content') : null;
@@ -620,9 +666,21 @@ function _onDockedModalGone(modal, dockClass) {
   // at its CSS default (centered). Drag-to-undock still uses clearRightDock,
   // which DOES restore the snapshot for the peel-off feel.
   if (_c) {
-    for (const prop of ['position', 'inset', 'left', 'top', 'right', 'bottom',
-                        'width', 'maxWidth', 'height', 'maxHeight',
-                        'borderRadius', 'transform', 'margin']) {
+    for (const prop of [
+      'position',
+      'inset',
+      'left',
+      'top',
+      'right',
+      'bottom',
+      'width',
+      'maxWidth',
+      'height',
+      'maxHeight',
+      'borderRadius',
+      'transform',
+      'margin',
+    ]) {
       _c.style[prop] = '';
     }
     delete _c._preDockSnapshot;
@@ -636,7 +694,9 @@ function _expandSidebarFromRail() {
   const sidebar = document.getElementById('sidebar');
   if (!sidebar) return;
   sidebar.classList.remove('hidden');
-  try { window.syncRailSide && window.syncRailSide(); } catch (_) {}
+  try {
+    window.syncRailSide && window.syncRailSide();
+  } catch (_) {}
 }
 
 // Un-dock a previously docked modal. Restores the exact rendered size +
@@ -692,15 +752,17 @@ export function clearRightDock(modal, cx, cy, dockClass) {
   // have resolved the inline width yet on this microtask). Fall back to
   // the original captured left/top when no cursor coords are passed.
   const refW = (r && r.width) || content.offsetWidth || 720;
-  const refH = (r && r.height) || content.offsetHeight || (window.innerHeight * 0.7);
-  const targetLeft = (typeof cx === 'number')
-    ? Math.max(8, cx - refW / 2)
-    : (sty.left || (r ? r.left + 'px' : Math.max(8, (window.innerWidth - refW) / 2) + 'px'));
-  const targetTop = (typeof cy === 'number')
-    ? Math.max(8, cy - 20)
-    : (sty.top || (r ? r.top + 'px' : Math.max(8, (window.innerHeight - refH) / 3) + 'px'));
-  content.style.left = (typeof targetLeft === 'number') ? targetLeft + 'px' : targetLeft;
-  content.style.top = (typeof targetTop === 'number') ? targetTop + 'px' : targetTop;
+  const refH = (r && r.height) || content.offsetHeight || window.innerHeight * 0.7;
+  const targetLeft =
+    typeof cx === 'number'
+      ? Math.max(8, cx - refW / 2)
+      : sty.left || (r ? r.left + 'px' : Math.max(8, (window.innerWidth - refW) / 2) + 'px');
+  const targetTop =
+    typeof cy === 'number'
+      ? Math.max(8, cy - 20)
+      : sty.top || (r ? r.top + 'px' : Math.max(8, (window.innerHeight - refH) / 3) + 'px');
+  content.style.left = typeof targetLeft === 'number' ? targetLeft + 'px' : targetLeft;
+  content.style.top = typeof targetTop === 'number' ? targetTop + 'px' : targetTop;
   delete content._preDockSnapshot;
   delete content._dockSuspended;
   _positionEdgeDockResizeHandles();
@@ -716,16 +778,25 @@ export function suspendDock(modal) {
   if (!nodes || !nodes.content) return null;
   const content = nodes.content;
   const hadEmailSnapLeft = modal.classList.contains('email-snap-left');
-  const side = content._dockSide
-    || (modal.classList.contains('modal-left-docked') ? 'left'
-        : modal.classList.contains('email-snap-left') ? 'left'
-        : modal.classList.contains('modal-right-docked') ? 'right' : null);
+  const side =
+    content._dockSide ||
+    (modal.classList.contains('modal-left-docked')
+      ? 'left'
+      : modal.classList.contains('email-snap-left')
+        ? 'left'
+        : modal.classList.contains('modal-right-docked')
+          ? 'right'
+          : null);
   if (!side) return null;
   // Stop the close-watcher from tearing the dock fully down when `.hidden`
   // is added by minimize — we want to keep the dock, just release the push.
   if (modal._dockCloseWatcher) {
-    try { modal._dockCloseWatcher.obs && modal._dockCloseWatcher.obs.disconnect(); } catch (_) {}
-    try { modal._dockCloseWatcher.parentObs && modal._dockCloseWatcher.parentObs.disconnect(); } catch (_) {}
+    try {
+      modal._dockCloseWatcher.obs && modal._dockCloseWatcher.obs.disconnect();
+    } catch (_) {}
+    try {
+      modal._dockCloseWatcher.parentObs && modal._dockCloseWatcher.parentObs.disconnect();
+    } catch (_) {}
     delete modal._dockCloseWatcher;
   }
   // Release the body push + restore the sidebar so the chat fills the width.
@@ -763,7 +834,9 @@ export function resumeDock(modal) {
   const side = content._dockSuspended;
   if (!side) return false;
   delete content._dockSuspended;
-  try { applyEdgeDock(modal, side); } catch (_) {}
+  try {
+    applyEdgeDock(modal, side);
+  } catch (_) {}
   return true;
 }
 
@@ -809,8 +882,12 @@ export function makeEdgeDockController(modal, side = 'right', dockClass) {
       }
       return false;
     },
-    hovering() { return _hoveringSnap; },
-    side() { return side; },
+    hovering() {
+      return _hoveringSnap;
+    },
+    side() {
+      return side;
+    },
     commit() {
       _showSnapHint(false, side);
       _hoveringSnap = false;
@@ -891,9 +968,12 @@ export function makeEdgeDockController(modal, side = 'right', dockClass) {
     return all.some((modal) => {
       if (!modal || modal === owner) return false;
       if (owner?.contains?.(modal) || modal.contains?.(owner)) return false;
-      if (modal.classList.contains('modal-left-docked')
-          || modal.classList.contains('modal-right-docked')
-          || modal.classList.contains('email-snap-left')) return false;
+      if (
+        modal.classList.contains('modal-left-docked') ||
+        modal.classList.contains('modal-right-docked') ||
+        modal.classList.contains('email-snap-left')
+      )
+        return false;
       if (modal.style.display === 'none') return false;
       const content = _resolveDockNodes(modal)?.content;
       const r = content?.getBoundingClientRect?.();
@@ -939,9 +1019,10 @@ export function makeEdgeDockController(modal, side = 'right', dockClass) {
   };
 
   _edgeDockHandlePositioner = () => {
-    const splitOwnsLeftSeam = document.body.classList.contains('email-doc-split-active')
-      && document.body.classList.contains('doc-view')
-      && window.innerWidth > 768;
+    const splitOwnsLeftSeam =
+      document.body.classList.contains('email-doc-split-active') &&
+      document.body.classList.contains('doc-view') &&
+      window.innerWidth > 768;
     for (const side of ['left', 'right']) {
       const handle = handles[side];
       if (window.innerWidth <= 768 || (side === 'left' && splitOwnsLeftSeam)) {
@@ -965,7 +1046,7 @@ export function makeEdgeDockController(modal, side = 'right', dockClass) {
         continue;
       }
       _setStyle(handle, 'display', 'block');
-      _setStyle(handle, 'left', (x - 5) + 'px');
+      _setStyle(handle, 'left', x - 5 + 'px');
       _setStyle(handle, 'zIndex', String(_zIndexFor(owner) + 1));
     }
   };
@@ -992,16 +1073,21 @@ export function makeEdgeDockController(modal, side = 'right', dockClass) {
         _setWidth(owner, side, ev.clientX);
       };
       const onUp = (ev) => {
-        try { handle.releasePointerCapture?.(e.pointerId); } catch (_) {}
+        try {
+          handle.releasePointerCapture?.(e.pointerId);
+        } catch (_) {}
         document.removeEventListener('pointermove', onMove, true);
         document.removeEventListener('pointerup', onUp, true);
         document.removeEventListener('pointercancel', onUp, true);
         document.body.classList.remove('edge-dock-resizing');
         document.body.style.cursor = prevCursor;
         document.body.style.userSelect = prevUserSelect;
-        const finalW = side === 'right'
-          ? parseFloat(document.documentElement.style.getPropertyValue('--right-dock-w')) || content?.getBoundingClientRect?.().width || 0
-          : content?.getBoundingClientRect?.().width || 0;
+        const finalW =
+          side === 'right'
+            ? parseFloat(document.documentElement.style.getPropertyValue('--right-dock-w')) ||
+              content?.getBoundingClientRect?.().width ||
+              0
+            : content?.getBoundingClientRect?.().width || 0;
         if (finalW) _saveDockWidth(owner, content, side, finalW);
         ev.preventDefault();
       };
@@ -1011,8 +1097,14 @@ export function makeEdgeDockController(modal, side = 'right', dockClass) {
     });
   }
 
-  new MutationObserver(_positionEdgeDockResizeHandles).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  new MutationObserver(_positionEdgeDockResizeHandles).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  new MutationObserver(_positionEdgeDockResizeHandles).observe(document.body, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+  new MutationObserver(_positionEdgeDockResizeHandles).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['style'],
+  });
   let raf = 0;
   const schedulePosition = () => {
     if (raf) return;
@@ -1037,7 +1129,8 @@ export function makeEdgeDockController(modal, side = 'right', dockClass) {
   stripe.style.width = '10px';
   stripe.style.cursor = 'col-resize';
   stripe.style.zIndex = '261';
-  stripe.style.background = 'linear-gradient(to right, transparent 0 3px, color-mix(in srgb, var(--accent, var(--red)) 35%, transparent) 3px 7px, transparent 7px 10px)';
+  stripe.style.background =
+    'linear-gradient(to right, transparent 0 3px, color-mix(in srgb, var(--accent, var(--red)) 35%, transparent) 3px 7px, transparent 7px 10px)';
   stripe.style.pointerEvents = 'auto';
   stripe.style.touchAction = 'none';
   stripe.style.display = 'none';
@@ -1046,22 +1139,29 @@ export function makeEdgeDockController(modal, side = 'right', dockClass) {
   const _activeLeftDockContent = () => {
     const modal = document.querySelector(
       '#email-lib-modal.modal-left-docked:not(.hidden), ' +
-      '#email-lib-modal.email-snap-left:not(.hidden), ' +
-      '.modal[id^="email-reader-"].modal-left-docked:not(.hidden), ' +
-      '.modal[id^="email-reader-"].email-snap-left:not(.hidden)'
+        '#email-lib-modal.email-snap-left:not(.hidden), ' +
+        '.modal[id^="email-reader-"].modal-left-docked:not(.hidden), ' +
+        '.modal[id^="email-reader-"].email-snap-left:not(.hidden)',
     );
     return modal?.querySelector?.('.modal-content') || null;
   };
 
   const _position = () => {
-    const splitActive = document.body.classList.contains('email-doc-split-active')
-      && document.body.classList.contains('doc-view')
-      && window.innerWidth > 768;
-    if (!splitActive) { stripe.style.display = 'none'; return; }
+    const splitActive =
+      document.body.classList.contains('email-doc-split-active') &&
+      document.body.classList.contains('doc-view') &&
+      window.innerWidth > 768;
+    if (!splitActive) {
+      stripe.style.display = 'none';
+      return;
+    }
     const x = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--email-doc-split-right-x')) || 0;
-    if (!x) { stripe.style.display = 'none'; return; }
+    if (!x) {
+      stripe.style.display = 'none';
+      return;
+    }
     stripe.style.display = 'block';
-    stripe.style.left = (x - 5) + 'px';
+    stripe.style.left = x - 5 + 'px';
   };
 
   const _dragTo = (clientX) => {
@@ -1092,14 +1192,17 @@ export function makeEdgeDockController(modal, side = 'right', dockClass) {
       _dragTo(ev.clientX);
     };
     const onUp = (ev) => {
-      try { stripe.releasePointerCapture?.(e.pointerId); } catch (_) {}
+      try {
+        stripe.releasePointerCapture?.(e.pointerId);
+      } catch (_) {}
       document.removeEventListener('pointermove', onMove, true);
       document.removeEventListener('pointerup', onUp, true);
       document.removeEventListener('pointercancel', onUp, true);
       document.body.classList.remove('email-doc-split-resizing');
       document.body.style.cursor = prevCursor;
       document.body.style.userSelect = prevUserSelect;
-      const rightX = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--email-doc-split-right-x')) || 0;
+      const rightX =
+        parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--email-doc-split-right-x')) || 0;
       const left = _leftNavRight();
       if (rightX > left) _saveEmailDocSplitWidth(rightX - left);
       ev.preventDefault();

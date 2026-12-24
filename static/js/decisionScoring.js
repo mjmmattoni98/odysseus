@@ -49,7 +49,7 @@ export function normalizedWeights(criteria) {
 export function scoreOptions(body) {
   const criteria = body.criteria || [];
   const options = body.options || [];
-  const mustHave = new Set((body.constraints || []).filter(c => c.must_have).map(c => c.id));
+  const mustHave = new Set((body.constraints || []).filter((c) => c.must_have).map((c) => c.id));
   const weights = normalizedWeights(criteria);
 
   const results = options.map((option, index) => {
@@ -57,10 +57,13 @@ export function scoreOptions(body) {
     let unscored = 0;
     for (const c of criteria) {
       const score = ownValue(option.scores, c.id);
-      if (score === undefined || score === null || score === '') { unscored += 1; continue; }
+      if (score === undefined || score === null || score === '') {
+        unscored += 1;
+        continue;
+      }
       total += weights.get(c.id) * Number(score);
     }
-    const violations = (option.fails || []).filter(id => mustHave.has(id));
+    const violations = (option.fails || []).filter((id) => mustHave.has(id));
     return {
       option_id: option.id,
       total: round4(total),
@@ -71,22 +74,26 @@ export function scoreOptions(body) {
     };
   });
 
-  const ranked = [...results].sort((a, b) =>
-    (a.eligible === b.eligible ? 0 : (a.eligible ? -1 : 1))
-    || (b.total - a.total)
-    || (a._index - b._index));
-  ranked.forEach((r, i) => { r.rank = i + 1; });
-  const eligible = ranked.filter(r => r.eligible);
+  const ranked = [...results].sort(
+    (a, b) => (a.eligible === b.eligible ? 0 : a.eligible ? -1 : 1) || b.total - a.total || a._index - b._index,
+  );
+  ranked.forEach((r, i) => {
+    r.rank = i + 1;
+  });
+  const eligible = ranked.filter((r) => r.eligible);
   const leaderId = eligible.length && criteria.length ? eligible[0].option_id : null;
   const tied = !!(leaderId && eligible.length > 1 && eligible[0].total === eligible[1].total);
   const byId = idDict();
-  for (const r of results) { delete r._index; byId[r.option_id] = r; }
+  for (const r of results) {
+    delete r._index;
+    byId[r.option_id] = r;
+  }
   const roundedWeights = idDict();
   for (const [id, share] of weights) roundedWeights[id] = round4(share);
   return {
     weights: roundedWeights,
     options: byId,
-    ranking: ranked.map(r => r.option_id),
+    ranking: ranked.map((r) => r.option_id),
     leader_id: leaderId,
     tied,
   };
@@ -99,7 +106,7 @@ function _names(entries) {
 }
 
 function _same(a, b) {
-  const norm = v => (v === undefined || v === '' ? null : v);
+  const norm = (v) => (v === undefined || v === '' ? null : v);
   return norm(a) === norm(b);
 }
 
@@ -127,7 +134,7 @@ export function compareToSnapshot(body, snapshot) {
     }
   }
 
-  const nowOptions = new Map((body.options || []).map(o => [o.id, o]));
+  const nowOptions = new Map((body.options || []).map((o) => [o.id, o]));
   const scoreChanges = [];
   for (const thenOption of thenOptions) {
     const current = nowOptions.get(thenOption.id);
@@ -149,16 +156,14 @@ export function compareToSnapshot(body, snapshot) {
 
   // Today's options judged by the decision-time criteria and weights; a
   // criterion deleted since then falls back to the recorded score.
-  const thenScores = new Map(thenOptions.map(o => [o.id, o.scores]));
+  const thenScores = new Map(thenOptions.map((o) => [o.id, o.scores]));
   const replay = {
     constraints: body.constraints || [],
-    criteria: thenCriteria.map(c => ({ id: c.id, name: c.name, weight: c.weight ?? 0 })),
-    options: (body.options || []).map(option => {
+    criteria: thenCriteria.map((c) => ({ id: c.id, name: c.name, weight: c.weight ?? 0 })),
+    options: (body.options || []).map((option) => {
       const scores = idDict();
       for (const cid of thenCrit.keys()) {
-        const value = nowCrit.has(cid)
-          ? ownValue(option.scores, cid)
-          : ownValue(thenScores.get(option.id), cid);
+        const value = nowCrit.has(cid) ? ownValue(option.scores, cid) : ownValue(thenScores.get(option.id), cid);
         if (value !== undefined && value !== null && value !== '') scores[cid] = value;
       }
       return { id: option.id, scores, fails: option.fails || [] };
@@ -174,31 +179,36 @@ export function compareToSnapshot(body, snapshot) {
     chosen_option_id: chosenId,
     chosen_option_name: snapshot.chosen_option_name || null,
     chosen_removed: !chosenPresent,
-    criteria_added: [...nowCrit.keys()].filter(id => !thenCrit.has(id)).map(id => nowCrit.get(id)),
-    criteria_removed: [...thenCrit.keys()].filter(id => !nowCrit.has(id)).map(id => thenCrit.get(id)),
+    criteria_added: [...nowCrit.keys()].filter((id) => !thenCrit.has(id)).map((id) => nowCrit.get(id)),
+    criteria_removed: [...thenCrit.keys()].filter((id) => !nowCrit.has(id)).map((id) => thenCrit.get(id)),
     weight_changes: weightChanges,
-    options_added: [...nowOpt.keys()].filter(id => !thenOpt.has(id)).map(id => nowOpt.get(id)),
-    options_removed: [...thenOpt.keys()].filter(id => !nowOpt.has(id)).map(id => thenOpt.get(id)),
+    options_added: [...nowOpt.keys()].filter((id) => !thenOpt.has(id)).map((id) => nowOpt.get(id)),
+    options_removed: [...thenOpt.keys()].filter((id) => !nowOpt.has(id)).map((id) => thenOpt.get(id)),
     score_changes: scoreChanges,
-    ranking_before: thenRanking.map(id => thenOpt.get(id) || 'Untitled'),
-    ranking_after: now.ranking.map(id => nowOpt.get(id)),
-    ranking_changed: thenRanking.length !== now.ranking.length
-      || thenRanking.some((id, i) => id !== now.ranking[i]),
-    leader_before: snapshot.leader_id ? (thenOpt.get(snapshot.leader_id) || null) : null,
+    ranking_before: thenRanking.map((id) => thenOpt.get(id) || 'Untitled'),
+    ranking_after: now.ranking.map((id) => nowOpt.get(id)),
+    ranking_changed: thenRanking.length !== now.ranking.length || thenRanking.some((id, i) => id !== now.ranking[i]),
+    leader_before: snapshot.leader_id ? thenOpt.get(snapshot.leader_id) || null : null,
     leader_after: now.leader_id ? nowOpt.get(now.leader_id) : null,
     chosen_still_wins: chosenPresent ? now.leader_id === chosenId : null,
     leader_under_original_weights: replayed.leader_id ? nowOpt.get(replayed.leader_id) : null,
     chosen_wins_under_original_weights: chosenPresent ? replayed.leader_id === chosenId : null,
   };
-  result.changed = !!(result.criteria_added.length || result.criteria_removed.length
-    || weightChanges.length || result.options_added.length || result.options_removed.length
-    || scoreChanges.length || result.ranking_changed);
+  result.changed = !!(
+    result.criteria_added.length ||
+    result.criteria_removed.length ||
+    weightChanges.length ||
+    result.options_added.length ||
+    result.options_removed.length ||
+    scoreChanges.length ||
+    result.ranking_changed
+  );
   return result;
 }
 
 /** The user's local calendar date as YYYY-MM-DD (what "revisit today" means). */
 export function localToday(now = new Date()) {
-  const pad = n => String(n).padStart(2, '0');
+  const pad = (n) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 

@@ -3,11 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
-const REPO = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '..',
-  '..',
-);
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const JS = path.join(REPO, 'static/js');
 const SETTINGS_JS = path.join(JS, 'settings.js');
@@ -76,18 +72,17 @@ const REAL_MODULES = new Set([
 
 const realModulesLoaded = new Set();
 
-
 class ClassList {
   constructor(values = []) {
     this.values = new Set(values);
   }
 
   add(...names) {
-    names.filter(Boolean).forEach(name => this.values.add(name));
+    names.filter(Boolean).forEach((name) => this.values.add(name));
   }
 
   remove(...names) {
-    names.forEach(name => this.values.delete(name));
+    names.forEach((name) => this.values.delete(name));
   }
 
   contains(name) {
@@ -95,15 +90,12 @@ class ClassList {
   }
 
   toggle(name, force) {
-    const enabled = force === undefined
-      ? !this.contains(name)
-      : Boolean(force);
+    const enabled = force === undefined ? !this.contains(name) : Boolean(force);
 
     enabled ? this.add(name) : this.remove(name);
     return enabled;
   }
 }
-
 
 class Style {
   constructor() {
@@ -123,13 +115,9 @@ class Style {
   }
 }
 
-
 function dataKey(name) {
-  return name
-    .slice(5)
-    .replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  return name.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 }
-
 
 function simpleMatch(element, selector) {
   const text = String(selector || '').trim();
@@ -166,7 +154,6 @@ function simpleMatch(element, selector) {
   return true;
 }
 
-
 function descendants(root) {
   const result = [];
 
@@ -181,18 +168,14 @@ function descendants(root) {
   return result;
 }
 
-
 function queryAll(root, selector) {
   const selectors = String(selector)
     .split(',')
-    .map(value => value.trim())
+    .map((value) => value.trim())
     .filter(Boolean);
 
-  return descendants(root).filter(
-    node => selectors.some(value => simpleMatch(node, value)),
-  );
+  return descendants(root).filter((node) => selectors.some((value) => simpleMatch(node, value)));
 }
-
 
 class Element {
   constructor(tagName = 'div', documentRef = null) {
@@ -239,7 +222,9 @@ class Element {
 
   set className(value) {
     this.classList = new ClassList(
-      String(value || '').split(/\s+/).filter(Boolean),
+      String(value || '')
+        .split(/\s+/)
+        .filter(Boolean),
     );
   }
 
@@ -273,9 +258,7 @@ class Element {
   }
 
   toggleAttribute(name, force) {
-    const enabled = force === undefined
-      ? this.getAttribute(name) === null
-      : Boolean(force);
+    const enabled = force === undefined ? this.getAttribute(name) === null : Boolean(force);
 
     if (enabled) this.setAttribute(name, '');
     else this.removeAttribute(name);
@@ -290,7 +273,7 @@ class Element {
   }
 
   append(...children) {
-    children.forEach(child => this.appendChild(child));
+    children.forEach((child) => this.appendChild(child));
   }
 
   prepend(...children) {
@@ -322,8 +305,7 @@ class Element {
   remove() {
     if (!this.parentElement) return;
 
-    this.parentElement.children =
-      this.parentElement.children.filter(child => child !== this);
+    this.parentElement.children = this.parentElement.children.filter((child) => child !== this);
 
     this.parentElement = null;
   }
@@ -344,7 +326,7 @@ class Element {
 
     this._listeners.set(
       type,
-      listeners.filter(entry => entry.handler !== handler),
+      listeners.filter((entry) => entry.handler !== handler),
     );
   }
 
@@ -392,7 +374,7 @@ class Element {
   matches(selector) {
     return String(selector)
       .split(',')
-      .some(value => simpleMatch(this, value));
+      .some((value) => simpleMatch(this, value));
   }
 
   closest(selector) {
@@ -423,7 +405,6 @@ class Element {
     };
   }
 }
-
 
 class DocumentShim {
   constructor() {
@@ -466,17 +447,14 @@ class DocumentShim {
 
     this._listeners.set(
       type,
-      listeners.filter(entry => entry.handler !== handler),
+      listeners.filter((entry) => entry.handler !== handler),
     );
   }
 
   getElementById(id) {
-    const real = [
-      this.body,
-      this.head,
-      ...descendants(this.body),
-      ...descendants(this.head),
-    ].find(node => node.id === id);
+    const real = [this.body, this.head, ...descendants(this.body), ...descendants(this.head)].find(
+      (node) => node.id === id,
+    );
 
     if (real) return real;
 
@@ -499,10 +477,7 @@ class DocumentShim {
   }
 
   querySelectorAll(selector) {
-    return [
-      ...queryAll(this.body, selector),
-      ...queryAll(this.head, selector),
-    ];
+    return [...queryAll(this.body, selector), ...queryAll(this.head, selector)];
   }
 
   getElementsByClassName(name) {
@@ -513,7 +488,6 @@ class DocumentShim {
     return this.querySelectorAll(name);
   }
 }
-
 
 function makeTab(document, nav, panels, name, active = false) {
   const button = document.createElement('button');
@@ -536,7 +510,6 @@ function makeTab(document, nav, panels, name, active = false) {
 
   return { button, panel };
 }
-
 
 function buildFixture(document) {
   const modal = document.createElement('div');
@@ -665,7 +638,6 @@ function buildFixture(document) {
   };
 }
 
-
 function functionProxy(overrides = {}) {
   return new Proxy(overrides, {
     get(target, property) {
@@ -677,7 +649,6 @@ function functionProxy(overrides = {}) {
     },
   });
 }
-
 
 const document = new DocumentShim();
 const fixture = buildFixture(document);
@@ -713,13 +684,17 @@ const sandbox = {
   },
 
   localStorage: {
-    getItem() { return null; },
+    getItem() {
+      return null;
+    },
     setItem() {},
     removeItem() {},
   },
 
   sessionStorage: {
-    getItem() { return null; },
+    getItem() {
+      return null;
+    },
     setItem() {},
     removeItem() {},
   },
@@ -823,15 +798,18 @@ const sandbox = {
   innerHeight: 720,
 
   alert() {},
-  confirm() { return true; },
-  prompt() { return ''; },
+  confirm() {
+    return true;
+  },
+  prompt() {
+    return '';
+  },
 };
 
 sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 
 const context = vm.createContext(sandbox);
-
 
 const uiModule = functionProxy({
   esc(value) {
@@ -845,16 +823,9 @@ const uiModule = functionProxy({
 
 const searchModule = functionProxy();
 
-
 const STUBS = new Map([
-  [
-    path.join(JS, 'ui.js'),
-    { default: uiModule },
-  ],
-  [
-    path.join(JS, 'search.js'),
-    { default: searchModule },
-  ],
+  [path.join(JS, 'ui.js'), { default: uiModule }],
+  [path.join(JS, 'search.js'), { default: searchModule }],
   [
     path.join(JS, 'modelSort.js'),
     {
@@ -911,12 +882,17 @@ const STUBS = new Map([
       clearDockSide() {},
     },
   ],
-  [path.join(JS, 'modalManager.js'), { toggle() { return false; } }],
+  [
+    path.join(JS, 'modalManager.js'),
+    {
+      toggle() {
+        return false;
+      },
+    },
+  ],
 ]);
 
-
 const moduleCache = new Map();
-
 
 function resolveImport(specifier, parent) {
   if (!specifier.startsWith('.')) {
@@ -924,12 +900,8 @@ function resolveImport(specifier, parent) {
   }
 
   const cleanSpecifier = specifier.split('?')[0].split('#')[0];
-  return path.resolve(
-    path.dirname(parent),
-    cleanSpecifier,
-  );
+  return path.resolve(path.dirname(parent), cleanSpecifier);
 }
-
 
 function syntheticModule(identifier, exports) {
   return new vm.SyntheticModule(
@@ -946,7 +918,6 @@ function syntheticModule(identifier, exports) {
   );
 }
 
-
 async function loadModule(filename) {
   const resolved = path.resolve(filename);
 
@@ -955,19 +926,14 @@ async function loadModule(filename) {
   }
 
   if (STUBS.has(resolved)) {
-    const module = syntheticModule(
-      resolved,
-      STUBS.get(resolved),
-    );
+    const module = syntheticModule(resolved, STUBS.get(resolved));
 
     moduleCache.set(resolved, module);
     return module;
   }
 
   if (!REAL_MODULES.has(resolved)) {
-    throw new Error(
-      `Unexpected real module requested by coordinator smoke: ${resolved}`,
-    );
+    throw new Error(`Unexpected real module requested by coordinator smoke: ${resolved}`);
   }
 
   realModulesLoaded.add(resolved);
@@ -978,7 +944,7 @@ async function loadModule(filename) {
     context,
     identifier: resolved,
 
-    importModuleDynamically: async specifier => {
+    importModuleDynamically: async (specifier) => {
       const target = resolveImport(specifier, resolved);
 
       if (target === path.join(JS, 'presets.js')) {
@@ -993,9 +959,7 @@ async function loadModule(filename) {
         return dynamic;
       }
 
-      throw new Error(
-        `Unexpected dynamic import from Settings smoke: ${specifier}`,
-      );
+      throw new Error(`Unexpected dynamic import from Settings smoke: ${specifier}`);
     },
   });
 
@@ -1003,23 +967,17 @@ async function loadModule(filename) {
   return module;
 }
 
-
 async function linker(specifier, referencingModule) {
-  const target = resolveImport(
-    specifier,
-    referencingModule.identifier,
-  );
+  const target = resolveImport(specifier, referencingModule.identifier);
 
   return loadModule(target);
 }
-
 
 function assert(condition, message) {
   if (!condition) {
     throw new Error(message);
   }
 }
-
 
 // ---------------------------------------------------------------------------
 // Load the real settings.js coordinator.
@@ -1035,62 +993,39 @@ await coordinator.evaluate();
 
 const settings = coordinator.namespace;
 
-assert(
-  typeof settings.open === 'function',
-  'real settings.js did not export open()',
-);
+assert(typeof settings.open === 'function', 'real settings.js did not export open()');
 
-assert(
-  typeof settings.close === 'function',
-  'real settings.js did not export close()',
-);
-
+assert(typeof settings.close === 'function', 'real settings.js did not export close()');
 
 // A broken path/export in any new shell module must fail during native ESM
 // linking before these assertions can run.
 for (const required of REAL_MODULES) {
-  assert(
-    realModulesLoaded.has(required),
-    `real ESM graph did not load ${path.relative(REPO, required)}`,
-  );
+  assert(realModulesLoaded.has(required), `real ESM graph did not load ${path.relative(REPO, required)}`);
 }
-
 
 // First open drives initAll() and therefore the real shell bindings. The
 // stubbed /api/auth/status never answers, so this caller's access is unknown:
 // the admin-only Services panel is not activated for them.
 settings.open('services');
 
-assert(
-  !fixture.modal.classList.contains('hidden'),
-  'first open() did not show Settings',
-);
+assert(!fixture.modal.classList.contains('hidden'), 'first open() did not show Settings');
 
 assert(
-  !fixture.services.button.classList.contains('active')
-    && fixture.services.panel.classList.contains('hidden'),
+  !fixture.services.button.classList.contains('active') && fixture.services.panel.classList.contains('hidden'),
   'open("services") activated an admin-only panel while access was unknown',
 );
 
-
 // shell.js owns admin-only visibility. A non-admin must not merely see an
 // unpopulated admin control — the element has to be hidden on every open().
-assert(
-  fixture.adminOnly.style.display === 'none',
-  'open() did not hide .admin-only for a non-admin',
-);
-
+assert(fixture.adminOnly.style.display === 'none', 'open() did not hide .admin-only for a non-admin');
 
 // #6040 coordinator integration: initAll() must bind the real finder and
 // sidebar controllers, not merely make their modules link successfully.
-assert(
-  (fixture.searchInput._listeners.get('input') || []).length > 0,
-  'initAll() did not bind the Settings finder',
-);
+assert((fixture.searchInput._listeners.get('input') || []).length > 0, 'initAll() did not bind the Settings finder');
 
 assert(
-  (fixture.sidebarToggle._listeners.get('click') || []).length > 0
-    && (fixture.sidebarHandle._listeners.get('pointerdown') || []).length > 0,
+  (fixture.sidebarToggle._listeners.get('click') || []).length > 0 &&
+    (fixture.sidebarHandle._listeners.get('pointerdown') || []).length > 0,
   'initAll() did not bind the Settings sidebar controls',
 );
 
@@ -1098,7 +1033,6 @@ assert(
   fixture.sidebar.style.values['--settings-sidebar-width'] === '220px',
   'first coordinator initialization did not apply the 220px sidebar default',
 );
-
 
 // Exercise settings.js -> bindSettingsSearch() -> real registry.js.
 fixture.searchInput.value = 'theme';
@@ -1108,70 +1042,48 @@ fixture.searchInput.dispatchEvent({
   stopPropagation() {},
 });
 
-const coordinatorSearchResult = fixture.searchResults.querySelector(
-  '[data-settings-search-result]',
-);
+const coordinatorSearchResult = fixture.searchResults.querySelector('[data-settings-search-result]');
 
 assert(
   coordinatorSearchResult?.dataset?.settingsSearchResult === 'appearance',
   'coordinator-bound finder did not resolve "theme" to Appearance',
 );
 
-
 // Navigation must travel through bindSettingsNavigation() installed by
 // initAll(), then invoke settings.js's coordinator callback.
 fixture.appearance.button.click();
 
-assert(
-  fixture.appearance.button.classList.contains('active'),
-  'navigation click did not activate Appearance',
-);
+assert(fixture.appearance.button.classList.contains('active'), 'navigation click did not activate Appearance');
 
-assert(
-  !fixture.appearance.panel.classList.contains('hidden'),
-  'navigation click did not show Appearance panel',
-);
+assert(!fixture.appearance.panel.classList.contains('hidden'), 'navigation click did not show Appearance panel');
 
 assert(
   document.body.classList.contains('settings-appearance-open'),
   'navigation callback did not apply Appearance coordinator state',
 );
 
-assert(
-  !fixture.peekToggle.classList.contains('hidden'),
-  'Appearance activation did not reveal the Peek toggle',
-);
-
+assert(!fixture.peekToggle.classList.contains('hidden'), 'Appearance activation did not reveal the Peek toggle');
 
 // peek.js fades the window background via color-mix, never element opacity, so
 // the controls stay readable while the user previews the page behind Settings.
 fixture.peekToggle.click();
 
 assert(
-  fixture.content.style.values.background
-    === 'color-mix(in srgb, var(--bg) 55%, transparent)',
+  fixture.content.style.values.background === 'color-mix(in srgb, var(--bg) 55%, transparent)',
   'Peek toggle did not fade the Settings window background',
 );
 
 assert(
-  fixture.adminCard.style.values.background
-    === 'color-mix(in srgb, var(--panel) 55%, transparent)',
+  fixture.adminCard.style.values.background === 'color-mix(in srgb, var(--panel) 55%, transparent)',
   'Peek toggle did not fade the Settings cards',
 );
-
 
 // Direct public open() after initialization must still coordinate activation.
 settings.open('ai');
 
-assert(
-  fixture.ai.button.classList.contains('active'),
-  'direct open("ai") did not activate AI',
-);
+assert(fixture.ai.button.classList.contains('active'), 'direct open("ai") did not activate AI');
 
-assert(
-  !fixture.ai.panel.classList.contains('hidden'),
-  'direct open("ai") did not show AI panel',
-);
+assert(!fixture.ai.panel.classList.contains('hidden'), 'direct open("ai") did not show AI panel');
 
 assert(
   !document.body.classList.contains('settings-appearance-open'),
@@ -1181,30 +1093,21 @@ assert(
 // Leaving Appearance with Peek still toggled on must not leave the rest of
 // Settings faded — this is the bug the sync exists to prevent.
 assert(
-  fixture.content.style.values.background === undefined
-    && fixture.adminCard.style.values.background === undefined,
+  fixture.content.style.values.background === undefined && fixture.adminCard.style.values.background === undefined,
   'leaving Appearance left the Peek fade applied',
 );
 
-assert(
-  fixture.peekToggle.classList.contains('hidden'),
-  'leaving Appearance left the Peek toggle visible',
-);
-
+assert(fixture.peekToggle.classList.contains('hidden'), 'leaving Appearance left the Peek toggle visible');
 
 // Public close() must route through the real lifecycle module.
 settings.close();
 
-assert(
-  fixture.modal.classList.contains('hidden'),
-  'close() did not hide Settings',
-);
+assert(fixture.modal.classList.contains('hidden'), 'close() did not hide Settings');
 
 assert(
   !document.body.classList.contains('settings-appearance-open'),
   'close() left Appearance coordinator state behind',
 );
-
 
 // shell.js hands an admin-managed tab to admin.js and must not then perform a
 // second local activation. Nothing before this point installs an admin module,
@@ -1233,38 +1136,34 @@ assert(
   'shell activated an admin tab locally after the admin module claimed it',
 );
 
-
 // Admin status is read per open(), not cached at initialization.
 sandbox._isAdmin = true;
 settings.open('services');
 
-assert(
-  fixture.adminOnly.style.display === '',
-  'open() did not reveal .admin-only for an admin',
-);
+assert(fixture.adminOnly.style.display === '', 'open() did not reveal .admin-only for an admin');
 
 assert(
-  fixture.services.button.classList.contains('active')
-    && !fixture.services.panel.classList.contains('hidden'),
+  fixture.services.button.classList.contains('active') && !fixture.services.panel.classList.contains('hidden'),
   'open("services") did not activate Services for an admin',
 );
-
 
 // initAll() starts some existing async panel initializers without awaiting
 // them. Give already-ready continuations a chance to run before declaring the
 // smoke successful, so late coordinator/setup exceptions still fail the test.
 await Promise.resolve();
-await new Promise(resolve => setImmediate(resolve));
+await new Promise((resolve) => setImmediate(resolve));
 
-console.log(JSON.stringify({
-  realEsmGraph: true,
-  initialization: true,
-  finderBinding: true,
-  sidebarBinding: true,
-  navigationCallback: true,
-  directOpen: true,
-  directClose: true,
-  peekChrome: true,
-  adminVisibility: true,
-  adminTabHandoff: true,
-}));
+console.log(
+  JSON.stringify({
+    realEsmGraph: true,
+    initialization: true,
+    finderBinding: true,
+    sidebarBinding: true,
+    navigationCallback: true,
+    directOpen: true,
+    directClose: true,
+    peekChrome: true,
+    adminVisibility: true,
+    adminTabHandoff: true,
+  }),
+);

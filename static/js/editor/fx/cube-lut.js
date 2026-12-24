@@ -31,10 +31,19 @@ export function parseCubeLut(text) {
     const parts = line.split(/\s+/);
     const keyword = parts[0].toUpperCase();
     if (keyword === 'TITLE') continue;
-    if (keyword === 'LUT_3D_SIZE') { size = Math.max(2, Math.round(Number(parts[1]) || 0)); continue; }
+    if (keyword === 'LUT_3D_SIZE') {
+      size = Math.max(2, Math.round(Number(parts[1]) || 0));
+      continue;
+    }
     if (keyword === 'LUT_1D_SIZE') throw new Error('1D .cube LUTs are not supported');
-    if (keyword === 'DOMAIN_MIN') { domainMin = [Number(parts[1]) || 0, Number(parts[2]) || 0, Number(parts[3]) || 0]; continue; }
-    if (keyword === 'DOMAIN_MAX') { domainMax = [Number(parts[1]) || 1, Number(parts[2]) || 1, Number(parts[3]) || 1]; continue; }
+    if (keyword === 'DOMAIN_MIN') {
+      domainMin = [Number(parts[1]) || 0, Number(parts[2]) || 0, Number(parts[3]) || 0];
+      continue;
+    }
+    if (keyword === 'DOMAIN_MAX') {
+      domainMax = [Number(parts[1]) || 1, Number(parts[2]) || 1, Number(parts[3]) || 1];
+      continue;
+    }
     const r = Number(parts[0]);
     const g = Number(parts[1]);
     const b = Number(parts[2]);
@@ -56,9 +65,15 @@ function trilinear(lut, r, g, b) {
   const fr = clamp01(r) * max;
   const fg = clamp01(g) * max;
   const fb = clamp01(b) * max;
-  const r0 = Math.floor(fr); const r1 = Math.min(max, r0 + 1); const tr = fr - r0;
-  const g0 = Math.floor(fg); const g1 = Math.min(max, g0 + 1); const tg = fg - g0;
-  const b0 = Math.floor(fb); const b1 = Math.min(max, b0 + 1); const tb = fb - b0;
+  const r0 = Math.floor(fr);
+  const r1 = Math.min(max, r0 + 1);
+  const tr = fr - r0;
+  const g0 = Math.floor(fg);
+  const g1 = Math.min(max, g0 + 1);
+  const tg = fg - g0;
+  const b0 = Math.floor(fb);
+  const b1 = Math.min(max, b0 + 1);
+  const tb = fb - b0;
   const out = [0, 0, 0];
   for (let ch = 0; ch < 3; ch += 1) {
     const c000 = sampleChannel(lut.data, n, r0, g0, b0, ch);
@@ -136,7 +151,9 @@ export function identityLut(size = 2) {
     for (let g = 0; g < n; g += 1) {
       for (let r = 0; r < n; r += 1) {
         const o = (r + g * n + b * n * n) * 3;
-        data[o] = r / max; data[o + 1] = g / max; data[o + 2] = b / max;
+        data[o] = r / max;
+        data[o + 1] = g / max;
+        data[o + 2] = b / max;
       }
     }
   }

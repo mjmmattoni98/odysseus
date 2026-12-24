@@ -6,7 +6,10 @@ import { tolerateNoAuthNotificationLogs } from './realAppHelpers.mjs';
 
 // No default: a missing origin must never fall back to a service already running on this machine.
 const origin = process.env.ODYSSEUS_VALIDATION_ORIGIN;
-assert.ok(origin, 'ODYSSEUS_VALIDATION_ORIGIN is required (scripts/run_real_playwright_validation.py starts an isolated server)');
+assert.ok(
+  origin,
+  'ODYSSEUS_VALIDATION_ORIGIN is required (scripts/run_real_playwright_validation.py starts an isolated server)',
+);
 const resultsDir = process.env.ODYSSEUS_VALIDATION_DIR || path.join(process.cwd(), 'artifacts', 'validation');
 fs.mkdirSync(resultsDir, { recursive: true });
 
@@ -26,10 +29,7 @@ const suiteResults = {
 };
 
 function writeResults() {
-  fs.writeFileSync(
-    path.join(resultsDir, 'playwright-validation-results.json'),
-    JSON.stringify(suiteResults, null, 2)
-  );
+  fs.writeFileSync(path.join(resultsDir, 'playwright-validation-results.json'), JSON.stringify(suiteResults, null, 2));
 }
 
 function log(scenario, message) {
@@ -46,7 +46,7 @@ async function waitForSaveState(page, expectedState = 'saved', timeout = 15000) 
         return btn && btn.dataset.saveState === st;
       },
       expectedState,
-      { timeout }
+      { timeout },
     );
   } catch (err) {
     const info = await page.evaluate(() => {
@@ -137,7 +137,11 @@ try {
     };
   });
 
-  assert.equal(t1State.richVisible, true, 'Visual editor surface must be visible by default for new Markdown documents');
+  assert.equal(
+    t1State.richVisible,
+    true,
+    'Visual editor surface must be visible by default for new Markdown documents',
+  );
   assert.equal(t1State.wrapVisible, false, 'Source editor textarea must be hidden by default');
   assert.equal(t1State.isContentEditable, true, 'Visual editor surface must be contenteditable');
 
@@ -188,11 +192,12 @@ try {
   });
   assert.ok(t2DocRes.ok());
   const t2Doc = await t2DocRes.json();
-  const openFormattingDoc = () => page.evaluate(async (id) => {
-    const docMod = await import('/static/js/document.js');
-    await docMod.openPanel();
-    await docMod.loadDocument(id);
-  }, t2Doc.id);
+  const openFormattingDoc = () =>
+    page.evaluate(async (id) => {
+      const docMod = await import('/static/js/document.js');
+      await docMod.openPanel();
+      await docMod.loadDocument(id);
+    }, t2Doc.id);
   await openFormattingDoc();
 
   const formattingSurface = page.locator('#doc-email-richbody.markdown-visual-mode');
@@ -256,9 +261,12 @@ try {
   await assertFormattingSync(persistedFormatting);
 
   const [formattingPut] = await Promise.all([
-    page.waitForResponse((res) => res.request().method() === 'PUT'
-      && new URL(res.url()).pathname === `/api/document/${t2Doc.id}`
-      && res.request().postDataJSON()?.content === persistedFormatting),
+    page.waitForResponse(
+      (res) =>
+        res.request().method() === 'PUT' &&
+        new URL(res.url()).pathname === `/api/document/${t2Doc.id}` &&
+        res.request().postDataJSON()?.content === persistedFormatting,
+    ),
     page.locator('#doc-footer-copy-btn').click(),
   ]);
   assert.ok(formattingPut.ok(), 'Backend acknowledges the formatted Markdown write');
@@ -304,7 +312,8 @@ try {
     name: 'Visual formatting',
     status: 'PASSED',
     durationMs: Date.now() - t2Start,
-    details: 'Bold shortcut, italic toolbar control and native Enter synchronized without blocking. A successful PUT and Saved state preceded exact API readback and reload verification. Other Markdown structures were seeded and checked after reopening.',
+    details:
+      'Bold shortcut, italic toolbar control and native Enter synchronized without blocking. A successful PUT and Saved state preceded exact API readback and reload verification. Other Markdown structures were seeded and checked after reopening.',
   });
 
   // -----------------------------------------------------------
@@ -332,11 +341,21 @@ try {
   assert.equal(t3SourceState.richVisible, false, 'Visual editor must be hidden in Source mode');
   assert.ok(t3SourceState.content.includes('# Heading 1 Title'), 'Markdown must contain heading');
   assert.ok(t3SourceState.content.includes('**bold**'), 'Markdown must contain bold syntax');
-  assert.ok(t3SourceState.content.includes('*italic*') || t3SourceState.content.includes('_italic_'), 'Markdown must contain italic syntax');
-  assert.ok(t3SourceState.content.includes('- Bullet item') || t3SourceState.content.includes('* Bullet item'), 'Markdown must contain bullet item');
+  assert.ok(
+    t3SourceState.content.includes('*italic*') || t3SourceState.content.includes('_italic_'),
+    'Markdown must contain italic syntax',
+  );
+  assert.ok(
+    t3SourceState.content.includes('- Bullet item') || t3SourceState.content.includes('* Bullet item'),
+    'Markdown must contain bullet item',
+  );
   assert.ok(t3SourceState.content.includes('1. Ordered item'), 'Markdown must contain ordered item');
   assert.ok(t3SourceState.content.includes('> Blockquote quotation text'), 'Markdown must contain blockquote syntax');
-  assert.ok(t3SourceState.content.includes('def hello()') && (t3SourceState.content.includes('```') || t3SourceState.content.includes('~~~')), 'Markdown must contain code fence syntax');
+  assert.ok(
+    t3SourceState.content.includes('def hello()') &&
+      (t3SourceState.content.includes('```') || t3SourceState.content.includes('~~~')),
+    'Markdown must contain code fence syntax',
+  );
   assert.ok(t3SourceState.content.includes('| Header 1 | Header 2 |'), 'Markdown must contain table syntax');
 
   // Switch back to Visual mode
@@ -434,7 +453,7 @@ try {
   assert.equal(
     updatedContent,
     expectedModifiedSource,
-    'Persisted Markdown must be strictly byte-identical to expected source containing only the intended modification'
+    'Persisted Markdown must be strictly byte-identical to expected source containing only the intended modification',
   );
 
   // Verify persistence after reopening in the user-facing editor
@@ -449,7 +468,7 @@ try {
   assert.equal(
     reopenedDoc.current_content,
     expectedModifiedSource,
-    'Reopened document retains exact byte-for-byte source fidelity from backend'
+    'Reopened document retains exact byte-for-byte source fidelity from backend',
   );
 
   // Verify no-op Visual/Source mode switching preserves untouched Markdown bytes
@@ -467,7 +486,7 @@ try {
   assert.equal(
     noopSwitchDoc.current_content,
     expectedModifiedSource,
-    'No-op Visual/Source switching must preserve untouched Markdown bytes'
+    'No-op Visual/Source switching must preserve untouched Markdown bytes',
   );
 
   // Verify real-backend table delimiter and literal backslash persistence
@@ -512,8 +531,10 @@ try {
   const tableBackendRes = await context.request.get(`${origin}/api/document/${tableDoc.id}`);
   const tableBackend = await tableBackendRes.json();
   assert.ok(
-    tableBackend.current_content.includes('foo \\| bar') && tableBackend.current_content.includes('`code | pipe`') && tableBackend.current_content.includes('C:\\foo\\bar_updated'),
-    'Table with pipes, code spans, and backslashes preserved through real backend save and reload'
+    tableBackend.current_content.includes('foo \\| bar') &&
+      tableBackend.current_content.includes('`code | pipe`') &&
+      tableBackend.current_content.includes('C:\\foo\\bar_updated'),
+    'Table with pipes, code spans, and backslashes preserved through real backend save and reload',
   );
 
   suiteResults.scenarios.push({
@@ -568,7 +589,10 @@ try {
   // Verify backend persisted
   const t5AutosavedRes = await context.request.get(`${origin}/api/document/${t5Doc.id}`);
   const t5Autosaved = await t5AutosavedRes.json();
-  assert.ok(t5Autosaved.current_content.includes('Autosaved edit body'), 'Autosave successfully persisted to backend SQLite DB');
+  assert.ok(
+    t5Autosaved.current_content.includes('Autosaved edit body'),
+    'Autosave successfully persisted to backend SQLite DB',
+  );
   log('Test 5', 'Autosave verification passed');
 
   // Test Manual Save
@@ -621,7 +645,8 @@ try {
     name: 'Persistence',
     status: 'PASSED',
     durationMs: Date.now() - t5Start,
-    details: 'Verified debounced autosave, acknowledged manual save, API readback, and reopening saved content in a fresh tab.',
+    details:
+      'Verified debounced autosave, acknowledged manual save, API readback, and reopening saved content in a fresh tab.',
   });
 
   // -----------------------------------------------------------
@@ -658,7 +683,7 @@ try {
   page.on('request', onPutRequest);
 
   const notificationWrites = [];
-  const onNotification = req => {
+  const onNotification = (req) => {
     if (req.method() === 'POST' && new URL(req.url()).pathname === '/api/tasks/notification-logs') {
       notificationWrites.push(req.postDataJSON()?.body || '');
     }
@@ -676,7 +701,8 @@ try {
   await page.evaluate(() => {
     const rich = document.getElementById('doc-email-richbody');
     const table = document.createElement('table');
-    table.innerHTML = '<thead><tr><th colspan="2">Merged Header</th></tr></thead><tbody><tr><td>Cell 1</td><td>Cell 2</td></tr></tbody>';
+    table.innerHTML =
+      '<thead><tr><th colspan="2">Merged Header</th></tr></thead><tbody><tr><td>Cell 1</td><td>Cell 2</td></tr></tbody>';
     rich.appendChild(table);
     rich.dispatchEvent(new Event('input', { bubbles: true }));
   });
@@ -692,7 +718,11 @@ try {
   }, t6Doc.id);
   assert.equal(rejectedSave, false);
 
-  assert.deepEqual(await paragraph.boundingBox(), beforeWarning, 'A blocked save must not move existing document content');
+  assert.deepEqual(
+    await paragraph.boundingBox(),
+    beforeWarning,
+    'A blocked save must not move existing document content',
+  );
   await page.getByRole('button', { name: 'Copy draft text' }).waitFor();
   await page.getByRole('button', { name: 'Discard visual changes' }).waitFor();
 
@@ -728,19 +758,28 @@ try {
   assert.ok(t6BlockedState.reasons.length > 0, 'Compatibility block reasons must be recorded on document model');
   assert.equal(t6BlockedState.bannerVisible, true, 'A visible recovery warning is required');
   assert.equal(t6BlockedState.saveState, 'blocked');
-  assert.equal(putRequests.length, 0, 'Zero PUT requests must be dispatched while sync is blocked across debounce window');
+  assert.equal(
+    putRequests.length,
+    0,
+    'Zero PUT requests must be dispatched while sync is blocked across debounce window',
+  );
 
   // Verify backend content was NEVER changed
   const t6BackendRes = await context.request.get(`${origin}/api/document/${t6Doc.id}`);
   const t6Backend = await t6BackendRes.json();
-  assert.equal(t6Backend.current_content, originalUncorrupted, 'Backend content remains byte-identical when sync is blocked');
+  assert.equal(
+    t6Backend.current_content,
+    originalUncorrupted,
+    'Backend content remains byte-identical when sync is blocked',
+  );
 
   suiteResults.scenarios.push({
     id: 6,
     name: 'Rejected edits safeguard',
     status: 'PASSED',
     durationMs: Date.now() - t6Start,
-    details: 'An unsupported merged table blocked sync, retained the draft, and issued zero PUTs. The recovery banner did not move the editor or post a global notification.',
+    details:
+      'An unsupported merged table blocked sync, retained the draft, and issued zero PUTs. The recovery banner did not move the editor or post a global notification.',
   });
 
   // -----------------------------------------------------------
@@ -783,7 +822,7 @@ try {
   await page.waitForFunction(
     (idB) => document.getElementById('doc-editor-pane')?.dataset.activeDocumentId === idB,
     docB.id,
-    { timeout: 5000 }
+    { timeout: 5000 },
   );
 
   // Wait for any pending async saves to complete
@@ -841,7 +880,10 @@ try {
     const selection = window.getSelection();
     selection.collapse(rich.querySelector('p').firstChild, 0);
     const dt = new DataTransfer();
-    dt.setData('text/html', '<p>Pasted safe text</p><script>window.__xssExecuted = true;</script><img src="invalid-image" onerror="window.__xssExecuted = true;"><img src="javascript:alert(1)"><img src="data:image/svg+xml;base64,PHN2Zy8+" onerror="window.__xssExecuted = true;"><a href="javascript:alert(1)">evil js link</a><a href="vbscript:alert(2)">evil vb link</a><a href="data:text/html;base64,PHNjcmlwdD4=">evil data link</a><a href="file:///etc/passwd">evil file link</a><a href="https://example.com/safe">safe link</a><img src="/static/img/logo.png" alt="safe logo">');
+    dt.setData(
+      'text/html',
+      '<p>Pasted safe text</p><script>window.__xssExecuted = true;</script><img src="invalid-image" onerror="window.__xssExecuted = true;"><img src="javascript:alert(1)"><img src="data:image/svg+xml;base64,PHN2Zy8+" onerror="window.__xssExecuted = true;"><a href="javascript:alert(1)">evil js link</a><a href="vbscript:alert(2)">evil vb link</a><a href="data:text/html;base64,PHNjcmlwdD4=">evil data link</a><a href="file:///etc/passwd">evil file link</a><a href="https://example.com/safe">safe link</a><img src="/static/img/logo.png" alt="safe logo">',
+    );
     dt.setData('text/plain', 'Pasted safe text');
     const pasteEvent = new ClipboardEvent('paste', {
       bubbles: true,
@@ -857,14 +899,25 @@ try {
     const rich = document.getElementById('doc-email-richbody');
     const xssTriggered = window.__xssExecuted === true;
     const scriptTags = rich ? rich.querySelectorAll('script').length : 0;
-    const handlers = rich ? Array.from(rich.querySelectorAll('*')).filter((el) => el.getAttributeNames().some((name) => name.startsWith('on'))) : [];
+    const handlers = rich
+      ? Array.from(rich.querySelectorAll('*')).filter((el) =>
+          el.getAttributeNames().some((name) => name.startsWith('on')),
+        )
+      : [];
     const isDisallowedUrl = (raw) => {
-      const u = String(raw || '').trim().toLowerCase();
+      const u = String(raw || '')
+        .trim()
+        .toLowerCase();
       return /^(?:javascript|vbscript|data|file):/.test(u);
     };
-    const disallowedLinks = rich ? Array.from(rich.querySelectorAll('a')).filter((a) => isDisallowedUrl(a.getAttribute('href'))) : [];
-    const disallowedImages = rich ? Array.from(rich.querySelectorAll('img')).filter((img) => isDisallowedUrl(img.getAttribute('src'))) : [];
-    const isVisualActive = rich?.classList.contains('markdown-visual-mode') && getComputedStyle(rich).display !== 'none';
+    const disallowedLinks = rich
+      ? Array.from(rich.querySelectorAll('a')).filter((a) => isDisallowedUrl(a.getAttribute('href')))
+      : [];
+    const disallowedImages = rich
+      ? Array.from(rich.querySelectorAll('img')).filter((img) => isDisallowedUrl(img.getAttribute('src')))
+      : [];
+    const isVisualActive =
+      rich?.classList.contains('markdown-visual-mode') && getComputedStyle(rich).display !== 'none';
     return {
       xssTriggered,
       scriptTags,
@@ -879,15 +932,24 @@ try {
   assert.equal(secState.xssTriggered, false, 'No XSS payload executed on visual editor surface');
   assert.equal(secState.scriptTags, 0, 'No raw script tags admitted into visual editor DOM');
   assert.equal(secState.handlersCount, 0, 'No inline event handlers (onerror/onload) admitted');
-  assert.equal(secState.disallowedLinksCount, 0, 'No disallowed scheme links (javascript, vbscript, data, file) permitted in visual editor');
-  assert.equal(secState.disallowedImagesCount, 0, 'No disallowed scheme images (javascript, vbscript, data, file) permitted in visual editor');
+  assert.equal(
+    secState.disallowedLinksCount,
+    0,
+    'No disallowed scheme links (javascript, vbscript, data, file) permitted in visual editor',
+  );
+  assert.equal(
+    secState.disallowedImagesCount,
+    0,
+    'No disallowed scheme images (javascript, vbscript, data, file) permitted in visual editor',
+  );
 
   suiteResults.scenarios.push({
     id: 8,
     name: 'Security and sanitization',
     status: 'PASSED',
     durationMs: Date.now() - t8Start,
-    details: 'Dispatched a synthetic ClipboardEvent and verified the handler inserted harmless text while stripping scripts, inline handlers and JavaScript URLs. The OS clipboard was outside scope.',
+    details:
+      'Dispatched a synthetic ClipboardEvent and verified the handler inserted harmless text while stripping scripts, inline handlers and JavaScript URLs. The OS clipboard was outside scope.',
   });
 
   // -----------------------------------------------------------
@@ -946,7 +1008,8 @@ try {
     name: 'Responsive layout',
     status: 'PASSED',
     durationMs: Date.now() - t9Start,
-    details: 'Verified clean rendering and absence of horizontal overflow across Desktop (1440x900), Tablet (768x1024), and Mobile (390x844).',
+    details:
+      'Verified clean rendering and absence of horizontal overflow across Desktop (1440x900), Tablet (768x1024), and Mobile (390x844).',
   });
 
   // -----------------------------------------------------------
@@ -982,7 +1045,8 @@ try {
     name: 'Accessibility attributes and focus',
     status: 'PASSED',
     durationMs: Date.now() - t10Start,
-    details: 'Checked textbox role, multiline state, save button label and polite live region attributes, and that the visual editor receives focus.',
+    details:
+      'Checked textbox role, multiline state, save button label and polite live region attributes, and that the visual editor receives focus.',
   });
 
   await context.close();
@@ -1064,7 +1128,11 @@ try {
   });
   assert.equal(wkRichVisible, true, 'WebKit renders visual mode');
 
-  suiteResults.browserSmoke.webkit = { status: 'PASSED', engine: 'WebKit (Safari engine)', version: wkBrowser.version() };
+  suiteResults.browserSmoke.webkit = {
+    status: 'PASSED',
+    engine: 'WebKit (Safari engine)',
+    version: wkBrowser.version(),
+  };
   await wkBrowser.close();
   log('WebKit', 'Smoke test PASSED');
 } catch (err) {
@@ -1077,7 +1145,9 @@ writeResults();
 
 console.log('\n======================================================');
 console.log('REAL APPLICATION PLAYWRIGHT VALIDATION COMPLETE');
-console.log(`Passed Scenarios: ${suiteResults.scenarios.filter((s) => s.status === 'PASSED').length}/${suiteResults.scenarios.length}`);
+console.log(
+  `Passed Scenarios: ${suiteResults.scenarios.filter((s) => s.status === 'PASSED').length}/${suiteResults.scenarios.length}`,
+);
 console.log(`Firefox Smoke: ${suiteResults.browserSmoke.firefox?.status}`);
 console.log(`WebKit Smoke: ${suiteResults.browserSmoke.webkit?.status}`);
 console.log('======================================================\n');

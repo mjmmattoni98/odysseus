@@ -24,10 +24,18 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const hasSelection = () => !!(state.wandMask || (state.lassoPoints && state.lassoPoints.length >= 3));
 
 function invoke(op, params) {
-  try { return window.geEditorControl?.invoke(op, params || {}); } catch (err) { console.warn('[ge-canvas-menu]', op, err); }
+  try {
+    return window.geEditorControl?.invoke(op, params || {});
+  } catch (err) {
+    console.warn('[ge-canvas-menu]', op, err);
+  }
 }
-function clickEl(selector) { document.querySelector(selector)?.click(); }
-function clickMenu(selector) { document.querySelector(selector)?.click(); }
+function clickEl(selector) {
+  document.querySelector(selector)?.click();
+}
+function clickMenu(selector) {
+  document.querySelector(selector)?.click();
+}
 function dispatchEscape() {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 }
@@ -35,7 +43,7 @@ function stepBrushSize(factor) {
   const slider = document.querySelector('.ge-size-slider');
   if (!slider) return;
   const next = Math.max(1, Math.min(800, Math.round((state.brushSize || 1) * factor)));
-  slider.value = String(Math.round(Math.log(next) / Math.log(800) * 1000));
+  slider.value = String(Math.round((Math.log(next) / Math.log(800)) * 1000));
   slider.dispatchEvent(new Event('input', { bubbles: true }));
 }
 function applyPresetId(id) {
@@ -84,12 +92,20 @@ export function buildCanvasMenuItems(tool) {
       { label: 'Select All', hint: 'Ctrl+A', onSelect: () => invoke('selection.selectAll') },
       { label: 'Deselect', hint: 'Ctrl+D', disabled: !sel, onSelect: () => invoke('selection.deselect') },
       { label: 'Inverse Selection', disabled: !sel, onSelect: () => invoke('selection.invert') },
-      { label: 'Transform Selection', disabled: !sel, onSelect: () => clickMenu('[data-selection-action="transform"]') },
+      {
+        label: 'Transform Selection',
+        disabled: !sel,
+        onSelect: () => clickMenu('[data-selection-action="transform"]'),
+      },
       { label: 'Refine Edge…', disabled: !sel, onSelect: () => clickMenu('[data-selection-action="refine"]') },
     );
     sep();
     push(
-      { label: 'Feather…', disabled: !sel, onSelect: () => promptNumber('Feather radius (px)', 8, (v) => invoke('selection.feather', { radius: v })) },
+      {
+        label: 'Feather…',
+        disabled: !sel,
+        onSelect: () => promptNumber('Feather radius (px)', 8, (v) => invoke('selection.feather', { radius: v })),
+      },
       { label: 'Expand', disabled: !sel, onSelect: () => invoke('selection.expand', { amount: 4 }) },
       { label: 'Contract', disabled: !sel, onSelect: () => invoke('selection.contract', { amount: 4 }) },
     );
@@ -109,9 +125,24 @@ export function buildCanvasMenuItems(tool) {
     sep();
   } else if (TRANSFORM.includes(tool) || state.transformActive) {
     push(
-      { label: 'Commit Transform', hint: 'Enter', disabled: !state.transformActive, onSelect: () => invoke('transform.apply') },
-      { label: 'Cancel Transform', hint: 'Esc', disabled: !state.transformActive, onSelect: () => invoke('transform.cancel') },
-      { label: 'Free Transform', hint: 'Ctrl+T', disabled: state.transformActive, onSelect: () => invoke('transform.start') },
+      {
+        label: 'Commit Transform',
+        hint: 'Enter',
+        disabled: !state.transformActive,
+        onSelect: () => invoke('transform.apply'),
+      },
+      {
+        label: 'Cancel Transform',
+        hint: 'Esc',
+        disabled: !state.transformActive,
+        onSelect: () => invoke('transform.cancel'),
+      },
+      {
+        label: 'Free Transform',
+        hint: 'Ctrl+T',
+        disabled: state.transformActive,
+        onSelect: () => invoke('transform.start'),
+      },
     );
     sep();
   } else if (tool === 'text') {
@@ -122,7 +153,14 @@ export function buildCanvasMenuItems(tool) {
     sep();
   } else if (tool === 'eyedropper') {
     push(
-      { label: 'Copy Color Hex', onSelect: () => { try { navigator.clipboard?.writeText(state.color || ''); } catch (_) {} } },
+      {
+        label: 'Copy Color Hex',
+        onSelect: () => {
+          try {
+            navigator.clipboard?.writeText(state.color || '');
+          } catch (_) {}
+        },
+      },
       { label: 'Swap Foreground / Background', onSelect: () => clickEl('#ge-swap-colors') },
     );
     sep();
@@ -134,9 +172,11 @@ export function buildCanvasMenuItems(tool) {
     );
     sep();
   } else if (tool === 'gradient' || tool === 'shape') {
-    push(
-      { label: 'Fill Selection with Foreground', disabled: !sel, onSelect: () => invoke('selection.fill', { color: state.color }) },
-    );
+    push({
+      label: 'Fill Selection with Foreground',
+      disabled: !sel,
+      onSelect: () => invoke('selection.fill', { color: state.color }),
+    });
     sep();
   }
 
@@ -206,9 +246,16 @@ function buildItemEl(item, close) {
     event.stopPropagation();
     if (item.disabled) return;
     if (item.submenu) return;
-    try { item.onSelect?.(); } finally { close(); }
+    try {
+      item.onSelect?.();
+    } finally {
+      close();
+    }
   });
-  if (!item.submenu) btn.addEventListener('pointerenter', () => { closeSubmenu(); });
+  if (!item.submenu)
+    btn.addEventListener('pointerenter', () => {
+      closeSubmenu();
+    });
   return btn;
 }
 
@@ -261,7 +308,11 @@ function moveFocus(menu, delta) {
 }
 
 export function closeCanvasContextMenu() {
-  for (const fn of cleanups) { try { fn(); } catch (_) {} }
+  for (const fn of cleanups) {
+    try {
+      fn();
+    } catch (_) {}
+  }
   cleanups = [];
   closeSubmenu();
   rootMenu?.remove();
@@ -283,11 +334,18 @@ export function openCanvasContextMenu(event) {
     closeCanvasContextMenu();
   };
   const onKey = (ev) => {
-    if (ev.key === 'Escape') { ev.preventDefault(); closeCanvasContextMenu(); }
-    else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); moveFocus(menu, ev.key === 'ArrowDown' ? 1 : -1); }
-    else if (ev.key === 'Enter') {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closeCanvasContextMenu();
+    } else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      moveFocus(menu, ev.key === 'ArrowDown' ? 1 : -1);
+    } else if (ev.key === 'Enter') {
       const active = document.activeElement;
-      if (active?.classList?.contains('ge-canvas-menu-item')) { ev.preventDefault(); active.click(); }
+      if (active?.classList?.contains('ge-canvas-menu-item')) {
+        ev.preventDefault();
+        active.click();
+      }
     }
   };
   const onAway = () => closeCanvasContextMenu();
@@ -306,14 +364,22 @@ export function wireCanvasContextMenu(canvasArea, { signal } = {}) {
   const canvas = state.mainCanvas;
   if (!canvas) return;
   const opts = signal ? { signal } : undefined;
-  canvas.addEventListener('contextmenu', (event) => {
-    event.preventDefault();
-    openCanvasContextMenu(event);
-  }, opts);
-  canvasArea?.addEventListener('contextmenu', (event) => {
-    if (event.target === canvas) return;
-    if (event.target.closest?.('input, textarea, .ge-canvas-menu')) return;
-    event.preventDefault();
-    openCanvasContextMenu(event);
-  }, opts);
+  canvas.addEventListener(
+    'contextmenu',
+    (event) => {
+      event.preventDefault();
+      openCanvasContextMenu(event);
+    },
+    opts,
+  );
+  canvasArea?.addEventListener(
+    'contextmenu',
+    (event) => {
+      if (event.target === canvas) return;
+      if (event.target.closest?.('input, textarea, .ge-canvas-menu')) return;
+      event.preventDefault();
+      openCanvasContextMenu(event);
+    },
+    opts,
+  );
 }

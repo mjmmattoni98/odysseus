@@ -7,7 +7,10 @@
 // plain array), row-major, length width*height*4. Returns {x,y,w,h} or null.
 export function alphaBounds(data, width, height, threshold = 8) {
   if (!data || !(width > 0) || !(height > 0)) return null;
-  let minX = width, minY = height, maxX = -1, maxY = -1;
+  let minX = width,
+    minY = height,
+    maxX = -1,
+    maxY = -1;
   for (let y = 0; y < height; y++) {
     const row = y * width;
     for (let x = 0; x < width; x++) {
@@ -40,7 +43,8 @@ export function invertMaskData(data) {
 // Blur (feather) a mask canvas into a fresh canvas. `createCanvas(w,h)` must
 // return a canvas-like object with getContext('2d'). Returns the new canvas.
 export function featherMaskCanvas(createCanvas, srcCanvas, radius) {
-  const w = srcCanvas.width, h = srcCanvas.height;
+  const w = srcCanvas.width,
+    h = srcCanvas.height;
   const out = createCanvas(w, h);
   const ctx = out.getContext('2d');
   const r = Math.max(0, Number(radius) || 0);

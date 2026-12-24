@@ -94,9 +94,9 @@ export function quadraticBezierPoints(p0, p1, p2, count = 0) {
    coarse hand-drawn points into a flowing curve. Returns the original points
    when there are fewer than three. */
 export function smoothPathPoints(points, count = 0) {
-  const pts = (Array.isArray(points) ? points : []).filter(
-    (p) => p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)),
-  ).map((p) => ({ x: Number(p.x), y: Number(p.y) }));
+  const pts = (Array.isArray(points) ? points : [])
+    .filter((p) => p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)))
+    .map((p) => ({ x: Number(p.x), y: Number(p.y) }));
   if (pts.length < 3) return pts;
   const out = [];
   const n = Math.max(4, Math.min(64, count || 12));
@@ -110,8 +110,18 @@ export function smoothPathPoints(points, count = 0) {
       const t = j / n;
       const t2 = t * t;
       const t3 = t2 * t;
-      const x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
-      const y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
+      const x =
+        0.5 *
+        (2 * p1.x +
+          (-p0.x + p2.x) * t +
+          (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
+          (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
+      const y =
+        0.5 *
+        (2 * p1.y +
+          (-p0.y + p2.y) * t +
+          (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
+          (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
       out.push({ x, y });
     }
   }

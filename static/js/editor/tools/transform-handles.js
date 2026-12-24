@@ -20,11 +20,7 @@
  * pointer events.
  */
 import { state } from '../state.js';
-import {
-  hitTestTransformHandle,
-  pointInTransformFrame,
-  transformFrameGeometry,
-} from '../transform-frame-geometry.js';
+import { hitTestTransformHandle, pointInTransformFrame, transformFrameGeometry } from '../transform-frame-geometry.js';
 
 /**
  * Position the transform overlay canvas + size its backing bitmap.
@@ -75,8 +71,8 @@ export function syncOverlay(margin, extents = null) {
   // (zoomed-out), making handles look massive.
   state.transformOverlay.style.display = '';
   state.transformOverlay.style.position = 'absolute';
-  state.transformOverlay.style.width  = (W * state.zoom) + 'px';
-  state.transformOverlay.style.height = (H * state.zoom) + 'px';
+  state.transformOverlay.style.width = W * state.zoom + 'px';
+  state.transformOverlay.style.height = H * state.zoom + 'px';
   state.transformOverlay.style.pointerEvents = 'none';
   state.transformOverlay.style.zIndex = '5';
   // Position the overlay at the main canvas's LAYOUT position
@@ -87,7 +83,7 @@ export function syncOverlay(margin, extents = null) {
   // getBoundingClientRect, which includes the pan transform) is what
   // avoids the double-pan "bounce".
   state.transformOverlay.style.left = Math.round(state.mainCanvas.offsetLeft + left * state.zoom) + 'px';
-  state.transformOverlay.style.top  = Math.round(state.mainCanvas.offsetTop  + top  * state.zoom) + 'px';
+  state.transformOverlay.style.top = Math.round(state.mainCanvas.offsetTop + top * state.zoom) + 'px';
   state.transformOverlay.style.transform = state.mainCanvas.style.transform || 'none';
   return { left, top };
 }
@@ -96,12 +92,17 @@ export function syncOverlay(margin, extents = null) {
 function frameExtents(geometry) {
   if (!geometry) return null;
   const points = [
-    geometry.corners?.tl, geometry.corners?.tr,
-    geometry.corners?.br, geometry.corners?.bl,
+    geometry.corners?.tl,
+    geometry.corners?.tr,
+    geometry.corners?.br,
+    geometry.corners?.bl,
     geometry.rotationHandle,
   ].filter(Boolean);
   if (!points.length) return null;
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
   for (const point of points) {
     minX = Math.min(minX, point.x);
     maxX = Math.max(maxX, point.x);
@@ -110,7 +111,6 @@ function frameExtents(geometry) {
   }
   return { left: minX, top: minY, right: maxX, bottom: maxY };
 }
-
 
 function rotationHandleInside(frame) {
   let inside = false;
@@ -129,11 +129,13 @@ function rotationHandleInside(frame) {
       if (knobClientY < aRect.top + 6) inside = true;
       if (knobClientX < aRect.left + 6 || knobClientX > aRect.right - 6) inside = true;
       const popupRect = state.transformPopup?.getBoundingClientRect?.();
-      if (popupRect
-        && knobClientX >= popupRect.left
-        && knobClientX <= popupRect.right
-        && knobClientY >= popupRect.top
-        && knobClientY <= popupRect.bottom) {
+      if (
+        popupRect &&
+        knobClientX >= popupRect.left &&
+        knobClientX <= popupRect.right &&
+        knobClientY >= popupRect.top &&
+        knobClientY <= popupRect.bottom
+      ) {
         inside = true;
       }
     }
@@ -173,7 +175,6 @@ function transformFrame() {
     distort: state.transformPendingDistort || null,
   };
 }
-
 
 /**
  * Draw the rotated bounding outline + 8 resize handles + the rotation
@@ -233,7 +234,7 @@ export function drawHandles(margin) {
   // Resize handles + rotation knob anchored to the rotated layer's
   // top-center (not bbox top), so the knob stays attached to the
   // visible content as it spins.
-  const topHandle = geometry.resizeHandles.find(handle => handle.id === 't');
+  const topHandle = geometry.resizeHandles.find((handle) => handle.id === 't');
   if (!rotInside) {
     ctx.beginPath();
     ctx.moveTo(topHandle.x, topHandle.y);
@@ -274,7 +275,6 @@ export function drawHandles(margin) {
   ctx.stroke();
   ctx.restore();
 }
-
 
 /**
  * Hit-test (x, y) against the transform handles. Returns the handle

@@ -38,7 +38,7 @@ function makeMockDoc(title, language, content, extra = {}) {
     updated_at: now,
     session_id: null,
     session_name: null,
-    ...extra
+    ...extra,
   };
 }
 
@@ -47,25 +47,27 @@ function startServer() {
   const server = http.createServer(async (req, res) => {
     const safeMethod = String(req.method || '').replace(/[\r\n]/g, '');
     const safeUrl = String(req.url || '').replace(/[\r\n]/g, '');
-    console.log("SERVER REQ:", safeMethod, safeUrl);
+    console.log('SERVER REQ:', safeMethod, safeUrl);
     const parsedUrl = new URL(req.url, 'http://127.0.0.1');
     const pathname = parsedUrl.pathname;
 
     // API endpoints
     if (pathname === '/api/documents/library') {
-      console.log("SERVER: /api/documents/library called, count:", documents.length);
+      console.log('SERVER: /api/documents/library called, count:', documents.length);
       const languages = {};
       for (const d of documents) {
         const lang = d.language || 'text';
         languages[lang] = (languages[lang] || 0) + 1;
       }
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({
-        documents: [...documents],
-        total: documents.length,
-        languages: languages,
-        session_count: 0
-      }));
+      res.end(
+        JSON.stringify({
+          documents: [...documents],
+          total: documents.length,
+          languages: languages,
+          session_count: 0,
+        }),
+      );
       return;
     }
 
@@ -82,7 +84,8 @@ function startServer() {
 
     if (pathname === '/api/documents/import-pdf' && req.method === 'POST') {
       // Drain multipart body
-      for await (const _ of req) {}
+      for await (const _ of req) {
+      }
       const doc = makeMockDoc('contract.pdf', 'pdf', '', { doc_kind: 'pdf' });
       documents.push(doc);
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -91,14 +94,15 @@ function startServer() {
     }
 
     if (pathname === '/api/tasks/notification-logs') {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end("{}");
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end('{}');
       return;
     }
 
     if (pathname === '/api/documents/import-docx' && req.method === 'POST') {
       // Drain multipart body
-      for await (const _ of req) {}
+      for await (const _ of req) {
+      }
       const doc = makeMockDoc('project-proposal.docx', 'docx', 'Converted docx text', { doc_kind: 'docx' });
       documents.push(doc);
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -205,7 +209,7 @@ function startServer() {
       '.html': 'text/html',
       '.json': 'application/json',
       '.svg': 'image/svg+xml',
-      '.png': 'image/png'
+      '.png': 'image/png',
     };
     res.writeHead(200, { 'Content-Type': mimeTypes[ext] || 'application/octet-stream' });
     res.end(body);
@@ -236,16 +240,16 @@ async function runValidation() {
 
   const consoleErrors = [];
   const pageErrors = [];
-  page.on('console', msg => {
+  page.on('console', (msg) => {
     if (msg.type() === 'error') {
-      console.log("CONSOLE ERROR TEXT:", msg.text(), "LOCATION:", msg.location());
+      console.log('CONSOLE ERROR TEXT:', msg.text(), 'LOCATION:', msg.location());
       // Ignore expected 404s for favicon / non-critical css
-      if (msg.text().includes("favicon")) return;
-      if (msg.text().includes("12-documents.css")) return;
+      if (msg.text().includes('favicon')) return;
+      if (msg.text().includes('12-documents.css')) return;
       consoleErrors.push(msg.text());
     }
   });
-  page.on('pageerror', err => {
+  page.on('pageerror', (err) => {
     pageErrors.push(err.message || String(err));
   });
 
@@ -266,7 +270,7 @@ async function runValidation() {
       assert.equal(
         probeRes.status,
         403,
-        `Expected 403 Forbidden for path containment probe ${probe}, got ${probeRes.status}`
+        `Expected 403 Forbidden for path containment probe ${probe}, got ${probeRes.status}`,
       );
     }
     console.log('✓ Path containment verified: repository-root files and traversals are rejected with 403');
@@ -280,7 +284,11 @@ async function runValidation() {
       window.docLib = docLib;
       docLib.initLibrary({
         apiBase: '',
-        esc: s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+        esc: (s) =>
+          String(s || '').replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          ),
         getDocs: () => new Map(),
         isOpen: () => false,
         createDocument: () => {},
@@ -313,13 +321,17 @@ async function runValidation() {
     });
 
     // Wait for document to appear in documents array
-    await page.waitForFunction(() => {
-      const card = document.querySelector('.doclib-card[data-doc-id]');
-      return card !== null;
-    }, null, { timeout: 5000 });
+    await page.waitForFunction(
+      () => {
+        const card = document.querySelector('.doclib-card[data-doc-id]');
+        return card !== null;
+      },
+      null,
+      { timeout: 5000 },
+    );
 
     const plainCard = page.locator('.doclib-card:has-text("test-plain")');
-    assert.ok(await plainCard.count() >= 1, 'Plain text document card should be rendered');
+    assert.ok((await plainCard.count()) >= 1, 'Plain text document card should be rendered');
     console.log('✓ Plain-text import verified');
 
     // 3. Multi-sheet Spreadsheet import (XLSX)
@@ -328,13 +340,21 @@ async function runValidation() {
     await page.evaluate(async () => {
       const { ensureXLSX } = await import('/static/js/document/ui/fileProcessing.js');
       await ensureXLSX();
-      const ws1 = window.XLSX.utils.aoa_to_sheet([['col1', 'col2'], ['A1', 'B1']]);
-      const ws2 = window.XLSX.utils.aoa_to_sheet([['colX', 'colY'], ['X1', 'Y1']]);
+      const ws1 = window.XLSX.utils.aoa_to_sheet([
+        ['col1', 'col2'],
+        ['A1', 'B1'],
+      ]);
+      const ws2 = window.XLSX.utils.aoa_to_sheet([
+        ['colX', 'colY'],
+        ['X1', 'Y1'],
+      ]);
       const wb = window.XLSX.utils.book_new();
       window.XLSX.utils.book_append_sheet(wb, ws1, 'Quarter1');
       window.XLSX.utils.book_append_sheet(wb, ws2, 'Quarter2');
       const wbout = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-      const file = new File([wbout], 'financials.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const file = new File([wbout], 'financials.xlsx', {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
       const input = document.getElementById('doclib-file-input');
       const dt = new DataTransfer();
       dt.items.add(file);
@@ -342,11 +362,15 @@ async function runValidation() {
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
-    await page.waitForFunction(() => {
-      const cards = document.querySelectorAll('.doclib-card');
-      const texts = Array.from(cards).map(c => c.textContent);
-      return texts.some(t => t.includes('Quarter1')) && texts.some(t => t.includes('Quarter2'));
-    }, null, { timeout: 5000 });
+    await page.waitForFunction(
+      () => {
+        const cards = document.querySelectorAll('.doclib-card');
+        const texts = Array.from(cards).map((c) => c.textContent);
+        return texts.some((t) => t.includes('Quarter1')) && texts.some((t) => t.includes('Quarter2'));
+      },
+      null,
+      { timeout: 5000 },
+    );
 
     console.log('✓ Multi-sheet spreadsheet import verified (both sheets created)');
 
@@ -354,17 +378,23 @@ async function runValidation() {
     console.log('4. Testing DOCX import delegation...');
     await page.evaluate(async () => {
       const input = document.getElementById('doclib-file-input');
-      const file = new File(['fake-docx-bytes'], 'project-proposal.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      const file = new File(['fake-docx-bytes'], 'project-proposal.docx', {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      });
       const dt = new DataTransfer();
       dt.items.add(file);
       input.files = dt.files;
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
-    await page.waitForFunction(() => {
-      const cards = document.querySelectorAll('.doclib-card');
-      return Array.from(cards).some(c => c.textContent.includes('project-proposal'));
-    }, null, { timeout: 5000 });
+    await page.waitForFunction(
+      () => {
+        const cards = document.querySelectorAll('.doclib-card');
+        return Array.from(cards).some((c) => c.textContent.includes('project-proposal'));
+      },
+      null,
+      { timeout: 5000 },
+    );
     console.log('✓ DOCX import delegation verified');
 
     // 5. PDF import delegation
@@ -378,17 +408,25 @@ async function runValidation() {
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
-    await page.waitForFunction(() => {
-      const cards = document.querySelectorAll('.doclib-card');
-      return Array.from(cards).some(c => c.textContent.includes('contract'));
-    }, null, { timeout: 5000 });
+    await page.waitForFunction(
+      () => {
+        const cards = document.querySelectorAll('.doclib-card');
+        return Array.from(cards).some((c) => c.textContent.includes('contract'));
+      },
+      null,
+      { timeout: 5000 },
+    );
     console.log('✓ PDF import delegation verified');
 
     // 6. Selection and interactions in Document Library
     console.log('6. Testing document selection and interactions...');
     const selectBtn = page.locator('#doclib-select-btn');
     await selectBtn.click();
-    assert.equal(await page.evaluate(() => !document.getElementById('doclib-bulk-bar')?.classList.contains('hidden')), true, 'Bulk action bar should not have hidden class');
+    assert.equal(
+      await page.evaluate(() => !document.getElementById('doclib-bulk-bar')?.classList.contains('hidden')),
+      true,
+      'Bulk action bar should not have hidden class',
+    );
 
     // Select first card
     const firstCheckbox = page.locator('.memory-select-cb').first();
@@ -402,7 +440,11 @@ async function runValidation() {
     console.log('7. Testing narrow mobile viewport (375x667)...');
     await page.setViewportSize({ width: 375, height: 667 });
     await page.waitForTimeout(200);
-    assert.equal(await page.evaluate(() => window.docLib.isLibraryOpen()), true, 'Library should remain open on narrow viewport');
+    assert.equal(
+      await page.evaluate(() => window.docLib.isLibraryOpen()),
+      true,
+      'Library should remain open on narrow viewport',
+    );
     const modalBox = await modal.boundingBox();
     assert.ok(modalBox && modalBox.width <= 375, 'Modal width should fit within mobile viewport');
     console.log('✓ Narrow mobile viewport verified');
@@ -432,7 +474,7 @@ async function runValidation() {
   }
 }
 
-runValidation().catch(err => {
+runValidation().catch((err) => {
   console.error('Browser validation failed:', err);
   process.exit(1);
 });

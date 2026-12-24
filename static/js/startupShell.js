@@ -40,7 +40,9 @@ function _makeLoaderInert(loader) {
   loader.style.opacity = '0';
   // index.html's inline bootstrap animates the wave on a 150ms interval.
   // Nothing of it is visible any more, so stop rendering into it.
-  try { window.__odysseusLoaderWaveStop?.(); } catch (_) {}
+  try {
+    window.__odysseusLoaderWaveStop?.();
+  } catch (_) {}
 }
 
 /**
@@ -107,7 +109,11 @@ export function runDeferredRouteOpener({ sessionsSettled = false } = {}) {
   const opener = _routeOpener;
   _routeOpener = null;
   _routeOpenerNeedsSessions = false;
-  try { opener(); } catch (e) { console.warn('route opener failed:', e); }
+  try {
+    opener();
+  } catch (e) {
+    console.warn('route opener failed:', e);
+  }
   return true;
 }
 
@@ -145,8 +151,8 @@ export function settleSessionHydration(loadSessions) {
     return Promise.resolve(settle(false));
   }
   return Promise.resolve(pending)
-    .then(result => settle(result === true))
-    .catch(e => {
+    .then((result) => settle(result === true))
+    .catch((e) => {
       console.warn('loadSessions error:', e);
       return settle(false);
     });

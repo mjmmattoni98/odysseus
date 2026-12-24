@@ -25,9 +25,9 @@ try {
   if (err && err.code === 'MODULE_NOT_FOUND') {
     console.error(
       'Error: Playwright module not found.\n' +
-      'Please install dependencies by running:\n' +
-      '  bun ci\n' +
-      'or ensure NODE_PATH contains the playwright package.'
+        'Please install dependencies by running:\n' +
+        '  bun ci\n' +
+        'or ensure NODE_PATH contains the playwright package.',
     );
     process.exit(1);
   }
@@ -40,7 +40,10 @@ const ROOT = path.resolve(__dirname, '..');
 // custom environment variables, standard cache paths, or system binaries.
 function findChromiumPath() {
   // 1. Explicit environment variable overrides
-  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH && fs.existsSync(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH)) {
+  if (
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH &&
+    fs.existsSync(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH)
+  ) {
     return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   }
   if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) {
@@ -97,15 +100,25 @@ function findChromiumPath() {
   }
 
   // 4. System browser fallbacks
-  const systemCandidates = process.platform === 'win32' ? [
-    path.join(process.env['PROGRAMFILES'] || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    path.join(process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'),
-  ] : [
-    '/usr/bin/google-chrome',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/snap/bin/chromium',
-  ];
+  const systemCandidates =
+    process.platform === 'win32'
+      ? [
+          path.join(
+            process.env['PROGRAMFILES'] || 'C:\\Program Files',
+            'Google',
+            'Chrome',
+            'Application',
+            'chrome.exe',
+          ),
+          path.join(
+            process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)',
+            'Google',
+            'Chrome',
+            'Application',
+            'chrome.exe',
+          ),
+        ]
+      : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium'];
   for (const sc of systemCandidates) {
     if (fs.existsSync(sc)) return sc;
   }
@@ -146,11 +159,11 @@ async function run() {
           '<img src="https://example.com/tracker.png" title="Tracking Pixel">',
           '<!-- Image without alt or title -->',
           '<img src="https://example.com/no-alt.jpg">',
-          '<!-- Interactive control that shouldn\'t be in print -->',
+          "<!-- Interactive control that shouldn't be in print -->",
           '<button type="button" class="btn-action">Interactive Action</button>',
           '<!-- XSS payload -->',
           '<script>window.__pwned = true;</script>',
-          '</div>'
+          '</div>',
         ].join('\n');
       } else if (uid === 'long_msg') {
         body_html = `<div><p>${'A'.repeat(5000)}</p></div>`;
@@ -159,17 +172,19 @@ async function run() {
       }
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({
-        uid: uid,
-        subject: `Subject ${uid}`,
-        from_name: 'Sender',
-        from_address: 'sender@example.com',
-        to: 'user@example.com',
-        date: '2026-10-20',
-        date_display: 'Oct 20, 2026',
-        body: `Plain text for ${uid}`,
-        body_html: body_html,
-      }));
+      res.end(
+        JSON.stringify({
+          uid: uid,
+          subject: `Subject ${uid}`,
+          from_name: 'Sender',
+          from_address: 'sender@example.com',
+          to: 'user@example.com',
+          date: '2026-10-20',
+          date_display: 'Oct 20, 2026',
+          body: `Plain text for ${uid}`,
+          body_html: body_html,
+        }),
+      );
       return;
     }
 
@@ -180,7 +195,14 @@ async function run() {
         fd = fs.openSync(filePath, 'r');
         if (fs.fstatSync(fd).isFile()) {
           const ext = path.extname(filePath);
-          const mime = (ext === '.js' || ext === '.mjs') ? 'application/javascript' : ext === '.html' ? 'text/html' : ext === '.css' ? 'text/css' : 'text/plain';
+          const mime =
+            ext === '.js' || ext === '.mjs'
+              ? 'application/javascript'
+              : ext === '.html'
+                ? 'text/html'
+                : ext === '.css'
+                  ? 'text/css'
+                  : 'text/plain';
           const body = fs.readFileSync(fd);
           res.writeHead(200, { 'Content-Type': mime });
           res.end(body);
@@ -196,7 +218,7 @@ async function run() {
     res.end('Not found');
   });
 
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   const origin = `http://127.0.0.1:${port}`;
 
@@ -210,10 +232,10 @@ async function run() {
   } catch (launchErr) {
     throw new Error(
       `Failed to launch Chromium browser: ${launchErr.message}\n` +
-      'Missing or unexecutable Chromium binary.\n' +
-      'To install Playwright Chromium, run:\n' +
-      '  npx playwright install chromium\n' +
-      'Or set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH to a valid Chromium executable.'
+        'Missing or unexecutable Chromium binary.\n' +
+        'To install Playwright Chromium, run:\n' +
+        '  npx playwright install chromium\n' +
+        'Or set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH to a valid Chromium executable.',
     );
   }
   const context = await browser.newContext();
@@ -225,10 +247,14 @@ async function run() {
     await page.goto(`${origin}/static/index.html`);
     await page.evaluate(() => {
       if (!document.getElementById('email-lib-bulk-actions')) {
-        const d = document.createElement('div'); d.id = 'email-lib-bulk-actions'; document.body.appendChild(d);
+        const d = document.createElement('div');
+        d.id = 'email-lib-bulk-actions';
+        document.body.appendChild(d);
       }
       if (!document.getElementById('email-lib-selected-count')) {
-        const d = document.createElement('div'); d.id = 'email-lib-selected-count'; document.body.appendChild(d);
+        const d = document.createElement('div');
+        d.id = 'email-lib-selected-count';
+        document.body.appendChild(d);
       }
     });
 
@@ -250,7 +276,7 @@ async function run() {
         const frame = document.getElementById('email-browser-print-frame');
         if (frame && frame.contentWindow && !frame._patched) {
           frame._patched = true;
-          frame.contentWindow.print = function() {
+          frame.contentWindow.print = function () {
             iframePrintInvoked = true;
             printDocHtml = frame.contentDocument ? frame.contentDocument.documentElement.outerHTML : '';
             const body = frame.contentDocument ? frame.contentDocument.body : null;
@@ -295,7 +321,7 @@ async function run() {
         { uid: 'fail_uid', subject: 'Failing Email', folder: 'INBOX' },
         { uid: 'msg2', subject: 'Email Two', folder: 'INBOX' },
       ];
-      stateMod.state._selectedUids = new Set(messages.map(m => m.uid));
+      stateMod.state._selectedUids = new Set(messages.map((m) => m.uid));
       stateMod.state._libEmails = messages;
 
       let printInvoked = false;
@@ -305,7 +331,7 @@ async function run() {
         const frame = document.getElementById('email-browser-print-frame');
         if (frame && frame.contentWindow && !frame._patched) {
           frame._patched = true;
-          frame.contentWindow.print = function() {
+          frame.contentWindow.print = function () {
             printInvoked = true;
             printDocHtml = frame.contentDocument ? frame.contentDocument.documentElement.outerHTML : '';
             frame.contentWindow.dispatchEvent(new Event('afterprint'));
@@ -340,7 +366,7 @@ async function run() {
         { uid: 'fail_uid', subject: 'Fail 1', folder: 'INBOX' },
         { uid: 'net_fail', subject: 'Fail 2', folder: 'INBOX' },
       ];
-      stateMod.state._selectedUids = new Set(messages.map(m => m.uid));
+      stateMod.state._selectedUids = new Set(messages.map((m) => m.uid));
       stateMod.state._libEmails = messages;
 
       let printInvoked = false;
@@ -348,7 +374,7 @@ async function run() {
         const frame = document.getElementById('email-browser-print-frame');
         if (frame && frame.contentWindow && !frame._patched) {
           frame._patched = true;
-          frame.contentWindow.print = function() {
+          frame.contentWindow.print = function () {
             printInvoked = true;
           };
         }
@@ -389,7 +415,7 @@ async function run() {
         const frame = document.getElementById('email-browser-print-frame');
         if (frame && frame.contentWindow && !frame._patched) {
           frame._patched = true;
-          frame.contentWindow.print = function() {
+          frame.contentWindow.print = function () {
             window.dispatchEvent(new Event('afterprint'));
           };
         }
@@ -406,7 +432,6 @@ async function run() {
     }, origin);
 
     results.cleanupTest = cleanupResult;
-
   } finally {
     await browser.close();
     server.close();
@@ -438,12 +463,13 @@ async function run() {
   if (t3.frameOpened) throw new Error('Assertion failed: print frame should NOT remain in DOM');
 
   const t4 = results.cleanupTest;
-  if (!t4.frameRemovedViaWindowAfterprint) throw new Error('Assertion failed: top window afterprint did not clean up frame');
+  if (!t4.frameRemovedViaWindowAfterprint)
+    throw new Error('Assertion failed: top window afterprint did not clean up frame');
 
   console.log('ALL_BROWSER_TESTS_PASSED');
 }
 
-run().catch(err => {
+run().catch((err) => {
   console.error('Browser test failed:', err);
   process.exit(1);
 });

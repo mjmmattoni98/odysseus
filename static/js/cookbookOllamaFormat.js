@@ -13,7 +13,10 @@ export function formatBytes(n, digits = 1) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let i = 0;
   let x = v;
-  while (x >= 1000 && i < units.length - 1) { x /= 1000; i++; }
+  while (x >= 1000 && i < units.length - 1) {
+    x /= 1000;
+    i++;
+  }
   return `${i === 0 ? Math.round(x) : x.toFixed(digits)} ${units[i]}`;
 }
 
@@ -58,7 +61,7 @@ export function aggregatePullProgress(state, event) {
   }
   next.totalBytes = totalBytes;
   next.completedBytes = completedBytes;
-  next.percent = next.done ? 100 : (totalBytes > 0 ? Math.floor((completedBytes / totalBytes) * 100) : null);
+  next.percent = next.done ? 100 : totalBytes > 0 ? Math.floor((completedBytes / totalBytes) * 100) : null;
   return next;
 }
 
@@ -77,7 +80,11 @@ export function parseSseEvents(buffer) {
     }
     if (!dataLines.length) continue;
     let data;
-    try { data = JSON.parse(dataLines.join('\n')); } catch { data = { raw: dataLines.join('\n') }; }
+    try {
+      data = JSON.parse(dataLines.join('\n'));
+    } catch {
+      data = { raw: dataLines.join('\n') };
+    }
     events.push({ event, data });
   }
   return { events, rest };
@@ -119,7 +126,7 @@ const _CAP_LABELS = [
 ];
 
 export function capabilityBadges(caps) {
-  const have = new Set((Array.isArray(caps) ? caps : []).map(c => String(c).toLowerCase()));
+  const have = new Set((Array.isArray(caps) ? caps : []).map((c) => String(c).toLowerCase()));
   return _CAP_LABELS.filter(([key]) => have.has(key)).map(([key, label]) => ({ key, label }));
 }
 
@@ -160,7 +167,9 @@ export function installedFootprintGb(model, ctx) {
 }
 
 export function normalizeOllamaTag(name) {
-  const n = String(name || '').trim().toLowerCase();
+  const n = String(name || '')
+    .trim()
+    .toLowerCase();
   if (!n) return '';
   const last = n.split('/').pop();
   return last.includes(':') ? n : `${n}:latest`;
@@ -169,7 +178,7 @@ export function normalizeOllamaTag(name) {
 export function findInstalled(installed, tag) {
   const want = normalizeOllamaTag(tag);
   if (!want || !Array.isArray(installed)) return null;
-  return installed.find(m => normalizeOllamaTag(m?.name) === want) || null;
+  return installed.find((m) => normalizeOllamaTag(m?.name) === want) || null;
 }
 
 function _hostPort(url) {
@@ -206,7 +215,11 @@ export function validPresetName(name) {
 
 // Suggest `<family>:<tag>-<ctx>k` for a preset, e.g. qwen3.8:27b + 65536 → qwen3.8:27b-64k.
 export function suggestPresetName(base, numCtx) {
-  const b = String(base || '').trim().toLowerCase().split('/').pop();
+  const b = String(base || '')
+    .trim()
+    .toLowerCase()
+    .split('/')
+    .pop();
   if (!b) return '';
   const [fam, tag = 'latest'] = b.split(':');
   const ctx = Number(numCtx) || 0;
@@ -217,6 +230,6 @@ export function suggestPresetName(base, numCtx) {
 export function parseStopSequences(text) {
   return String(text || '')
     .split('\n')
-    .map(s => s.replace(/\\n/g, '\n'))
-    .filter(s => s.length > 0);
+    .map((s) => s.replace(/\\n/g, '\n'))
+    .filter((s) => s.length > 0);
 }

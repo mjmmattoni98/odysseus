@@ -38,10 +38,5 @@ export const IS_MAC =
 // not report AltGraph; where a browser sets ctrlKey+altKey without it this
 // guard is simply a no-op (the pre-fix behaviour) rather than a regression.
 export function isAltGrEvent(e, isMac = IS_MAC) {
-  return (
-    !isMac &&
-    !!e.ctrlKey &&
-    !!e.altKey &&
-    !!(e.getModifierState && e.getModifierState('AltGraph'))
-  );
+  return !isMac && !!e.ctrlKey && !!e.altKey && !!(e.getModifierState && e.getModifierState('AltGraph'));
 }

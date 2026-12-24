@@ -49,10 +49,14 @@
   opacity: 0.35;
   pointer-events: none;
   filter: grayscale(0.5);
-  transition: opacity 0.2s, filter 0.2s;
+  transition:
+    opacity 0.2s,
+    filter 0.2s;
 }
 #char-fields-wrap {
-  transition: opacity 0.2s, filter 0.2s;
+  transition:
+    opacity 0.2s,
+    filter 0.2s;
 }
 
 /* Name combo: input + delete btn */
@@ -150,14 +154,13 @@
   background: color-mix(in srgb, var(--fg) 6%, transparent);
 }
 
-
 /* ===== MEMORY MODAL ===== */
 
 .memory-modal-content {
   width: min(560px, 90vw);
   max-height: 78vh;
   font-size: 12px;
-  overflow: hidden;   /* clip both axes; the inner .memory-modal-body owns scrolling.
+  overflow: hidden; /* clip both axes; the inner .memory-modal-body owns scrolling.
                          (overflow-x alone promotes overflow-y to `auto` → a stray vertical scrollbar) */
   /* Subtle synapse-pulse — a soft radial glow that breathes in/out.
      Layered over the existing modal bg so it shows through without
@@ -165,9 +168,14 @@
   position: relative;
   isolation: isolate;
 }
-.memory-modal-content::before { content: none; }
+.memory-modal-content::before {
+  content: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .memory-modal-content::before { animation: none; opacity: 0.4; }
+  .memory-modal-content::before {
+    animation: none;
+    opacity: 0.4;
+  }
 }
 .memory-modal-content .modal-header h4 {
   font-size: 1rem;
@@ -178,7 +186,7 @@
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
-  overflow-x: hidden;        /* Stop synapse-pulse pseudo-elements from triggering a sideways scrollbar */
+  overflow-x: hidden; /* Stop synapse-pulse pseudo-elements from triggering a sideways scrollbar */
   overscroll-behavior: contain;
   min-height: 0;
   /* Fill the modal-content's height so the flex chain (tab-panel → admin-card
@@ -209,7 +217,11 @@
   padding: 8px 14px;
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: opacity 0.15s, border-color 0.15s, color 0.15s, background 0.15s;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    background 0.15s;
 }
 .memory-tab:hover {
   opacity: 0.8;
@@ -234,61 +246,61 @@
   min-width: 0;
   min-height: 0;
 }
-.memory-tab-panel.hidden { display: none; }
+.memory-tab-panel.hidden {
+  display: none;
+}
 /* Browse: bounded flex column so #memory-list gets remaining height (not 0px).
    height:min(78vh,max-content) gives a definite cap when long, natural height
    when short. flex-basis:auto (not 0) on the list avoids collapse in auto-sized
    parents. Toolbar siblings are flex-shrink:0; only #memory-list grows. */
-#memory-modal .memory-modal-content:has(
-  .memory-tab-panel[data-memory-panel="browse"]:not(.hidden)
-) {
+#memory-modal .memory-modal-content:has(.memory-tab-panel[data-memory-panel='browse']:not(.hidden)) {
   display: flex;
   flex-direction: column;
   max-height: 78vh;
   height: 78vh;
   overflow: hidden;
 }
-#memory-modal .memory-modal-content:has(
-  .memory-tab-panel[data-memory-panel="browse"]:not(.hidden)
-) .modal-header,
-#memory-modal .memory-modal-content:has(
-  .memory-tab-panel[data-memory-panel="browse"]:not(.hidden)
-) .memory-tabs {
+#memory-modal .memory-modal-content:has(.memory-tab-panel[data-memory-panel='browse']:not(.hidden)) .modal-header,
+#memory-modal .memory-modal-content:has(.memory-tab-panel[data-memory-panel='browse']:not(.hidden)) .memory-tabs {
   flex: 0 0 auto;
 }
-#memory-modal .memory-modal-content:has(
-  .memory-tab-panel[data-memory-panel="browse"]:not(.hidden)
-) .memory-modal-body {
+#memory-modal .memory-modal-content:has(.memory-tab-panel[data-memory-panel='browse']:not(.hidden)) .memory-modal-body {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
 }
-#memory-modal .memory-tab-panel[data-memory-panel="browse"] {
+#memory-modal .memory-tab-panel[data-memory-panel='browse'] {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
 }
-#memory-modal .memory-tab-panel[data-memory-panel="browse"] > .admin-card {
+#memory-modal .memory-tab-panel[data-memory-panel='browse'] > .admin-card {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
 }
-#memory-modal .memory-tab-panel[data-memory-panel="browse"] > .admin-card > *:not(#memory-list):not(#memory-suggestions-body) {
+#memory-modal
+  .memory-tab-panel[data-memory-panel='browse']
+  > .admin-card
+  > *:not(#memory-list):not(#memory-suggestions-body) {
   flex: 0 0 auto;
 }
-#memory-modal .memory-tab-panel[data-memory-panel="browse"] #memory-list:not(.hidden),
-#memory-modal .memory-tab-panel[data-memory-panel="browse"] #memory-suggestions-body:not(.hidden) {
+#memory-modal .memory-tab-panel[data-memory-panel='browse'] #memory-list:not(.hidden),
+#memory-modal .memory-tab-panel[data-memory-panel='browse'] #memory-suggestions-body:not(.hidden) {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
 }
-#memory-modal .memory-tab-panel[data-memory-panel="browse"] #memory-suggestions-body:not(.hidden) .memory-suggestions-header {
+#memory-modal
+  .memory-tab-panel[data-memory-panel='browse']
+  #memory-suggestions-body:not(.hidden)
+  .memory-suggestions-header {
   flex-shrink: 0;
   position: sticky;
   top: 0;
@@ -300,40 +312,45 @@
 }
 /* Settings cards dim + mute when their toggle is OFF (matches the
    .memory-toolbar-toggle "off" treatment elsewhere). */
-#memory-modal .memory-tab-panel[data-memory-panel="settings"] .admin-card {
-  transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+#memory-modal .memory-tab-panel[data-memory-panel='settings'] .admin-card {
+  transition:
+    opacity 0.15s,
+    border-color 0.15s,
+    background 0.15s;
 }
-#memory-modal .memory-tab-panel[data-memory-panel="settings"] .admin-card:has(.admin-switch input:not(:checked)) {
+#memory-modal .memory-tab-panel[data-memory-panel='settings'] .admin-card:has(.admin-switch input:not(:checked)) {
   opacity: 0.55;
   border-color: color-mix(in srgb, var(--fg) 8%, transparent);
   background: color-mix(in srgb, var(--fg) 2%, transparent);
 }
 /* Skills tab — two-column layout: skills list (left, wider) + Add Skill
    form (right, narrower). Collapses to a single column on narrow screens. */
-.memory-tab-panel[data-memory-panel="skills"] {
+.memory-tab-panel[data-memory-panel='skills'] {
   flex-direction: row;
   align-items: stretch;
   gap: 10px;
 }
-.memory-tab-panel[data-memory-panel="skills"] > .admin-card:first-of-type {
+.memory-tab-panel[data-memory-panel='skills'] > .admin-card:first-of-type {
   flex: 2 1 0;
   min-width: 0;
 }
 /* The shared chip-scroll frame is a flex-growing row by default. In the
    vertical Skills card it must stay content-sized so #skills-list keeps the
    remaining height for the skill cards. */
-.memory-tab-panel[data-memory-panel="skills"] > .admin-card > .doclib-chip-scroll-frame {
+.memory-tab-panel[data-memory-panel='skills'] > .admin-card > .doclib-chip-scroll-frame {
   flex: 0 0 auto;
   min-height: 25px;
 }
-.memory-tab-panel[data-memory-panel="skills"] > .admin-card:nth-of-type(2) {
+.memory-tab-panel[data-memory-panel='skills'] > .admin-card:nth-of-type(2) {
   flex: 1 1 0;
   margin-top: 0 !important;
   min-width: 220px;
 }
 @media (max-width: 640px) {
-  .memory-tab-panel[data-memory-panel="skills"] { flex-direction: column; }
-  .memory-tab-panel[data-memory-panel="skills"] > .admin-card:nth-of-type(2) {
+  .memory-tab-panel[data-memory-panel='skills'] {
+    flex-direction: column;
+  }
+  .memory-tab-panel[data-memory-panel='skills'] > .admin-card:nth-of-type(2) {
     margin-top: 12px !important;
   }
 }
@@ -422,8 +439,6 @@ textarea.memory-add-input {
   gap: 8px;
 }
 
-
-
 .memory-toolbar-btn {
   background: none;
   border: 1px solid var(--border);
@@ -437,8 +452,6 @@ textarea.memory-add-input {
   transition: all 0.15s;
   white-space: nowrap;
 }
-
-
 
 .memory-toolbar-btn:hover {
   border-color: var(--fg);
@@ -532,9 +545,13 @@ textarea.memory-add-input {
   padding: 0 8px;
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.12s, background 0.12s;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
 }
-.memory-sort-btn:hover { border-color: color-mix(in srgb, var(--accent, var(--red)) 50%, var(--border)); }
+.memory-sort-btn:hover {
+  border-color: color-mix(in srgb, var(--accent, var(--red)) 50%, var(--border));
+}
 .memory-sort-btn:focus-visible {
   outline: none;
   border-color: var(--accent, var(--red));
@@ -555,7 +572,10 @@ textarea.memory-add-input {
   color: var(--accent, var(--red));
   flex-shrink: 0;
 }
-.memory-sort-icon-cur svg { width: 13px; height: 13px; }
+.memory-sort-icon-cur svg {
+  width: 13px;
+  height: 13px;
+}
 .memory-sort-caret {
   flex-shrink: 0;
   opacity: 0.6;
@@ -571,7 +591,7 @@ textarea.memory-add-input {
   background: var(--panel, var(--bg));
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
   padding: 4px;
 }
 .memory-sort-item {
@@ -600,7 +620,10 @@ textarea.memory-add-input {
   color: var(--accent, var(--red));
   flex-shrink: 0;
 }
-.memory-sort-item-icon svg { width: 13px; height: 13px; }
+.memory-sort-item-icon svg {
+  width: 13px;
+  height: 13px;
+}
 .memory-sort-item-label {
   flex: 1;
   overflow: hidden;
@@ -619,10 +642,10 @@ textarea.memory-add-input {
   color: color-mix(in srgb, var(--fg) 65%, transparent);
 }
 .admin-card > div:has(.admin-switch input) .admin-toggle-state::before {
-  content: "Disabled";
+  content: 'Disabled';
 }
 .admin-card > div:has(.admin-switch input:checked) .admin-toggle-state::before {
-  content: "Enabled";
+  content: 'Enabled';
 }
 /* Nudge the bulk-bar action buttons up 2px (and Memory's -2px left) to
    align with the row baseline. Covers both the Memory bulk bar
@@ -680,17 +703,17 @@ textarea.memory-add-input {
 
 /* X-icon Cancel button used in every bulk-select bar (Esc target). The bare SVG
    sits slightly too high vs. the adjacent text buttons — nudge it down 2px. */
-[id$="-bulk-cancel"] {
+[id$='-bulk-cancel'] {
   background: color-mix(in srgb, var(--red) 15%, transparent);
   border-color: color-mix(in srgb, var(--red) 40%, transparent);
   color: var(--red);
 }
-[id$="-bulk-cancel"]:hover {
+[id$='-bulk-cancel']:hover {
   background: color-mix(in srgb, var(--red) 24%, transparent);
   border-color: var(--red);
   color: var(--red);
 }
-[id$="-bulk-cancel"] svg {
+[id$='-bulk-cancel'] svg {
   width: 12px;
   height: 12px;
   position: relative;
@@ -823,9 +846,9 @@ textarea.memory-add-input {
 
 .memory-list {
   flex: 1;
-  min-height: 0;             /* Required so flex:1 inside a flex parent can shrink rather than push its parent past 85vh */
+  min-height: 0; /* Required so flex:1 inside a flex parent can shrink rather than push its parent past 85vh */
   overflow-y: auto;
-  overflow-x: hidden;        /* Stop the synapse sweep from triggering a sideways scrollbar */
+  overflow-x: hidden; /* Stop the synapse sweep from triggering a sideways scrollbar */
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
@@ -859,7 +882,11 @@ textarea.memory-add-input {
   cursor: pointer;
   border: 1px solid transparent;
   line-height: 1;
-  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease, filter 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease,
+    background 0.12s ease,
+    filter 0.12s ease;
   user-select: none;
 }
 .task-state-badge > svg,
@@ -946,7 +973,7 @@ textarea.memory-add-input {
   border-radius: 8px;
   background: color-mix(in srgb, var(--fg) 3%, transparent);
   max-height: 200px;
-  flex-shrink: 0;        /* memory-list is a flex column; without this, items get squeezed to fit */
+  flex-shrink: 0; /* memory-list is a flex column; without this, items get squeezed to fit */
   transition: all 0.15s;
 }
 
@@ -988,24 +1015,44 @@ textarea.memory-add-input {
     transparent calc(var(--sweep, -20%) + 8%),
     transparent 100%
   );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
-          mask-composite: exclude;
+  mask-composite: exclude;
   animation: memory-synapse-sweep 6.2s linear infinite;
   animation-delay: 0.4s;
 }
-#memory-list .memory-item:nth-child(2n)::after { animation-duration: 7.4s; animation-delay: 1.6s; }
-#memory-list .memory-item:nth-child(3n)::after { animation-duration: 8.8s; animation-delay: 3.2s; }
-#memory-list .memory-item:nth-child(5n)::after { animation-duration: 9.3s; animation-delay: 4.7s; }
-#memory-list .memory-item:nth-child(7n)::after { animation-duration: 5.5s; animation-delay: 2.3s; }
-#memory-list .memory-item:hover::after { animation: none; opacity: 0; }
+#memory-list .memory-item:nth-child(2n)::after {
+  animation-duration: 7.4s;
+  animation-delay: 1.6s;
+}
+#memory-list .memory-item:nth-child(3n)::after {
+  animation-duration: 8.8s;
+  animation-delay: 3.2s;
+}
+#memory-list .memory-item:nth-child(5n)::after {
+  animation-duration: 9.3s;
+  animation-delay: 4.7s;
+}
+#memory-list .memory-item:nth-child(7n)::after {
+  animation-duration: 5.5s;
+  animation-delay: 2.3s;
+}
+#memory-list .memory-item:hover::after {
+  animation: none;
+  opacity: 0;
+}
 @property --sweep {
   syntax: '<percentage>';
   inherits: false;
   initial-value: -20%;
 }
 @media (prefers-reduced-motion: reduce) {
-  #memory-list .memory-item::after { animation: none; opacity: 0; }
+  #memory-list .memory-item::after {
+    animation: none;
+    opacity: 0;
+  }
 }
 .memory-pinned:hover {
   background: color-mix(in srgb, var(--red) 4%, transparent);
@@ -1040,7 +1087,6 @@ textarea.memory-add-input {
   min-width: 0;
 }
 
-
 /* Edit row: text input + category select side by side */
 .memory-edit-row {
   display: flex;
@@ -1061,7 +1107,6 @@ textarea.memory-add-input {
   flex-shrink: 0;
 }
 
-
 /* The Add-memory category select uses the same semantic control as inline
    editing, but needs the full-size add-row dimensions. */
 .memory-add-row .memory-edit-cat-select {
@@ -1073,7 +1118,6 @@ textarea.memory-add-input {
   padding: 2px 8px;
   font-size: 12px;
 }
-
 
 .memory-item-editing {
   border-color: color-mix(in srgb, var(--red) 40%, transparent);
@@ -1093,7 +1137,10 @@ textarea.memory-add-input {
   cursor: pointer;
   flex-shrink: 0;
   opacity: 0;
-  transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+  transition:
+    opacity 0.15s,
+    background 0.15s,
+    border-color 0.15s;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1117,7 +1164,7 @@ textarea.memory-add-input {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 4px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   min-width: auto;
   width: max-content;
 }
@@ -1173,14 +1220,20 @@ textarea.memory-add-input {
 @media (max-width: 768px) {
   /* Nudge the ••• menu button up on mobile so it visually aligns with the
      title row rather than sitting a hair below it. */
-  .memory-item-actions .memory-item-btn { transform: translateY(-3px); }
+  .memory-item-actions .memory-item-btn {
+    transform: translateY(-3px);
+  }
   /* Email rows sit on a slightly different baseline (extra meta row /
      nav-arrows cluster), so pull the menu button back down 1px. */
-  #email-lib-modal .memory-item-actions .memory-item-btn { transform: translateY(-2px); }
+  #email-lib-modal .memory-item-actions .memory-item-btn {
+    transform: translateY(-2px);
+  }
   /* Base rule above hides .memory-item-actions until hover. Mobile has no
      hover → the ⋮ button in cookbook serve / library cards was invisible
      and effectively unclickable. Force-show on mobile. */
-  .memory-item-actions { opacity: 0.7 !important; }
+  .memory-item-actions {
+    opacity: 0.7 !important;
+  }
   .memory-item-actions .memory-item-btn {
     width: 32px;
     height: 32px;
@@ -1207,12 +1260,16 @@ textarea.memory-add-input {
   color: var(--accent, var(--red));
   text-decoration: none;
 }
-.doclib-research-sources a:hover { text-decoration: underline; }
+.doclib-research-sources a:hover {
+  text-decoration: underline;
+}
 .doclib-research-summary {
   font-size: 11px;
   line-height: 1.5;
 }
-.doclib-research-summary p { margin: 4px 0; }
+.doclib-research-summary p {
+  margin: 4px 0;
+}
 
 .memory-item-btn:hover {
   color: var(--fg);
@@ -1352,7 +1409,9 @@ textarea.memory-add-input {
   background-repeat: no-repeat;
   background-position: right 7px center;
   background-size: 10px 10px;
-  transition: border-color 0.12s, background 0.12s;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
 }
 .memory-sort-select:hover {
   border-color: color-mix(in srgb, var(--accent, var(--red)) 50%, var(--border));
@@ -1388,7 +1447,10 @@ textarea.memory-add-input {
   pointer-events: none;
   z-index: 1;
 }
-.memory-sort-icon svg { width: 13px; height: 13px; }
+.memory-sort-icon svg {
+  width: 13px;
+  height: 13px;
+}
 
 .email-folder-picker {
   position: relative;
@@ -1424,7 +1486,9 @@ textarea.memory-add-input {
 /* Desktop nudge — sits 2px higher than the mobile default so it aligns
    with the neighbouring memory-sort-select baseline. */
 @media (min-width: 769px) {
-  .email-filter-picker { top: 1px; }
+  .email-filter-picker {
+    top: 1px;
+  }
 }
 .email-filter-btn {
   display: flex;
@@ -1441,11 +1505,15 @@ textarea.memory-add-input {
   padding: 0 8px 0 8px;
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.12s, background 0.12s;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
   position: relative;
   top: -4px;
 }
-.email-filter-btn:hover { border-color: color-mix(in srgb, var(--accent, var(--red)) 50%, var(--border)); }
+.email-filter-btn:hover {
+  border-color: color-mix(in srgb, var(--accent, var(--red)) 50%, var(--border));
+}
 .email-filter-btn:focus-visible {
   outline: none;
   border-color: var(--accent, var(--red));
@@ -1469,7 +1537,10 @@ textarea.memory-add-input {
   color: var(--accent, var(--red));
   flex-shrink: 0;
 }
-.email-filter-icon svg { width: 13px; height: 13px; }
+.email-filter-icon svg {
+  width: 13px;
+  height: 13px;
+}
 .email-filter-label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1480,7 +1551,7 @@ textarea.memory-add-input {
   opacity: 0.6;
   transition: transform 0.15s;
 }
-.email-filter-picker .email-filter-btn[aria-expanded="true"] .email-filter-caret {
+.email-filter-picker .email-filter-btn[aria-expanded='true'] .email-filter-caret {
   transform: rotate(180deg);
 }
 
@@ -1496,13 +1567,15 @@ textarea.memory-add-input {
   background: var(--panel, var(--bg));
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
   padding: 4px;
   display: flex;
   flex-direction: column;
   gap: 1px;
 }
-.email-filter-menu[hidden] { display: none; }
+.email-filter-menu[hidden] {
+  display: none;
+}
 .email-filter-menu-title {
   padding: 5px 9px 4px;
   color: var(--fg-muted, var(--fg));
@@ -1553,7 +1626,10 @@ textarea.memory-add-input {
   color: var(--accent, var(--red));
   flex-shrink: 0;
 }
-.email-filter-item-icon svg { width: 13px; height: 13px; }
+.email-filter-item-icon svg {
+  width: 13px;
+  height: 13px;
+}
 .email-filter-item-label {
   flex: 1;
   overflow: hidden;
@@ -1619,7 +1695,6 @@ textarea.memory-add-input {
   font-family: monospace;
   color: color-mix(in srgb, var(--fg) 55%, transparent);
 }
-
 
 /* Empty state */
 .memory-empty {

@@ -125,11 +125,11 @@ from this structural scan. An interruption does not settle an unknown operation.
 
 ## Database compatibility
 
-| Area | Qualified contract |
-| --- | --- |
-| SQLite application database | Fresh schema, additive upgrades, session identity, foreign key enforcement, FTS5 where installed, and file-based administration |
-| PostgreSQL application database | Fresh SQLAlchemy schema, additive application upgrades and supported backfills, session CRUD and opaque incarnation, UTC server defaults, and transactional task-automation DDL |
-| SQLite-only areas | B2 execution and evidence persistence, B4 local ownership, project-authority SQL and its existing-table upgrades, transcript FTS5, backup and restore with incarnation rotation, and the file-based legacy owner sweep and pre-`base_url` endpoint reset |
+| Area                            | Qualified contract                                                                                                                                                                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SQLite application database     | Fresh schema, additive upgrades, session identity, foreign key enforcement, FTS5 where installed, and file-based administration                                                                                                                          |
+| PostgreSQL application database | Fresh SQLAlchemy schema, additive application upgrades and supported backfills, session CRUD and opaque incarnation, UTC server defaults, and transactional task-automation DDL                                                                          |
+| SQLite-only areas               | B2 execution and evidence persistence, B4 local ownership, project-authority SQL and its existing-table upgrades, transcript FTS5, backup and restore with incarnation rotation, and the file-based legacy owner sweep and pre-`base_url` endpoint reset |
 
 Serialize schema upgrades in one application process before starting workers.
 PostgreSQL qualification covers additive upgrades over supported application

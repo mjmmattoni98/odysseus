@@ -15,10 +15,7 @@
  *   _canMutateLayerPixels: (layer: object, action: string) => Promise<boolean>,
  * }} deps
  */
-import {
-  zoomBlur as _zoomBlur,
-  motionBlur as _motionBlur,
-} from './blur.js';
+import { zoomBlur as _zoomBlur, motionBlur as _motionBlur } from './blur.js';
 import { edgeFeather as _edgeFeather } from './edge-feather.js';
 import {
   addNoise as _addNoise,
@@ -155,7 +152,8 @@ export function createFilterCommands({ _applyLiveBlur, _saveState, _canMutateLay
   }
 
   function _offset(snap, v, dst) {
-    const w = snap.width, h = snap.height;
+    const w = snap.width,
+      h = snap.height;
     const ox = ((Math.round(Number(v.dx) || 0) % w) + w) % w;
     const oy = ((Math.round(Number(v.dy) || 0) % h) + h) % h;
     dst.clearRect(0, 0, w, h);
@@ -181,7 +179,8 @@ export function createFilterCommands({ _applyLiveBlur, _saveState, _canMutateLay
   // `boxBlurRGB` helper from the retouch module instead of a canvas
   // filter so edges are clamped (no transparent halo).
   function _boxBlur(snap, v, dst) {
-    const w = snap.width, h = snap.height;
+    const w = snap.width,
+      h = snap.height;
     const src = snap.getContext('2d').getImageData(0, 0, w, h);
     const radius = Math.max(0, Math.round(Number(v.radius) || 0));
     const out = _boxBlurRGB(src.data, w, h, radius);
@@ -201,16 +200,19 @@ export function createFilterCommands({ _applyLiveBlur, _saveState, _canMutateLay
   // the original back in wherever the local change exceeds the threshold.
   // Reuses the same box-blur helper for the smoothing pass.
   function _surfaceBlur(snap, v, dst) {
-    const w = snap.width, h = snap.height;
+    const w = snap.width,
+      h = snap.height;
     const src = snap.getContext('2d').getImageData(0, 0, w, h);
     const radius = Math.max(1, Math.round(Number(v.radius) || 5));
     const threshold = Math.max(1, Number(v.threshold) || 15) * 2.55;
     const blurred = _boxBlurRGB(src.data, w, h, radius);
     const out = new Uint8ClampedArray(src.data.length);
     for (let i = 0; i < src.data.length; i += 4) {
-      const diff = (Math.abs(src.data[i] - blurred[i])
-        + Math.abs(src.data[i + 1] - blurred[i + 1])
-        + Math.abs(src.data[i + 2] - blurred[i + 2])) / 3;
+      const diff =
+        (Math.abs(src.data[i] - blurred[i]) +
+          Math.abs(src.data[i + 1] - blurred[i + 1]) +
+          Math.abs(src.data[i + 2] - blurred[i + 2])) /
+        3;
       const keep = Math.min(1, diff / threshold);
       out[i] = src.data[i] * keep + blurred[i] * (1 - keep);
       out[i + 1] = src.data[i + 1] * keep + blurred[i + 1] * (1 - keep);
@@ -587,9 +589,7 @@ export function createFilterCommands({ _applyLiveBlur, _saveState, _canMutateLay
     _applyLiveBlur({
       title: 'Cutout',
       label: 'Cutout',
-      params: [
-        { key: 'levels', label: 'No. of Levels', min: 2, max: 16, step: 1, value: 5 },
-      ],
+      params: [{ key: 'levels', label: 'No. of Levels', min: 2, max: 16, step: 1, value: 5 }],
       renderer: _cutout,
     });
   }
@@ -599,9 +599,7 @@ export function createFilterCommands({ _applyLiveBlur, _saveState, _canMutateLay
     _applyLiveBlur({
       title: 'Ink Outlines',
       label: 'Ink Outlines',
-      params: [
-        { key: 'dark', label: 'Dark Intensity', min: 0, max: 50, step: 1, value: 20 },
-      ],
+      params: [{ key: 'dark', label: 'Dark Intensity', min: 0, max: 50, step: 1, value: 20 }],
       renderer: _inkOutlines,
     });
   }
@@ -652,9 +650,7 @@ export function createFilterCommands({ _applyLiveBlur, _saveState, _canMutateLay
     _applyLiveBlur({
       title: 'Patchwork',
       label: 'Patchwork',
-      params: [
-        { key: 'size', label: 'Square Size', min: 2, max: 200, step: 1, value: 12, suffix: 'px' },
-      ],
+      params: [{ key: 'size', label: 'Square Size', min: 2, max: 200, step: 1, value: 12, suffix: 'px' }],
       renderer: _patchwork,
     });
   }
@@ -703,9 +699,11 @@ export function createFilterCommands({ _applyLiveBlur, _saveState, _canMutateLay
   }
 
   function _glowingEdges(snap, v, dst) {
-    const w = snap.width, h = snap.height;
+    const w = snap.width,
+      h = snap.height;
     const edges = document.createElement('canvas');
-    edges.width = w; edges.height = h;
+    edges.width = w;
+    edges.height = h;
     const ectx = edges.getContext('2d');
     _findEdges(snap, v, ectx);
     const img = ectx.getImageData(0, 0, w, h);
@@ -819,7 +817,7 @@ export function createFilterCommands({ _applyLiveBlur, _saveState, _canMutateLay
   }
 
   async function _applyEdgeFeather(layer, width, hardDelete) {
-    if (!await _canMutateLayerPixels(layer, 'feathering pixels')) return false;
+    if (!(await _canMutateLayerPixels(layer, 'feathering pixels'))) return false;
     _saveState(hardDelete ? 'Delete edges' : 'Feather edges');
     const w = layer.canvas.width;
     const h = layer.canvas.height;

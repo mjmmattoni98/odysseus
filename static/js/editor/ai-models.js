@@ -31,13 +31,16 @@ import { sortModelIds } from '../modelSort.js';
 // (static/js/editor/preflight.js) to decide whether an image provider is
 // reachable and which image models are available.
 let _aiModelsStatus = { ready: false, models: [], error: null, at: 0 };
-export function getAIModelsStatus() { return _aiModelsStatus; }
+export function getAIModelsStatus() {
+  return _aiModelsStatus;
+}
 
 export function resolveInpaintModel(select) {
-  const options = Array.from(select?.options || []).filter(option =>
-    !option.disabled && option.value && option.value !== '__serve_cookbook__');
-  const explicit = options.find(option => option.value === select.value);
-  return explicit || options.find(option => /inpaint|edit|fill/i.test(option.value)) || options[0] || null;
+  const options = Array.from(select?.options || []).filter(
+    (option) => !option.disabled && option.value && option.value !== '__serve_cookbook__',
+  );
+  const explicit = options.find((option) => option.value === select.value);
+  return explicit || options.find((option) => /inpaint|edit|fill/i.test(option.value)) || options[0] || null;
 }
 
 // Resolve the model the Quick Edit box will use. Prefers the explicit Quick
@@ -59,8 +62,11 @@ export function resolveQuickEditModel() {
     const index = generation.value.indexOf('::');
     const model = index < 0 ? '' : generation.value.slice(index + 2);
     if (model && modelCaps(model, '', '').inpaint) {
-      return { endpoint: generation.value.slice(0, index), model,
-        label: generation.options[generation.selectedIndex]?.textContent?.trim() || model };
+      return {
+        endpoint: generation.value.slice(0, index),
+        model,
+        label: generation.options[generation.selectedIndex]?.textContent?.trim() || model,
+      };
     }
   }
   return { endpoint: '', model: '', label: 'Auto (saved settings)' };
@@ -84,10 +90,7 @@ export function resolveQuickEditAgentModel() {
 
 // Quick Edit agent (planner) model options. Kept small + explicit;
 // dynamically populated from /api/editor/agent-models.
-export const QUICK_EDIT_AGENT_OPTIONS = [
-  { value: 'default', label: 'Server default (hosted planner)' },
-];
-
+export const QUICK_EDIT_AGENT_OPTIONS = [{ value: 'default', label: 'Server default (hosted planner)' }];
 
 // can see which model Quick Edit / inpaint will call.
 export function updateFooterEditModel() {
@@ -116,8 +119,8 @@ export function modelCaps(modelId, endpointName, endpointType) {
   const textOnly = /(?:^|[/\-_:])(gpt-?[345]|gpt-oss|claude|llama|qwen[^-]*chat|chat$|instruct$|coder)/i;
   if (textOnly.test(id) && !/image/i.test(id)) return { gen: false, inpaint: false };
   // OpenAI image family.
-  if (/dall-e-3/.test(id))    return { gen: true,  inpaint: false };
-  if (/dall-e-2/.test(id))    return { gen: true,  inpaint: true  };
+  if (/dall-e-3/.test(id)) return { gen: true, inpaint: false };
+  if (/dall-e-2/.test(id)) return { gen: true, inpaint: true };
   if (/(?:^|\/)(?:gpt-image[^/]*|gpt-[^/]*-image[^/]*|gemini-[^/]*image[^/]*|qwen-image[^/]*)$/.test(id)) {
     return { gen: true, inpaint: true };
   }
@@ -151,12 +154,12 @@ function syncCommandModel(value) {
   }
 }
 if (typeof window !== 'undefined') {
-  window.addEventListener('ge-ai-command-model-change', e => syncCommandModel(e.detail?.value || ''));
-  window.addEventListener('storage', e => {
+  window.addEventListener('ge-ai-command-model-change', (e) => syncCommandModel(e.detail?.value || ''));
+  window.addEventListener('storage', (e) => {
     if (e.key === 'ge-ai-command-model') syncCommandModel(e.newValue || '');
   });
 }
-globalThis.window?.addEventListener('ge:model-endpoints-updated', e => {
+globalThis.window?.addEventListener('ge:model-endpoints-updated', (e) => {
   document.getElementById('ge-ai-command-model')?._refreshAIModels?.(e.detail?.baseUrl || '');
 });
 
@@ -165,9 +168,11 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
   root._aiModelListeners?.abort();
   const listeners = new AbortController();
   root._aiModelListeners = listeners;
-  const listen = (target, type, handler, options = {}) => target?.addEventListener(type, handler, {
-    ...(typeof options === 'boolean' ? { capture: options } : options), signal: listeners.signal,
-  });
+  const listen = (target, type, handler, options = {}) =>
+    target?.addEventListener(type, handler, {
+      ...(typeof options === 'boolean' ? { capture: options } : options),
+      signal: listeners.signal,
+    });
   // Delegated handler for the "+ Serve a model in Cookbook…" sentinel
   // option — catches clicks regardless of whether loadAIModels has
   // rewired the individual select yet and survives any innerHTML
@@ -182,10 +187,15 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
     openCookbookForImg2img();
   });
   // Track prior value so we can restore it after the sentinel fires.
-  listen(root, 'focus', (e) => {
-    const sel = e.target.closest('select');
-    if (sel && sel.value !== '__serve_cookbook__') sel._prevServeValue = sel.value;
-  }, true);
+  listen(
+    root,
+    'focus',
+    (e) => {
+      const sel = e.target.closest('select');
+      if (sel && sel.value !== '__serve_cookbook__') sel._prevServeValue = sel.value;
+    },
+    true,
+  );
 
   const aiGenSelect = document.getElementById('ge-ai-model');
   const aiInpaintSelect = document.getElementById('ge-ai-inpaint');
@@ -205,9 +215,9 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
         if (listeners.signal.aborted || !root.isConnected) return;
         const serverModels = data.models || [];
         for (const m of serverModels) {
-          const optVal = `${m.source === 'local' ? 'local' : (m.endpoint_id ? String(m.endpoint_id) : '')}::${m.id}`;
+          const optVal = `${m.source === 'local' ? 'local' : m.endpoint_id ? String(m.endpoint_id) : ''}::${m.id}`;
           const label = m.label || m.id;
-          if (!agentOptions.some(o => o.value === optVal)) {
+          if (!agentOptions.some((o) => o.value === optVal)) {
             agentOptions.push({ value: optVal, label });
           }
         }
@@ -223,24 +233,32 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
     }
     try {
       const saved = localStorage.getItem('ge-ai-command-agent-model');
-      if (saved && [...aiCommandAgentSelect.options].some(o => o.value === saved)) {
+      if (saved && [...aiCommandAgentSelect.options].some((o) => o.value === saved)) {
         aiCommandAgentSelect.value = saved;
-      } else if (prevVal && [...aiCommandAgentSelect.options].some(o => o.value === prevVal)) {
+      } else if (prevVal && [...aiCommandAgentSelect.options].some((o) => o.value === prevVal)) {
         aiCommandAgentSelect.value = prevVal;
       }
     } catch {}
     if (aiCommandAgentSelect._agentWired !== listeners) {
       aiCommandAgentSelect._agentWired = listeners;
       listen(aiCommandAgentSelect, 'change', () => {
-        try { localStorage.setItem('ge-ai-command-agent-model', aiCommandAgentSelect.value); } catch {}
+        try {
+          localStorage.setItem('ge-ai-command-agent-model', aiCommandAgentSelect.value);
+        } catch {}
       });
     }
   };
   // The global Gen model dropdown was removed from the editor topbar;
   // only bail if there's nothing to populate at all (neither the Gen
   // select nor the inpaint select nor any per-tool select).
-  if (!aiGenSelect && !aiInpaintSelect && !aiCommandSelect && !aiCommandAgentSelect &&
-      !document.querySelector('select.ge-tool-model')) return;
+  if (
+    !aiGenSelect &&
+    !aiInpaintSelect &&
+    !aiCommandSelect &&
+    !aiCommandAgentSelect &&
+    !document.querySelector('select.ge-tool-model')
+  )
+    return;
   void populateAgentSelect();
 
   async function loadAIModels(opts = {}) {
@@ -271,13 +289,21 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
         if (!canGen && !canInpaint) continue;
 
         // Use opaque endpoint_id if available; never fall back to raw base_url
-        const endpointKey = m.endpoint_id ? String(m.endpoint_id) : (m.source === 'local' ? 'local' : '');
+        const endpointKey = m.endpoint_id ? String(m.endpoint_id) : m.source === 'local' ? 'local' : '';
         const value = endpointKey ? `${endpointKey}::${modelId}` : modelId;
-        const shortModel = modelId ? String(modelId).split('/').pop() : (m.label || m.provider);
+        const shortModel = modelId ? String(modelId).split('/').pop() : m.label || m.provider;
         const epHint = m.provider && m.provider !== modelId && m.provider !== 'image' ? ` · ${m.provider}` : '';
         const label = `${shortModel}${epHint}`;
         const epUsable = true;
-        loaded.push({ value, label, gen: canGen, inpaint: canInpaint, usable: epUsable, endpoint: endpointKey, model: modelId });
+        loaded.push({
+          value,
+          label,
+          gen: canGen,
+          inpaint: canInpaint,
+          usable: epUsable,
+          endpoint: endpointKey,
+          model: modelId,
+        });
         if (canGen && aiGenSelect) {
           const opt = document.createElement('option');
           opt.value = value;
@@ -285,7 +311,13 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
           opt.disabled = !epUsable;
           aiGenSelect.appendChild(opt);
           if (epUsable && !firstGen) firstGen = value;
-          if (epUsable && selectBaseUrl && (endpointKey === selectBaseUrl || m.base_url === selectBaseUrl) && !selectedGen) selectedGen = value;
+          if (
+            epUsable &&
+            selectBaseUrl &&
+            (endpointKey === selectBaseUrl || m.base_url === selectBaseUrl) &&
+            !selectedGen
+          )
+            selectedGen = value;
         }
         if (canInpaint && aiInpaintSelect) {
           const opt = document.createElement('option');
@@ -293,7 +325,13 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
           opt.textContent = label;
           opt.disabled = !epUsable;
           aiInpaintSelect.appendChild(opt);
-          if (epUsable && selectBaseUrl && (endpointKey === selectBaseUrl || m.base_url === selectBaseUrl) && !selectedInpaint) selectedInpaint = value;
+          if (
+            epUsable &&
+            selectBaseUrl &&
+            (endpointKey === selectBaseUrl || m.base_url === selectBaseUrl) &&
+            !selectedInpaint
+          )
+            selectedInpaint = value;
         }
         if (canInpaint || canGen) {
           for (const ts of perToolSelects) {
@@ -312,7 +350,7 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
           }
         }
       }
-      const hasValue = (sel, value) => !!value && [...sel.options].some(o => o.value === value);
+      const hasValue = (sel, value) => !!value && [...sel.options].some((o) => o.value === value);
       if (aiGenSelect) {
         if (selectedGen) aiGenSelect.value = selectedGen;
         else if (hasValue(aiGenSelect, prevGenValue)) aiGenSelect.value = prevGenValue;
@@ -352,7 +390,9 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
             if (aiCommandSelect.value === '__serve_cookbook__') return;
             const val = scrubModelUrl(aiCommandSelect.value) || '';
             updateFooterEditModel();
-            globalThis.window?.dispatchEvent?.(new CustomEvent('ge-ai-command-model-change', { detail: { value: val } }));
+            globalThis.window?.dispatchEvent?.(
+              new CustomEvent('ge-ai-command-model-change', { detail: { value: val } }),
+            );
           });
         }
       }
@@ -361,7 +401,7 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
         const key = 'ge-tool-model-' + ts.dataset.geToolModel;
         try {
           const saved = localStorage.getItem(key);
-          if (saved && [...ts.options].some(o => o.value === saved)) {
+          if (saved && [...ts.options].some((o) => o.value === saved)) {
             ts.value = saved;
           }
         } catch {}
@@ -373,34 +413,44 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
             return;
           }
           prevValue = ts.value;
-          try { localStorage.setItem(key, ts.value); } catch {}
+          try {
+            localStorage.setItem(key, ts.value);
+          } catch {}
         });
       }
       _aiModelsStatus = { ready: true, models: loaded, error: null, at: Date.now() };
       container.dispatchEvent(new Event('ge-image-models-ready'));
-      try { window.dispatchEvent(new CustomEvent('ge:ai-models-status')); } catch {}
+      try {
+        window.dispatchEvent(new CustomEvent('ge:ai-models-status'));
+      } catch {}
     } catch (e) {
       if (listeners.signal.aborted || !root.isConnected) return;
       // Fetch failed — still give the user the affordance to set up
       // a model. Otherwise the dropdown shows only "Auto" with no
       // hint about what to do next.
-      const fallback = '<option value="">Auto</option><option disabled>Could not load image models</option><option value="__serve_cookbook__">+ Serve a model in Cookbook…</option>';
+      const fallback =
+        '<option value="">Auto</option><option disabled>Could not load image models</option><option value="__serve_cookbook__">+ Serve a model in Cookbook…</option>';
       if (aiGenSelect) aiGenSelect.innerHTML = fallback;
       if (aiInpaintSelect) aiInpaintSelect.innerHTML = fallback;
       if (aiCommandSelect) aiCommandSelect.innerHTML = fallback;
-      document.querySelectorAll('select.ge-tool-model').forEach(ts => { ts.innerHTML = fallback; });
+      document.querySelectorAll('select.ge-tool-model').forEach((ts) => {
+        ts.innerHTML = fallback;
+      });
       void populateAgentSelect();
       updateFooterEditModel();
       _aiModelsStatus = { ready: false, models: [], error: String(e?.message || e), at: Date.now() };
-      try { window.dispatchEvent(new CustomEvent('ge:ai-models-status')); } catch {}
+      try {
+        window.dispatchEvent(new CustomEvent('ge:ai-models-status'));
+      } catch {}
     }
   }
   loadAIModels();
-  if (aiCommandSelect) aiCommandSelect._refreshAIModels = baseUrl => {
-    if (listeners.signal.aborted || !root.isConnected) return;
-    void loadAIModels({ selectBaseUrl: baseUrl });
-    void populateAgentSelect();
-  };
+  if (aiCommandSelect)
+    aiCommandSelect._refreshAIModels = (baseUrl) => {
+      if (listeners.signal.aborted || !root.isConnected) return;
+      void loadAIModels({ selectBaseUrl: baseUrl });
+      void populateAgentSelect();
+    };
   // Re-fetch the model list when the user opens the inpaint dropdown,
   // so a model served via Cookbook mid-edit shows up without having to
   // close and reopen the editor. Debounced to one refresh per 3s so
@@ -416,7 +466,7 @@ export function wireAIModelSelectors({ container, apiBase = '', openCookbookForI
     const keep = sel.value;
     loadAIModels().then(() => {
       // Restore the prior selection if it still exists.
-      if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+      if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
     });
   };
   listen(root, 'mousedown', refreshOnOpen, true);

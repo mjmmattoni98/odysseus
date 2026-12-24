@@ -18,10 +18,13 @@ export function spawnConfetti(cx, cy, count) {
     const dx = Math.cos(angle) * speed;
     const dy = Math.sin(angle) * speed - 100;
     const duration = 1.0 + Math.random() * 1.0;
-    el.animate([
-      { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
-      { transform: `translate(${dx}px, ${dy + 200}px) rotate(${400 + Math.random() * 400}deg) scale(0)`, opacity: 0 }
-    ], { duration: duration * 1000, easing: 'cubic-bezier(0.15, 0.6, 0.35, 1)', fill: 'forwards' });
+    el.animate(
+      [
+        { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy + 200}px) rotate(${400 + Math.random() * 400}deg) scale(0)`, opacity: 0 },
+      ],
+      { duration: duration * 1000, easing: 'cubic-bezier(0.15, 0.6, 0.35, 1)', fill: 'forwards' },
+    );
     document.body.appendChild(el);
     setTimeout(() => el.remove(), duration * 1000 + 50);
   }

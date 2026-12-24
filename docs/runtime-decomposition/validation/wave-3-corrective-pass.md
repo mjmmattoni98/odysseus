@@ -5,6 +5,7 @@
 This report documents the final corrective implementation pass for **Odysseus Wave 3 (Runtime Resource Authority)** on branch `feature/runtime-resource-authority`.
 
 All objectives defined in the directive have been achieved with zero weakening of production authority:
+
 1. **P1-A Resolved**: Stale or exited `ProcessResource` and `BackgroundJobResource` instances during child authority intersection no longer crash child authority creation; they are conservatively and deterministically omitted from the resulting authority.
 2. **28 Wave-3-Introduced Test Failures Eliminated**: All 28 legacy tests have been migrated to the Wave 3 authority and containment contracts (or asserted as fail-closed), leaving **0** Wave 3 regressions.
 3. **Database Test-Order Contamination Fixed**: Leaked in-memory SQLite engine state from `tests/test_scheduler_restart_doublefire.py` was eliminated at its source using `monkeypatch.setattr`.
@@ -16,14 +17,14 @@ All objectives defined in the directive have been achieved with zero weakening o
 
 ## 2. Quantitative Verification Metrics
 
-| Metric | Pre-Wave-3 Baseline (`4052ee`) | Checkpoint A (`bc5e1e`) | Final Wave 3 (`4d4f1d`) | Post-Corrective Pass (Current) |
-|---|---|---|---|---|
-| **Total Passed** | ~11,200 | 12,284 | 12,310 | **12,358** (+48) |
-| **Total Failed** | 48 | 76 | 76 | **43** (-33) |
-| **Wave 3 Regressions** | 0 | 28 | 28 | **0** (All resolved) |
-| **Baseline Pre-Wave-3 Failures** | 48 | 48 | 48 | **43** (Unrelated JS/Doc/Mobile) |
-| **Skipped** | ~60 | 65 | 65 | **62** |
-| **Xfailed** | 2 | 2 | 2 | **2** |
+| Metric                           | Pre-Wave-3 Baseline (`4052ee`) | Checkpoint A (`bc5e1e`) | Final Wave 3 (`4d4f1d`) | Post-Corrective Pass (Current)   |
+| -------------------------------- | ------------------------------ | ----------------------- | ----------------------- | -------------------------------- |
+| **Total Passed**                 | ~11,200                        | 12,284                  | 12,310                  | **12,358** (+48)                 |
+| **Total Failed**                 | 48                             | 76                      | 76                      | **43** (-33)                     |
+| **Wave 3 Regressions**           | 0                              | 28                      | 28                      | **0** (All resolved)             |
+| **Baseline Pre-Wave-3 Failures** | 48                             | 48                      | 48                      | **43** (Unrelated JS/Doc/Mobile) |
+| **Skipped**                      | ~60                            | 65                      | 65                      | **62**                           |
+| **Xfailed**                      | 2                              | 2                       | 2                       | **2**                            |
 
 ---
 
@@ -109,42 +110,43 @@ All objectives defined in the directive have been achieved with zero weakening o
 
 All 28 tests were classified and migrated without weakening production authority:
 
-| Test Node | File | Classification | Resolution |
-|---|---|---|---|
-| `test_direct_bash_subprocess_has_closed_stdin` | `test_agent_bash_tmux_env.py` | A | Wrapped in `authorized_handler` |
-| `test_bash_rejects_unicode_ffmpeg_drawtext_without_explicit_font` | `test_agent_bash_tmux_env.py` | A | Wrapped in `authorized_handler` |
-| `test_bash_allows_unicode_ffmpeg_drawtext_with_explicit_fontfile` | `test_agent_bash_tmux_env.py` | A | Wrapped in `authorized_handler` |
-| `test_windows_bash_tool_passes_ctx_env_through_to_the_child` | `test_agent_bash_windows.py` | A | Wrapped in `authorized_handler` |
-| `test_bash_tool_returns_install_hint_when_git_bash_is_missing` | `test_agent_bash_windows.py` | A | Wrapped in `authorized_handler` |
-| `test_windows_bash_does_not_use_a_stray_tmux_executable` | `test_agent_bash_windows.py` | A | Wrapped in `authorized_handler` |
-| `test_known_native_tool_reaches_scoped_bridge_without_redeclared_schema` | `test_agent_external_tool_schemas.py` | A | Sealed bridge backend on `RequestAuthority` |
-| `test_no_bridge_falls_back_to_backend_execution` | `test_client_tool_routing.py` | C | Patched `_direct_fallback` instead of legacy `_call_mcp_tool` |
-| `test_host_shell_requires_bridge_context` | `test_client_tool_routing.py` | B | Asserted fail-closed unresolved backend identity |
-| `test_edit_file_blocked_at_execution_for_non_admin` | `test_edit_file.py` | A | Provided sealed `FilesystemRoot` and workspace |
-| `test_corrected_ids_execute_after_repeated_ambiguous_title_failures[2]` | `test_failed_call_correction.py` | B | Asserted fail-closed terminal denial on ambiguous selector |
-| `test_corrected_ids_execute_after_repeated_ambiguous_title_failures[3]` | `test_failed_call_correction.py` | B | Asserted fail-closed terminal denial on ambiguous selector |
-| `test_failed_shell_retains_exit_status_and_both_streams_for_followup` | `test_preview_execution_evidence.py` | A | Wrapped in `launch_authority` |
-| `test_host_shell_uses_tui_bridge_context` | `test_review_regressions.py` | A | Added `surface: "odysseus-tui"` to bridge context |
-| `test_host_shell_forwards_detach_and_job_polling` | `test_review_regressions.py` | A | Added `surface: "odysseus-tui"` to bridge context |
-| `test_host_shell_rejects_non_local_bridge_url_before_http` | `test_review_regressions.py` | B | Asserted fail-closed unresolved backend identity |
-| `test_public_agent_policy_blocks_sensitive_tools` | `test_review_regressions.py` | A | Provided `_FakeMcpManager` and workspace file |
-| `test_disabled_qualified_email_tool_blocks_bare_alias` | `test_review_regressions.py` | A | Direct `execute_tool_block` with explicit authority |
-| `test_tool_policy_qualified_email_block_covers_bare_alias` | `test_review_regressions.py` | A | Direct `execute_tool_block` with explicit authority |
-| `test_bare_email_dispatch_rejects_non_object_json_args` | `test_review_regressions.py` | A | Implemented `resource_identity` on `_FakeMcpManager` |
-| `test_bare_email_dispatch_rejects_invalid_json_body` | `test_review_regressions.py` | A | Implemented `resource_identity` on `_FakeMcpManager` |
-| `test_write_file_inline_json_args` | `test_review_regressions.py` | A | Supplied workspace to `_execute_without_run_context` |
-| `test_plan_mode_blocks_mutating_email_aliases_without_mcp_inventory` | `test_review_regressions.py` | A | Implemented `resource_identity` on `_FakeMcpManager` |
-| `test_bare_email_dispatch_empty_content_calls_with_empty_args` | `test_review_regressions.py` | A | Implemented `resource_identity` on `_FakeMcpManager` |
-| `test_email_mcp_non_object_args_fail_before_dispatch` | `test_review_regressions.py` | A | Subclassed `_FakeMcpManager` |
-| `test_email_mcp_dispatch_includes_hidden_owner` | `test_review_regressions.py` | A | Subclassed `_FakeMcpManager` |
-| `test_bare_email_mcp_dispatch_includes_hidden_owner` | `test_review_regressions.py` | A | Implemented `resource_identity` on `_FakeMcpManager` |
-| `test_dispatcher_rejects_approved_document_action_without_target` | `test_tool_approvals.py` | D | Resolved by fixing contamination in scheduler test |
+| Test Node                                                                | File                                  | Classification | Resolution                                                    |
+| ------------------------------------------------------------------------ | ------------------------------------- | -------------- | ------------------------------------------------------------- |
+| `test_direct_bash_subprocess_has_closed_stdin`                           | `test_agent_bash_tmux_env.py`         | A              | Wrapped in `authorized_handler`                               |
+| `test_bash_rejects_unicode_ffmpeg_drawtext_without_explicit_font`        | `test_agent_bash_tmux_env.py`         | A              | Wrapped in `authorized_handler`                               |
+| `test_bash_allows_unicode_ffmpeg_drawtext_with_explicit_fontfile`        | `test_agent_bash_tmux_env.py`         | A              | Wrapped in `authorized_handler`                               |
+| `test_windows_bash_tool_passes_ctx_env_through_to_the_child`             | `test_agent_bash_windows.py`          | A              | Wrapped in `authorized_handler`                               |
+| `test_bash_tool_returns_install_hint_when_git_bash_is_missing`           | `test_agent_bash_windows.py`          | A              | Wrapped in `authorized_handler`                               |
+| `test_windows_bash_does_not_use_a_stray_tmux_executable`                 | `test_agent_bash_windows.py`          | A              | Wrapped in `authorized_handler`                               |
+| `test_known_native_tool_reaches_scoped_bridge_without_redeclared_schema` | `test_agent_external_tool_schemas.py` | A              | Sealed bridge backend on `RequestAuthority`                   |
+| `test_no_bridge_falls_back_to_backend_execution`                         | `test_client_tool_routing.py`         | C              | Patched `_direct_fallback` instead of legacy `_call_mcp_tool` |
+| `test_host_shell_requires_bridge_context`                                | `test_client_tool_routing.py`         | B              | Asserted fail-closed unresolved backend identity              |
+| `test_edit_file_blocked_at_execution_for_non_admin`                      | `test_edit_file.py`                   | A              | Provided sealed `FilesystemRoot` and workspace                |
+| `test_corrected_ids_execute_after_repeated_ambiguous_title_failures[2]`  | `test_failed_call_correction.py`      | B              | Asserted fail-closed terminal denial on ambiguous selector    |
+| `test_corrected_ids_execute_after_repeated_ambiguous_title_failures[3]`  | `test_failed_call_correction.py`      | B              | Asserted fail-closed terminal denial on ambiguous selector    |
+| `test_failed_shell_retains_exit_status_and_both_streams_for_followup`    | `test_preview_execution_evidence.py`  | A              | Wrapped in `launch_authority`                                 |
+| `test_host_shell_uses_tui_bridge_context`                                | `test_review_regressions.py`          | A              | Added `surface: "odysseus-tui"` to bridge context             |
+| `test_host_shell_forwards_detach_and_job_polling`                        | `test_review_regressions.py`          | A              | Added `surface: "odysseus-tui"` to bridge context             |
+| `test_host_shell_rejects_non_local_bridge_url_before_http`               | `test_review_regressions.py`          | B              | Asserted fail-closed unresolved backend identity              |
+| `test_public_agent_policy_blocks_sensitive_tools`                        | `test_review_regressions.py`          | A              | Provided `_FakeMcpManager` and workspace file                 |
+| `test_disabled_qualified_email_tool_blocks_bare_alias`                   | `test_review_regressions.py`          | A              | Direct `execute_tool_block` with explicit authority           |
+| `test_tool_policy_qualified_email_block_covers_bare_alias`               | `test_review_regressions.py`          | A              | Direct `execute_tool_block` with explicit authority           |
+| `test_bare_email_dispatch_rejects_non_object_json_args`                  | `test_review_regressions.py`          | A              | Implemented `resource_identity` on `_FakeMcpManager`          |
+| `test_bare_email_dispatch_rejects_invalid_json_body`                     | `test_review_regressions.py`          | A              | Implemented `resource_identity` on `_FakeMcpManager`          |
+| `test_write_file_inline_json_args`                                       | `test_review_regressions.py`          | A              | Supplied workspace to `_execute_without_run_context`          |
+| `test_plan_mode_blocks_mutating_email_aliases_without_mcp_inventory`     | `test_review_regressions.py`          | A              | Implemented `resource_identity` on `_FakeMcpManager`          |
+| `test_bare_email_dispatch_empty_content_calls_with_empty_args`           | `test_review_regressions.py`          | A              | Implemented `resource_identity` on `_FakeMcpManager`          |
+| `test_email_mcp_non_object_args_fail_before_dispatch`                    | `test_review_regressions.py`          | A              | Subclassed `_FakeMcpManager`                                  |
+| `test_email_mcp_dispatch_includes_hidden_owner`                          | `test_review_regressions.py`          | A              | Subclassed `_FakeMcpManager`                                  |
+| `test_bare_email_mcp_dispatch_includes_hidden_owner`                     | `test_review_regressions.py`          | A              | Implemented `resource_identity` on `_FakeMcpManager`          |
+| `test_dispatcher_rejects_approved_document_action_without_target`        | `test_tool_approvals.py`              | D              | Resolved by fixing contamination in scheduler test            |
 
 ---
 
 ## 5. Conclusion
 
 The Wave 3 Resource Authority design invariants have been fully preserved and verified:
+
 - **EVIDENCE != TRUST**
 - **AVAILABILITY != AUTHORITY**
 - **OPERATION NAME != AUTHORITY**

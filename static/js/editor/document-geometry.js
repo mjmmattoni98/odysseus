@@ -115,15 +115,15 @@ function invalidateLayerCaches(layer) {
 }
 
 function syncActiveMask(editorState) {
-  const activeGroup = (editorState.layerGroups || []).find(group => group.id === editorState.activeGroupId);
-  const groupMask = activeGroup?.masks?.find(item => item.id === activeGroup.activeMaskId) || null;
+  const activeGroup = (editorState.layerGroups || []).find((group) => group.id === editorState.activeGroupId);
+  const groupMask = activeGroup?.masks?.find((item) => item.id === activeGroup.activeMaskId) || null;
   if (groupMask) {
     editorState.maskCanvas = groupMask.canvas;
     editorState.maskCtx = groupMask.ctx;
     return;
   }
-  const active = editorState.layers.find(layer => layer.id === editorState.activeLayerId);
-  const mask = active?.masks?.find(item => item.id === active.activeMaskId) || null;
+  const active = editorState.layers.find((layer) => layer.id === editorState.activeLayerId);
+  const mask = active?.masks?.find((item) => item.id === active.activeMaskId) || null;
   editorState.maskCanvas = mask?.canvas || null;
   editorState.maskCtx = mask?.ctx || null;
 }
@@ -142,12 +142,12 @@ function syncDocumentCanvas(editorState, width, height) {
   syncActiveMask(editorState);
 }
 
-function normalizedGuideValues(values, limit, mapper = value => value) {
+function normalizedGuideValues(values, limit, mapper = (value) => value) {
   const output = [];
   for (const raw of Array.isArray(values) ? values : []) {
     const value = mapper(Number(raw));
     if (!Number.isFinite(value) || value < 0 || value > limit) continue;
-    if (!output.some(existing => Math.abs(existing - value) < 0.0001)) output.push(value);
+    if (!output.some((existing) => Math.abs(existing - value) < 0.0001)) output.push(value);
   }
   return output.sort((a, b) => a - b);
 }
@@ -176,7 +176,7 @@ function clipPolygonAxis(points, inside, intersect) {
 
 /** Clip a polygon to a document rectangle using Sutherland-Hodgman. */
 export function clipPolygonToRect(points, width, height) {
-  let out = (points || []).map(point => ({ x: point.x, y: point.y }));
+  let out = (points || []).map((point) => ({ x: point.x, y: point.y }));
   const xAt = (value) => (a, b) => {
     const dx = b.x - a.x;
     const t = dx === 0 ? 0 : (value - a.x) / dx;
@@ -187,10 +187,10 @@ export function clipPolygonToRect(points, width, height) {
     const t = dy === 0 ? 0 : (value - a.y) / dy;
     return { x: a.x + (b.x - a.x) * t, y: value };
   };
-  out = clipPolygonAxis(out, p => p.x >= 0, xAt(0));
-  out = clipPolygonAxis(out, p => p.x <= width, xAt(width));
-  out = clipPolygonAxis(out, p => p.y >= 0, yAt(0));
-  out = clipPolygonAxis(out, p => p.y <= height, yAt(height));
+  out = clipPolygonAxis(out, (p) => p.x >= 0, xAt(0));
+  out = clipPolygonAxis(out, (p) => p.x <= width, xAt(width));
+  out = clipPolygonAxis(out, (p) => p.y >= 0, yAt(0));
+  out = clipPolygonAxis(out, (p) => p.y <= height, yAt(height));
   return out.length >= 3 ? out : [];
 }
 
@@ -248,9 +248,10 @@ export function cropDocument(editorState, rect) {
       mask.space = documentSpace ? 'document' : 'layer';
       if (!documentSpace) mask.offset = { x: 0, y: 0 };
     }
-    editorState.layerOffsets.set(layer.id, placedOffset || ((retainedText || retainedShape)
-      ? { x: offset.x - x, y: offset.y - y }
-      : { x: 0, y: 0 }));
+    editorState.layerOffsets.set(
+      layer.id,
+      placedOffset || (retainedText || retainedShape ? { x: offset.x - x, y: offset.y - y } : { x: 0, y: 0 }),
+    );
     invalidateLayerCaches(layer);
   }
   for (const group of editorState.layerGroups || []) {
@@ -259,17 +260,16 @@ export function cropDocument(editorState, rect) {
 
   if (editorState.wandMask) {
     const sourceLayerOffset = oldOffsets.get(editorState.wandLayerId) || { x: 0, y: 0 };
-    const documentSpace = editorState.wandMaskSpace === 'document' || (
-      !editorState.wandMaskSpace && editorState.wandMask.width === oldWidth && editorState.wandMask.height === oldHeight
-    );
+    const documentSpace =
+      editorState.wandMaskSpace === 'document' ||
+      (!editorState.wandMaskSpace &&
+        editorState.wandMask.width === oldWidth &&
+        editorState.wandMask.height === oldHeight);
     const sourceX = documentSpace ? x : x - sourceLayerOffset.x;
     const sourceY = documentSpace ? y : y - sourceLayerOffset.y;
-    replaceStandaloneCanvas(
-      editorState.wandMask,
-      renderWindow(editorState.wandMask, sourceX, sourceY, width, height),
-    );
+    replaceStandaloneCanvas(editorState.wandMask, renderWindow(editorState.wandMask, sourceX, sourceY, width, height));
   }
-  forEachStoredSelection(editorState, canvas => {
+  forEachStoredSelection(editorState, (canvas) => {
     replaceStandaloneCanvas(canvas, renderWindow(canvas, x, y, width, height));
   });
   if (editorState.wandLastSeed) {
@@ -277,15 +277,15 @@ export function cropDocument(editorState, rect) {
     editorState.wandLastSeed = seed.x >= 0 && seed.y >= 0 && seed.x < width && seed.y < height ? seed : null;
   }
   editorState.lassoPoints = clipPolygonToRect(
-    (editorState.lassoPoints || []).map(point => ({ x: point.x - x, y: point.y - y })),
+    (editorState.lassoPoints || []).map((point) => ({ x: point.x - x, y: point.y - y })),
     width,
     height,
   );
   const guides = editorState.guides || {};
   transformGuides(
     editorState,
-    { values: guides.vertical, limit: width, map: value => value - x },
-    { values: guides.horizontal, limit: height, map: value => value - y },
+    { values: guides.vertical, limit: width, map: (value) => value - x },
+    { values: guides.horizontal, limit: height, map: (value) => value - y },
   );
   editorState.cropRect = null;
   editorState.cropStart = null;
@@ -319,16 +319,9 @@ export function resizeImageDocument(editorState, width, height, options = {}) {
     const layerHeight = layer.canvas.height;
     for (const mask of layer.masks || []) {
       const documentSpace = (mask.space || (mask.mode === 'layer' ? 'layer' : 'document')) === 'document';
-      const targetMaskWidth = documentSpace
-        ? newWidth
-        : Math.max(1, Math.round(mask.canvas.width * scaleX));
-      const targetMaskHeight = documentSpace
-        ? newHeight
-        : Math.max(1, Math.round(mask.canvas.height * scaleY));
-      replaceCanvas(
-        mask,
-        renderScaled(mask.canvas, targetMaskWidth, targetMaskHeight, quality),
-      );
+      const targetMaskWidth = documentSpace ? newWidth : Math.max(1, Math.round(mask.canvas.width * scaleX));
+      const targetMaskHeight = documentSpace ? newHeight : Math.max(1, Math.round(mask.canvas.height * scaleY));
+      replaceCanvas(mask, renderScaled(mask.canvas, targetMaskWidth, targetMaskHeight, quality));
       mask.space = documentSpace ? 'document' : 'layer';
       if (!documentSpace) {
         mask.offset = {
@@ -338,10 +331,13 @@ export function resizeImageDocument(editorState, width, height, options = {}) {
       }
     }
     const offset = editorState.layerOffsets.get(layer.id) || { x: 0, y: 0 };
-    editorState.layerOffsets.set(layer.id, placedOffset || {
-      x: Math.round(offset.x * scaleX),
-      y: Math.round(offset.y * scaleY),
-    });
+    editorState.layerOffsets.set(
+      layer.id,
+      placedOffset || {
+        x: Math.round(offset.x * scaleX),
+        y: Math.round(offset.y * scaleY),
+      },
+    );
     invalidateLayerCaches(layer);
   }
   for (const group of editorState.layerGroups || []) {
@@ -353,13 +349,17 @@ export function resizeImageDocument(editorState, width, height, options = {}) {
       editorState.wandMask,
       renderScaled(
         editorState.wandMask,
-        editorState.wandMaskSpace === 'document' ? newWidth : Math.max(1, Math.round(editorState.wandMask.width * scaleX)),
-        editorState.wandMaskSpace === 'document' ? newHeight : Math.max(1, Math.round(editorState.wandMask.height * scaleY)),
+        editorState.wandMaskSpace === 'document'
+          ? newWidth
+          : Math.max(1, Math.round(editorState.wandMask.width * scaleX)),
+        editorState.wandMaskSpace === 'document'
+          ? newHeight
+          : Math.max(1, Math.round(editorState.wandMask.height * scaleY)),
         quality,
       ),
     );
   }
-  forEachStoredSelection(editorState, canvas => {
+  forEachStoredSelection(editorState, (canvas) => {
     replaceStandaloneCanvas(canvas, renderScaled(canvas, newWidth, newHeight, quality));
   });
   if (editorState.wandLastSeed) {
@@ -369,15 +369,15 @@ export function resizeImageDocument(editorState, width, height, options = {}) {
       y: editorState.wandLastSeed.y * scaleY,
     };
   }
-  editorState.lassoPoints = (editorState.lassoPoints || []).map(point => ({
+  editorState.lassoPoints = (editorState.lassoPoints || []).map((point) => ({
     x: point.x * scaleX,
     y: point.y * scaleY,
   }));
   const guides = editorState.guides || {};
   transformGuides(
     editorState,
-    { values: guides.vertical, limit: newWidth, map: value => value * scaleX },
-    { values: guides.horizontal, limit: newHeight, map: value => value * scaleY },
+    { values: guides.vertical, limit: newWidth, map: (value) => value * scaleX },
+    { values: guides.horizontal, limit: newHeight, map: (value) => value * scaleY },
   );
   syncDocumentCanvas(editorState, newWidth, newHeight);
   return { width: newWidth, height: newHeight, scaleX, scaleY };
@@ -405,28 +405,36 @@ export function resizeCanvasDocument(editorState, width, height, options = {}) {
     });
   }
   for (const group of editorState.layerGroups || []) {
-    for (const mask of group.masks || []) replaceCanvas(mask, renderTranslated(mask.canvas, newWidth, newHeight, shiftX, shiftY));
+    for (const mask of group.masks || [])
+      replaceCanvas(mask, renderTranslated(mask.canvas, newWidth, newHeight, shiftX, shiftY));
   }
   if (editorState.wandMask && editorState.wandMaskSpace === 'document') {
-    replaceStandaloneCanvas(editorState.wandMask, renderTranslated(editorState.wandMask, newWidth, newHeight, shiftX, shiftY));
+    replaceStandaloneCanvas(
+      editorState.wandMask,
+      renderTranslated(editorState.wandMask, newWidth, newHeight, shiftX, shiftY),
+    );
   }
-  forEachStoredSelection(editorState, canvas => {
+  forEachStoredSelection(editorState, (canvas) => {
     replaceStandaloneCanvas(canvas, renderTranslated(canvas, newWidth, newHeight, shiftX, shiftY));
   });
   editorState.lassoPoints = clipPolygonToRect(
-    (editorState.lassoPoints || []).map(point => ({ x: point.x + shiftX, y: point.y + shiftY })),
+    (editorState.lassoPoints || []).map((point) => ({ x: point.x + shiftX, y: point.y + shiftY })),
     newWidth,
     newHeight,
   );
   if (editorState.wandLastSeed) {
-    const seed = { ...editorState.wandLastSeed, x: editorState.wandLastSeed.x + shiftX, y: editorState.wandLastSeed.y + shiftY };
+    const seed = {
+      ...editorState.wandLastSeed,
+      x: editorState.wandLastSeed.x + shiftX,
+      y: editorState.wandLastSeed.y + shiftY,
+    };
     editorState.wandLastSeed = seed.x >= 0 && seed.y >= 0 && seed.x < newWidth && seed.y < newHeight ? seed : null;
   }
   const guides = editorState.guides || {};
   transformGuides(
     editorState,
-    { values: guides.vertical, limit: newWidth, map: value => value + shiftX },
-    { values: guides.horizontal, limit: newHeight, map: value => value + shiftY },
+    { values: guides.vertical, limit: newWidth, map: (value) => value + shiftX },
+    { values: guides.horizontal, limit: newHeight, map: (value) => value + shiftY },
   );
   syncDocumentCanvas(editorState, newWidth, newHeight);
   return { width: newWidth, height: newHeight };
@@ -465,11 +473,12 @@ export function rotateDocument(editorState, degrees) {
     if (layer.kind === 'text' && layer.text) rotateTextLayer(layer, normalized);
     else if (layer.kind === 'shape' && layer.shape) rotateShapeLayer(layer, normalized);
     else if (layer.kind === 'placed' && layer.placed) {
-      const matrix = normalized === 90
-        ? [0, 1, -1, 0, oldHeight, 0]
-        : normalized === 180
-          ? [-1, 0, 0, -1, oldWidth, oldHeight]
-          : [0, -1, 1, 0, 0, oldWidth];
+      const matrix =
+        normalized === 90
+          ? [0, 1, -1, 0, oldHeight, 0]
+          : normalized === 180
+            ? [-1, 0, 0, -1, oldWidth, oldHeight]
+            : [0, -1, 1, 0, 0, oldWidth];
       layer.placed = transformPlacedData(layer.placed, matrix);
       placedOffset = renderPlacedLayer(layer)?.offset || null;
     } else replaceCanvas(layer, renderRotated(layer.canvas, normalized));
@@ -490,16 +499,19 @@ export function rotateDocument(editorState, degrees) {
         }
       }
     }
-    editorState.layerOffsets.set(layer.id, placedOffset ||
-      rotatedOffset(offset, oldLayerWidth, oldLayerHeight, normalized, oldWidth, oldHeight));
+    editorState.layerOffsets.set(
+      layer.id,
+      placedOffset || rotatedOffset(offset, oldLayerWidth, oldLayerHeight, normalized, oldWidth, oldHeight),
+    );
     invalidateLayerCaches(layer);
   }
   for (const group of editorState.layerGroups || []) {
     for (const mask of group.masks || []) replaceCanvas(mask, renderRotated(mask.canvas, normalized));
   }
 
-  if (editorState.wandMask) replaceStandaloneCanvas(editorState.wandMask, renderRotated(editorState.wandMask, normalized));
-  forEachStoredSelection(editorState, canvas => {
+  if (editorState.wandMask)
+    replaceStandaloneCanvas(editorState.wandMask, renderRotated(editorState.wandMask, normalized));
+  forEachStoredSelection(editorState, (canvas) => {
     replaceStandaloneCanvas(canvas, renderRotated(canvas, normalized));
   });
   if (editorState.wandLastSeed) {
@@ -508,26 +520,27 @@ export function rotateDocument(editorState, degrees) {
       ...rotatedPoint(editorState.wandLastSeed, normalized, oldWidth, oldHeight),
     };
   }
-  editorState.lassoPoints = (editorState.lassoPoints || []).map(point =>
-    rotatedPoint(point, normalized, oldWidth, oldHeight));
+  editorState.lassoPoints = (editorState.lassoPoints || []).map((point) =>
+    rotatedPoint(point, normalized, oldWidth, oldHeight),
+  );
   const guides = editorState.guides || {};
   if (normalized === 90) {
     transformGuides(
       editorState,
-      { values: guides.horizontal, limit: newWidth, map: value => oldHeight - value },
+      { values: guides.horizontal, limit: newWidth, map: (value) => oldHeight - value },
       { values: guides.vertical, limit: newHeight },
     );
   } else if (normalized === 180) {
     transformGuides(
       editorState,
-      { values: guides.vertical, limit: newWidth, map: value => oldWidth - value },
-      { values: guides.horizontal, limit: newHeight, map: value => oldHeight - value },
+      { values: guides.vertical, limit: newWidth, map: (value) => oldWidth - value },
+      { values: guides.horizontal, limit: newHeight, map: (value) => oldHeight - value },
     );
   } else {
     transformGuides(
       editorState,
       { values: guides.horizontal, limit: newWidth },
-      { values: guides.vertical, limit: newHeight, map: value => oldWidth - value },
+      { values: guides.vertical, limit: newHeight, map: (value) => oldWidth - value },
     );
   }
   syncDocumentCanvas(editorState, newWidth, newHeight);
@@ -575,7 +588,10 @@ export function rotateDocumentArbitrary(editorState, degrees) {
       // Rotate the placed matrix about its centre, then translate that centre
       // to where the document rotation maps it.
       const matrix = [
-        cos, sin, -sin, cos,
+        cos,
+        sin,
+        -sin,
+        cos,
         before.centerX - cos * before.centerX + sin * before.centerY + (mapped.x - before.centerX),
         before.centerY - sin * before.centerX - cos * before.centerY + (mapped.y - before.centerY),
       ];
@@ -609,10 +625,13 @@ export function rotateDocumentArbitrary(editorState, degrees) {
         };
       }
     }
-    editorState.layerOffsets.set(layer.id, placedOffset || {
-      x: Math.round(mapped.x - layerWidth / 2),
-      y: Math.round(mapped.y - layerHeight / 2),
-    });
+    editorState.layerOffsets.set(
+      layer.id,
+      placedOffset || {
+        x: Math.round(mapped.x - layerWidth / 2),
+        y: Math.round(mapped.y - layerHeight / 2),
+      },
+    );
     invalidateLayerCaches(layer);
   }
   for (const group of editorState.layerGroups || []) {
@@ -635,14 +654,14 @@ export function rotateDocumentArbitrary(editorState, degrees) {
   if (editorState.wandMask) {
     replaceStandaloneCanvas(editorState.wandMask, renderRotatedArbitrary(editorState.wandMask, normalized));
   }
-  forEachStoredSelection(editorState, canvas => {
+  forEachStoredSelection(editorState, (canvas) => {
     replaceStandaloneCanvas(canvas, renderRotatedArbitrary(canvas, normalized));
   });
   if (editorState.wandLastSeed) {
     const mappedSeed = mapPoint(editorState.wandLastSeed.x, editorState.wandLastSeed.y);
     editorState.wandLastSeed = { ...editorState.wandLastSeed, x: mappedSeed.x, y: mappedSeed.y };
   }
-  editorState.lassoPoints = (editorState.lassoPoints || []).map(point => mapPoint(point.x, point.y));
+  editorState.lassoPoints = (editorState.lassoPoints || []).map((point) => mapPoint(point.x, point.y));
   // Arbitrary rotation leaves no axis-aligned reference, so guides are dropped.
   editorState.guides = { vertical: [], horizontal: [] };
   syncDocumentCanvas(editorState, newWidth, newHeight);
@@ -661,9 +680,7 @@ export function flipDocument(editorState, axis) {
     if (layer.kind === 'text' && layer.text) flipTextLayer(layer, axis);
     else if (layer.kind === 'shape' && layer.shape) flipShapeLayer(layer, axis);
     else if (layer.kind === 'placed' && layer.placed) {
-      const matrix = axis === 'h'
-        ? [-1, 0, 0, 1, width, 0]
-        : [1, 0, 0, -1, 0, height];
+      const matrix = axis === 'h' ? [-1, 0, 0, 1, width, 0] : [1, 0, 0, -1, 0, height];
       layer.placed = transformPlacedData(layer.placed, matrix);
       placedOffset = renderPlacedLayer(layer)?.offset || null;
     } else replaceCanvas(layer, renderFlipped(layer.canvas, axis));
@@ -675,22 +692,25 @@ export function flipDocument(editorState, axis) {
       if ((mask.space || (mask.mode === 'layer' ? 'layer' : 'document')) === 'layer') {
         const ox = Number(maskOffset.x) || 0;
         const oy = Number(maskOffset.y) || 0;
-        mask.offset = axis === 'h'
-          ? { x: layerWidth - ox - maskWidth, y: oy }
-          : { x: ox, y: layerHeight - oy - maskHeight };
+        mask.offset =
+          axis === 'h' ? { x: layerWidth - ox - maskWidth, y: oy } : { x: ox, y: layerHeight - oy - maskHeight };
       }
     }
     const offset = editorState.layerOffsets.get(layer.id) || { x: 0, y: 0 };
-    editorState.layerOffsets.set(layer.id, placedOffset || (axis === 'h'
-      ? { x: width - offset.x - layerWidth, y: offset.y }
-      : { x: offset.x, y: height - offset.y - layerHeight }));
+    editorState.layerOffsets.set(
+      layer.id,
+      placedOffset ||
+        (axis === 'h'
+          ? { x: width - offset.x - layerWidth, y: offset.y }
+          : { x: offset.x, y: height - offset.y - layerHeight }),
+    );
     invalidateLayerCaches(layer);
   }
   for (const group of editorState.layerGroups || []) {
     for (const mask of group.masks || []) replaceCanvas(mask, renderFlipped(mask.canvas, axis));
   }
   if (editorState.wandMask) replaceStandaloneCanvas(editorState.wandMask, renderFlipped(editorState.wandMask, axis));
-  forEachStoredSelection(editorState, canvas => {
+  forEachStoredSelection(editorState, (canvas) => {
     replaceStandaloneCanvas(canvas, renderFlipped(canvas, axis));
   });
   if (editorState.wandLastSeed) {
@@ -700,7 +720,7 @@ export function flipDocument(editorState, axis) {
       y: axis === 'v' ? height - editorState.wandLastSeed.y : editorState.wandLastSeed.y,
     };
   }
-  editorState.lassoPoints = (editorState.lassoPoints || []).map(point => ({
+  editorState.lassoPoints = (editorState.lassoPoints || []).map((point) => ({
     x: axis === 'h' ? width - point.x : point.x,
     y: axis === 'v' ? height - point.y : point.y,
   }));
@@ -710,12 +730,12 @@ export function flipDocument(editorState, axis) {
     {
       values: guides.vertical,
       limit: width,
-      map: axis === 'h' ? value => width - value : value => value,
+      map: axis === 'h' ? (value) => width - value : (value) => value,
     },
     {
       values: guides.horizontal,
       limit: height,
-      map: axis === 'v' ? value => height - value : value => value,
+      map: axis === 'v' ? (value) => height - value : (value) => value,
     },
   );
   syncDocumentCanvas(editorState, width, height);
@@ -757,9 +777,7 @@ function recenterLayer(editorState, layer, before) {
 }
 
 function flipMatrixAbout(centerX, centerY, axis) {
-  return axis === 'h'
-    ? [-1, 0, 0, 1, 2 * centerX, 0]
-    : [1, 0, 0, -1, 0, 2 * centerY];
+  return axis === 'h' ? [-1, 0, 0, 1, 2 * centerX, 0] : [1, 0, 0, -1, 0, 2 * centerY];
 }
 
 function rotateMatrixAbout(centerX, centerY, degrees) {
@@ -767,11 +785,7 @@ function rotateMatrixAbout(centerX, centerY, degrees) {
   const cos = Math.round(Math.cos(radians));
   const sin = Math.round(Math.sin(radians));
   // T(center) · R · T(-center)
-  return [
-    cos, sin, -sin, cos,
-    centerX - cos * centerX + sin * centerY,
-    centerY - sin * centerX - cos * centerY,
-  ];
+  return [cos, sin, -sin, cos, centerX - cos * centerX + sin * centerY, centerY - sin * centerX - cos * centerY];
 }
 
 function transformLayerMasks(layer, transform) {
@@ -802,9 +816,8 @@ export function flipLayer(editorState, layer, axis) {
     if ((mask.space || (mask.mode === 'layer' ? 'layer' : 'document')) === 'layer') {
       const ox = Number(maskOffset.x) || 0;
       const oy = Number(maskOffset.y) || 0;
-      mask.offset = axis === 'h'
-        ? { x: before.width - ox - maskWidth, y: oy }
-        : { x: ox, y: before.height - oy - maskHeight };
+      mask.offset =
+        axis === 'h' ? { x: before.width - ox - maskWidth, y: oy } : { x: ox, y: before.height - oy - maskHeight };
     }
   });
   invalidateLayerCaches(layer);

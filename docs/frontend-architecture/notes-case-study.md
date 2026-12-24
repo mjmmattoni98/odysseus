@@ -27,28 +27,28 @@ data, view preferences, selection, undo, CRUD, date calculations, reminders,
 browser persistence, editor autosave, rendering, canvas tools and window management.
 Its import evaluated storage preferences and scheduled reminder initialization.
 
-| Original responsibility | Maintained owner |
-| --- | --- |
-| Completion, tags, recurrence, date labels and serialization | `domain/recurrence.js`, `domain/noteRules.js` |
-| Notes data and selection/filter/editing state | `application/state.js`, instantiated once in `index.js` |
-| CRUD, undo and fetch completion ordering | `application/workflows.js`, `cardOperations.js`, `deletion.js` |
-| Checklist mutations and rollback | `application/checklistOperations.js` |
-| Editor optimistic submission and recovery | `application/submission.js` |
-| Serialized autosave and synchronous backup | `application/drafts.js`; form collection in `ui/draftEditor.js` |
-| Filtering, searching and ordering | `application/queries.js`; controls in `ui/filters.js` and `toolbar.js` |
-| Selected-note attachment and bulk requests | `application/selection.js`; controls in `ui/selection.js` |
-| Existing agent-solve workflow | `application/agentActions.js`, through supplied HTTP/session ports |
-| HTTP, persistence and browser notifications | `infrastructure/http.js`, `storage.js`, `notifications.js` |
-| Background scheduler and delivery decisions | `application/reminders.js` |
-| Panel mounting, closing, keyboard handling and navigation | `ui/panel.js` |
-| Docking, fullscreen bounds and stacking | `ui/windowLayout.js`, using existing shared capabilities |
-| Cards, card gestures, quick add and masonry | `ui/cardRendering.js`, `cardInteractions.js`, `cardChecklist.js`, `cardReorder.js`, `quickAdd.js`, `layout.js` |
-| Editor types, colors, reminders and checklists | `ui/editor.js`, `colors.js`, `reminderPicker.js`, `checklist.js` |
-| Drawing, local drawing undo and PNG upload | `ui/drawing.js` |
-| Mobile reader/editor and reorder gestures | `ui/mobileEditor.js`, `mobileReorder.js`, `checklistReorder.js` |
-| Clipboard, safe rendering and reminder display | `ui/clipboard.js`, `text.js`, `reminderDisplay.js` |
-| Owned document/window listener disposal | `ui/lifecycle.js`, with panel and observer disposal callbacks |
-| Composition and supported exports | `index.js`; five-line legacy facade at `static/js/notes.js` |
+| Original responsibility                                     | Maintained owner                                                                                               |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Completion, tags, recurrence, date labels and serialization | `domain/recurrence.js`, `domain/noteRules.js`                                                                  |
+| Notes data and selection/filter/editing state               | `application/state.js`, instantiated once in `index.js`                                                        |
+| CRUD, undo and fetch completion ordering                    | `application/workflows.js`, `cardOperations.js`, `deletion.js`                                                 |
+| Checklist mutations and rollback                            | `application/checklistOperations.js`                                                                           |
+| Editor optimistic submission and recovery                   | `application/submission.js`                                                                                    |
+| Serialized autosave and synchronous backup                  | `application/drafts.js`; form collection in `ui/draftEditor.js`                                                |
+| Filtering, searching and ordering                           | `application/queries.js`; controls in `ui/filters.js` and `toolbar.js`                                         |
+| Selected-note attachment and bulk requests                  | `application/selection.js`; controls in `ui/selection.js`                                                      |
+| Existing agent-solve workflow                               | `application/agentActions.js`, through supplied HTTP/session ports                                             |
+| HTTP, persistence and browser notifications                 | `infrastructure/http.js`, `storage.js`, `notifications.js`                                                     |
+| Background scheduler and delivery decisions                 | `application/reminders.js`                                                                                     |
+| Panel mounting, closing, keyboard handling and navigation   | `ui/panel.js`                                                                                                  |
+| Docking, fullscreen bounds and stacking                     | `ui/windowLayout.js`, using existing shared capabilities                                                       |
+| Cards, card gestures, quick add and masonry                 | `ui/cardRendering.js`, `cardInteractions.js`, `cardChecklist.js`, `cardReorder.js`, `quickAdd.js`, `layout.js` |
+| Editor types, colors, reminders and checklists              | `ui/editor.js`, `colors.js`, `reminderPicker.js`, `checklist.js`                                               |
+| Drawing, local drawing undo and PNG upload                  | `ui/drawing.js`                                                                                                |
+| Mobile reader/editor and reorder gestures                   | `ui/mobileEditor.js`, `mobileReorder.js`, `checklistReorder.js`                                                |
+| Clipboard, safe rendering and reminder display              | `ui/clipboard.js`, `text.js`, `reminderDisplay.js`                                                             |
+| Owned document/window listener disposal                     | `ui/lifecycle.js`, with panel and observer disposal callbacks                                                  |
+| Composition and supported exports                           | `index.js`; five-line legacy facade at `static/js/notes.js`                                                    |
 
 The feature has 41 maintained modules: two domain, eleven application, three
 infrastructure, twenty-four UI and one index. Source is counted once, excluding
@@ -160,16 +160,16 @@ new-chat reset. Live model execution is not part of that probe.
 
 ## Persistence and HTTP contracts
 
-| Key | Preserved format |
-| --- | --- |
-| `odysseus-notes-view` | `list` or `grid` |
-| `odysseus-notes-labels-collapsed` | `1` or `0` |
-| `odysseus-notes-first-open-hint-v1` | Existing first-open marker |
-| `odysseus-notes-reminder-fired` | JSON array of IDs |
-| `odysseus-notes-reminder-glowed` | JSON array of IDs |
-| `odysseus-notes-reminder-pending-highlight` | JSON array of IDs |
-| `odysseus-notes-reminder-active-highlight` | JSON array of IDs |
-| `odysseus-notes-reminder-dismissed-at` | Decimal millisecond timestamp |
+| Key                                                          | Preserved format                     |
+| ------------------------------------------------------------ | ------------------------------------ |
+| `odysseus-notes-view`                                        | `list` or `grid`                     |
+| `odysseus-notes-labels-collapsed`                            | `1` or `0`                           |
+| `odysseus-notes-first-open-hint-v1`                          | Existing first-open marker           |
+| `odysseus-notes-reminder-fired`                              | JSON array of IDs                    |
+| `odysseus-notes-reminder-glowed`                             | JSON array of IDs                    |
+| `odysseus-notes-reminder-pending-highlight`                  | JSON array of IDs                    |
+| `odysseus-notes-reminder-active-highlight`                   | JSON array of IDs                    |
+| `odysseus-notes-reminder-dismissed-at`                       | Decimal millisecond timestamp        |
 | `odysseus-note-draft-<id>` and `odysseus-note-draft-__new__` | Existing JSON draft fields and `_ts` |
 
 CRUD, reorder, upload, reminder firing, default-chat lookup, session creation and
@@ -184,14 +184,14 @@ bitmap. A drawing remains ephemeral until its explicit PNG upload, as before.
 
 ## Lifecycle scopes and explicit corrections
 
-| Scope | Owner and disposal |
-| --- | --- |
-| Browser page | One reminder startup timeout and interval; page termination ends them. The reminder factory also has explicit disposal. |
-| Open panel | Capture/bubble keyboard handlers, reorder listeners and masonry observer; both close paths dispose them. |
-| Editor/canvas | Local DOM handlers and draft workflow; drawing's window listener is released when its canvas detaches or the panel closes. |
-| Mobile editor/gesture | Overlay and document touch handlers; owner replacement and panel disposal remove handlers and reset registration flags. |
-| Menus/hints | Notes portals close with the panel; shared dismiss functions unregister their Escape/tour lifetimes. |
-| File picker | Existing completion or 30-second cleanup owns the temporary input. |
+| Scope                 | Owner and disposal                                                                                                         |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Browser page          | One reminder startup timeout and interval; page termination ends them. The reminder factory also has explicit disposal.    |
+| Open panel            | Capture/bubble keyboard handlers, reorder listeners and masonry observer; both close paths dispose them.                   |
+| Editor/canvas         | Local DOM handlers and draft workflow; drawing's window listener is released when its canvas detaches or the panel closes. |
+| Mobile editor/gesture | Overlay and document touch handlers; owner replacement and panel disposal remove handlers and reset registration flags.    |
+| Menus/hints           | Notes portals close with the panel; shared dismiss functions unregister their Escape/tour lifetimes.                       |
+| File picker           | Existing completion or 30-second cleanup owns the temporary input.                                                         |
 
 Two implementation corrections follow the user's explicit lifecycle requirements.
 The original close paths canceled the supposedly background reminder interval.

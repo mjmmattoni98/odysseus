@@ -7,14 +7,14 @@ Thanks for helping improve Odysseus. The best contributions are **focused, revie
 
 ## At a glance
 
-| Topic | What contributors should do |
-| --- | --- |
-| **Branch** | Target `dev`; `main` is the curated release branch |
-| **Scope** | One coherent change per PR; coordinate larger modularization work through [#4071](https://github.com/odysseus-dev/odysseus/issues/4071) |
-| **Validation** | Document commands, results, runtime checks, and anything not tested |
-| **Visual changes** | Run the UI, match the existing visual language, and attach screenshots or clips |
-| **Review** | Follow the [risk-based maintainer policy](docs/maintainers/changes-and-review.md) and applicable repository protections |
-| **Security** | Report vulnerabilities privately using [SECURITY.md](SECURITY.md) |
+| Topic              | What contributors should do                                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Branch**         | Target `dev`; `main` is the curated release branch                                                                                      |
+| **Scope**          | One coherent change per PR; coordinate larger modularization work through [#4071](https://github.com/odysseus-dev/odysseus/issues/4071) |
+| **Validation**     | Document commands, results, runtime checks, and anything not tested                                                                     |
+| **Visual changes** | Run the UI, match the existing visual language, and attach screenshots or clips                                                         |
+| **Review**         | Follow the [risk-based maintainer policy](docs/maintainers/changes-and-review.md) and applicable repository protections                 |
+| **Security**       | Report vulnerabilities privately using [SECURITY.md](SECURITY.md)                                                                       |
 
 **Jump to:** [Branches](#branch-model) · [Getting started](#before-you-start) · [Setup](#setup) · [Checks](#running-checks) · [Tests](#adding-and-organizing-tests) · [Pull requests](#pull-requests) · [Modularization](#structural-changes-and-modularization) · [Visual changes](#style-and-visual-changes) · [Code conventions](#code-conventions) · [Issue reports](#issue-reports)
 
@@ -22,9 +22,9 @@ Thanks for helping improve Odysseus. The best contributions are **focused, revie
 
 ## Branch model
 
-| Branch | Purpose |
-| --- | --- |
-| **`dev`** | Default integration branch and target for every public PR. Work can be in flux. |
+| Branch     | Purpose                                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`dev`**  | Default integration branch and target for every public PR. Work can be in flux.                                                              |
 | **`main`** | Curated release branch. A [Release Maintainer](docs/maintainers/testing-and-releases.md#release-ownership) promotes a verified `dev` commit. |
 
 If your PR accidentally targets `main`, use **Edit** on GitHub to change its base to `dev`. Changing the base does not itself require a rebase.
@@ -139,13 +139,13 @@ The [Odysseus maintainer handbook](docs/maintainers/README.md) is authoritative 
 
 Keep PRs **cohesive**. Small, focused changes are the default. A larger, coordinated module decomposition may be appropriate under the criteria below, but unrelated cleanup, formatting, refactors, and behavior changes must not be mixed.
 
-| Include in the PR | Why it matters |
-| --- | --- |
-| **Summary and scope** | Explain the problem, intended behavior, and areas changed |
-| **Linked issue** | Connect the PR to the existing report or approved work, for example `Fixes #123` or `Part of #4071` |
-| **Validation evidence** | Show manual test steps or automated results that exercise the actual behavior |
-| **UI evidence, when applicable** | Attach screenshots or short recordings from the running application |
-| **Limitations** | Clearly identify tests or environments that were not exercised |
+| Include in the PR                | Why it matters                                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Summary and scope**            | Explain the problem, intended behavior, and areas changed                                           |
+| **Linked issue**                 | Connect the PR to the existing report or approved work, for example `Fixes #123` or `Part of #4071` |
+| **Validation evidence**          | Show manual test steps or automated results that exercise the actual behavior                       |
+| **UI evidence, when applicable** | Attach screenshots or short recordings from the running application                                 |
+| **Limitations**                  | Clearly identify tests or environments that were not exercised                                      |
 
 For exact required sections and attestations, follow the current [PR template](.github/pull_request_template.md).
 
@@ -200,13 +200,13 @@ For any change affecting buttons, icons, typography, colors, spacing, layout, CS
 
 ## Issue Reports
 
-| Bug reports should include | Model-serving reports should additionally include |
-| --- | --- |
+| Bug reports should include                      | Model-serving reports should additionally include          |
+| ----------------------------------------------- | ---------------------------------------------------------- |
 | Installation method (Docker, Python, WSL, etc.) | Backend (Ollama, vLLM, SGLang, llama.cpp, LM Studio, etc.) |
-| OS, browser, and device when relevant | Model name |
-| Exact reproduction steps | GPU/CPU and operating system |
-| Expected versus actual behavior | Cookbook task logs or backend/server logs |
-| Relevant logs, screenshots, or terminal output | Relevant backend configuration |
+| OS, browser, and device when relevant           | Model name                                                 |
+| Exact reproduction steps                        | GPU/CPU and operating system                               |
+| Expected versus actual behavior                 | Cookbook task logs or backend/server logs                  |
+| Relevant logs, screenshots, or terminal output  | Relevant backend configuration                             |
 
 Issues containing only "help", "does not work", or an unexplained screenshot may be closed as not actionable. Start with a reproducible problem or use [Discussions](https://github.com/odysseus-dev/odysseus/discussions) for setup questions.
 

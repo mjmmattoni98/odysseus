@@ -49,8 +49,10 @@ export async function showCardDavForm({ formEl, renderList, closeForm }) {
         <div id="cm-list" class="contacts-list"><div style="opacity:0.4;font-size:11px;padding:8px 2px;">Loading…</div></div>
       </div>`;
   try {
-    const r = await fetch('/api/contacts/config', { credentials: 'same-origin' }); const d = await r.json();
-    el('uf-carddav-url').value = d.url || ''; el('uf-carddav-user').value = d.username || '';
+    const r = await fetch('/api/contacts/config', { credentials: 'same-origin' });
+    const d = await r.json();
+    el('uf-carddav-url').value = d.url || '';
+    el('uf-carddav-user').value = d.username || '';
     // Server masks the password as '***' when one is saved (or '' when
     // none). Surface that state via the input's placeholder so users
     // can tell their password is already on file without us echoing it.
@@ -59,13 +61,21 @@ export async function showCardDavForm({ formEl, renderList, closeForm }) {
   } catch (_) {}
   el('uf-carddav-cancel').addEventListener('click', () => {
     if (typeof closeForm === 'function') closeForm();
-    else { formEl.style.display = 'none'; formEl.innerHTML = ''; }
+    else {
+      formEl.style.display = 'none';
+      formEl.innerHTML = '';
+    }
   });
   el('uf-carddav-save').addEventListener('click', async () => {
     const body = { carddav_url: el('uf-carddav-url').value, carddav_username: el('uf-carddav-user').value };
     if (el('uf-carddav-pass').value) body.carddav_password = el('uf-carddav-pass').value;
     try {
-      await fetch('/api/contacts/config', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      await fetch('/api/contacts/config', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
       el('uf-carddav-msg').textContent = 'Saved';
       el('uf-carddav-msg').style.color = 'var(--green, #50fa7b)';
       // Refresh both the sub-panel (contacts manager) AND the
@@ -93,9 +103,17 @@ export async function showCardDavForm({ formEl, renderList, closeForm }) {
     const address = el('cm-add-address')?.value.trim() || '';
     // Need at least a name or email; address-only entries without a
     // name aren't useful as a contact.
-    if (!name && !email) { (name ? el('cm-add-email') : el('cm-add-name')).focus(); return; }
+    if (!name && !email) {
+      (name ? el('cm-add-email') : el('cm-add-name')).focus();
+      return;
+    }
     try {
-      await fetch('/api/contacts/add', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, phone, address }) });
+      await fetch('/api/contacts/add', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, phone, address }),
+      });
     } catch (_) {}
     el('cm-add-name').value = '';
     el('cm-add-email').value = '';
@@ -107,16 +125,24 @@ export async function showCardDavForm({ formEl, renderList, closeForm }) {
   const _downloadContacts = async (format) => {
     const btn = el(format === 'csv' ? 'cm-export-csv-btn' : 'cm-export-vcf-btn');
     const orig = btn ? btn.textContent : '';
-    if (btn) { btn.textContent = 'Exporting...'; btn.disabled = true; }
+    if (btn) {
+      btn.textContent = 'Exporting...';
+      btn.disabled = true;
+    }
     try {
-      const res = await fetch(`/api/contacts/export?format=${encodeURIComponent(format)}`, { credentials: 'same-origin' });
+      const res = await fetch(`/api/contacts/export?format=${encodeURIComponent(format)}`, {
+        credentials: 'same-origin',
+      });
       if (!res.ok) throw new Error('Export failed');
       const blob = await res.blob();
       downloadBlob(blob, format === 'csv' ? 'odysseus-contacts.csv' : 'odysseus-contacts.vcf', 1000);
     } catch (_) {
       uiModule.showError ? uiModule.showError('Export failed') : alert('Export failed');
     } finally {
-      if (btn) { btn.textContent = orig; btn.disabled = false; }
+      if (btn) {
+        btn.textContent = orig;
+        btn.disabled = false;
+      }
     }
   };
   el('cm-export-vcf-btn')?.addEventListener('click', () => _downloadContacts('vcf'));
@@ -131,20 +157,32 @@ export async function showCardDavForm({ formEl, renderList, closeForm }) {
     if (!files.length) return;
     const btn = el('cm-import-btn');
     const orig = btn ? btn.textContent : '';
-    if (btn) { btn.textContent = 'Importing…'; btn.disabled = true; }
+    if (btn) {
+      btn.textContent = 'Importing…';
+      btn.disabled = true;
+    }
     try {
-      const texts = await Promise.all(files.map(f => f.text()));
+      const texts = await Promise.all(files.map((f) => f.text()));
       const vcfParts = [];
       const csvParts = [];
       texts.forEach((text, idx) => {
         const name = (files[idx]?.name || '').toLowerCase();
-        if (name.endsWith('.csv') || !String(text || '').toUpperCase().includes('BEGIN:VCARD')) csvParts.push(text);
+        if (
+          name.endsWith('.csv') ||
+          !String(text || '')
+            .toUpperCase()
+            .includes('BEGIN:VCARD')
+        )
+          csvParts.push(text);
         else vcfParts.push(text);
       });
-      let imported = 0, total = 0, failed = 0;
+      let imported = 0,
+        total = 0,
+        failed = 0;
       const _postImport = async (body) => {
         const r = await fetch('/api/contacts/import', {
-          method: 'POST', credentials: 'same-origin',
+          method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         });
@@ -162,7 +200,10 @@ export async function showCardDavForm({ formEl, renderList, closeForm }) {
     } catch (err) {
       uiModule.showError ? uiModule.showError(err?.message || 'Import failed') : alert(err?.message || 'Import failed');
     } finally {
-      if (btn) { btn.textContent = orig; btn.disabled = false; }
+      if (btn) {
+        btn.textContent = orig;
+        btn.disabled = false;
+      }
       e.target.value = '';
       await _renderContactsManager();
     }
@@ -181,7 +222,8 @@ async function _renderContactsManager() {
     const d = await r.json();
     contacts = d.contacts || [];
   } catch (_) {
-    list.innerHTML = '<div style="opacity:0.5;font-size:11px;padding:8px 2px;">Failed to load contacts (check CardDAV config above).</div>';
+    list.innerHTML =
+      '<div style="opacity:0.5;font-size:11px;padding:8px 2px;">Failed to load contacts (check CardDAV config above).</div>';
     return;
   }
   const cnt = el('cm-count');
@@ -196,26 +238,26 @@ async function _renderContactsManager() {
   // Live filter — search across name/emails/phones/address.
   const searchInput = el('cm-search');
   const q = (searchInput?.value || '').trim().toLowerCase();
-  const filtered = !q ? contacts : contacts.filter(c => {
-    const hay = [
-      c.name || '',
-      (c.emails || []).join(' '),
-      (c.phones || []).join(' '),
-      c.address || '',
-    ].join(' ').toLowerCase();
-    return hay.includes(q);
-  });
+  const filtered = !q
+    ? contacts
+    : contacts.filter((c) => {
+        const hay = [c.name || '', (c.emails || []).join(' '), (c.phones || []).join(' '), c.address || '']
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(q);
+      });
   if (cnt) cnt.textContent = contacts.length ? `(${filtered.length}/${contacts.length})` : '';
 
   if (!filtered.length) {
     list.innerHTML = `<div style="opacity:0.4;font-size:11px;padding:8px 2px;">${q ? 'No matches.' : 'No contacts yet.'}</div>`;
   } else {
-    list.innerHTML = filtered.map(c => {
-      const emails = (c.emails || []).join(', ');
-      const phones = (c.phones || []).join(', ');
-      const address = c.address || '';
-      const sub = [emails, phones, address].filter(Boolean).join(' · ');
-      return `<div class="contact-row" data-uid="${esc(c.uid)}">
+    list.innerHTML = filtered
+      .map((c) => {
+        const emails = (c.emails || []).join(', ');
+        const phones = (c.phones || []).join(', ');
+        const address = c.address || '';
+        const sub = [emails, phones, address].filter(Boolean).join(' · ');
+        return `<div class="contact-row" data-uid="${esc(c.uid)}">
           <div class="contact-row-view" style="display:flex;align-items:center;gap:8px;">
             <div style="flex:1;min-width:0;">
               <div class="contact-name" style="font-size:12px;font-weight:600;">${esc(c.name || '(no name)')}</div>
@@ -238,7 +280,8 @@ async function _renderContactsManager() {
             <div style="display:flex;gap:6px;"><button class="admin-btn-sm contact-save">Save</button><button class="admin-btn-sm contact-cancel" style="opacity:0.7;">Cancel</button></div>
           </div>
         </div>`;
-    }).join('');
+      })
+      .join('');
   }
 
   // Wire the search input — debounced so we don't refetch on every key.
@@ -253,7 +296,7 @@ async function _renderContactsManager() {
   // Stash latest contacts so the search input doesn't have to refetch.
   list._lastContacts = contacts;
   // Wire each row's edit / delete / save / cancel.
-  list.querySelectorAll('.contact-row').forEach(row => {
+  list.querySelectorAll('.contact-row').forEach((row) => {
     const uid = row.dataset.uid;
     const view = row.querySelector('.contact-row-view');
     const editForm = row.querySelector('.contact-row-edit');
@@ -268,12 +311,25 @@ async function _renderContactsManager() {
     row.querySelector('.contact-save')?.addEventListener('click', async () => {
       const body = {
         name: row.querySelector('.contact-edit-name').value.trim(),
-        emails: row.querySelector('.contact-edit-emails').value.split(',').map(s => s.trim()).filter(Boolean),
-        phones: row.querySelector('.contact-edit-phones').value.split(',').map(s => s.trim()).filter(Boolean),
+        emails: row
+          .querySelector('.contact-edit-emails')
+          .value.split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        phones: row
+          .querySelector('.contact-edit-phones')
+          .value.split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
         address: row.querySelector('.contact-edit-address')?.value.trim() || '',
       };
       try {
-        await fetch('/api/contacts/' + encodeURIComponent(uid), { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        await fetch('/api/contacts/' + encodeURIComponent(uid), {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
       } catch (_) {}
       await _renderContactsManager();
     });

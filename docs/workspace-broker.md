@@ -43,19 +43,19 @@ owner can start a run:
 
 Any failure refuses startup. While mounted:
 
-* `apply_patch` for the mounted workspace runs inside the Gate08 dispatch
+- `apply_patch` for the mounted workspace runs inside the Gate08 dispatch
   (request authority, external-context gate, action journal), is sealed and
   read through the broker, durably reserved before it is sent and settled from
   the broker's verified disposition;
-* `read_file`, `ls`, `glob`, `grep` and `get_workspace` use bounded broker queries
+- `read_file`, `ls`, `glob`, `grep` and `get_workspace` use bounded broker queries
   and require a current root covering the full workspace;
-* `bash` and `python` run in a disposable copy using mandatory filesystem and
+- `bash` and `python` run in a disposable copy using mandatory filesystem and
   process containment. The result states that the command wrote no persistent
   workspace changes. A bounded text diff carries the original SHA-256 of every
   updated or deleted file. A subsequent `apply_patch` must pass normal admission
   and stale-preimage checks before the broker commits it;
-* background jobs and unmediated workspace tools are withheld and refused;
-* a lost or ambiguous exchange poisons the channel; further patches fail
+- background jobs and unmediated workspace tools are withheld and refused;
+- a lost or ambiguous exchange poisons the channel; further patches fail
   closed until a supervised restart recovers the outcome by status.
 
 An exact approval for a protected patch binds its text and the observed file

@@ -73,7 +73,7 @@ async function waitFor(url, timeoutMs = 60000) {
     try {
       if ((await fetch(url)).status < 500) return;
     } catch (_) {}
-    await new Promise(r => setTimeout(r, 300));
+    await new Promise((r) => setTimeout(r, 300));
   }
   throw new Error(`Server did not start at ${url}`);
 }
@@ -127,9 +127,13 @@ async function startApp(name, appRoot, port) {
     { env, cwd: appRoot, detached: true, stdio: ['ignore', 'pipe', 'pipe'] },
   );
   let log = '';
-  proc.stdout.on('data', d => { log += d; });
-  proc.stderr.on('data', d => { log += d; });
-  const exited = new Promise(done => proc.once('exit', done));
+  proc.stdout.on('data', (d) => {
+    log += d;
+  });
+  proc.stderr.on('data', (d) => {
+    log += d;
+  });
+  const exited = new Promise((done) => proc.once('exit', done));
   const server = { name, proc, exited, log: () => log };
   servers.push(server);
   await waitFor(`http://127.0.0.1:${port}/api/health`);
@@ -137,22 +141,31 @@ async function startApp(name, appRoot, port) {
 }
 
 async function stopApp(server) {
-  try { process.kill(-server.proc.pid, 'SIGKILL'); } catch (_) {
-    try { server.proc.kill('SIGKILL'); } catch (_) {}
+  try {
+    process.kill(-server.proc.pid, 'SIGKILL');
+  } catch (_) {
+    try {
+      server.proc.kill('SIGKILL');
+    } catch (_) {}
   }
-  await Promise.race([server.exited, new Promise(r => setTimeout(r, 5000))]);
+  await Promise.race([server.exited, new Promise((r) => setTimeout(r, 5000))]);
 }
 
 function cleanup() {
   for (const server of servers.splice(0)) {
-    try { process.kill(-server.proc.pid, 'SIGKILL'); } catch (_) {}
+    try {
+      process.kill(-server.proc.pid, 'SIGKILL');
+    } catch (_) {}
   }
   for (const dir of scratch.splice(0)) {
     if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
   }
 }
 process.on('exit', cleanup);
-process.on('SIGINT', () => { cleanup(); process.exit(130); });
+process.on('SIGINT', () => {
+  cleanup();
+  process.exit(130);
+});
 
 function getCacheName(appRoot) {
   const sw = readFileSync(join(appRoot, 'static', 'sw.js'), 'utf8');
@@ -163,7 +176,7 @@ async function until(page, predicate, argument, timeoutMs = 60000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     if (await page.evaluate(predicate, argument)) return;
-    await new Promise(r => setTimeout(r, 250));
+    await new Promise((r) => setTimeout(r, 250));
   }
   throw new Error(`timed out waiting for: ${predicate}`);
 }
@@ -175,20 +188,29 @@ async function main() {
   const candidateCacheName = getCacheName(CANDIDATE_ROOT);
 
   check('base cache name follows repository convention', CACHE_NAME_PATTERN.test(baseCacheName), baseCacheName);
-  check('candidate cache name follows repository convention', CACHE_NAME_PATTERN.test(candidateCacheName), candidateCacheName);
-  check('candidate version differs from baseline', candidateCacheName !== baseCacheName, `${candidateCacheName} vs ${baseCacheName}`);
+  check(
+    'candidate cache name follows repository convention',
+    CACHE_NAME_PATTERN.test(candidateCacheName),
+    candidateCacheName,
+  );
+  check(
+    'candidate version differs from baseline',
+    candidateCacheName !== baseCacheName,
+    `${candidateCacheName} vs ${baseCacheName}`,
+  );
 
   const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
   const profile = tempDir('browser-profile');
   const probePage = '/static/js/panels.js?v=20260909movepicklayer1';
 
-  const launch = () => chromium.launchPersistentContext(profile, {
-    headless: true,
-    serviceWorkers: 'allow',
-    viewport: { width: 1280, height: 860 },
-    args: ['--disable-dev-shm-usage', '--no-sandbox'],
-  });
+  const launch = () =>
+    chromium.launchPersistentContext(profile, {
+      headless: true,
+      serviceWorkers: 'allow',
+      viewport: { width: 1280, height: 860 },
+      args: ['--disable-dev-shm-usage', '--no-sandbox'],
+    });
 
   // Step 1: Run deployed base app and populate baseline cache
   console.log(`Starting base app server on port ${port}...`);
@@ -205,7 +227,11 @@ async function main() {
   });
 
   const baseCaches = await page.evaluate(async () => await caches.keys());
-  check('base worker activated and cached with baseline cache', baseCaches.includes(baseCacheName), JSON.stringify(baseCaches));
+  check(
+    'base worker activated and cached with baseline cache',
+    baseCaches.includes(baseCacheName),
+    JSON.stringify(baseCaches),
+  );
 
   await context.close();
   context = null;
@@ -225,10 +251,14 @@ async function main() {
   });
 
   // Wait for new worker to activate and old cache to be removed
-  await until(page, async ({ candidateName, baseName }) => {
-    const keys = await caches.keys();
-    return keys.includes(candidateName) && !keys.includes(baseName);
-  }, { candidateName: candidateCacheName, baseName: baseCacheName });
+  await until(
+    page,
+    async ({ candidateName, baseName }) => {
+      const keys = await caches.keys();
+      return keys.includes(candidateName) && !keys.includes(baseName);
+    },
+    { candidateName: candidateCacheName, baseName: baseCacheName },
+  );
 
   await until(page, async () => {
     const reg = (await navigator.serviceWorker.getRegistrations())[0];
@@ -236,9 +266,10 @@ async function main() {
   });
 
   const upgradedCaches = await page.evaluate(async () => await caches.keys());
-  check('candidate worker activated and base cache evicted',
+  check(
+    'candidate worker activated and base cache evicted',
     upgradedCaches.includes(candidateCacheName) && !upgradedCaches.includes(baseCacheName),
-    JSON.stringify(upgradedCaches)
+    JSON.stringify(upgradedCaches),
   );
 
   // Step 3: Clear HTTP cache, stop server, go offline
@@ -250,7 +281,10 @@ async function main() {
   await stopApp(candidateServer);
   await context.setOffline(true);
 
-  const stillUp = await fetch(`${origin}/api/health`).then(() => true, () => false);
+  const stillUp = await fetch(`${origin}/api/health`).then(
+    () => true,
+    () => false,
+  );
   check('server is offline and unreachable', !stillUp);
 
   // Step 4: Open offline page and test entry points and shared modules
@@ -259,9 +293,11 @@ async function main() {
   const consoleErrors = [];
   const pageErrors = [];
 
-  offlinePage.on('requestfailed', req => failedRequests.push(req.url()));
-  offlinePage.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
-  offlinePage.on('pageerror', err => pageErrors.push(err.message));
+  offlinePage.on('requestfailed', (req) => failedRequests.push(req.url()));
+  offlinePage.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  offlinePage.on('pageerror', (err) => pageErrors.push(err.message));
 
   await offlinePage.goto(`${origin}${probePage}`, { waitUntil: 'domcontentloaded' });
   const isControlled = await offlinePage.evaluate(() => Boolean(navigator.serviceWorker.controller));
@@ -350,60 +386,73 @@ async function main() {
     res.confettiImported = Boolean(confetti);
 
     // Track resources loaded by the offline page
-    res.loadedUrls = performance.getEntriesByType('resource').map(e => new URL(e.name).pathname);
+    res.loadedUrls = performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname);
 
     return res;
   });
 
-  check('domain modules loaded offline correctly',
+  check(
+    'domain modules loaded offline correctly',
     testResults.escaped === '&lt;span class=&quot;test&quot;&gt;' &&
-    testResults.archiveAge === '2m ago' &&
-    testResults.compactedScheme === 'https://example.com',
-    JSON.stringify({ escaped: testResults.escaped, archiveAge: testResults.archiveAge, compactedScheme: testResults.compactedScheme })
+      testResults.archiveAge === '2m ago' &&
+      testResults.compactedScheme === 'https://example.com',
+    JSON.stringify({
+      escaped: testResults.escaped,
+      archiveAge: testResults.archiveAge,
+      compactedScheme: testResults.compactedScheme,
+    }),
   );
 
-  check('platform modules loaded offline correctly',
-    testResults.hasClipFunc && testResults.hasDebounceFunc && testResults.hasDownloadFunc
+  check(
+    'platform modules loaded offline correctly',
+    testResults.hasClipFunc && testResults.hasDebounceFunc && testResults.hasDownloadFunc,
   );
 
-  check('UI modules loaded offline correctly',
-    testResults.steppedOption === 1 && testResults.hasEscStack && testResults.hasDrag && testResults.hasResize && testResults.hasSnap
+  check(
+    'UI modules loaded offline correctly',
+    testResults.steppedOption === 1 &&
+      testResults.hasEscStack &&
+      testResults.hasDrag &&
+      testResults.hasResize &&
+      testResults.hasSnap,
   );
 
-  check('updated consumer entry points loaded offline with new dependencies',
+  check(
+    'updated consumer entry points loaded offline with new dependencies',
     testResults.galleryEditorImported &&
-    testResults.panelsImported &&
-    testResults.settingsImported &&
-    testResults.agentFormImported &&
-    testResults.carddavFormImported &&
-    testResults.emailFormImported &&
-    testResults.settingsSearchImported &&
-    testResults.preflightImported &&
-    testResults.normalizedDir === '/home/user/models' &&
-    testResults.cookbookScheduleImported &&
-    testResults.authStatusImported &&
-    testResults.appConfigImported &&
-    testResults.storageImported &&
-    testResults.confettiImported
+      testResults.panelsImported &&
+      testResults.settingsImported &&
+      testResults.agentFormImported &&
+      testResults.carddavFormImported &&
+      testResults.emailFormImported &&
+      testResults.settingsSearchImported &&
+      testResults.preflightImported &&
+      testResults.normalizedDir === '/home/user/models' &&
+      testResults.cookbookScheduleImported &&
+      testResults.authStatusImported &&
+      testResults.appConfigImported &&
+      testResults.storageImported &&
+      testResults.confettiImported,
   );
 
-  const unexpectedFailures = failedRequests.filter(url => !url.includes('/api/'));
+  const unexpectedFailures = failedRequests.filter((url) => !url.includes('/api/'));
   check('zero unexpected failed requests offline', unexpectedFailures.length === 0, unexpectedFailures.join(', '));
-  const MODULE_LOAD_FAILURE = /Failed to fetch dynamically imported module|Failed to load module script|Failed to resolve module specifier|error loading dynamically imported module/i;
-  const moduleErrors = [...consoleErrors, ...pageErrors].filter(text => MODULE_LOAD_FAILURE.test(text));
+  const MODULE_LOAD_FAILURE =
+    /Failed to fetch dynamically imported module|Failed to load module script|Failed to resolve module specifier|error loading dynamically imported module/i;
+  const moduleErrors = [...consoleErrors, ...pageErrors].filter((text) => MODULE_LOAD_FAILURE.test(text));
   check('zero module load errors offline', moduleErrors.length === 0, moduleErrors.join(' | '));
 
   console.log(`\nUpgrade and offline transition verification completed successfully!`);
 }
 
 main()
-  .catch(err => {
+  .catch((err) => {
     console.error(err);
     check('upgrade script ran to completion', false, err.message);
   })
   .finally(async () => {
     if (context) await context.close().catch(() => {});
-    const failed = results.filter(r => !r.pass);
+    const failed = results.filter((r) => !r.pass);
     console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
     if (failed.length) {
       for (const s of servers) console.log(`--- ${s.name} log tail ---\n${s.log().slice(-1000)}`);

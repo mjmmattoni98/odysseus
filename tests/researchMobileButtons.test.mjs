@@ -17,12 +17,17 @@ test('research primary actions retain shipped cascade sizing across mobile and d
     await page.addStyleTag({ content: css });
     for (const width of [320, 390, 600, 1024]) {
       await page.setViewportSize({ width, height: 800 });
-      const buttons = await page.locator('.research-job-header button').evaluateAll(nodes => nodes.map(node => {
-        const rect = node.getBoundingClientRect();
-        return { width: rect.width, height: rect.height,
-          icon: node.querySelector('svg').getBoundingClientRect().width,
-          labelHidden: getComputedStyle(node.querySelector('.task-state-label')).display === 'none' };
-      }));
+      const buttons = await page.locator('.research-job-header button').evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const rect = node.getBoundingClientRect();
+          return {
+            width: rect.width,
+            height: rect.height,
+            icon: node.querySelector('svg').getBoundingClientRect().width,
+            labelHidden: getComputedStyle(node.querySelector('.task-state-label')).display === 'none',
+          };
+        }),
+      );
       for (const button of buttons) {
         if (width <= 600) {
           // Assert the complete shipped cascade, not the historical
@@ -39,5 +44,7 @@ test('research primary actions retain shipped cascade sizing across mobile and d
         }
       }
     }
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
 });

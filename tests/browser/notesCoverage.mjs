@@ -27,7 +27,11 @@ async function flush(page, { final = true } = {}) {
   const result = [];
   for (const entry of entries) {
     let pathname;
-    try { pathname = new URL(entry.url).pathname; } catch { continue; }
+    try {
+      pathname = new URL(entry.url).pathname;
+    } catch {
+      continue;
+    }
     if (!pathname.startsWith(PREFIX)) continue;
     const file = path.join(ROOT, 'frontend', 'src', 'features', 'notes', pathname.slice(PREFIX.length));
     if (!fs.existsSync(file)) continue;
@@ -56,7 +60,10 @@ function instrumentContext(context) {
       };
     }
     const closePage = page.close.bind(page);
-    page.close = async (...closeArgs) => { await flush(page); return closePage(...closeArgs); };
+    page.close = async (...closeArgs) => {
+      await flush(page);
+      return closePage(...closeArgs);
+    };
     return page;
   };
   const close = context.close.bind(context);

@@ -24,7 +24,7 @@ Use for open-ended public-web lookup, current facts, news, recommendations, or e
 Typical arguments:
 
 ```json
-{"query":"current AI news"}
+{ "query": "current AI news" }
 ```
 
 ### `web_fetch`
@@ -32,7 +32,7 @@ Typical arguments:
 Use to read a specific URL supplied by the user or found in search results. Prefer this over `web_search` when the URL is already known.
 
 ```json
-{"url":"https://example.com/article"}
+{ "url": "https://example.com/article" }
 ```
 
 ### `private_browser`
@@ -40,11 +40,11 @@ Use to read a specific URL supplied by the user or found in search results. Pref
 Use for JavaScript-heavy pages, login/session state, clicking, filling forms, screenshots, or rendered DOM inspection. Start with `open` plus `snapshot`; interact only with element references returned by the latest snapshot. Do not guess refs or repeatedly retry an unchanged failed action.
 
 ```json
-{"action":"batch","commands":[["open","https://www.ikea.com"],["snapshot"]]}
+{ "action": "batch", "commands": [["open", "https://www.ikea.com"], ["snapshot"]] }
 ```
 
 ```json
-{"action":"click","target":"@e12"}
+{ "action": "click", "target": "@e12" }
 ```
 
 ### `youtube_tool`
@@ -68,15 +68,15 @@ Use for notes, checklists, and note reminders. Supported behavior includes list,
 Examples:
 
 ```json
-{"action":"list"}
+{ "action": "list" }
 ```
 
 ```json
-{"action":"create","title":"Packing list","content":"Passport\nCharger"}
+{ "action": "create", "title": "Packing list", "content": "Passport\nCharger" }
 ```
 
 ```json
-{"action":"delete","id":"exact-id-from-list"}
+{ "action": "delete", "id": "exact-id-from-list" }
 ```
 
 ## 3. Calendar
@@ -86,11 +86,11 @@ Full family inventory: `manage_calendar`.
 Use for listing, creating, updating, or deleting calendar events. Resolve relative dates from the supplied current date/time and use the user’s local wall time. Preserve event titles. Ask for genuinely missing required date/time information rather than inventing it. Use recurrence rules only when recurrence is explicit. Reuse exact event IDs from list results for edits/deletions.
 
 ```json
-{"action":"list_events","start":"2026-09-17T00:00:00","end":"2026-09-18T00:00:00"}
+{ "action": "list_events", "start": "2026-09-17T00:00:00", "end": "2026-09-18T00:00:00" }
 ```
 
 ```json
-{"action":"create_event","title":"Dentist","start":"2026-09-18T14:00:00","end":"2026-09-18T15:00:00"}
+{ "action": "create_event", "title": "Dentist", "start": "2026-09-18T14:00:00", "end": "2026-09-18T15:00:00" }
 ```
 
 ## 4. Email and contacts
@@ -108,15 +108,15 @@ Common routing rules:
 - Information about another person belongs in contacts; facts/preferences about the user belong in memory.
 
 ```json
-{"max_results":1,"unread_only":false}
+{ "max_results": 1, "unread_only": false }
 ```
 
 ```json
-{"query":"Cortical Labs"}
+{ "query": "Cortical Labs" }
 ```
 
 ```json
-{"uid":"exact-uid","account":"exact-account"}
+{ "uid": "exact-uid", "account": "exact-account" }
 ```
 
 ## 5. Documents
@@ -132,7 +132,7 @@ Full family inventory: `create_document`, `manage_documents`, `edit_document`, `
 When an active document or email draft is visible, treat it as the target. Do not create a second document. Never say the editor tool is unavailable when it is offered in the current contract.
 
 ```json
-{"document_id":"exact-id","find":"original text","replace":"revised text"}
+{ "document_id": "exact-id", "find": "original text", "replace": "revised text" }
 ```
 
 ## 6. Memory and chat history
@@ -142,11 +142,11 @@ Full family inventory: `manage_memory`, `search_chats`.
 Use `manage_memory` for persistent facts about the user: identity, preferences, location, and explicit remember/forget requests. Use `search_chats` to find prior conversation content. Do not store third-party contact details as user memory.
 
 ```json
-{"action":"search","query":"preferred writing style"}
+{ "action": "search", "query": "preferred writing style" }
 ```
 
 ```json
-{"action":"add","text":"The user prefers concise status reports."}
+{ "action": "add", "text": "The user prefers concise status reports." }
 ```
 
 ## 7. Tasks
@@ -156,7 +156,13 @@ Full family inventory: `manage_tasks`.
 Use for scheduled, recurring, or one-off future tasks. Supported behavior includes list, create, edit, delete, pause, resume, and run. A normal checklist item belongs in notes; a scheduled action belongs in tasks. Preserve the requested schedule and task prompt.
 
 ```json
-{"action":"create","name":"Research AI news","task_type":"research","prompt":"latest AI news","schedule":"daily"}
+{
+  "action": "create",
+  "name": "Research AI news",
+  "task_type": "research",
+  "prompt": "latest AI news",
+  "schedule": "daily"
+}
 ```
 
 ## 8. Skills
@@ -166,7 +172,7 @@ Full family inventory: `manage_skills`.
 Use for reusable skills/presets: list, search, read, add/create, update/rename, publish, unpublish, and delete/bin as permitted by the schema. Reuse exact names or IDs from search/list results. Do not claim a skill was published unless the mutation result confirms it.
 
 ```json
-{"action":"search","query":"meeting notes"}
+{ "action": "search", "query": "meeting notes" }
 ```
 
 ## 9. Shell, files, and local media
@@ -188,11 +194,11 @@ Prefer the narrow dedicated tool:
 Do not use shell/Python for web lookup. Report stdout, stderr, and failures honestly. Never fabricate command output or a file artifact.
 
 ```json
-{"command":"pwd"}
+{ "command": "pwd" }
 ```
 
 ```json
-{"path":"/workspace/README.md","offset":1,"limit":200}
+{ "path": "/workspace/README.md", "offset": 1, "limit": 200 }
 ```
 
 ## 10. Cookbook and administration

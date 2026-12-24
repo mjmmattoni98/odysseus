@@ -7,27 +7,21 @@ async function openApp(page) {
   expect(response?.ok()).toBeTruthy();
   // The runtime currently produces two #message nodes. Select the
   // initialized composer while diagnosing whether both are visible.
-  const composers = await page.locator('textarea#message').evaluateAll(nodes =>
+  const composers = await page.locator('textarea#message').evaluateAll((nodes) =>
     nodes.map((el, index) => ({
       index,
       initialized: el.dataset.startupPreserveBound === '1',
-      visible: !!el.getClientRects().length &&
-        getComputedStyle(el).visibility !== 'hidden',
+      visible: !!el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden',
       parent: el.parentElement?.className || '',
-    }))
+    })),
   );
   if (composers.length !== 1) {
     console.log('Composer DOM diagnostic:', JSON.stringify(composers));
   }
-  const activeComposer = page.locator(
-    'textarea#message[data-startup-preserve-bound="1"]'
-  );
+  const activeComposer = page.locator('textarea#message[data-startup-preserve-bound="1"]');
   await expect(activeComposer).toHaveCount(1);
   await expect(activeComposer).toBeVisible();
-  expect(
-    composers.filter(composer => composer.visible).length,
-    'Exactly one composer should be visible'
-  ).toBe(1);
+  expect(composers.filter((composer) => composer.visible).length, 'Exactly one composer should be visible').toBe(1);
 }
 
 function isMobileViewport(testInfo) {
@@ -157,7 +151,7 @@ test('browser-owned window scrolling is not globally reset', async ({ page }) =>
     spacer.style.cssText = 'position:absolute;top:3100px;width:1px;height:10px;pointer-events:none;';
     document.body.appendChild(spacer);
     window.scrollTo(0, 250);
-    await new Promise(resolve => setTimeout(resolve, 150));
+    await new Promise((resolve) => setTimeout(resolve, 150));
     return window.scrollY;
   });
   expect(value).toBeGreaterThan(100);
@@ -212,7 +206,7 @@ test('real Notes and Document panes honor safe-area geometry in the live applica
 
   // 1. Verify actual Notes UI
   const realNotes = await openNotes(page, isMobile);
-  const notesMetrics = await realNotes.evaluate(el => {
+  const notesMetrics = await realNotes.evaluate((el) => {
     const style = window.getComputedStyle(el);
     const rect = el.getBoundingClientRect();
     return {
@@ -226,7 +220,9 @@ test('real Notes and Document panes honor safe-area geometry in the live applica
 
   expect(notesMetrics.top, 'Real Notes pane top must match --sheet-top').toBe('68px');
   expect(parseFloat(notesMetrics.height), 'Real Notes pane height must respect safe area').toBeGreaterThanOrEqual(770);
-  expect(notesMetrics.rectTop, 'Real Notes pane must not overlap the 44px safe-area top notch').toBeGreaterThanOrEqual(44);
+  expect(notesMetrics.rectTop, 'Real Notes pane must not overlap the 44px safe-area top notch').toBeGreaterThanOrEqual(
+    44,
+  );
 
   // 2. Verify actual Document UI
   await openApp(page);
@@ -237,7 +233,7 @@ test('real Notes and Document panes honor safe-area geometry in the live applica
   });
 
   const realDoc = await openDocument(page, isMobile);
-  const docMetrics = await realDoc.evaluate(el => {
+  const docMetrics = await realDoc.evaluate((el) => {
     const style = window.getComputedStyle(el);
     const rect = el.getBoundingClientRect();
     return {
@@ -251,7 +247,9 @@ test('real Notes and Document panes honor safe-area geometry in the live applica
 
   expect(docMetrics.top, 'Real Document pane top must match --sheet-top').toBe('68px');
   expect(parseFloat(docMetrics.height), 'Real Document pane height must respect safe area').toBeGreaterThanOrEqual(770);
-  expect(docMetrics.rectTop, 'Real Document pane must not overlap the 44px safe-area top notch').toBeGreaterThanOrEqual(44);
+  expect(docMetrics.rectTop, 'Real Document pane must not overlap the 44px safe-area top notch').toBeGreaterThanOrEqual(
+    44,
+  );
 });
 
 test('restored floating windows clamp away from a left safe area', async ({ page }, testInfo) => {
@@ -268,23 +266,16 @@ test('restored floating windows clamp away from a left safe area', async ({ page
     try {
       // Body horizontal padding transitions over 160ms. Wait for the
       // simulated safe-area change to settle before restoring geometry.
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 300));
 
-      const padAtRestore = parseFloat(
-        getComputedStyle(document.body).paddingLeft
-      );
+      const padAtRestore = parseFloat(getComputedStyle(document.body).paddingLeft);
 
       if (Math.abs(padAtRestore - 58) > 0.5) {
-        throw new Error(
-          `Safe-area fixture did not settle: ${padAtRestore}px`
-        );
+        throw new Error(`Safe-area fixture did not settle: ${padAtRestore}px`);
       }
 
       // Verify the running server actually serves the patched module.
-      const response = await fetch(
-        '/static/js/windowResize.js',
-        { cache: 'no-store' }
-      );
+      const response = await fetch('/static/js/windowResize.js', { cache: 'no-store' });
       if (!response.ok) {
         throw new Error('Cannot fetch windowResize.js');
       }
@@ -295,7 +286,7 @@ test('restored floating windows clamp away from a left safe area', async ({ page
 
       const { makeWindowResizable } = await import('/static/js/windowResize.js');
       makeWindowResizable(probe, { storageKey: key, mobileSkip: 768 });
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 300));
       return {
         left: parseFloat(probe.style.left),
         width: parseFloat(probe.style.width),

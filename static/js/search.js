@@ -21,7 +21,9 @@ async function _fetchProvider() {
     const s = await getSettings();
     _provider = s.search_provider || 'searxng';
     _loaded = true;
-  } catch (e) { /* keep default */ }
+  } catch (e) {
+    /* keep default */
+  }
 }
 
 export function getCurrentProvider() {
@@ -29,10 +31,17 @@ export function getCurrentProvider() {
 }
 
 const _labels = {
-  searxng: 'SearXNG', brave: 'Brave', duckduckgo: 'DuckDuckGo',
-  google_pse: 'Google', tavily: 'Tavily', serper: 'Serper',
-  you_com: 'You.com', exa_mcp: 'Exa Search', bing_news_rss: 'Bing News RSS',
-  hn_algolia: 'Hacker News', disabled: 'search (disabled)',
+  searxng: 'SearXNG',
+  brave: 'Brave',
+  duckduckgo: 'DuckDuckGo',
+  google_pse: 'Google',
+  tavily: 'Tavily',
+  serper: 'Serper',
+  you_com: 'You.com',
+  exa_mcp: 'Exa Search',
+  bing_news_rss: 'Bing News RSS',
+  hn_algolia: 'Hacker News',
+  disabled: 'search (disabled)',
 };
 
 export function getProviderLabel() {
@@ -51,7 +60,7 @@ const searchModule = {
   init,
   getCurrentProvider,
   getProviderLabel,
-  refresh
+  refresh,
 };
 
 export default searchModule;

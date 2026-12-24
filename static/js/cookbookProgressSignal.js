@@ -22,7 +22,7 @@
  */
 export function computeProgressSignal(bytes, dlAgg, lastPct, snapshot) {
   if (bytes) return bytes;
-  const base = dlAgg != null ? String(dlAgg) : (lastPct || '0');
+  const base = dlAgg != null ? String(dlAgg) : lastPct || '0';
   // No byte counter → use the output tail so a build/resolve phase that emits new
   // lines counts as progress instead of a false stall (#1568).
   return base + '|' + String(snapshot || '').slice(-300);

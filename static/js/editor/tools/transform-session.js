@@ -39,23 +39,10 @@ import { normalizeTextData, renderTextLayer } from '../text-layer.js';
 import { normalizeShapeData, renderShapeLayer } from '../shape-layer.js';
 import { isLayerPositionLocked } from '../layer-groups.js';
 import { selectedLayers, selectionLabel } from '../layer-selection.js';
-import {
-  planLayerTransform,
-  selectionBounds,
-  transformedSelectionBounds,
-} from '../multi-transform.js';
-import {
-  EDITOR_MAX_DIMENSION,
-  EDITOR_MAX_SURFACE_PIXELS,
-} from '../document-codec.js';
-import {
-  transformPopupHTML,
-  attachSpinRepeat,
-} from '../build/transform-popup.js';
-import {
-  selectionMaskBounds,
-  transformSelectionMask,
-} from '../selection-mask.js';
+import { planLayerTransform, selectionBounds, transformedSelectionBounds } from '../multi-transform.js';
+import { EDITOR_MAX_DIMENSION, EDITOR_MAX_SURFACE_PIXELS } from '../document-codec.js';
+import { transformPopupHTML, attachSpinRepeat } from '../build/transform-popup.js';
+import { selectionMaskBounds, transformSelectionMask } from '../selection-mask.js';
 import {
   clonePlacedData,
   createPlacedData,
@@ -63,21 +50,27 @@ import {
   renderPlacedLayer,
   transformPlacedData,
 } from '../placed-layer.js';
-import {
-  isPerspectiveActive,
-  keystoneCorners,
-  perspectiveWarpCanvas,
-} from '../perspective-warp.js';
+import { isPerspectiveActive, keystoneCorners, perspectiveWarpCanvas } from '../perspective-warp.js';
 
 export function createTransformSession({
-  activeLayer, saveState, composite, fitZoom, drawTransformHandles,
-  showCanvasLoading, hideCanvasLoading, undo, uiModule,
-  syncGeometryControls, getDocumentSelection, syncSelectionUi, schedulePersist,
+  activeLayer,
+  saveState,
+  composite,
+  fitZoom,
+  drawTransformHandles,
+  showCanvasLoading,
+  hideCanvasLoading,
+  undo,
+  uiModule,
+  syncGeometryControls,
+  getDocumentSelection,
+  syncSelectionUi,
+  schedulePersist,
 }) {
   let lastValidLayerTarget = null;
   let lastTransformLimitMessage = '';
 
-  const formatTransformValue = value => {
+  const formatTransformValue = (value) => {
     const number = Number(value) || 0;
     return Number.isInteger(number) ? String(number) : String(Number(number.toFixed(2)));
   };
@@ -113,18 +106,28 @@ export function createTransformSession({
   function startTransform() {
     const layer = activeLayer();
     const layers = selectedLayers(state);
-    if (!layer || !layers.length) { uiModule.showToast('Select an unlocked layer'); return; }
-    if (layers.some(item => isLayerPositionLocked(state, item))) {
-      uiModule.showToast(layers.length > 1 ? 'Unlock the position of every selected layer before transforming' : 'Unlock the layer position before transforming');
+    if (!layer || !layers.length) {
+      uiModule.showToast('Select an unlocked layer');
       return;
     }
-    if (state.transformActive) { cancelTransform(); return; } // toggle off
+    if (layers.some((item) => isLayerPositionLocked(state, item))) {
+      uiModule.showToast(
+        layers.length > 1
+          ? 'Unlock the position of every selected layer before transforming'
+          : 'Unlock the layer position before transforming',
+      );
+      return;
+    }
+    if (state.transformActive) {
+      cancelTransform();
+      return;
+    } // toggle off
     const bounds = selectionBounds(state, layers);
     state.transformActive = true;
     state.transformTarget = 'layers';
     state.transformLayer = layer;
     state.transformLayers = [...layers];
-    state.transformItems = layers.map(item => ({
+    state.transformItems = layers.map((item) => ({
       layer: item,
       kind: item.kind || 'raster',
       canvas: copyCanvas(item.canvas),
@@ -132,12 +135,15 @@ export function createTransformSession({
       height: item.canvas.height,
       offset: { ...(state.layerOffsets.get(item.id) || { x: 0, y: 0 }) },
       wasPlaced: item.kind === 'placed',
-      placed: item.kind === 'placed'
-        ? clonePlacedData(item.placed)
-        : (item.kind === 'raster' ? createPlacedData(item.canvas, [1, 0, 0, 1, 0, 0], item.name || 'Raster layer') : null),
+      placed:
+        item.kind === 'placed'
+          ? clonePlacedData(item.placed)
+          : item.kind === 'raster'
+            ? createPlacedData(item.canvas, [1, 0, 0, 1, 0, 0], item.name || 'Raster layer')
+            : null,
       masks: (item.masks || [])
-        .filter(mask => (mask.space || 'layer') === 'layer' && mask.canvas)
-        .map(mask => {
+        .filter((mask) => (mask.space || 'layer') === 'layer' && mask.canvas)
+        .map((mask) => {
           const maskOffset = {
             x: Number(mask.offset?.x) || 0,
             y: Number(mask.offset?.y) || 0,
@@ -155,7 +161,7 @@ export function createTransformSession({
           };
         }),
     }));
-    const activeSnapshot = state.transformItems.find(item => item.layer.id === layer.id);
+    const activeSnapshot = state.transformItems.find((item) => item.layer.id === layer.id);
     state.transformOrigW = bounds.width;
     state.transformOrigH = bounds.height;
     state.transformSessionStartW = bounds.width;
@@ -186,7 +192,9 @@ export function createTransformSession({
     // Fit canvas to viewport so the corner handles are visible —
     // without this, a layer larger than the viewport leaves the grab
     // markers off-screen.
-    try { fitZoom(); } catch {}
+    try {
+      fitZoom();
+    } catch {}
     composite();
     drawTransformHandles();
     openTransformPopup();
@@ -226,7 +234,9 @@ export function createTransformSession({
     state.transformPendingFlipH = false;
     state.transformPendingFlipV = false;
     saveState('Transform selection');
-    try { fitZoom(); } catch {}
+    try {
+      fitZoom();
+    } catch {}
     composite();
     drawTransformHandles();
     openTransformPopup();
@@ -247,7 +257,9 @@ export function createTransformSession({
       } catch {}
       state.transformPopup = null;
     }
-    document.querySelectorAll('.ge-controls.ge-transform-active').forEach(c => c.classList.remove('ge-transform-active'));
+    document
+      .querySelectorAll('.ge-controls.ge-transform-active')
+      .forEach((c) => c.classList.remove('ge-transform-active'));
   }
 
   let mobileBoundsHandler = null;
@@ -295,7 +307,8 @@ export function createTransformSession({
     pop.innerHTML = `<div class="ge-transform-popup">${transformPopupHTML()}</div>`;
     const title = pop.querySelector('.ge-adj-title');
     if (title && state.transformTarget === 'selection') title.textContent = 'Transform Selection';
-    else if (title && state.transformLayers.length > 1) title.textContent = `Transform ${state.transformLayers.length} layers`;
+    else if (title && state.transformLayers.length > 1)
+      title.textContent = `Transform ${state.transformLayers.length} layers`;
     pop.style.display = '';
     state.transformPopup = pop;
     const wInput = pop.querySelector('#ge-transform-w');
@@ -310,8 +323,9 @@ export function createTransformSession({
     const aspectBtn = pop.querySelector('#ge-transform-aspect');
     const preserveSource = pop.querySelector('#ge-transform-preserve-source');
     const preserveField = pop.querySelector('.ge-transform-preserve-field');
-    const canPreserveSource = state.transformTarget !== 'selection'
-      && state.transformItems.some(item => item.layer?.kind === 'raster' || item.wasPlaced);
+    const canPreserveSource =
+      state.transformTarget !== 'selection' &&
+      state.transformItems.some((item) => item.layer?.kind === 'raster' || item.wasPlaced);
     if (preserveField) preserveField.hidden = !canPreserveSource;
     if (preserveSource) {
       preserveSource.checked = state.transformPreserveSource !== false;
@@ -445,8 +459,11 @@ export function createTransformSession({
       // past the current frame so the overlay paints first.
       showCanvasLoading('Rotating…');
       requestAnimationFrame(() => {
-        try { rIn.dispatchEvent(new Event('input', { bubbles: true })); }
-        finally { hideCanvasLoading(); }
+        try {
+          rIn.dispatchEvent(new Event('input', { bubbles: true }));
+        } finally {
+          hideCanvasLoading();
+        }
       });
     });
     attachSpinRepeat(pop);
@@ -469,7 +486,10 @@ export function createTransformSession({
     }
     const dragSource = pop.querySelector('[data-transform-drag]') || pop;
     let dragging = false;
-    let startX = 0, startY = 0, originLeft = 0, originTop = 0;
+    let startX = 0,
+      startY = 0,
+      originLeft = 0,
+      originTop = 0;
     const NON_DRAG = 'input,button,select,textarea,a,[contenteditable]';
 
     const setPos = (x, y) => {
@@ -534,18 +554,26 @@ export function createTransformSession({
     document.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
     document.addEventListener('mouseup', endDrag);
 
-    dragSource.addEventListener('touchstart', (e) => {
-      if (e.target.closest(NON_DRAG)) return;
-      if (!e.touches || e.touches.length !== 1) return;
-      e.preventDefault();
-      beginDrag(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: false });
-    document.addEventListener('touchmove', (e) => {
-      if (!dragging) return;
-      if (!e.touches || e.touches.length !== 1) return;
-      e.preventDefault();
-      moveDrag(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: false });
+    dragSource.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.target.closest(NON_DRAG)) return;
+        if (!e.touches || e.touches.length !== 1) return;
+        e.preventDefault();
+        beginDrag(e.touches[0].clientX, e.touches[0].clientY);
+      },
+      { passive: false },
+    );
+    document.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!dragging) return;
+        if (!e.touches || e.touches.length !== 1) return;
+        e.preventDefault();
+        moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+      },
+      { passive: false },
+    );
     document.addEventListener('touchend', endDrag);
     document.addEventListener('touchcancel', endDrag);
   }
@@ -563,7 +591,7 @@ export function createTransformSession({
     if (geometry.distort && geometry.quad) {
       // Free distort: map the quad into the output bounds and warp.
       const { points, minX, minY, quadW, quadH } = geometry.quad;
-      const normalized = points.map(point => ({
+      const normalized = points.map((point) => ({
         x: (point.x - minX) / quadW,
         y: (point.y - minY) / quadH,
       }));
@@ -574,13 +602,26 @@ export function createTransformSession({
       return canvas;
     }
     if (isPerspectiveActive(geometry.perspectiveX, geometry.perspectiveY)) {
-      const warped = perspectiveWarpCanvas(source, keystoneCorners(geometry.perspectiveX, geometry.perspectiveY), canvas.width, canvas.height);
+      const warped = perspectiveWarpCanvas(
+        source,
+        keystoneCorners(geometry.perspectiveX, geometry.perspectiveY),
+        canvas.width,
+        canvas.height,
+      );
       ctx.scale(Math.sign(geometry.signedScaleX) || 1, Math.sign(geometry.signedScaleY) || 1);
       ctx.drawImage(warped, -warped.width / 2, -warped.height / 2);
       ctx.restore();
       return canvas;
     }
-    if (geometry.skewX || geometry.skewY) ctx.transform(1, Math.tan((geometry.skewY || 0) * Math.PI / 180), Math.tan((geometry.skewX || 0) * Math.PI / 180), 1, 0, 0);
+    if (geometry.skewX || geometry.skewY)
+      ctx.transform(
+        1,
+        Math.tan(((geometry.skewY || 0) * Math.PI) / 180),
+        Math.tan(((geometry.skewX || 0) * Math.PI) / 180),
+        1,
+        0,
+        0,
+      );
     ctx.scale(geometry.signedScaleX, geometry.signedScaleY);
     ctx.drawImage(source, -snapshot.width / 2, -snapshot.height / 2, snapshot.width, snapshot.height);
     ctx.restore();
@@ -654,13 +695,10 @@ export function createTransformSession({
     }
     if (!state.transformItems.length || !state.transformSelectionBounds || !state.transformCenter) return;
     const target = currentTransformTarget();
-    const plan = planLayerTransform(
-      state,
-      state.transformItems,
-      state.transformSelectionBounds,
-      target,
-      { maxDimension: EDITOR_MAX_DIMENSION, maxSurfacePixels: EDITOR_MAX_SURFACE_PIXELS },
-    );
+    const plan = planLayerTransform(state, state.transformItems, state.transformSelectionBounds, target, {
+      maxDimension: EDITOR_MAX_DIMENSION,
+      maxSurfacePixels: EDITOR_MAX_SURFACE_PIXELS,
+    });
     if (!plan.ok) {
       restoreTransformTarget(lastValidLayerTarget);
       syncTransformPopupValues(true);
@@ -680,9 +718,8 @@ export function createTransformSession({
       let geometry = plannedGeometry;
       // A free-distort quad is a non-affine warp that placed-layer data cannot
       // express, so bake it into the raster instead of the placed source.
-      const usePlaced = snapshot.placed
-        && (snapshot.wasPlaced || state.transformPreserveSource !== false)
-        && !plannedGeometry.distort;
+      const usePlaced =
+        snapshot.placed && (snapshot.wasPlaced || state.transformPreserveSource !== false) && !plannedGeometry.distort;
       if (usePlaced) {
         layer.placed = transformPlacedData(snapshot.placed, documentTransform);
         const rendered = renderPlacedLayer(layer);
@@ -713,11 +750,7 @@ export function createTransformSession({
           const positioned = document.createElement('canvas');
           positioned.width = snapshot.width;
           positioned.height = snapshot.height;
-          positioned.getContext('2d').drawImage(
-            maskSnapshot.canvas,
-            maskSnapshot.offset.x,
-            maskSnapshot.offset.y,
-          );
+          positioned.getContext('2d').drawImage(maskSnapshot.canvas, maskSnapshot.offset.x, maskSnapshot.offset.y);
           const maskOutput = renderSnapshot(positioned, snapshot, geometry);
           maskSnapshot.mask.canvas.width = geometry.width;
           maskSnapshot.mask.canvas.height = geometry.height;
@@ -849,7 +882,13 @@ export function createTransformSession({
   }
 
   return {
-    startTransform, startSelectionTransform, openTransformPopup, closeTransformPopup,
-    reapplyTransform, nudgeTransform, confirmTransform, cancelTransform,
+    startTransform,
+    startSelectionTransform,
+    openTransformPopup,
+    closeTransformPopup,
+    reapplyTransform,
+    nudgeTransform,
+    confirmTransform,
+    cancelTransform,
   };
 }

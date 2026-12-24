@@ -39,9 +39,10 @@ export const RUNTIME_STATUS_LABELS = {
 export function runtimeFacet(model, engine) {
   const entry = model && model.runtime && engine ? model.runtime[engine] : null;
   const status = entry && RUNTIME_STATUS_LABELS[entry.status] ? entry.status : 'unverified';
-  const reason = entry && RUNTIME_STATUS_LABELS[entry.status]
-    ? String(entry.reason || '')
-    : 'No compatibility data for this engine; rescan to refresh.';
+  const reason =
+    entry && RUNTIME_STATUS_LABELS[entry.status]
+      ? String(entry.reason || '')
+      : 'No compatibility data for this engine; rescan to refresh.';
   return { status, label: RUNTIME_STATUS_LABELS[status], reason };
 }
 
@@ -84,16 +85,18 @@ const _OLLAMA_CHAT_CAPS = ['completion', 'completions', 'chat'];
 // Library card chips are only hints and are classified server-side.
 // Cases shared with Python: tests/fixtures/ollama_native_capability_cases.json.
 export function installedOllamaFacets(capabilities) {
-  const caps = new Set((Array.isArray(capabilities) ? capabilities : [])
-    .map(c => String(c).trim().toLowerCase()).filter(Boolean));
+  const caps = new Set(
+    (Array.isArray(capabilities) ? capabilities : []).map((c) => String(c).trim().toLowerCase()).filter(Boolean),
+  );
   let task = 'unknown';
   let label = 'Unknown';
   let chatCapable = null;
   if (caps.size) {
-    chatCapable = _OLLAMA_CHAT_CAPS.some(c => caps.has(c));
+    chatCapable = _OLLAMA_CHAT_CAPS.some((c) => caps.has(c));
     if (chatCapable) [task, label] = caps.has('vision') ? ['vision', 'Vision chat'] : ['chat', 'Chat'];
     else if (caps.has('embedding')) [task, label] = ['embedding', 'Embedding'];
-    else if (caps.has('decision')) [task, label] = ['classification', caps.has('vision') ? 'Vision classifier' : 'Classifier'];
+    else if (caps.has('decision'))
+      [task, label] = ['classification', caps.has('vision') ? 'Vision classifier' : 'Classifier'];
     else [task, label] = ['other', `No chat: ${[...caps].sort().join(', ')}`];
   }
   return {
@@ -108,6 +111,6 @@ export function installedOllamaFacets(capabilities) {
 // A library row whose tag is installed: the server's own report replaces
 // the card hint. Without a report the library hint is all there is.
 export function withInstalledOllamaFacets(row, capabilities) {
-  if (!Array.isArray(capabilities) || !capabilities.some(c => String(c).trim())) return row;
+  if (!Array.isArray(capabilities) || !capabilities.some((c) => String(c).trim())) return row;
   return { ...row, ...installedOllamaFacets(capabilities) };
 }

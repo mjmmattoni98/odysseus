@@ -14,7 +14,7 @@ async function render(source, adjustment) {
   return applyAdjustment(input, adjustment);
 }
 
-self.onmessage = async event => {
+self.onmessage = async (event) => {
   if (event.origin && event.origin !== self.location.origin) return;
   try {
     const { source, adjustment } = event.data;

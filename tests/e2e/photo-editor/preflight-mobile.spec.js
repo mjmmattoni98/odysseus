@@ -11,7 +11,7 @@ test('AI settings modal remains usable above the mobile layers sheet', async ({ 
   await expect(aiSettings).toBeVisible();
   await done.scrollIntoViewIfNeeded();
   await expect(done).toBeVisible();
-  expect(await done.evaluate(button => button.scrollWidth <= button.clientWidth)).toBe(true);
+  expect(await done.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
   await done.click();
   await expect(aiSettings).toBeHidden();
 });

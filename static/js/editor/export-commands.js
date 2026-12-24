@@ -61,7 +61,8 @@ export function createExportCommands({
     const origBg = btn.style.background;
     btn.style.background = '#3aa75a';
     btn.style.color = '#fff';
-    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><polyline points="20 6 9 17 4 12"/></svg>Saved';
+    btn.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><polyline points="20 6 9 17 4 12"/></svg>Saved';
     setTimeout(() => {
       btn.style.background = origBg;
       btn.style.color = '';
@@ -88,9 +89,13 @@ export function createExportCommands({
       txt.textContent = label || 'Saving…';
       btn.appendChild(txt);
       sp.start();
-    } catch { btn.textContent = label || 'Saving…'; }
+    } catch {
+      btn.textContent = label || 'Saving…';
+    }
     return () => {
-      try { sp && sp.stop && sp.stop(); } catch {}
+      try {
+        sp && sp.stop && sp.stop();
+      } catch {}
       btn.disabled = false;
       btn.innerHTML = origHTML;
       btn.style.minWidth = '';
@@ -98,12 +103,14 @@ export function createExportCommands({
   }
 
   function _defaultExportName() {
-    return String(state.draftName || 'edited-image')
-      .replace(/×/g, 'x')
-      .replace(/\.[^.]+$/, '')
-      .replace(/[^a-z0-9 _-]+/gi, '')
-      .replace(/\s+/g, '-')
-      .trim() || 'edited-image';
+    return (
+      String(state.draftName || 'edited-image')
+        .replace(/×/g, 'x')
+        .replace(/\.[^.]+$/, '')
+        .replace(/[^a-z0-9 _-]+/gi, '')
+        .replace(/\s+/g, '-')
+        .trim() || 'edited-image'
+    );
   }
 
   async function exportToGallery() {
@@ -138,7 +145,11 @@ export function createExportCommands({
       }
       const totalMs = Math.round(performance.now() - t0);
       window.dispatchEvent(new CustomEvent('gallery-refresh'));
-      if (uiModule) uiModule.showToast(`Saved copy to gallery (${(blob.size / 1024 / 1024).toFixed(1)}MB · ${(totalMs / 1000).toFixed(1)}s)`, 4000);
+      if (uiModule)
+        uiModule.showToast(
+          `Saved copy to gallery (${(blob.size / 1024 / 1024).toFixed(1)}MB · ${(totalMs / 1000).toFixed(1)}s)`,
+          4000,
+        );
       savedOk = true;
       if (state.draftId) {
         _clearDraftServer(state.draftId);
@@ -189,7 +200,11 @@ export function createExportCommands({
     const source = flatten();
     const name = _defaultExportName();
     try {
-      const { blob, extension } = await _encodeExportCanvas(source, { filename: name, format: 'png', transparency: true });
+      const { blob, extension } = await _encodeExportCanvas(source, {
+        filename: name,
+        format: 'png',
+        transparency: true,
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -216,7 +231,8 @@ export function createExportCommands({
     });
     const json = JSON.stringify(project);
     if (json.length > _EDITOR_PROJECT_MAX_BYTES) {
-      if (uiModule) uiModule.showToast('Project exceeds the 256 MB export safety limit. Flatten or remove layers first.', 8000);
+      if (uiModule)
+        uiModule.showToast('Project exceeds the 256 MB export safety limit. Flatten or remove layers first.', 8000);
       return;
     }
     const blob = new Blob([json], { type: 'application/json' });

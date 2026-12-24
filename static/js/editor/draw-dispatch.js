@@ -17,7 +17,11 @@ import {
   isLayerPositionLocked as _isLayerPositionLocked,
 } from './layer-groups.js';
 import { pickTopmostLayerAt as _pickTopmostLayerAt } from './layer-hit-test.js';
-import { activeLayer, activeParentLayer as _activeParentLayer, getActiveMaskLayer as _getActiveMaskLayer } from './layer-model.js';
+import {
+  activeLayer,
+  activeParentLayer as _activeParentLayer,
+  getActiveMaskLayer as _getActiveMaskLayer,
+} from './layer-model.js';
 import { ALT_EYEDROPPER_TOOLS as _altEyedropperTools } from './tools/eyedropper.js';
 
 let _lastCursorRect = null;
@@ -27,8 +31,19 @@ let _cursorRaf = null;
 let _pendingCursorEvent = null;
 
 const _cursorOverlayTools = new Set([
-  'eraser', 'pixel', 'inpaint', 'lasso', 'brush', 'clone', 'heal',
-  'smudge', 'dodge', 'burn', 'liquify', 'quickselect', 'objectselect'
+  'eraser',
+  'pixel',
+  'inpaint',
+  'lasso',
+  'brush',
+  'clone',
+  'heal',
+  'smudge',
+  'dodge',
+  'burn',
+  'liquify',
+  'quickselect',
+  'objectselect',
 ]);
 
 function _invalidateCoordsCaches() {
@@ -41,7 +56,7 @@ function _updateBrushCursor(e) {
   if (!state.mainCanvas) return;
   const now = performance.now();
   let rect;
-  if (_lastCursorRect && (state.drawing || (now - _lastCursorRectTime < 32))) {
+  if (_lastCursorRect && (state.drawing || now - _lastCursorRectTime < 32)) {
     rect = _lastCursorRect;
   } else {
     rect = state.mainCanvas.getBoundingClientRect();
@@ -79,7 +94,8 @@ function _updateBrushCursor(e) {
   }
   // The pixel brush draws hard integer squares, so show a square cursor and
   // snap the preview to whole pixels.
-  const pixelBrush = state.tool === 'pixel' || (!!state.brushPixel && (state.tool === 'brush' || state.tool === 'eraser'));
+  const pixelBrush =
+    state.tool === 'pixel' || (!!state.brushPixel && (state.tool === 'brush' || state.tool === 'eraser'));
   if (pixelBrush) basePx = Math.max(1, Math.round(basePx));
   // Use the canvas's real rendered scale. This stays accurate when fit-to-view
   // or responsive layout changes the canvas independently of nominal zoom.
@@ -104,7 +120,10 @@ function _updateBrushCursor(e) {
     state.cursorEl._positionAnimation.pause();
     state.cursorEl._positionAnimation.currentTime = 0;
   } else {
-    state.cursorEl._positionAnimation.effect.setKeyframes([{ transform: cursorTransform }, { transform: cursorTransform }]);
+    state.cursorEl._positionAnimation.effect.setKeyframes([
+      { transform: cursorTransform },
+      { transform: cursorTransform },
+    ]);
   }
   if (state.cursorEl.style.display !== 'block') {
     state.cursorEl.style.display = 'block';
@@ -146,7 +165,10 @@ function _updateBrushCursor(e) {
 }
 
 function resetBrushCursor() {
-  if (_cursorRaf) { cancelAnimationFrame(_cursorRaf); _cursorRaf = null; }
+  if (_cursorRaf) {
+    cancelAnimationFrame(_cursorRaf);
+    _cursorRaf = null;
+  }
   _pendingCursorEvent = null;
   _lastCursorRect = null;
 }
@@ -196,18 +218,20 @@ export function createDrawDispatch({
     return _pickTopmostLayerAt({
       layers: state.layers,
       point,
-      isHidden: layer => {
-        const parentGroup = (state.layerGroups || []).find(group => (group.layerIds || []).includes(layer.id));
-        return !!(parentGroup && _groupAncestors(state, parentGroup, { includeSelf: true }).some(group => group.visible === false));
+      isHidden: (layer) => {
+        const parentGroup = (state.layerGroups || []).find((group) => (group.layerIds || []).includes(layer.id));
+        return !!(
+          parentGroup &&
+          _groupAncestors(state, parentGroup, { includeSelf: true }).some((group) => group.visible === false)
+        );
       },
       // Auto-select only picks position-unlocked layers (Photoshop behaviour).
-      isLocked: layer => _isLayerPositionLocked(state, layer),
-      getOffset: layer => state.layerOffsets.get(layer.id) || { x: 0, y: 0 },
+      isLocked: (layer) => _isLayerPositionLocked(state, layer),
+      getOffset: (layer) => state.layerOffsets.get(layer.id) || { x: 0, y: 0 },
       sampleAlpha: (layer, x, y) => {
         const rendered = _renderLayerOutput(layer);
         if (!rendered || x >= rendered.width || y >= rendered.height) return null;
-        return rendered.getContext('2d', { willReadFrequently: true })
-          .getImageData(x, y, 1, 1).data[3];
+        return rendered.getContext('2d', { willReadFrequently: true }).getImageData(x, y, 1, 1).data[3];
       },
     });
   }
@@ -265,8 +289,12 @@ export function createDrawDispatch({
       _eyedropperTool.pick(e);
       return;
     }
-    if (_pixelPaintTools.has(state.tool) && !_getActiveMaskLayer() && !state.quickMaskActive &&
-        ['text', 'shape', 'placed'].includes(layer?.kind)) {
+    if (
+      _pixelPaintTools.has(state.tool) &&
+      !_getActiveMaskLayer() &&
+      !state.quickMaskActive &&
+      ['text', 'shape', 'placed'].includes(layer?.kind)
+    ) {
       // Paint tools need pixels: prompt for confirmation before destructive rasterization.
       // If user cancels, editable text/shape/placed layer is preserved intact.
       // If user accepts, layer is converted with an undo boundary so it can be reverted.
@@ -284,7 +312,10 @@ export function createDrawDispatch({
     if (state.tool === 'sam') return _runSamSelection(e);
     if (state.tool === 'text') return _placeText(e);
     if (state.tool === 'shape') return _beginShape(e);
-    if (state.tool === 'eyedropper') { _setCursorLoupe(true, e); return _eyedropperTool.pick(e); }
+    if (state.tool === 'eyedropper') {
+      _setCursorLoupe(true, e);
+      return _eyedropperTool.pick(e);
+    }
     if (state.tool === 'gradient') return _gradientTool.begin(e);
     if (state.tool === 'marquee') return _marqueeTool.begin(e);
     if (state.tool === 'pen') return _penTool.begin(e);
@@ -292,10 +323,11 @@ export function createDrawDispatch({
     // Inpaint can create its own layer + mask on the fly, so skip the
     // "no active layer → bail" gate for it specifically.
     const activeMask = _getActiveMaskLayer();
-    const activeGroup = (state.layerGroups || []).find(group => group.id === state.activeGroupId);
-    const groupMaskLocked = activeMask?.mode === 'group' && activeGroup
-      ? activeGroup.locked || _groupAncestors(state, activeGroup).some(group => group.locked)
-      : null;
+    const activeGroup = (state.layerGroups || []).find((group) => group.id === state.activeGroupId);
+    const groupMaskLocked =
+      activeMask?.mode === 'group' && activeGroup
+        ? activeGroup.locked || _groupAncestors(state, activeGroup).some((group) => group.locked)
+        : null;
     if (state.tool !== 'inpaint' && (!layer || (groupMaskLocked ?? _isLayerEffectivelyLocked(state, layer)))) return;
     // Keep activeLayerId in sync so downstream lookups resolve.
     if (layer && state.activeLayerId !== layer.id) state.activeLayerId = layer.id;
@@ -358,7 +390,11 @@ export function createDrawDispatch({
       // rect: a style write first forces a synchronous style + layout pass of the
       // whole editor on every pointer move, which made long strokes lag.
       if (state.drawing) {
-        try { return _continueDrawTools(e); } finally { syncCursor(); }
+        try {
+          return _continueDrawTools(e);
+        } finally {
+          syncCursor();
+        }
       }
       syncCursor();
     }
@@ -386,8 +422,14 @@ export function createDrawDispatch({
   }
 
   function _endDraw(e) {
-    if (_cursorRaf) { cancelAnimationFrame(_cursorRaf); _cursorRaf = null; }
-    if (_pendingCursorEvent) { _updateBrushCursor(_pendingCursorEvent); _pendingCursorEvent = null; }
+    if (_cursorRaf) {
+      cancelAnimationFrame(_cursorRaf);
+      _cursorRaf = null;
+    }
+    if (_pendingCursorEvent) {
+      _updateBrushCursor(_pendingCursorEvent);
+      _pendingCursorEvent = null;
+    }
     if (_isCursorLoupeVisible()) _setCursorLoupe(false);
     if (state.tool === 'pen') return _penTool.end();
     if (state.tool === 'path') return _pathTool.end(e);
@@ -416,8 +458,4 @@ export function createDrawDispatch({
   };
 }
 
-export {
-  _invalidateCoordsCaches as invalidateCoordsCaches,
-  _updateBrushCursor as updateBrushCursor,
-  resetBrushCursor,
-};
+export { _invalidateCoordsCaches as invalidateCoordsCaches, _updateBrushCursor as updateBrushCursor, resetBrushCursor };

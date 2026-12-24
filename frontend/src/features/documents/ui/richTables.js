@@ -68,8 +68,8 @@ export function _replaceRichTableCellTag(cell, tagName) {
 export function _richTableHeaderModes(table) {
   const firstRow = table?.rows?.[0];
   return {
-    headerRow: !!firstRow?.cells?.length && Array.from(firstRow.cells).every(item => item.tagName === 'TH'),
-    headerColumn: !!table?.rows?.length && Array.from(table.rows).every(row => row.cells[0]?.tagName === 'TH'),
+    headerRow: !!firstRow?.cells?.length && Array.from(firstRow.cells).every((item) => item.tagName === 'TH'),
+    headerColumn: !!table?.rows?.length && Array.from(table.rows).every((row) => row.cells[0]?.tagName === 'TH'),
   };
 }
 
@@ -301,7 +301,7 @@ function _splitCellInPlace(cell) {
     const span = cell.colSpan;
     const segments = Array.from({ length: span }, () => document.createDocumentFragment());
     let segmentIndex = 0;
-    Array.from(cell.childNodes).forEach(node => {
+    Array.from(cell.childNodes).forEach((node) => {
       if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'BR' && segmentIndex < span - 1) {
         segmentIndex += 1;
         return;
@@ -350,7 +350,7 @@ function _splitCellInPlace(cell) {
       let insertBeforeCell = null;
       for (let c = 0; c < targetRow.cells.length; c++) {
         const rowCell = targetRow.cells[c];
-        const rowGridEntry = grid[r]?.find(entry => entry?.cell === rowCell);
+        const rowGridEntry = grid[r]?.find((entry) => entry?.cell === rowCell);
         if (rowGridEntry && rowGridEntry.col > cellEntry.col) {
           insertBeforeCell = rowCell;
           break;
@@ -433,7 +433,7 @@ export function _appendRichTableRow(rich, cellOrTable, before) {
   const headerModes = _richTableHeaderModes(clone);
 
   if (before !== undefined && cellOrTable && cellOrTable !== original) {
-    const rowIndex = cellOrTable.parentElement?.rowIndex ?? (clone.rows.length - 1);
+    const rowIndex = cellOrTable.parentElement?.rowIndex ?? clone.rows.length - 1;
     const cellIndex = cellOrTable.cellIndex ?? 0;
     const insertAt = before ? rowIndex : rowIndex + 1;
     const sourceRow = clone.rows[Math.min(rowIndex, clone.rows.length - 1)];
@@ -470,7 +470,7 @@ export function _appendRichTableColumn(rich, cell, before) {
   const cellIndex = cell?.cellIndex ?? (clone.rows[0]?.cells?.length ? clone.rows[0].cells.length - 1 : 0);
   const insertAt = before ? cellIndex : cellIndex + 1;
 
-  Array.from(clone.rows).forEach(row => {
+  Array.from(clone.rows).forEach((row) => {
     const reference = row.cells[insertAt] || null;
     const newCell = document.createElement('td');
     newCell.innerHTML = '<br>';
@@ -515,13 +515,13 @@ export function _deleteRichTableColumn(rich, cell) {
   const rowIndex = cell?.parentElement?.rowIndex ?? 0;
   const cellIndex = cell?.cellIndex ?? 0;
 
-  const rowLengths = Array.from(clone.rows).map(row => row.cells.length);
+  const rowLengths = Array.from(clone.rows).map((row) => row.cells.length);
   const maxColumns = rowLengths.length ? Math.max(...rowLengths) : 0;
   if (maxColumns <= 1) {
     _replaceRichTable(rich, original, null);
     return true;
   }
-  Array.from(clone.rows).forEach(row => {
+  Array.from(clone.rows).forEach((row) => {
     if (row.cells[cellIndex]) row.deleteCell(cellIndex);
   });
   const targetRow = Math.min(rowIndex, clone.rows.length - 1);
@@ -625,7 +625,7 @@ export function _applyRichTableAction(rich, action) {
     }
   } else if (action === 'table:column-left' || action === 'table:column-right') {
     const insertAt = cellIndex + (action.endsWith('right') ? 1 : 0);
-    Array.from(clone.rows).forEach(row => {
+    Array.from(clone.rows).forEach((row) => {
       const reference = row.cells[insertAt] || null;
       const newCell = document.createElement('td');
       newCell.innerHTML = '<br>';
@@ -641,13 +641,13 @@ export function _applyRichTableAction(rich, action) {
     targetRow = Math.min(rowIndex, clone.rows.length - 1);
     targetCell = Math.min(cellIndex, clone.rows[targetRow].cells.length - 1);
   } else if (action === 'table:delete-column') {
-    const rowLengths = Array.from(clone.rows).map(row => row.cells.length);
+    const rowLengths = Array.from(clone.rows).map((row) => row.cells.length);
     const maxColumns = rowLengths.length ? Math.max(...rowLengths) : 0;
     if (maxColumns <= 1) {
       _replaceRichTable(rich, original, null);
       return true;
     }
-    Array.from(clone.rows).forEach(row => {
+    Array.from(clone.rows).forEach((row) => {
       if (row.cells[cellIndex]) row.deleteCell(cellIndex);
     });
     targetCell = Math.max(0, Math.min(cellIndex, maxColumns - 2));

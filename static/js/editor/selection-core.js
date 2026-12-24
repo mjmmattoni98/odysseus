@@ -47,8 +47,8 @@ export function createSelectionCore({
 
   function _selectionMaskAsDocument({ materializeLasso = false } = {}) {
     if (state.wandMask) {
-      const layer = state.layers.find(item => item.id === state.wandLayerId);
-      const offset = layer ? (state.layerOffsets.get(layer.id) || { x: 0, y: 0 }) : { x: 0, y: 0 };
+      const layer = state.layers.find((item) => item.id === state.wandLayerId);
+      const offset = layer ? state.layerOffsets.get(layer.id) || { x: 0, y: 0 } : { x: 0, y: 0 };
       const documentMask = _selectionMaskToDocument(
         state.wandMask,
         state.wandMaskSpace || 'layer',
@@ -92,10 +92,21 @@ export function createSelectionCore({
   function _selectionBounds(mask, docW = 0, docH = 0) {
     if (!mask || !mask.width || !mask.height) return null;
     let ctx;
-    try { ctx = mask.getContext('2d'); } catch (_) { return null; }
+    try {
+      ctx = mask.getContext('2d');
+    } catch (_) {
+      return null;
+    }
     let data;
-    try { data = ctx.getImageData(0, 0, mask.width, mask.height).data; } catch (_) { return null; }
-    let minX = mask.width, minY = mask.height, maxX = -1, maxY = -1;
+    try {
+      data = ctx.getImageData(0, 0, mask.width, mask.height).data;
+    } catch (_) {
+      return null;
+    }
+    let minX = mask.width,
+      minY = mask.height,
+      maxX = -1,
+      maxY = -1;
     for (let y = 0; y < mask.height; y++) {
       const row = y * mask.width;
       for (let x = 0; x < mask.width; x++) {
@@ -160,20 +171,26 @@ export function createSelectionCore({
   function _selectAllSelection() {
     if (!state.imgWidth || !state.imgHeight) return false;
     _saveState('Select all');
-    return _activateSelectionCanvas(_createMarqueeMask(
-      state.imgWidth,
-      state.imgHeight,
-      { x: 0, y: 0, w: state.imgWidth, h: state.imgHeight },
-      'rectangle',
-    ), 'marquee');
+    return _activateSelectionCanvas(
+      _createMarqueeMask(
+        state.imgWidth,
+        state.imgHeight,
+        { x: 0, y: 0, w: state.imgWidth, h: state.imgHeight },
+        'rectangle',
+      ),
+      'marquee',
+    );
   }
 
   function _saveNamedSelection(name) {
     const mask = _selectionMaskAsDocument({ materializeLasso: true });
     if (!mask) return false;
-    const cleanName = String(name || '').trim().slice(0, 100) || `Selection ${(state.savedSelections || []).length + 1}`;
+    const cleanName =
+      String(name || '')
+        .trim()
+        .slice(0, 100) || `Selection ${(state.savedSelections || []).length + 1}`;
     _saveState(`Save selection "${cleanName}"`);
-    const existing = (state.savedSelections || []).find(item => item.name.toLowerCase() === cleanName.toLowerCase());
+    const existing = (state.savedSelections || []).find((item) => item.name.toLowerCase() === cleanName.toLowerCase());
     if (existing) {
       existing.name = cleanName;
       existing.canvas = _cloneSelectionCanvas(mask);
@@ -190,14 +207,14 @@ export function createSelectionCore({
   }
 
   function _loadNamedSelection(id) {
-    const saved = (state.savedSelections || []).find(item => item.id === id);
+    const saved = (state.savedSelections || []).find((item) => item.id === id);
     if (!saved) return false;
     _saveState(`Load selection "${saved.name}"`);
     return _activateSelectionCanvas(saved.canvas, 'saved');
   }
 
   function _deleteNamedSelection(id) {
-    const index = (state.savedSelections || []).findIndex(item => item.id === id);
+    const index = (state.savedSelections || []).findIndex((item) => item.id === id);
     if (index < 0) return false;
     const saved = state.savedSelections[index];
     _saveState(`Delete selection "${saved.name}"`);
@@ -212,19 +229,23 @@ export function createSelectionCore({
     if (!current) return false;
     const original = _cloneSelectionCanvas(current);
     let preview = original;
-    const renderPreview = values => {
+    const renderPreview = (values) => {
       preview = _refineSelectionMask(original, values);
       state.wandMask = preview;
       state.wandMaskSpace = 'document';
       state.wandMaskVisible = true;
       composite();
     };
-    const values = await _filterSliderPrompt('Refine Selection', [
-      { key: 'feather', label: 'Feather', min: 0, max: 100, step: 1, value: 0, suffix: 'px' },
-      { key: 'expand', label: 'Expand / Contract', min: -100, max: 100, step: 1, value: 0, suffix: 'px' },
-      { key: 'smooth', label: 'Smooth', min: 0, max: 50, step: 1, value: 0, suffix: 'px' },
-      { key: 'border', label: 'Border', min: 0, max: 100, step: 1, value: 0, suffix: 'px' },
-    ], renderPreview);
+    const values = await _filterSliderPrompt(
+      'Refine Selection',
+      [
+        { key: 'feather', label: 'Feather', min: 0, max: 100, step: 1, value: 0, suffix: 'px' },
+        { key: 'expand', label: 'Expand / Contract', min: -100, max: 100, step: 1, value: 0, suffix: 'px' },
+        { key: 'smooth', label: 'Smooth', min: 0, max: 50, step: 1, value: 0, suffix: 'px' },
+        { key: 'border', label: 'Border', min: 0, max: 100, step: 1, value: 0, suffix: 'px' },
+      ],
+      renderPreview,
+    );
     state.wandMask = original;
     state.wandMaskSpace = 'document';
     if (values === null) {
@@ -283,12 +304,21 @@ export function createSelectionCore({
     }
     const cache = _selectionBoundaryCache;
     if (!cache || cache.mask !== mask || cache.width !== mask.width || cache.height !== mask.height) return;
-    _paintSelectionBoundary(ctx, cache.pixels, cache.width, cache.height, _selectionAnimationPhase, state.zoom, cache.flags);
+    _paintSelectionBoundary(
+      ctx,
+      cache.pixels,
+      cache.width,
+      cache.height,
+      _selectionAnimationPhase,
+      state.zoom,
+      cache.flags,
+    );
   }
 
   function _ensureSelectionAnimation() {
-    if (_selectionAnimationFrame || state.quickMaskActive || !state.wandMaskVisible || !_selectionMaskAsDocument()) return;
-    const tick = timestamp => {
+    if (_selectionAnimationFrame || state.quickMaskActive || !state.wandMaskVisible || !_selectionMaskAsDocument())
+      return;
+    const tick = (timestamp) => {
       _selectionAnimationFrame = null;
       if (!state.editorOpen || state.quickMaskActive || !state.wandMaskVisible || !_selectionMaskAsDocument()) {
         _stopSelectionAnimation();

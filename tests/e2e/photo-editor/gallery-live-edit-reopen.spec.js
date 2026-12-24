@@ -6,14 +6,15 @@ const { test, expect } = require('@playwright/test');
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-const layerCount = page => page.evaluate(async () => {
-  const { state } = await import('/static/js/editor/state.js');
-  return state.layers.length;
-});
+const layerCount = (page) =>
+  page.evaluate(async () => {
+    const { state } = await import('/static/js/editor/state.js');
+    return state.layers.length;
+  });
 
 // The button lives in the sidebar, which is closed on a phone. Click it the
 // way app.js wires it, through the app's own gallery module instance.
-const tapGalleryButton = page => page.evaluate(() => document.getElementById('tool-gallery-btn').click());
+const tapGalleryButton = (page) => page.evaluate(() => document.getElementById('tool-gallery-btn').click());
 
 async function openGalleryEdit(page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -24,7 +25,10 @@ async function openGalleryEdit(page) {
   await page.locator('#gallery-editor-tab').click();
   await page.locator('.gallery-editor-template-option').first().click();
   await page.locator('.ge-main-canvas').waitFor({ state: 'visible', timeout: 20_000 });
-  await page.locator('.ge-tour-close').click({ timeout: 500 }).catch(() => {});
+  await page
+    .locator('.ge-tour-close')
+    .click({ timeout: 500 })
+    .catch(() => {});
   await page.evaluate(async () => {
     const result = await window.geEditorControl.invoke('layers.addRaster', {});
     if (!result?.ok) throw new Error(result?.error || 'layers.addRaster failed');
@@ -50,7 +54,7 @@ async function swipeSheetDown(page) {
   });
   expect(start).toBeTruthy();
   const cdp = await page.context().newCDPSession(page);
-  const point = y => [{ x: start.x, y, id: 1, radiusX: 6, radiusY: 6 }];
+  const point = (y) => [{ x: start.x, y, id: 1, radiusX: 6, radiusY: 6 }];
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(start.y) });
   for (let step = 1; step <= 15; step += 1) {
     await page.waitForTimeout(16);
@@ -99,8 +103,10 @@ test('one tap brings back a Gallery hidden by a refused dock close', async ({ pa
   await tapGalleryButton(page);
   await expect(page.locator('#gallery-modal')).toBeVisible();
   expect(await layerCount(page)).toBe(layers);
-  expect(await page.evaluate(async () => {
-    const modals = await import('/static/js/modalManager.js');
-    return modals.isRegistered('gallery-modal');
-  })).toBe(true);
+  expect(
+    await page.evaluate(async () => {
+      const modals = await import('/static/js/modalManager.js');
+      return modals.isRegistered('gallery-modal');
+    }),
+  ).toBe(true);
 });

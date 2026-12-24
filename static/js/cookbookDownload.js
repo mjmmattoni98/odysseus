@@ -69,11 +69,12 @@ export function _setPanelCheckbox(panel, field, checked) {
 
 function _firstGgufSource(model) {
   const sources = Array.isArray(model?.gguf_sources) ? model.gguf_sources : [];
-  return sources.find(src => src && src.repo) || null;
+  return sources.find((src) => src && src.repo) || null;
 }
 
 function _looksLikeGgufRepo(model) {
-  const haystack = `${model?.quant_repo || ''} ${model?.repo_id || ''} ${model?.path || ''} ${model?.name || ''}`.toLowerCase();
+  const haystack =
+    `${model?.quant_repo || ''} ${model?.repo_id || ''} ${model?.path || ''} ${model?.name || ''}`.toLowerCase();
   return !!model?.is_gguf || haystack.includes('gguf') || haystack.includes('.gguf');
 }
 
@@ -141,11 +142,15 @@ export function _buildDownloadCmd(model, backend) {
     } else {
       const repo = ggufSource?.repo || model.name;
       const includePattern = backend === 'llamacpp' ? _ggufIncludePattern(model, ggufSource) : null;
-      const includeArg = includePattern ? `, allow_patterns=["${includePattern.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]` : '';
+      const includeArg = includePattern
+        ? `, allow_patterns=["${includePattern.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`
+        : '';
       // Reflect the server's download target in the preview (matches the real
       // download path built server-side). '' = default HF cache.
       const _dlDir = (_serverByVal?.(_envState.remoteServerKey || _envState.remoteHost || '') || {}).downloadDir || '';
-      const _localDirArg = _dlDir ? `, local_dir=os.path.expanduser('${_dlDir.replace(/\/$/, '')}/${repo.split('/').pop()}')` : '';
+      const _localDirArg = _dlDir
+        ? `, local_dir=os.path.expanduser('${_dlDir.replace(/\/$/, '')}/${repo.split('/').pop()}')`
+        : '';
       const _py = _isWindows() ? 'python' : 'python3';
       cmd = `${_py} -u -c "
 import sys, time, os
@@ -215,7 +220,7 @@ except Exception as e:
 
 function _getPanelFields(panel) {
   const vals = {};
-  panel.querySelectorAll('.hwfit-f').forEach(el => {
+  panel.querySelectorAll('.hwfit-f').forEach((el) => {
     const key = el.dataset.field;
     if (!key) return;
     if (el.type === 'checkbox') {
@@ -249,16 +254,25 @@ export function _wirePanelEvents(panel, model, backend) {
   }
 
   // All inputs: update cmd preview + sync env state
-  panel.querySelectorAll('.hwfit-f').forEach(input => {
+  panel.querySelectorAll('.hwfit-f').forEach((input) => {
     const evts = input.tagName === 'SELECT' ? ['change'] : ['input', 'change'];
     for (const evt of evts) {
       input.addEventListener(evt, () => {
         _updatePanelCmd(panel, model, backend);
         const f = input.dataset.field;
-        if (f === 'env_type') { _envState.env = input.value; _persistEnvState(); }
-        else if (f === 'env_path') { _envState.envPath = input.value; _persistEnvState(); }
-        else if (f === 'hf_token') { _envState.hfToken = input.value; _persistEnvState(); }
-        else if (f === 'gpus') { _envState.gpus = input.value; _persistEnvState(); }
+        if (f === 'env_type') {
+          _envState.env = input.value;
+          _persistEnvState();
+        } else if (f === 'env_path') {
+          _envState.envPath = input.value;
+          _persistEnvState();
+        } else if (f === 'hf_token') {
+          _envState.hfToken = input.value;
+          _persistEnvState();
+        } else if (f === 'gpus') {
+          _envState.gpus = input.value;
+          _persistEnvState();
+        }
       });
     }
   });
@@ -267,7 +281,7 @@ export function _wirePanelEvents(panel, model, backend) {
   const dlBtn = panel.querySelector('.hwfit-dl-btn');
   if (dlBtn) {
     dlBtn.addEventListener('click', () => {
-      _runModelDownload(panel, model, backend)
+      _runModelDownload(panel, model, backend);
     });
   }
 
@@ -309,7 +323,9 @@ export function _wirePanelEvents(panel, model, backend) {
       const cmd = panel.querySelector('.hwfit-panel-cmd')?.textContent || '';
       _copyText(cmd).then(() => {
         copyBtn.textContent = 'Copied';
-        setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+        }, 1500);
       });
     });
   }
@@ -337,7 +353,8 @@ export function _wirePanelEvents(panel, model, backend) {
       const text = panel.querySelector('.cookbook-output-pre')?.textContent || '';
       _copyText(text).then(() => {
         const origHTML = outputCopyBtn.innerHTML;
-        outputCopyBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+        outputCopyBtn.innerHTML =
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
         outputCopyBtn.classList.add('copied');
         setTimeout(() => {
           outputCopyBtn.innerHTML = origHTML;
@@ -354,9 +371,8 @@ function _updatePanelCmd(panel, model, backend) {
   const f = _getPanelFields(panel);
   _syncEnvFromPanel(panel);
   if (backend === 'llamacpp') {
-    f._gguf_path = (model.gguf_sources && model.gguf_sources.length)
-      ? model.gguf_sources[0].file || 'model.gguf'
-      : 'model.gguf';
+    f._gguf_path =
+      model.gguf_sources && model.gguf_sources.length ? model.gguf_sources[0].file || 'model.gguf' : 'model.gguf';
   }
   const cmd = _buildServeCmd(f, model.name, backend);
   const prefix = _buildEnvPrefix();
@@ -480,9 +496,10 @@ export async function _runModelDownload(panel, model, backend, hostOverride) {
     uiModule.showToast(_missingGgufMessage(model));
     return;
   }
-  const repo = backend === 'ollama'
-    ? (model.ollama || model.ollama_name || model.name)
-    : (ggufSource?.repo || model.quant_repo || model.name);
+  const repo =
+    backend === 'ollama'
+      ? model.ollama || model.ollama_name || model.name
+      : ggufSource?.repo || model.quant_repo || model.name;
   const include = backend === 'llamacpp' ? _ggufIncludePattern(model, ggufSource) : null;
 
   _syncEnvFromPanel(panel);
@@ -497,8 +514,14 @@ export async function _runModelDownload(panel, model, backend, hostOverride) {
   let selectedServerKey = '';
   if (hostOverride !== undefined) {
     host = hostOverride || '';
-    selectedServer = host ? (_serverByVal?.(host) || (_envState.servers || []).find(s => s.host === host) || null) : null;
-    selectedServerKey = selectedServer ? (typeof window.cookbookModule?._serverKey === 'function' ? window.cookbookModule._serverKey(selectedServer) : '') : '';
+    selectedServer = host
+      ? _serverByVal?.(host) || (_envState.servers || []).find((s) => s.host === host) || null
+      : null;
+    selectedServerKey = selectedServer
+      ? typeof window.cookbookModule?._serverKey === 'function'
+        ? window.cookbookModule._serverKey(selectedServer)
+        : ''
+      : '';
   } else {
     // No explicit host passed: resolve from the visible server dropdown rather
     // than _envState.remoteHost (unreliable — multiple state copies disagree).
@@ -506,7 +529,7 @@ export async function _runModelDownload(panel, model, backend, hostOverride) {
     // Dropdown values are profile keys now ('local' for local); stale host
     // strings and numeric indices still resolve for backwards compatibility.
     const _ssv = ssEl ? ssEl.value : null;
-    const _dsrv = (_ssv && _ssv !== 'local') ? (_serverByVal?.(_ssv) || _envState.servers[parseInt(_ssv)]) : null;
+    const _dsrv = _ssv && _ssv !== 'local' ? _serverByVal?.(_ssv) || _envState.servers[parseInt(_ssv)] : null;
     if (_dsrv) {
       host = _dsrv.host;
       selectedServer = _dsrv;
@@ -515,17 +538,19 @@ export async function _runModelDownload(panel, model, backend, hostOverride) {
       host = '';
     } else {
       host = _envState.remoteHost || '';
-      selectedServer = host ? ((_envState.servers || []).find(s => s.host === host) || _serverByVal?.(host) || null) : null;
+      selectedServer = host
+        ? (_envState.servers || []).find((s) => s.host === host) || _serverByVal?.(host) || null
+        : null;
     }
   }
   const srv = selectedServer || _serverByVal?.(host) || {};
-  let env = host ? (srv.env || 'none') : (_envState.env || 'none');
-  const envPath = host ? (srv.envPath || '') : (_envState.envPath || '');
+  let env = host ? srv.env || 'none' : _envState.env || 'none';
+  const envPath = host ? srv.envPath || '' : _envState.envPath || '';
   if ((!env || env === 'none') && envPath) {
     env = /(?:^|\/)(?:\.?venv|env)(?:\/|$)|\/bin\/activate$/i.test(envPath) ? 'venv' : env;
   }
-  const platform = host ? (srv.platform || '') : (_envState.platform || '');
-  const isWin = host ? (platform === 'windows') : _isWindows();
+  const platform = host ? srv.platform || '' : _envState.platform || '';
+  const isWin = host ? platform === 'windows' : _isWindows();
 
   // Ollama: when the target's Ollama HTTP API is reachable, pull through it
   // (real per-layer progress + cancel in the Ollama tab). The CLI/tmux flow
@@ -558,7 +583,8 @@ export async function _runModelDownload(panel, model, backend, hostOverride) {
   if (srv.downloadDir) payload.local_dir = srv.downloadDir;
   if (isWin) {
     if (env === 'venv' && envPath) {
-      payload.env_prefix = '& ' + _psQuote(envPath.endsWith('\\Scripts\\Activate.ps1') ? envPath : envPath + '\\Scripts\\Activate.ps1');
+      payload.env_prefix =
+        '& ' + _psQuote(envPath.endsWith('\\Scripts\\Activate.ps1') ? envPath : envPath + '\\Scripts\\Activate.ps1');
     } else if (env === 'conda' && envPath) {
       payload.env_prefix = 'conda activate ' + envPath;
     }
@@ -581,7 +607,7 @@ export async function _runModelDownload(panel, model, backend, hostOverride) {
     const tHost = t?.remoteHost || t?.payload?.remote_host || 'local';
     return String(tRepo) === String(payload.repo_id) && String(tHost || 'local') === String(targetHost);
   };
-  const duplicate = tasks.find(t => sameDownload(t) && (t.status === 'running' || t.status === 'queued'));
+  const duplicate = tasks.find((t) => sameDownload(t) && (t.status === 'running' || t.status === 'queued'));
   if (duplicate) {
     _renderRunningTab();
     uiModule.showToast(`${shortName} is already ${duplicate.status === 'queued' ? 'queued' : 'downloading'}`);
@@ -592,20 +618,28 @@ export async function _runModelDownload(panel, model, backend, hostOverride) {
   // alive on the host. Probe it; if alive, flip back to running + treat as
   // duplicate so we don't kick off a second concurrent download writing to
   // the same target dir.
-  const zombieCandidate = tasks.find(t => sameDownload(t)
-    && ['done', 'error', 'crashed', 'stopped'].includes(t.status)
-    && t.sessionId && !String(t.sessionId).startsWith('queue-'));
+  const zombieCandidate = tasks.find(
+    (t) =>
+      sameDownload(t) &&
+      ['done', 'error', 'crashed', 'stopped'].includes(t.status) &&
+      t.sessionId &&
+      !String(t.sessionId).startsWith('queue-'),
+  );
   if (zombieCandidate) {
     try {
       const _zh = zombieCandidate.remoteHost || '';
-      const _zPort = (_serverByVal?.(zombieCandidate.remoteServerKey || zombieCandidate.payload?.remote_server_key || _zh)
-        || (_envState.servers || []).find(s => s.host === _zh) || {}).port;
+      const _zPort = (
+        _serverByVal?.(zombieCandidate.remoteServerKey || zombieCandidate.payload?.remote_server_key || _zh) ||
+        (_envState.servers || []).find((s) => s.host === _zh) ||
+        {}
+      ).port;
       const _sshPf = _zh ? `ssh ${_zPort && _zPort !== '22' ? `-p ${_zPort} ` : ''}${_zh} '` : '';
       const _sshSf = _zh ? `'` : '';
       const _probePrefix = _zh ? 'PATH="$HOME/.local/bin:$HOME/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; ' : '';
       const _probeCmd = `${_sshPf}${_probePrefix}tmux has-session -t ${zombieCandidate.sessionId} 2>/dev/null${_sshSf}`;
       const _r = await _fetchDownloadControlWithTimeout('/api/shell/exec', {
-        method: 'POST', credentials: 'same-origin',
+        method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command: _probeCmd, timeout: 5 }),
       });
@@ -613,7 +647,7 @@ export async function _runModelDownload(panel, model, backend, hostOverride) {
       if (_d.exit_code === 0) {
         // tmux still alive → not actually done. Revive + tell the user.
         const _fresh = _loadTasks();
-        const _ft = _fresh.find(t => t.sessionId === zombieCandidate.sessionId);
+        const _ft = _fresh.find((t) => t.sessionId === zombieCandidate.sessionId);
         if (_ft) {
           _ft.status = 'running';
           _ft._selfHealed = true;
@@ -623,14 +657,35 @@ export async function _runModelDownload(panel, model, backend, hostOverride) {
         uiModule.showToast(`${shortName} is still downloading (was marked finished after a restart — revived)`);
         return;
       }
-    } catch { /* probe failed — fall through and let the user launch */ }
+    } catch {
+      /* probe failed — fall through and let the user launch */
+    }
   }
-  const activeOnHost = tasks.find(t => t.type === 'download' && (t.status === 'running' || t.status === 'queued') && (t.remoteHost || 'local') === targetHost);
+  const activeOnHost = tasks.find(
+    (t) =>
+      t.type === 'download' &&
+      (t.status === 'running' || t.status === 'queued') &&
+      (t.remoteHost || 'local') === targetHost,
+  );
 
   if (activeOnHost) {
     const queueId = `queue-${Date.now().toString(36)}`;
     const allTasks = _loadTasks();
-    allTasks.push({ id: queueId, sessionId: queueId, name: taskName, type: 'download', status: 'queued', output: '', ts: Date.now(), payload, remoteHost: host, remoteServerKey: payload.remote_server_key || '', remoteServerName: payload.remote_server_name || '', sshPort: payload.ssh_port || '', platform: payload.platform || '' });
+    allTasks.push({
+      id: queueId,
+      sessionId: queueId,
+      name: taskName,
+      type: 'download',
+      status: 'queued',
+      output: '',
+      ts: Date.now(),
+      payload,
+      remoteHost: host,
+      remoteServerKey: payload.remote_server_key || '',
+      remoteServerName: payload.remote_server_name || '',
+      sshPort: payload.ssh_port || '',
+      platform: payload.platform || '',
+    });
     _saveTasks(allTasks);
     _renderRunningTab();
     uiModule.showToast(`Queued ${shortName} — waiting for current download`);

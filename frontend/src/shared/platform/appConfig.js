@@ -52,8 +52,8 @@ function _readPrefetchedSettings() {
 function _get(key) {
   if (_cache[key]) return _cache[key];
   const pending = fetch(_URLS[key], { credentials: 'same-origin' })
-    .then(r => r.json())
-    .catch(err => {
+    .then((r) => r.json())
+    .catch((err) => {
       if (_cache[key] === pending) _cache[key] = null;
       throw err;
     });

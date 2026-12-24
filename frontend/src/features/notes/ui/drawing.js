@@ -1,10 +1,5 @@
 /** Canvas drawing tools, local drawing undo and PNG uploads. */
-export function createDrawing({
-  lifecycle,
-  _safeImgSrc,
-  api,
-  attachColorPicker
-}) {
+export function createDrawing({ lifecycle, _safeImgSrc, api, attachColorPicker }) {
   function _buildDrawHtml() {
     return `
     <div class="note-form-draw-wrap">
@@ -60,15 +55,14 @@ export function createDrawing({
         probeCtx.fillStyle = color;
         probeCtx.fillRect(0, 0, 1, 1);
         const [r, g, b] = probeCtx.getImageData(0, 0, 1, 1).data;
-        return `#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')}`;
-      } catch { return fallback; }
+        return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+      } catch {
+        return fallback;
+      }
     };
     const surfaceColor = resolveThemeColor('var(--panel, var(--bg))', '#282c34');
     const surfaceColorHex = colorToHex(surfaceColor, '#282c34');
-    const highlightColor = colorToHex(
-      resolveThemeColor('var(--accent, var(--red))', '#e06c75'),
-      '#e06c75',
-    );
+    const highlightColor = colorToHex(resolveThemeColor('var(--accent, var(--red))', '#e06c75'), '#e06c75');
     const colorInput = container.querySelector('.note-form-draw-color');
     if (colorInput) colorInput.value = highlightColor;
     // Bump the backing-store resolution for retina displays so strokes stay
@@ -101,7 +95,11 @@ export function createDrawing({
     if (safeInitialImageUrl) {
       const img = new Image();
       img.crossOrigin = 'anonymous';
-      img.onload = () => { try { ctx.drawImage(img, 0, 0, cssW, cssH); } catch {} };
+      img.onload = () => {
+        try {
+          ctx.drawImage(img, 0, 0, cssW, cssH);
+        } catch {}
+      };
       img.src = safeInitialImageUrl;
       // Float an X over the canvas so the user can blank it out and go back to
       // a clean draw surface. Removes itself once clicked.
@@ -143,9 +141,9 @@ export function createDrawing({
     let drawing = false;
     let last = null;
     // The text tool has three preset sizes (CSS px font-size).
-    const TEXT_SIZES = { 's': 16, 'm': 26, 'l': 40 };
+    const TEXT_SIZES = { s: 16, m: 26, l: 40 };
     // Line / circle stroke widths in logical pixels : three crisp options.
-    const SHAPE_WIDTHS = { 's': 2, 'm': 5, 'l': 10 };
+    const SHAPE_WIDTHS = { s: 2, m: 5, l: 10 };
     // Snapshot taken at the start of a shape drag so the preview can repaint
     // cleanly on each move without accumulating intermediate strokes.
     let _shapeSnapshot = null;
@@ -164,7 +162,8 @@ export function createDrawing({
     const _markCanvasDirty = () => container.dispatchEvent(new Event('input', { bubbles: true }));
     const _snapshot = () => {
       try {
-        const w = canvas.width, h = canvas.height;
+        const w = canvas.width,
+          h = canvas.height;
         _undoStack.push(ctx.getImageData(0, 0, w, h));
         if (_undoStack.length > UNDO_LIMIT) _undoStack.shift();
         _syncUndoButton();
@@ -172,7 +171,10 @@ export function createDrawing({
     };
     const _undo = () => {
       const prev = _undoStack.pop();
-      if (!prev) { _syncUndoButton(); return; }
+      if (!prev) {
+        _syncUndoButton();
+        return;
+      }
       // Restore against the raw backing store: temporarily reset the active
       // ctx scale, paint the snapshot 1:1, then reapply our standard transform.
       ctx.save();
@@ -208,7 +210,9 @@ export function createDrawing({
       if (mode.startsWith('line-') || mode.startsWith('circle-')) {
         // Capture the backing pixels so the preview can replay each move from
         // the same starting state (otherwise live shapes accumulate).
-        try { _shapeSnapshot = ctx.getImageData(0, 0, canvas.width, canvas.height); } catch {}
+        try {
+          _shapeSnapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        } catch {}
         return;
       }
       ctx.beginPath();
@@ -222,7 +226,11 @@ export function createDrawing({
     const _openTextInput = (e) => {
       // Commit any prior pending input before starting a new one : otherwise
       // the first click leaves an orphaned input the user thinks "didn't work".
-      if (_activeTextInput) { try { _activeTextInput.blur(); } catch {} }
+      if (_activeTextInput) {
+        try {
+          _activeTextInput.blur();
+        } catch {}
+      }
       const r = canvas.getBoundingClientRect();
       const t = e.touches ? e.touches[0] : e;
       // Position is anchored to the wrap, not the canvas; since the canvas is
@@ -267,7 +275,9 @@ export function createDrawing({
       // on iOS / Android, then re-focus on the next frame in case a competing
       // synthetic event (touch → click) moved focus away.
       input.focus();
-      requestAnimationFrame(() => { if (document.activeElement !== input) input.focus(); });
+      requestAnimationFrame(() => {
+        if (document.activeElement !== input) input.focus();
+      });
       let committed = false;
       const commit = () => {
         if (committed) return;
@@ -294,8 +304,13 @@ export function createDrawing({
       };
       input.addEventListener('blur', commit);
       input.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
-        else if (ev.key === 'Escape') { input.value = ''; input.blur(); }
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          input.blur();
+        } else if (ev.key === 'Escape') {
+          input.value = '';
+          input.blur();
+        }
       });
     };
     const _move = (e) => {
@@ -330,7 +345,7 @@ export function createDrawing({
       }
       const erasing = mode === 'eraser';
       ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = erasing ? surfaceColor : (colorInput?.value || highlightColor);
+      ctx.strokeStyle = erasing ? surfaceColor : colorInput?.value || highlightColor;
       ctx.lineWidth = Number(sizeInput?.value || 3) * (erasing ? 2.5 : 1);
       ctx.lineTo(p.x, p.y);
       ctx.stroke();
@@ -338,7 +353,9 @@ export function createDrawing({
     };
     const _end = () => {
       if (drawing) _markCanvasDirty();
-      drawing = false; last = null; _shapeSnapshot = null;
+      drawing = false;
+      last = null;
+      _shapeSnapshot = null;
     };
 
     canvas.addEventListener('mousedown', _begin);
@@ -347,7 +364,14 @@ export function createDrawing({
     // Non-passive so text mode can preventDefault : otherwise the synthetic
     // mousedown/click that follows a touch can blur the freshly-created text
     // input on iOS Safari, making T look like a no-op.
-    canvas.addEventListener('touchstart', (e) => { if (mode.startsWith('text-')) e.preventDefault(); _begin(e); }, { passive: false });
+    canvas.addEventListener(
+      'touchstart',
+      (e) => {
+        if (mode.startsWith('text-')) e.preventDefault();
+        _begin(e);
+      },
+      { passive: false },
+    );
     canvas.addEventListener('touchmove', _move, { passive: false });
     canvas.addEventListener('touchend', _end);
     canvas.addEventListener('touchcancel', _end);
@@ -392,7 +416,7 @@ export function createDrawing({
       // Reflect the chosen size in the icon itself : thicker line/circle stroke
       // for M+L, larger T glyph for M+L. CSS rules read `.size-s/.size-m/.size-l`.
       const _sz = next.slice(-1);
-      [textBtn, lineBtn, circleBtn].forEach(b => b?.classList.remove('size-s', 'size-m', 'size-l'));
+      [textBtn, lineBtn, circleBtn].forEach((b) => b?.classList.remove('size-s', 'size-m', 'size-l'));
       if (isText && /[sml]/.test(_sz)) textBtn?.classList.add('size-' + _sz);
       if (isLine && /[sml]/.test(_sz)) lineBtn?.classList.add('size-' + _sz);
       if (isCircle && /[sml]/.test(_sz)) circleBtn?.classList.add('size-' + _sz);
@@ -422,7 +446,7 @@ export function createDrawing({
 
   async function _uploadCanvasAsPng(canvas, galleryId = null) {
     if (!canvas) return null;
-    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
     if (!blob) return null;
     const fd = new FormData();
     fd.append('files', blob, 'drawing.png');
@@ -431,11 +455,15 @@ export function createDrawing({
       const res = await api.upload(fd);
       const data = await res.json();
       const id = data.files?.[0]?.id;
-      return id ? {
-        url: api.uploadUrl(id),
-        galleryId: data.files?.[0]?.gallery_id || null,
-      } : null;
-    } catch { return null; }
+      return id
+        ? {
+            url: api.uploadUrl(id),
+            galleryId: data.files?.[0]?.gallery_id || null,
+          }
+        : null;
+    } catch {
+      return null;
+    }
   }
 
   return { _buildDrawHtml, _wireCanvas, _uploadCanvasAsPng };

@@ -1,6 +1,6 @@
 name: Bug Report
 description: Report a reproducible bug in Odysseus.
-labels: ["bug"]
+labels: ['bug']
 
 body:
   - type: markdown
@@ -34,7 +34,7 @@ body:
         From the repository root (on the host when using Docker), run
         `git show -s --abbrev=12 --format='%h (%cs)' HEAD`
         and paste the output exactly.
-      placeholder: "1fef4929cf1d (2026-08-11)"
+      placeholder: '1fef4929cf1d (2026-08-11)'
     validations:
       required: true
 
@@ -43,7 +43,7 @@ body:
     attributes:
       label: Install Method
       options:
-        - "-- Please Select --"
+        - '-- Please Select --'
         - Docker (docker compose up)
         - Manual Python install (pip / venv)
         - Windows native (launch-windows.ps1)
@@ -57,7 +57,7 @@ body:
     attributes:
       label: Operating System
       options:
-        - "-- Please Select --"
+        - '-- Please Select --'
         - Linux
         - macOS
         - Windows
@@ -104,18 +104,18 @@ body:
     id: model-backend
     attributes:
       label: Model / Backend (if relevant)
-      description: "e.g. Ollama + llama3.2:latest, vLLM + mistral-7b, OpenAI API, Anthropic API"
-      placeholder: "Ollama + llama3.2:latest"
+      description: 'e.g. Ollama + llama3.2:latest, vLLM + mistral-7b, OpenAI API, Anthropic API'
+      placeholder: 'Ollama + llama3.2:latest'
 
   - type: dropdown
     id: willing_to_fix
     attributes:
       label: Are you willing to submit a fix?
       options:
-        - "-- Please Select --"
-        - "Yes — I can open a PR"
-        - "Partially — I can help but need guidance"
-        - "No — I am only filing the report"
+        - '-- Please Select --'
+        - 'Yes — I can open a PR'
+        - 'Partially — I can help but need guidance'
+        - 'No — I am only filing the report'
     validations:
       required: true
 

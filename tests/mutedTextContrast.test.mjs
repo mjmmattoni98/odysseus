@@ -17,13 +17,17 @@ async function builtInThemes() {
 const MUTED_TOKENS = ['--color-muted', '--color-muted-alt', '--color-subheader'];
 
 function contrast(a, b) {
-  const lum = ([r, g, b]) => [r, g, b]
-    .map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
-    .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const lum = ([r, g, b]) =>
+    [r, g, b]
+      .map((v) => {
+        v /= 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      })
+      .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
-const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 test('muted text tokens keep 4.5:1 on --bg and --panel in every built-in theme', async () => {
   const themes = await builtInThemes();
@@ -31,7 +35,7 @@ test('muted text tokens keep 4.5:1 on --bg and --panel in every built-in theme',
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
-    await page.setContent(MUTED_TOKENS.map(t => `<span data-token="${t}" style="color:var(${t})">x</span>`).join(''));
+    await page.setContent(MUTED_TOKENS.map((t) => `<span data-token="${t}" style="color:var(${t})">x</span>`).join(''));
     await page.addStyleTag({ content: css });
     const failures = [];
     for (const [name, c] of Object.entries(themes)) {
@@ -41,12 +45,14 @@ test('muted text tokens keep 4.5:1 on --bg and --panel in every built-in theme',
         const s = document.documentElement.style;
         for (const k of ['bg', 'fg', 'panel', 'border']) s.setProperty('--' + k, c[k]);
         const probe = document.createElement('canvas').getContext('2d');
-        return Object.fromEntries([...document.querySelectorAll('[data-token]')].map(el => {
-          probe.fillStyle = '#000';
-          probe.fillStyle = getComputedStyle(el).color;
-          probe.fillRect(0, 0, 1, 1);
-          return [el.dataset.token, [...probe.getImageData(0, 0, 1, 1).data.slice(0, 3)]];
-        }));
+        return Object.fromEntries(
+          [...document.querySelectorAll('[data-token]')].map((el) => {
+            probe.fillStyle = '#000';
+            probe.fillStyle = getComputedStyle(el).color;
+            probe.fillRect(0, 0, 1, 1);
+            return [el.dataset.token, [...probe.getImageData(0, 0, 1, 1).data.slice(0, 3)]];
+          }),
+        );
       }, c);
       for (const [token, rgb] of Object.entries(colors)) {
         for (const surface of ['bg', 'panel']) {
@@ -56,7 +62,9 @@ test('muted text tokens keep 4.5:1 on --bg and --panel in every built-in theme',
       }
     }
     assert.deepEqual(failures, []);
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
 });
 
 test('comfortable density (the default) renders sidebar rows at 11px; compact keeps 9.75px', async () => {
@@ -68,14 +76,17 @@ test('comfortable density (the default) renders sidebar rows at 11px; compact ke
       <div class="section-header-flex"><span class="section-title">Tools</span></div>
       <div class="list-item" id="tool-notes-btn"><span class="grow">Notes</span></div></div></nav>`);
     await page.addStyleTag({ content: css });
-    const sizes = () => page.evaluate(() => [
-      getComputedStyle(document.querySelector('.list-item .grow')).fontSize,
-      getComputedStyle(document.querySelector('.section-title')).fontSize,
-    ]);
+    const sizes = () =>
+      page.evaluate(() => [
+        getComputedStyle(document.querySelector('.list-item .grow')).fontSize,
+        getComputedStyle(document.querySelector('.section-title')).fontSize,
+      ]);
     assert.deepEqual(await sizes(), ['11px', '11px']);
     await page.evaluate(() => document.documentElement.classList.add('density-compact'));
     assert.deepEqual(await sizes(), ['9.75px', '10px']);
     await page.evaluate(() => document.documentElement.classList.replace('density-compact', 'density-spacious'));
     assert.deepEqual(await sizes(), ['12px', '12px']);
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
 });

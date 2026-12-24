@@ -8,11 +8,11 @@ reset, rebase, merge abort, cleanup, or other Odysseus worktree mutation occurre
 
 ## Reconciliation
 
-| Revision | Exact commit |
-| --- | --- |
+| Revision                  | Exact commit                               |
+| ------------------------- | ------------------------------------------ |
 | Original containment head | `8e101fdcb8e775105bd4297298be580988bc7ad0` |
-| Frozen integration lab | `1e3c50d2dd66484dd515c8caff3614e4ee9cea20` |
-| Merge base | `d6c3c98c75e03f70c05ebe4058c6fa12e0395f62` |
+| Frozen integration lab    | `1e3c50d2dd66484dd515c8caff3614e4ee9cea20` |
+| Merge base                | `d6c3c98c75e03f70c05ebe4058c6fa12e0395f62` |
 | Reconciliation checkpoint | `083a573f7eab63d014331e669178cc367c22a2c8` |
 
 The checkpoint has exactly the original containment head and frozen lab as its
@@ -39,28 +39,28 @@ original ordering and owner.
 
 ## Subsequent commits
 
-| Commit | Change |
-| --- | --- |
-| `5bb1326183306e8341d3ca1e6e6f31e4bf9cb0b3` | ODY-152: shared native execution, capture, persistence and teardown |
-| `765d79cadf3113e973048ff2e04b0c51d64a88b6` | ODY-143: unconditional native Python containment |
-| `f48931407a81bac138cd231d95b95ec0b326ad5b` | Correct the Python namespace test's outside-sibling fixture |
-| `127f9b0836456cd95ac8fe4bd5a7ee0c238d8f0d` | ODY-145: contained detached Bash supervisor |
-| `f63d333a61404656885be9546e5102f46c248b1c` | ODY-147: retire automatic tmux sessions and reap verified legacy sessions |
-| `929987dde7920afb90f0590c24474ae3fa2b4e58` | ODY-150: replace pane capture with bounded, explicit output capture |
-| `865968c8d5c0ff72c3faeeaa993705064dca33d9` | ODY-141 LAST: functional namespaces, readiness, cancellation and enforcement |
-| `a655abf69839f5a83f14bd48675a9fb178a9b028` | Release and report a background supervisor's failed initialization |
-| Commit containing this record | Verify namespace-init death, pin the probed binary, make completed release idempotent, and record final validation |
+| Commit                                     | Change                                                                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `5bb1326183306e8341d3ca1e6e6f31e4bf9cb0b3` | ODY-152: shared native execution, capture, persistence and teardown                                                |
+| `765d79cadf3113e973048ff2e04b0c51d64a88b6` | ODY-143: unconditional native Python containment                                                                   |
+| `f48931407a81bac138cd231d95b95ec0b326ad5b` | Correct the Python namespace test's outside-sibling fixture                                                        |
+| `127f9b0836456cd95ac8fe4bd5a7ee0c238d8f0d` | ODY-145: contained detached Bash supervisor                                                                        |
+| `f63d333a61404656885be9546e5102f46c248b1c` | ODY-147: retire automatic tmux sessions and reap verified legacy sessions                                          |
+| `929987dde7920afb90f0590c24474ae3fa2b4e58` | ODY-150: replace pane capture with bounded, explicit output capture                                                |
+| `865968c8d5c0ff72c3faeeaa993705064dca33d9` | ODY-141 LAST: functional namespaces, readiness, cancellation and enforcement                                       |
+| `a655abf69839f5a83f14bd48675a9fb178a9b028` | Release and report a background supervisor's failed initialization                                                 |
+| Commit containing this record              | Verify namespace-init death, pin the probed binary, make completed release idempotent, and record final validation |
 
 ## Item status
 
-| Item | Status and evidence |
-| --- | --- |
-| ODY-152 | Implemented. Native tools, detached jobs and compatibility callers use shared containment/teardown; transactional stores preserve concurrent job receipts. |
-| ODY-143 | Implemented. Every native Python execution takes the shared boundary, independent of source content. Final-expression output and configured imports remain supported. |
-| ODY-145 | Implemented. `#!bg` acquires the same required dimensions before supervisor launch; the supervisor receives the command only after durable ownership/job recording. |
+| Item    | Status and evidence                                                                                                                                                                                             |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ODY-152 | Implemented. Native tools, detached jobs and compatibility callers use shared containment/teardown; transactional stores preserve concurrent job receipts.                                                      |
+| ODY-143 | Implemented. Every native Python execution takes the shared boundary, independent of source content. Final-expression output and configured imports remain supported.                                           |
+| ODY-145 | Implemented. `#!bg` acquires the same required dimensions before supervisor launch; the supervisor receives the command only after durable ownership/job recording.                                             |
 | ODY-147 | Implemented. Chat IDs no longer create tmux shells. Legacy cleanup checks launcher, runtime HOME, session generation, server/pane lineage and start tokens. Ambiguous sessions remain unsignalled and reported. |
-| ODY-150 | Implemented. Native Bash no longer reads a 2,000-line pane. A 3,002-line result is complete; actual byte/presentation truncation has metadata and a visible notice. |
-| ODY-141 | Implemented last. Shipped mode is enforcing. Missing required dimensions or failed namespace initialization refuse execution deterministically. No tool/configuration host-access mode was introduced. |
+| ODY-150 | Implemented. Native Bash no longer reads a 2,000-line pane. A 3,002-line result is complete; actual byte/presentation truncation has metadata and a visible notice.                                             |
+| ODY-141 | Implemented last. Shipped mode is enforcing. Missing required dimensions or failed namespace initialization refuse execution deterministically. No tool/configuration host-access mode was introduced.          |
 
 ## Final containment architecture
 
@@ -113,15 +113,15 @@ in-process tools. It was preserved rather than replaced by a second policy.
 
 ## Explicit dimensions
 
-| Dimension | Native contract |
-| --- | --- |
-| Filesystem | Required. Functional mount namespace and the trusted workspace/mount recipe. No alias-rewrite fallback in shipped enforcement. |
-| Process tree | Required. Private PID namespace and parent-death semantics. Process groups and Windows taskkill do **not** advertise this dimension. |
-| Wall clock | Required. Startup/readiness, stdin backpressure and child waiting share the execution timeout; teardown then has bounded escalation waits. |
-| Network | Inherited by default, explicitly reported, not isolated. Explicit `none` requests add a real network namespace or refuse at initialization. Loopback sidecars remain reachable by default. |
-| Memory | Optional existing Linux RLIMIT_AS hook when the requested hard limit can be applied. No generic resource authority was added. |
-| Process count | Optional existing RLIMIT_NPROC hook where supported and not root. This is a user-level limit, not a per-grant quota. |
-| Output | Bounded bytes per stream, fully drained to avoid pipe deadlock; UTF-8 decoding spans chunks. Truncation is visible and reported. Presentation caps also carry a notice. |
+| Dimension     | Native contract                                                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Filesystem    | Required. Functional mount namespace and the trusted workspace/mount recipe. No alias-rewrite fallback in shipped enforcement.                                                             |
+| Process tree  | Required. Private PID namespace and parent-death semantics. Process groups and Windows taskkill do **not** advertise this dimension.                                                       |
+| Wall clock    | Required. Startup/readiness, stdin backpressure and child waiting share the execution timeout; teardown then has bounded escalation waits.                                                 |
+| Network       | Inherited by default, explicitly reported, not isolated. Explicit `none` requests add a real network namespace or refuse at initialization. Loopback sidecars remain reachable by default. |
+| Memory        | Optional existing Linux RLIMIT_AS hook when the requested hard limit can be applied. No generic resource authority was added.                                                              |
+| Process count | Optional existing RLIMIT_NPROC hook where supported and not root. This is a user-level limit, not a per-grant quota.                                                                       |
+| Output        | Bounded bytes per stream, fully drained to avoid pipe deadlock; UTF-8 decoding spans chunks. Truncation is visible and reported. Presentation caps also carry a notice.                    |
 
 ## Production and test inventory
 
@@ -171,24 +171,24 @@ assertion and `tests/test_tool_approvals.py`'s isolated stub.
 
 ## Validation
 
-| Check | Result |
-| --- | --- |
-| Reconciliation overlap | 1,224 passed |
-| ODY-152 focused | 193 passed, 2 skipped |
-| ODY-143 focused, corrected sibling fixture | 186 passed |
-| ODY-145 focused | 205 passed, 1 skipped |
-| ODY-147 focused, including private real tmux server | 71 passed |
-| ODY-150 focused | 64 passed |
-| ODY-141 focused | 306 passed, 1 skipped |
-| Final containment/path/background/authority/PTY/Windows overlap | 657 passed, 2 skipped |
-| Supervisor follow-up plus containment/authority/bridge/PTY/Windows tests | 426 passed, 1 skipped |
-| Namespace-init ownership/teardown follow-up | 626 passed, 2 skipped |
-| Final delivery containment/background/authority/turn-contract/PTY/Windows overlap | 1,608 passed, 2 skipped |
-| Full Python suite, single completed run | 11,727 passed; 118 failed; 8 errors; 68 skipped; 2 xfailed; 6 subtests passed; 182 warnings |
-| Exact failed/error nodes after environment repair | All 126 passed; 4 deprecation warnings |
-| `compileall app.py core routes src tests` | Passed, including final production revision |
-| JS/MJS syntax | Not applicable: no JS/MJS changed from the original containment head; affected browser tests were exercised by targeted recovery. |
-| Whitespace, conflict markers and unmerged paths | Checked at reconciliation and delivery; no remaining conflict markers or unmerged paths. Captured log trailing whitespace normalized for the final diff check. |
+| Check                                                                             | Result                                                                                                                                                         |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reconciliation overlap                                                            | 1,224 passed                                                                                                                                                   |
+| ODY-152 focused                                                                   | 193 passed, 2 skipped                                                                                                                                          |
+| ODY-143 focused, corrected sibling fixture                                        | 186 passed                                                                                                                                                     |
+| ODY-145 focused                                                                   | 205 passed, 1 skipped                                                                                                                                          |
+| ODY-147 focused, including private real tmux server                               | 71 passed                                                                                                                                                      |
+| ODY-150 focused                                                                   | 64 passed                                                                                                                                                      |
+| ODY-141 focused                                                                   | 306 passed, 1 skipped                                                                                                                                          |
+| Final containment/path/background/authority/PTY/Windows overlap                   | 657 passed, 2 skipped                                                                                                                                          |
+| Supervisor follow-up plus containment/authority/bridge/PTY/Windows tests          | 426 passed, 1 skipped                                                                                                                                          |
+| Namespace-init ownership/teardown follow-up                                       | 626 passed, 2 skipped                                                                                                                                          |
+| Final delivery containment/background/authority/turn-contract/PTY/Windows overlap | 1,608 passed, 2 skipped                                                                                                                                        |
+| Full Python suite, single completed run                                           | 11,727 passed; 118 failed; 8 errors; 68 skipped; 2 xfailed; 6 subtests passed; 182 warnings                                                                    |
+| Exact failed/error nodes after environment repair                                 | All 126 passed; 4 deprecation warnings                                                                                                                         |
+| `compileall app.py core routes src tests`                                         | Passed, including final production revision                                                                                                                    |
+| JS/MJS syntax                                                                     | Not applicable: no JS/MJS changed from the original containment head; affected browser tests were exercised by targeted recovery.                              |
+| Whitespace, conflict markers and unmerged paths                                   | Checked at reconciliation and delivery; no remaining conflict markers or unmerged paths. Captured log trailing whitespace normalized for the final diff check. |
 
 Counts overlap and must not be summed. The initial system-Python full attempt
 stopped at collection with 16 missing-dependency errors and ran no tests. It is

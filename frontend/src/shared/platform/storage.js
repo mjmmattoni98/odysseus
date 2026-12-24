@@ -25,7 +25,7 @@ export const KEYS = {
   ADMIN_LAST_TAB: 'admin-last-tab',
   DENSITY: 'odysseus-density',
   UI_SCALE: 'odysseus-ui-scale',
-  WORKSPACE: 'odysseus-workspace'
+  WORKSPACE: 'odysseus-workspace',
 };
 
 /**
@@ -60,7 +60,7 @@ export function setJSON(key, value) {
 export function get(key, fallback) {
   try {
     const val = localStorage.getItem(key);
-    return val !== null ? val : (fallback !== undefined ? fallback : null);
+    return val !== null ? val : fallback !== undefined ? fallback : null;
   } catch (e) {
     return fallback !== undefined ? fallback : null;
   }
@@ -100,7 +100,7 @@ export function saveToggleState(state) {
 
 export function getToggle(name, fallback) {
   const state = loadToggleState();
-  return state[name] !== undefined ? state[name] : (fallback !== undefined ? fallback : false);
+  return state[name] !== undefined ? state[name] : fallback !== undefined ? fallback : false;
 }
 
 export function setToggle(name, value) {
@@ -119,7 +119,7 @@ const Storage = {
   loadToggleState,
   saveToggleState,
   getToggle,
-  setToggle
+  setToggle,
 };
 
 export default Storage;

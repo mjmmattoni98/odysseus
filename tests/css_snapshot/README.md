@@ -12,13 +12,13 @@ baseline. It moves no CSS itself.
 
 ## What it covers
 
-| Dimension | Values |
-|---|---|
-| Pages | `static/index.html` (app shell, 76 elements), `static/login.html` (14), the bench (586 selectors) |
-| Viewports | 1440x900, 820x1000, 768x1024 (touch), 390x844 (touch) |
-| Themes | dark (default) and `:root.light` |
-| Density | default, `:root.density-compact`, `:root.density-spacious` |
-| Properties | 122 pinned properties per element, plus every custom property on `:root` and `body` |
+| Dimension  | Values                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| Pages      | `static/index.html` (app shell, 76 elements), `static/login.html` (14), the bench (586 selectors) |
+| Viewports  | 1440x900, 820x1000, 768x1024 (touch), 390x844 (touch)                                             |
+| Themes     | dark (default) and `:root.light`                                                                  |
+| Density    | default, `:root.density-compact`, `:root.density-spacious`                                        |
+| Properties | 122 pinned properties per element, plus every custom property on `:root` and `body`               |
 
 That is 676 elements x 24 variants = 16,224 element snapshots per run, in
 about 21 seconds.
@@ -42,14 +42,14 @@ skipped rather than approximated.
 
 ## Files
 
-| File | Role |
-|---|---|
-| `inventory.json` | The fixed inventory: properties, variants, pages, elements, bench selectors |
-| `baseline.json` | The committed digest plus per-element and per-variant hashes |
-| `capture.mjs` | Playwright capture; raw values on stdout |
-| `bench.html` | Empty page that loads the stylesheet; the capture mounts bench nodes into it |
-| `../test_css_computed_style_snapshot.py` | The regression test |
-| `../../scripts/css_snapshot.py` | Hashing, comparison, and the CLI |
+| File                                     | Role                                                                         |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| `inventory.json`                         | The fixed inventory: properties, variants, pages, elements, bench selectors  |
+| `baseline.json`                          | The committed digest plus per-element and per-variant hashes                 |
+| `capture.mjs`                            | Playwright capture; raw values on stdout                                     |
+| `bench.html`                             | Empty page that loads the stylesheet; the capture mounts bench nodes into it |
+| `../test_css_computed_style_snapshot.py` | The regression test                                                          |
+| `../../scripts/css_snapshot.py`          | Hashing, comparison, and the CLI                                             |
 
 ## Running it
 
@@ -74,7 +74,7 @@ browser tests skip.
 ## When the test fails
 
 The failure names the elements and the variants whose hashes moved. To see
-which *property* moved, capture both sides and diff:
+which _property_ moved, capture both sides and diff:
 
 ```bash
 ./venv/bin/python scripts/css_snapshot.py --dump after.json
@@ -94,7 +94,7 @@ same bytes, so the capture:
 
 - strips every `<script>` from the document, leaving exactly the markup the
   server sends - no app module can mutate classes underneath the measurement;
-- injects the theme and density classes into `<html>` *before* first paint
+- injects the theme and density classes into `<html>` _before_ first paint
   rather than toggling them afterwards, so no CSS transition is ever
   mid-interpolation while `getComputedStyle` runs;
 - removes `autofocus` before parsing: focus states are outside this inventory,

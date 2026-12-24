@@ -26,8 +26,8 @@ export function wireSubmenuToggles(menu) {
     const row = parent.getBoundingClientRect();
     const origin = (panel.offsetParent || menu).getBoundingClientRect();
     const top = Math.max(8, Math.min(row.top, window.innerHeight - panel.offsetHeight - 8));
-    const left = row.right + panel.offsetWidth > window.innerWidth - 8
-      ? Math.max(8, row.left - panel.offsetWidth) : row.right - 2;
+    const left =
+      row.right + panel.offsetWidth > window.innerWidth - 8 ? Math.max(8, row.left - panel.offsetWidth) : row.right - 2;
     panel.style.top = `${top - origin.top + (panel.offsetParent?.scrollTop || 0)}px`;
     panel.style.left = `${left - origin.left + (panel.offsetParent?.scrollLeft || 0)}px`;
   }

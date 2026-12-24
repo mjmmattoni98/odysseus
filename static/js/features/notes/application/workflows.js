@@ -1,9 +1,5 @@
 /** Notes CRUD, optimistic archive and in-memory undo workflows. */
-export function createNotesWorkflows({
-  app,
-  api,
-  effects
-}) {
+export function createNotesWorkflows({ app, api, effects }) {
   const state = app.state;
   const _undoStack = [];
   const _renderNotes = effects.render;
@@ -27,7 +23,7 @@ export function createNotesWorkflows({
     _renderNotes();
     _patchNote(note.id, { archived: false }).catch(() => {
       // Roll back local insertion if the server refuses
-      const i = state.notes.findIndex(n => n.id === note.id);
+      const i = state.notes.findIndex((n) => n.id === note.id);
       if (i >= 0) app.removeNoteAt(i);
       _renderNotes();
       uiModule.showError('Undo failed');
@@ -36,7 +32,7 @@ export function createNotesWorkflows({
 
   function _archiveNoteById(id, { card = null, celebrate = false } = {}) {
     if (!id) return false;
-    const idx = state.notes.findIndex(n => n.id === id);
+    const idx = state.notes.findIndex((n) => n.id === id);
     if (idx < 0) return false;
     const note = state.notes[idx];
     if (celebrate && card && note) effects.celebrateArchive(note, card);
@@ -45,13 +41,15 @@ export function createNotesWorkflows({
     _renderNotes();
     const undo = () => _undoArchive(removed, idx);
     _pushUndo({ label: 'archive', run: undo });
-    _patchNote(id, { archived: true }).then(() => {
-      effects.archived(undo);
-    }).catch(() => {
-      app.insertNoteAt(idx, removed);
-      _renderNotes();
-      uiModule.showError('Failed to archive');
-    });
+    _patchNote(id, { archived: true })
+      .then(() => {
+        effects.archived(undo);
+      })
+      .catch(() => {
+        app.insertNoteAt(idx, removed);
+        _renderNotes();
+        uiModule.showError('Failed to archive');
+      });
     return true;
   }
 
@@ -62,7 +60,10 @@ export function createNotesWorkflows({
     app.setLoading(true);
     try {
       const res = await api.listNotes(state.showingArchived);
-      if (!res.ok) { if (!keepOnFailure) app.replaceNotes([]); return; }
+      if (!res.ok) {
+        if (!keepOnFailure) app.replaceNotes([]);
+        return;
+      }
       const data = await res.json();
       app.setMe(data.me);
       app.replaceNotes(data.notes || data || []);
@@ -74,9 +75,23 @@ export function createNotesWorkflows({
     }
   }
 
-  function _saveNote(note) { return api.saveNote(note); }
+  function _saveNote(note) {
+    return api.saveNote(note);
+  }
 
-  function _deleteNoteApi(id) { return api.deleteNote(id); }
+  function _deleteNoteApi(id) {
+    return api.deleteNote(id);
+  }
 
-  return { _pushUndo, _popAndRunUndo, _undoArchive, _archiveNoteById, _fetchNotes, _saveNote, _deleteNoteApi, _patchNote, undoCount: () => _undoStack.length };
+  return {
+    _pushUndo,
+    _popAndRunUndo,
+    _undoArchive,
+    _archiveNoteById,
+    _fetchNotes,
+    _saveNote,
+    _deleteNoteApi,
+    _patchNote,
+    undoCount: () => _undoStack.length,
+  };
 }

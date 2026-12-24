@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  scoreOptions, compareToSnapshot, isRevisitDue, localToday, formatShare, newRowId, round4,
+  scoreOptions,
+  compareToSnapshot,
+  isRevisitDue,
+  localToday,
+  formatShare,
+  newRowId,
+  round4,
 } from '../static/js/decisionScoring.js';
 
 // Same cases tests/test_decision_notebook.py asserts against src/decisions.py.
@@ -46,7 +52,7 @@ test('an unchanged body compares as unchanged and the choice still wins', () => 
 
 test('a removed chosen option is reported, not counted as losing', () => {
   const c = CASES.comparison[0];
-  const body = { ...c.body, options: c.body.options.filter(o => o.id !== 'a') };
+  const body = { ...c.body, options: c.body.options.filter((o) => o.id !== 'a') };
   const result = compareToSnapshot(body, c.snapshot);
   assert.equal(result.chosen_removed, true);
   assert.equal(result.chosen_still_wins, null);
@@ -56,7 +62,10 @@ test('a removed chosen option is reported, not counted as losing', () => {
 test('blank score inputs count as unscored, not as zero-valued scores', () => {
   const body = {
     criteria: [{ id: 'k', name: 'K', weight: 1 }],
-    options: [{ id: 'a', scores: { k: '' } }, { id: 'b', scores: { k: 0 } }],
+    options: [
+      { id: 'a', scores: { k: '' } },
+      { id: 'b', scores: { k: 0 } },
+    ],
   };
   const result = scoreOptions(body);
   assert.equal(result.options.a.unscored, 1);

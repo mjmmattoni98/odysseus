@@ -1,12 +1,21 @@
 /** Notes HTTP port. Response interpretation stays with the owning workflow. */
 export function createNotesApi({ origin, request }) {
-  const json = (method, body) => ({ method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const json = (method, body) => ({
+    method,
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
   // Keep the status and body: a 409 carries the newer copy of the note
   // (`detail.note`), and a 404 means the note is gone for this account.
   async function failure(response, message) {
     const error = new Error(message);
     error.status = response.status;
-    try { error.body = await response.json(); } catch { error.body = null; }
+    try {
+      error.body = await response.json();
+    } catch {
+      error.body = null;
+    }
     return error;
   }
   async function readNoteResponse(response, message) {
@@ -14,7 +23,10 @@ export function createNotesApi({ origin, request }) {
     return await response.json();
   }
   async function saveNote(note) {
-    const response = await request(note.id ? `${origin}/api/notes/${note.id}` : `${origin}/api/notes`, json(note.id ? 'PUT' : 'POST', note));
+    const response = await request(
+      note.id ? `${origin}/api/notes/${note.id}` : `${origin}/api/notes`,
+      json(note.id ? 'PUT' : 'POST', note),
+    );
     return readNoteResponse(response, 'Failed to save note');
   }
   async function patchNote(id, patch) {
@@ -47,7 +59,10 @@ export function createNotesApi({ origin, request }) {
   // Puts back the note as it was before its last agent edit. 409 (with the
   // note as it is) when anything changed it since.
   async function agentUndo(id) {
-    const response = await request(`${origin}/api/notes/${id}/agent-undo`, { method: 'POST', credentials: 'same-origin' });
+    const response = await request(`${origin}/api/notes/${id}/agent-undo`, {
+      method: 'POST',
+      credentials: 'same-origin',
+    });
     if (!response.ok) throw await failure(response, 'Failed to undo the agent edit');
     return await response.json();
   }
@@ -64,7 +79,10 @@ export function createNotesApi({ origin, request }) {
   }
   // 409 (with the note as it is) when the note is no longer `base`.
   async function restoreVersion(id, versionId, base) {
-    const response = await request(`${origin}/api/notes/${id}/versions/${versionId}/restore`, json('POST', { base_updated_at: base ?? null }));
+    const response = await request(
+      `${origin}/api/notes/${id}/versions/${versionId}/restore`,
+      json('POST', { base_updated_at: base ?? null }),
+    );
     if (!response.ok) throw await failure(response, 'Failed to restore the version');
     return await response.json();
   }
@@ -91,22 +109,40 @@ export function createNotesApi({ origin, request }) {
     return (await response.json()).shared_with || [];
   }
   async function unshare(id, username) {
-    const response = await request(`${origin}/api/notes/${id}/share/${encodeURIComponent(username)}`, { method: 'DELETE', credentials: 'same-origin' });
+    const response = await request(`${origin}/api/notes/${id}/share/${encodeURIComponent(username)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    });
     if (!response.ok) throw await failure(response, 'Failed to update sharing');
     return await response.json();
   }
   return {
-    saveNote, patchNote, deleteNote, toggleTask, appendTask, getNote, agentUndo,
-    listVersions, getVersion, restoreVersion,
-    shareTargets, listShares, share, unshare,
+    saveNote,
+    patchNote,
+    deleteNote,
+    toggleTask,
+    appendTask,
+    getNote,
+    agentUndo,
+    listVersions,
+    getVersion,
+    restoreVersion,
+    shareTargets,
+    listShares,
+    share,
+    unshare,
     // `etag`: the list last seen; an unchanged list then answers 304 with no body.
-    listNotes: (archived, { etag = null } = {}) => request(`${origin}/api/notes${archived ? '?archived=true' : ''}`, etag ? { credentials: 'same-origin', headers: { 'If-None-Match': etag } } : { credentials: 'same-origin' }),
-    reorder: ids => request(`${origin}/api/notes/reorder`, json('POST', { ids })),
-    upload: body => request(`${origin}/api/upload`, { method: 'POST', body, credentials: 'same-origin' }),
-    uploadUrl: id => `${origin}/api/upload/${id}`,
-    fireReminder: body => request('/api/notes/fire-reminder', json('POST', body)),
+    listNotes: (archived, { etag = null } = {}) =>
+      request(
+        `${origin}/api/notes${archived ? '?archived=true' : ''}`,
+        etag ? { credentials: 'same-origin', headers: { 'If-None-Match': etag } } : { credentials: 'same-origin' },
+      ),
+    reorder: (ids) => request(`${origin}/api/notes/reorder`, json('POST', { ids })),
+    upload: (body) => request(`${origin}/api/upload`, { method: 'POST', body, credentials: 'same-origin' }),
+    uploadUrl: (id) => `${origin}/api/upload/${id}`,
+    fireReminder: (body) => request('/api/notes/fire-reminder', json('POST', body)),
     defaultChat: () => request(`${origin}/api/default-chat`, { credentials: 'same-origin' }),
-    createSession: body => request(`${origin}/api/session`, { method: 'POST', body, credentials: 'same-origin' }),
-    startChat: body => request(`${origin}/api/chat_stream`, { method: 'POST', body, credentials: 'same-origin' }),
+    createSession: (body) => request(`${origin}/api/session`, { method: 'POST', body, credentials: 'same-origin' }),
+    startChat: (body) => request(`${origin}/api/chat_stream`, { method: 'POST', body, credentials: 'same-origin' }),
   };
 }

@@ -38,9 +38,7 @@ export function formatBuildIdentity(payload) {
 
   // An ODYSSEUS_SOURCE_COMMIT override need not be a sha; leave those intact
   // and let the CSS ellipsis deal with the width.
-  const commitLabel = BUILD_COMMIT_SHA.test(commit)
-    ? commit.slice(0, BUILD_COMMIT_SHORT_LEN).toLowerCase()
-    : commit;
+  const commitLabel = BUILD_COMMIT_SHA.test(commit) ? commit.slice(0, BUILD_COMMIT_SHORT_LEN).toLowerCase() : commit;
 
   if (!parts.length && !commitLabel) return null;
 

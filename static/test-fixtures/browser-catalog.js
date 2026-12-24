@@ -8,15 +8,16 @@ if (new URLSearchParams(location.search).get('overlay') === 'delayed') {
   document.getElementById('query').addEventListener('input', () => dialog.showModal(), { once: true });
   for (const choice of ['reject', 'accept']) {
     document.getElementById(`${choice}-optional`).addEventListener('click', () => {
-      document.getElementById('consent-state').textContent = `Optional cookies: ${choice === 'reject' ? 'rejected' : 'accepted'}`;
+      document.getElementById('consent-state').textContent =
+        `Optional cookies: ${choice === 'reject' ? 'rejected' : 'accepted'}`;
       dialog.close();
     });
   }
 }
-document.getElementById('search').addEventListener('submit', event => {
+document.getElementById('search').addEventListener('submit', (event) => {
   event.preventDefault();
   const query = document.getElementById('query').value.toLowerCase();
-  const matches = products.filter(p => query.includes(p.color) || query.includes(p.name.toLowerCase()));
+  const matches = products.filter((p) => query.includes(p.color) || query.includes(p.name.toLowerCase()));
   const results = document.getElementById('results');
   results.replaceChildren();
   for (const product of matches) {

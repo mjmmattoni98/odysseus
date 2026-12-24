@@ -16,10 +16,7 @@ import {
   selectionMaskToDocument as _selectionMaskToDocument,
 } from './selection-mask.js';
 import { colorRangeMask as _colorRangeMask, hexToRgb as _hexToRgb } from './tools/color-range.js';
-import {
-  commitSelectionMask as _commitSelectionMask,
-  getWandSource as _getWandSource,
-} from './wand-selection.js';
+import { commitSelectionMask as _commitSelectionMask, getWandSource as _getWandSource } from './wand-selection.js';
 
 export function createSelectionCommands({
   _filterSliderPrompt,
@@ -113,7 +110,9 @@ export function createSelectionCommands({
     });
   }
 
-  function _wandClear() { _deselectSelection(); }
+  function _wandClear() {
+    _deselectSelection();
+  }
 
   // Ctrl-click on a layer thumbnail uses that layer's opaque pixels as a
   // wand-style selection. Lifts pixel alpha > 0 into the wand mask so the
@@ -121,15 +120,17 @@ export function createSelectionCommands({
   function _loadLayerAlphaAsSelection(layer) {
     if (!layer || !layer.canvas) return;
     const rendered = _renderLayerOutput(layer) || layer.canvas;
-    const w = rendered.width, h = rendered.height;
+    const w = rendered.width,
+      h = rendered.height;
     const src = rendered.getContext('2d').getImageData(0, 0, w, h).data;
     const mask = document.createElement('canvas');
-    mask.width = w; mask.height = h;
+    mask.width = w;
+    mask.height = h;
     const mctx = mask.getContext('2d');
     const mdata = mctx.createImageData(w, h);
     for (let i = 0; i < w * h; i++) {
       if (src[i * 4 + 3] > 0) {
-        mdata.data[i * 4]     = 255;
+        mdata.data[i * 4] = 255;
         mdata.data[i * 4 + 1] = 255;
         mdata.data[i * 4 + 2] = 255;
         mdata.data[i * 4 + 3] = 255;
@@ -146,12 +147,15 @@ export function createSelectionCommands({
     if (!layer || !mask?.canvas) return;
     const layerOffset = state.layerOffsets.get(layer.id) || { x: 0, y: 0 };
     const maskOffset = mask.offset || { x: 0, y: 0 };
-    const offset = mask.mode === 'layer'
-      ? {
-          x: layerOffset.x + (Number(maskOffset.x) || 0),
-          y: layerOffset.y + (Number(maskOffset.y) || 0),
-        }
-      : (mask.space === 'document' ? { x: 0, y: 0 } : layerOffset);
+    const offset =
+      mask.mode === 'layer'
+        ? {
+            x: layerOffset.x + (Number(maskOffset.x) || 0),
+            y: layerOffset.y + (Number(maskOffset.y) || 0),
+          }
+        : mask.space === 'document'
+          ? { x: 0, y: 0 }
+          : layerOffset;
     const documentMask = _selectionMaskToDocument(
       mask.canvas,
       mask.space === 'document' ? 'document' : 'layer',
@@ -170,13 +174,17 @@ export function createSelectionCommands({
   function _invertSelection() {
     if (state.wandMask && state.wandLayerId) {
       _saveState();
-      const w = state.wandMask.width, h = state.wandMask.height;
+      const w = state.wandMask.width,
+        h = state.wandMask.height;
       const ctx = state.wandMask.getContext('2d');
       const data = ctx.getImageData(0, 0, w, h);
       const d = data.data;
       for (let i = 0; i < d.length; i += 4) {
         const a = d[i + 3] > 128 ? 0 : 255;
-        d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = a;
+        d[i] = 255;
+        d[i + 1] = 255;
+        d[i + 2] = 255;
+        d[i + 3] = a;
       }
       ctx.putImageData(data, 0, 0);
       composite();
@@ -187,9 +195,11 @@ export function createSelectionCommands({
       // Build polygon covering the whole canvas, with the lasso as a hole.
       // Easiest: convert lasso to wand mask, then invert.
       _saveState();
-      const w = state.imgWidth, h = state.imgHeight;
+      const w = state.imgWidth,
+        h = state.imgHeight;
       const c = document.createElement('canvas');
-      c.width = w; c.height = h;
+      c.width = w;
+      c.height = h;
       const cctx = c.getContext('2d');
       cctx.fillStyle = '#fff';
       cctx.fillRect(0, 0, w, h);

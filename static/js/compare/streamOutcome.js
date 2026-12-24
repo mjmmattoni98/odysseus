@@ -5,7 +5,7 @@ import { createTerminalStreamError } from '../chatStreamErrors.js';
 // attribute travels with the message when panes are shuffled.
 export const PANE_PENDING = 'pending';
 export const PANE_OK = 'ok';
-export const PANE_PARTIAL = 'partial';   // stopped or timed out after some output
+export const PANE_PARTIAL = 'partial'; // stopped or timed out after some output
 export const PANE_FAILED = 'failed';
 
 export const EMPTY_RESPONSE_MESSAGE = 'The model returned an empty response.';
@@ -150,10 +150,10 @@ export function voteBlockedReason(state) {
  */
 export function voteAvailability(states, { hasPrompt = true, voted = false } = {}) {
   const list = states || [];
-  const contestants = list.map(s => s === PANE_OK);
+  const contestants = list.map((s) => s === PANE_OK);
   const open = Boolean(hasPrompt) && !voted && contestants.filter(Boolean).length >= 2;
   return {
-    panes: contestants.map(c => open && c),
+    panes: contestants.map((c) => open && c),
     tie: open,
     contestants,
     reasons: list.map(voteBlockedReason),

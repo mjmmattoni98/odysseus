@@ -112,18 +112,28 @@ export function exportPsd(sourceCanvas) {
   writeUint32(view, 0, SIGNATURE);
   writeUint16(view, 4, 1);
   offset = 10; // reserved 6 bytes
-  writeUint16(view, offset, 3); offset += 2;
-  writeUint32(view, offset, height); offset += 4;
-  writeUint32(view, offset, width); offset += 4;
-  writeUint16(view, offset, 8); offset += 2;
-  writeUint16(view, offset, COLOR_MODE_RGB); offset += 2;
+  writeUint16(view, offset, 3);
+  offset += 2;
+  writeUint32(view, offset, height);
+  offset += 4;
+  writeUint32(view, offset, width);
+  offset += 4;
+  writeUint16(view, offset, 8);
+  offset += 2;
+  writeUint16(view, offset, COLOR_MODE_RGB);
+  offset += 2;
   // Color mode data + image resources + layer/mask sections are empty.
-  writeUint32(view, offset, 0); offset += 4;
-  writeUint32(view, offset, 0); offset += 4;
-  writeUint32(view, offset, 0); offset += 4;
-  writeUint16(view, offset, COMPRESSION_RLE); offset += 2;
+  writeUint32(view, offset, 0);
+  offset += 4;
+  writeUint32(view, offset, 0);
+  offset += 4;
+  writeUint32(view, offset, 0);
+  offset += 4;
+  writeUint16(view, offset, COMPRESSION_RLE);
+  offset += 2;
   for (const length of rowLengths) {
-    writeUint16(view, offset, length); offset += 2;
+    writeUint16(view, offset, length);
+    offset += 2;
   }
   for (const row of rows) {
     bytes.set(row, offset);
@@ -199,8 +209,8 @@ export function parsePsd(arrayBuffer) {
   const isGray = colorMode === COLOR_MODE_GRAYSCALE;
   for (let i = 0; i < pixelCount; i++) {
     const r = planes[0] ? planes[0][i] : 0;
-    const g = isGray ? r : (planes[1] ? planes[1][i] : 0);
-    const b = isGray ? r : (planes[2] ? planes[2][i] : 0);
+    const g = isGray ? r : planes[1] ? planes[1][i] : 0;
+    const b = isGray ? r : planes[2] ? planes[2][i] : 0;
     image.data[i * 4] = r;
     image.data[i * 4 + 1] = g;
     image.data[i * 4 + 2] = b;
@@ -292,27 +302,44 @@ export function encodeLayeredPsd({ width, height, layers = [], psb = false } = {
     const record = new Uint8Array(4 * 4 + 2 + channelIds.length * (2 + longLen) + 4 + 4 + 4 + 4 + extraLength);
     const rv = new DataView(record.buffer);
     let o = 0;
-    rv.setInt32(o, layer.y | 0, false); o += 4;
-    rv.setInt32(o, layer.x | 0, false); o += 4;
-    rv.setInt32(o, (layer.y | 0) + lh, false); o += 4;
-    rv.setInt32(o, (layer.x | 0) + lw, false); o += 4;
-    rv.setUint16(o, channelIds.length, false); o += 2;
+    rv.setInt32(o, layer.y | 0, false);
+    o += 4;
+    rv.setInt32(o, layer.x | 0, false);
+    o += 4;
+    rv.setInt32(o, (layer.y | 0) + lh, false);
+    o += 4;
+    rv.setInt32(o, (layer.x | 0) + lw, false);
+    o += 4;
+    rv.setUint16(o, channelIds.length, false);
+    o += 2;
     for (const id of channelIds) {
-      rv.setInt16(o, id, false); o += 2;
-      if (psb) { rv.setBigUint64(o, BigInt(channelLength), false); o += 8; }
-      else { rv.setUint32(o, channelLength, false); o += 4; }
+      rv.setInt16(o, id, false);
+      o += 2;
+      if (psb) {
+        rv.setBigUint64(o, BigInt(channelLength), false);
+        o += 8;
+      } else {
+        rv.setUint32(o, channelLength, false);
+        o += 4;
+      }
     }
-    record.set([0x38, 0x42, 0x49, 0x4d], o); o += 4; // '8BIM'
-    record.set(latin1Bytes((layer.blendKey || 'norm').padEnd(4, ' ').slice(0, 4)), o); o += 4;
+    record.set([0x38, 0x42, 0x49, 0x4d], o);
+    o += 4; // '8BIM'
+    record.set(latin1Bytes((layer.blendKey || 'norm').padEnd(4, ' ').slice(0, 4)), o);
+    o += 4;
     record[o++] = Math.round((layer.opacity == null ? 1 : layer.opacity) * 255);
     record[o++] = 0; // clipping
     record[o++] = layer.visible === false ? 2 : 0; // flags (bit1 = hidden)
     record[o++] = 0; // filler
-    rv.setUint32(o, extraLength, false); o += 4;
-    rv.setUint32(o, 0, false); o += 4; // layer mask data length
-    rv.setUint32(o, 0, false); o += 4; // layer blending ranges length
+    rv.setUint32(o, extraLength, false);
+    o += 4;
+    rv.setUint32(o, 0, false);
+    o += 4; // layer mask data length
+    rv.setUint32(o, 0, false);
+    o += 4; // layer blending ranges length
     record[o++] = name.length;
-    record.set(name, o); o += name.length;
+    record.set(name, o);
+    o += name.length;
     while (o < record.length) record[o++] = 0; // name padding
     records.push(record);
 
@@ -331,16 +358,24 @@ export function encodeLayeredPsd({ width, height, layers = [], psb = false } = {
 
   const layerInfo = new Uint8Array(longLen + layerInfoLength);
   const liv = new DataView(layerInfo.buffer);
-  if (psb) liv.setBigUint64(0, BigInt(layerInfoLength), false); else liv.setUint32(0, layerInfoLength, false);
+  if (psb) liv.setBigUint64(0, BigInt(layerInfoLength), false);
+  else liv.setUint32(0, layerInfoLength, false);
   liv.setInt16(longLen, ordered.length, false);
   let p = longLen + 2;
-  for (const record of records) { layerInfo.set(record, p); p += record.length; }
-  for (const block of channelBlocks) { layerInfo.set(block, p); p += block.length; }
+  for (const record of records) {
+    layerInfo.set(record, p);
+    p += record.length;
+  }
+  for (const block of channelBlocks) {
+    layerInfo.set(block, p);
+    p += block.length;
+  }
 
   const sectionDataLength = layerInfo.length + 4; // layerInfo blob + global mask (0)
   const section = new Uint8Array(longLen + sectionDataLength);
   const sv = new DataView(section.buffer);
-  if (psb) sv.setBigUint64(0, BigInt(sectionDataLength), false); else sv.setUint32(0, sectionDataLength, false);
+  if (psb) sv.setBigUint64(0, BigInt(sectionDataLength), false);
+  else sv.setUint32(0, sectionDataLength, false);
   section.set(layerInfo, longLen);
   sv.setUint32(longLen + layerInfo.length, 0, false); // global layer mask info length
 
@@ -374,13 +409,23 @@ export function encodeLayeredPsd({ width, height, layers = [], psb = false } = {
   writeUint32(view, 26, 0); // color mode data
   writeUint32(view, 30, 0); // image resources
   let offset = 34;
-  bytes.set(section, offset); offset += section.length;
-  writeUint16(view, offset, COMPRESSION_RLE); offset += 2;
+  bytes.set(section, offset);
+  offset += section.length;
+  writeUint16(view, offset, COMPRESSION_RLE);
+  offset += 2;
   for (const length of rowLengths) {
-    if (psb) { writeUint32(view, offset, length); offset += 4; }
-    else { writeUint16(view, offset, length); offset += 2; }
+    if (psb) {
+      writeUint32(view, offset, length);
+      offset += 4;
+    } else {
+      writeUint16(view, offset, length);
+      offset += 2;
+    }
   }
-  for (const row of rows) { bytes.set(row, offset); offset += row.length; }
+  for (const row of rows) {
+    bytes.set(row, offset);
+    offset += row.length;
+  }
   return bytes;
 }
 
@@ -411,33 +456,54 @@ export function decodeLayeredPsd(arrayBuffer) {
   const layerCount = Math.abs(rawCount);
   const metas = [];
   for (let l = 0; l < layerCount; l++) {
-    const top = view.getInt32(offset, false); offset += 4;
-    const left = view.getInt32(offset, false); offset += 4;
-    const bottom = view.getInt32(offset, false); offset += 4;
-    const right = view.getInt32(offset, false); offset += 4;
-    const channelCount = view.getUint16(offset, false); offset += 2;
+    const top = view.getInt32(offset, false);
+    offset += 4;
+    const left = view.getInt32(offset, false);
+    offset += 4;
+    const bottom = view.getInt32(offset, false);
+    offset += 4;
+    const right = view.getInt32(offset, false);
+    offset += 4;
+    const channelCount = view.getUint16(offset, false);
+    offset += 2;
     const channels = [];
     for (let c = 0; c < channelCount; c++) {
-      const id = view.getInt16(offset, false); offset += 2;
+      const id = view.getInt16(offset, false);
+      offset += 2;
       const length = psb ? Number(view.getBigUint64(offset, false)) : view.getUint32(offset, false);
       offset += longLen;
       channels.push({ id, length });
     }
     offset += 4; // '8BIM'
-    const blendKey = String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]); offset += 4;
+    const blendKey = String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
+    offset += 4;
     const opacity = bytes[offset++] / 255;
     offset += 1; // clipping
     const flags = bytes[offset++];
     offset += 1; // filler
-    const extraLength = view.getUint32(offset, false); offset += 4;
+    const extraLength = view.getUint32(offset, false);
+    offset += 4;
     const extraEnd = offset + extraLength;
-    const maskLength = view.getUint32(offset, false); offset += 4 + maskLength;
-    const rangesLength = view.getUint32(offset, false); offset += 4 + rangesLength;
+    const maskLength = view.getUint32(offset, false);
+    offset += 4 + maskLength;
+    const rangesLength = view.getUint32(offset, false);
+    offset += 4 + rangesLength;
     const nameLength = bytes[offset++];
     let name = '';
     for (let i = 0; i < nameLength; i++) name += String.fromCharCode(bytes[offset + i]);
     offset = extraEnd;
-    metas.push({ top, left, bottom, right, channelCount, channels, blendKey, opacity, visible: (flags & 2) === 0, name });
+    metas.push({
+      top,
+      left,
+      bottom,
+      right,
+      channelCount,
+      channels,
+      blendKey,
+      opacity,
+      visible: (flags & 2) === 0,
+      name,
+    });
   }
   // Channel image data follows the records; the metas loop above already
   // left `offset` at the start of the channel data.
@@ -446,7 +512,12 @@ export function decodeLayeredPsd(arrayBuffer) {
     const lw = meta.right - meta.left;
     const lh = meta.bottom - meta.top;
     const count = lw * lh;
-    const planes = { 0: new Uint8Array(count), 1: new Uint8Array(count), 2: new Uint8Array(count), '-1': new Uint8Array(count) };
+    const planes = {
+      0: new Uint8Array(count),
+      1: new Uint8Array(count),
+      2: new Uint8Array(count),
+      '-1': new Uint8Array(count),
+    };
     for (let c = 0; c < meta.channelCount; c++) {
       const channel = meta.channels[c];
       const compression = view.getUint16(offset, false);

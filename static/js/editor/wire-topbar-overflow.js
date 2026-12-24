@@ -21,7 +21,7 @@ let disposeTopbar;
 export function wireTopbarOverflow({ container, signal }) {
   disposeTopbar?.();
   const cleanups = [];
-  const dispose = () => cleanups.splice(0).forEach(cleanup => cleanup());
+  const dispose = () => cleanups.splice(0).forEach((cleanup) => cleanup());
   disposeTopbar = dispose;
   signal?.addEventListener('abort', dispose, { once: true });
   // Canvas-size badge updater (kept simple — it lives in the topbar).
@@ -41,7 +41,7 @@ export function wireTopbarOverflow({ container, signal }) {
 
   // Native popovers keep the existing DOM/event ownership while escaping
   // the toolbar's horizontal scroll clip and the editor's stacking context.
-  topbar?.querySelectorAll('.dropdown[hidden]').forEach(menu => {
+  topbar?.querySelectorAll('.dropdown[hidden]').forEach((menu) => {
     if (!menu.showPopover) return;
     const anchor = menu.parentElement.querySelector('button');
     if (!anchor) return;
@@ -86,10 +86,14 @@ export function wireTopbarOverflow({ container, signal }) {
 
   function syncOverflow() {
     if (!topbar) return;
-    aiGroup.forEach(el => { el.style.display = ''; });
+    aiGroup.forEach((el) => {
+      el.style.display = '';
+    });
     if (topbar.scrollWidth > topbar.clientWidth) {
       // Hide AI group first — bulky and least essential at narrow widths.
-      aiGroup.forEach(el => { el.style.display = 'none'; });
+      aiGroup.forEach((el) => {
+        el.style.display = 'none';
+      });
     }
   }
 

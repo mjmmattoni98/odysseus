@@ -4,11 +4,11 @@ Review is **risk-based**. Trusted maintainers should be able to ship ordinary wo
 
 ## Required review
 
-| Change | Minimum review rule |
-|---|---|
+| Change                                 | Minimum review rule                                                              |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
 | Ordinary, reversible maintainer change | Independent approval optional; self-merge permitted after appropriate validation |
-| External contribution | Maintainer review required |
-| High-risk change | At least one independent, qualified maintainer review required |
+| External contribution                  | Maintainer review required                                                       |
+| High-risk change                       | At least one independent, qualified maintainer review required                   |
 
 Repository branch protection and required checks also apply. Never treat this document as permission to bypass a live protection rule.
 

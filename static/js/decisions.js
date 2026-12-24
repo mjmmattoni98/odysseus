@@ -15,7 +15,13 @@ import uiModule from './ui.js?v=20260916largetoolscroll1';
 import * as Modals from './modalManager.js';
 import { makeWindowDraggable } from './windowDrag.js';
 import {
-  scoreOptions, compareToSnapshot, localToday, isRevisitDue, formatShare, newRowId, idDict,
+  scoreOptions,
+  compareToSnapshot,
+  localToday,
+  isRevisitDue,
+  formatShare,
+  newRowId,
+  idDict,
 } from './decisionScoring.js?v=20261015noprofiles1';
 
 const API = '/api/decisions';
@@ -23,30 +29,37 @@ const MODAL_ID = 'decisions-modal';
 const SAVE_DELAY_MS = 700;
 const BADGE_REFRESH_MS = 30 * 60 * 1000;
 
-const ICON_SCALE_PATHS = '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>';
+const ICON_SCALE_PATHS =
+  '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>';
 const ICON_SCALE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_SCALE_PATHS}</svg>`;
-const ICON_CHAT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
-const ICON_EXPORT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
-const ICON_ARCHIVE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 002 2h12a2 2 0 002-2V8"/><path d="M10 12h4"/></svg>';
-const ICON_TRASH = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
-const ICON_REMOVE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
-const ICON_BACK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
+const ICON_CHAT =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+const ICON_EXPORT =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+const ICON_ARCHIVE =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 002 2h12a2 2 0 002-2V8"/><path d="M10 12h4"/></svg>';
+const ICON_TRASH =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+const ICON_REMOVE =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+const ICON_BACK =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
 
 const STATUS_LABELS = { open: 'Open', decided: 'Decided', 'revisit-due': 'Revisit due', archived: 'Archived' };
 
 let _open = false;
 let _list = [];
 let _dueCount = 0;
-let _current = null;   // last server copy of the selected decision (history, ids, status)
-let _draft = null;     // the editable working copy
+let _current = null; // last server copy of the selected decision (history, ids, status)
+let _draft = null; // the editable working copy
 let _query = '';
 let _showArchived = false;
 let _saveTimer = null;
 let _saving = null;
 let _dirty = false;
 let _escHandler = null;
-let _openSeq = 0;      // bumped whenever a different decision is asked for
-const _calendarQueues = new Map();   // decision id -> tail of its calendar syncs
+let _openSeq = 0; // bumped whenever a different decision is asked for
+const _calendarQueues = new Map(); // decision id -> tail of its calendar syncs
 
 const esc = (s) => uiModule.esc(s == null ? '' : String(s));
 const today = () => localToday();
@@ -65,7 +78,9 @@ async function _api(path, { method = 'GET', body } = {}) {
   });
   if (!res.ok) {
     let detail = '';
-    try { detail = (await res.json()).detail || ''; } catch (_) {}
+    try {
+      detail = (await res.json()).detail || '';
+    } catch (_) {}
     const err = new Error(typeof detail === 'string' && detail ? detail : `HTTP ${res.status}`);
     err.status = res.status;
     throw err;
@@ -94,7 +109,7 @@ function _bodyPayload() {
     question: d.question,
     constraints: d.constraints,
     criteria: d.criteria,
-    options: d.options.map(o => ({
+    options: d.options.map((o) => ({
       ...o,
       pros: _lines(o.prosText),
       cons: _lines(o.consText),
@@ -108,7 +123,10 @@ function _bodyPayload() {
 }
 
 function _lines(text) {
-  return String(text || '').split('\n').map(s => s.trim()).filter(Boolean);
+  return String(text || '')
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 function _toDraft(decision) {
@@ -116,18 +134,18 @@ function _toDraft(decision) {
     id: decision.id,
     title: decision.title || '',
     question: decision.question || '',
-    constraints: (decision.constraints || []).map(c => ({ ...c })),
-    criteria: (decision.criteria || []).map(c => ({ ...c })),
-    options: (decision.options || []).map(o => ({
+    constraints: (decision.constraints || []).map((c) => ({ ...c })),
+    criteria: (decision.criteria || []).map((c) => ({ ...c })),
+    options: (decision.options || []).map((o) => ({
       ...o,
       // Keyed by criterion id, which may be "__proto__" or "constructor".
       scores: Object.assign(idDict(), o.scores || {}),
       fails: [...(o.fails || [])],
-      links: (o.links || []).map(l => ({ ...l })),
+      links: (o.links || []).map((l) => ({ ...l })),
       prosText: (o.pros || []).join('\n'),
       consText: (o.cons || []).join('\n'),
     })),
-    sources: (decision.sources || []).map(s => ({ ...s })),
+    sources: (decision.sources || []).map((s) => ({ ...s })),
     revisit_on: decision.revisit_on || '',
     // Decision-form state; sent only by "Record decision".
     choice: decision.chosen_option_id || '',
@@ -138,15 +156,16 @@ function _toDraft(decision) {
 
 function _heldBackLinks() {
   const held = (link) => (link.url || '').trim() && !_isSavableLink(link);
-  return _draft.sources.filter(held).length
-    + _draft.options.reduce((n, o) => n + o.links.filter(held).length, 0);
+  return _draft.sources.filter(held).length + _draft.options.reduce((n, o) => n + o.links.filter(held).length, 0);
 }
 
 function _scheduleSave() {
   _dirty = true;
   _setSaveState('Unsaved changes');
   clearTimeout(_saveTimer);
-  _saveTimer = setTimeout(() => { _saveNow().catch(() => {}); }, SAVE_DELAY_MS);
+  _saveTimer = setTimeout(() => {
+    _saveNow().catch(() => {});
+  }, SAVE_DELAY_MS);
 }
 
 async function _saveNow() {
@@ -177,7 +196,9 @@ async function _saveNow() {
       }
       throw err;
     })
-    .finally(() => { _saving = null; });
+    .finally(() => {
+      _saving = null;
+    });
   return _saving;
 }
 
@@ -187,18 +208,34 @@ async function _saveNow() {
 // they were typed into. False when a save failed (the draft stays open).
 async function _flushEdits() {
   do {
-    try { await _saveNow(); } catch (_) { return false; }
+    try {
+      await _saveNow();
+    } catch (_) {
+      return false;
+    }
   } while (_dirty && _draft);
   return true;
 }
 
 function _upsertSummary(decision) {
-  const keys = ['id', 'title', 'status', 'effective_status', 'revisit_due', 'revisit_on',
-    'chosen_option_name', 'leader_name', 'option_count', 'decided_at', 'updated_at'];
-  const summary = Object.fromEntries(keys.map(k => [k, decision[k]]));
-  const idx = _list.findIndex(d => d.id === decision.id);
-  if (idx >= 0) _list[idx] = summary; else _list.unshift(summary);
-  _dueCount = _list.filter(d => d.revisit_due).length;
+  const keys = [
+    'id',
+    'title',
+    'status',
+    'effective_status',
+    'revisit_due',
+    'revisit_on',
+    'chosen_option_name',
+    'leader_name',
+    'option_count',
+    'decided_at',
+    'updated_at',
+  ];
+  const summary = Object.fromEntries(keys.map((k) => [k, decision[k]]));
+  const idx = _list.findIndex((d) => d.id === decision.id);
+  if (idx >= 0) _list[idx] = summary;
+  else _list.unshift(summary);
+  _dueCount = _list.filter((d) => d.revisit_due).length;
   _renderBadges();
   _renderList();
 }
@@ -230,7 +267,11 @@ function _renderBadges() {
 }
 
 export async function refreshDecisionBadge() {
-  try { await _loadList(); } catch (_) { /* signed out / offline: keep the last badge */ }
+  try {
+    await _loadList();
+  } catch (_) {
+    /* signed out / offline: keep the last badge */
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -327,7 +368,7 @@ export async function openDecisions(decisionId = null) {
     uiModule.showError(`Could not load decisions: ${err.message}`);
   }
   _renderList();
-  const first = decisionId || (_list.find(d => d.revisit_due) || {}).id;
+  const first = decisionId || (_list.find((d) => d.revisit_due) || {}).id;
   if (first) await _select(first);
   else if (window.innerWidth > 768 && _list.length) await _select(_list[0].id);
   else _renderEditor();
@@ -335,7 +376,11 @@ export async function openDecisions(decisionId = null) {
 
 export async function closeDecisions() {
   if (!_open) return;
-  try { await _saveNow(); } catch (_) { /* keep the window closing; the error was shown */ }
+  try {
+    await _saveNow();
+  } catch (_) {
+    /* keep the window closing; the error was shown */
+  }
   if (Modals.isRegistered(MODAL_ID)) Modals.close(MODAL_ID);
   else _teardown();
 }
@@ -378,10 +423,13 @@ function _teardown() {
 
 export function toggleDecisions() {
   if (Modals.toggle(MODAL_ID)) return;
-  if (_open) closeDecisions(); else openDecisions();
+  if (_open) closeDecisions();
+  else openDecisions();
 }
 
-export function isDecisionsOpen() { return _open; }
+export function isDecisionsOpen() {
+  return _open;
+}
 
 // ---------------------------------------------------------------------------
 // List
@@ -397,23 +445,30 @@ function _renderList() {
       ? `${_dueCount} decision${_dueCount === 1 ? ' is' : 's are'} due for a second look.`
       : '';
   }
-  const visible = _list.filter(d => (_showArchived || d.status !== 'archived')
-    && (!_query || (d.title || '').toLowerCase().includes(_query)
-      || (d.chosen_option_name || '').toLowerCase().includes(_query)));
+  const visible = _list.filter(
+    (d) =>
+      (_showArchived || d.status !== 'archived') &&
+      (!_query ||
+        (d.title || '').toLowerCase().includes(_query) ||
+        (d.chosen_option_name || '').toLowerCase().includes(_query)),
+  );
   if (!visible.length) {
-    listEl.innerHTML = `<p class="memory-desc decisions-empty">${_list.length
-      ? 'No decisions match.'
-      : 'No decisions yet. Start one to weigh options against what matters.'}</p>`;
+    listEl.innerHTML = `<p class="memory-desc decisions-empty">${
+      _list.length ? 'No decisions match.' : 'No decisions yet. Start one to weigh options against what matters.'
+    }</p>`;
     return;
   }
   const selected = _draft && _draft.id;
-  listEl.innerHTML = visible.map((d) => {
-    const status = d.effective_status || d.status;
-    const sub = d.chosen_option_name
-      ? `Chose ${esc(d.chosen_option_name)}`
-      : (d.leader_name ? `Leading: ${esc(d.leader_name)}` : `${d.option_count || 0} options`);
-    const when = d.revisit_on ? `<span class="decisions-list-date">Revisit ${esc(d.revisit_on)}</span>` : '';
-    return `<button type="button" class="decisions-list-item${d.id === selected ? ' active' : ''}"
+  listEl.innerHTML = visible
+    .map((d) => {
+      const status = d.effective_status || d.status;
+      const sub = d.chosen_option_name
+        ? `Chose ${esc(d.chosen_option_name)}`
+        : d.leader_name
+          ? `Leading: ${esc(d.leader_name)}`
+          : `${d.option_count || 0} options`;
+      const when = d.revisit_on ? `<span class="decisions-list-date">Revisit ${esc(d.revisit_on)}</span>` : '';
+      return `<button type="button" class="decisions-list-item${d.id === selected ? ' active' : ''}"
         data-decision-id="${esc(d.id)}" aria-current="${d.id === selected ? 'true' : 'false'}">
         <span class="decisions-list-title">${esc(d.title || 'Untitled decision')}</span>
         <span class="decisions-list-meta">
@@ -422,7 +477,8 @@ function _renderList() {
           ${when}
         </span>
       </button>`;
-  }).join('');
+    })
+    .join('');
 }
 
 async function _create() {
@@ -434,7 +490,10 @@ async function _create() {
       body: {
         title: '',
         criteria: [{ id: newRowId(), name: '', weight: 1 }],
-        options: [{ id: newRowId(), name: '' }, { id: newRowId(), name: '' }],
+        options: [
+          { id: newRowId(), name: '' },
+          { id: newRowId(), name: '' },
+        ],
       },
     });
     _upsertSummary(created);
@@ -492,10 +551,18 @@ function _setSaveState(text, isError = false) {
   el.classList.toggle('decisions-save-error', !!isError);
 }
 
-function _crit(id) { return _draft.criteria.find(c => c.id === id); }
-function _opt(id) { return _draft.options.find(o => o.id === id); }
-function _optLabel(o, i) { return o.name || `Option ${i + 1}`; }
-function _critLabel(c, i) { return c.name || `Criterion ${i + 1}`; }
+function _crit(id) {
+  return _draft.criteria.find((c) => c.id === id);
+}
+function _opt(id) {
+  return _draft.options.find((o) => o.id === id);
+}
+function _optLabel(o, i) {
+  return o.name || `Option ${i + 1}`;
+}
+function _critLabel(c, i) {
+  return c.name || `Criterion ${i + 1}`;
+}
 
 function _effectiveStatus() {
   const status = _current?.status || 'open';
@@ -503,7 +570,9 @@ function _effectiveStatus() {
 }
 
 function _linkRows(links, kind, ownerId = '') {
-  return links.map((l, i) => `
+  return links
+    .map(
+      (l, i) => `
     <div class="decisions-row" data-row="${kind}" data-index="${i}"${ownerId ? ` data-option-id="${esc(ownerId)}"` : ''}>
       <input class="task-form-input" data-key="${kind}:${esc(ownerId)}:${i}:title" data-prop="title" maxlength="300"
         value="${esc(l.title)}" placeholder="Title" aria-label="Link ${i + 1} title">
@@ -511,7 +580,9 @@ function _linkRows(links, kind, ownerId = '') {
         value="${esc(l.url)}" placeholder="https://" aria-label="Link ${i + 1} URL">
       ${_isSavableLink(l) ? `<a class="memory-toolbar-btn decisions-open-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open link ${i + 1}">Open</a>` : ''}
       <button type="button" class="doc-action-icon-btn decisions-remove-btn" data-act="remove-${kind}" aria-label="Remove link ${i + 1}">${ICON_REMOVE}</button>
-    </div>`).join('');
+    </div>`,
+    )
+    .join('');
 }
 
 function _section(id, title, inner, hint = '') {
@@ -526,27 +597,35 @@ function _renderEditor() {
   const editor = document.getElementById('decisions-editor');
   if (!editor) return;
   if (!_draft) {
-    editor.innerHTML = `<div class="decisions-placeholder memory-desc">${_list.length
-      ? 'Pick a decision from the list, or start a new one.'
-      : 'A decision notebook keeps the options, what matters, and why one option won, so you can check the choice later against the same criteria.'}</div>`;
+    editor.innerHTML = `<div class="decisions-placeholder memory-desc">${
+      _list.length
+        ? 'Pick a decision from the list, or start a new one.'
+        : 'A decision notebook keeps the options, what matters, and why one option won, so you can check the choice later against the same criteria.'
+    }</div>`;
     return;
   }
   const d = _draft;
-  const mustHaves = d.constraints.filter(c => c.must_have);
+  const mustHaves = d.constraints.filter((c) => c.must_have);
   const history = _current?.history || [];
   const archived = _current?.status === 'archived';
   const chosenId = _current?.chosen_option_id || '';
   const preselect = (d.choice && _opt(d.choice) ? d.choice : '') || scoreOptions(d).leader_id || '';
 
-  const constraints = d.constraints.map((c, i) => `
+  const constraints = d.constraints
+    .map(
+      (c, i) => `
     <div class="decisions-row" data-row="constraint" data-id="${esc(c.id)}">
       <input class="task-form-input" data-key="k:${esc(c.id)}:text" data-prop="text" maxlength="500"
         value="${esc(c.text)}" placeholder="e.g. Must arrive before March" aria-label="Constraint ${i + 1}">
       <label class="decisions-check"><input type="checkbox" data-key="k:${esc(c.id)}:must" data-prop="must_have"${c.must_have ? ' checked' : ''}> Must-have</label>
       <button type="button" class="doc-action-icon-btn decisions-remove-btn" data-act="remove-constraint" aria-label="Remove constraint ${i + 1}">${ICON_REMOVE}</button>
-    </div>`).join('');
+    </div>`,
+    )
+    .join('');
 
-  const criteria = d.criteria.map((c, i) => `
+  const criteria = d.criteria
+    .map(
+      (c, i) => `
     <div class="decisions-row" data-row="criterion" data-id="${esc(c.id)}">
       <input class="task-form-input" data-key="c:${esc(c.id)}:name" data-prop="name" maxlength="200"
         value="${esc(c.name)}" placeholder="Criterion ${i + 1}" aria-label="Criterion ${i + 1} name">
@@ -555,26 +634,42 @@ function _renderEditor() {
         aria-label="Weight for ${esc(_critLabel(c, i))}">
       <span class="decisions-share" data-share="${esc(c.id)}"></span>
       <button type="button" class="doc-action-icon-btn decisions-remove-btn" data-act="remove-criterion" aria-label="Remove criterion ${i + 1}">${ICON_REMOVE}</button>
-    </div>`).join('');
+    </div>`,
+    )
+    .join('');
 
-  const matrixHead = d.criteria.map((c, i) => `<th scope="col"><span>${esc(_critLabel(c, i))}</span>
-    <span class="decisions-share" data-share="${esc(c.id)}"></span></th>`).join('');
-  const matrixRows = d.options.map((o, i) => `
+  const matrixHead = d.criteria
+    .map(
+      (c, i) => `<th scope="col"><span>${esc(_critLabel(c, i))}</span>
+    <span class="decisions-share" data-share="${esc(c.id)}"></span></th>`,
+    )
+    .join('');
+  const matrixRows = d.options
+    .map(
+      (o, i) => `
     <tr data-option-id="${esc(o.id)}">
       <th scope="row">
         <input class="task-form-input" data-key="o:${esc(o.id)}:name" data-prop="name" maxlength="200"
           value="${esc(o.name)}" placeholder="Option ${i + 1}" aria-label="Option ${i + 1} name">
         <span class="decisions-flag" data-flag="${esc(o.id)}" hidden>Fails must-have</span>
       </th>
-      ${d.criteria.map((c, ci) => `<td><input class="task-form-input decisions-num" type="number" min="0" max="10" step="0.5"
+      ${d.criteria
+        .map(
+          (c, ci) => `<td><input class="task-form-input decisions-num" type="number" min="0" max="10" step="0.5"
         data-key="s:${esc(o.id)}:${esc(c.id)}" data-score="${esc(c.id)}" value="${esc(o.scores[c.id] ?? '')}"
-        aria-label="Score for ${esc(_optLabel(o, i))} on ${esc(_critLabel(c, ci))}, 0 to 10"></td>`).join('')}
+        aria-label="Score for ${esc(_optLabel(o, i))} on ${esc(_critLabel(c, ci))}, 0 to 10"></td>`,
+        )
+        .join('')}
       <td class="decisions-total" data-total="${esc(o.id)}"></td>
       <td class="decisions-rank" data-rank="${esc(o.id)}"></td>
       <td><button type="button" class="doc-action-icon-btn decisions-remove-btn" data-act="remove-option" aria-label="Remove ${esc(_optLabel(o, i))}">${ICON_REMOVE}</button></td>
-    </tr>`).join('');
+    </tr>`,
+    )
+    .join('');
 
-  const tradeoffs = d.options.map((o, i) => `
+  const tradeoffs = d.options
+    .map(
+      (o, i) => `
     <details class="decisions-tradeoff" data-option-id="${esc(o.id)}">
       <summary><span>${esc(_optLabel(o, i))}</span><span class="decisions-total" data-total="${esc(o.id)}"></span></summary>
       <label class="task-form-label" for="dt-desc-${esc(o.id)}">Description</label>
@@ -592,21 +687,37 @@ function _renderEditor() {
             data-key="o:${esc(o.id)}:cons" data-prop="consText">${esc(o.consText)}</textarea>
         </div>
       </div>
-      ${mustHaves.length ? `<fieldset class="decisions-fails">
+      ${
+        mustHaves.length
+          ? `<fieldset class="decisions-fails">
         <legend class="task-form-label">Must-haves this option fails</legend>
-        ${mustHaves.map(c => `<label class="decisions-check"><input type="checkbox" data-key="f:${esc(o.id)}:${esc(c.id)}"
-          data-fail="${esc(c.id)}"${o.fails.includes(c.id) ? ' checked' : ''}> ${esc(c.text || 'Untitled constraint')}</label>`).join('')}
-      </fieldset>` : ''}
+        ${mustHaves
+          .map(
+            (c) => `<label class="decisions-check"><input type="checkbox" data-key="f:${esc(o.id)}:${esc(c.id)}"
+          data-fail="${esc(c.id)}"${o.fails.includes(c.id) ? ' checked' : ''}> ${esc(c.text || 'Untitled constraint')}</label>`,
+          )
+          .join('')}
+      </fieldset>`
+          : ''
+      }
       <div class="task-form-label">Links</div>
       ${_linkRows(o.links, 'option-link', o.id)}
       <button type="button" class="memory-toolbar-btn" data-act="add-option-link">Add link</button>
-    </details>`).join('');
+    </details>`,
+    )
+    .join('');
 
-  const choiceOptions = d.options.map((o, i) =>
-    `<option value="${esc(o.id)}"${o.id === preselect ? ' selected' : ''}>${esc(_optLabel(o, i))}</option>`).join('');
+  const choiceOptions = d.options
+    .map(
+      (o, i) => `<option value="${esc(o.id)}"${o.id === preselect ? ' selected' : ''}>${esc(_optLabel(o, i))}</option>`,
+    )
+    .join('');
   const decidedLine = _current?.decided_at
     ? `<p class="memory-desc">Recorded ${esc(_current.decided_at.slice(0, 10))}: <strong>${esc(
-      (_opt(chosenId) && _optLabel(_opt(chosenId), d.options.indexOf(_opt(chosenId)))) || history.at(-1)?.chosen_option_name || 'removed option')}</strong></p>`
+        (_opt(chosenId) && _optLabel(_opt(chosenId), d.options.indexOf(_opt(chosenId)))) ||
+          history.at(-1)?.chosen_option_name ||
+          'removed option',
+      )}</strong></p>`
     : '';
 
   editor.innerHTML = `
@@ -624,16 +735,31 @@ function _renderEditor() {
       <span class="decisions-save-state memory-count" id="decisions-save-state" aria-live="polite">Saved</span>
     </div>
     <div class="decisions-revisit-banner" id="decisions-revisit-banner" role="status" hidden></div>
-    ${_section('question', 'Question', `<textarea class="task-form-input task-form-textarea" rows="3" maxlength="4000"
+    ${_section(
+      'question',
+      'Question',
+      `<textarea class="task-form-input task-form-textarea" rows="3" maxlength="4000"
         data-key="question" data-field="question" aria-labelledby="dsec-question"
-        placeholder="The context, what prompted this, and what a good outcome looks like">${esc(d.question)}</textarea>`)}
-    ${_section('constraints', 'Constraints', `${constraints}
+        placeholder="The context, what prompted this, and what a good outcome looks like">${esc(d.question)}</textarea>`,
+    )}
+    ${_section(
+      'constraints',
+      'Constraints',
+      `${constraints}
       <button type="button" class="memory-toolbar-btn" data-act="add-constraint">Add constraint</button>`,
-      'Mark the ones that are must-haves: an option that fails one is ranked last and cannot win.')}
-    ${_section('criteria', 'Criteria', `${criteria}
+      'Mark the ones that are must-haves: an option that fails one is ranked last and cannot win.',
+    )}
+    ${_section(
+      'criteria',
+      'Criteria',
+      `${criteria}
       <button type="button" class="memory-toolbar-btn" data-act="add-criterion">Add criterion</button>`,
-      'Weights are relative (0 to 100); the percentage is each criterion\'s share of the total.')}
-    ${_section('options', 'Options', `<div class="decisions-matrix-wrap">
+      "Weights are relative (0 to 100); the percentage is each criterion's share of the total.",
+    )}
+    ${_section(
+      'options',
+      'Options',
+      `<div class="decisions-matrix-wrap">
         <table class="decisions-matrix">
           <thead><tr><th scope="col">Option</th>${matrixHead}<th scope="col">Total</th><th scope="col">Rank</th>
             <th scope="col"><span class="a11y-visually-hidden">Remove</span></th></tr></thead>
@@ -642,11 +768,19 @@ function _renderEditor() {
       </div>
       <button type="button" class="memory-toolbar-btn" data-act="add-option">Add option</button>
       <p class="decisions-leader" id="decisions-leader" aria-live="polite"></p>`,
-      'Score each option from 0 to 10 on each criterion. The total is the weighted average.')}
+      'Score each option from 0 to 10 on each criterion. The total is the weighted average.',
+    )}
     ${_section('tradeoffs', 'Tradeoffs', tradeoffs || '<p class="memory-desc">Add options above to note their pros and cons.</p>')}
-    ${_section('sources', 'Sources', `${_linkRows(d.sources, 'source')}
-      <button type="button" class="memory-toolbar-btn" data-act="add-source">Add source</button>`)}
-    ${_section('decision', 'Decision', `
+    ${_section(
+      'sources',
+      'Sources',
+      `${_linkRows(d.sources, 'source')}
+      <button type="button" class="memory-toolbar-btn" data-act="add-source">Add source</button>`,
+    )}
+    ${_section(
+      'decision',
+      'Decision',
+      `
       <label class="task-form-label" for="decision-choice">Chosen option</label>
       <select class="task-form-input" id="decision-choice">${choiceOptions}</select>
       <label class="task-form-label" for="decision-rationale">Why this option wins</label>
@@ -658,7 +792,9 @@ function _renderEditor() {
       <div class="task-form-actions">
         <button type="button" class="memory-toolbar-btn active" data-act="decide">${history.length ? 'Record again' : 'Record decision'}</button>
       </div>
-      ${decidedLine}`, 'Recording saves the criteria, weights, scores and rationale as they stand now. Later edits do not change it.')}
+      ${decidedLine}`,
+      'Recording saves the criteria, weights, scores and rationale as they stand now. Later edits do not change it.',
+    )}
     ${_section('history', 'History', `<div id="decisions-since"></div>${_historyHtml(history)}`)}
   `;
   _refreshComputed();
@@ -666,32 +802,44 @@ function _renderEditor() {
 
 function _historyHtml(history) {
   if (!history.length) return '<p class="memory-desc">Nothing recorded yet.</p>';
-  return [...history].reverse().map((snap) => {
-    const rows = [...(snap.options || [])].sort((a, b) => (a.rank || 0) - (b.rank || 0)).map(o =>
-      `<li>${esc(o.name || 'Untitled')}: ${Number(o.total || 0).toFixed(2)}${o.eligible === false ? ' (fails a must-have)' : ''}</li>`).join('');
-    const weights = (snap.criteria || []).map(c => `${esc(c.name || 'Untitled')} ${formatShare(c.share)}`).join(', ');
-    return `<details class="decisions-snapshot">
+  return [...history]
+    .reverse()
+    .map((snap) => {
+      const rows = [...(snap.options || [])]
+        .sort((a, b) => (a.rank || 0) - (b.rank || 0))
+        .map(
+          (o) =>
+            `<li>${esc(o.name || 'Untitled')}: ${Number(o.total || 0).toFixed(2)}${o.eligible === false ? ' (fails a must-have)' : ''}</li>`,
+        )
+        .join('');
+      const weights = (snap.criteria || [])
+        .map((c) => `${esc(c.name || 'Untitled')} ${formatShare(c.share)}`)
+        .join(', ');
+      return `<details class="decisions-snapshot">
       <summary>${esc((snap.decided_at || '').slice(0, 10))}: chose <strong>${esc(snap.chosen_option_name || '')}</strong></summary>
       ${snap.rationale ? `<p>${esc(snap.rationale)}</p>` : ''}
       ${weights ? `<p class="memory-desc">Weights: ${weights}</p>` : ''}
       <ol class="decisions-snapshot-ranking">${rows}</ol>
       ${snap.revisit_on ? `<p class="memory-desc">Revisit set for ${esc(snap.revisit_on)}</p>` : ''}
     </details>`;
-  }).join('');
+    })
+    .join('');
 }
 
 function _sinceHtml(since) {
   if (!since) return '';
   const list = (label, items) => (items.length ? `<li>${label}: ${items.map(esc).join(', ')}</li>` : '');
-  const fmt = v => (v === null || v === undefined ? 'blank' : String(v));
+  const fmt = (v) => (v === null || v === undefined ? 'blank' : String(v));
   const verdict = since.chosen_removed
     ? `The chosen option (${esc(since.chosen_option_name)}) has been removed.`
     : since.chosen_still_wins
       ? `${esc(since.chosen_option_name)} still leads.`
       : `${esc(since.chosen_option_name)} no longer leads${since.leader_after ? `; ${esc(since.leader_after)} does` : ''}.`;
-  const original = since.chosen_removed ? '' : (since.chosen_wins_under_original_weights
-    ? ' Judged by the original criteria and weights it would still win.'
-    : ` Judged by the original criteria and weights, ${esc(since.leader_under_original_weights || 'no option')} would lead.`);
+  const original = since.chosen_removed
+    ? ''
+    : since.chosen_wins_under_original_weights
+      ? ' Judged by the original criteria and weights it would still win.'
+      : ` Judged by the original criteria and weights, ${esc(since.leader_under_original_weights || 'no option')} would lead.`;
   if (!since.changed) {
     return `<div class="decisions-since"><p><strong>Since the decision:</strong> nothing in the matrix has changed. ${verdict}</p></div>`;
   }
@@ -700,12 +848,22 @@ function _sinceHtml(since) {
     <ul>
       ${list('Criteria added', since.criteria_added)}
       ${list('Criteria removed', since.criteria_removed)}
-      ${since.weight_changes.length ? `<li>Weights: ${since.weight_changes.map(w =>
-        `${esc(w.criterion)} ${formatShare(w.before)} to ${formatShare(w.after)}`).join(', ')}</li>` : ''}
+      ${
+        since.weight_changes.length
+          ? `<li>Weights: ${since.weight_changes
+              .map((w) => `${esc(w.criterion)} ${formatShare(w.before)} to ${formatShare(w.after)}`)
+              .join(', ')}</li>`
+          : ''
+      }
       ${list('Options added', since.options_added)}
       ${list('Options removed', since.options_removed)}
-      ${since.score_changes.length ? `<li>Scores: ${since.score_changes.map(s =>
-        `${esc(s.option)} on ${esc(s.criterion)} ${fmt(s.before)} to ${fmt(s.after)}`).join(', ')}</li>` : ''}
+      ${
+        since.score_changes.length
+          ? `<li>Scores: ${since.score_changes
+              .map((s) => `${esc(s.option)} on ${esc(s.criterion)} ${fmt(s.before)} to ${fmt(s.after)}`)
+              .join(', ')}</li>`
+          : ''
+      }
       ${since.ranking_changed ? `<li>Ranking was ${since.ranking_before.map(esc).join(' > ')}; now ${since.ranking_after.map(esc).join(' > ')}</li>` : ''}
     </ul>
   </div>`;
@@ -743,8 +901,9 @@ function _refreshComputed() {
     if (!_draft.criteria.length) leader.textContent = 'Add a criterion to score the options.';
     else if (!lo) leader.textContent = _draft.options.length ? 'No option meets every must-have.' : '';
     else {
-      leader.textContent = `Leading: ${_optLabel(lo, _draft.options.indexOf(lo))} (${scoring.options[lo.id].total.toFixed(2)} of 10)`
-        + (scoring.tied ? ', tied with the next option' : '');
+      leader.textContent =
+        `Leading: ${_optLabel(lo, _draft.options.indexOf(lo))} (${scoring.options[lo.id].total.toFixed(2)} of 10)` +
+        (scoring.tied ? ', tied with the next option' : '');
     }
   }
   const status = _effectiveStatus();
@@ -756,9 +915,10 @@ function _refreshComputed() {
   const banner = document.getElementById('decisions-revisit-banner');
   if (banner) {
     banner.hidden = status !== 'revisit-due';
-    banner.textContent = status === 'revisit-due'
-      ? 'This decision is due for a second look. Check what changed below, then record it again or pick a new revisit date.'
-      : '';
+    banner.textContent =
+      status === 'revisit-due'
+        ? 'This decision is due for a second look. Check what changed below, then record it again or pick a new revisit date.'
+        : '';
   }
   const history = _current?.history || [];
   const sinceEl = document.getElementById('decisions-since');
@@ -784,22 +944,31 @@ function _focusKey(el) {
 function _rerender(focusDataKey = null) {
   const active = document.activeElement;
   const key = focusDataKey ? `k=${focusDataKey}` : _focusKey(active);
-  const caret = (!focusDataKey && active && 'selectionStart' in active) ? active.selectionStart : null;
-  const open = new Set([...document.querySelectorAll('#decisions-editor details[open]')]
-    .map(el => el.dataset.optionId || el.querySelector('summary')?.textContent));
+  const caret = !focusDataKey && active && 'selectionStart' in active ? active.selectionStart : null;
+  const open = new Set(
+    [...document.querySelectorAll('#decisions-editor details[open]')].map(
+      (el) => el.dataset.optionId || el.querySelector('summary')?.textContent,
+    ),
+  );
   _renderEditor();
   document.querySelectorAll('#decisions-editor details').forEach((el) => {
     if (open.has(el.dataset.optionId || el.querySelector('summary')?.textContent)) el.open = true;
   });
   if (!key) return;
-  const target = [...document.querySelectorAll(
-    '#decisions-editor input, #decisions-editor textarea, #decisions-editor select, #decisions-editor button, #decisions-editor summary',
-  )].find(el => _focusKey(el) === key);
+  const target = [
+    ...document.querySelectorAll(
+      '#decisions-editor input, #decisions-editor textarea, #decisions-editor select, #decisions-editor button, #decisions-editor summary',
+    ),
+  ].find((el) => _focusKey(el) === key);
   if (!target) return;
   target.closest('details')?.setAttribute('open', '');
   target.focus();
   if (caret !== null && 'setSelectionRange' in target) {
-    try { target.setSelectionRange(caret, caret); } catch (_) { /* number/date inputs */ }
+    try {
+      target.setSelectionRange(caret, caret);
+    } catch (_) {
+      /* number/date inputs */
+    }
   }
 }
 
@@ -827,7 +996,7 @@ function _applyInput(el) {
   if (el.dataset.fail && optionRow) {
     const o = _opt(optionRow.dataset.optionId);
     if (!o) return;
-    o.fails = o.fails.filter(id => id !== el.dataset.fail);
+    o.fails = o.fails.filter((id) => id !== el.dataset.fail);
     if (el.checked) o.fails.push(el.dataset.fail);
     return;
   }
@@ -840,7 +1009,7 @@ function _applyInput(el) {
   const prop = el.dataset.prop;
   const kind = row.dataset.row;
   if (kind === 'constraint') {
-    const c = d.constraints.find(x => x.id === row.dataset.id);
+    const c = d.constraints.find((x) => x.id === row.dataset.id);
     if (c) c[prop] = prop === 'must_have' ? el.checked : el.value;
   } else if (kind === 'criterion') {
     const c = _crit(row.dataset.id);
@@ -863,7 +1032,10 @@ function _wireEditor(editor) {
   editor.addEventListener('input', (e) => {
     const el = e.target;
     if (!_draft) return;
-    if (el.id === 'decision-rationale') { _draft.rationale = el.value; return; }
+    if (el.id === 'decision-rationale') {
+      _draft.rationale = el.value;
+      return;
+    }
     if (!el.dataset.key) return;
     _applyInput(el);
     _refreshComputed();
@@ -872,7 +1044,10 @@ function _wireEditor(editor) {
   editor.addEventListener('change', (e) => {
     const el = e.target;
     if (!_draft) return;
-    if (el.id === 'decision-choice') { _draft.choice = el.value; return; }
+    if (el.id === 'decision-choice') {
+      _draft.choice = el.value;
+      return;
+    }
     if (el.id === 'decision-calendar') {
       _draft.calendar = el.checked;
       _syncRevisitEvent(_calendarPlan());
@@ -882,12 +1057,17 @@ function _wireEditor(editor) {
     _applyInput(el);
     // Names and must-have flags appear in other sections (matrix headers,
     // tradeoff summaries, the fail checklists): rebuild once editing settles.
-    const structural = el.dataset.prop === 'name' || el.dataset.prop === 'must_have'
-      || (el.dataset.prop === 'text' && el.closest('[data-row="constraint"]'))
-      || /^(source|option-link):/.test(el.dataset.key);
+    const structural =
+      el.dataset.prop === 'name' ||
+      el.dataset.prop === 'must_have' ||
+      (el.dataset.prop === 'text' && el.closest('[data-row="constraint"]')) ||
+      /^(source|option-link):/.test(el.dataset.key);
     // Defer the rebuild: `change` fires before Tab moves focus, so rebuilding
     // now would drop the focus the user is moving to the next field.
-    if (structural) setTimeout(() => { if (_draft) _rerender(); }, 0);
+    if (structural)
+      setTimeout(() => {
+        if (_draft) _rerender();
+      }, 0);
     else _refreshComputed();
     _scheduleSave();
     if (el.id === 'decision-revisit') {
@@ -927,7 +1107,16 @@ function _handleAction(act, btn) {
     }
     case 'add-option': {
       const id = newRowId();
-      d.options.push({ id, name: '', description: '', scores: idDict(), fails: [], links: [], prosText: '', consText: '' });
+      d.options.push({
+        id,
+        name: '',
+        description: '',
+        scores: idDict(),
+        fails: [],
+        links: [],
+        prosText: '',
+        consText: '',
+      });
       _rerender(`o:${id}:name`);
       break;
     }
@@ -943,20 +1132,24 @@ function _handleAction(act, btn) {
     }
     case 'remove-constraint': {
       const id = row.dataset.id;
-      d.constraints = d.constraints.filter(c => c.id !== id);
-      d.options.forEach((o) => { o.fails = o.fails.filter(f => f !== id); });
+      d.constraints = d.constraints.filter((c) => c.id !== id);
+      d.options.forEach((o) => {
+        o.fails = o.fails.filter((f) => f !== id);
+      });
       _rerender();
       break;
     }
     case 'remove-criterion': {
       const id = row.dataset.id;
-      d.criteria = d.criteria.filter(c => c.id !== id);
-      d.options.forEach((o) => { delete o.scores[id]; });
+      d.criteria = d.criteria.filter((c) => c.id !== id);
+      d.options.forEach((o) => {
+        delete o.scores[id];
+      });
       _rerender();
       break;
     }
     case 'remove-option':
-      d.options = d.options.filter(o => o.id !== optionEl.dataset.optionId);
+      d.options = d.options.filter((o) => o.id !== optionEl.dataset.optionId);
       _rerender();
       break;
     case 'remove-source':
@@ -969,12 +1162,23 @@ function _handleAction(act, btn) {
       _rerender();
       break;
     }
-    case 'decide': _decide(); return;
-    case 'discuss': _discussInChat(); return;
-    case 'export': _export(); return;
-    case 'archive': _toggleArchive(); return;
-    case 'delete': _delete(); return;
-    default: return;
+    case 'decide':
+      _decide();
+      return;
+    case 'discuss':
+      _discussInChat();
+      return;
+    case 'export':
+      _export();
+      return;
+    case 'archive':
+      _toggleArchive();
+      return;
+    case 'delete':
+      _delete();
+      return;
+    default:
+      return;
   }
   _scheduleSave();
 }
@@ -987,12 +1191,17 @@ function _handleAction(act, btn) {
 // before their first await and write results back to that decision by id:
 // the user can open another decision while a request is in flight, and only
 // a decision that is still open may have its in-memory copy or view updated.
-function _isShowing(id) { return !!_draft && _draft.id === id; }
+function _isShowing(id) {
+  return !!_draft && _draft.id === id;
+}
 
 async function _decide() {
   if (!_draft) return;
   const optionId = document.getElementById('decision-choice')?.value || _draft.choice;
-  if (!optionId) { uiModule.showError('Add an option before recording a decision'); return; }
+  if (!optionId) {
+    uiModule.showError('Add an option before recording a decision');
+    return;
+  }
   const id = _draft.id;
   // No revisit_on: the save below stores the draft's date before Record is
   // sent, and the server keeps the stored date when it is omitted. Sending
@@ -1002,12 +1211,16 @@ async function _decide() {
   const calendar = _calendarPlan();
   const saved = _saveNow();
   const recorded = saved.then(() => _api(`/${encodeURIComponent(id)}/decide`, { method: 'POST', body }));
-  recorded.catch(() => {});   // reported below
+  recorded.catch(() => {}); // reported below
   // The calendar sync is queued at the click, behind the record request: a
   // box cleared or a date changed while recording is queued after it and
   // wins. It is skipped if recording fails.
   const synced = _syncRevisitEvent(calendar, recorded);
-  try { await saved; } catch (_) { return; }
+  try {
+    await saved;
+  } catch (_) {
+    return;
+  }
   try {
     const decided = await recorded;
     _upsertSummary(decided);
@@ -1037,13 +1250,15 @@ function _calendarPlan() {
   return {
     id: d.id,
     want,
-    event: want ? {
-      summary: `Revisit decision: ${d.title || 'Untitled decision'}`,
-      description: `${d.question || ''}\n\nOpen Decisions in Odysseus to review the recorded choice.`.trim(),
-      dtstart: d.revisit_on,
-      dtend: _nextDay(d.revisit_on),
-      all_day: true,
-    } : null,
+    event: want
+      ? {
+          summary: `Revisit decision: ${d.title || 'Untitled decision'}`,
+          description: `${d.question || ''}\n\nOpen Decisions in Odysseus to review the recorded choice.`.trim(),
+          dtstart: d.revisit_on,
+          dtend: _nextDay(d.revisit_on),
+          all_day: true,
+        }
+      : null,
   };
 }
 
@@ -1058,24 +1273,31 @@ function _syncRevisitEvent(plan, after = null) {
   if (!plan) return Promise.resolve();
   const run = (_calendarQueues.get(plan.id) || Promise.resolve()).then(async () => {
     if (after) {
-      try { await after; } catch (_) { return; }
+      try {
+        await after;
+      } catch (_) {
+        return;
+      }
     }
     await _applyCalendarPlan(plan);
   });
   const tail = run.catch(() => {});
   _calendarQueues.set(plan.id, tail);
-  tail.then(() => { if (_calendarQueues.get(plan.id) === tail) _calendarQueues.delete(plan.id); });
+  tail.then(() => {
+    if (_calendarQueues.get(plan.id) === tail) _calendarQueues.delete(plan.id);
+  });
   return run;
 }
 
 async function _applyCalendarPlan({ id, want, event }) {
   const path = `/${encodeURIComponent(id)}`;
-  const call = (eventPath, method, body) => fetch(`/api/calendar/events${eventPath}`, {
-    method,
-    credentials: 'same-origin',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const call = (eventPath, method, body) =>
+    fetch(`/api/calendar/events${eventPath}`, {
+      method,
+      credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
   try {
     // The event uid lives on the server copy of *this* decision; the open
     // one may be another decision, or a copy older than an earlier sync.
@@ -1109,11 +1331,16 @@ async function _applyCalendarPlan({ id, want, event }) {
 async function _discussInChat() {
   if (!_draft) return;
   const id = _draft.id;
-  try { await _saveNow(); } catch (_) { return; }
+  try {
+    await _saveNow();
+  } catch (_) {
+    return;
+  }
   let summary;
   try {
-    const res = await fetch(`${API}/${encodeURIComponent(id)}/export?brief=true&today=${today()}`,
-      { credentials: 'same-origin' });
+    const res = await fetch(`${API}/${encodeURIComponent(id)}/export?brief=true&today=${today()}`, {
+      credentials: 'same-origin',
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     summary = await res.text();
   } catch (err) {
@@ -1145,14 +1372,16 @@ async function _discussInChat() {
 function _export() {
   if (!_draft) return;
   const id = _draft.id;
-  _saveNow().catch(() => {}).finally(() => {
-    const a = document.createElement('a');
-    a.href = `${API}/${encodeURIComponent(id)}/export?download=true&today=${today()}`;
-    a.download = '';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  });
+  _saveNow()
+    .catch(() => {})
+    .finally(() => {
+      const a = document.createElement('a');
+      a.href = `${API}/${encodeURIComponent(id)}/export?download=true&today=${today()}`;
+      a.download = '';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
 }
 
 async function _toggleArchive() {
@@ -1176,9 +1405,11 @@ async function _toggleArchive() {
 async function _delete() {
   if (!_draft) return;
   const id = _draft.id;
-  const ok = await uiModule.styledConfirm(
-    `Delete "${_draft.title || 'Untitled decision'}" and its recorded history?`,
-    { title: 'Delete decision', confirmText: 'Delete', danger: true });
+  const ok = await uiModule.styledConfirm(`Delete "${_draft.title || 'Untitled decision'}" and its recorded history?`, {
+    title: 'Delete decision',
+    confirmText: 'Delete',
+    danger: true,
+  });
   if (!ok) return;
   if (_isShowing(id)) {
     clearTimeout(_saveTimer);
@@ -1190,8 +1421,8 @@ async function _delete() {
     uiModule.showError(`Could not delete decision: ${err.message}`);
     return;
   }
-  _list = _list.filter(d => d.id !== id);
-  _dueCount = _list.filter(d => d.revisit_due).length;
+  _list = _list.filter((d) => d.id !== id);
+  _dueCount = _list.filter((d) => d.revisit_due).length;
   if (_isShowing(id)) {
     _current = null;
     _draft = null;
