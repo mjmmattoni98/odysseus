@@ -430,6 +430,7 @@ jobs:
           selected_files = None
           selected_test_counts = None
           selected_test_names = None
+          empty_files = None
           collection_error = None
 
           if inv_file.is_file():
@@ -440,16 +441,19 @@ jobs:
                       sf = parsed.get("selected_files")
                       stc = parsed.get("selected_test_counts")
                       stn = parsed.get("selected_test_names")
+                      ef = parsed.get("empty_files")
                       if (
                           isinstance(cf, list) and cf
                           and isinstance(sf, list)
                           and isinstance(stc, dict)
                           and isinstance(stn, dict)
+                          and isinstance(ef, list)
                       ):
                           collected_files = cf
                           selected_files = sf
                           selected_test_counts = stc
                           selected_test_names = stn
+                          empty_files = ef
                       else:
                           collection_error = f"Invalid collection export in {inv_file}: missing or malformed keys"
                   elif isinstance(parsed, list) and parsed:
@@ -472,6 +476,7 @@ jobs:
               "selected_files": selected_files,
               "selected_test_counts": selected_test_counts,
               "selected_test_names": selected_test_names,
+              "empty_files": empty_files,
           }
           if collection_error:
               meta["collection_error"] = collection_error

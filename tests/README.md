@@ -131,10 +131,12 @@ together, and assignment is a total function of the file path - every file
 lands in exactly one shard. The matrix runs every test exactly once. A file
 can have several `area_*` markers, so the planner uses file paths directly.
 
-Sharding deselects; it does not narrow collection. Every test module is still
-imported, in the same order, in every shard, so the import-time stubbing in
-`conftest.py` behaves identically whether the suite runs whole or in sections.
-Only the deselected tests' call phase is skipped.
+A shard imports only its own files. The plan is made from file names, source
+text and the duration manifest before collection starts, so an `N`-way local run
+does not import the whole suite `N` times. Files in which the planner sees no
+test definition go to shard 1. The collection export lists the assigned files
+that yielded no test as `empty_files`. Tests must not rely on another test file having
+been imported first.
 
 The planner places the heaviest file on the lightest shard at each step. It
 uses measured per-file durations from `tests/.shard_durations.json` and

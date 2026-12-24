@@ -3,6 +3,7 @@ import sys
 import os
 import types
 import importlib.util
+from pathlib import Path
 from unittest.mock import MagicMock
 from httpx import AsyncClient as RealHTTPXAsyncClient
 import pytest
@@ -119,6 +120,37 @@ def _shard_spec(config):
         raise pytest.UsageError(str(error)) from error
 
 
+def _shard_files(config, spec):
+    """Return (every planned file, this shard's files), planned once per run."""
+    from tests._shards import plan_test_files
+
+    cached = getattr(config, "_ody_shard_files", None)
+    if cached is None:
+        plan = plan_test_files(config.rootpath, spec.count)
+        cached = frozenset().union(*plan), plan[spec.index - 1]
+        config._ody_shard_files = cached
+    return cached
+
+
+def pytest_ignore_collect(collection_path, config):
+    """Skip importing test files that belong to another shard.
+
+    Importing the whole suite costs ~20 s of CPU and ~900 MB per process, so
+    paying it in every shard made parallel runs memory-bound.
+    """
+    from tests._shards import is_test_file, relative_file_key
+
+    if not is_test_file(collection_path):
+        return None
+    spec = _shard_spec(config)
+    if spec is None or spec.selects_everything:
+        return None
+    planned, selected = _shard_files(config, spec)
+    key = relative_file_key(collection_path, config.rootpath)
+    # None lets pytest's own ignore rules decide.
+    return True if key in planned and key not in selected else None
+
+
 def pytest_configure(config):
     """Register the dynamic taxonomy ``sub_*`` markers before collection.
 
@@ -154,11 +186,10 @@ def pytest_collection_modifyitems(config, items):
     not skip, reorder, mutate fixtures or the environment, or import any
     production module. See ``tests/_taxonomy.py`` for the classification rules.
 
-    Sharding deselects the test files that belong to another shard. It runs
-    after collection, so every test module is still imported, in the same order,
-    in every shard - the import-time stubbing above behaves identically whether
-    the suite runs whole or as one section of it. Only the deselected tests'
-    call phase is skipped. See ``tests/_shards.py`` for the partition.
+    Sharding normally happens earlier, in ``pytest_ignore_collect``. What is left
+    here is the collection export, plus partitioning items from outside the
+    planned files (no ``tests`` directory under rootdir). Every shard collects
+    those, so every shard computes the same partition of them.
     """
     from tests._taxonomy import markers_for_path
 
@@ -176,32 +207,23 @@ def pytest_collection_modifyitems(config, items):
     if spec is None and not export_requested:
         return
 
-    from tests._shards import (
-        accumulate_file_weights,
-        default_fixed_shard_loads,
-        load_duration_manifest,
-        plan_shards,
-        relative_file_key,
-    )
+    from tests._shards import plan_collected_files, relative_file_key
 
     root = getattr(config, "rootpath", None)
-    keys = [
-        relative_file_key(getattr(item, "path", None) or item.fspath, root)
-        for item in items
-    ]
-
+    keys = [relative_file_key(getattr(item, "path", None) or item.fspath, root) for item in items]
+    inventory = set(keys)
+    assigned: set[str] = set()
     if spec is not None and not spec.selects_everything:
-        durations = load_duration_manifest(root=root)
-        weights = accumulate_file_weights(
-            ((key, item.get_closest_marker("slow") is not None) for key, item in zip(keys, items)),
-            durations=durations,
-        )
-        fixed_loads = default_fixed_shard_loads(spec.count, durations_active=durations is not None)
-        selected_files = plan_shards(weights, spec.count, fixed_loads=fixed_loads)[spec.index - 1]
-
+        planned, own = _shard_files(config, spec)
+        unplanned = [
+            (key, item.get_closest_marker("slow") is not None)
+            for key, item in zip(keys, items) if key not in planned
+        ]
+        assigned = own | plan_collected_files(unplanned, spec.count, root)[spec.index - 1]
+        inventory = planned | {key for key, _ in unplanned}
         selected, deselected = [], []
         for key, item in zip(keys, items):
-            (selected if key in selected_files else deselected).append(item)
+            (selected if key in assigned else deselected).append(item)
         if deselected:
             config.hook.pytest_deselected(items=deselected)
         items[:] = selected
@@ -225,7 +247,12 @@ def pytest_collection_modifyitems(config, items):
             selected_test_names.setdefault(sk, []).append(test_ident)
 
         payload = {
-            "collected_files": sorted(set(keys)),
+            # The same suite-wide inventory in every shard. Each of its files must
+            # be claimed by one shard, as selected or as empty, so a file that no
+            # shard ran stays detectable.
+            "collected_files": sorted(inventory),
+            # Assigned here but yielding no test: module-level skips, helpers.
+            "empty_files": sorted(assigned - set(selected_keys)),
             "selected_files": sorted(set(selected_keys)),
             "selected_test_counts": selected_test_counts,
             "selected_test_names": selected_test_names,
@@ -233,7 +260,6 @@ def pytest_collection_modifyitems(config, items):
 
         if export_path:
             import json
-            from pathlib import Path
             ep = Path(export_path)
             ep.parent.mkdir(parents=True, exist_ok=True)
             ep.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

@@ -154,12 +154,14 @@ class ShardSidecarInfo:
         selected_files: set[str],
         selected_test_counts: dict[str, int],
         selected_test_names: dict[str, list[str]],
+        empty_files: set[str],
     ) -> None:
         self.report_path = report_path
         self.shard_str = shard_str
         self.selected_files = selected_files
         self.selected_test_counts = selected_test_counts
         self.selected_test_names = selected_test_names
+        self.empty_files = empty_files
 
 
 def parse_junit_xml_details(
@@ -731,6 +733,20 @@ def main() -> int:
                 )
                 return 2
 
+            # Files the shard was assigned that yielded no test. Absent from
+            # sidecars written before shards planned ahead of collection.
+            raw_empty = meta.get("empty_files", [])
+            empty_set = {
+                normalize_inventory_key(item) if isinstance(item, str) else None
+                for item in (raw_empty if isinstance(raw_empty, list) else [None])
+            }
+            if None in empty_set or empty_set & selected_set:
+                print(
+                    f"Error: empty_files in {meta_path} must list valid test files that are not in selected_files",
+                    file=sys.stderr,
+                )
+                return 2
+
             shard_sidecars.append(
                 ShardSidecarInfo(
                     report_path=p,
@@ -738,6 +754,7 @@ def main() -> int:
                     selected_files=selected_set,
                     selected_test_counts=selected_counts,
                     selected_test_names=selected_names,
+                    empty_files=empty_set,
                 )
             )
 
@@ -801,7 +818,7 @@ def main() -> int:
 
         seen_selected: dict[str, str] = {}
         for s_info in shard_sidecars:
-            for f in s_info.selected_files:
+            for f in s_info.selected_files | s_info.empty_files:
                 if f in seen_selected:
                     print(
                         f"Error: overlapping shard assignment: {f} assigned to both shard {seen_selected[f]} and shard {s_info.shard_str}",
@@ -827,6 +844,11 @@ def main() -> int:
                     file=sys.stderr,
                 )
             return 2
+
+        # Every file is accounted for. Only those with tests have durations.
+        authoritative_inventory = authoritative_inventory - {
+            f for s_info in shard_sidecars for f in s_info.empty_files
+        }
 
         if args.collected_inventory:
             inv_p = Path(args.collected_inventory)
