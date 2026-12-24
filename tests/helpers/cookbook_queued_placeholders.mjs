@@ -61,7 +61,7 @@ const source =
   fs.readFileSync('static/js/cookbookRunning.js', 'utf8') + '\nexport { _pollBackgroundStatus, _reconnectTask };\n';
 const module = new vm.SourceTextModule(source, { context });
 await module.link(async (specifier) => {
-  if (/^\.\/cookbook\/domain\/running\/[\w-]+\.js$/.test(specifier)) {
+  if (/^\.\/(cookbook\/domain\/running\/[\w-]+|cookbookOllamaFormat)\.js$/.test(specifier)) {
     const code = fs.readFileSync('static/js/' + specifier, 'utf8');
     return new vm.SourceTextModule(code, { context, identifier: specifier });
   }
@@ -75,7 +75,9 @@ await module.link(async (specifier) => {
           ? { computeProgressSignal: () => '' }
           : specifier.includes('Ports')
             ? { portOf: () => null, nextFreePort: () => 8000 }
-            : { topPortalZ: () => 1 };
+            : specifier.includes('cookbookOllama')
+              ? { unloadOnServerUrl: async () => null }
+              : { topPortalZ: () => 1 };
   return new vm.SyntheticModule(
     Object.keys(ports),
     function () {
