@@ -22,4 +22,4 @@ def test_float_dock_button_css_is_larger():
     assert "width: 28px;" in css
     assert "height: 26px;" in css
     assert "padding: 0;" in css
-    assert ".ge-float-dock svg { width: 16px; height: 16px; flex: 0 0 auto; }" in css
+    assert ".ge-float-dock svg {\n  width: 16px;\n  height: 16px;\n  flex: 0 0 auto;\n}" in css

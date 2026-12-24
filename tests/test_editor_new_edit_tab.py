@@ -29,8 +29,8 @@ def test_closing_the_new_tab_keeps_the_other_documents_alive():
     assert "let _suppressDocSync = false;" in CONTROL_COMMANDS
     assert "if (_suppressDocSync || !state.editorOpen) return null;" in CONTROL_COMMANDS
     assert "_setSuppressDocSync(true);" in DOCUMENT_TABS
-    assert ".finally(() => { _setSuppressDocSync(false); });" in DOCUMENT_TABS
-    assert "setSuppressDocSync: (suppress) => { _suppressDocSync = suppress; }," in CONTROL_COMMANDS
+    assert ".finally(() => {\n            _setSuppressDocSync(false);\n          });" in DOCUMENT_TABS
+    assert "setSuppressDocSync: (suppress) => {\n      _suppressDocSync = suppress;\n    }," in CONTROL_COMMANDS
     assert "_setSuppressDocSync: _controlCommands.setSuppressDocSync," in EDITOR
     # The primary Edit-tab close tries the single-document close first.
     assert "if (window.geEditorCloseActiveDocument?.()) return;" in GALLERY

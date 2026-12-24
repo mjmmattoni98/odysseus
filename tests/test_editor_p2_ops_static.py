@@ -44,7 +44,7 @@ def test_layer_mask_maps_document_selection_by_layer_offset():
 
 def test_paste_uses_params_and_upscale_has_basic_fallback():
     control_commands = (ROOT / 'static/js/editor/control-commands.js').read_text(encoding='utf-8')
-    assert "run: (p = {}) => { if (!state.internalClipboard)" in control_commands
+    assert "run: (p = {}) => {\n              if (!state.internalClipboard)" in control_commands
     assert 'imageSmoothingQuality' in control_commands and 'basic upscale' in control_commands
     assert "['checkpoint_unavailable', 'dependency_unavailable'].includes(e?.code)" in control_commands
     assert 'error.code = data.error_code' in control_commands
@@ -53,7 +53,7 @@ def test_paste_uses_params_and_upscale_has_basic_fallback():
 def test_run_editor_script_op_present_and_advertised():
     control_commands = (ROOT / 'static/js/editor/control-commands.js').read_text(encoding='utf-8')
     catalog = (ROOT / 'static/js/editor/nl-edit.js').read_text(encoding='utf-8')
-    assert "'run_editor_script':" in control_commands
+    assert ",\n          run_editor_script:" in control_commands
     assert 'control.describe(op)' in control_commands
     assert 'run_editor_script' in catalog
 
@@ -82,7 +82,7 @@ def test_adjustments_apply_accepts_model_shorthand():
     assert 'const _normalizeAdjustmentArgs =' in control_commands
     assert 'p.type || p.adjustment || p.adjustmentType' in control_commands
     assert "p.value != null" in control_commands
-    assert "'adjustments.apply': { description: 'Add an adjustment layer and commit it with params ({type,params};" in control_commands
+    assert "'adjustments.apply': {\n            description:\n              'Add an adjustment layer and commit it with params ({type,params};" in control_commands
 
 
 def test_adjustments_apply_clips_to_target_pixel_layer():
@@ -136,7 +136,7 @@ def test_psd_payload_round_trip_and_extend_present():
     assert 'function _layeredPsdPayload(' in psd_export
     assert "'image/vnd.adobe.photoshop'" in psd_export
     # document.savePsd returns the payload (filename/size/dataUrl/layerNames).
-    assert 'filename: payload.filename' in control_commands or 'filename, size: ' in control_commands or '{ filename, size, dataUrl, layerNames }' in control_commands
+    assert 'filename: payload.filename' in control_commands or "filename,\n                size: " in control_commands or '{ filename, size, dataUrl, layerNames }' in control_commands
     assert 'layerNames' in control_commands
     # openPsd restores real PSD layers via decodeLayeredPsd -> _restoreDraft.
     assert '_decodeLayeredPsd(bytes.buffer)' in control_commands
@@ -175,7 +175,7 @@ def test_p3_filters_high_pass_and_lens_blur_present():
 def test_screenshot_op_waits_for_async_composite():
     control_commands = (ROOT / 'static/js/editor/control-commands.js').read_text(encoding='utf-8')
     assert "while (!state.documentRenderReady && Date.now() < deadline)" in control_commands
-    assert "'screenshot': { description: 'Return the current canvas as a PNG data URL (waits" in control_commands
+    assert ",\n          screenshot: {\n            description:\n              'Return the current canvas as a PNG data URL (waits" in control_commands
 
 
 def test_resize_canvas_preserves_aspect_ratio():
@@ -183,14 +183,14 @@ def test_resize_canvas_preserves_aspect_ratio():
     # differs it crops to that aspect (centred on the subject/selection) first,
     # then scales uniformly. allowDistort opts out.
     control_commands = (ROOT / 'static/js/editor/control-commands.js').read_text(encoding='utf-8')
-    assert "'document.resizeCanvas': { description: 'Resample the whole image to a new pixel size" in control_commands
+    assert "'document.resizeCanvas': {\n            description:\n              'Resample the whole image to a new pixel size" in control_commands
     assert 'allowDistort' in control_commands
     assert 'const _contentFocusCenter =' in control_commands
     assert 'const _imageLayerBounds =' in control_commands
     assert 'const _layerDocBounds =' in control_commands
     # crop-to-aspect (via the pure aspect-fit helper) then uniform resample.
     assert "import { aspectFitCropRect as _aspectFitCropRect } from './aspect-fit.js'" in control_commands
-    assert '_aspectFitCropRect({ width: state.imgWidth, height: state.imgHeight' in control_commands
+    assert "_aspectFitCropRect({\n                  width: state.imgWidth,\n                  height: state.imgHeight" in control_commands
     assert "_cropDocument(state, { x: rect.x, y: rect.y, width: rect.width, height: rect.height })" in control_commands
 
 

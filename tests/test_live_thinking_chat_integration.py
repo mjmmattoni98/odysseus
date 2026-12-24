@@ -26,7 +26,7 @@ def test_in_thinking_delta_short_circuits_before_cumulative_normalization():
         "// Detect thinking-in-progress:",
         "} else if (json.type === 'research_progress')",
     )
-    guard = "if (!_thinkingAnalysisGate.shouldAnalyze(roundText, {"
+    guard = "if (\n                !_thinkingAnalysisGate.shouldAnalyze(roundText, {"
     normalize = "markdownModule.normalizeThinkingMarkup(roundText)"
     assert guard in delta_path
     assert delta_path.index(guard) < delta_path.index(normalize)
@@ -81,7 +81,7 @@ def test_terminal_paths_use_one_authoritative_rich_round_render():
     assert "if (!roundFinalized)" not in agent_path
 
     catch_path = _between(
-        "// foreground session's text.\n      const _isBgCatch",
+        "// foreground session's text.\n    const _isBgCatch",
         "} finally {",
     )
     assert "if (_isBgCatch)" in catch_path
@@ -115,7 +115,7 @@ def test_terminal_paths_use_one_authoritative_rich_round_render():
 
     done_path = _between(
         "if (data === '[DONE]') {",
-        "try {\n              const json = JSON.parse(data);",
+        "try {\n            const json = JSON.parse(data);",
     )
     assert "_finalizeLiveThinking(_closedThinkingText(roundText), false);" in done_path
     assert "_renderStream();" not in done_path
@@ -145,8 +145,8 @@ def test_final_response_skips_duplicate_end_of_stream_render():
         "// --- Final render (skip if stream was ever backgrounded or currently in background) ---",
         "} // end if (!_isBgFinal)",
     )
-    assert "if (!terminalFinalResponseRendered && !_turnRendering.isVisible(roundHolder.querySelector('.body'), _terminalAnswerHtml(roundText, roundHolder.querySelector('.body')))) _renderStream();" in post_loop
-    assert "const finalDisplay = terminalFinalResponseRendered ? '' : _streamDisplayText" in post_loop
+    assert "if (\n        !terminalFinalResponseRendered &&\n        !_turnRendering.isVisible(\n          roundHolder.querySelector('.body'),\n          _terminalAnswerHtml(roundText, roundHolder.querySelector('.body')),\n        )\n      )\n        _renderStream();" in post_loop
+    assert "const finalDisplay = terminalFinalResponseRendered\n        ? ''\n        : _streamDisplayText" in post_loop
 
 
 def test_only_rich_completed_turns_reload_saved_canonical_assistant_row():

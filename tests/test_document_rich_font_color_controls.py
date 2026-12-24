@@ -34,7 +34,7 @@ def test_font_and_color_controls_use_shared_components():
     assert "attachColorPicker(customInput);" in DOC_JS
     assert "kind === 'color' || kind === 'highlight'" in DOC_JS
     assert "rich-highlight-swatch" in DOC_JS
-    assert ".rich-highlight-swatch { border-radius: 50%; }" in STYLE
+    assert ".rich-highlight-swatch {\n  border-radius: 50%;\n}" in STYLE
 
 
 def test_email_preview_does_not_strip_rich_text_font_choices():
@@ -56,7 +56,7 @@ def test_image_options_are_hidden_until_a_rich_image_is_selected():
 
 
 def test_rich_image_insert_button_uses_image_plus_icon():
-    button = DOC_JS.split('id="md-toolbar-attach-btn"', 1)[1].split('</button>', 1)[0]
+    button = DOC_JS.split('id="md-toolbar-attach-btn"', 1)[1].split("</button\n          >", 1)[0]
     assert '<rect x="3" y="3" width="18" height="18"' in button
     assert '<line x1="18" y1="4" x2="18" y2="10"' in button
     assert 'class="md-attach-paperclip-icon"' in button

@@ -42,11 +42,11 @@ def test_modify_items_are_wired_to_control_ops_and_disabled_without_a_selection(
     # previously only wired for Image/Filter).
     assert "wireSubmenuToggles(menu);" in menus
     # Each item dispatches to the matching control op with the right parameter.
-    assert "else if (action === 'modifyFeather') { promptNumber('Feather radius (px)', 8, v => window.geEditorControl?.invoke?.('selection.feather', { radius: v })); handled = true; }" in menus
-    assert "else if (action === 'modifyExpand') { promptNumber('Expand by (px)', 4, v => window.geEditorControl?.invoke?.('selection.expand', { amount: v })); handled = true; }" in menus
-    assert "else if (action === 'modifyContract') { promptNumber('Contract by (px)', 4, v => window.geEditorControl?.invoke?.('selection.contract', { amount: v })); handled = true; }" in menus
-    assert "else if (action === 'modifyBorder') { promptNumber('Border width (px)', 4, v => window.geEditorControl?.invoke?.('selection.border', { width: v })); handled = true; }" in menus
-    assert "else if (action === 'modifySmooth') { promptNumber('Smooth radius (px)', 4, v => window.geEditorControl?.invoke?.('selection.smooth', { radius: v })); handled = true; }" in menus
+    assert "else if (action === 'modifyFeather') {\n          promptNumber('Feather radius (px)', 8, (v) =>\n            window.geEditorControl?.invoke?.('selection.feather', { radius: v }),\n          );\n          handled = true;\n        }" in menus
+    assert "else if (action === 'modifyExpand') {\n          promptNumber('Expand by (px)', 4, (v) => window.geEditorControl?.invoke?.('selection.expand', { amount: v }));\n          handled = true;\n        }" in menus
+    assert "else if (action === 'modifyContract') {\n          promptNumber('Contract by (px)', 4, (v) =>\n            window.geEditorControl?.invoke?.('selection.contract', { amount: v }),\n          );\n          handled = true;\n        }" in menus
+    assert "else if (action === 'modifyBorder') {\n          promptNumber('Border width (px)', 4, (v) =>\n            window.geEditorControl?.invoke?.('selection.border', { width: v }),\n          );\n          handled = true;\n        }" in menus
+    assert "else if (action === 'modifySmooth') {\n          promptNumber('Smooth radius (px)', 4, (v) =>\n            window.geEditorControl?.invoke?.('selection.smooth', { radius: v }),\n          );\n          handled = true;\n        }" in menus
 
 
 def test_border_op_builds_an_edge_band_by_subtracting_an_eroded_selection():

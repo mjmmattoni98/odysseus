@@ -37,8 +37,8 @@ def test_preflight_copy_and_actions_use_muted_and_accent_tokens():
 
 
 def test_options_bar_checkbox_matches_the_app_dot():
-    assert 'body.ge-editor-open .ge-opt input[type="checkbox"],' in CSS
-    assert 'body.ge-editor-open .ge-opt input[type="checkbox"]:checked::after {' in CSS
+    assert "body.ge-editor-open .ge-opt input[type='checkbox']," in CSS
+    assert "body.ge-editor-open .ge-opt input[type='checkbox']:checked::after {" in CSS
     assert "content: none;" in CSS
     assert "border-radius: 50%;" in CSS
 

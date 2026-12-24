@@ -265,7 +265,7 @@ def test_marquee_is_wired_through_editor_and_offline_graph():
     controls = (ROOT / "static/js/editor/build/controls.js").read_text(encoding="utf-8")
     service_worker = (ROOT / "static/sw.js").read_text(encoding="utf-8")
 
-    assert "marquee: { label: 'Marquee'" in toolbar
+    assert "marquee: {\n    label: 'Marquee'" in toolbar
     assert 'id="ge-marquee-section"' in controls
     assert "if (state.tool === 'marquee') return _marqueeTool.begin(e);" in draw_dispatch
     assert "if (state.marqueeActive || state.selectionMoving) return _marqueeTool.drag(e);" in draw_dispatch

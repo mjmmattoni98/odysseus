@@ -46,9 +46,9 @@ def test_welcome_tips_are_plain_and_brief():
     assert "welcome-tip-text" not in html
     assert "el.textContent = tips[" in html
     assert "Open Notifications in the sidebar" not in html
-    assert "#welcome-screen .welcome-tip" in css
+    assert "#welcome-screen\n    .welcome-tip" in css
     assert 'id="welcome-tip" role="note"' in html
-    assert "opacity:0.88" in css
+    assert "opacity: 0.88" in css
 
 
 def test_sidebar_shortcut_avoids_browser_bookmark_binding():

@@ -154,8 +154,8 @@ def test_email_auto_reply_syncs_one_calendar_event_per_account() -> None:
     assert "function _findAutoReplyCalendarEventUids(cfg, accountId)" in source
     assert "Odysseus email auto reply - account:" in source
     assert "_AUTO_REPLY_CALENDAR_KEY_PREFIX" in source
-    assert "method: 'POST', body: JSON.stringify(payload)" in source
-    assert "method: 'PUT', body: JSON.stringify(payload)" in source
+    assert "method: 'POST',\n    body: JSON.stringify(payload)" in source
+    assert "method: 'PUT',\n      body: JSON.stringify(payload)" in source
     assert "method: 'DELETE'" in source
     assert "all_day: true" in source
     assert "await _syncAutoReplyCalendarEvent(savedCfg)" in source
@@ -171,7 +171,7 @@ def test_email_settings_show_away_account_and_compact_display_controls() -> None
     assert "enabled ? 'Show' : 'Hide'" in source
     assert "email-settings-inline-link" in source
     assert "email-auto-reply-exclude" not in source
-    assert "_emailWritingStyleHtml(writingStyle) + _emailDisplaySettingsHtml(cfg)" in source
+    assert "_emailWritingStyleHtml(writingStyle) +\n    _emailDisplaySettingsHtml(cfg)" in source
     assert ".email-settings-status.is-success" in style
     assert "var(--color-success, #4caf50)" in style
     assert ".email-style-settings-extract svg" in style
@@ -208,8 +208,8 @@ def test_email_select_escape_cancels_selection_without_closing_library() -> None
 def test_chat_delete_actions_use_the_shared_trash_bin_icon() -> None:
     source = (ROOT / "static/js/chatRenderer.js").read_text(encoding="utf-8")
     assert "const TRASH_ICON =" in source
-    assert "{ id: 'delete', icon: TRASH_ICON" in source
-    assert source.count("{ id: 'delete', icon: TRASH_ICON") == 2
+    assert "{\n      id: 'delete',\n      icon: TRASH_ICON" in source
+    assert source.count("{\n      id: 'delete',\n      icon: TRASH_ICON") == 2
     assert "M3 6h18" in source
 
 
@@ -373,7 +373,7 @@ def test_email_settings_sections_use_static_headers() -> None:
     assert 'height: 100%;' in styles
     assert 'max-height: 100%;' in styles
     assert 'overflow: hidden;' in styles
-    assert '.modal-content:not([style*="height"])' in styles
+    assert ".modal-content:not([style*='height'])" in styles
     assert 'left: -1px;' in styles
     assert '.email-settings-clean-status:not(:empty)' in styles
     assert '.email-unsub-status.is-error' in styles

@@ -44,7 +44,7 @@ def test_brush_size_label_drops_the_redundant_word():
 def test_stroke_groups_are_gated_per_tool():
     # Every brush-family tool shares one strip; the caret menu swaps the
     # secondary sliders by data-stroke-tool group.
-    assert "const strokeTool = (toolId === 'brush' || toolId === 'pixel' || toolId === 'dodge' || toolId === 'burn') ? 'brush'" in WIRE_TOOLBAR
+    assert "const strokeTool =\n        toolId === 'brush' || toolId === 'pixel' || toolId === 'dodge' || toolId === 'burn'\n          ? 'brush'" in WIRE_TOOLBAR
     assert "document.querySelectorAll('#ge-brush-more-menu [data-stroke-tool]')" in WIRE_TOOLBAR
     assert "row.dataset.strokeTool === strokeTool ? '' : 'none';" in WIRE_TOOLBAR
     for group in ('eraser', 'clone', 'smudge'):
@@ -88,27 +88,27 @@ def test_brush_more_menu_is_wired():
 
 
 def test_brush_more_menu_css_and_overflow_release():
-    assert ".ge-brush-more-wrap { position: relative; display: inline-flex; }" in CSS
+    assert ".ge-brush-more-wrap {\n  position: relative;\n  display: inline-flex;\n}" in CSS
     assert ".ge-brush-more-menu {" in CSS
-    assert ".ge-brush-more-menu[hidden] { display: none; }" in CSS
-    assert '.ge-brush-more-btn[aria-expanded="true"] svg { transform: rotate(180deg); }' in CSS
-    assert ".ge-options-bar:has(#ge-brush-more-menu:not([hidden])) { overflow: visible; }" in CSS
+    assert ".ge-brush-more-menu[hidden] {\n  display: none;\n}" in CSS
+    assert ".ge-brush-more-btn[aria-expanded='true'] svg {\n  transform: rotate(180deg);\n}" in CSS
+    assert ".ge-options-bar:has(#ge-brush-more-menu:not([hidden])) {\n  overflow: visible;\n}" in CSS
 
 
 def test_brush_strip_fits_and_smudge_row_respects_inline_hide():
     # The Opacity/Flow/Softness sliders are wound tighter so the strip fits.
-    assert ".ge-controls--in-options #ge-brush-section { gap: 6px; }" in CSS
+    assert ".ge-controls--in-options #ge-brush-section {\n  gap: 6px;\n}" in CSS
     # The brush controls hug their content so the sliders sit next to the caret.
-    assert ".ge-controls--in-options #ge-brush-controls { flex: 0 0 auto; flex-direction: row;" in CSS
+    assert ".ge-controls--in-options #ge-brush-controls {\n  flex: 0 0 auto;\n  flex-direction: row;" in CSS
     # The smudge Strength row is hidden with an inline display:none on other
     # tools; the `.ge-eraser-row { display:flex !important }` rule must not
     # override that.
-    assert '.ge-eraser-row[style*="display:none"],' in CSS
-    assert '.ge-eraser-row[style*="display: none"] { display: none !important; }' in CSS
+    assert ".ge-eraser-row[style*='display:none']," in CSS
+    assert ".ge-eraser-row[style*='display: none'] {\n  display: none !important;\n}" in CSS
     # The preset Save + × sit a touch high to line up with the dropdown.
-    assert ".ge-brush-preset-row .ge-btn { flex: 0 0 auto; height: 24px; display: inline-flex; align-items: center; position: relative; top: -3px; }" in CSS
+    assert ".ge-brush-preset-row .ge-btn {\n  flex: 0 0 auto;\n  height: 24px;\n  display: inline-flex;\n  align-items: center;\n  position: relative;\n  top: -3px;\n}" in CSS
     # ...and [hidden] must beat that inline-flex so a built-in preset hides them.
-    assert ".ge-brush-preset-row .ge-btn[hidden] { display: none !important; }" in CSS
+    assert ".ge-brush-preset-row .ge-btn[hidden] {\n  display: none !important;\n}" in CSS
 
 
 def test_caret_sits_in_the_size_row_next_to_the_slider():
@@ -119,7 +119,7 @@ def test_caret_sits_in_the_size_row_next_to_the_slider():
     assert "ge-size-slider" in row
     assert "ge-brush-more-wrap" in row
     assert row.index("ge-size-slider") < row.index("ge-brush-more-wrap")
-    assert ".ge-brush-size-row .ge-brush-more-wrap { margin-left: 4px; }" in CSS
+    assert ".ge-brush-size-row .ge-brush-more-wrap {\n  margin-left: 4px;\n}" in CSS
 
 
 def test_custom_slot_and_save_button_visibility():
@@ -132,7 +132,7 @@ def test_custom_slot_and_save_button_visibility():
     assert "if (presetDeleteBtn) presetDeleteBtn.hidden = !isUserCustom;" in STROKE
     # The dropdown remembers the last picked preset instead of defaulting to Custom.
     assert "savedPresetId = localStorage.getItem('ge-brush-preset') || '';" in STROKE
-    assert "renderPresets(presets.some(item => item.id === savedPresetId && !item.pixel) ? savedPresetId : '');" in STROKE
+    assert "renderPresets(presets.some((item) => item.id === savedPresetId && !item.pixel) ? savedPresetId : '');" in STROKE
     assert "localStorage.setItem('ge-brush-preset', presetSelect.value || '');" in STROKE
 
 
@@ -164,9 +164,9 @@ def test_spacing_and_smoothing_have_preview_dots():
 
 
 def test_brush_colour_syncs_to_the_sidebar_swatch():
-    assert "const _syncFgSwatch = (hex) => { if (fgSwatch) fgSwatch.value = hex; };" in GALLERY
+    assert "const _syncFgSwatch = (hex) => {\n      if (fgSwatch) fgSwatch.value = hex;\n    };" in GALLERY
     assert "_syncFgSwatch(e.target.value);" in GALLERY
 
 
 def test_blend_row_is_right_aligned():
-    assert ".ge-brush-more-menu #ge-brush-blend { margin-left: auto; }" in CSS
+    assert ".ge-brush-more-menu #ge-brush-blend {\n  margin-left: auto;\n}" in CSS

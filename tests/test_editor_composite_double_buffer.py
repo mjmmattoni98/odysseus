@@ -29,8 +29,8 @@ def test_completed_generation_replaces_the_document_atomically():
 
 
 def test_direct_drawing_stays_synchronous_for_live_feedback():
-    start = COMPOSITE.index("  const asyncComposite = _hasRetainedEffects()")
+    start = COMPOSITE.index("    const asyncComposite =\n      _hasRetainedEffects()")
     end = COMPOSITE.index(";", COMPOSITE.index("typeof OffscreenCanvas !== 'undefined'", start))
     gate = COMPOSITE[start:end]
-    assert "&& !state.drawing" in gate
-    assert "&& !state.moving" in gate
+    assert "!state.drawing &&" in gate
+    assert "&&\n      !state.moving" in gate

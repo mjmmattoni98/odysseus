@@ -25,7 +25,7 @@ def test_footer_placer_exists_and_is_mobile_scoped():
 
 def test_footer_watcher_reacts_to_sheet_resize():
     assert "const _syncMobileChrome" in QUICK_EDIT
-    assert "_liftQuickEdit(); _placeMobileFooter();" in QUICK_EDIT
+    assert "_liftQuickEdit();\n      _placeMobileFooter();" in QUICK_EDIT
     assert "new ResizeObserver(_settleMobileChrome)" in QUICK_EDIT
     assert "new MutationObserver(_settleMobileChrome)" in QUICK_EDIT
     assert "window.addEventListener('resize', _syncMobileChrome, { signal })" in QUICK_EDIT

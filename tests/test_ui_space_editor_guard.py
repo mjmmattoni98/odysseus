@@ -7,7 +7,7 @@ UI = (ROOT / "static/js/ui.js").read_text(encoding="utf-8")
 
 
 def test_space_toggles_are_disabled_while_the_editor_is_open():
-    start = UI.index("document.addEventListener('keydown', (e) => {\n    if (e.code !== 'Space'")
+    start = UI.index("document.addEventListener(\n    'keydown',\n    (e) => {\n      if (e.code !== 'Space'")
     block = UI[start:start + 900]
     guard = block.index("if (document.body?.classList.contains('ge-editor-open')) return;")
     card = block.index("if (hoveredToggleCard && _isSpaceVisible(hoveredToggleCard)) {")

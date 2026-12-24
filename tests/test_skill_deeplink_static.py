@@ -69,11 +69,11 @@ def test_markdown_expands_note_and_skill_more_links_without_details():
 
     assert "function extractMoreListPayloads" in markdown_src
     assert "ody-more-(notes|skills|memories|events|sessions)" in markdown_src
-    assert "a.chat-link[href^=\"#notes-more-\"]" in style_src
-    assert "a.chat-link[href^=\"#skills-more-\"]" in style_src
-    assert "a.chat-link[href^=\"#memories-more-\"]" in style_src
-    assert "a.chat-link[href^=\"#events-more-\"]" in style_src
-    assert "a.chat-link[href^=\"#sessions-more-\"]" in style_src
+    assert "a.chat-link[href^='#notes-more-']" in style_src
+    assert "a.chat-link[href^='#skills-more-']" in style_src
+    assert "a.chat-link[href^='#memories-more-']" in style_src
+    assert "a.chat-link[href^='#events-more-']" in style_src
+    assert "a.chat-link[href^='#sessions-more-']" in style_src
     assert "more-list-expanded" in markdown_src
     assert "more-list-expanded" in style_src
     assert "insertionPoint.insertAdjacentElement('beforebegin', expanded)" in markdown_src
@@ -83,11 +83,11 @@ def test_markdown_expands_note_and_skill_more_links_without_details():
 def test_list_links_share_compact_typography():
     style_src = app_css()
 
-    assert 'a.chat-link[href^="#events-more-"]' in style_src
+    assert "a.chat-link[href^='#events-more-']" in style_src
     assert "font-size: 11px;" in style_src
-    assert '.msg-ai .body a[href^="#note-"]' in style_src
-    assert '.msg-ai .body a[href^="#session-"]:hover' in style_src
-    assert 'p:has(> .emoji:first-child):has(> a.chat-link[href^="#note-"])' in style_src
+    assert ".msg-ai .body a[href^='#note-']" in style_src
+    assert ".msg-ai .body a[href^='#session-']:hover" in style_src
+    assert "p:has(> .emoji:first-child):has(> a.chat-link[href^='#note-'])" in style_src
 
 
 def test_memory_deeplink_scrolls_and_flashes_even_when_filtered():
@@ -107,7 +107,7 @@ def test_memory_deeplink_scrolls_and_flashes_even_when_filtered():
 def test_skill_and_memory_links_use_polished_chat_link_style():
     style_src = app_css()
 
-    assert '.msg-ai .body a[href^="#skill-"]' in style_src
-    assert '.msg-ai .body a[href^="#memory-"]' in style_src
-    assert '.msg-ai .body a[href^="#skill-"]:hover' in style_src
-    assert '.msg-ai .body a[href^="#memory-"]:hover' in style_src
+    assert ".msg-ai .body a[href^='#skill-']" in style_src
+    assert ".msg-ai .body a[href^='#memory-']" in style_src
+    assert ".msg-ai .body a[href^='#skill-']:hover" in style_src
+    assert ".msg-ai .body a[href^='#memory-']:hover" in style_src

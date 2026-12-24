@@ -37,5 +37,5 @@ def test_history_panel_does_not_scroll_ancestors():
     # scrollIntoView() bubbles and yanked the whole dock down to History on
     # load; adjust the list's own scrollTop instead.
     assert "cur.scrollIntoView(" not in src
-    assert "scroller.scrollTop -= (s.top - c.top) + 8;" in src
-    assert "scroller.scrollTop += (c.bottom - s.bottom) + 8;" in src
+    assert "scroller.scrollTop -= s.top - c.top + 8;" in src
+    assert "scroller.scrollTop += c.bottom - s.bottom + 8;" in src

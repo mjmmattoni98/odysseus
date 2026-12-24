@@ -162,7 +162,7 @@ def test_pixel_brush_snaps_only_while_shift_is_held():
     assert "let pixelAnchor = null;" in source
     # A previous stroke's end is remembered so Shift+click connects from it.
     assert "let pixelClickAnchor = null;" in source
-    assert "pixelAnchor = (sample && sample.shift && pixelClickAnchor)" in source
+    assert "pixelAnchor = sample && sample.shift && pixelClickAnchor" in source
     assert "if (pixelLast) pixelClickAnchor = { x: pixelLast.x, y: pixelLast.y };" in source
     # Shift held => snap to the nearest axis/diagonal.
     assert "if (sample.shift) {" in source

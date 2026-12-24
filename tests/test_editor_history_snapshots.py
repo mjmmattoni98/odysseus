@@ -22,7 +22,7 @@ def test_history_defines_take_restore_delete_and_list_snapshot_helpers():
     assert "function _deleteHistorySnapshot(id) {" in history
     assert "function _listHistorySnapshots() {" in history
     # Independent labelled snapshots, capped, keyed with a stable id.
-    assert "snap._snapshotId = 'snap-' + (++_historySnapshotSeq);" in history
+    assert "snap._snapshotId = 'snap-' + ++_historySnapshotSeq" in history
     assert "while (state.historySnapshots.length > 20) state.historySnapshots.shift();" in history
     # Restore pushes the pre-restore state so it is itself undoable, then
     # restores the snapshot through the existing state restorer.
@@ -39,10 +39,10 @@ def test_history_panel_receives_the_snapshot_callbacks():
 
 def test_control_ops_expose_snapshots():
     control_commands = _read("static/js/editor/control-commands.js")
-    assert "'history.snapshot': { description: 'Create a named snapshot {label}" in control_commands
-    assert "'history.snapshots': { description: 'List the named snapshots" in control_commands
-    assert "'history.restoreSnapshot': { description: 'Restore a named snapshot {id}." in control_commands
-    assert "'history.deleteSnapshot': { description: 'Delete a named snapshot {id}." in control_commands
+    assert "'history.snapshot': {\n            description: 'Create a named snapshot {label}" in control_commands
+    assert "'history.snapshots': {\n            description: 'List the named snapshots" in control_commands
+    assert "'history.restoreSnapshot': {\n            description: 'Restore a named snapshot {id}." in control_commands
+    assert "'history.deleteSnapshot': {\n            description: 'Delete a named snapshot {id}." in control_commands
     assert "run: (p = {}) => _takeHistorySnapshot(p && p.label)" in control_commands
     assert "return _restoreHistorySnapshot(p.id);" in control_commands
     assert "return _deleteHistorySnapshot(p.id);" in control_commands
@@ -58,7 +58,7 @@ def test_history_panel_renders_a_snapshots_section():
     assert "const label = window.prompt('Snapshot name', 'Snapshot ' + n);" in panel
     assert "container.querySelectorAll('.ge-history-snap-restore').forEach" in panel
     assert "container.querySelectorAll('.ge-history-snap-del').forEach" in panel
-    assert "renderSnapshots, jumpToHistory };" in panel
+    assert "renderSnapshots,\n    jumpToHistory,\n  };" in panel
     # Both the floating panel and the docked History list get a snapshots block.
     assert "renderSnapshots(state.historyPanelEl.querySelector('#ge-history-snapshots'));" in panel
     assert "dockSnaps.id = 'ge-dock-history-snapshots';" in panel

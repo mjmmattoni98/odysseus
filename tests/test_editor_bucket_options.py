@@ -19,7 +19,7 @@ def test_bucket_options_section_exists_with_tolerance_range():
     assert 'id="ge-bucket-tolerance-label"' in src
     # Seeded from the live state value, not a hardcoded number.
     assert "value=\"${bucketTolerance}\"" in src
-    assert "wandTolerance, bucketTolerance" in src
+    assert "wandTolerance,\n  bucketTolerance = 32," in src
 
 
 def test_bucket_section_toggles_for_the_bucket_tool():

@@ -105,8 +105,8 @@ def test_diffusers_is_available_only_on_local_windows_serve_panel():
 
     assert "function _remoteWindowsDiffusersUnsupported(target)" in text
     assert "return !!(target?.host && target?.platform === 'windows');" in text
-    assert "if (_remoteWindowsDiffusersUnsupported(target)) return [['llamacpp','llama.cpp']];" in text
-    assert "return [['llamacpp','llama.cpp'],['diffusers','Diffusers']];" in text
+    assert "if (_remoteWindowsDiffusersUnsupported(target)) return [['llamacpp', 'llama.cpp']];" in text
+    assert "return [\n      ['llamacpp', 'llama.cpp'],\n      ['diffusers', 'Diffusers'],\n    ];" in text
     assert "Diffusers serving is not supported on remote Windows servers yet." in text
 
 
@@ -172,9 +172,9 @@ def test_local_serve_payload_ignores_stale_env_platform():
     serve = SERVE_SRC.read_text(encoding="utf-8")
     running = (SRC.parent / "cookbookRunning.js").read_text(encoding="utf-8")
 
-    assert "platform: host ? (server?.platform || '') : (_envState.hostPlatform || '')," in serve
+    assert "platform: host ? server?.platform || '' : _envState.hostPlatform || ''" in serve
     assert "platform: server?.platform || _envState.platform || ''" not in serve
-    assert "const _hplatform = _host ? (_hsrv.platform || '') : (_envState.hostPlatform || '');" in running
+    assert "const _hplatform = _host ? _hsrv.platform || '' : _envState.hostPlatform || ''" in running
     assert "const _hplatform = _host ? (_hsrv.platform || '') : (_envState.platform || '');" not in running
 
 
@@ -237,7 +237,7 @@ def test_llamacpp_vision_uses_scanned_projector_instead_of_runtime_find():
     gguf_files = GGUF_FILES_SRC.read_text(encoding="utf-8")
 
     assert "export function _projectorGgufFiles(model)" in gguf_files
-    assert "_projectorGgufFiles, _ggufFileLabel," in text
+    assert "_projectorGgufFiles,\n  _ggufFileLabel," in text
     assert "} from './cookbook/domain/serve/ggufFiles.js';" in text
     assert "function _projectorGgufFiles(" not in text
     assert "const selectedProjector = _projectorGgufFiles(m)[0];" in text

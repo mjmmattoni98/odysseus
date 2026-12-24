@@ -51,7 +51,7 @@ def test_new_filter_wire_branches_present():
 
 
 def test_new_filter_apply_deps_are_threaded():
-    assert "applyLensFlare, applyFibers, applyOilPaint, applyLensCorrection, applyReplaceColor," in WIRE
+    assert "applyLensFlare,\n  applyFibers,\n  applyOilPaint,\n  applyLensCorrection,\n  applyReplaceColor," in WIRE
     for wrapper in (
         "applyLensFlare: () => _applyLensFlare(),",
         "applyFibers: () => _applyFibers(),",

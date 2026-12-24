@@ -55,7 +55,7 @@ def test_new_filter_wire_branches_present():
 
 
 def test_new_filter_apply_deps_are_threaded():
-    assert "applyDiffuse, applyOceanRipple, applyGlass, applyMosaicTiles, applyWind," in WIRE
+    assert "applyDiffuse,\n  applyOceanRipple,\n  applyGlass,\n  applyMosaicTiles,\n  applyWind," in WIRE
     for wrapper in (
         "applyDiffuse: () => _applyDiffuse(),",
         "applyOceanRipple: () => _applyOceanRipple(),",
@@ -118,7 +118,7 @@ def test_glass_reuses_value_noise_grid():
 def test_mosaic_tiles_adds_grout_lines():
     assert "function mosaicTiles(snap, v, dst)" in EFFECTS
     assert "const grout = Math.max(0, Math.min(10, Math.round(Number(v.grout ?? 1))));" in EFFECTS
-    assert "const edge = (x - bx) < grout || (y - by) < grout;" in EFFECTS
+    assert "const edge = x - bx < grout || y - by < grout;" in EFFECTS
 
 
 def test_wind_is_directional_streak():
@@ -177,7 +177,7 @@ def test_more6_filter_wire_branches_present():
 
 
 def test_more6_filter_apply_deps_are_threaded():
-    assert "applyTraceContour, applyHalftonePattern, applyReticulation, applyShear, applyNotePaper," in WIRE
+    assert "applyTraceContour,\n  applyHalftonePattern,\n  applyReticulation,\n  applyShear,\n  applyNotePaper," in WIRE
     for wrapper in (
         "applyTraceContour: () => _applyTraceContour(),",
         "applyHalftonePattern: () => _applyHalftonePattern(),",
@@ -243,7 +243,7 @@ def test_more6_shear_is_s_curve_row_shift():
 def test_more6_note_paper_is_embossed_grain():
     assert "function notePaper(snap, v, dst)" in EFFECTS
     assert "const grain = valueNoise(w, h, 4, seed + 7);" in EFFECTS
-    assert "const slope = (0.299 * p[iDn] + 0.587 * p[iDn + 1] + 0.114 * p[iDn + 2])" in EFFECTS
+    assert "const slope =\n        0.299 * p[iDn] +\n        0.587 * p[iDn + 1] +\n        0.114 * p[iDn + 2]" in EFFECTS
 
 
 def test_more6_skipped_preferred_items_are_not_half_wired():

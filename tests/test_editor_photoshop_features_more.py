@@ -41,7 +41,7 @@ def test_layer_wire_branches_present():
     assert "action === 'merge-visible'" in EXTRA
     assert "action === 'new-fill'" in EXTRA
     assert "else if (action === 'merge-visible') click('ge-merge-all');" in EXTRA
-    assert "else if (action === 'new-fill') { click('ge-add-layer'); click('ge-layer-fill'); }" in EXTRA
+    assert "else if (action === 'new-fill') {\n      click('ge-add-layer');\n      click('ge-layer-fill');\n    }" in EXTRA
 
 
 def test_filter_aliases_present():

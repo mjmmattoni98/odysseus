@@ -104,7 +104,7 @@ def test_main_chat_role_labels_are_escaped_before_inner_html():
     chat = (_REPO / "static" / "js" / "chat.js").read_text(encoding="utf-8")
 
     assert '<div class="role">${uiModule.esc(roleLabel)}' in chat
-    assert "'<div class=\"role\">' + uiModule.esc(roleLabel)" in chat
+    assert "'<div class=\"role\">' +\n    uiModule.esc(roleLabel)" in chat
     assert '<div class="role">${uiModule.esc(agentModelLabel)}' in chat
     assert '<div class="role">${roleLabel}' not in chat
     assert "'<div class=\"role\">' + roleLabel" not in chat

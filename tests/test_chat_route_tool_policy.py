@@ -708,10 +708,7 @@ def test_frontend_always_sends_explicit_allow_bash():
 
 def test_frontend_generic_web_prose_does_not_grant_shell_authority():
     source = _CHAT_JS.read_text(encoding="utf-8")
-    workspace_line = next(
-        line for line in source.splitlines()
-        if "const workspaceAgentIntent" in line
-    )
+    workspace_line = source.split("const workspaceAgentIntent", 1)[1].split(";", 1)[0]
     for generic in ("source", "system", "app", "change", "review", "server", "api"):
         assert generic not in workspace_line, generic
     assert "_explicitWorkspaceTarget" in workspace_line

@@ -58,12 +58,12 @@ def test_module_persists_and_tags_dom():
 
 def test_css_hides_tagged_nodes():
     src = _read(CSS)
-    assert '.ge-dock-panel[data-panel-hidden="1"]' in src
-    assert '.ge-dock-tab-item[data-panel-hidden="1"]' in src
-    assert '.ge-dock-group[data-panel-hidden="1"]' in src
-    assert '.ge-dock-divider[data-panel-hidden="1"]' in src
-    assert '.ge-layers[data-panel-hidden="1"]' in src
-    assert '.ge-controls[data-panel-hidden="1"]' in src
+    assert ".ge-dock-panel[data-panel-hidden='1']" in src
+    assert ".ge-dock-tab-item[data-panel-hidden='1']" in src
+    assert ".ge-dock-group[data-panel-hidden='1']" in src
+    assert ".ge-dock-divider[data-panel-hidden='1']" in src
+    assert ".ge-layers[data-panel-hidden='1']" in src
+    assert ".ge-controls[data-panel-hidden='1']" in src
 
 
 def test_view_menu_has_panels_group_and_layout_actions():

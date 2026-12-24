@@ -11,8 +11,8 @@ def test_sidebar_completion_clears_only_the_owning_finished_stream():
     # the shared outer scope alongside abortCtrl, not the SSE parser block.
     assert source.count('let _streamSawDone = false;') == 1
     assert source.index('let _streamSawDone = false;') < source.index('let abortCtrl = null;')
-    start = source.index('      if (_ownsStreamState && _streamSawDone) {')
-    end = source.index('      const _finallyRegistered', start)
+    start = source.index("    if (_ownsStreamState && _streamSawDone) {")
+    end = source.index("    const _finallyRegistered", start)
     script = '''
       const cleanup = new Function('_ownsStreamState', '_streamSawDone', 'abortCtrl',
         'sessionModule', 'streamSessionId', BODY);
@@ -38,8 +38,8 @@ def test_sidebar_completion_clears_only_the_owning_finished_stream():
 def test_tool_wait_indicator_cannot_reappear_after_completion_or_stop():
     root = Path(__file__).resolve().parents[1]
     source = (root / 'static/js/chat.js').read_text()
-    start = source.index('      let _toolPauseTimer = null;')
-    end = source.index('      // Document streaming state', start)
+    start = source.index("    let _toolPauseTimer = null;")
+    end = source.index("    // Document streaming state", start)
     # The only scheduling call belongs to tool completion, not prose deltas.
     assert source.count('_scheduleToolWaitSpinner();') == 1
     tool_output = source.index("json.type === 'tool_output'", source.index("json.type === 'tool_start')"))
@@ -73,8 +73,8 @@ def test_tool_wait_indicator_cannot_reappear_after_completion_or_stop():
 
 def test_done_exits_reader_without_waiting_for_connection_close():
     source = (Path(__file__).resolve().parents[1] / 'static/js/chat.js').read_text()
-    start = source.index("            if (data === '[DONE]') {")
-    end = source.index('            try {\n              const json = JSON.parse(data);', start)
+    start = source.index("          if (data === '[DONE]') {")
+    end = source.index("          try {\n            const json = JSON.parse(data);", start)
     body = source[start:end]
     script = r'''
       let reads = 0, cancellations = 0, _streamSawDone = false;

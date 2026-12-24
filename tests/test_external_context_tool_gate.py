@@ -884,9 +884,9 @@ def test_frontend_tool_approval_uses_opaque_id_and_fixed_decisions():
     assert "!approvalForSend && fileHandlerModule.getPendingCount()" in chat
     assert "if (!approvalForSend) _pendingRegenAttachments = null" in chat
     assert "!approvalForSend && el('research-toggle').checked" in chat
-    assert "approvalForSend ? (approvalForSend.draft || '') : ''" in chat
+    assert "approvalForSend ? approvalForSend.draft || '' : ''" in chat
     assert "if (approvalForSend && documentSaved === false)" in chat
-    assert "if (!approvalForSend) {\n          try {\n            _sendPerf.mark('doc_silent_save_begin')" in chat
+    assert "if (!approvalForSend) {\n        try {\n          _sendPerf.mark('doc_silent_save_begin')" in chat
     assert "document_id: aq.action && aq.action.document_id" in renderer
     assert "const firstRound = (toolsByRound[0] || []).length ? 0 : 1" in renderer
     assert "const r = ev.round ?? 1" in renderer

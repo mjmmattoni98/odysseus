@@ -27,7 +27,7 @@ def test_editor_builds_a_floating_cursor_loupe():
 
 
 def test_cursor_loupe_shows_on_press_and_hides_on_release():
-    assert "if (state.tool === 'eyedropper') { _setCursorLoupe(true, e); return _eyedropperTool.pick(e); }" in DRAW_DISPATCH
+    assert "if (state.tool === 'eyedropper') {\n      _setCursorLoupe(true, e);\n      return _eyedropperTool.pick(e);\n    }" in DRAW_DISPATCH
     assert "if (_isCursorLoupeVisible()) _setCursorLoupe(false);" in DRAW_DISPATCH
 
 

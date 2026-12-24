@@ -25,7 +25,7 @@ def test_slider_edit_input_is_chip_sized():
 
 
 def test_slider_edit_input_is_vertically_centred():
-    assert "inp.style.top = (crect.top - rrect.top + (crect.height - inp.offsetHeight) / 2) + 'px';" in SLIDER
+    assert "inp.style.top = crect.top - rrect.top + (crect.height - inp.offsetHeight) / 2 + 'px';" in SLIDER
     assert "crect.top - rrect.top - 1" not in SLIDER
 
 
@@ -48,11 +48,11 @@ def test_wand_caret_and_value_are_nudged_left():
     i = CSS.index(".ge-wand-more-btn {")
     assert "left: -8px;" in CSS[i:i + 120]
     assert "top: -4px;" in CSS[i:i + 120]
-    assert "#ge-wand-section .ge-slider-value { position: relative; left: -6px; }" in CSS
+    assert "#ge-wand-section .ge-slider-value {\n  position: relative;\n  left: -6px;\n}" in CSS
 
 
 def test_crop_close_x_is_nudged_up():
-    assert ".ge-crop-close-x { display: block; line-height: 1; transform: translateY(-2px); }" in CSS
+    assert ".ge-crop-close-x {\n  display: block;\n  line-height: 1;\n  transform: translateY(-2px);\n}" in CSS
 
 
 def test_crop_close_clears_the_selection():
@@ -63,7 +63,7 @@ def test_crop_close_clears_the_selection():
 def test_crop_close_button_and_presets_are_nudged_up():
     idx = CSS.index(".ge-crop-close {")
     assert "top: -13px;" in CSS[idx:idx + 120]
-    assert ".ge-crop-preset-row { display: flex; gap: 4px; position: relative; top: -4px; }" in CSS
+    assert ".ge-crop-preset-row {\n  display: flex;\n  gap: 4px;\n  position: relative;\n  top: -4px;\n}" in CSS
 
 
 def test_escape_removes_the_crop_like_the_x():
@@ -109,8 +109,8 @@ def test_selection_action_row_is_pinned_to_the_right_edge():
     assert ".ge-options-bar .ge-controls.ge-controls--in-options {" in CSS
     i = CSS.index(".ge-options-bar .ge-controls.ge-controls--in-options {")
     assert "flex: 1 1 auto;" in CSS[i:i + 260]
-    assert ".ge-controls--in-options .ge-control-row.ge-actions { position: relative; top: -2px; margin-left: auto; }" in CSS
-    j = CSS.index(".ge-controls--in-options > div:not([style*=\"display:none\"])")
+    assert ".ge-controls--in-options .ge-control-row.ge-actions {\n  position: relative;\n  top: -2px;\n  margin-left: auto;\n}" in CSS
+    j = CSS.index(".ge-controls--in-options > div:not([style*='display:none'])")
     assert "flex: 1 1 auto;" in CSS[j:j + 500]
 
 
@@ -167,7 +167,7 @@ def test_crop_apply_has_a_standard_size_dropdown():
     assert '<option value="original">Original</option>' in block
     # change handler applies the chosen pixel size / original image size
     assert "sizeSel?.addEventListener('change'" in CROP_COMMANDS
-    assert "if (v === 'original') { w = state.imgWidth; h = state.imgHeight; }" in CROP_COMMANDS
+    assert "if (v === 'original') {\n        w = state.imgWidth;\n        h = state.imgHeight;\n      }" in CROP_COMMANDS
     assert "const m = /^(\\d+)x(\\d+)$/.exec(v);" in CROP_COMMANDS
     # manual W/H edits reset the dropdown to Custom
     assert "if (sizeSel) sizeSel.value = 'custom';" in CROP_COMMANDS
@@ -183,10 +183,10 @@ def test_clear_x_is_nudged_down_and_lit_when_a_selection_is_active():
     i = CSS.index("#ge-marquee-clear svg,")
     block = CSS[i:i + 900]
     assert "#ge-wand-clear svg," in block
-    assert "#ge-objectselect-clear svg { position: relative; top: 1px; }" in block
+    assert "#ge-objectselect-clear svg {\n  position: relative;\n  top: 1px;\n}" in block
     assert "#ge-marquee-clear.has-selection," in block
-    assert "#ge-objectselect-clear.has-selection { color: var(--accent, var(--red));" in block
-    assert "querySelectorAll('#ge-marquee-clear, #ge-wand-clear, #ge-lasso-clear, #ge-sam-clear, #ge-quickselect-clear, #ge-objectselect-clear').forEach((btn) => {" in TOOL_CLEAR_INDICATORS
+    assert "#ge-objectselect-clear.has-selection {\n  color: var(--accent, var(--red));" in block
+    assert "querySelectorAll(\n        '#ge-marquee-clear, #ge-wand-clear, #ge-lasso-clear, #ge-sam-clear, #ge-quickselect-clear, #ge-objectselect-clear',\n      )\n      .forEach((btn) => {" in TOOL_CLEAR_INDICATORS
     assert "btn.classList.toggle('has-selection', !!state.wandMask);" in TOOL_CLEAR_INDICATORS
 
 
@@ -203,8 +203,8 @@ def test_clone_source_clear_matches_the_wand_clear_button():
     assert 'class="ge-btn ge-btn-sm" id="ge-clone-source-clear"' in CONTROLS
     assert '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>' in CONTROLS
     assert "ge-icon-btn\" id=\"ge-clone-source-clear\"" not in CONTROLS
-    assert "#ge-clone-source-clear svg { position: relative; top: -1px; }" in CSS
-    assert "#ge-clone-source-clear.has-selection { color: var(--accent, var(--red));" in CSS
+    assert "#ge-clone-source-clear svg {\n  position: relative;\n  top: -1px;\n}" in CSS
+    assert "#ge-clone-source-clear.has-selection {\n  color: var(--accent, var(--red));" in CSS
     assert "clear.classList.toggle('has-selection', hasSource);" in CLONE_SOURCE_UI
 
 

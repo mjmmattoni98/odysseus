@@ -150,8 +150,8 @@ test('streaming composer switches between stop and queue as text changes', () =>
 
 const CHAT_SLICE = slice(
   '../static/js/chat.js',
-  '  function updateSubmitButton(state, submitBtn) {',
-  '  // -----------------------------------------------------------------------\n  // Slash commands',
+  'function updateSubmitButton(state, submitBtn) {',
+  '// -----------------------------------------------------------------------\n// Slash commands',
 );
 
 function chatSubmitButton({ queuedText = '' } = {}) {

@@ -16,11 +16,11 @@ def test_text_options_font_picker_keeps_its_width():
     css = CSS.read_text(encoding="utf-8")
     # Regression: the Font picker collapsed to ~14px and the Font/Size labels
     # piled into "FoSize". The font field must reserve real width.
-    assert ".ge-controls--in-options .ge-text-section .ge-text-font-field { min-width: 116px; }" in css
-    assert ".ge-controls--in-options .ge-text-section .ge-text-size-field { min-width: 56px; }" in css
+    assert ".ge-controls--in-options .ge-text-section .ge-text-font-field {\n  min-width: 116px;\n}" in css
+    assert ".ge-controls--in-options .ge-text-section .ge-text-size-field {\n  min-width: 56px;\n}" in css
     # And the pickers must fill their reserved field.
     assert ".ge-controls--in-options .ge-text-section .ge-text-field > select," in css
-    assert ".ge-controls--in-options .ge-text-section .ge-text-field > input { width: 100%; }" in css
+    assert ".ge-controls--in-options .ge-text-section .ge-text-field > input {\n  width: 100%;\n}" in css
 
 
 def test_text_options_textarea_sized_for_the_bar():

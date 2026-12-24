@@ -109,7 +109,7 @@ def test_composer_reasoning_effort_ui_markup():
     assert 'id="reasoning-effort-current"' in html
     assert 'id="reasoning-effort-menu"' in html
     assert 'title="Reasoning effort"' in html
-    assert 'class="reasoning-effort-prefix">Reasoning effort</span>' in html
+    assert 'class="reasoning-effort-prefix">Reasoning effort</span\n            >' in html
     # CSS classes
     assert ".reasoning-effort-wrap" in css
     assert ".reasoning-effort-btn" in css

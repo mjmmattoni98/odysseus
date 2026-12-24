@@ -17,7 +17,7 @@ def test_rich_toolbar_menus_expose_keyboard_and_context_state():
     toolbar = function_body("initMdToolbar")
 
     assert "menu.setAttribute('role', 'menu')" in dropdown
-    assert ": 'menuitem')" in dropdown
+    assert ": 'menuitem',\n    )" in dropdown
     assert "toggleBtn.setAttribute('aria-expanded', 'true')" in dropdown
     assert "needsTableSelection" in dropdown
     assert "needsImageSelection" in dropdown

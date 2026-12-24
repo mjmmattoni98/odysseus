@@ -33,8 +33,8 @@ def test_tasks_filter_chips_include_active_paused_switch():
 
     assert "let _taskStatusFilter = 'active';" in src
     assert "const _taskStatus = (t) => String(t?.status || '').toLowerCase();" in src
-    assert "const activeCount = _tasks.filter(t => _taskStatus(t) === 'active').length;" in src
-    assert "const pausedCount = _tasks.filter(t => _taskStatus(t) === 'paused').length;" in src
+    assert "const activeCount = _tasks.filter((t) => _taskStatus(t) === 'active').length;" in src
+    assert "const pausedCount = _tasks.filter((t) => _taskStatus(t) === 'paused').length;" in src
     assert "bar.style.display = _tasks.length ? 'flex' : 'none';" in src
     assert "task-status-filter-chip" in src
     assert "mkChip(`active (${activeCount})`, 'active', _taskStatusFilter === 'active', 'status');" in src

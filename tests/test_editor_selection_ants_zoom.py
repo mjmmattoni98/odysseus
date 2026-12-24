@@ -41,8 +41,7 @@ def test_painter_draws_flat_screen_pixels():
 def test_overlay_passes_zoom_and_flags():
     assert "selectionBoundary as _selectionBoundary," in SELECTION_CORE
     assert (
-        "_paintSelectionBoundary(ctx, cache.pixels, cache.width, cache.height, "
-        "_selectionAnimationPhase, state.zoom, cache.flags);" in SELECTION_CORE
+        "_paintSelectionBoundary(\n      ctx,\n      cache.pixels,\n      cache.width,\n      cache.height,\n      _selectionAnimationPhase,\n      state.zoom,\n      cache.flags,\n    );" in SELECTION_CORE
     )
     assert "..._selectionBoundary(mask)," in SELECTION_CORE
 

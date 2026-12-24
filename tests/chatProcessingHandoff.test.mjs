@@ -5,8 +5,8 @@ import { chromium } from 'playwright';
 
 const chat = await readFile(new URL('../static/js/chat.js', import.meta.url), 'utf8');
 const renderCode = chat.slice(
-  chat.indexOf('      function _finishProcessingWhenVisible('),
-  chat.indexOf('      let _nextIsError = false;'),
+  chat.indexOf('    function _finishProcessingWhenVisible('),
+  chat.indexOf('    let _nextIsError = false;'),
 );
 
 test('processing remains until visible reply content replaces it in the same bubble', async () => {

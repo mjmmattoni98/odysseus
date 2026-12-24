@@ -66,4 +66,4 @@ def test_select_menu_entry_and_wiring():
     assert 'data-selection-action="subject"' in topbar
     assert '<button class="dropdown-item-compact" data-selection-action="subject"><span>Subject</span></button>' in topbar
     wire = WIRE.read_text()
-    assert "else if (action === 'subject') { window.geEditorControl?.invoke?.('selection.subject', {}); handled = true; }" in wire
+    assert "else if (action === 'subject') {\n          window.geEditorControl?.invoke?.('selection.subject', {});\n          handled = true;\n        }" in wire

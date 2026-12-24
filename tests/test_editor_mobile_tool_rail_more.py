@@ -22,10 +22,10 @@ def test_chevron_visibility_is_synced_to_scroll():
 
 
 def test_chevron_css():
-    assert ".ge-toolbar-wrap { display: contents; }" in CSS
-    assert ".ge-tool-more { display: none; }" in CSS
-    assert ".ge-tool-more.is-visible { display: flex; }" in CSS
-    assert "flex: 1 1 auto; min-width: 0;" in CSS
+    assert ".ge-toolbar-wrap {\n  display: contents;\n}" in CSS
+    assert ".ge-tool-more {\n  display: none;\n}" in CSS
+    assert ".ge-tool-more.is-visible {\n    display: flex;\n  }" in CSS
+    assert "flex: 1 1 auto;\n  min-width: 0;" in CSS
 
 
 def test_quick_edit_bar_is_clamped_off_the_tool_rail():

@@ -12,7 +12,7 @@ def test_hover_thumbnail_uses_rendered_layer_output():
     block = source[start:end]
 
     assert "const preview = _renderLayerOutput(layer) || layer.canvas;" in block
-    assert "const lw = preview.width, lh = preview.height;" in block
+    assert "const lw = preview.width,\n      lh = preview.height;" in block
     assert "ctx.drawImage(preview, 0, 0, tw, th);" in block
     assert "c.setAttribute('role', 'img');" in block
     assert "c.setAttribute('aria-label', `${layer.name || 'Layer'} preview`);" in block

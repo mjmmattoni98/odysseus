@@ -64,7 +64,7 @@ def test_moves_share_pixels_with_a_four_byte_comparison():
     assert "function samePixels(image, other) {" in source
     assert "new Uint32Array(image.data.buffer, image.data.byteOffset, length >> 2)" in source
     assert "new Uint32Array(other.data.buffer, other.data.byteOffset, length >> 2)" in source
-    assert "candidates.find(other => samePixels(image, other))" in source
+    assert "candidates.find((other) => samePixels(image, other))" in source
 
 
 def test_history_budget_counts_saved_selections_and_group_masks():

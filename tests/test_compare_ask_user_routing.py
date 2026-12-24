@@ -194,10 +194,10 @@ def test_compare_panes_surface_compact_result_summary():
     assert "finBadge.parentNode.insertBefore(badge, finBadge)" in stream
     assert "header.insertBefore(badge, finBadge)" not in stream
     assert "cmp-summary-' + paneIdx" in panes
-    assert "summary.textContent = ''; summary.title = '';" in panes
+    assert "summary.textContent = '';\n    summary.title = '';" in panes
 
     assert ".pane-summary" in styles
-    assert ".pane-summary:empty { display: none; }" in styles
+    assert ".pane-summary:empty {\n  display: none;\n}" in styles
     assert "font-variant-numeric: tabular-nums;" in styles
 
 
@@ -238,6 +238,6 @@ def test_unsaved_compare_helper_sessions_do_not_render_in_sidebar():
     assert "function _isUnsavedCompareSession(s)" in sessions
     assert "name.startsWith('[CMP] ') && !folder.startsWith('Compare:')" in sessions
     assert "!_isUnsavedCompareSession(s)" in sessions
-    assert "const visibleSessions = sessions.filter(s => !s.archived && !_isUnsavedCompareSession(s) && !_isIncognitoEntry(s));" in sessions
-    assert "const activeSessions = sessions.filter(s => !s.archived && !_isUnsavedCompareSession(s) && !_isIncognitoEntry(s));" in sessions
+    assert "const visibleSessions = sessions.filter(\n      (s) => !s.archived && !_isUnsavedCompareSession(s) && !_isIncognitoEntry(s),\n    );" in sessions
+    assert "const activeSessions = sessions.filter((s) => !s.archived && !_isUnsavedCompareSession(s) && !_isIncognitoEntry(s));" in sessions
     assert "s.folder === 'Assistant' || s.folder === 'Tasks' || _isUnsavedCompareSession(s) || _isIncognitoEntry(s)" in sessions

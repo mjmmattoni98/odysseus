@@ -52,7 +52,7 @@ def test_layer_vector_mask_wire_branches_present():
     assert "action === 'vector-mask-reveal'" in EXTRA
     assert "action === 'vector-mask-hide'" in EXTRA
     assert "action === 'vector-mask-reveal') window.geEditorControl?.invoke('layers.addMaskFromSelection', {})" in EXTRA
-    assert "action === 'vector-mask-hide') window.geEditorControl?.invoke('layers.addMaskFromSelection', { invert: true })" in EXTRA
+    assert "action === 'vector-mask-hide')\n      window.geEditorControl?.invoke('layers.addMaskFromSelection', { invert: true })" in EXTRA
 
 
 def test_edit_define_brush_wire_branch_present():
@@ -70,7 +70,7 @@ def test_filter_wire_branches_present():
 
 
 def test_filter_apply_deps_are_threaded():
-    assert "applyOffset, applyBoxBlur, applySurfaceBlur, applyCustom," in WIRE
+    assert "applyOffset,\n  applyBoxBlur,\n  applySurfaceBlur,\n  applyCustom," in WIRE
     assert "applyBoxBlur: () => _applyBoxBlur()," in EDITOR
     assert "applySurfaceBlur: () => _applySurfaceBlur()," in EDITOR
     assert "applyCustom: () => _applyCustom()," in EDITOR
@@ -125,7 +125,7 @@ def test_new_filter_wire_branches_present():
 
 
 def test_new_filter_apply_deps_are_threaded():
-    assert "applyMaximum, applyMinimum, applyMedian, applyPolarCoordinates, applyDifferenceClouds," in WIRE
+    assert "applyMaximum,\n  applyMinimum,\n  applyMedian,\n  applyPolarCoordinates,\n  applyDifferenceClouds," in WIRE
     for wrapper in (
         "applyMaximum: () => _applyMaximum(),",
         "applyMinimum: () => _applyMinimum(),",

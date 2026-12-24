@@ -23,7 +23,7 @@ def test_pen_path_module_exists():
 
 def test_toolbar_exposes_path_tool():
     src = read("static/js/editor/build/toolbar.js")
-    assert "path: { label: 'Pen Path'" in src
+    assert "path: {\n    label: 'Pen Path'" in src
     assert "'path'" in src
     assert "['pen', 'path']" in src
     assert "['text', 'shape']" in src

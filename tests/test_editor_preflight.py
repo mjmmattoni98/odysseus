@@ -28,7 +28,7 @@ def test_preflight_module_has_the_four_setup_steps():
     assert "window.geEditorAiSettings?.open('ge-ai-command-model')" in src
     assert "window.geEditorAiSettings?.open('ge-ai-command-agent-model')" in src
     # A done row no longer offers an action ("why does it say Retry?").
-    assert "const actions = done ? '' :" in src
+    assert "const actions = done\n        ? ''\n        :" in src
     assert "required ready" in src
 
 

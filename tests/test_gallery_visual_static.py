@@ -69,9 +69,9 @@ def test_gallery_bulk_select_button_keeps_toolbar_alignment():
     assert "_bulkDelete(_selectedIds())" in js
     assert 'class="memory-bulk-bar gallery-selection-bar hidden" id="gallery-editor-drafts-bulk"' in js
     assert 'class="gallery-select-btn gallery-toolbar-action" id="gallery-editor-drafts-select"' in js
-    assert "#gallery-select-btn { position: relative; top: 4px !important;" in css
-    assert "#gallery-albums-search { top: -4px; }" in css
-    assert "#gallery-albums-select-btn { top: -4px !important; }" in css
+    assert "#gallery-select-btn {\n  position: relative;\n  top: 4px !important;" in css
+    assert "#gallery-albums-search {\n  top: -4px;\n}" in css
+    assert "#gallery-albums-select-btn {\n  top: -4px !important;\n}" in css
 
 
 def test_gallery_selection_bars_share_style_and_escape_priority():
@@ -119,14 +119,14 @@ def test_editor_saved_projects_support_grid_and_list_views():
     assert ">Browse photos</button>" not in gallery
     assert "Pick template" in gallery
     assert "gallery-editor-template-option" in gallery
-    assert ".gallery-editor-template-option svg { color: var(--accent, var(--red)); }" in css
+    assert ".gallery-editor-template-option svg {\n  color: var(--accent, var(--red));\n}" in css
     assert "const maxW = 30;" in gallery
     assert "const maxH = 18;" in gallery
     assert ".gallery-editor-template-option:nth-child(n + 5)" in css
     assert "max-width: 180px;" in css
     assert "@media (max-width: 360px)" in css
     assert ".gallery-editor-drafts-search" in css
-    assert ".gallery-modal-content:has(#gallery-editor-container[style*=\"flex\"]) > .modal-body" in css
+    assert ".gallery-modal-content:has(#gallery-editor-container[style*='flex']) > .modal-body" in css
     assert "saved-project list cannot push the launch controls below the viewport" in css
     assert "gallery-editor-template-select" not in gallery
     assert "gallery-editor-draft-delete-trash" in gallery
@@ -172,7 +172,7 @@ def test_gallery_detail_container_drops_grid_margin_so_body_does_not_scroll():
     css = app_css()
 
     assert 'id="gallery-images-container" style="margin-top:2px"' in js
-    rule = '.gallery-images-container:has(> #gallery-detail[style*="flex"]) {'
+    rule = ".gallery-images-container:has(> #gallery-detail[style*='flex']) {"
     idx = css.index(rule)
     assert "margin-top: 0 !important;" in css[idx:idx + 120]
 

@@ -34,7 +34,7 @@ def test_sidebar_has_clear_working_and_done_states():
     assert "state.remove();" in SESSIONS
     assert ".session-star.notify::after" in CSS
     assert "polyline points='20 6 9 17 4 12'" in CSS
-    assert ".session-star.notify {\n      animation: none;" in CSS
+    assert ".session-star.notify {\n  animation: none;" in CSS
     assert "state.textContent = 'Working'" not in SESSIONS
 
 
@@ -42,7 +42,7 @@ def test_every_registered_stream_marks_sidebar_working_immediately():
     registration = CHAT[CHAT.index("_activeStreams.set(streamSessionId") : CHAT.index("_syncForegroundStreamGlobals();", CHAT.index("_activeStreams.set(streamSessionId"))]
     assert "sessionModule.markStreaming(streamSessionId)" in registration
     assert ".session-star.provider-logo.processing svg" in CSS
-    assert ".session-star.provider-logo.processing svg {\n      animation: none;" in CSS
+    assert ".session-star.provider-logo.processing svg {\n  animation: none;" in CSS
 
 
 def test_selected_chat_that_finished_while_away_notifies():

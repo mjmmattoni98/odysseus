@@ -10,7 +10,7 @@ def test_notes_sidebar_new_action_matches_library_structure_and_animation():
     html = (ROOT / "static/index.html").read_text(encoding="utf-8")
     css = app_css()
 
-    assert 'class="list-item-plus-btn sidebar-new-item-btn" id="notes-new-note-btn"' in html
+    assert 'class="list-item-plus-btn sidebar-new-item-btn"\n              id="notes-new-note-btn"' in html
     assert '<span class="list-item-plus-label">new</span>' in html[html.index('id="notes-new-note-btn"'):]
     assert "#tool-notes-btn:hover #notes-new-note-btn" in css
     assert "#notes-new-note-btn:hover svg" in css
@@ -53,7 +53,7 @@ def test_checklist_preview_releases_scroll_at_its_boundaries():
     notes = notes_source("ui/quickAdd", "ui/cardInteractions", "ui/reminderDisplay", "index")
     css = app_css()
 
-    assert "el.addEventListener('wheel'" in notes
+    assert "el.addEventListener(\n        'wheel'" in notes
     assert "el.closest('.notes-pane-body')" in notes
     assert "pane.scrollTop += e.deltaY" in notes
     assert "overscroll-behavior-y: auto" in css

@@ -170,7 +170,7 @@ def test_local_windows_bash_env_prefix_handles_long_whitespace_input():
 def test_primary_windows_venv_emitters_quote_activation_path(relative_path):
     source = (Path(__file__).resolve().parents[1] / relative_path).read_text(encoding="utf-8")
 
-    assert "'& ' + _psQuote(" in source
+    assert re.search(r"'& ' \+\s*_psQuote\(", source)
     assert "_psQuote = shared._psQuote;" in source
 
 

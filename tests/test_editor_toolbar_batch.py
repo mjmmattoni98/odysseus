@@ -36,15 +36,15 @@ def test_dodge_and_burn_intensity_slider():
     assert "intensity: '#ge-dodgeburn-intensity'" in OB
     assert "makeRange('Intensity', src.intensity)" in OB
     # The row is a real strip row next to Size, shown for Dodge/Burn only.
-    assert "if (dodgeBurnRow) dodgeBurnRow.style.display = (toolId === 'dodge' || toolId === 'burn') ? '' : 'none';" in WIRE_TOOLBAR
+    assert "if (dodgeBurnRow) dodgeBurnRow.style.display = toolId === 'dodge' || toolId === 'burn' ? '' : 'none';" in WIRE_TOOLBAR
     menu = CONTROLS[CONTROLS.index('id="ge-brush-more-menu"'):]
     assert 'id="ge-dodgeburn-intensity-row"' not in menu.split('ge-brush-pressure-row')[0]
     # Its label is abbreviated (Int) and its column shrinks to the word so the
     # text sits flush against its own slider.
     assert '<label title="Intensity">Int <span id="ge-dodgeburn-intensity-label">25%</span></label>' in CONTROLS
-    assert "#ge-dodgeburn-intensity-row label { flex: 0 0 auto; min-width: 20px; }" in CSS
+    assert "#ge-dodgeburn-intensity-row label {\n  flex: 0 0 auto;\n  min-width: 20px;\n}" in CSS
     # The dot and its label sit 10px further right than the row's edge.
-    assert "#ge-dodgeburn-intensity-row > .ge-eraser-preview { margin-left: 10px; }" in CSS
+    assert "#ge-dodgeburn-intensity-row > .ge-eraser-preview {\n  margin-left: 10px;\n}" in CSS
 
 
 def test_every_clear_cross_is_the_same_square_target():
@@ -58,7 +58,7 @@ def test_every_clear_cross_is_the_same_square_target():
 
 
 def test_clone_clear_icon_moves_back_when_a_source_is_selected():
-    assert "#ge-clone-source-clear.has-selection svg { top: 1px; }" in CSS
+    assert "#ge-clone-source-clear.has-selection svg {\n  top: 1px;\n}" in CSS
 
 
 def test_gradient_strip_is_not_duplicated():
@@ -78,7 +78,7 @@ def test_text_strip_can_wrap_tall():
 def test_pen_tool_paints_its_overlay_without_recompositing():
     assert "state.penOverlay" in PEN
     assert "state.penOverlayCtx" in PEN
-    assert "const repaint = () => { if (typeof redraw === 'function') redraw(); else composite(); };" in PEN
+    assert "const repaint = () => {\n    if (typeof redraw === 'function') redraw();\n    else composite();\n  };" in PEN
     assert PEN.count("repaint();") >= 4
     # begin()/drag() must not re-composite the document
     begin = PEN[PEN.index("begin(event)"):PEN.index("drag(event)")]
@@ -105,4 +105,4 @@ def test_pen_tool_paints_its_overlay_without_recompositing():
 def test_brush_size_readout_hugs_its_slider():
     # The px value IS the whole label on the size row; letting the shared 36px
     # label column force it open leaves a dead gap before its own slider.
-    assert ".ge-brush-size-row label { min-width: 0; }" in CSS
+    assert ".ge-brush-size-row label {\n  min-width: 0;\n}" in CSS

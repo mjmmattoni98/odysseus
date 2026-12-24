@@ -18,8 +18,7 @@ def test_editor_landing_is_scrollable_at_every_width():
     """
     src = CSS.read_text(encoding="utf-8")
     scoped = (
-        '.gallery-modal-content:has(#gallery-editor-container[style*="flex"]) '
-        ".gallery-editor-landing {"
+        ".gallery-modal-content:has(#gallery-editor-container[style*='flex']) .gallery-editor-landing {"
     )
     assert scoped in src, "scoped editor-landing override missing"
     block = src.split(scoped, 1)[1].split("}", 1)[0]

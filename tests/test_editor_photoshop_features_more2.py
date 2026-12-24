@@ -81,7 +81,7 @@ def test_equalize_op_present():
 
 
 def test_arrange_reuses_existing_reorder_op():
-    assert "'layers.reorder': { description:" in CONTROL_COMMANDS
+    assert "'layers.reorder': {\n            description:" in CONTROL_COMMANDS
     assert "direction:up|down|top|bottom" in CONTROL_COMMANDS or "direction: up|down|top|bottom" in CONTROL_COMMANDS
 
 

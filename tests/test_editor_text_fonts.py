@@ -95,7 +95,7 @@ def test_text_box_has_a_visible_corner_resize_handle():
     assert "handle.addEventListener('pointermove'" in js
     assert "input.style.width = `${w}px`;" in js
     assert "onInput?.(layer, input.value, input, w / Math.max(0.01, dragStart.scale));" in js
-    assert "handle.innerHTML = '<svg width=\"12\" height=\"12\"" in js
+    assert "handle.innerHTML =\n      '<svg width=\"12\" height=\"12\"" in js
     assert ".ge-direct-text-handle {" in css
     assert "cursor: nwse-resize;" in css
     assert "width: 16px;" in css

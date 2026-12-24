@@ -24,7 +24,7 @@ def test_email_ai_reply_context_only_clears_after_draft_opens():
 
     assert "const draftOpened = await _runAiReplyFromButton" in library
     assert "if (draftOpened === true) _clearAiReplyContextDraft(contextDraftKey);" in library
-    assert "return await _openEmail(opts.email" in inbox
+    assert "return await _openEmail(\n          opts.email" in inbox
     assert "return replyDraftOpened;" in inbox
 
 

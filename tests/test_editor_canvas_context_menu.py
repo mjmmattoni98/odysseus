@@ -144,7 +144,7 @@ def test_context_menu_is_wired_into_canvas_events():
     assert "export function buildCanvasMenuItems(" in module
     assert "export function openCanvasContextMenu(" in module
     assert "window.geEditorControl?.invoke(" in module
-    assert "canvas.addEventListener('contextmenu'" in module
+    assert "canvas.addEventListener(\n    'contextmenu'" in module
 
 
 def test_context_menu_styles_exist():

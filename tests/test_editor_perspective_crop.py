@@ -113,7 +113,7 @@ def test_gallery_editor_wiring():
     control_commands = CONTROL_COMMANDS.read_text()
     commands = COMMANDS.read_text()
     assert "import { createPerspectiveCropTool } from './editor/tools/perspective-crop.js';" in src
-    assert "import { perspectiveCropSize as _perspectiveCropSize, perspectiveCropCanvas as _perspectiveCropCanvas }" in commands
+    assert "import {\n  perspectiveCropSize as _perspectiveCropSize,\n  perspectiveCropCanvas as _perspectiveCropCanvas,\n}" in commands
     assert "const _perspectiveCropTool = createPerspectiveCropTool(" in src
     assert "async function _applyPerspectiveCrop(corners)" in commands
     assert "_perspectiveCropSize(corners, state.imgWidth, state.imgHeight)" in commands

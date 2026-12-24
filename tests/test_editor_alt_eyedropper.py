@@ -11,7 +11,7 @@ CSS = (ROOT / "static/css/13-image-editor.css").read_text(encoding="utf-8")
 
 def test_alt_eyedropper_tool_list_excludes_clone_and_heal():
     assert (
-        "export const ALT_EYEDROPPER_TOOLS = new Set(['brush', 'pixel', 'eraser', 'smudge', 'dodge', 'burn', 'gradient', 'bucket']);"
+        "export const ALT_EYEDROPPER_TOOLS = new Set([\n  'brush',\n  'pixel',\n  'eraser',\n  'smudge',\n  'dodge',\n  'burn',\n  'gradient',\n  'bucket',\n]);"
         in EYE
     )
     listed = EYE.split("ALT_EYEDROPPER_TOOLS = new Set([")[1].split("]);")[0]
@@ -29,9 +29,9 @@ def test_begin_draw_borrows_the_eyedropper_on_alt():
 def test_alt_held_switches_the_cursor_and_hides_the_ring():
     assert "const _syncAltEyedropper = (on) => {" in EDITOR
     assert "document.body.classList.toggle('ge-alt-eyedropper', !!on && _altEyedropperTools.has(state.tool));" in EDITOR
-    assert "document.addEventListener('keydown', (ev) => { if (state.editorOpen) _syncAltEyedropper(ev.altKey); });" in EDITOR
-    assert "document.addEventListener('keyup', (ev) => { if (state.editorOpen) _syncAltEyedropper(ev.altKey); });" in EDITOR
+    assert "document.addEventListener('keydown', (ev) => {\n      if (state.editorOpen) _syncAltEyedropper(ev.altKey);\n    });" in EDITOR
+    assert "document.addEventListener('keyup', (ev) => {\n      if (state.editorOpen) _syncAltEyedropper(ev.altKey);\n    });" in EDITOR
     assert "window.addEventListener('blur', () => _syncAltEyedropper(false));" in EDITOR
-    assert "body.ge-alt-eyedropper .ge-main-canvas {\n  cursor: url(\"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22" in CSS
-    assert "2 22, crosshair !important;" in CSS
+    assert "body.ge-alt-eyedropper .ge-main-canvas {\n  cursor:\n    url('data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22" in CSS
+    assert "2 22,\n    crosshair !important;" in CSS
     assert "body.ge-alt-eyedropper .ge-brush-cursor {\n  display: none !important;\n}" in CSS

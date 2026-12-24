@@ -13,7 +13,7 @@ def test_native_select_options_use_theme_tokens():
     assert "--select-option-bg:" in css
     assert "--select-option-fg:" in css
     assert "--select-option-active-bg:" in css
-    assert "select option,\n    select optgroup" in css
+    assert "select option,\nselect optgroup" in css
     assert "background-color: var(--select-option-bg);" in css
     assert "color: var(--select-option-fg);" in css
     assert "select option:checked" in css
@@ -29,4 +29,4 @@ def test_light_theme_keeps_native_selects_light():
 
     assert "--select-bg: #eaeaea;" in light_theme_block
     assert "--select-option-bg: var(--panel);" in light_theme_block
-    assert ":root.light select { color-scheme: light; }" in css
+    assert ":root.light select {\n  color-scheme: light;\n}" in css

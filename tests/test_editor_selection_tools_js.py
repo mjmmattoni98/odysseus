@@ -48,8 +48,8 @@ def test_quick_and_object_select_modules_export_factories():
 
 
 def test_toolbar_declares_new_selection_tools():
-    assert "quickselect: { label: 'Quick Select'" in TOOLBAR
-    assert "objectselect: { label: 'Object Select'" in TOOLBAR
+    assert "quickselect: {\n    label: 'Quick Select'" in TOOLBAR
+    assert "objectselect: {\n    label: 'Object Select'" in TOOLBAR
     assert "['marquee', 'lasso']" in TOOLBAR
     assert "['wand', 'quickselect', 'objectselect', 'sam']" in TOOLBAR
 
@@ -126,14 +126,14 @@ def test_editor_wires_tools_and_color_range():
     assert "if (state.tool === 'objectselect') return _objectSelectTool.end(e);" in DRAW_DISPATCH
     assert "async function _colorRangeSelection()" in SELECTION_COMMANDS
     assert "colorRange: _colorRangeSelection," in GALLERY
-    assert "const toolBtn = (id) => state.container.querySelector(" in TOOL_CLEAR_INDICATORS
+    assert "const toolBtn = (id) =>\n      state.container.querySelector(" in TOOL_CLEAR_INDICATORS
     assert '.ge-tool-btn[data-tool="${id}"], .ge-tool-btn[data-tool-option="${id}"]' in TOOL_CLEAR_INDICATORS
     assert "const quickSelectBtn = toolBtn('quickselect');" in TOOL_CLEAR_INDICATORS
     assert "const objectSelectBtn = toolBtn('objectselect');" in TOOL_CLEAR_INDICATORS
 
 
 def test_options_bar_and_select_menu_entries():
-    assert "quickselect:  { modes: null, feather: null }" in OPTIONS_BAR
+    assert "quickselect: { modes: null, feather: null }" in OPTIONS_BAR
     assert "objectselect: { modes: null, feather: null }" in OPTIONS_BAR
     assert 'data-selection-action="colorRange"' in TOPBAR
     assert "action === 'colorRange'" in WIRE_MENUS

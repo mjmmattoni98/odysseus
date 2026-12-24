@@ -50,12 +50,12 @@ def test_options_body_shrinks_to_keep_controls_left_aligned():
 
 
 def test_marquee_action_row_is_nudged_up():
-    assert ".ge-controls--in-options .ge-control-row.ge-actions { position: relative; top: -2px; margin-left: auto; }" in CSS
+    assert ".ge-controls--in-options .ge-control-row.ge-actions {\n  position: relative;\n  top: -2px;\n  margin-left: auto;\n}" in CSS
 
 
 def test_auto_select_checkbox_is_accent_when_checked():
     assert 'class="ge-ctl-check"' in OPTIONS  # the auto-select input uses the shared control
-    i = DOC_EDITOR_CSS.index('body.ge-editor-open .ge-opt input[type="checkbox"]:checked,')
+    i = DOC_EDITOR_CSS.index("body.ge-editor-open .ge-opt input[type='checkbox']:checked,")
     block = DOC_EDITOR_CSS[i:i + 220]
     assert "background: var(--accent, var(--red));" in block
     assert "background: var(--fg);" not in block
@@ -77,7 +77,7 @@ def test_wand_live_button_sits_next_to_the_intersect_mode_and_is_nudged_up():
 
 
 def test_wand_slider_label_hugs_its_text():
-    assert "#ge-wand-section .ge-eraser-row label { flex: 0 0 auto; }" in CSS
+    assert "#ge-wand-section .ge-eraser-row label {\n  flex: 0 0 auto;\n}" in CSS
 
 
 def test_wand_action_row_is_nudged_up_like_marquee():
@@ -122,7 +122,7 @@ def test_wand_refine_sliders_are_inline():
 
 def test_shared_more_menu_css_lets_the_strip_overflow():
     assert ".ge-wand-more-menu {" in CSS
-    assert ".ge-wand-more-menu[hidden] { display: none; }" in CSS
+    assert ".ge-wand-more-menu[hidden] {\n  display: none;\n}" in CSS
     for menu in ("wand", "brush", "lasso", "sam", "quickselect", "objectselect"):
         assert f".ge-options-bar:has(#ge-{menu}-more-menu:not([hidden]))" in CSS
 
@@ -167,8 +167,8 @@ def test_lasso_secondary_controls_are_in_a_more_dropdown():
 
 def test_lasso_more_dropdown_css_and_wire():
     assert ".ge-lasso-more-menu {" in CSS
-    assert ".ge-lasso-more-menu[hidden] { display: none; }" in CSS
-    assert ".ge-options-bar:has(#ge-lasso-more-menu:not([hidden])) { overflow: visible; }" in CSS
+    assert ".ge-lasso-more-menu[hidden] {\n  display: none;\n}" in CSS
+    assert ".ge-options-bar:has(#ge-lasso-more-menu:not([hidden])) {\n  overflow: visible;\n}" in CSS
     wire = (ROOT / "static/js/editor/wire-selection-controls.js").read_text(encoding="utf-8")
     assert "const lassoMore = document.getElementById('ge-lasso-more');" in wire
     assert "const closeLassoMore = () => {" in wire
@@ -181,8 +181,7 @@ def test_lasso_clear_clears_the_selection_mask():
     # "objectselect") route through the same _wandClear path as marquee/wand,
     # so they clear the materialized selection.
     wire_toolbar = (ROOT / "static/js/editor/wire-toolbar.js").read_text(encoding="utf-8")
-    assert ("if (which === 'marquee' || which === 'wand' || which === 'lasso'\n"
-            "        || which === 'quickselect' || which === 'objectselect') {") in wire_toolbar
+    assert ("if (\n        which === 'marquee' ||\n        which === 'wand' ||\n        which === 'lasso' ||\n        which === 'quickselect' ||\n        which === 'objectselect'\n      ) {") in wire_toolbar
     indicators = (ROOT / "static/js/editor/tool-clear-indicators.js").read_text(encoding="utf-8")
     assert "#ge-marquee-clear, #ge-wand-clear, #ge-lasso-clear" in indicators
 
@@ -224,7 +223,7 @@ def test_quickselect_objectselect_sam_match_the_wand_strip():
 def test_selection_tool_carets_reuse_the_wand_classes():
     # CSS: the new menus reuse the wand caret classes and un-clip the strip.
     for tool in ("sam", "quickselect", "objectselect"):
-        assert f".ge-options-bar:has(#ge-{tool}-more-menu:not([hidden])) {{ overflow: visible; }}" in CSS
+        assert f".ge-options-bar:has(#ge-{tool}-more-menu:not([hidden])) {{\n  overflow: visible;\n}}" in CSS
     # the clear ✕ nudge + active-accent rules cover the new buttons too
     for tool in ("sam", "quickselect", "objectselect"):
         assert f"#ge-{tool}-clear svg" in CSS
@@ -264,6 +263,6 @@ def test_quickselect_brush_size_uses_the_shared_eraser_row_slider_style():
     assert 'id="ge-quickselect-size-preview"' in q
     assert 'id="ge-quickselect-size-label"' in q
     assert 'class="ge-quickselect-size" id="ge-quickselect-size"' in q
-    assert "#ge-quickselect-section .ge-eraser-row label { flex: 0 0 auto; }" in CSS
+    assert "#ge-quickselect-section .ge-eraser-row label {\n  flex: 0 0 auto;\n}" in CSS
     wire = (ROOT / "static/js/editor/wire-selection-controls.js").read_text(encoding="utf-8")
     assert "document.getElementById('ge-quickselect-size-label')" in wire

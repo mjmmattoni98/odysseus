@@ -26,10 +26,10 @@ def test_crop_to_selection_is_a_deterministic_local_op():
 def test_crop_to_selection_precedes_the_aspect_ratio_crop():
     src = QUICK_EDIT.read_text(encoding="utf-8")
     sel = src.index("if (/\\bcrop\\b/.test(p) && /\\bselection\\b|\\bselected\\b/.test(p) && state.wandMask) {")
-    ratio = src.index("const cropRect = (/\\bextend\\b|\\bexpand\\b/.test(p)) ? null : _formatCropRect(prompt, state.imgWidth, state.imgHeight);")
+    ratio = src.index("const cropRect = /\\bextend\\b|\\bexpand\\b/.test(p)\n          ? null\n          : _formatCropRect(prompt, state.imgWidth, state.imgHeight);")
     assert sel < ratio
 
 
 def test_border_trim_fast_path_defers_to_the_selection_crop():
     src = QUICK_EDIT.read_text(encoding="utf-8")
-    assert "if (tryLocal && /\\b(?:crop|trim)\\b/i.test(cropText) && !hasRatio && !/\\bselection\\b|\\bselected\\b/i.test(cropText)) {" in src
+    assert "if (\n        tryLocal &&\n        /\\b(?:crop|trim)\\b/i.test(cropText) &&\n        !hasRatio &&\n        !/\\bselection\\b|\\bselected\\b/i.test(cropText)\n      ) {" in src

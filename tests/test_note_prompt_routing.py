@@ -23,7 +23,7 @@ RULES = Path(__file__).resolve().parents[1] / "frontend/src/features/notes/domai
 
 
 def _constant(name):
-    match = re.search(rf"export const {name} = '([^']*)';", RULES.read_text(encoding="utf-8"))
+    match = re.search(rf"export const {name} =\s*'([^']*)';", RULES.read_text(encoding="utf-8"))
     assert match, name
     return match.group(1)
 

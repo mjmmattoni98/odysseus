@@ -34,8 +34,8 @@ def test_session_threads_skew_through_transform():
     assert "'#ge-transform-skew-x': state.transformPendingSkewX" in SESSION
     assert "skewX: state.transformPendingSkewX" in SESSION
     assert "state.transformPendingSkewX = target.skewX" in SESSION
-    assert "Math.tan((geometry.skewX" in SESSION
-    assert "Math.tan((geometry.skewY" in SESSION
+    assert "Math.tan(((geometry.skewX" in SESSION
+    assert "Math.tan(((geometry.skewY" in SESSION
 
 
 def test_multitransform_geometry_carries_skew():
@@ -49,8 +49,8 @@ def test_multitransform_geometry_carries_skew():
 
 def test_geometry_applies_local_shear():
     assert "export function skewTransformFrame(frame, handle, startPoint, currentPoint, options = {}) {" in GEO
-    assert "const shearX = Math.tan(skewX * Math.PI / 180);" in GEO
-    assert "const shearY = Math.tan(skewY * Math.PI / 180);" in GEO
+    assert "const shearX = Math.tan((skewX * Math.PI) / 180);" in GEO
+    assert "const shearY = Math.tan((skewY * Math.PI) / 180);" in GEO
     assert "if (ySign) skewX = clamp(startSkewX" in GEO
     assert "if (xSign) skewY = clamp(startSkewY" in GEO
 
@@ -60,7 +60,7 @@ def test_ctrl_drag_skews_the_grabbed_handle():
     assert "state.transformStartSkewX = state.transformPendingSkewX || 0;" in DRAG
     assert "state.transformStartSkewY = state.transformPendingSkewY || 0;" in DRAG
     assert "if (e.ctrlKey || e.metaKey) {" in DRAG
-    assert "skewTransformFrame({" in DRAG
+    assert "skewTransformFrame(\n          {" in DRAG
     assert "state.transformPendingSkewX = skewed.skewX;" in DRAG
     assert "state.transformPendingSkewY = skewed.skewY;" in DRAG
 
@@ -90,10 +90,10 @@ def test_transform_controls_live_in_the_header_strip():
     assert "display: contents;" in css
     # The head's `display: flex !important` (for the floating popup) must be
     # out-ranked so the wrapper flattens into the strip's single row.
-    assert "#ge-transform-section .ge-transform-popup-head { display: contents !important; }" in css
+    assert "#ge-transform-section .ge-transform-popup-head {\n  display: contents !important;\n}" in css
     # The floating popup spaced its buttons off the fields; that stray top
     # margin must be neutralised or the strip row grows taller than the bar.
-    assert "#ge-transform-section button { margin-top: 0 !important; }" in css
+    assert "#ge-transform-section button {\n  margin-top: 0 !important;\n}" in css
 
 
 def test_ctrl_drag_distorts_only_the_dragged_point():
@@ -107,8 +107,8 @@ def test_ctrl_drag_distorts_only_the_dragged_point():
     # Geometry exposes the pure distort helper + places handles on the quad.
     assert "export function distortTransformFrame(frame, handle, startPoint, currentPoint, options = {}) {" in GEO
     assert "const corners = ['tl', 'tr', 'br', 'bl'];" in GEO
-    assert "tl: ['tl'], tr: ['tr'], br: ['br'], bl: ['bl']," in GEO
-    assert "t: ['tl', 'tr'], b: ['bl', 'br'], l: ['tl', 'bl'], r: ['tr', 'br']," in GEO
+    assert "tl: ['tl'],\n    tr: ['tr'],\n    br: ['br'],\n    bl: ['bl']," in GEO
+    assert "t: ['tl', 'tr'],\n    b: ['bl', 'br'],\n    l: ['tl', 'bl'],\n    r: ['tr', 'br']," in GEO
     assert "}[handle];" in GEO
     assert "const LIMIT = 4;" in GEO
     # Handles thread the quad through to the skeleton.
@@ -118,14 +118,14 @@ def test_ctrl_drag_distorts_only_the_dragged_point():
     # Drag: Ctrl grabs a corner/edge -> distort (only that point); skew stays for rot.
     assert "import { resizeTransformFrame, skewTransformFrame, distortTransformFrame } from '../transform-frame-geometry.js';" in DRAG
     assert "state.transformStartDistort = state.transformPendingDistort || null;" in DRAG
-    assert "const distorted = distortTransformFrame({" in DRAG
+    assert "const distorted = distortTransformFrame(\n          {" in DRAG
     assert "state.transformPendingDistort = distorted;" in DRAG
 
 
 def test_distort_bakes_into_the_raster_instead_of_the_placed_source():
     # A free-distort quad is a non-affine warp; placed-layer data is affine
     # only, so the session must fall back to the raster branch for it.
-    assert "const usePlaced = snapshot.placed" in SESSION
+    assert "const usePlaced =\n        snapshot.placed" in SESSION
     assert "&& (snapshot.wasPlaced || state.transformPreserveSource !== false)" in SESSION
     assert "&& !plannedGeometry.distort;" in SESSION
     assert "if (usePlaced) {" in SESSION

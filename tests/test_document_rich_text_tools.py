@@ -300,7 +300,7 @@ def test_rich_code_shortcuts_and_active_state_are_wired():
 
 def test_rich_code_styles_are_scoped_and_exported():
     assert ".doc-email-richbody.richtext-mode code" in STYLE
-    assert 'span[style*="OdysseusInlineCode"]' in STYLE
+    assert "span[style*='OdysseusInlineCode']" in STYLE
     assert ".doc-email-richbody.richtext-mode pre" in STYLE
     assert "'code{padding:" in DOC_JS
     assert "'pre code{padding:0" in DOC_JS
@@ -353,7 +353,7 @@ def test_link_toolbar_toggles_link_when_selection_is_already_linked():
     assert "set('[data-md=\"link\"]', !!currentLink)" in rich_wiring
     assert "const existingLink = _richLinkAtRange(_rich, range)" in DOC_JS
     assert "if (!_removeRichLink(_rich, existingLink)) return" in DOC_JS
-    assert "data-md=\"unlink\"" in DOC_JS
+    assert 'data-md="unlink"' in DOC_JS
 
 
 def test_rich_text_exports_include_structural_styles():

@@ -26,7 +26,7 @@ def test_calendar_week_view_has_overlap_lanes_and_live_ruler_hooks():
     assert "--lane:${lane};--lane-count:${laneCount}" in calendar_src
     assert "--wk-hour-px:${WEEK_HOUR_PX}px" in calendar_src
     assert "cal-wk-now::after" in style_src
-    assert "content:'now'" in style_src
+    assert "content: 'now'" in style_src
     assert "repeating-linear-gradient(" in style_src
     assert "calc((var(--lane, 0) * (100% / var(--lane-count, 1))) + 2px)" in style_src
 
@@ -97,8 +97,8 @@ def test_mobile_empty_week_slot_selects_before_opening_new_event():
     assert "function _paintSelectedWeekSlot(body)" in calendar_src
     assert "function _clearSelectedWeekSlot(body)" in calendar_src
     assert "window.matchMedia('(max-width: 768px)').matches && !dragged" in calendar_src
-    assert "Math.hypot(mv.clientX - startX, (mv.clientY - rect.top) - startY) > 5" in calendar_src
-    same_idx = calendar_src.index("const sameSlot = _selectedWeekSlot?.date === ds")
+    assert "Math.hypot(mv.clientX - startX, mv.clientY - rect.top - startY) > 5" in calendar_src
+    same_idx = calendar_src.index("const sameSlot =\n            _selectedWeekSlot?.date === ds")
     select_idx = calendar_src.index("_selectedWeekSlot = { date: ds, start: startHHMM, end: endHHMM };", same_idx)
     open_idx = calendar_src.index("_showEventFormForRange(ds, startHHMM, endHHMM);", select_idx)
     assert same_idx < select_idx < open_idx
@@ -151,7 +151,7 @@ def test_calendar_view_change_recovers_a_fully_open_day_drawer():
     assert "calBody.classList.remove('cal-events-full', 'cal-calendar-full');" in handler
     assert "localStorage.removeItem('odysseus.cal.detailH');" in handler
     assert "localStorage.removeItem('odysseus.cal.splitSnap');" in handler
-    assert "_selectedDay = (_view === 'month' || _view === 'week') ? _ds(_currentDate) : null;" in handler
+    assert "_selectedDay = _view === 'month' || _view === 'week' ? _ds(_currentDate) : null;" in handler
 
 
 def test_calendar_month_and_agenda_have_visual_depth_hooks():
@@ -185,10 +185,10 @@ def test_calendar_toolbar_previous_next_arrows_are_mobile_only():
     base_idx = style_src.index("button.cal-nav.cal-toolbar-arrow {")
     hidden_idx = style_src.index("display: none;", base_idx)
     mobile_idx = style_src.index("@media (max-width: 768px)", hidden_idx)
-    shown_idx = style_src.index("button.cal-nav.cal-toolbar-arrow { display: inline-flex !important; }", mobile_idx)
+    shown_idx = style_src.index("button.cal-nav.cal-toolbar-arrow {\n    display: inline-flex !important;\n  }", mobile_idx)
     assert base_idx < hidden_idx < mobile_idx < shown_idx
-    assert "#cal-next { margin-left: auto; }" in style_src
-    assert "#cal-add { margin-left: auto; }" in style_src
+    assert "#cal-next {\n    margin-left: auto;\n  }" in style_src
+    assert "#cal-add {\n  margin-left: auto;\n}" in style_src
 
 
 def test_calendar_side_arrows_center_against_calendar_pane():
@@ -196,7 +196,7 @@ def test_calendar_side_arrows_center_against_calendar_pane():
     style_src = app_css()
 
     assert "function _alignSideNavToCalendar()" in calendar_src
-    assert "paneRect.top - contentRect.top + (paneRect.height / 2)" in calendar_src
+    assert "paneRect.top - contentRect.top + paneRect.height / 2" in calendar_src
     assert "new ResizeObserver(_alignSideNavToCalendar)" in calendar_src
     assert "top: var(--cal-side-nav-y, 50%);" in style_src
 
@@ -252,7 +252,7 @@ def test_calendar_open_restores_minimized_before_open_guard():
 
     assert restore_idx < open_guard_idx
     assert "function _restoreCalendarFromMinimized()" in calendar_src
-    assert "restoreFn: () => { _restoreCalendarFromMinimized(); }" in calendar_src
+    assert "restoreFn: () => {\n      _restoreCalendarFromMinimized();\n    }" in calendar_src
 
 
 def test_calendar_targeted_open_preserves_requested_focus():
@@ -269,7 +269,7 @@ def test_calendar_event_form_can_manually_save_tags():
     assert 'id="cal-f-type"' in calendar_src
     assert "existing?.event_type" in calendar_src
     assert "event_type: document.getElementById('cal-f-type')?.value || ''" in calendar_src
-    assert "const typeColor = tag ? (_TYPE_PALETTE[tag] || _TYPE_PALETTE.other) : ''" in calendar_src
+    assert "const typeColor = tag ? _TYPE_PALETTE[tag] || _TYPE_PALETTE.other : ''" in calendar_src
     assert 'style="color:${_e(color)};"' in calendar_src
     assert "_typeSel.style.borderColor = typeColor || 'var(--border)'" in calendar_src
 
@@ -364,9 +364,9 @@ def test_calendar_event_form_escape_cancels_before_modal_close():
 def test_calendar_from_and_to_month_day_use_theme_highlight():
     style_src = app_css()
 
-    month_idx = style_src.index('input[type="date"]::-webkit-datetime-edit-month-field')
-    day_idx = style_src.index('input[type="date"]::-webkit-datetime-edit-day-field', month_idx)
-    year_idx = style_src.index('input[type="date"]::-webkit-datetime-edit-year-field', day_idx)
+    month_idx = style_src.index("input[type='date']::-webkit-datetime-edit-month-field")
+    day_idx = style_src.index("input[type='date']::-webkit-datetime-edit-day-field", month_idx)
+    year_idx = style_src.index("input[type='date']::-webkit-datetime-edit-year-field", day_idx)
     assert "color: var(--accent, var(--red));" in style_src[month_idx:year_idx]
     assert "color: var(--fg);" in style_src[year_idx:year_idx + 180]
 

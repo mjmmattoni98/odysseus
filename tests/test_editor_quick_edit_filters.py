@@ -75,4 +75,4 @@ def test_filters_apply_implements_every_id():
 
 
 def test_coverage_row_marked_ok():
-    assert "| Filter → every filter (30+) | \"pixelate the image\" | `filters.apply` | ✔ | ✔ | ✔ | OK" in COVERAGE
+    assert '| Filter → every filter (30+)                                              | "pixelate the image"              | `filters.apply`                           | ✔       | ✔   | ✔       | OK' in COVERAGE

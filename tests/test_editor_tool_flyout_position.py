@@ -11,5 +11,5 @@ def test_tool_flyout_is_positioned_relative_to_its_containing_block():
     assert "const cb = flyout.offsetParent;" in TOOLBAR
     assert "const cbX = cbRect.left + (cb ? cb.clientLeft : 0);" in TOOLBAR
     assert "const cbY = cbRect.top + (cb ? cb.clientTop : 0);" in TOOLBAR
-    assert "flyout.style.left = (r.right + 4 - cbX) + 'px';" in TOOLBAR
-    assert "flyout.style.top = (Math.max(r.top, 4) - cbY) + 'px';" in TOOLBAR
+    assert "flyout.style.left = r.right + 4 - cbX + 'px';" in TOOLBAR
+    assert "flyout.style.top = Math.max(r.top, 4) - cbY + 'px';" in TOOLBAR

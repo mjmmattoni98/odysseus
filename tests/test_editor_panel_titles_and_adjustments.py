@@ -30,7 +30,7 @@ def test_swatch_chips_are_round():
     assert ".ge-swatch-grid .ge-swatch," in CSS
     assert ".ge-swatch-body .ge-color-input.cp-swatch-input {" in CSS
     assert "border-radius: 50%;" in CSS
-    assert ".ge-gradient-swatch { border-radius: 999px; }" in CSS
+    assert ".ge-gradient-swatch {\n  border-radius: 999px;\n}" in CSS
 
 
 def test_adjustment_buttons_have_svg_icons():

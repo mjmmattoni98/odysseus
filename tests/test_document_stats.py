@@ -57,5 +57,5 @@ def test_stats_footer_is_selection_aware_in_both_editors():
 def test_stats_popover_is_compact_on_mobile():
     assert 'id="doc-stats-popover"' in DOC_JS
     assert ".doc-stats-wrap" in STYLE
-    assert "#doc-actions-footer .doc-stats-unit { display: none; }" in STYLE
-    assert ".doc-stats-popover[hidden] { display: none; }" in STYLE
+    assert "#doc-actions-footer .doc-stats-unit {\n    display: none;\n  }" in STYLE
+    assert ".doc-stats-popover[hidden] {\n  display: none;\n}" in STYLE

@@ -103,7 +103,7 @@ def test_native_test_suites_installs_dev_requirements():
     ).read_text()
     browser = _indented_block(workflow, "browser", 2)
 
-    assert 'cache-dependency-glob: "requirements*.txt"' in browser
+    assert "cache-dependency-glob: 'requirements*.txt" in browser
     assert "uv pip install --system -r requirements-dev.txt" in browser
 
 

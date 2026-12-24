@@ -68,7 +68,7 @@ def test_import_and_save_live_in_the_topbar_row():
     assert "'modal-minimize-btn', 'ge-header-max-btn'" in EDITOR_CHROME
     assert "ge-win-btn ge-win-close ge-doc-tab-close" not in GALLERY + EDITOR_CHROME
     assert "ge-editor-minimize" not in GALLERY + EDITOR_CHROME
-    assert "ge-header-max-btn svg { top: 0 !important; transform: none; }" in STYLE
+    assert "ge-header-max-btn svg {\n  top: 0 !important;\n  transform: none;\n}" in STYLE
     # The adopted header button must not stack up when the editor is rebuilt.
     assert "header.querySelectorAll('.ge-header-max-btn').forEach((stale) => stale.remove());" in EDITOR_CHROME
     assert "document.querySelectorAll('.ge-header-max-btn').forEach((btn) => btn.remove());" in GALLERY
@@ -82,7 +82,7 @@ def test_save_menu_has_a_png_option():
     export_commands = (ROOT / "static/js/editor/export-commands.js").read_text(encoding="utf-8")
     assert "async function exportPNGFile()" in export_commands
     assert "export { exportPNG, exportToGallery, downloadPNG, exportPNGFile };" in GALLERY
-    assert "exportPNGFile, saveProject" in wire or "exportPNGFile," in wire
+    assert "exportPNGFile,\n    saveProject" in wire or "exportPNGFile," in wire
     assert "document.getElementById('ge-export-png')?.addEventListener('click', exportPNGFile);" in wire
 
 
@@ -107,5 +107,5 @@ def test_multi_document_tabs_render_in_the_gallery_tab_bar():
     assert "window.geEditorControl?.invoke('document.switch', { id: doc.id })" in DOCUMENT_TABS
     assert "window.geEditorControl?.invoke('document.create', { width: size.w, height: size.h, name: 'Untitled' });" in DOCUMENT_TABS
     assert "gallery-tab gallery-tab-new" in DOCUMENT_TABS
-    assert ".gallery-editor-tabs-extra { display: contents; }" in STYLE
+    assert ".gallery-editor-tabs-extra {\n  display: contents;\n}" in STYLE
     assert "window.geEditorDocTabs?.();" in GALLERY

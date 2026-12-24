@@ -27,8 +27,8 @@ def _read(path):
 def test_apply_collapses_dock_and_rail_when_hidden():
     src = _read(MODULE)
     # Every dock is hidden once no group has a visible member.
-    assert "const anyDockVisible = DOCK_GROUPS.some(group =>" in src
-    assert "document.querySelectorAll('.ge-dock').forEach(el => markHidden(el, !anyDockVisible));" in src
+    assert "const anyDockVisible = DOCK_GROUPS.some((group) =>" in src
+    assert "document.querySelectorAll('.ge-dock').forEach((el) => markHidden(el, !anyDockVisible));" in src
     # The whole rail collapses only when the dock AND the pinned strips are gone.
     assert "const railEmpty = !anyDockVisible && hidden.has('layers') && hidden.has('options');" in src
     assert "markHidden(el, railEmpty);" in src
@@ -39,10 +39,10 @@ def test_apply_collapses_dock_and_rail_when_hidden():
 
 def test_css_collapses_dock_and_rail():
     src = _read(CSS)
-    assert '.ge-dock[data-panel-hidden="1"],' in src
-    assert '.ge-right-panel[data-panel-hidden="1"] { display: none !important; }' in src
-    assert '.ge-right-panel[data-panel-dock-hidden="1"] { align-self: flex-start; height: auto; }' in src
-    assert '.ge-right-panel[data-panel-dock-hidden="1"] > .ge-layers { flex: 0 0 auto; max-height: 100%; }' in src
+    assert ".ge-dock[data-panel-hidden='1']," in src
+    assert ".ge-right-panel[data-panel-hidden='1'] {\n  display: none !important;\n}" in src
+    assert ".ge-right-panel[data-panel-dock-hidden='1'] {\n  align-self: flex-start;\n  height: auto;\n}" in src
+    assert ".ge-right-panel[data-panel-dock-hidden='1'] > .ge-layers {\n  flex: 0 0 auto;\n  max-height: 100%;\n}" in src
 
 
 def test_grid_field_no_longer_crowds_menu_edge():

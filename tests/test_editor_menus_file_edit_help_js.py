@@ -72,7 +72,7 @@ def test_new_document_is_wired_to_the_editor():
     wire = wire[:wire.index("});")]
     assert "newDocument: (w, h) => {" in wire
     assert "openEditor(null, null, { w: Math.round(w), h: Math.round(h) }, 'Untitled');" in wire
-    assert "promptNewDocument: () => _promptCanvasSize({" in wire
+    assert "promptNewDocument: () =>\n      _promptCanvasSize({" in wire
     assert "showPresets: true," in wire
 
 

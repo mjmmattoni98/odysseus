@@ -24,7 +24,7 @@ def test_document_textarea_scrollbar_is_visible():
 
     assert "overflow-y: scroll;" in textarea_css
     assert "scrollbar-width: thin;" in textarea_css
-    assert ".doc-editor-textarea::-webkit-scrollbar { width: 8px; }" in STYLE_CSS
+    assert ".doc-editor-textarea::-webkit-scrollbar {\n  width: 8px;\n}" in STYLE_CSS
     assert ".doc-editor-textarea::-webkit-scrollbar { display: none; }" not in STYLE_CSS
 
 

@@ -96,4 +96,4 @@ def test_right_panel_gives_layers_more_room():
     dock = CSS[CSS.index(".ge-dock {"):]
     dock = dock[:dock.index("}")]
     assert "max-height: 56%;" in dock
-    assert ".ge-right-panel--dock > .ge-layers { flex: 1 1 auto; min-height: 240px; }" in CSS
+    assert ".ge-right-panel--dock > .ge-layers {\n  flex: 1 1 auto;\n  min-height: 240px;\n}" in CSS

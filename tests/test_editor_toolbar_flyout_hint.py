@@ -47,5 +47,5 @@ def test_brush_preset_rows_have_a_tip_icon():
 def test_flyout_is_clamped_inside_the_viewport():
     assert "const maxLeft = Math.max(4, window.innerWidth - fw - 4);" in TOOLBAR
     assert "const maxTop = Math.max(4, window.innerHeight - fh - 4);" in TOOLBAR
-    assert "if (viewLeft > maxLeft) flyout.style.left = (maxLeft - cbX) + 'px';" in TOOLBAR
-    assert "if (viewTop > maxTop) flyout.style.top = (maxTop - cbY) + 'px';" in TOOLBAR
+    assert "if (viewLeft > maxLeft) flyout.style.left = maxLeft - cbX + 'px';" in TOOLBAR
+    assert "if (viewTop > maxTop) flyout.style.top = maxTop - cbY + 'px';" in TOOLBAR

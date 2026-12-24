@@ -22,7 +22,7 @@ def test_two_finger_tap_undo_and_three_finger_tap_redo():
     assert 'let gesturePeakTouches = 0;' in CANVAS_EVENTS
     # Decision is made when the last finger lifts and the move budget held.
     assert re.search(
-        r"const quick = !gestureMoved && \(Date\.now\(\) - gestureStartAt\) <= TAP_MAX_MS;",
+        r"const quick = !gestureMoved && Date\.now\(\) - gestureStartAt <= TAP_MAX_MS;",
         CANVAS_EVENTS,
     )
     assert 'if (peak === 2) onTwoFingerTap?.();' in CANVAS_EVENTS

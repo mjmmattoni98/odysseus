@@ -19,9 +19,9 @@ def test_offline_message_mapping():
     assert "_GEN_OFFLINE_MSG" in EDITOR
     # network failure, a timeout, or an unreachable image server => offline
     assert "if (network || timedOut || unreachable || status === 0) return _GEN_OFFLINE_MSG;" in EDITOR
-    assert "const unreachable = /unreachable|offline|timed out|timeout|connection|connect |refused|no route|network|failed to fetch/.test(low);" in EDITOR
+    assert "const unreachable =\n    /unreachable|offline|timed out|timeout|connection|connect |refused|no route|network|failed to fetch/.test(low);" in EDITOR
     # client never hangs forever
-    assert "_generationErrorMessage({ status: lastStatus" in CONTROL_COMMANDS
+    assert "_generationErrorMessage({\n            status: lastStatus" in CONTROL_COMMANDS
     # server side: unreachable endpoints are a 502 (gateway), not a 503
     assert "Image server unreachable" in ROUTES
     assert 'raise HTTPException(504, f"Image server timed out' in ROUTES
@@ -50,4 +50,4 @@ def test_quick_edit_shows_the_generation_message_verbatim():
     generation = (ROOT / 'static/js/editor/image-generation.js').read_text()
     assert "formatError: _generationErrorMessage" in CONTROL_COMMANDS
     assert "formatError({ network: true" in generation
-    assert "formatError({ status: response.status" in generation
+    assert "formatError({\n            status: response.status" in generation

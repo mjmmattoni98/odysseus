@@ -32,7 +32,7 @@ def test_reselect_branch_calls_the_helper_and_reports_status():
 def test_reselect_branch_precedes_select_all():
     src = QUICK_EDIT.read_text(encoding="utf-8")
     reselect = src.index("if (/\\breselect\\b|\\bbring\\s+back\\s+(?:the\\s+)?selection\\b")
-    select_all = src.index("if (/\\bselect\\s+(?:all|everything)\\b", reselect)
+    select_all = src.index("if (\n            /\\bselect\\s+(?:all|everything)\\b", reselect)
     assert reselect < select_all
 
 

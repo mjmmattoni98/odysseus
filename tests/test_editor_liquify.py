@@ -32,7 +32,7 @@ def test_liquify_state_and_toolbar_entry():
     assert "liquifyMode: 'push'," in STATE
     assert "liquifySize: 120," in STATE
     assert "liquifyStrength: 50," in STATE
-    assert "liquify: { label: 'Liquify', icon:" in TOOLBAR
+    assert "liquify: {\n    label: 'Liquify',\n    icon:" in TOOLBAR
     assert "['smudge', 'dodge', 'burn', 'liquify']" in TOOLBAR
     assert "liquify: 'K'," in SHORTCUTS
 
@@ -53,7 +53,7 @@ def test_liquify_controls_and_options_bar():
 def test_liquify_is_wired_into_the_draw_pipeline():
     assert "import { createLiquifyTool } from './editor/tools/liquify.js';" in EDITOR
     assert "const _liquifyTool = createLiquifyTool({" in EDITOR
-    assert "'bucket', 'liquify']" in RASTERIZE  # pixel-paint rasterize gate
+    assert "'bucket',\n    'liquify',\n  ]" in RASTERIZE  # pixel-paint rasterize gate
     assert "if (state.tool === 'liquify') return _liquifyTool.begin(e);" in DRAW_DISPATCH
     assert "return _liquifyTool.drag(e);" in DRAW_DISPATCH
     # Liquify hides the native cursor, so the hover pass must keep the size
@@ -63,10 +63,10 @@ def test_liquify_is_wired_into_the_draw_pipeline():
     # Tool-switch sync: section, color row, circle cursor.
     assert "liquifySection.style.display = toolId === 'liquify' ? '' : 'none';" in WIRE_TOOLBAR
     assert "['eraser', 'clone', 'heal', 'smudge', 'dodge', 'burn', 'liquify']" in WIRE_TOOLBAR
-    assert "'dodge', 'burn', 'liquify'].includes(state.tool)" in WIRE_TOOLBAR
+    assert "'dodge',\n        'burn',\n        'liquify',\n      ].includes(state.tool)" in WIRE_TOOLBAR
     assert "basePx = Number(state.liquifySize) || 120;" in DRAW_DISPATCH
 
 
 def test_pen_action_row_sits_left_with_aligned_icons():
-    assert "#ge-pen-section .ge-control-row.ge-actions { margin-left: 0; }" in CSS
-    assert "#ge-pen-commit svg { position: relative; top: 2px; }" in CSS
+    assert "#ge-pen-section .ge-control-row.ge-actions {\n  margin-left: 0;\n}" in CSS
+    assert "#ge-pen-commit svg {\n  position: relative;\n  top: 2px;\n}" in CSS

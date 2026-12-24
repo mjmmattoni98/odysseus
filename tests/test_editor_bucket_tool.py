@@ -89,7 +89,7 @@ def test_flood_fill_tolerance_and_selection_mask():
 def test_bucket_tool_is_registered_and_wired():
     draw_dispatch = (ROOT / "static/js/editor/draw-dispatch.js").read_text(encoding="utf-8")
     toolbar = (ROOT / "static/js/editor/build/toolbar.js").read_text()
-    assert "bucket: { label: 'Paint Bucket'" in toolbar
+    assert "bucket: {\n    label: 'Paint Bucket'" in toolbar
     assert "['gradient', 'bucket']" in toolbar
 
     editor = (ROOT / "static/js/galleryEditor.js").read_text()
@@ -99,7 +99,7 @@ def test_bucket_tool_is_registered_and_wired():
     assert "if (state.tool === 'bucket') return _bucketTool.fill(e);" in draw_dispatch
     assert "'fill.flood':" in control_commands
     rasterize = (ROOT / "static/js/editor/rasterize-prompts.js").read_text()
-    assert "_pixelPaintTools = new Set(['brush', 'pixel', 'eraser', 'clone', 'heal', 'smudge', 'dodge', 'burn', 'gradient', 'bucket', 'liquify'])" in rasterize
+    assert "_pixelPaintTools = new Set([\n    'brush',\n    'pixel',\n    'eraser',\n    'clone',\n    'heal',\n    'smudge',\n    'dodge',\n    'burn',\n    'gradient',\n    'bucket',\n    'liquify',\n  ])" in rasterize
 
     state = (ROOT / "static/js/editor/state.js").read_text()
     assert "bucketTolerance: 32" in state
@@ -110,7 +110,7 @@ def test_paint_tools_require_confirmation_before_rasterizing():
     rasterize = (ROOT / "static/js/editor/rasterize-prompts.js").read_text()
     assert "async function _confirmRasterizeLayer(layer) {" in rasterize
     assert '_saveState(`Rasterize "${layer.name}"`);' in rasterize
-    assert "if (_pixelPaintTools.has(state.tool) && !_getActiveMaskLayer() && !state.quickMaskActive &&" in draw_dispatch
+    assert "if (\n      _pixelPaintTools.has(state.tool) &&\n      !_getActiveMaskLayer() &&\n      !state.quickMaskActive &&" in draw_dispatch
     assert "void _confirmRasterizeLayer(layer);" in draw_dispatch
 
 

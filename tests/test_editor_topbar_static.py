@@ -35,7 +35,7 @@ def test_stacked_labels_share_one_size_and_position_rule():
 
 def test_narrow_topbar_scrolls_essential_actions_and_hides_ai_group_first():
     assert "if (topbar.scrollWidth > topbar.clientWidth)" in OVERFLOW
-    assert "aiGroup.forEach(el => { el.style.display = 'none'; });" in OVERFLOW
+    assert "aiGroup.forEach((el) => {\n        el.style.display = 'none';\n      });" in OVERFLOW
     assert "new ResizeObserver(() => syncOverflow())" in OVERFLOW
     mobile = STYLE[STYLE.index("/* Editor topbar — scrolls horizontally") :]
     topbar = mobile[mobile.index(".ge-topbar {") : mobile.index("}", mobile.index(".ge-topbar {"))]
@@ -48,7 +48,7 @@ def test_mobile_topbar_pins_the_right_actions():
     # On phones the menu row scrolls internally so Import/Save stay on-screen
     # instead of the whole topbar scrolling them off the right edge.
     assert ".ge-topbar > .ge-topbar-left {" in STYLE
-    assert ".ge-topbar > .ge-topbar-right { flex: 0 0 auto; margin-left: 0; }" in STYLE
+    assert ".ge-topbar > .ge-topbar-right {\n    flex: 0 0 auto;\n    margin-left: 0;\n  }" in STYLE
     block = STYLE[STYLE.index(".ge-topbar > .ge-topbar-left {") :]
     block = block[: block.index("}")]
     assert "flex: 1 1 0;" in block

@@ -12,7 +12,7 @@ def test_queued_stack_is_consumed_as_one_ordered_message():
 
 
 def test_automatic_drain_sends_the_combined_stack_once():
-    drain = CHAT[CHAT.index("function _drainQueuedAgentRequests()") : CHAT.index("/**\n   * Handle chat form submission")]
+    drain = CHAT[CHAT.index("function _drainQueuedAgentRequests()") : CHAT.index("/**\n * Handle chat form submission")]
     assert "const next = _consumeQueuedRequestStack();" in drain
     assert "_removeQueuedRequest(next.id)" not in drain
     assert "_setComposerAndSend(next.message);" in drain

@@ -11,4 +11,4 @@ def test_first_editor_save_is_immediate_but_existing_drafts_are_debounced():
     block = source[start:end]
 
     assert "const delay = state.draftId ? PERSIST_DEBOUNCE_MS : 0;" in block
-    assert "setTimeout(() => { state.persistTimer = null; _persistDraft(); }, delay)" in block
+    assert "setTimeout(() => {\n      state.persistTimer = null;\n      _persistDraft();\n    }, delay)" in block

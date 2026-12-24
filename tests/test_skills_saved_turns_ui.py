@@ -35,7 +35,7 @@ def test_skills_summary_surfaces_audit_health_and_quick_filters():
     assert "_summaryChip('all', 'All'" in SKILLS_JS
     assert "_summaryChip('approved', 'Approved'" in SKILLS_JS
     assert "_summaryChip('builtin', 'Built-in'" in SKILLS_JS
-    assert "_summaryChip('draft', 'Draft'" in SKILLS_JS
+    assert "_summaryChip(\n      'draft',\n      'Draft'" in SKILLS_JS
     summary = SKILLS_JS.split('function _renderSkillsSummary()', 1)[1].split('function _sortSkills', 1)[0]
     assert summary.count('_summaryChip(') == 4
     assert ".skills-summary-chip.active" in STYLE
@@ -89,7 +89,7 @@ def test_skills_summary_metrics_and_quick_filters_behave():
 
 
 def test_broad_scope_skill_pill_is_neutral_not_strong_red():
-    assert "kind === 'trivial' ? 'broad'" in SKILLS_JS
+    assert "kind === 'trivial'\n        ? 'broad'" in SKILLS_JS
 
     block = re.search(
         r"\.skill-necessity-trivial\s*\{(?P<body>.*?)\n\}",
@@ -117,11 +117,11 @@ def test_skill_card_statuses_are_compact_and_unambiguous():
     assert 'Eligible drafts are reviewed automatically.' in SKILLS_JS
     assert 'esc(model + reason)' in SKILLS_JS
     assert ".skill-status-published" in STYLE
-    assert ".skill-card:not(.doclib-card-expanded) .skill-card-tags { display: none; }" in STYLE
+    assert ".skill-card:not(.doclib-card-expanded) .skill-card-tags {\n  display: none;\n}" in STYLE
 
 
 def test_skills_summary_follows_the_search_toolbar():
-    toolbar_end = INDEX.index('</div>\n            <div id="skills-summary"')
+    toolbar_end = INDEX.index('</div>\n              <div id="skills-summary"')
     search = INDEX.index('id="skills-search"')
     skills_list = INDEX.index('id="skills-list"')
     assert search < toolbar_end < skills_list
@@ -130,7 +130,7 @@ def test_skills_summary_follows_the_search_toolbar():
 def test_skills_summary_chips_scroll_horizontally_without_wrapping():
     assert "flex-wrap: nowrap;" in STYLE
     assert "overflow-x: auto;" in STYLE
-    assert ".skills-summary-strip::-webkit-scrollbar { display: none; }" in STYLE
+    assert ".skills-summary-strip::-webkit-scrollbar {\n  display: none;\n}" in STYLE
 
 
 def test_total_skill_count_and_all_filter_include_their_respective_scopes():
@@ -141,7 +141,7 @@ def test_total_skill_count_and_all_filter_include_their_respective_scopes():
 def test_builtin_skills_are_preapproved_and_excluded_from_audit_queues():
     assert "if (sk && sk.source === 'builtin') return false" in METRICS_JS
     assert "if (sk.source === 'builtin') return sk.status === 'published'" in METRICS_JS
-    assert ".filter(sk => sk.source !== 'builtin' && sk.status !== 'binned')" in SKILLS_JS
+    assert ".filter((sk) => sk.source !== 'builtin' && sk.status !== 'binned')" in SKILLS_JS
 
     script = """
         import assert from 'node:assert/strict';

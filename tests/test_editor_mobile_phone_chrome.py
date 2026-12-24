@@ -22,5 +22,5 @@ def test_phone_menu_bar_compaction_rules_present():
     # Compaction drops the Save action label only. The draft status is the
     # button's role="status" live region (its icon is aria-hidden), so it must
     # stay rendered; interaction-contract.spec.js checks it at 390px.
-    assert ".ge-topbar.ge-topbar-compact #ge-save-menu-btn .ge-save-action-label { display: none !important; }" in CSS
+    assert ".ge-topbar.ge-topbar-compact #ge-save-menu-btn .ge-save-action-label {\n  display: none !important;\n}" in CSS
     assert not re.search(r"ge-topbar-compact\s+#ge-draft-status\s*\{[^}]*display:\s*none", CSS)

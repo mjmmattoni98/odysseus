@@ -71,8 +71,8 @@ def test_programmatic_smooth_scroll_does_not_disable_itself():
     """The scroll event emitted by the lerp is not user intent."""
     app = (ROOT / "static/app.js").read_text(encoding="utf-8")
     listener = app.split(
-        "el('chat-history').addEventListener('scroll', uiModule.debounce", 1
-    )[1].split("}, 100));", 1)[0]
+        "el('chat-history').addEventListener(\n    'scroll',\n    uiModule.debounce", 1
+    )[1].split("}, 100),\n  );", 1)[0]
 
     assert "uiModule.isAutoScrolling?.()" in listener
     assert listener.index("uiModule.isAutoScrolling?.()") < listener.index(

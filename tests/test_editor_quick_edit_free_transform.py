@@ -18,15 +18,15 @@ def _quick_edit_src():
 def test_free_transform_block_routes_transform_start():
     src = _quick_edit_src()
     assert "// --- Edit ▸ Free Transform (deterministic) ---" in src
-    assert "if (/\\bfree[-\\s]*transform\\b/.test(p)" in src
-    assert "|| (/\\btransform\\b/.test(p) && /\\b(?:selection|selected|marquee)\\b/.test(p))) {" in src
+    assert "if (\n          /\\bfree[-\\s]*transform\\b/.test(p)" in src
+    assert "||\n          (/\\btransform\\b/.test(p) && /\\b(?:selection|selected|marquee)\\b/.test(p))\n        ) {" in src
     assert "await _runQuickControlOp('transform.start', {});" in src
     assert "'Started a free transform. Drag the handles, then press Enter.'" in src
 
 
 def test_free_transform_selection_branch():
     src = _quick_edit_src()
-    assert "state.wandMask && typeof _startSelectionTransform === 'function'" in src
+    assert "state.wandMask &&\n            typeof _startSelectionTransform === 'function'" in src
     assert "_startSelectionTransform();" in src
     assert "'Transforming the selection. Drag the handles, then press Enter.'" in src
 
@@ -51,9 +51,9 @@ def test_free_transform_ordering_before_rasterize():
 def test_transform_control_ops_registered():
     src = _src()
     control_commands = CONTROL_COMMANDS.read_text(encoding="utf-8")
-    assert "'transform.start': { description: 'Begin a transform.'" in control_commands
-    assert "'transform.apply': { description: 'Commit the active transform.'" in control_commands
-    assert "'transform.cancel': { description: 'Cancel the active transform.'" in control_commands
+    assert "'transform.start': {\n            description: 'Begin a transform.'" in control_commands
+    assert "'transform.apply': {\n            description: 'Commit the active transform.'" in control_commands
+    assert "'transform.cancel': {\n            description: 'Cancel the active transform.'" in control_commands
     # _startSelectionTransform is the selection-content transform (from the session)
     assert "_startSelectionTransform" in src
 

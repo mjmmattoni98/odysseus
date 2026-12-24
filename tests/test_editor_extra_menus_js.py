@@ -49,8 +49,8 @@ def test_layer_menu_items_delegate_to_existing_controls():
 
 
 def test_mobile_hides_shortcut_hints_and_widens_resolution_input():
-    assert ".ge-canvas-resolution-field input[type=\"number\"] { width: 84px; }" in STYLE
-    assert ".ge-topbar .dropdown .dropdown-shortcut { display: none; }" in STYLE
+    assert ".ge-canvas-resolution-field input[type='number'] {\n  width: 84px;\n}" in STYLE
+    assert ".ge-topbar .dropdown .dropdown-shortcut {\n    display: none;\n  }" in STYLE
 
 
 def test_type_and_window_menus_wire_to_existing_surfaces():
@@ -67,7 +67,7 @@ def test_extra_menus_are_precached_and_mounted():
     assert "'/static/js/editor/wire-extra-menus.js'" in SW
     assert "import { wireExtraMenus } from './editor/wire-extra-menus.js';" in GALLERY
     assert "wireExtraMenus({" in GALLERY
-    assert "export function wireExtraMenus({ closeOtherTopbarMenus, registerDocClickAway, dock, combineShapes, workspace, saveWorkspace, uiModule, exportLayeredPsd, syncWindowChecks, togglePanel, toggleQuickEdit, newDocument, promptNewDocument, newFromClipboard })" in WIRE
+    assert "export function wireExtraMenus({\n  closeOtherTopbarMenus,\n  registerDocClickAway,\n  dock,\n  combineShapes,\n  workspace,\n  saveWorkspace,\n  uiModule,\n  exportLayeredPsd,\n  syncWindowChecks,\n  togglePanel,\n  toggleQuickEdit,\n  newDocument,\n  promptNewDocument,\n  newFromClipboard,\n})" in WIRE
 
 
 def test_cross_menu_close_knows_new_menus():

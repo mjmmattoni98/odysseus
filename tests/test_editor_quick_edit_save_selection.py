@@ -35,7 +35,7 @@ def test_save_branch_precedes_select_all_and_follows_reselect():
     src = QUICK_EDIT.read_text(encoding="utf-8")
     reselect = src.index("if (/\\breselect\\b|\\bbring\\s+back\\s+(?:the\\s+)?selection\\b")
     save = src.index("if (/\\b(?:save|store)\\b/.test(p)) {", reselect)
-    select_all = src.index("if (/\\bselect\\s+(?:all|everything)\\b", save)
+    select_all = src.index("if (\n            /\\bselect\\s+(?:all|everything)\\b", save)
     assert reselect < save < select_all
 
 
@@ -52,5 +52,5 @@ def test_save_named_selection_infrastructure_exists():
 
 def test_coverage_doc_marks_save_and_view_as_ok():
     doc = COVERAGE.read_text(encoding="utf-8")
-    assert "| Select → Save | \"save the selection\" | `_saveNamedSelection` | ✔ | ✔ | ✔ | OK |" in doc
-    assert "| View → Rulers/Grid/Snap/Clear guides | \"show the grid\" | `#ge-view-menu` | ✔ | ✔ | ✔ | OK |" in doc
+    assert '| Select → Save                                                            | "save the selection"              | `_saveNamedSelection`                     | ✔       | ✔   | ✔       | OK                                                                                                                                                |' in doc
+    assert '| View → Rulers/Grid/Snap/Clear guides                                     | "show the grid"                   | `#ge-view-menu`                           | ✔       | ✔   | ✔       | OK                                                                                                                                                |' in doc

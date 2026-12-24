@@ -86,7 +86,7 @@ def test_more8_filter_wire_branches_present():
 
 
 def test_more8_filter_apply_deps_are_threaded():
-    assert "applySharpenMore, applyPosterEdges, applyCutout, applyInkOutlines, applyStainedGlass," in WIRE
+    assert "applySharpenMore,\n  applyPosterEdges,\n  applyCutout,\n  applyInkOutlines,\n  applyStainedGlass," in WIRE
     for wrapper in (
         "applySharpenMore: () => _applySharpenMore(),",
         "applyPosterEdges: () => _applyPosterEdges(),",
@@ -144,13 +144,13 @@ def test_more8_cutout_is_per_channel_posterisation():
 
 
 def test_more8_ink_outlines_is_laplacian_darkening():
-    assert "const lap = 4 * luma(x, y) - luma(Math.max(0, x - 1), y) - luma(Math.min(w - 1, x + 1), y)" in EFFECTS
+    assert "const lap =\n        4 * luma(x, y) -\n        luma(Math.max(0, x - 1), y) -\n        luma(Math.min(w - 1, x + 1), y)" in EFFECTS
     assert "const ink = clamp255(lap) * (dark / 25);" in EFFECTS
 
 
 def test_more8_stained_glass_is_seeded_voronoi_with_borders():
-    assert "const rand = () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 8) / 0xffffff; };" in EFFECTS
-    assert "isBorder = (x > 0 && owner[px - 1] !== o) || (x < w - 1 && owner[px + 1] !== o)" in EFFECTS
+    assert "const rand = () => {\n    s = (s * 1664525 + 1013904223) & 0xffffffff;\n    return (s >>> 8) / 0xffffff;\n  };" in EFFECTS
+    assert "isBorder =\n        (x > 0 && owner[px - 1] !== o) ||\n        (x < w - 1 && owner[px + 1] !== o)" in EFFECTS
 
 
 def test_more8_renderers_preserve_alpha():

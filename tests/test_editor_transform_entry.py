@@ -33,10 +33,10 @@ def test_transform_hint_is_pinned_to_one_stable_spot():
     # The hint used to jump between the top-right corner and the full-width
     # bottom banner depending on what else was open.
     editor = (ROOT / "static/js/galleryEditor.js").read_text(encoding="utf-8")
-    assert "{ toastClass: 'toast-transform-hint' }" in editor
+    assert "{\n      toastClass: 'toast-transform-hint',\n    }" in editor
     ui = (ROOT / "static/js/ui.js").read_text(encoding="utf-8")
     assert "if (el.classList.contains('toast-transform-hint')) {" in ui
-    assert "'toast-message-sent', 'toast-transform-hint');" in ui
+    assert "'toast-message-sent',\n    'toast-transform-hint',\n  );" in ui
     css = (ROOT / "static/css/13-image-editor.css").read_text(encoding="utf-8")
     block = css[css.index("body.ge-editor-open .toast.toast-transform-hint {"):]
     block = block[:block.index("}")]
@@ -51,7 +51,7 @@ def test_transform_preserve_label_stays_on_one_line():
     block = block[:block.index("}")]
     assert "flex: 0 0 auto;" in block
     assert "white-space: nowrap;" in block
-    assert "#ge-transform-section .ge-transform-preserve-field span { display: none; }" in css
+    assert "#ge-transform-section .ge-transform-preserve-field span {\n  display: none;\n}" in css
     popup = (ROOT / "static/js/editor/build/transform-popup.js").read_text(encoding="utf-8")
     assert 'title="Preserve source pixels (applies the transform non-destructively)"' in popup
     assert 'aria-label="Preserve source pixels"' in popup

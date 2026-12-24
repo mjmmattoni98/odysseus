@@ -23,7 +23,7 @@ SLIDERS = _read("static/js/editor/stroke-tool-sliders.js")
 
 
 def test_pixel_is_a_tool_with_an_icon():
-    assert "pixel: { label: 'Pixel'," in TOOLBAR
+    assert "pixel: {\n    label: 'Pixel'," in TOOLBAR
     # it sits next to brush + eraser in the flyout slot
     assert "['brush', 'eraser', 'pixel']" in TOOLBAR
 
@@ -32,8 +32,8 @@ def test_pixel_is_not_listed_as_a_brush_preset():
     # the flyout's Brushes list skips pixel presets...
     assert "loadBrushPresets().filter((preset) => !preset.pixel)" in TOOLBAR
     # ...and so does the options-strip preset dropdown.
-    assert "const list = presets.filter(preset => !preset.pixel);" in SLIDERS
-    assert "renderPresets(presets.some(item => item.id === savedPresetId && !item.pixel) ? savedPresetId : '');" in SLIDERS
+    assert "const list = presets.filter((preset) => !preset.pixel);" in SLIDERS
+    assert "renderPresets(presets.some((item) => item.id === savedPresetId && !item.pixel) ? savedPresetId : '');" in SLIDERS
 
 
 def test_pixel_stroke_is_handled_by_the_shared_pipeline():
@@ -45,11 +45,11 @@ def test_pixel_stroke_is_handled_by_the_shared_pipeline():
 
 def test_editor_registers_the_pixel_tool_everywhere():
     rasterize = _read("static/js/editor/rasterize-prompts.js")
-    assert "'brush', 'pixel', 'eraser'" in rasterize  # _pixelPaintTools
+    assert "'brush',\n    'pixel',\n    'eraser'," in rasterize  # _pixelPaintTools
     assert "const needsBrush = ['brush', 'pixel', 'eraser', 'clone', 'heal', 'smudge', 'dodge', 'burn'].includes(toolId);" in WIRE_TOOLBAR
-    assert "const strokeTool = (toolId === 'brush' || toolId === 'pixel' || toolId === 'dodge' || toolId === 'burn') ? 'brush'" in WIRE_TOOLBAR
-    assert "'brush', 'pixel', 'gradient', 'bucket'" in WIRE_TOOLBAR  # hasToolControls
-    assert "'brush', 'pixel', 'eraser', 'inpaint', 'lasso'" in WIRE_TOOLBAR  # useCircle
+    assert "const strokeTool =\n        toolId === 'brush' || toolId === 'pixel' || toolId === 'dodge' || toolId === 'burn'\n          ? 'brush'" in WIRE_TOOLBAR
+    assert "'brush',\n        'pixel',\n        'gradient',\n        'bucket'" in WIRE_TOOLBAR  # hasToolControls
+    assert "'brush',\n        'pixel',\n        'eraser',\n        'inpaint',\n        'lasso'" in WIRE_TOOLBAR  # useCircle
     # selecting the Pixel tool forces the pixel flag; brush/eraser drop it
     assert "if (toolId === 'pixel') state.brushPixel = true;" in WIRE_TOOLBAR
     assert "else if (toolId === 'brush' || toolId === 'eraser') state.brushPixel = false;" in WIRE_TOOLBAR

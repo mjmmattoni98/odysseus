@@ -24,7 +24,7 @@ def test_document_editor_uses_main_background_at_rest_and_during_interaction():
 def test_document_editor_surfaces_do_not_bleed_sidebar_background():
     for selector in (".doc-editor-wrap {", ".doc-line-numbers {", ".doc-email-richbody.richtext-mode {"):
         rule = rule_for(selector)
-        assert "background: var(--bg);" in rule
+        assert "background: var(--bg)" in rule
         assert "sidebar-bg" not in rule
 
     highlight_rule = rule_for(".doc-editor-highlight {")
@@ -32,7 +32,7 @@ def test_document_editor_surfaces_do_not_bleed_sidebar_background():
 
 
 def test_saved_document_button_uses_regular_foreground_color():
-    saved_rule = CSS.split('.doc-save-button[data-save-state="saved"]', 1)[1].split("}", 1)[0]
+    saved_rule = CSS.split(".doc-save-button[data-save-state='saved']", 1)[1].split("}", 1)[0]
     assert "color: var(--fg);" in saved_rule
     assert "success" not in saved_rule
 
@@ -52,7 +52,7 @@ def test_active_markdown_view_tabs_use_main_background():
     assert "sidebar-bg" not in write_rule
 
     preview_surface_rule = rule_for(".doc-md-preview.md-preview-active {")
-    assert "background: var(--bg);" in preview_surface_rule
+    assert "background: var(--bg)" in preview_surface_rule
     assert "border-top: 0;" in preview_surface_rule
 
     first_tab_rule = rule_for(".md-view-toggle .md-view-opt:first-child,")

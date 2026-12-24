@@ -17,7 +17,7 @@ def test_layers_footer_tools_spread_full_width():
 
 
 def test_empty_layer_tools_hook_hidden():
-    assert ".ge-layers-footer .ge-layer-tools:empty { display: none; }" in CSS
+    assert ".ge-layers-footer .ge-layer-tools:empty {\n    display: none;\n  }" in CSS
 
 
 def test_editor_hides_the_dimmed_chat_selector():

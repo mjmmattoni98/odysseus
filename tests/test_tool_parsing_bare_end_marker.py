@@ -69,7 +69,7 @@ def test_bare_end_inside_a_fenced_block_survives():
 
 def _js_bare_marker_regex_source():
     src = _CHAT_RENDERER.read_text(encoding="utf-8")
-    m = re.search(r"^const QWEN_BARE_MARKER_RE = (/.*/[gimsuy]*);$", src, re.MULTILINE)
+    m = re.search(r"^const QWEN_BARE_MARKER_RE =\s*(/.*/[gimsuy]*);$", src, re.MULTILINE)
     assert m, "QWEN_BARE_MARKER_RE literal not found in chatRenderer.js"
     return m.group(1)
 

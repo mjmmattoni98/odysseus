@@ -122,8 +122,8 @@ def test_adj_popup_loads_and_exports_and_strength():
     assert "a.download = 'look.cube'" in src
     assert "sliderRow('strength', 'Strength', 0, 100" in src
     # slider + revert wiring
-    assert "p.strength = raw; display = raw + '%';" in src
-    assert "'photo-filter', 'color-lookup'" in src
+    assert "p.strength = raw;\n      display = raw + '%';" in src
+    assert "'photo-filter',\n        'color-lookup'" in src
 
 
 def test_defaults_ops_and_sw():

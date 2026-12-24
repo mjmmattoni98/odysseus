@@ -131,11 +131,7 @@ def test_pages_guides_keep_relative_links_inside_site():
 
 def test_setup_preserves_docker_go_template_literal():
     setup = (REPO / "website/setup.md").read_text(encoding="utf-8")
-    guarded_command = """<!-- {% raw %} -->
-```bash
-docker info --format '{{.DockerRootDir}}'
-```
-<!-- {% endraw %} -->"""
+    guarded_command = "<!-- {% raw %} -->\n\n```bash\ndocker info --format '{{.DockerRootDir}}'\n```\n\n<!-- {% endraw %} -->"
 
     assert guarded_command in setup
 

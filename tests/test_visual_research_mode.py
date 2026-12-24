@@ -28,7 +28,7 @@ def test_visual_research_mode_is_removed_from_ui_prompt_and_tool_schema():
 
     assert '<option value="visual">' not in panel_source
     assert "visual: 'Visual explanation'" not in panel_source
-    assert 'data-category="visual"' not in style_source
+    assert "data-category='visual'" not in style_source
     assert "visual" not in category_schema["enum"]
     assert rounds_schema["minimum"] == 0
     assert "visual" not in CATEGORY_PROMPTS

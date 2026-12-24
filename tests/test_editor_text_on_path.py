@@ -62,7 +62,7 @@ def test_gallery_editor_glue_and_ops():
     assert "function _detachTextFromPath(textLayer) {" in controls
     # Attach copies the path into the text frame and offsets the layer to match.
     assert "textLayer.text = _normalizeTextData({ ...textLayer.text, path: local });" in controls
-    assert "state.layerOffsets.set(textLayer.id, { x: Math.round(pathOffset.x + minX - pad), y: Math.round(pathOffset.y + minY - pad) });" in controls
+    assert "state.layerOffsets.set(textLayer.id, {\n    x: Math.round(pathOffset.x + minX - pad),\n    y: Math.round(pathOffset.y + minY - pad),\n  });" in controls
     for op in ["'path.add':", "'text.attachToPath':", "'text.detachFromPath':"]:
         assert op in control_commands, op
     assert "window.geEditorControl" not in control_commands or "_attachTextToPath(textLayer, pathLayer)" in control_commands

@@ -98,7 +98,7 @@ def test_hand_navigation_is_wired_to_toolbar_keyboard_and_offline_graph():
     wire_toolbar = (ROOT / "static/js/editor/wire-toolbar.js").read_text(encoding="utf-8")
     service_worker = (ROOT / "static/sw.js").read_text(encoding="utf-8")
 
-    assert "hand: { label: 'Hand'" in toolbar
+    assert "hand: {\n    label: 'Hand'" in toolbar
     assert "const key = TOOL_SHORTCUTS[id]" in toolbar
     assert "toolKeyMap[key.toLowerCase()] = id" in toolbar
     assert "hand: 'H'" in shortcuts

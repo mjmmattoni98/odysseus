@@ -39,9 +39,9 @@ def test_modify_keywords_and_parsed_amount():
 
 def test_modify_ops_are_registered():
     control_commands = CONTROL_COMMANDS.read_text(encoding="utf-8")
-    assert "'selection.feather': { description: 'Feather" in control_commands
-    assert "'selection.expand': { description: 'Expand" in control_commands
-    assert "'selection.contract': { description: 'Contract" in control_commands
+    assert "'selection.feather': {\n            description: 'Feather" in control_commands
+    assert "'selection.expand': {\n            description: 'Expand" in control_commands
+    assert "'selection.contract': {\n            description: 'Contract" in control_commands
 
 
 def test_grow_mask_canvas_contracts_by_erosion():
@@ -50,7 +50,7 @@ def test_grow_mask_canvas_contracts_by_erosion():
     control_commands = CONTROL_COMMANDS.read_text(encoding="utf-8")
     start = control_commands.index("const _growMaskCanvas = (canvas, radius, grow) => {")
     body = control_commands[start:control_commands.index("const _differenceMaskCanvas", start)]
-    assert "(xx >= 0 && xx < w) ? on[y * w + xx] : 0" in body
-    assert "(yy >= 0 && yy < h) ? horiz[yy * w + x] : 0" in body
+    assert " xx >= 0 && xx < w ? on[y * w + xx] : 0" in body
+    assert " yy >= 0 && yy < h ? horiz[yy * w + x] : 0" in body
     assert "id.data[p * 4 + 3] = a * 255;" in body
     assert "1 - a" not in body

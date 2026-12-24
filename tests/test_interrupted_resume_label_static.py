@@ -12,22 +12,22 @@ INDEX = (ROOT / "static/index.html").read_text(encoding="utf-8")
 
 
 def test_live_interruption_controls_have_visible_resume_labels():
-    assert CHAT.count('continueBtn.innerHTML = \'<span class="resume-btn-label">Resume</span>') == 2
-    assert "_cont.innerHTML = '<span class=\"resume-btn-label\">Resume</span>" in CHAT
+    assert len(re.findall(r"continueBtn\.innerHTML =\s*'<span class=\"resume-btn-label\">Resume</span>", CHAT)) == 2
+    assert "_cont.innerHTML =\n            '<span class=\"resume-btn-label\">Resume</span>" in CHAT
 
 
 def test_restored_interruption_control_has_visible_resume_label():
     assert "continueBtn.className = 'continue-btn resume-btn';" in RENDERER
-    assert 'continueBtn.innerHTML = \'<span class="resume-btn-label">Resume</span>' in RENDERER
+    assert "continueBtn.innerHTML =\n          '<span class=\"resume-btn-label\">Resume</span>" in RENDERER
 
 
 def test_resume_label_uses_scoped_compact_button_styling():
     assert ".continue-btn.resume-btn {" in STYLE
-    assert "display:inline-flex;" in STYLE
+    assert "display: inline-flex;" in STYLE
     resume_start = STYLE.index(".continue-btn.resume-btn {")
-    resume_block = STYLE[resume_start:STYLE.index("    }", resume_start) + len("    }")]
-    assert "border:none;" in resume_block
-    assert "top:2px;" in resume_block
+    resume_block = STYLE[resume_start:STYLE.index("}", resume_start) + 1]
+    assert "border: none;" in resume_block
+    assert "top: 2px;" in resume_block
     assert ".continue-btn.resume-btn .resume-btn-icon" in STYLE
 
 

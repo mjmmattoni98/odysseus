@@ -38,7 +38,7 @@ def test_wire_branches_present():
     assert "action === 'rotate-ccw'" in WIRE
     assert "rotateAllLayers(270)" in WIRE
     assert "'adjustments.apply', { type: 'hue-saturation', params: { saturation: 0 } }" in WIRE
-    assert "'adjustments.apply', { type: 'levels', params: { inBlack: 12, inWhite: 243 } }" in WIRE
+    assert "'adjustments.apply', {\n            type: 'levels',\n            params: { inBlack: 12, inWhite: 243 },\n          }" in WIRE
     assert "'photo.autoTone'" in WIRE
     assert "'document.trim'" in WIRE
 

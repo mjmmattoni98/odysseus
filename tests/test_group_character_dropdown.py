@@ -27,7 +27,7 @@ def test_group_merges_in_memory_templates():
     """_getCharacterList must call getUserTemplates() and merge results."""
     assert "getUserTemplates()" in GROUP_JS
     # The merge loop should check for duplicates by id
-    assert "!chars.find(c => c.id === t.id)" in GROUP_JS
+    assert "!chars.find((c) => c.id === t.id)" in GROUP_JS
 
 
 # --- presets.js: optimistic in-memory update on save ---

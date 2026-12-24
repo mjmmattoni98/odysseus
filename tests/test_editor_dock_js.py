@@ -124,4 +124,4 @@ def test_dock_divider_double_click_expands_and_restores():
     assert "target.dataset.dockExpanded = '1';" in src
     # a plain click from the double-click must not clear the expand flag
     assert "let moved = false;" in src
-    assert "if (!moved) { moved = true;" in src
+    assert "if (!moved) {\n        moved = true;" in src

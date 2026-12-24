@@ -46,12 +46,12 @@ def test_geometry_exports_arbitrary_rotation_with_right_angle_delegation():
     assert "rotateShapeLayer(layer, normalized);" in rotate
     assert "layer.placed = transformPlacedData(layer.placed, matrix);" in rotate
     assert "replaceCanvas(layer, renderRotatedArbitrary(layer.canvas, normalized));" in rotate
-    assert "editorState.layerOffsets.set(layer.id, placedOffset || {" in rotate
+    assert "editorState.layerOffsets.set(\n      layer.id,\n      placedOffset || {" in rotate
     assert "invalidateLayerCaches(layer);" in rotate
     # Masks, selections and seeds travel with the pixels.
     assert "mask.space || (mask.mode === 'layer' ? 'layer' : 'document')" in rotate
     assert "replaceStandaloneCanvas(editorState.wandMask, renderRotatedArbitrary(editorState.wandMask, normalized));" in rotate
-    assert "editorState.lassoPoints = (editorState.lassoPoints || []).map(point => mapPoint(point.x, point.y));" in rotate
+    assert "editorState.lassoPoints = (editorState.lassoPoints || []).map((point) => mapPoint(point.x, point.y));" in rotate
     # Guides can't stay axis-aligned after an arbitrary rotation.
     assert "editorState.guides = { vertical: [], horizontal: [] };" in rotate
     assert "syncDocumentCanvas(editorState, newWidth, newHeight);" in rotate
@@ -74,7 +74,7 @@ def test_canvas_transforms_exposes_rotate_all_arbitrary():
 def test_gallery_editor_wires_the_arbitrary_dep_and_control_op():
     editor = _read("static/js", "galleryEditor.js")
     control_commands = _read("static/js", "editor/control-commands.js")
-    assert "function _rotateAllLayersArbitrary(deg) { return _canvasTransforms.rotateAllArbitrary(deg); }" in editor
+    assert "function _rotateAllLayersArbitrary(deg) {\n  return _canvasTransforms.rotateAllArbitrary(deg);\n}" in editor
     assert "rotateAllLayersArbitrary: (deg) => _rotateAllLayersArbitrary(deg)," in editor
     op = _slice(control_commands, "'document.rotateArbitrary':", "'document.flip':")
     assert "Rotate the whole image by an arbitrary angle {degrees}" in op
@@ -92,6 +92,4 @@ def test_topbar_menu_and_wiring_expose_arbitrary_rotation():
     assert "rotateAllLayers," in wiring
     assert "rotateAllLayersArbitrary," in wiring
     assert "flipAllLayers," in wiring
-    assert ("else if (action === 'rotate-arbitrary') promptNumber("
-            "'Rotation angle (degrees, clockwise; negative for counter-clockwise)', 15, "
-            "(v) => rotateAllLayersArbitrary?.(v));") in wiring
+    assert ("else if (action === 'rotate-arbitrary')\n          promptNumber('Rotation angle (degrees, clockwise; negative for counter-clockwise)', 15, (v) =>\n            rotateAllLayersArbitrary?.(v),\n          );") in wiring

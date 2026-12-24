@@ -21,7 +21,7 @@ def test_static_modals_expose_dialog_role_and_name():
     # Each static tool window must announce itself as a named dialog. These are
     # dockable/tiling windows, so they are role="dialog" WITHOUT aria-modal.
     for name in ("Memory", "Theme", "Prompt", "Rename session", "Cookbook", "Settings"):
-        assert f'role="dialog" aria-label="{name}"' in _INDEX, f"missing dialog role/name for {name!r}"
+        assert re.search(rf'role="dialog"\s+aria-label="{name}"', _INDEX), f"missing dialog role/name for {name!r}"
 
 
 def test_no_modal_close_button_is_unlabeled():
@@ -54,8 +54,8 @@ def test_styled_confirm_cancel_or_close_label_is_shifted_without_moving_button()
     assert "cancelBtn.appendChild(cancelLabel);" in _UI
     rule_start = css.index("#styled-confirm-cancel .styled-confirm-cancel-label")
     rule = css[rule_start:rule_start + 150]
-    assert "position:relative;" in rule
-    assert "top:2px;" in rule
+    assert "position: relative;" in rule
+    assert "top: 2px" in rule
 
 
 def test_styled_confirm_ok_and_alternate_labels_shift_without_moving_buttons():
@@ -69,7 +69,7 @@ def test_styled_confirm_ok_and_alternate_labels_shift_without_moving_buttons():
     rule_start = css.index("#styled-confirm-ok .styled-confirm-btn-label")
     rule = css[rule_start:css.index("}", rule_start)]
     assert "#styled-confirm-alt .styled-confirm-btn-label" in rule
-    assert "position:relative;" in rule and "top:2px;" in rule
+    assert "position: relative;" in rule and "top: 2px" in rule
     for selector in ("#styled-confirm-ok {", "#styled-confirm-alt {", "#styled-confirm-cancel {"):
         if selector in css:
             block = css[css.index(selector):].split("}", 1)[0]
@@ -83,11 +83,11 @@ def test_styled_confirm_buttons_grow_to_fit_wrapped_labels():
     # with 32px kept as the minimum.
     css = app_css()
 
-    assert re.search(r"(^|\n)\s*button\s*\{\s*height:32px;", css)
+    assert re.search(r"(^|\n)\s*button\s*\{\s*height: 32px;", css)
     rule_start = css.index(".styled-confirm-box .confirm-btn {")
     rule = css[rule_start:rule_start + 120]
-    assert "height:auto;" in rule
-    assert "min-height:32px;" in rule
+    assert "height: auto;" in rule
+    assert "min-height: 32px;" in rule
 
 
 def test_styled_dialogs_manage_focus():

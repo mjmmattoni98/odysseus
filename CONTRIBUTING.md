@@ -91,8 +91,8 @@ bun lint --no-script --threads=4 --quiet
 ```
 
 JavaScript linting needs the Bun version in `.bun-version`. It reports syntax errors
-and likely bugs, and CI runs the same command. Rules live in `bunfig.toml`. The
-repository has no code formatter, so keep formatting changes out of your PR.
+and likely bugs, and CI runs the same command. Rules live in `bunfig.toml`.
+Run `bun fmt --no-script` to format JavaScript, CSS, HTML, JSON, YAML and Markdown.
 
 For Docker-related changes:
 

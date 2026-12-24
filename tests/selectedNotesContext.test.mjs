@@ -11,8 +11,8 @@ const notesSource = readFileSync(
 );
 
 function setup() {
-  const start = chatSource.indexOf("  window.addEventListener('odysseus:notes-context-selected'");
-  const end = chatSource.indexOf('  function _fmtContextNumber(n)', start);
+  const start = chatSource.indexOf("window.addEventListener('odysseus:notes-context-selected'");
+  const end = chatSource.indexOf('function _fmtContextNumber(n)', start);
   assert.ok(start !== -1 && end > start, 'production event handlers must exist');
   const handlers = new Map();
   const rendered = [];

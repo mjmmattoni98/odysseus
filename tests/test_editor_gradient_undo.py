@@ -13,9 +13,9 @@ HISTORY = (ROOT / "static/js/editor/history.js").read_text(encoding="utf-8")
 
 def test_restore_state_restores_layer_effects():
     assert "layer.effects = Array.isArray(s.effects)" in HISTORY
-    assert "? s.effects.map(effect => _normalizeEffect(effect))" in HISTORY
+    assert "? s.effects.map((effect) => _normalizeEffect(effect))" in HISTORY
     assert "layer._effectPreview = null;" in HISTORY
 
 
 def test_restore_state_still_restores_group_effects():
-    assert "effects: Array.isArray(group.effects) ? group.effects.map(effect => _normalizeEffect(effect)) : []," in HISTORY
+    assert "effects: Array.isArray(group.effects) ? group.effects.map((effect) => _normalizeEffect(effect)) : []," in HISTORY

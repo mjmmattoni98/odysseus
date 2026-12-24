@@ -84,7 +84,7 @@ def test_forwarding_filters_signature_assets_and_mobile_export_stops_bubbling():
     inbox = open("static/js/emailInbox.js", encoding="utf-8").read()
     document = document_source()
 
-    assert "const forwardedAttachments = mode === 'forward'" in inbox
+    assert "const forwardedAttachments =\n      mode === 'forward'" in inbox
     assert "forwardedAttachments.map" in inbox
     assert ": [];" in inbox[inbox.index("const forwardedAttachments"):inbox.index("content += '\\n---\\n'", inbox.index("const forwardedAttachments"))]
     assert "showExportMenu(e, e.currentTarget.getBoundingClientRect())" in document
@@ -169,7 +169,7 @@ def test_email_folder_and_filter_pickers_treat_their_buttons_as_inside_clicks():
     library = email_library_source()
 
     assert library.count(
-        "bindMenuDismiss(menu, finishClose, e => !picker.contains(e.target))"
+        "bindMenuDismiss(menu, finishClose, (e) => !picker.contains(e.target))"
     ) == 2
     assert "bindMenuDismiss(menu, finishClose, e => picker.contains(e.target))" not in library
 

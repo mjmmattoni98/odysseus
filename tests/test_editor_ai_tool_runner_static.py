@@ -9,7 +9,7 @@ OPERATION = (ROOT / "static/js/editor/ai-operation.js").read_text(encoding="utf-
 def test_ai_runner_keeps_busy_state_until_result_image_is_decoded():
     # Decoding lives in the shared, cancellable ai-operation helper.
     assert "const img = await decodeAIImage(data.image, operation.signal);" in RUNNER
-    assert "image.onload = () => { cleanup(); resolve(image); };" in OPERATION
+    assert "image.onload = () => {\n      cleanup();\n      resolve(image);\n    };" in OPERATION
     assert "reject(new Error('Failed to decode result image'))" in OPERATION
     assert "layer.ctx.drawImage(img, 0, 0);" in RUNNER
     assert RUNNER.index("await decodeAIImage(") < RUNNER.index("layer.ctx.drawImage(img, 0, 0);")

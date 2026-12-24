@@ -106,8 +106,8 @@ def test_develop_is_registered_as_an_adjustment_type_everywhere():
 
     helpers = LAYER_HELPERS.read_text()
     assert "case 'develop':" in helpers
-    assert "'develop': 'Develop'," in helpers
-    assert re.search(r"'develop': '<svg", helpers)
+    assert ",\n      develop: 'Develop'," in helpers
+    assert re.search(",\n  develop:\n    '<svg", helpers)
 
     assert "'develop'," in ADJUSTMENT_LAYER.read_text()
 
@@ -146,6 +146,6 @@ def test_develop_panel_polish_groups_and_reset_affordance():
     assert ".ge-adj-develop .ge-adj-value {" in css
     assert "font-size: 12px;" in css
     assert ".ge-adj-group-label {" in css
-    assert "min-width: 24px; min-height: 24px;" in css
+    assert "min-width: 24px;\n  min-height: 24px;" in css
     assert "margin-left: 6px;" in css
     assert ".ge-adj-develop .ge-adj-row.is-modified .ge-adj-revert" in css

@@ -25,10 +25,10 @@ def _block():
 def test_combine_block_routes_combine_selected_shapes():
     src = _quick_edit_src()
     assert BLOCK in src
-    assert re.search(r"if \(/\\b\(\?:unite\|combine\|merge\|intersect\|exclude\|subtract\)\\b", src)
-    assert "\\b(?:shapes?|rectangles?|ellipses?|circles?)\\b/.test(p)" in src
+    assert re.search(r"if \(\s*/\\b\(\?:unite\|combine\|merge\|intersect\|exclude\|subtract\)\\b", src)
+    assert "\\b(?:shapes?|rectangles?|ellipses?|circles?)\\b/.test(\n            p,\n          )" in src
     assert "const _combineShapes = (state.layers || []).filter((l) => l && (l.kind === 'shape' || l.shape));" in src
-    assert "_combineLayers(_combineShapes, _combineOp, { width: state.imgWidth, height: state.imgHeight, offsets: _cOffsets });" in src
+    assert "_combineLayers(_combineShapes, _combineOp, {\n            width: state.imgWidth,\n            height: state.imgHeight,\n            offsets: _cOffsets,\n          });" in src
     assert "`Combined the shapes (${_combineOp}).`" in src
 
 
@@ -42,9 +42,9 @@ def test_combine_guards_two_or_more_shapes():
 
 def test_combine_op_resolution():
     block = _block()
-    assert "const _combineOp = /\\bintersect\\b/.test(p) ? 'intersect'" in block
-    assert ": /\\bexclude\\b/.test(p) ? 'exclude'" in block
-    assert ": (/\\bsubtract\\b/.test(p) || /\\bminus\\b/.test(p)) ? 'subtract'" in block
+    assert "const _combineOp = /\\bintersect\\b/.test(p)\n            ? 'intersect'" in block
+    assert ": /\\bexclude\\b/.test(p)\n              ? 'exclude'" in block
+    assert ": /\\bsubtract\\b/.test(p) || /\\bminus\\b/.test(p)\n                ? 'subtract'" in block
     assert ": 'unite';" in block
 
 

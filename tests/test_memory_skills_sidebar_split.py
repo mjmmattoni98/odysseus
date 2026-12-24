@@ -75,7 +75,7 @@ def test_launchers_open_the_shared_modal_to_the_right_tab():
     assert "tab.hidden || tab.classList.contains('hidden')" in MEMORY_JS
     assert "memoryModule.openMemoryModal('browse')" in APP_JS
     assert "memoryModule.openMemoryModal('skills')" in APP_JS
-    assert "'rail-skills':    'tool-skills-btn'" in APP_JS
+    assert "'rail-skills': 'tool-skills-btn'" in APP_JS
     assert "skills: 'tool-skills-btn'" in CHAT_STREAM_JS
 
 

@@ -19,7 +19,7 @@ def test_layer_footer_has_separate_add_layer_and_fx_buttons():
 def test_plus_button_adds_a_pixel_layer_directly():
     # ge-add-layer no longer opens a menu, it adds a raster layer immediately
     assert "const addButton = document.getElementById('ge-add-layer');" in AI_MISC
-    assert "addButton?.addEventListener('click', event => {" in AI_MISC
+    assert "addButton?.addEventListener('click', (event) => {" in AI_MISC
     assert "addEmptyLayer();" in AI_MISC
     # the combined pixel+adjustment menu is gone
     assert 'data-layer-kind="raster"' not in AI_MISC
@@ -28,7 +28,7 @@ def test_plus_button_adds_a_pixel_layer_directly():
 
 def test_new_layer_is_inserted_above_the_selected_layer():
     block = AI_MISC[AI_MISC.index("function addEmptyLayer()"):AI_MISC.index("const buildFxMenu")]
-    assert "const activeIndex = state.layers.findIndex(item => item.id === state.activeLayerId);" in block
+    assert "const activeIndex = state.layers.findIndex((item) => item.id === state.activeLayerId);" in block
     assert "const insertIndex = activeIndex >= 0 ? activeIndex + 1 : state.layers.length;" in block
     assert "state.layers.splice(insertIndex, 0, layer);" in block
     # it must not jump to the very top of the stack

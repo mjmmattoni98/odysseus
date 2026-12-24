@@ -5,12 +5,12 @@ import { chromium } from 'playwright';
 
 const chat = await readFile(new URL('../static/js/chat.js', import.meta.url), 'utf8');
 const documentSource = await readFile(new URL('../static/js/document.js', import.meta.url), 'utf8');
-const start = chat.indexOf('    let _ttftDisplayTimer = null;');
-const end = chat.indexOf('    const clearFirstTokenWaitTimers =', start);
+const start = chat.indexOf('  let _ttftDisplayTimer = null;');
+const end = chat.indexOf('  const clearFirstTokenWaitTimers =', start);
 assert.ok(start >= 0 && end > start);
 const statusCode = chat.slice(start, end);
-const finishStart = chat.indexOf('      let finishEditorButton = null;');
-const finishEnd = chat.indexOf('      let roundFinalized = false;', finishStart);
+const finishStart = chat.indexOf('    let finishEditorButton = null;');
+const finishEnd = chat.indexOf('    let roundFinalized = false;', finishStart);
 assert.ok(finishStart >= 0 && finishEnd > finishStart);
 const finishCode = chat.slice(finishStart, finishEnd);
 

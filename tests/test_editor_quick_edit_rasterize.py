@@ -33,9 +33,9 @@ def test_rasterize_is_routed_before_the_layer_and_text_blocks():
 def test_layers_rasterize_op_bakes_text_or_placed_layers():
     src = EDITOR.read_text(encoding="utf-8")
     control_commands = CONTROL_COMMANDS.read_text(encoding="utf-8")
-    assert "'layers.rasterize': { description:" in control_commands
-    op = control_commands.index("'layers.rasterize': { description:")
-    body = control_commands[op:op + 420]
+    assert "'layers.rasterize': {\n            description:" in control_commands
+    op = control_commands.index("'layers.rasterize': {\n            description:")
+    body = control_commands[op:op + 600]
     assert "if (l.kind === 'placed' && _rasterizePlacedLayer) _rasterizePlacedLayer(l);" in body
     assert "else if (l.kind === 'text' && _rasterizeTextLayer) _rasterizeTextLayer(l);" in body
     # The bake helpers are imported from layer-helpers.
@@ -45,4 +45,4 @@ def test_layers_rasterize_op_bakes_text_or_placed_layers():
 
 def test_coverage_doc_marks_rasterize_ok():
     doc = DOC.read_text(encoding="utf-8")
-    assert "| Layer → Rasterize | \"rasterize the text\" | `layers.rasterize` | ✔ | ✔ | ✔ | OK |" in doc
+    assert '| Layer → Rasterize                                                        | "rasterize the text"              | `layers.rasterize`                        | ✔       | ✔   | ✔       | OK                                                                                                                                                |' in doc

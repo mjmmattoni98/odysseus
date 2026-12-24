@@ -26,7 +26,7 @@ def test_deep_research_fields_are_constrained_to_their_card():
     styles = app_css()
 
     rule = styles[styles.index("/* Deep Research uses long labels"):]
-    assert ".admin-card:has(#set-researchSearch) .settings-row { min-width: 0; }" in rule
+    assert ".admin-card:has(#set-researchSearch) .settings-row {\n  min-width: 0;\n}" in rule
     assert "min-width: 0 !important;" in rule
     assert "flex: 1 1 0 !important;" in rule
 

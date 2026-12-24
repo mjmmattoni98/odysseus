@@ -49,4 +49,4 @@ def test_warp_infrastructure_exists():
 
 
 def test_coverage_row_marked_ok():
-    assert "| Type → Warp | \"warp the text\" | `_rerenderTextLayer` (warp) | ✔ | ✔ | ✔ | OK |" in COVERAGE
+    assert '| Type → Warp                                                              | "warp the text"                   | `_rerenderTextLayer` (warp)               | ✔       | ✔   | ✔       | OK                                                                                                                                                |' in COVERAGE

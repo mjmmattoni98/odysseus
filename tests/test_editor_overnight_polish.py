@@ -74,7 +74,7 @@ def test_crop_apply_has_corner_dismiss():
 def test_crop_dismiss_x_is_nudged_up():
     # × glyph up 4px inside the round button; the button itself up 5px.
     assert 'class="ge-crop-close-x"' in CROP_COMMANDS
-    assert ".ge-crop-close-x { display: block; line-height: 1; transform: translateY(-2px); }" in CSS
+    assert ".ge-crop-close-x {\n  display: block;\n  line-height: 1;\n  transform: translateY(-2px);\n}" in CSS
     idx = CSS.index(".ge-crop-close {")
     assert "top: -13px;" in CSS[idx:idx + 120]
 
@@ -103,7 +103,7 @@ def test_adj_row_label_is_right_aligned():
 
 
 def test_footer_zoom_glyph_nudged_down():
-    assert ".ge-footer-zoom .ge-zoom-glyph { left: 0; top: 4px; }" in CSS
+    assert ".ge-footer-zoom .ge-zoom-glyph {\n  left: 0;\n  top: 4px;\n}" in CSS
 
 
 def test_histogram_picks_a_paintable_layer():

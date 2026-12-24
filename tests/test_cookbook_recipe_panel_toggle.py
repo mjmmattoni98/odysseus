@@ -16,7 +16,7 @@ DIAGNOSIS_JS = JS_DIR / "cookbook-diagnosis.js"
 
 def _row_renderer(source: str) -> str:
     start = source.index("const hasRecipe = RECIPE_BACKENDS.has(pkg.name);")
-    end = source.index("+ recipePanel;", start)
+    end = source.index("+\n        recipePanel\n      );", start)
     return source[start:end]
 
 
@@ -27,7 +27,7 @@ def test_recipe_rows_render_the_panel_toggle():
     assert caret, "recipe rows must render a caret, or the recipe panel cannot be opened"
     assert 'data-dep-recipe-toggle="${esc(pkg.name)}"' in caret.group(1)
     assert 'aria-expanded="false"' in caret.group(1)
-    assert "+ recipeCaret" in row
+    assert "+\n        recipeCaret" in row
 
 
 def test_toggle_handler_and_deep_link_use_the_rendered_attribute():

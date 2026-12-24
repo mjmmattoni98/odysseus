@@ -66,7 +66,7 @@ def test_more7_filter_wire_branches_present():
 
 
 def test_more7_filter_apply_deps_are_threaded():
-    assert "applyCharcoal, applyChalkCharcoal, applyGraphicPen, applyPhotocopy, applyWaterPaper," in WIRE
+    assert "applyCharcoal,\n  applyChalkCharcoal,\n  applyGraphicPen,\n  applyPhotocopy,\n  applyWaterPaper," in WIRE
     for wrapper in (
         "applyCharcoal: () => _applyCharcoal(),",
         "applyChalkCharcoal: () => _applyChalkCharcoal(),",
@@ -121,7 +121,7 @@ def test_more7_chalk_charcoal_mixes_light_and_dark_areas():
 
 def test_more7_graphic_pen_is_directional_hatching():
     assert "const slot = ((proj % length) + length) % length;" in EFFECTS
-    assert "const inked = dark > (1 - balance) && slot < width;" in EFFECTS
+    assert "const inked = dark > 1 - balance && slot < width;" in EFFECTS
 
 
 def test_more7_photocopy_is_high_contrast_threshold():

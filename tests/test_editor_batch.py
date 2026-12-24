@@ -86,7 +86,7 @@ def test_gallery_editor_exposes_the_batch_documents_op():
     assert "import { createActionsPanel } from './editor/actions-panel.js';" in src
     assert "import { ACTION_COMMANDS } from './actions-panel.js';" in control_commands
     assert "ACTION_COMMANDS.map(([id, , sel]) => [id, sel])" in control_commands
-    assert "runBatchOverDocuments({ documents: _openDocuments.map((d) => ({ id: d.id, name: d.name }))" in control_commands
+    assert "runBatchOverDocuments({\n                documents: _openDocuments.map((d) => ({ id: d.id, name: d.name }))" in control_commands
     assert "await invoke('document.switch', { id: doc.id });" in control_commands
     assert "JSON.parse(localStorage.getItem('ge-actions') || '{}')[name]" in control_commands
 

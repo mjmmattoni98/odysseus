@@ -16,8 +16,8 @@ COVERAGE = (ROOT / "docs" / "QUICKEDIT_COVERAGE.md").read_text(encoding="utf-8")
 
 
 def test_invert_routing_present():
-    assert r"if (/\binvert\b[^.]*\b(?:colou?rs?|tones?|image|photo|picture)\b/.test(p)" in QUICK_EDIT
-    assert r"|| /\b(?:colou?rs?|image|photo|picture)\b[^.]*\binvert\b/.test(p)) {" in QUICK_EDIT
+    assert "if (\n          /\\binvert\\b[^.]*\\b(?:colou?rs?|tones?|image|photo|picture)\\b/.test(p)" in QUICK_EDIT
+    assert "||\n          /\\b(?:colou?rs?|image|photo|picture)\\b[^.]*\\binvert\\b/.test(p)\n        ) {" in QUICK_EDIT
     assert "await _runQuickControlOp('adjustments.apply', { type: 'invert' });" in QUICK_EDIT
     assert "'Inverted the colours.'" in QUICK_EDIT
 

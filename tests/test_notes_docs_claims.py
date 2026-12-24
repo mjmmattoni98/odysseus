@@ -117,7 +117,7 @@ def test_docs_state_the_real_size_limits():
 
 def test_docs_describe_the_external_images_setting():
     index_html = (REPO / "static" / "index.html").read_text(encoding="utf-8")
-    assert 'id="set-notes-external-images" aria-label="Show external images in notes"' in index_html
+    assert 'id="set-notes-external-images"\n                      aria-label="Show external images in notes"' in index_html
     ext = (REPO / "static" / "js" / "features" / "notes" / "application" / "externalImages.js").read_text(encoding="utf-8")
     assert "EXTERNAL_IMAGES_PREF = 'notes_show_external_images'" in ext
     images = _flat(_section(GUIDE, "## Images and sketches"))

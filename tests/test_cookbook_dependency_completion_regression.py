@@ -1,3 +1,4 @@
+import re
 import os
 import subprocess
 from pathlib import Path
@@ -31,15 +32,15 @@ def test_backend_status_treats_download_exit_zero_as_completed():
 def test_background_status_poll_reconciles_into_local_tasks():
     source = _read("static/js/cookbookRunning.js")
 
-    assert "const statusById = new Map(tasks.map(t => [t.session_id, t]));" in source
+    assert "const statusById = new Map(tasks.map((t) => [t.session_id, t]));" in source
     assert "const completedByOutput = depDone || downloadDone;" in source
     assert "const nextStatus = completedByOutput" in source
     assert "live.status === 'completed'" in source
     assert "? 'done'" in source
-    assert ": (live.status === 'error'" in source
+    assert ": live.status === 'error'" in source
     assert "? 'error'" in source
     assert "_saveTasks(localTasks);" in source
-    assert "completedDeps.forEach(t => _refreshDepsAfterInstall(t));" in source
+    assert "completedDeps.forEach((t) => _refreshDepsAfterInstall(t));" in source
 
 
 def test_windows_session_commands_use_shared_powershell_wrapper_and_local_log_dir():
@@ -91,7 +92,7 @@ def test_background_poll_recovers_done_for_stopped_dependency_install():
 
     assert "const combinedOutput = `${task.output || ''}\\n${live.output_tail || ''}`;" in source
     assert "const depDone = !!task.payload?._dep && _depInstallSucceeded(combinedOutput);" in source
-    assert "(depDone || downloadDone) ? 'done' : (task.type === 'download' ? 'crashed' : 'stopped')" in source
+    assert " depDone || downloadDone\n                    ? 'done'\n                    : task.type === 'download'\n                      ? 'crashed'\n                      : 'stopped'" in source
 
 
 def test_background_poll_recovers_done_for_completed_download():
@@ -232,7 +233,7 @@ def test_server_color_picker_cleanup_precedes_settings_row_rebuild():
     assert "const onDocumentClick = () => close();" in picker
     assert "document.removeEventListener('click', onDocumentClick);" in picker
     assert "entry._cleanupColorPicker = () =>" in picker
-    assert "body.querySelectorAll('.cookbook-server-entry').forEach(entry =>" in render
+    assert "body.querySelectorAll('.cookbook-server-entry').forEach((entry) =>" in render
     assert "entry._cleanupColorPicker?.();" in render
 
 
@@ -243,8 +244,8 @@ def test_hwfit_custom_picker_listeners_are_cleaned_before_render():
     assert "wrap._cleanupUsecasePicker = () =>" in picker
     assert "wrap._cleanupEnginePicker = () =>" in picker
     assert "document.removeEventListener('keydown', onDocumentKeydown);" in picker
-    assert "body.querySelectorAll('.hwfit-usecase-wrap').forEach(wrap =>" in render
-    assert "body.querySelectorAll('.hwfit-engine-wrap').forEach(wrap =>" in render
+    assert "body.querySelectorAll('.hwfit-usecase-wrap').forEach((wrap) =>" in render
+    assert "body.querySelectorAll('.hwfit-engine-wrap').forEach((wrap) =>" in render
 
 
 def test_hwfit_scan_controls_are_idempotently_bound():
@@ -351,7 +352,7 @@ def test_direct_download_auto_fold_requires_deliberate_boundary_gesture():
 def test_launch_command_box_uses_accent_focus_glow():
     style = app_css()
     assert ".hwfit-serve-cmd-details[open] .hwfit-serve-cmd" in style
-    assert "box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent" in style
+    assert "box-shadow:\n    0 0 0 1px color-mix(in srgb, var(--accent" in style
 
 
 def test_server_settings_color_picker_uses_dot_trigger():
@@ -421,9 +422,9 @@ def test_schedule_api_calls_are_bounded():
     assert "function fetchWithTimeout(input, init = {}, timeoutMs = 20000)" in source
     assert "return fetch(input, { ...init, signal: controller.signal }).finally" in source
     assert source.count("fetchWithTimeout(") >= 5
-    assert "await fetch(\"/api/tasks\"" not in source
-    assert "await fetch(\"/api/calendar/calendars\"" not in source
-    assert "await fetch(\"/api/calendar/events\"" not in source
+    assert "await fetch('/api/tasks'" not in source
+    assert "await fetch('/api/calendar/calendars'" not in source
+    assert "await fetch('/api/calendar/events'" not in source
 
 
 def test_diagnosis_quick_commands_have_a_bounded_request():
@@ -439,8 +440,8 @@ def test_serve_scans_have_timeouts_and_do_not_overlap_gpu_polls():
 
     assert "function _fetchCookbookWithTimeout(input, init = {}, timeoutMs = 20000)" in source
     assert "setTimeout(() => controller.abort(), timeoutMs)" in source
-    assert "_fetchCookbookWithTimeout(`/api/model/cached${params}`" in source
-    assert "_fetchCookbookWithTimeout('/api/cookbook/gpus'" in source
+    assert "_fetchCookbookWithTimeout(\n      `/api/model/cached${params}`" in source
+    assert "_fetchCookbookWithTimeout(\n            '/api/cookbook/gpus'" in source
     assert "let _vramMonitorInFlight = false;" in source
     assert "if (_vramMonitorInFlight) return true;" in source
     assert "_vramMonitorInFlight = false;" in source
@@ -484,7 +485,7 @@ def test_serve_gpu_and_context_actions_use_bounded_requests():
 
     assert "_fetchCookbookWithTimeout(`/api/hwfit/profiles?${params}`, {}, 30000)" in source
     assert "_fetchCookbookWithTimeout(url, { credentials: 'same-origin' }, 10000)" in source
-    assert source.count("_fetchCookbookWithTimeout('/api/cookbook/gpus'") >= 3
+    assert len(re.findall(r"_fetchCookbookWithTimeout\(\s*'/api/cookbook/gpus'", source)) >= 3
     assert source.count("_fetchCookbookWithTimeout('/api/cookbook/kill-pid'") >= 3
     assert "await fetch(" not in source
 
@@ -506,7 +507,7 @@ def test_main_cookbook_catalog_lookups_surface_http_failures_and_timeout():
     assert "function _fetchCookbookUiWithTimeout(input, init = {}, timeoutMs = 20000)" in source
     assert "_fetchCookbookUiWithTimeout(`/api/hwfit/system?${qp}`, {}, 20000)" in source
     assert "_fetchCookbookUiWithTimeout(`/api/cookbook/hf-latest?${params}`, {}, 30000)" in source
-    assert "_fetchCookbookUiWithTimeout(`/api/cookbook/ollama/library${refresh ? '?refresh=1' : ''}`, {}, 30000)" in source
+    assert "_fetchCookbookUiWithTimeout(\n          `/api/cookbook/ollama/library${refresh ? '?refresh=1' : ''}`,\n          {},\n          30000,\n        )" in source
     assert "if (!res.ok) throw new Error(`HTTP ${res.status}`);" in source
 
 
@@ -532,7 +533,7 @@ def test_ollama_catalog_lookup_is_single_flight_and_checks_http_status():
 def test_bulk_task_clear_uses_shared_card_disposer():
     source = _read("static/js/cookbookRunning.js")
 
-    assert "toRemove.forEach(t => {\n        const el = document.querySelector(`.cookbook-task[data-task-id=\"${t.sessionId}\"]`);\n        if (el) {\n          _disposeTaskCard(el);" in source
+    assert 'toRemove.forEach((t) => {\n        const el = document.querySelector(`.cookbook-task[data-task-id="${t.sessionId}"]`);\n        if (el) {\n          _disposeTaskCard(el);' in source
     assert "_disposeTaskCard(el);\n            el.remove();" in source
 
 
@@ -547,7 +548,7 @@ def test_task_card_disposer_cancels_mobile_long_press():
 def test_cached_model_rerender_cancels_mobile_long_press():
     source = _read("static/js/cookbookServe.js")
 
-    assert "list.querySelectorAll('.memory-item').forEach(item =>" in source
+    assert "list.querySelectorAll('.memory-item').forEach((item) =>" in source
     assert "item._longPressTimer" in source
     assert "clearTimeout(item._longPressTimer);" in source
 
@@ -558,7 +559,7 @@ def test_main_cookbook_control_actions_use_bounded_requests():
     assert source.count("_fetchCookbookUiWithTimeout('/api/model/serve'") >= 3
     assert "_fetchCookbookUiWithTimeout('/api/cookbook/install-system-deps'" in source
     assert "_fetchCookbookUiWithTimeout('/api/cookbook/rebuild-engine'" in source
-    assert "_fetchCookbookUiWithTimeout(`/api/cookbook/hf-gguf-files?repo_id=" in source
+    assert "_fetchCookbookUiWithTimeout(\n          `/api/cookbook/hf-gguf-files?repo_id=" in source
 
 
 def test_cookbook_opens_from_cached_state_before_background_sync():
@@ -567,7 +568,7 @@ def test_cookbook_opens_from_cached_state_before_background_sync():
     assert "const _stateSync = _syncFromServer();" in source
     assert source.index("_renderCookbookShell();") < source.index("const _stateSync = _syncFromServer();")
     assert "modal.classList.remove('hidden');" in source
-    assert "_stateSync.then((synced) =>" in source
+    assert "_stateSync\n      .then((synced) =>" in source
     assert "never replace a form while the" in source
     assert "let _cookbookOpenGeneration = 0;" in source
     assert "_openGeneration !== _cookbookOpenGeneration" in source

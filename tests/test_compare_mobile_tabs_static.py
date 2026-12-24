@@ -51,14 +51,14 @@ def test_probe_feedback_and_actions_use_the_shared_card_layout():
     assert "probeFeedback.appendChild(detail)" in selector
     assert "compare-probe-footer" in selector
     assert "compare-probe-start-anyway" in selector
-    assert "retryBtn.innerHTML = '<svg" in selector
-    assert "swapBtn.innerHTML = '<svg" in selector
+    assert "retryBtn.innerHTML =\n            '<svg" in selector
+    assert "swapBtn.innerHTML =\n            '<svg" in selector
     assert ".compare-probe-feedback:empty" in css
     assert ".compare-probe-start-anyway" in css
     assert "translateX(-2px)" in css[css.index("/* Compare uses one full-width response card on phones."):]
     assert 'compare-probe-title-label">Preround check:</span>' in selector
     assert 'compare-probe-title-status">Checking models...</span>' in selector
-    assert ".compare-probe-title-status { font-weight: 400; }" in css
+    assert ".compare-probe-title-status {\n  font-weight: 400;\n}" in css
     assert "startAnywayBtn.innerHTML = _CMP_PLAY_ICON" in selector
     assert "/insufficient balance/i.test(errText) ? '$' : '!'" in selector
     assert ".compare-probe-detail-icon" in css

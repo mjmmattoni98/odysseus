@@ -12,7 +12,7 @@ def test_dock_recomputes_tab_overflow_after_layout():
     # post-layout frame keeps the overflow chevron in sync.
     assert "new ResizeObserver" in src
     assert "ro.observe(dock)" in src
-    assert "requestAnimationFrame(() => groupEls.forEach(el => syncTabsOverflow(el)))" in src
+    assert "requestAnimationFrame(() => groupEls.forEach((el) => syncTabsOverflow(el)))" in src
 
 
 def test_dock_overflow_chevron_tracks_scroll_width():
@@ -25,7 +25,7 @@ def test_dock_hides_partial_tabs_instead_of_clipping_labels():
     src = DOCK.read_text(encoding="utf-8")
     # Reset then hide trailing tabs so no label is clipped mid-word
     # (Photoshop-style tab overflow).
-    assert "items.forEach(item => { item.style.display = ''; });" in src
+    assert "items.forEach((item) => {\n      item.style.display = '';\n    });" in src
     assert "item.style.display = 'none';" in src
     # The active tab is always kept visible so the open panel keeps its anchor.
     assert "const activeItem = active ? active.closest('.ge-dock-tab-item') : null;" in src

@@ -32,7 +32,7 @@ def test_mobile_footer_exposes_delete_open_and_more():
         ".doclib-expanded-export-btn",
     ):
         assert hidden_action in mobile_css
-    assert ".doclib-expanded-delete-btn {\n        display: inline-flex !important" in mobile_css
+    assert ".doclib-expanded-delete-btn {\n    display: inline-flex !important" in mobile_css
     assert ".doclib-expanded-mobile-more" in mobile_css
     assert "display: inline-flex" in mobile_css
     assert "box-sizing: border-box" in mobile_css

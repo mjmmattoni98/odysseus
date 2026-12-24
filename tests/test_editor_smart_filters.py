@@ -9,7 +9,7 @@ RETAINED = (ROOT / "static" / "js" / "editor" / "retained-effects.js").read_text
 
 
 def test_effect_types_include_the_new_smart_filters():
-    line = next(l for l in EFFECTS.splitlines() if "const EFFECT_TYPES = new Set(" in l)
+    line = EFFECTS.split("const EFFECT_TYPES = new Set(", 1)[1].split(");", 1)[0]
     for t in ("'motion-blur'", "'zoom-blur'", "'pixelate'"):
         assert t in line, f"{t} missing from EFFECT_TYPES"
 
@@ -51,7 +51,7 @@ def test_effects_worker_mirrors_the_three_filters():
 
 def test_add_retained_effect_handles_the_new_types():
     assert "if (type === 'motion-blur' || type === 'zoom-blur' || type === 'pixelate') {" in RETAINED
-    assert "const toParams = (values) => type === 'motion-blur'" in RETAINED
+    assert "const toParams = (values) =>\n        type === 'motion-blur'" in RETAINED
     assert "_filterSliderPrompt('Retained ' + label" in RETAINED
     assert "layer.effects.push(_normalizeEffect({ type, params: toParams(result) }));" in RETAINED
 

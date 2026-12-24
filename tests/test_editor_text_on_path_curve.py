@@ -77,7 +77,7 @@ def test_gallery_editor_wires_curve_ops():
     assert "_quadraticBezierPoints(c[0], c[1], c[2])" in control_commands
     assert "_smoothPathPoints(Array.isArray(p.points) ? p.points : [])" in control_commands
     # onCircle builds a ring and attaches the text.
-    assert "const pts = _ellipsePoints(cx, cy, radius, radius, { start: Math.PI / 2, end: Math.PI / 2 + Math.PI * 2 });" in control_commands
+    assert "const pts = _ellipsePoints(cx, cy, radius, radius, {\n                start: Math.PI / 2,\n                end: Math.PI / 2 + Math.PI * 2,\n              });" in control_commands
     assert "const result = _attachTextToPath(textLayer, layer);" in control_commands
 
 

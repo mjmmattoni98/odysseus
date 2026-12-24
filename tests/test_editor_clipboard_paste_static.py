@@ -50,7 +50,7 @@ def test_editor_ctrl_v_pastes_the_internal_selection_clipboard():
     # The paste listener must prefer real clipboard images.
     assert "const imageItem = Array.from(e.clipboardData?.items || [])" in src
     # Deferred keyboard fallback for the internal clipboard.
-    assert "window.addEventListener('keydown', (e) => {" in src
+    assert "window.addEventListener(\n    'keydown',\n    (e) => {" in src
     assert "if (String(e.key || '').toLowerCase() !== 'v') return;" in src
     assert "pasteKeyPending = true;" in src
     assert "if (!pasteKeyPending) return;" in src

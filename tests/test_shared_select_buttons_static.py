@@ -61,7 +61,7 @@ def test_library_select_follows_tidy():
     assert source.index('id="doclib-chats-tidy-btn"') < source.index('id="doclib-chats-select-btn"')
     assert source.index('id="doclib-research-tidy-btn"') < source.index('id="doclib-research-select-btn"')
     assert source.index('id="doclib-tidy-btn"') < source.index('id="doclib-select-btn"')
-    rule_start = css.rindex('[data-doclib-panel="documents"] #doclib-tidy-btn,')
+    rule_start = css.rindex("[data-doclib-panel='documents'] #doclib-tidy-btn,")
     rule = css[rule_start:rule_start + 150]
     assert "#doclib-select-btn" in rule
     assert "top: 1px;" in rule

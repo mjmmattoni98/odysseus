@@ -30,7 +30,7 @@ def test_inline_picker_css_reuses_shared_picker_classes():
     assert ".ge-inline-picker {" in css
     assert ".ge-inline-picker .cp-sl {" in css
     # The swatch body wraps so the picker sits below the trigger + suggestions.
-    assert ".ge-swatch-body { flex-wrap: wrap; }" in css
+    assert ".ge-swatch-body {\n  flex-wrap: wrap;\n}" in css
 
 
 def test_color_group_is_tall_enough_for_the_picker():

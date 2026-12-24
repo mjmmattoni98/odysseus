@@ -28,7 +28,7 @@ def test_load_branch_resolves_a_target_and_falls_back():
     src = QUICK_EDIT.read_text(encoding="utf-8")
     block = _selection_block(src)
     assert "const saved = state.savedSelections || [];" in block
-    assert "saved.find(s => s.name.toLowerCase() === lc) || saved.find(s => lc.includes(s.name.toLowerCase()))" in block
+    assert "saved.find((s) => s.name.toLowerCase() === lc) || saved.find((s) => lc.includes(s.name.toLowerCase()))" in block
     assert "if (!target && saved.length === 1) target = saved[0];" in block
     assert "if (!target) target = saved[saved.length - 1];" in block
     assert "if (_loadNamedSelection(target.id)) {" in block
@@ -46,7 +46,7 @@ def test_load_branch_precedes_select_all_and_follows_save():
     src = QUICK_EDIT.read_text(encoding="utf-8")
     save = src.index("if (/\\b(?:save|store)\\b/.test(p)) {")
     load = src.index("if (/\\bload\\b/.test(p)) {", save)
-    select_all = src.index("if (/\\bselect\\s+(?:all|everything)\\b", load)
+    select_all = src.index("if (\n            /\\bselect\\s+(?:all|everything)\\b", load)
     # Must precede the sky/subject branches so "load the selection as sky"
     # resolves the saved name instead of selecting the sky.
     sky = src.index("if (/\\bsky\\b/.test(p)) {", load)
@@ -56,12 +56,12 @@ def test_load_branch_precedes_select_all_and_follows_save():
 def test_load_named_selection_infrastructure_exists():
     src = SELECTION_CORE.read_text(encoding="utf-8")
     assert "function _loadNamedSelection(id) {" in src
-    assert "const saved = (state.savedSelections || []).find(item => item.id === id);" in src
+    assert "const saved = (state.savedSelections || []).find((item) => item.id === id);" in src
     assert "return _activateSelectionCanvas(saved.canvas, 'saved');" in src
     assert "loadNamedSelection: _loadNamedSelection," in EDITOR.read_text(encoding="utf-8")
 
 
 def test_coverage_doc_marks_load_and_reselect_as_ok():
     doc = COVERAGE.read_text(encoding="utf-8")
-    assert "| Select → Load | \"load the selection as sky\" | `_loadNamedSelection` | ✔ | ✔ | ✔ | OK |" in doc
-    assert "| Select → Reselect | \"reselect\" | `_reselectSelection` | ✔ | ✔ | ✔ | OK |" in doc
+    assert '| Select → Load                                                            | "load the selection as sky"       | `_loadNamedSelection`                     | ✔       | ✔   | ✔       | OK                                                                                                                                                |' in doc
+    assert '| Select → Reselect                                                        | "reselect"                        | `_reselectSelection`                      | ✔       | ✔   | ✔       | OK                                                                                                                                                |' in doc

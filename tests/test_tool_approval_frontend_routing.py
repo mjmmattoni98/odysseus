@@ -124,7 +124,7 @@ def test_ask_user_renderer_accepts_scoped_root_and_submit_callback():
     assert "if (accepted !== false) _markAskUserAnswered(card, text);" in renderer
     assert "if (accepted !== false) _markAskUserAnswered(card, label);" in renderer
     assert "scope.querySelectorAll('.ask-user-card:not(.ask-user-answered)')" in renderer
-    assert "if (role === 'user') _answerAskUserCards(box," in renderer
+    assert "if (role === 'user')\n      _answerAskUserCards(box," in renderer
     assert "if (role === 'user') removeAskUserCards(box);" not in renderer
     assert "document.dispatchEvent(new CustomEvent('odysseus:tool-approval', { detail }))" in renderer
 

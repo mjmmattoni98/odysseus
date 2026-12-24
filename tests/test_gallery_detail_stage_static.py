@@ -14,7 +14,7 @@ def test_gallery_detail_uses_fixed_media_stage_and_arrow_lanes():
     assert "height: 100%" in image_rule
     assert "padding-inline: 56px" in image_rule
     assert "overflow: hidden" in image_rule
-    assert '.gallery-modal-content:has(#gallery-detail[style*="flex"])' in css
+    assert ".gallery-modal-content:has(#gallery-detail[style*='flex'])" in css
     assert "height: 92vh" in css
 
 

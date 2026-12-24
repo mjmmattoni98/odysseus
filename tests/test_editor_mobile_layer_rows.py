@@ -19,11 +19,10 @@ def test_mobile_layer_rows_use_two_tracks():
 
 def test_active_action_strip_does_not_wrap():
     marker = (
-        ".ge-right-panel .ge-layers-list > .ge-layer-item"
-        ":not(.ge-adj-sub-item):not(.ge-mask-sub-item).active > .ge-layer-controls"
+        ".ge-right-panel\n    .ge-layers-list\n    > .ge-layer-item:not(.ge-adj-sub-item):not(.ge-mask-sub-item).active\n    > .ge-layer-controls"
     )
     assert marker in CSS
     idx = CSS.index(marker)
-    block = CSS[idx : idx + 400]
+    block = CSS[idx : CSS.index("}", idx)]
     assert "flex-wrap: nowrap;" in block
     assert "overflow-x: auto;" in block

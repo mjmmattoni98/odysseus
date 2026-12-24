@@ -14,10 +14,7 @@ const addMessage = renderer
   .slice(renderer.indexOf('export function addMessage('), renderer.indexOf('\nconst chatRenderer ='))
   .replace('export ', '');
 const resume = chat
-  .slice(
-    chat.indexOf('export async function resumeStream('),
-    chat.indexOf('\n  /**\n   * Check for background streams'),
-  )
+  .slice(chat.indexOf('export async function resumeStream('), chat.indexOf('\n/**\n * Check for background streams'))
   .replace('export ', '');
 const evidence = renderer
   .slice(renderer.indexOf('export function updateSearchStatus('), renderer.indexOf('\n/**\n * Build the RAG'))

@@ -43,7 +43,7 @@ def test_window_menu_is_a_real_toggle_kept_open():
     assert "if (!keepOpen) menu.hidden = true;" in WIRE
     assert "if (keepOpen) onOpen?.();" in WIRE
     assert "syncWindowChecks?.(document.getElementById('ge-window-menu'))" in WIRE
-    assert "syncWindowChecks?.(document.getElementById('ge-window-menu')), true);" in WIRE
+    assert "syncWindowChecks?.(document.getElementById('ge-window-menu')),\n    true,\n  );" in WIRE
     # composer computes the dots and supplies the toggle
     assert "function _syncWindowMenuChecks(menu)" in GALLERY
     assert "panelVisibility.isVisible(action)" in GALLERY
@@ -64,7 +64,7 @@ def test_history_row_stays_toggleable():
     # the row handler.
     assert "let suppressAway = false;" in WIRE
     assert "suppressAway = true;" in WIRE
-    assert "try { handler(item); } finally { suppressAway = false; }" in WIRE
+    assert "try {\n        handler(item);\n      } finally {\n        suppressAway = false;\n      }" in WIRE
     assert "if (suppressAway) return;" in WIRE
     # The floating panel closes on any outside pointerdown; clicking the menu
     # row must not count as "away" or the row's click would reopen it.
@@ -72,8 +72,8 @@ def test_history_row_stays_toggleable():
 
 
 def test_window_dot_uses_shared_active_glyph_css():
-    assert ".ge-window-toggle .ge-window-check { opacity: 0; }" in STYLE
-    assert ".ge-window-toggle.active .ge-window-check { opacity: 1; color: var(--red); }" in STYLE
+    assert ".ge-window-toggle .ge-window-check {\n  opacity: 0;\n}" in STYLE
+    assert ".ge-window-toggle.active .ge-window-check {\n  opacity: 1;\n  color: var(--red);\n}" in STYLE
 
 
 def test_shortcuts_row_toggles_off():

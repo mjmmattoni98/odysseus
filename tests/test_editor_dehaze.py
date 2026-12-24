@@ -33,7 +33,7 @@ def test_module_is_offline_and_deterministic():
 def test_dark_channel_and_atmospheric_light():
     src = _read(MODULE)
     assert "const mn = Math.min(r, g, b);" in src
-    assert "if (mn < best) { best = mn; br = r; bg = g; bb = b; }" in src
+    assert "if (mn < best) {\n            best = mn;\n            br = r;\n            bg = g;\n            bb = b;\n          }" in src
     # Atmospheric light = mean colour of the brightest 0.1% of the dark channel.
     assert "const topCount = Math.max(1, Math.round(total * 0.001));" in src
     assert "const ordered = Array.from(order).sort((a, b) => filtered[b] - filtered[a]);" in src
@@ -79,7 +79,7 @@ def test_gallery_editor_renderer_and_ops():
     assert "applyDehaze: () => _applyDehaze()," in src
     # Non-interactive control-op branch + alias.
     assert "if (id === 'dehaze') {" in control_commands
-    assert "dehaze: 'dehaze', 'haze-removal': 'dehaze', haze: 'dehaze'," in control_commands
+    assert "dehaze: 'dehaze',\n                'haze-removal': 'dehaze',\n                haze: 'dehaze'," in control_commands
     assert "return { id: 'dehaze', direct: true, amount: amt };" in control_commands
 
 

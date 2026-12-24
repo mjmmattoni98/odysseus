@@ -26,14 +26,14 @@ def test_history_list_participates_in_shared_library_expansion_layout():
     assert '${_researchIcon}<span>Research</span>' in panel
     assert '${_magnifyIcon}' in panel
     assert "pane.classList.toggle('research-results-view', tab !== 'research')" in panel
-    assert "display: flex; flex-direction: column; gap: 10px;" in css
+    assert "display: flex;\n  flex-direction: column;\n  gap: 10px;" in css
     assert ".research-tabs {\n  flex: 0 0 auto;\n  margin: -4px -4px 0;" in css
     title = css[css.index("#research-pane .research-history-title-row h2 {"):]
     title = title[:title.index("}")]
     assert "letter-spacing: 0;" in title
     desc = css[css.index("#research-pane .research-history-desc {"):]
     assert "font-size: 11px;" in desc[:desc.index("}")]
-    assert "font: inherit; font-size: 12px; cursor: pointer; text-align: left;" in css
+    assert "font: inherit;\n  font-size: 12px;\n  cursor: pointer;\n  text-align: left;" in css
     assert "#research-pane .research-history-search-wrap .memory-search-input" in css
     assert "height: 30px;" in css
     assert "background: color-mix(in srgb, var(--fg) 3%, transparent);" in css

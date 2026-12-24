@@ -91,7 +91,7 @@ def test_more9_filter_wire_branches_present():
 
 
 def test_more9_filter_apply_deps_are_threaded():
-    assert "applyGrain, applyTexturizer, applyPatchwork, applyCraquelure, applyCrosshatch," in WIRE
+    assert "applyGrain,\n  applyTexturizer,\n  applyPatchwork,\n  applyCraquelure,\n  applyCrosshatch," in WIRE
     for wrapper in (
         "applyGrain: () => _applyGrain(),",
         "applyTexturizer: () => _applyTexturizer(),",
@@ -139,7 +139,7 @@ def test_more9_renderers_reuse_live_filter_dialog():
 
 
 def test_more9_grain_is_seeded_monochrome_lcg():
-    assert "const rand = () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 8) / 0xffffff; };" in EFFECTS
+    assert "const rand = () => {\n    s = (s * 1664525 + 1013904223) & 0xffffffff;\n    return (s >>> 8) / 0xffffff;\n  };" in EFFECTS
     block = EFFECTS.split("export function grain(snap, v, dst)")[1].split("\nexport function ")[0]
     for channel in ("p[i]", "p[i + 1]", "p[i + 2]"):
         assert f"{channel} = clamp255({channel} + n);" in block, channel
@@ -153,8 +153,8 @@ def test_more9_texturizer_is_seeded_value_noise_relief():
 
 def test_more9_patchwork_averages_tiles_with_bevel():
     block = EFFECTS.split("export function patchwork(snap, v, dst)")[1].split("\nexport function ")[0]
-    assert "const bevel = (x === tx || y === ty) ? 20 : ((x === xe - 1 || y === ye - 1) ? -20 : 0);" in block
-    assert "const ar = n ? r / n : 0; const ag = n ? g / n : 0; const ab = n ? b / n : 0;" in block
+    assert "const bevel = x === tx || y === ty ? 20 : x === xe - 1 || y === ye - 1 ? -20 : 0" in block
+    assert "const ar = n ? r / n : 0;\n      const ag = n ? g / n : 0;\n      const ab = n ? b / n : 0;" in block
 
 
 def test_more9_craquelure_traces_noise_contours():
@@ -165,9 +165,9 @@ def test_more9_craquelure_traces_noise_contours():
 
 def test_more9_crosshatch_is_crossed_diagonal_strokes():
     block = EFFECTS.split("export function crosshatch(snap, v, dst)")[1].split("\nexport function ")[0]
-    assert "const a = ((x + y) % period + period) % period;" in block
-    assert "const b = ((x - y) % period + period) % period;" in block
-    assert "const line = (a < length || b < length) ? 1 : 0;" in block
+    assert "const a = (((x + y) % period) + period) % period;" in block
+    assert "const b = (((x - y) % period) + period) % period;" in block
+    assert "const line = a < length || b < length ? 1 : 0;" in block
 
 
 def test_more9_renderers_preserve_alpha():

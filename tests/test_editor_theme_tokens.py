@@ -12,11 +12,11 @@ CSS = (ROOT / "static" / "css" / "documents-gallery-editor.css").read_text()
 
 
 def test_checkbox_and_radio_use_the_app_dot():
-    assert 'body.ge-editor-open input[type="checkbox"],' in CSS
-    assert 'body.ge-editor-open input[type="radio"] {' in CSS
+    assert "body.ge-editor-open input[type='checkbox']," in CSS
+    assert "body.ge-editor-open input[type='radio'] {" in CSS
     assert "border-radius: 50%;" in CSS
     assert "border: 1.5px solid var(--border);" in CSS
-    assert 'body.ge-editor-open input[type="checkbox"]:checked' in CSS
+    assert "body.ge-editor-open input[type='checkbox']:checked" in CSS
     assert "background: var(--fg);" in CSS
 
 
@@ -28,7 +28,7 @@ def test_selects_use_the_select_tokens():
 
 
 def test_inputs_use_the_panel_tokens():
-    assert 'body.ge-editor-open input[type="text"],' in CSS
+    assert "body.ge-editor-open input[type='text']," in CSS
     assert 'body.ge-editor-open textarea {' in CSS
     assert "border: 1px solid var(--border);" in CSS
     assert "outline: 1px solid var(--red);" in CSS

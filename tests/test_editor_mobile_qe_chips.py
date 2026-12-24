@@ -16,9 +16,9 @@ def test_mobile_quick_edit_uses_chip_row():
 
 
 def test_mobile_quick_edit_orders_form_after_chips():
-    assert ".ge-ai-command-form { order: 2; }" in CSS
-    assert ".ge-ai-command-status { order: 3; }" in CSS
-    assert ".ge-ai-command-stack { order: 4; }" in CSS
+    assert ".ge-ai-command-form {\n    order: 2;\n  }" in CSS
+    assert ".ge-ai-command-status {\n    order: 3;\n  }" in CSS
+    assert ".ge-ai-command-stack {\n    order: 4;\n  }" in CSS
 
 
 def test_mobile_quick_edit_chip_hides_columns():

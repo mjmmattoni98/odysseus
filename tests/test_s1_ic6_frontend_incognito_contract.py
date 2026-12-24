@@ -18,7 +18,7 @@ def test_sessions_js_incognito_and_safe_hash_static_invariants():
     assert "function _isIncognitoEntry(s)" in src
     assert "fd.append('incognito', 'true')" in src
     assert "!_isIncognitoEntry(s)" in src
-    assert "const target = sessions.find(s => s.id === hashId && !s.archived && !_isIncognitoEntry(s));" in src
+    assert "const target = sessions.find((s) => s.id === hashId && !s.archived && !_isIncognitoEntry(s));" in src
     assert "if (target) selectSession(target.id);" in src
     assert "if (hashSession)" in src
     assert "targetId = hashSession.id;" in src

@@ -10,7 +10,7 @@ def test_both_minimized_window_docks_clear_the_composer():
     assert "#minimized-dock {" in CSS
     assert "bottom: var(--composer-clearance, 12px);" in CSS
     assert "#modal-dock {" in CSS
-    assert "bottom:var(--composer-clearance, 0px);" in CSS
+    assert "bottom: var(--composer-clearance, 0px);" in CSS
 
 
 def test_composer_clearance_tracks_input_and_attachment_height():

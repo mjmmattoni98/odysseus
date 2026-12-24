@@ -69,7 +69,7 @@ def test_default_chat_controls_use_only_owner_scoped_new_preferences():
 
     assert "fetch('/api/prefs'" in source
     assert "/api/models?background=false&foreground_fallback=true" in _ENDPOINT_CATALOG_SOURCE
-    assert "endpoints: function() { return _foregroundFallbackEndpoints; }" in source
+    assert "endpoints: function () {\n      return _foregroundFallbackEndpoints;\n    }" in source
     assert "saveForegroundPref('foreground_fallback_enabled'" in source
     assert "saveForegroundPref('foreground_model_fallbacks'" in source
     assert "allowReorder: true" in source
@@ -82,13 +82,12 @@ def test_default_chat_controls_use_only_owner_scoped_new_preferences():
     assert "return null;" in source
     assert "fallbackRetry.addEventListener('click'" in source
     assert "document.activeElement === fallbackRetry" in source
-    assert "catalog.registerForegroundFallbackEndpointRefresh(function(endpoints, error)" in source
+    assert "catalog.registerForegroundFallbackEndpointRefresh(function (endpoints, error)" in source
     assert "fallbackCatalogLoaded = false" in source
     assert "Failed to refresh fallback model choices" in source
     assert "function syncFallbackEditorReadiness()" in source
     assert (
-        "fallbackWidget.setDisabled(\n"
-        "        !fallbackPrefsLoaded || !fallbackCatalogLoaded"
+        "fallbackWidget.setDisabled(!fallbackPrefsLoaded || !fallbackCatalogLoaded"
     ) in source
     assert source.count("syncFallbackEditorReadiness();") == 7
     assert (
@@ -114,7 +113,7 @@ def test_default_chat_controls_use_only_owner_scoped_new_preferences():
     assert "' to position ' + (destination + 1)" in _FALLBACK_WIDGET_SOURCE
     assert "move.dataset.moveOffset = String(action.offset)" in _FALLBACK_WIDGET_SOURCE
     assert "if (focusTarget) focusTarget.focus()" in _FALLBACK_WIDGET_SOURCE
-    assert "onReordered: function(event)" in source
+    assert "onReordered: function (event)" in source
     assert "default_model_fallbacks" not in source
     # The default endpoint/model come from the model-defaults store (per
     # account for signed-in users, server-wide for admins); the fallback

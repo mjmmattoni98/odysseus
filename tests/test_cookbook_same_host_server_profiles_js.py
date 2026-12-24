@@ -39,7 +39,7 @@ def test_cookbook_submodules_resolve_visible_profile_selection():
     assert "_serverByVal?.(select.value)" in SERVE
     assert "_serverByVal?.(val)" in SERVE
     assert "_serverByVal?.(_es.remoteServerKey || _es.remoteHost || '')" in SERVE
-    assert "port: host ? (server?.port || _getPort(host) || '') : ''" in SERVE
+    assert "port: host ? server?.port || _getPort(host) || '' : ''" in SERVE
 
 
 def test_serve_launch_preflights_use_selected_target_and_port():

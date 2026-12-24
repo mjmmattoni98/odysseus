@@ -131,7 +131,7 @@ def test_text_tool_is_retained_across_editor_subsystems():
     history = (ROOT / "static/js/editor/history.js").read_text(encoding="utf-8")
     rasterize = (ROOT / "static/js/editor/rasterize-prompts.js").read_text(encoding="utf-8")
 
-    assert "text: { label: 'Text'" in toolbar
+    assert "text: {\n    label: 'Text'" in toolbar
     assert "const key = TOOL_SHORTCUTS[id]" in toolbar
     assert "toolKeyMap[key.toLowerCase()] = id" in toolbar
     assert "text: 'T'" in shortcuts

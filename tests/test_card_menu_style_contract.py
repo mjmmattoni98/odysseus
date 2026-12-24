@@ -29,7 +29,7 @@ def test_card_kebab_menus_share_font_rows_and_hover_behavior():
 
 
 def test_library_chat_card_menu_uses_standard_anchor_gap():
-    assert "dd.style.top = (rect.bottom + 4) + 'px'" in LIBRARY
+    assert "dd.style.top = rect.bottom + 4 + 'px'" in LIBRARY
 
 
 def test_card_menus_use_the_same_anchor_gap():

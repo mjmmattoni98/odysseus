@@ -44,7 +44,7 @@ def test_generate_route_forwards_the_picked_model():
     assert 'model_choice = str((body or {}).get("model") or "").strip()' in route
     assert 'payload["model"] = model_choice' in route
     assert "content = _json.dumps(payload)" in route
-    operation = CONTROL_COMMANDS.split("'ai.generateImage':", 1)[1].split("\n", 1)[0]
+    operation = CONTROL_COMMANDS.split("'ai.generateImage':", 1)[1].split("'ai.generativeExpand':", 1)[0]
     generation = (ROOT / 'static/js/editor/image-generation.js').read_text()
     assert '_generateImage(p || {})' in operation
     assert "_use_image_settings: true" in generation

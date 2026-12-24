@@ -23,6 +23,5 @@ def test_dock_head_buttons_match_float_dock_size():
 
 def test_dock_head_svg_rule_present():
     assert (
-        ".ge-dock-collapse svg, .ge-dock-detach svg, .ge-dock-tabs-more svg "
-        "{ width: 16px; height: 16px; flex: 0 0 auto; }" in CSS
+        ".ge-dock-collapse svg,\n.ge-dock-detach svg,\n.ge-dock-tabs-more svg {\n  width: 16px;\n  height: 16px;\n  flex: 0 0 auto;\n}" in CSS
     )

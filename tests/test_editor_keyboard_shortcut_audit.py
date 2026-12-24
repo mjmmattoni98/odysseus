@@ -47,7 +47,7 @@ def test_tool_key_selects_its_tool(tool, key):
     # The key is registered in the shared shortcut map …
     assert _tool_shortcuts()[tool] == key
     # … the tool exists in the palette (so a `[data-tool]` button is rendered) …
-    assert ("\n  " + tool + ": { label: '") in TOOLBAR_JS
+    assert ("\n  " + tool + ": {\n    label: '") in TOOLBAR_JS
     # … and the keyboard handler focuses the palette by key.
     assert "const toolId = toolKeyMap[e.key.toLowerCase()];" in KEYBOARD_JS
     assert 'const flyoutItem = toolbar.querySelector(`[data-tool-option="${toolId}"]`);' in KEYBOARD_JS
@@ -76,9 +76,9 @@ def test_zoom_tool_z_is_wired_to_a_real_canvas_behaviour():
 
 def test_ctrl_z_undo_and_ctrl_shift_z_redo():
     assert "if (e.key.toLowerCase() === 'z') {" in KEYBOARD_JS
-    assert "if (e.shiftKey) redo(); else undo();" in KEYBOARD_JS
+    assert "if (e.shiftKey) redo();\n          else undo();" in KEYBOARD_JS
     # Undo/redo must override the browser's native undo inside the editor.
-    assert "e.preventDefault(); e.stopPropagation();" in KEYBOARD_JS
+    assert "e.preventDefault();\n          e.stopPropagation();" in KEYBOARD_JS
 
 
 def test_ctrl_j_duplicates_selection_pixels_or_the_active_layer():
@@ -99,9 +99,9 @@ def test_ctrl_d_deselects():
 def test_ctrl_t_starts_free_transform_while_shift_and_alt_stay_resize_and_legacy():
     # Plain Ctrl/Cmd+T starts a free transform (Photoshop parity). The branch
     # is keyed on !shiftKey, so Ctrl+Alt+T (the legacy alias) also lands here.
-    assert "if (!e.shiftKey && e.code === 'KeyT') { e.preventDefault(); e.stopPropagation(); startTransform(); return; }" in KEYBOARD_JS
+    assert "if (!e.shiftKey && e.code === 'KeyT') {\n          e.preventDefault();\n          e.stopPropagation();\n          startTransform();\n          return;\n        }" in KEYBOARD_JS
     # Ctrl+Shift+T keeps the canvas-resize prompt.
-    assert "if (e.shiftKey && e.key === 'T') { e.preventDefault(); e.stopPropagation(); resizeCustomPrompt(); return; }" in KEYBOARD_JS
+    assert "if (e.shiftKey && e.key === 'T') {\n          e.preventDefault();\n          e.stopPropagation();\n          resizeCustomPrompt();\n          return;\n        }" in KEYBOARD_JS
 
 
 def test_bracket_keys_scale_the_brush_proportionally():

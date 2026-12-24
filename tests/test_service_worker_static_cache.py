@@ -162,7 +162,7 @@ def test_offline_fallback_ignores_only_an_origin_vary_inside_the_current_cache()
     assert "const cache = await caches.open(CACHE_NAME);" in helper
     assert "await cache.match(request);" in helper
     assert "cache.matchAll(request, { ignoreVary: true })" in helper
-    assert ".every(name => name === 'origin')" in helper
+    assert ".every((name) => name === 'origin')" in helper
     assert "|| Response.error();" in helper
     # No other lookup may relax Vary or search caches left by other versions.
     assert SW.count("ignoreVary") == 1
@@ -187,7 +187,7 @@ def test_cache_name_matches_versioned_precache_contract():
 def test_activation_removes_every_other_cache_version():
     assert re.search(r"const CACHE_NAME = 'odysseus-v\d+-[a-z0-9-]+';", SW)
     activate = SW[SW.index("self.addEventListener('activate'"):SW.index("async function cachedStaticFile")]
-    assert "keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))" in activate
+    assert "keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))" in activate
     assert "self.clients.claim()" in activate
 
 

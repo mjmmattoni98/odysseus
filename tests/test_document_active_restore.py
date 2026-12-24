@@ -15,7 +15,7 @@ def test_active_document_is_persisted_per_session():
 
 def test_session_restore_prefers_exact_remembered_document():
     assert "const rememberedDocId = localStorage.getItem(_docActiveKey(sessionId));" in DOC_JS
-    assert "activeDocs.find(doc => doc.id === rememberedDocId) || activeDocs[0]" in DOC_JS
+    assert "activeDocs.find((doc) => doc.id === rememberedDocId) || activeDocs[0]" in DOC_JS
 
 
 def test_session_restore_rehydrates_existing_tab_content_without_http_cache():

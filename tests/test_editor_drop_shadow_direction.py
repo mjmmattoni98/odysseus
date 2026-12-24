@@ -13,8 +13,8 @@ def test_drop_shadow_dialog_selects_a_direction_and_distance():
     assert "angle: Math.round((Math.atan2(-y, x) * 180) / Math.PI)," in RETAINED
     assert "x: Math.round(Math.cos(radians) * distance)," in RETAINED
     assert "y: Math.round(-Math.sin(radians) * distance)," in RETAINED
-    assert "{ key: 'distance', label: 'Distance', min: 0, max: 200, step: 1, value: _shadowAngleDistance" in RETAINED
-    assert "{ key: 'angle', label: 'Direction', min: -180, max: 180, step: 1, value: _shadowAngleDistance" in RETAINED
+    assert "{\n                  key: 'distance',\n                  label: 'Distance',\n                  min: 0,\n                  max: 200,\n                  step: 1,\n                  value: _shadowAngleDistance" in RETAINED
+    assert "{\n                  key: 'angle',\n                  label: 'Direction',\n                  min: -180,\n                  max: 180,\n                  step: 1,\n                  value: _shadowAngleDistance" in RETAINED
     assert "{ key: 'x', label: 'Horizontal'" not in EDITOR + RETAINED
     assert "{ key: 'y', label: 'Vertical'" not in EDITOR + RETAINED
     # Both the add and the edit dialogs turn the values back into offsets.
