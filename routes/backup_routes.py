@@ -72,7 +72,10 @@ def _merge_by_id(current, incoming: list) -> list:
 
 
 def setup_backup_routes(memory_manager, preset_manager, skills_manager) -> APIRouter:
-    router = APIRouter(tags=["backup"])
+    from fastapi import Depends
+    from src.agent_runtime.authority import refuse_internal_tool_request
+    router = APIRouter(tags=["backup"],
+                       dependencies=[Depends(refuse_internal_tool_request)])
 
     # ── Server-side backups ──
     # Plain `def` handlers: they touch the filesystem, so FastAPI runs them in

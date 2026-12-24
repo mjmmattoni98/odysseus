@@ -11,6 +11,14 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 
 
+def enable_native_document_durability(engine):
+    """Override the worker's synchronous=OFF only on this writer engine."""
+    @event.listens_for(engine, "connect")
+    def restore_full_sync(connection, _record):
+        # The application already enables WAL and foreign keys on each connection.
+        connection.execute("PRAGMA synchronous=FULL").close()
+
+
 @contextmanager
 def disposable_database(tmp_path):
     """Own the database file and engine; keep the canonical ORM classes intact."""
