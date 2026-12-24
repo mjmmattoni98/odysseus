@@ -152,6 +152,18 @@ generation expects a report and sidecar from each CI shard. To use reports
 from a different matrix size, pass `--expected-shards` to
 `scripts/generate_shard_durations.py`.
 
+## Whole suite locally
+
+```bash
+./venv/bin/python tests/run_parallel.py             # shard count from cores and free memory
+./venv/bin/python tests/run_parallel.py --jobs 6
+./venv/bin/python tests/run_parallel.py --isolated  # private network namespace, as in CI
+```
+
+It runs every shard at the same time, prints the failed tests and totals, and
+names the directory with the full logs. Arguments after `--` go to pytest. It
+needs less memory than `pytest -n`, where every worker imports the whole suite.
+
 ## Local pytest workers
 
 Install the application environment and parallel test tooling with
