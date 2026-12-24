@@ -3,6 +3,7 @@ import sys
 import os
 import types
 import importlib.util
+from pathlib import Path
 from unittest.mock import MagicMock
 from httpx import AsyncClient as RealHTTPXAsyncClient
 import pytest
@@ -131,13 +132,6 @@ def _shard_files(config, spec):
     return cached
 
 
-def _shard_inventory(config):
-    """Files that define tests, across all shards."""
-    from tests._shards import scan_test_files
-
-    return {key for key, flags in scan_test_files(config.rootpath).items() if flags}
-
-
 def pytest_ignore_collect(collection_path, config):
     """Skip importing test files that belong to another shard.
 
@@ -193,8 +187,9 @@ def pytest_collection_modifyitems(config, items):
     production module. See ``tests/_taxonomy.py`` for the classification rules.
 
     Sharding normally happens earlier, in ``pytest_ignore_collect``. What is left
-    here is the collection export, plus deselecting items from outside the
-    planned files (another rootdir), which only shard 1 keeps.
+    here is the collection export, plus partitioning items from outside the
+    planned files (no ``tests`` directory under rootdir). Every shard collects
+    those, so every shard computes the same partition of them.
     """
     from tests._taxonomy import markers_for_path
 
@@ -212,17 +207,23 @@ def pytest_collection_modifyitems(config, items):
     if spec is None and not export_requested:
         return
 
-    from tests._shards import relative_file_key
+    from tests._shards import plan_collected_files, relative_file_key
 
     root = getattr(config, "rootpath", None)
-    planned = None
+    keys = [relative_file_key(getattr(item, "path", None) or item.fspath, root) for item in items]
+    inventory = set(keys)
+    assigned: set[str] = set()
     if spec is not None and not spec.selects_everything:
-        planned, selected_files = _shard_files(config, spec)
+        planned, own = _shard_files(config, spec)
+        unplanned = [
+            (key, item.get_closest_marker("slow") is not None)
+            for key, item in zip(keys, items) if key not in planned
+        ]
+        assigned = own | plan_collected_files(unplanned, spec.count, root)[spec.index - 1]
+        inventory = planned | {key for key, _ in unplanned}
         selected, deselected = [], []
-        for item in items:
-            key = relative_file_key(getattr(item, "path", None) or item.fspath, root)
-            keep = key in selected_files if key in planned else spec.index == 1
-            (selected if keep else deselected).append(item)
+        for key, item in zip(keys, items):
+            (selected if key in assigned else deselected).append(item)
         if deselected:
             config.hook.pytest_deselected(items=deselected)
         items[:] = selected
@@ -246,9 +247,12 @@ def pytest_collection_modifyitems(config, items):
             selected_test_names.setdefault(sk, []).append(test_ident)
 
         payload = {
-            # Every shard reports the same suite-wide inventory, so telemetry can
-            # still prove that the shards together cover all of it.
-            "collected_files": sorted(_shard_inventory(config) | set(selected_keys)),
+            # The same suite-wide inventory in every shard. Each of its files must
+            # be claimed by one shard, as selected or as empty, so a file that no
+            # shard ran stays detectable.
+            "collected_files": sorted(inventory),
+            # Assigned here but yielding no test: module-level skips, helpers.
+            "empty_files": sorted(assigned - set(selected_keys)),
             "selected_files": sorted(set(selected_keys)),
             "selected_test_counts": selected_test_counts,
             "selected_test_names": selected_test_names,
@@ -256,7 +260,6 @@ def pytest_collection_modifyitems(config, items):
 
         if export_path:
             import json
-            from pathlib import Path
             ep = Path(export_path)
             ep.parent.mkdir(parents=True, exist_ok=True)
             ep.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

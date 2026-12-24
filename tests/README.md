@@ -134,7 +134,8 @@ can have several `area_*` markers, so the planner uses file paths directly.
 A shard imports only its own files. The plan is made from file names, source
 text and the duration manifest before collection starts, so an `N`-way local run
 does not import the whole suite `N` times. Files in which the planner sees no
-test definition go to shard 1. Tests must not rely on another test file having
+test definition go to shard 1. The collection export lists the assigned files
+that yielded no test as `empty_files`. Tests must not rely on another test file having
 been imported first.
 
 The planner places the heaviest file on the lightest shard at each step. It

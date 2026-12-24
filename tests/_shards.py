@@ -141,6 +141,18 @@ def scan_test_files(root: str | Path) -> dict[str, list[bool]]:
     return files
 
 
+def plan_collected_files(
+    entries: Iterable[tuple[str, bool]],
+    count: int,
+    root: str | Path | None = None,
+) -> tuple[frozenset[str], ...]:
+    """Partition the files of ``(file_key, is_slow)`` entries, one per test."""
+    durations = load_duration_manifest(root=root)
+    weights = accumulate_file_weights(entries, durations=durations)
+    fixed_loads = default_fixed_shard_loads(count, durations_active=durations is not None)
+    return plan_shards(weights, count, fixed_loads=fixed_loads)
+
+
 def plan_test_files(root: str | Path, count: int) -> tuple[frozenset[str], ...]:
     """Partition the test files under ``root`` without importing any of them.
 
@@ -148,14 +160,8 @@ def plan_test_files(root: str | Path, count: int) -> tuple[frozenset[str], ...]:
     a test this scan cannot see still runs exactly once.
     """
     files = scan_test_files(root)
-    durations = load_duration_manifest(root=root)
-    weights = accumulate_file_weights(
-        ((key, slow) for key, flags in files.items() for slow in flags),
-        durations=durations,
-    )
-    fixed_loads = default_fixed_shard_loads(count, durations_active=durations is not None)
-    plan = plan_shards(weights, count, fixed_loads=fixed_loads)
-    return (plan[0] | (files.keys() - weights.keys()), *plan[1:])
+    plan = plan_collected_files(((key, slow) for key, flags in files.items() for slow in flags), count, root)
+    return (plan[0] | {key for key, flags in files.items() if not flags}, *plan[1:])
 
 
 def item_weight(is_slow: bool) -> float:
