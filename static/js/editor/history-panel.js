@@ -268,5 +268,5 @@ export function createHistoryPanel({ undo, redo, takeSnapshot, restoreSnapshot, 
     }
   }
 
-  return { toggleHistoryPanel, refreshHistoryPanelIfOpen, renderHistoryList, renderSnapshots, jumpToHistory };
+  return { toggleHistoryPanel, closeHistoryPanel, refreshHistoryPanelIfOpen, renderHistoryList, renderSnapshots, jumpToHistory };
 }

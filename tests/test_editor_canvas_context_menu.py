@@ -73,6 +73,40 @@ def test_pixel_brush_entry_is_checked_when_pixel_mode_active():
     assert items["checked"] is True
 
 
+def test_hovering_a_submenu_item_opens_it_and_keeps_it_open():
+    result = run_node(
+        f"""
+        class El {{
+          constructor() {{ this.children = []; this.listeners = {{}}; this.style = {{}}; this.classList = {{ add() {{}} }}; }}
+          appendChild(child) {{ this.children.push(child); child.parent = this; }}
+          append(...items) {{ items.forEach((item) => this.appendChild(item)); }}
+          remove() {{ this.parent.children = this.parent.children.filter((c) => c !== this); }}
+          setAttribute() {{}}
+          focus() {{}}
+          querySelector() {{ return this.children[0]; }}
+          getBoundingClientRect() {{ return {{ left: 0, right: 10, top: 0, width: 10, height: 10 }}; }}
+          addEventListener(type, run) {{ (this.listeners[type] ??= []).push(run); }}
+        }}
+        const body = new El();
+        const preset = {{ value: 'soft', options: [{{ value: 'soft', textContent: 'Soft' }}] }};
+        globalThis.window = {{ innerWidth: 800, innerHeight: 600, addEventListener() {{}} }};
+        globalThis.document = {{
+          body, createElement: () => new El(), addEventListener() {{}}, querySelector: () => null,
+          getElementById: (id) => (id === 'ge-brush-preset' ? preset : null),
+        }};
+        const {{ state }} = await import({json.dumps(STATE)});
+        const {{ openCanvasContextMenu, buildCanvasMenuItems }} = await import({json.dumps(MODULE)});
+        state.editorOpen = true;
+        state.tool = 'brush';
+        openCanvasContextMenu({{ clientX: 0, clientY: 0 }});
+        const index = buildCanvasMenuItems('brush').findIndex((i) => i.submenu);
+        for (const run of body.children[0].children[index].listeners.pointerenter) run();
+        console.log(JSON.stringify({{ menus: body.children.length }}));
+        """
+    )
+    assert result["menus"] == 2
+
+
 def test_selection_tool_menu_has_selection_ops():
     ls = labels(menu_for("marquee", selection=True))
     assert "Select All" in ls

@@ -1553,7 +1553,7 @@ function _setCardRunning(card, on) {
 }
 
 // Reflect a test/audit verdict on the (possibly collapsed) card header without
-// a full reload: the glowing audit dot, the confidence %, and the pass check.
+// a full reload: the status pill's colour and verdict glyph.
 // Works whether the card is expanded or folded so a test that finishes after
 // you collapse still updates the card.
 function _applyVerdictToHeader(card, verdict) {
@@ -1569,12 +1569,6 @@ function _applyVerdictToHeader(card, verdict) {
   const header = card.querySelector('.skill-card-header');
   if (header) {
     header.querySelectorAll('.skill-audit-dot').forEach(n => n.remove());
-  }
-  const newConf = { pass: 95, needs_work: 60, fail: 40 }[verdict];
-  const statsEl = card.querySelector('.skill-stats');
-  if (statsEl && newConf != null) {
-    const confEl = statsEl.querySelector('.skill-conf');
-    if (confEl) { confEl.textContent = newConf + '%'; confEl.style.color = _confColor(newConf); }
   }
   // Fold the verdict into the status (draft / published) pill — colour the
   // pill itself and append a tiny check/warn/cross glyph so the audit result
@@ -1692,6 +1686,7 @@ let _auditPoll = null;
 let _auditSeenResults = 0;
 
 function _confirmAuditSkills(label) {
+  // eslint-disable-next-line no-async-promise-executor -- its only await is inside try/catch
   return new Promise(async resolve => {
     let overlay = document.getElementById('skills-audit-confirm-overlay');
     if (!overlay) {

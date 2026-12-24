@@ -558,6 +558,7 @@ const _restoreHistorySnapshot = _history.restoreHistorySnapshot;
 const _deleteHistorySnapshot = _history.deleteHistorySnapshot;
 const _listHistorySnapshots = _history.listHistorySnapshots;
 const _toggleHistoryPanel = _history.toggleHistoryPanel;
+const _closeHistoryPanel = _history.closeHistoryPanel;
 const _refreshHistoryPanelIfOpen = _history.refreshHistoryPanelIfOpen;
 
 // The layer hover thumbnail lives in editor/layer-thumb.js.

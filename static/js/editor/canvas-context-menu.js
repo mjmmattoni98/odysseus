@@ -208,7 +208,7 @@ function buildItemEl(item, close) {
     if (item.submenu) return;
     try { item.onSelect?.(); } finally { close(); }
   });
-  btn.addEventListener('pointerenter', () => { closeSubmenu(); });
+  if (!item.submenu) btn.addEventListener('pointerenter', () => { closeSubmenu(); });
   return btn;
 }
 
@@ -240,7 +240,7 @@ function openSubmenu(anchor, spec) {
   closeSubmenu();
   const items = typeof spec === 'function' ? spec() : spec;
   if (!items || !items.length) return;
-  subMenu = buildMenuEl(items, closeAll);
+  subMenu = buildMenuEl(items, closeCanvasContextMenu);
   subMenu.classList.add('ge-canvas-menu-sub');
   document.body.appendChild(subMenu);
   const a = anchor.getBoundingClientRect();

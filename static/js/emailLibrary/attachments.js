@@ -10,6 +10,7 @@
 
 import spinnerModule from '../spinner.js';
 import * as Modals from '../modalManager.js';
+import uiModule from '../ui.js?v=20260916largetoolscroll1';
 import { state } from './state.js';
 import { _esc } from './utils.js';
 import { _acct, _openCalendarEventFromEmail, _prepareEmailWindowForDocument } from './index.js';

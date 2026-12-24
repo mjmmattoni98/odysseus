@@ -1831,7 +1831,7 @@ export function mdToHtml(src, opts) {
     const placeholder = `___MATH_BLOCK_${mathBlocks.length}___`;
     let html;
     if (window.katex) {
-      html = katex.renderToString(raw, { displayMode, throwOnError: false });
+      html = window.katex.renderToString(raw, { displayMode, throwOnError: false });
     } else {
       sawPendingMath = true;
       html = `<span class="${MATH_PENDING_CLASS}" data-display="${displayMode}">${escapeHtml(raw)}</span>`;

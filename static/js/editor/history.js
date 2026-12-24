@@ -564,6 +564,7 @@ export function createHistory({
     deleteHistorySnapshot: _deleteHistorySnapshot,
     listHistorySnapshots: _listHistorySnapshots,
     toggleHistoryPanel: _toggleHistoryPanel,
+    closeHistoryPanel: _historyPanel.closeHistoryPanel,
     refreshHistoryPanelIfOpen: _refreshHistoryPanelIfOpen,
   };
 }

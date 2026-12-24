@@ -75,7 +75,6 @@ export function createEditorControl({ handlers = {}, getState = null, version = 
     for (const step of list) {
       const op = step && step.op;
       const params = (step && step.params) || {};
-      // eslint-disable-next-line no-await-in-loop
       const res = await invoke(op, params);
       results.push(res);
       if (!res.ok) break;

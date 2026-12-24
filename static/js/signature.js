@@ -450,9 +450,9 @@ export function capture(opts = {}) {
 }
 
 // ── pick: show saved signatures + new tile ───────────────────────────────
-export function pick(opts = {}) {
-  return new Promise(async (resolve) => {
-    const sigs = await _listSignatures();
+export async function pick(opts = {}) {
+  const sigs = await _listSignatures();
+  return new Promise((resolve) => {
     const tiles = sigs.map((s) => {
       const dataUrl = _safeSignatureDataUrl(s.data_url);
       if (!dataUrl) return '';

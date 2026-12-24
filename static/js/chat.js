@@ -6219,7 +6219,6 @@ import { setActionLabel } from './a11yLabel.js';
                 // Preserve the live answer and append the escaped error.
                 const terminalBody =
                   _catchViewHolder?.querySelector('.body')
-                  || roundHolder?.querySelector('.body')
                   || document.querySelector('.msg-ai:last-of-type .body');
                 if (terminalBody) {
                   const terminalNote = document.createElement('div');

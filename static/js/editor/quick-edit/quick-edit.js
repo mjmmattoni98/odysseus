@@ -2588,6 +2588,7 @@ export function createQuickEdit({
             if (_quickEditActiveJob === job) _quickEditActiveJob = null;
             job.onChange = null;
             job.controller = null;
+            // eslint-disable-next-line no-unsafe-finally -- the catch above never rethrows
             if (job.cancelled) continue;
             renderJobStack();
             setTimeout(() => dismissJob(job), job.status === 'error' ? 3200 : 1600);

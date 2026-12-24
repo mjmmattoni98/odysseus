@@ -472,14 +472,6 @@ function typewriterReply(text, options = {}) {
       uiModule.scrollHistory();
       if (i >= text.length) {
         clearInterval(iv);
-        if (options.renderMarkdown) {
-          requestAnimationFrame(() => {
-            body.style.whiteSpace = '';
-            body.innerHTML = markdownModule.processWithThinking(markdownModule.squashOutsideCode(text));
-            if (markdownModule.renderMermaid) markdownModule.renderMermaid(body);
-            uiModule.scrollHistory();
-          });
-        }
         div.dataset.raw = text;
         div.appendChild(_slashFooter(div));
         _persistMsg('assistant', text, { source: 'slash' });

@@ -4608,7 +4608,7 @@ function startOdysseusApp() {
 
   // Section collapse/expand + drag reorder (extracted to js/section-management.js)
   initSectionCollapse(Storage);
-  initSectionDrag(Storage, loadUIVis);
+  initSectionDrag(Storage, window.loadUIVis);
   // Everyday tools pinned first; the rest behind "More tools" (sidebar + rail)
   initToolPins(Storage);
   
