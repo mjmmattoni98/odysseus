@@ -71,3 +71,9 @@ if "up" in args and failure == "up":
     if failure != "up":
         execute = next(command for command in commands if "exec" in command)
         assert execute[-2:] == ["--running", "--live"]
+
+
+def test_settings_template_keeps_the_exact_marker_bootstrap_replaces():
+    root = Path(__file__).resolve().parents[1]
+    template = (root / "config/searxng/settings.yml").read_text(encoding="utf-8")
+    assert template.count('"__SEARXNG_SECRET__"') == 1

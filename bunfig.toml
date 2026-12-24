@@ -20,6 +20,8 @@ printWidth = 120
 ignorePatterns = [
   # Vendored bundles stay byte-identical to their releases.
   "/static/lib/",
+  # docker/searxng/bootstrap.py replaces the secret placeholder by exact text.
+  "/config/searxng/settings.yml",
   # Prompt text that is sent to models.
   "/resources/skills/",
   "/integrations/**/SKILL.md",
