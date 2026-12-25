@@ -2412,7 +2412,7 @@ def _convert_function_call(name: str, arguments: str):
         if args is not None:
             logger.warning("Repaired malformed function call arguments")
         else:
-            logger.error(f"Failed to parse function call arguments for {name}: {arguments}")
+            logger.error("Failed to parse function call arguments")
             return None, f"The arguments for '{name}' are not valid JSON. Send a single JSON object."
 
     # Some models emit valid JSON that isn't an object (e.g. a bare array
@@ -2427,9 +2427,9 @@ def _convert_function_call(name: str, arguments: str):
             or name in BUILTIN_EMAIL_TOOLS
             or normalized_name in BUILTIN_EMAIL_TOOLS
         ):
-            logger.warning(f"Non-object email function call arguments for {name}: {args!r}; rejecting")
+            logger.warning("Rejecting non-object email function call arguments")
             return None, f"The arguments for '{name}' must be a JSON object."
-        logger.warning(f"Non-object function call arguments for {name}: {args!r}; treating as empty")
+        logger.warning("Treating non-object function call arguments as empty")
         args = {}
 
     if not isinstance(arguments, str):
@@ -2460,7 +2460,7 @@ def _convert_function_call(name: str, arguments: str):
             ):
                 normalized_urls.append(item[0])
             elif isinstance(item, list):
-                logger.warning("Rejecting ambiguous nested web_fetch URL item: %r", item)
+                logger.warning("Rejecting ambiguous nested web_fetch URL item")
                 return None, "web_fetch urls must contain explicit URL strings or [url, label] pairs."
             else:
                 normalized_urls.append(item)
@@ -2514,7 +2514,7 @@ def _convert_function_call(name: str, arguments: str):
 
     required_args = _REQUIRED_NATIVE_TOOL_ARGS.get(tool_type)
     if required_args and not any(str(args.get(key) or "").strip() for key in required_args):
-        logger.warning(f"Rejecting empty required arguments for function call {name}: {args!r}")
+        logger.warning("Rejecting function call with missing required arguments")
         return None, (
             f"'{name}' needs a non-empty "
             + " or ".join(f"'{key}'" for key in required_args)
@@ -2530,7 +2530,7 @@ def _convert_function_call(name: str, arguments: str):
         email_name = normalized_name if normalized_name in BUILTIN_EMAIL_TOOLS else name
         return ToolBlock(f"mcp__email__{email_name}", json.dumps(args) if args else "{}"), None
     if tool_type not in TOOL_TAGS:
-        logger.warning(f"Unknown function call: {name}")
+        logger.warning("Rejecting unknown function call")
         return None, f"There is no tool named '{name}'. Call one of the tools provided for this turn by its exact name."
 
     # Convert structured args back to the text format each tool expects
