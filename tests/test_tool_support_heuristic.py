@@ -24,25 +24,24 @@ def _compute_is_api_model(model: str, endpoint_url: str, endpoint_supports=None)
 
     model_supports_tools = any(kw in model_lc for kw in (
         "gpt-4", "gpt-5", "gpt-o", "claude", "gemini", "gemma",
-        "qwen3", "qwen2.5", "mixtral", "mistral", "llama-3.1", "llama-3.2",
+        "qwen3", "qwen4", "qwen2.5", "mixtral", "mistral", "llama-3.1", "llama-3.2",
         "llama-3.3", "llama-4", "llama3.1", "llama3.2", "llama3.3", "llama4",
         "minimax", "kimi", "yi-", "phi-3", "phi-4", "command-r",
         "glm-4", "internlm", "hermes",
         "deepseek-v", "deepseek-chat",
     ))
-    model_no_tools = any(kw in model_lc for kw in (
-        "deepseek-r1",
-        "gpt-oss",
-    ))
+    model_no_tools = "deepseek-r1" in model_lc
+    model_text_default = "gpt-oss" in model_lc
+    ollama_route = (
+        _is_ollama_native_url(endpoint_url)
+        or _is_ollama_openai_compat_url(endpoint_url)
+    )
 
+    if endpoint_supports is False or (model_no_tools and ollama_route):
+        return False
     if endpoint_supports is True:
         return True
-    if (
-        endpoint_supports is False
-        or model_no_tools
-        or _is_ollama_native_url(endpoint_url)
-        or _is_ollama_openai_compat_url(endpoint_url)
-    ):
+    if ollama_route or model_no_tools or model_text_default:
         return False
     return any(h in endpoint_url for h in _API_HOSTS) or model_supports_tools
 
@@ -108,13 +107,26 @@ class TestDeepSeekToolSupport:
 
     # --- endpoint_supports override takes priority ---
 
-    def test_endpoint_supports_true_overrides_blocklist(self):
-        """A user who explicitly sets supports_tools=True on their endpoint
-        can force tool schemas even for deepseek-r1 (e.g. custom server)."""
+    def test_deepseek_r1_hard_no_tools_beats_endpoint_supports_true(self):
+        """deepseek-r1 rejects schemas on Ollama; the hard no-tools family
+        must win on Ollama even when an endpoint sets supports_tools=True."""
         result = _compute_is_api_model(
             "deepseek-r1:7b", "http://localhost:11434/v1", endpoint_supports=True
         )
-        assert result is True
+        assert result is False
+
+    def test_deepseek_r1_non_ollama_explicit_enable_gets_tools(self):
+        assert _compute_is_api_model(
+            "deepseek-r1:7b", "http://localhost:8080/v1", endpoint_supports=True,
+        ) is True
+
+    def test_deepseek_r1_non_ollama_default_stays_textual(self):
+        assert _compute_is_api_model(
+            "deepseek-r1:7b", "https://api.deepseek.com/v1",
+        ) is False
+        assert _compute_is_api_model(
+            "deepseek-r1-distill-qwen2.5-32b", "http://localhost:8080/v1",
+        ) is False
 
     def test_endpoint_supports_true_overrides_ollama_default(self):
         """A user can still explicitly opt a known-good Ollama endpoint into
@@ -305,6 +317,24 @@ class TestOllamaCapabilityAutoDetection:
         assert self._route(
             monkeypatch, "qwen3.8:27b", "http://localhost:11434/v1",
             endpoint_supports=False, capability=True,
+        ) is False
+
+    def test_deepseek_hard_no_tools_beats_explicit_endpoint_enable(self, monkeypatch):
+        assert self._route(
+            monkeypatch, "deepseek-r1:7b", "http://localhost:11434/v1",
+            endpoint_supports=True, capability=True,
+        ) is False
+
+    def test_deepseek_non_ollama_explicit_endpoint_enable(self, monkeypatch):
+        assert self._route(
+            monkeypatch, "deepseek-r1:7b", "http://localhost:8080/v1",
+            endpoint_supports=True, capability=None,
+        ) is True
+
+    def test_deepseek_non_ollama_default_stays_textual(self, monkeypatch):
+        assert self._route(
+            monkeypatch, "deepseek-r1-distill-qwen2.5-32b",
+            "http://localhost:8080/v1", endpoint_supports=None, capability=None,
         ) is False
 
     def test_explicit_endpoint_enable_wins(self, monkeypatch):

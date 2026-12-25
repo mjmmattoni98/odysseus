@@ -478,7 +478,13 @@ def resolve_capabilities(*, candidates, policy, execution_allowed=False, workspa
         inputs = None
         if required_read is not None and tool == canonical_tool(required_read.tool):
             read = ExactOperation.normalize(tool, json.dumps(required_read.execution_args()))
-            inputs = frozenset({read.input})
+            if required_read.allows_safe_extra_args():
+                # Keep the sealed action, allow schema-valid/whitelisted read
+                # filters chosen by the model (for example calendar
+                # start/end/query on a sealed list_events grant).
+                inputs = None
+            else:
+                inputs = frozenset({read.input})
             if actions is not None and read.action is not None:
                 actions &= {read.action}
         if tool == 'private_browser':
@@ -571,9 +577,11 @@ def approval_eligible(authority, operation, *, security=None, contract=None):
         return False
     required_read = getattr(contract, 'required_read_operation', None)
     if required_read is not None and canonical_tool(required_read.tool) == operation.tool:
-        from src.agent_runtime.authority import ExactOperation
-        sealed = ExactOperation.normalize(required_read.tool, json.dumps(required_read.execution_args()))
-        if (operation.tool, operation.input) != (sealed.tool, sealed.input):
+        try:
+            actual_args = json.loads(operation.input)
+        except (TypeError, ValueError):
+            return False
+        if not isinstance(actual_args, dict) or not required_read.accepts(operation.tool, actual_args):
             return False
     return requires_exact_operation(operation.tool, operation.input, authority)
 

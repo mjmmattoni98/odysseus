@@ -46,7 +46,18 @@ def embedding_model(model: str | None = None) -> str:
 
 
 def _environment_embedding_url() -> str:
-    return os.getenv("EMBEDDING_URL") or f"http://{os.getenv('LLM_HOST', 'localhost')}:11434/v1/embeddings"
+    explicit = os.getenv("EMBEDDING_URL")
+    if explicit:
+        return explicit
+    host = (os.getenv("LLM_HOST", "localhost") or "localhost").strip() or "localhost"
+    if host.lower() in {"localhost", "127.0.0.1", "0.0.0.0", "::1", "[::1]"}:
+        try:
+            from src.host_docker_access import running_in_container
+            if running_in_container():
+                host = "host.docker.internal"
+        except Exception:
+            pass
+    return f"http://{host}:11434/v1/embeddings"
 
 
 def _origin(url: str) -> tuple[str, str, int | None]:

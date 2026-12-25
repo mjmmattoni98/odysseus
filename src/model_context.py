@@ -356,13 +356,25 @@ def get_context_length_known(endpoint_url: str, model: str) -> Tuple[int, bool]:
     trust an unknown value — a fallback 128K isn't proof the model holds 128K
     (review on #4122)."""
     override = _configured_context_window(endpoint_url, model)
+    from src.ollama_capabilities import ollama_api_root
+    compat_path = "/v1" in urlparse(endpoint_url).path
+    ollama_local = is_local_endpoint(endpoint_url) and bool(
+        ollama_api_root(endpoint_url, probe=not compat_path)
+    )
     if override:
+        if ollama_local:
+            from src.assistant_preferences import context_limit
+            return min(override, context_limit(endpoint_url, model)), True
         return override, True
     ctx, known = _get_context_length_cached(endpoint_url, model)
-    from src.ollama_capabilities import ollama_api_root
-    if "/v1" not in urlparse(endpoint_url).path and is_local_endpoint(endpoint_url) and ollama_api_root(endpoint_url):
-        from src.assistant_preferences import context_limit
-        limit = context_limit(endpoint_url, model)
+    if ollama_local:
+        from src.assistant_preferences import context_limit, explicit_context_limit
+        if compat_path:
+            limit = explicit_context_limit(endpoint_url, model)
+            if not limit:
+                return ctx, known
+        else:
+            limit = context_limit(endpoint_url, model)
         return (min(ctx, limit) if known else limit), True
     return ctx, known
 

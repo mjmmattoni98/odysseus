@@ -210,6 +210,19 @@ def test_note_alias_resolves_once_and_prefix_ambiguity_fails_closed(records, sel
         resolve_owned_operation(ExactOperation.normalize("manage_notes", '{"action":"view","id":"note-"}'), owner="alice", thread_id="s")
 
 
+def test_note_title_passed_as_id_resolves_only_exact_unique_title(records):
+    bound = resolve_owned_operation(
+        ExactOperation.normalize("manage_notes", '{"action":"view","id":"first"}'),
+        owner="alice", thread_id="s",
+    )
+    assert bound.resources[0].record_id == json.loads(bound.execution_input)["id"] == "note-one"
+    with pytest.raises(ResourceIdentityError):
+        resolve_owned_operation(
+            ExactOperation.normalize("manage_notes", '{"action":"view","id":"missing title"}'),
+            owner="alice", thread_id="s",
+        )
+
+
 @pytest.fixture
 def attachment_store(tmp_path, monkeypatch):
     from src import tool_utils
@@ -476,3 +489,20 @@ async def test_a_control_character_left_after_stripping_is_still_refused(records
         resolve_owned_operation(ExactOperation.normalize(tool, content), owner="alice", thread_id="s")
     _, result = await dispatch(grant(tool), tool, content)
     assert result.get("exit_code") == 1 and "control characters" in str(result.get("error")), result
+
+
+def test_note_exact_title_in_id_resolves_once_and_duplicate_title_fails_closed(records):
+    bound = resolve_owned_operation(
+        ExactOperation.normalize("manage_notes", '{"action":"view","id":"first"}'),
+        owner="alice", thread_id="s",
+    )
+    assert bound.resources[0].record_id == json.loads(bound.execution_input)["id"] == "note-one"
+    import core.database as db
+    with records() as connection:
+        connection.add(db.Note(id="note-three", owner="alice", title="first", content="other"))
+        connection.commit()
+    with pytest.raises(ResourceIdentityError):
+        resolve_owned_operation(
+            ExactOperation.normalize("manage_notes", '{"action":"view","id":"first"}'),
+            owner="alice", thread_id="s",
+        )

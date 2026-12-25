@@ -778,9 +778,8 @@ def setup_session_routes(
                 session.headers = {}
             if getattr(session, "thinking_mode", "").startswith("effort:"):
                 current_effort = session.thinking_mode[7:]
-                from src.chatgpt_subscription import get_chatgpt_model_metadata
-                meta = get_chatgpt_model_metadata(model)
-                if not meta or current_effort not in [lvl.lower() for lvl in meta.get("supported_reasoning_levels", [])]:
+                from src.chatgpt_subscription import validate_reasoning_effort
+                if not validate_reasoning_effort(model, current_effort, endpoint_url):
                     session.thinking_mode = "off"
             elif getattr(session, "thinking_mode", "") in {"on", "off"}:
                 from src.model_profiles import supports_user_thinking_toggle
@@ -1697,7 +1696,11 @@ def setup_session_routes(
         runtime = {"model": session.model, "local_ollama": local_ollama}
         if local_ollama:
             native = await run_in_threadpool(_is_ollama_native_url, session.endpoint_url)
-            default_limit = default_context_limit()
+            from src.model_customization import context_window_override
+            model_override = context_window_override(session.endpoint_url, session.model)
+            default_limit = model_override or default_context_limit()
+            saved_limit = options.context_limits.get(session.model, default_limit)
+            effective_limit = min(model_override, saved_limit) if model_override else saved_limit
             runtime.update({
                 "native": native,
                 "supports_thinking": await run_in_threadpool(supports_thinking, session.endpoint_url, session.model),
@@ -1705,7 +1708,7 @@ def setup_session_routes(
                 "default_thinking": settings_thinking_effort(),
                 "loaded_context": await run_in_threadpool(_ollama_ps_context, session.endpoint_url, session.model),
                 "maximum_context": await run_in_threadpool(model_context_window, session.endpoint_url, session.model),
-                "context_limit": options.context_limits.get(session.model, default_limit) if native else None,
+                "context_limit": effective_limit if native else None,
                 # Lets the UI warn that a per-conversation cap different from
                 # the default makes Ollama reload the model between calls.
                 "default_context_limit": default_limit if native else None,

@@ -2171,11 +2171,13 @@ _SAFE_READ_ARGS = {
     ("manage_notes", "view"): {"id": str},
     ("manage_calendar", "list_events"): {
         "start": str, "end": str, "query": str, "calendar": str,
+        "all_day": bool,
     },
     ("manage_calendar", "list_calendars"): {},
     ("list_email_accounts", None): {},
     ("list_emails", None): {
-        "max_results": int, "folder": str, "unread_only": bool, "account": str,
+        "max_results": int, "limit": int, "folder": str, "unread_only": bool,
+        "unresponded_only": bool, "account": str,
     },
     ("search_emails", None): {"query": str, "folder": str, "max_results": int, "days_back": int, "account": str},
     ("read_email", None): {"uid": str, "message_id": str, "account": str, "folder": str},
@@ -2189,7 +2191,7 @@ _SAFE_READ_ARGS = {
     ("scan_spam", None): {
         "folder": str, "limit": int, "max_scan": int, "account": str,
     },
-    ("manage_tasks", "list"): {},
+    ("manage_tasks", "list"): {"query": str, "status": str, "name": str},
     ("manage_documents", "list"): {"search": str, "language": str, "limit": int},
     ("manage_documents", "read"): {"document_id": str},
     ("manage_memory", "list"): {},
@@ -2213,6 +2215,82 @@ _SAFE_READ_ARGS = {
     ("manage_contact", "search"): {"query": str},
     ("app_api", "call"): {"method": str, "path": str, "query": dict},
 }
+
+_CALENDAR_RANGE_ALIASES = {
+    "start_time": "start",
+    "start_date": "start",
+    "range_start": "start",
+    "from": "start",
+    "dtstart": "start",
+    "since": "start",
+    "end_time": "end",
+    "end_date": "end",
+    "range_end": "end",
+    "to": "end",
+    "dtend": "end",
+    "until": "end",
+}
+
+
+def _normalize_list_email_limit(raw):
+    """Canonicalize the advertised ``limit`` alias to ``max_results``.
+
+    Returns ``None`` for non-integer or conflicting effective limits so callers
+    fail closed instead of silently picking one alias.
+    """
+    if not isinstance(raw, Mapping):
+        return None
+    values = {}
+    for field in ("limit", "max_results"):
+        if field not in raw:
+            continue
+        value = raw[field]
+        if type(value) is not int:
+            return None
+        if "max_results" in values and values["max_results"] != value:
+            return None
+        values["max_results"] = value
+    normalized = {
+        key: value for key, value in raw.items()
+        if key not in {"limit", "max_results"}
+    }
+    normalized.update(values)
+    return normalized
+
+
+_SAFE_EXTRA_BOUND_DEFAULTS = {
+    "list_emails": 20, "search_emails": 20, "manage_documents": 20,
+    "scan_spam": 10, "scan_email_unsubscribes": 25,
+}
+
+
+def _narrow_required_read(operation, maximum):
+    """Return a repeat seal with max_items narrowed and numeric bounds clamped."""
+    new_limit = operation.max_items
+    if maximum is not None:
+        new_limit = maximum if new_limit is None else min(maximum, new_limit)
+    args = dict(operation.args)
+    if new_limit is not None:
+        for key in ("max_results", "limit"):
+            if key in args and type(args[key]) is int and args[key] > new_limit:
+                args[key] = new_limit
+    return replace(operation, args=args, max_items=new_limit)
+
+
+def _valid_read_bound(tool, key, value, max_items):
+    if type(value) is not int:
+        return False
+    if key == "max_scan":
+        return 1 <= value <= 500
+    if key in {"max_results", "limit"}:
+        if value < 1:
+            return False
+        if tool in {"scan_spam", "scan_email_unsubscribes"}:
+            cap = _SAFE_EXTRA_BOUND_DEFAULTS.get(tool)
+        else:
+            cap = max_items if max_items is not None else _SAFE_EXTRA_BOUND_DEFAULTS.get(tool)
+        return cap is None or value <= cap
+    return True
 
 _SAFE_APP_API_READ_PATHS = frozenset({
     "/api/hwfit/models",
@@ -2243,6 +2321,23 @@ def is_safe_app_api_read(args: Mapping[str, object]) -> bool:
         and all(type(query[key]) is type(value) and query[key] == value
                 for key, value in _HWFIT_MODELS_READ_QUERY.items())
     )
+
+
+def _equivalent_required_read_value(tool, key, left, right) -> bool:
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, str) and isinstance(right, str):
+        if tool == "manage_calendar" and key == "calendar":
+            return bool(left.strip()) and bool(right.strip()) and (
+                left.strip().casefold() == right.strip().casefold()
+            )
+        if key == "folder":
+            return (
+                left == right
+                or (left.strip().casefold() == "inbox"
+                    and right.strip().casefold() == "inbox")
+            )
+    return left == right
 
 
 @dataclass(frozen=True)
@@ -2292,6 +2387,13 @@ class RequiredReadOperation:
             raise ValueError("An exact email read requires uid or message_id")
         if self.max_items is not None and (type(self.max_items) is not int or self.max_items <= 0):
             raise ValueError("max_items must be a positive integer")
+        tool_name = canonical_tool(self.tool)
+        if tool_name == "list_emails" and _normalize_list_email_limit(args) is None:
+            raise ValueError("Invalid list_emails limit alias arguments")
+        for key, value in args.items():
+            if key in {"max_results", "limit", "max_scan"} and not _valid_read_bound(
+                    tool_name, key, value, self.max_items):
+                raise ValueError("Read argument bound is out of range")
         object.__setattr__(self, "args", MappingProxyType(args))
 
     def execution_args(self) -> dict:
@@ -2300,6 +2402,165 @@ class RequiredReadOperation:
         if canonical_tool(self.tool) == "app_api" and "query" in args:
             args["query"] = dict(args["query"])
         return args
+
+    def allows_safe_extra_args(self) -> bool:
+        """Whether optional declared safe-read arguments may accompany a seal.
+
+        List/search reads keep their sealed action, identifiers, queries and
+        bounds exact via :meth:`accepts`, but models may legitimately add
+        declared filters or default values (for example ``unread_only:
+        false``, ``limit``, or ``start``/``end``/``query`` on calendar
+        ``list_events``). Single-entity reads with explicit identifiers stay
+        byte-exact.
+        """
+        tool = canonical_tool(self.tool)
+        if tool == "app_api":
+            return False
+        action = self.args.get("action")
+        if action in {"view", "read", "get"} or tool in {"read_email", "download_attachment"}:
+            return False
+        allowed = _SAFE_READ_ARGS.get((tool, action))
+        if allowed is None:
+            allowed = _SAFE_READ_ARGS.get((tool, None), {})
+        return any(key != "action" and key not in self.args for key in allowed)
+
+    def intersection(self, other) -> "RequiredReadOperation | None":
+        """Return a seal accepting only calls accepted by both, or None."""
+        if not isinstance(other, RequiredReadOperation):
+            return None
+        if canonical_tool(self.tool) != canonical_tool(other.tool):
+            return None
+        tool = canonical_tool(self.tool)
+        def _effective_limit(max_items):
+            if tool in {"scan_spam", "scan_email_unsubscribes"}:
+                return max_items
+            if tool in _SAFE_EXTRA_BOUND_DEFAULTS:
+                return (max_items if max_items is not None
+                        else _SAFE_EXTRA_BOUND_DEFAULTS[tool])
+            return max_items
+        limits = [
+            limit for limit in (
+                _effective_limit(self.max_items), _effective_limit(other.max_items),
+            ) if limit is not None
+        ]
+        max_items = min(limits) if limits else None
+        self_args = self.execution_args()
+        other_args = other.execution_args()
+        if canonical_tool(self.tool) == "list_emails":
+            self_args = _normalize_list_email_limit(self_args)
+            other_args = _normalize_list_email_limit(other_args)
+            if self_args is None or other_args is None:
+                return None
+        if not self.allows_safe_extra_args() or not other.allows_safe_extra_args():
+            candidate = self_args if not self.allows_safe_extra_args() else other_args
+            if (self.accepts(self.tool, candidate)
+                    and other.accepts(other.tool, candidate)):
+                return RequiredReadOperation(self.tool, candidate, max_items)
+            return None
+        if self_args.get("action") != other_args.get("action"):
+            return None
+        merged = dict(self_args)
+        for key, value in other_args.items():
+            if key in merged:
+                if not _equivalent_required_read_value(
+                    tool, key, merged[key], value,
+                ):
+                    return None
+            else:
+                merged[key] = value
+        if not (self.accepts(self.tool, merged) and other.accepts(other.tool, merged)):
+            return None
+        return RequiredReadOperation(self.tool, merged, max_items)
+
+    def accepts(self, tool, args) -> bool:
+        """Whether a proposed call stays inside this sealed read operation."""
+        if canonical_tool(tool) != canonical_tool(self.tool) or not isinstance(args, Mapping):
+            return False
+        expected = self.execution_args()
+        actual = dict(args)
+        if canonical_tool(self.tool) == "list_emails":
+            expected = _normalize_list_email_limit(expected)
+            actual = _normalize_list_email_limit(actual)
+            if expected is None or actual is None:
+                return False
+        tool_name_for_bounds = canonical_tool(self.tool)
+        for source in (expected, actual):
+            for key, value in source.items():
+                if key in {"max_results", "limit", "max_scan"} and not _valid_read_bound(
+                        tool_name_for_bounds, key, value, self.max_items):
+                    return False
+        if not self.allows_safe_extra_args():
+            try:
+                return (json.dumps(expected, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+                        == json.dumps(actual, sort_keys=True, separators=(',', ':'), ensure_ascii=False))
+            except (TypeError, ValueError):
+                return False
+        action = expected.get("action")
+        if action is not None and actual.get("action") != action:
+            return False
+        if action is None and "action" in actual:
+            return False
+        if canonical_tool(self.tool) == "manage_calendar" and action == "list_events":
+            normalized = {}
+            for key, value in actual.items():
+                canonical_key = _CALENDAR_RANGE_ALIASES.get(key, key)
+                if canonical_key in normalized and normalized[canonical_key] != value:
+                    return False
+                normalized[canonical_key] = value
+            actual = normalized
+        allowed = _SAFE_READ_ARGS.get((canonical_tool(self.tool), action))
+        if allowed is None:
+            allowed = _SAFE_READ_ARGS.get((canonical_tool(self.tool), None), {})
+        for key, value in expected.items():
+            if key == "action":
+                continue
+            if key not in actual or type(actual[key]) is not type(value):
+                return False
+            if (key == "folder" and isinstance(value, str)
+                    and isinstance(actual[key], str)
+                    and value.strip().casefold() == "inbox"
+                    and actual[key].strip().casefold() == "inbox"):
+                continue
+            if (key == "calendar"
+                    and canonical_tool(self.tool) == "manage_calendar"
+                    and isinstance(value, str) and isinstance(actual[key], str)
+                    and value.strip() and actual[key].strip()
+                    and value.strip().casefold() == actual[key].strip().casefold()):
+                continue
+            if actual[key] != value:
+                return False
+        email_tools = {"list_emails", "search_emails",
+                       "scan_email_unsubscribes", "scan_spam"}
+        for key, value in actual.items():
+            if key == "action" or key in expected:
+                continue
+            declared = allowed.get(key)
+            if declared is None or type(value) is not declared:
+                return False
+            tool_name = canonical_tool(self.tool)
+            if (tool_name == "manage_calendar" and action == "list_events"
+                    and key == "calendar"):
+                # A sealed calendar read must not be redirected to a different
+                # calendar by an unrequested filter.
+                return False
+            if (tool_name == "manage_calendar" and action == "list_events"
+                    and key == "all_day" and value is True):
+                return False
+            if tool_name in email_tools and key == "account":
+                return False
+            if tool_name == "search_emails" and key == "folder":
+                return False
+            if tool_name in email_tools and key == "folder":
+                if not (isinstance(value, str)
+                        and value.strip().casefold() == "inbox"):
+                    return False
+            if tool_name == "list_emails" and key in {"unread_only", "unresponded_only"} and value is True:
+                return False
+            if tool_name == "search_emails" and key in {"days_back", "query"}:
+                return False
+            if tool_name == "manage_notes" and key == "archived" and value is True:
+                return False
+        return True
 
     def audit(self) -> dict:
         return {"tool": self.tool, "args": self.execution_args(), "max_items": self.max_items}
@@ -2974,6 +3235,17 @@ def _natural_safe_inventory_operation(message: str, maximum: int | None = None) 
     intent without inferring arbitrary actions from family nouns alone.
     """
     text = _normalize_request_lead(message)
+    targeted_lookup = bool(
+        re.search(r"\b(?:titled|named|called|about|containing|matching|mentioning)\b", text, re.I)
+        or re.search(r"\blook(?:ing)?\s*up\b|\blookup\b", text, re.I)
+        or re.search(r'"[^"\n]{2,}"|(?<!\w)\'[^\'\n]{2,}\'|“[^”\n]{2,}”|‘[^’\n]{2,}’', text)
+        or re.search(
+            r"\b(?:notes?|memor(?:y|ies)|documents?|docs?)\b[^.!?]{0,80}"
+            r"\b(?:on|for|regarding|re|covering)\s+"
+            r"(?!(?:me|us|myself|ourselves)\b)\S",
+            text, re.I,
+        )
+    )
     if (
         re.match(r"^\s*how\s+do\s+(?:i|we|you)\b", text, re.I)
         or re.search(r"\bexcept\b", text, re.I)
@@ -3067,10 +3339,22 @@ def _natural_safe_inventory_operation(message: str, maximum: int | None = None) 
         family = "notes"
     elif re.search(r"\b(?:memory|memories|mems)\b", positive, re.I):
         family = "memory"
+    elif (
+        re.search(r"\b(?:scheduled|automated)\s+(?:tasks?|jobs?)\b", positive, re.I)
+        or re.search(r"\b(?:my|our)\s+(?:scheduled\s+)?(?:tasks?|automations?)\b", positive, re.I)
+        or re.search(r"\bautomations?\s+(?:do|have)\s+(?:i|we)\b", positive, re.I)
+        or re.search(r"\bwhat\s+(?:scheduled\s+)?tasks?\s+do\s+(?:i|we)\s+have\b", positive, re.I)
+    ):
+        family = "tasks"
     elif re.search(r"\b(?:my|our)\s+noes\b", positive, re.I):
         # High-confidence typo repair, not every use of the ordinary word.
         family = "notes"
     if not family or not read_signal:
+        return None
+    # For notes/memory/documents, a broad list action cannot express a
+    # targeted title/topic lookup (the model needs search/view/read). Leave
+    # those unsealed. Calendar/task reads support safe filter arguments on list.
+    if targeted_lookup and family in {"notes", "memory", "documents"}:
         return None
     if family == "memory":
         request, _ = _read_request_and_limit(positive)
@@ -3109,13 +3393,414 @@ def note_read_intent(user_text: str) -> tuple[str, bool]:
     return query, needs_body
 
 
+_CALENDAR_NAME_STOPWORDS = frozenset({
+    "a", "about", "active", "after", "agenda", "all", "an", "and", "annual",
+    "annually", "any", "are", "around", "as", "at", "avoid", "be", "been",
+    "before", "beginning", "being", "besides", "between", "both", "but", "by",
+    "calendar", "calendars", "called", "can", "check", "complete", "could",
+    "current", "daily", "day", "days", "default", "did", "display", "do",
+    "does", "dont", "don't", "each", "ending", "entire",
+    "every", "except", "excluding", "find", "for", "from", "full", "get",
+    "glance", "got", "has", "have", "her", "his", "how", "i", "in", "instead",
+    "is", "it", "its", "just", "last", "list", "listing", "local", "look",
+    "me", "meeting", "meetings", "month", "monthly", "my", "named", "next",
+    "no", "not", "now", "of", "on", "only", "or", "other", "our", "over",
+    "overview", "panel", "peek", "please", "pls", "plz", "pull", "quick",
+    "recurring", "repeating", "right", "rundown", "schedule", "search", "see",
+    "shared", "show", "side", "sidebar", "since", "skip", "some",
+    "specifically", "starting", "synced", "tab", "that", "the", "their",
+    "also", "plus", "vs", "versus", "along", "together",
+    "them", "then", "these", "they", "this", "those", "through", "to",
+    "today", "tomorrow", "tonight", "too", "under", "until", "up",
+    "upcoming", "us", "use", "view", "was", "we", "week", "weekend", "weekly",
+    "well", "were", "what", "whats", "when", "where", "which", "who", "whole",
+    "why", "will", "with", "without", "would", "year", "yearly", "years",
+    "yes", "you", "your",
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december", "jan", "feb", "mar",
+    "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+    "sunday", "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri",
+    "sat", "sun", "biweekly", "bi-weekly", "quarterly",
+})
+_CALENDAR_WORD_TAIL = (
+    r"(?!(?:"
+    + "|".join(re.escape(word) for word in sorted(
+        _CALENDAR_NAME_STOPWORDS, key=len, reverse=True,
+    ))
+    + r")\b)"
+    r"(?!\d{4}\b)"
+    r"(?![\w]+-(?:day|week|month|year)s?\b)"
+)
+_CALENDAR_NAME_WORD = (
+    _CALENDAR_WORD_TAIL
+    + r"[A-Za-z0-9](?:[A-Za-z0-9&'’_-]*[A-Za-z0-9])?"
+)
+_CALENDAR_NAME_PHRASE = (
+    _CALENDAR_NAME_WORD
+    + r"(?:[ \t]+(?:&[ \t]+)?" + _CALENDAR_NAME_WORD + r"){0,3}"
+)
+_CALENDAR_EXPLICIT_WORD = (
+    r"(?!(?:calendar|calendars)\b)(?:&|[A-Za-z0-9][A-Za-z0-9&'’_-]*)"
+)
+_CALENDAR_EXPLICIT_PHRASE = (
+    _CALENDAR_EXPLICIT_WORD
+    + r"(?:[ \t]+" + _CALENDAR_EXPLICIT_WORD + r"){0,6}"
+)
+_CALENDAR_WORD_COORDINATOR = (
+    r"\b(?:and/or|and(?:\s+also)?|or(?:\s+also)?|plus|as\s+well\s+as|"
+    r"versus|along\s+with|together\s+with|vs)\b\.?"
+)
+_CALENDAR_SEPARATOR = (
+    r"(?:\s*,\s*(?:(?:&|\+)|" + _CALENDAR_WORD_COORDINATOR + r")\s*"
+    r"|\s*(?:,|/|;|&|\+|" + _CALENDAR_WORD_COORDINATOR + r")\s*)"
+)
+_CALENDAR_SEPARATOR_NO_AMP = (
+    r"(?:\s*,\s*(?:\+|" + _CALENDAR_WORD_COORDINATOR + r")\s*"
+    r"|\s*(?:,|/|;|\+|" + _CALENDAR_WORD_COORDINATOR + r")\s*)"
+)
+_CALENDAR_TOKEN_RE = re.compile(r"[A-Za-z0-9&][A-Za-z0-9&'’_-]*")
+_CALENDAR_EXPLICIT_TRAILING_WORDS = frozenset({
+    "tell", "return", "keep", "give", "answer", "reply", "respond", "report",
+    "state", "mention", "include", "concise", "brief", "short",
+    "chronologically", "organize", "format", "summarize", "summarise",
+    "limit", "filter", "sort", "order", "display", "print", "read", "help",
+    "explain", "describe", "confirm", "verify", "fetch", "call", "ask",
+})
+_PRODUCT_CALENDAR_NAMES = (
+    "google", "outlook", "apple", "icloud", "microsoft", "yahoo",
+    "nextcloud", "caldav",
+)
+_QUOTED_CALENDAR_BODY = (
+    r'(?:"[^"\n]{1,80}"|“[^”\n]{1,80}”|'
+    r"(?<!\w)'[^'\n]{1,80}'(?!\w)|‘[^’\n]{1,80}’)"
+)
+_QUOTED_CALENDAR_NAME = r"(?P<quoted>" + _QUOTED_CALENDAR_BODY + r")"
+_CALENDAR_NAME_PATTERNS = (
+    ("product", re.compile(
+        r"(?:(?:on|in|from|for|under)\s+)?(?:(?:my|our|the)\s+)?"
+        r"(?P<name>(?i:(?:" + "|".join(_PRODUCT_CALENDAR_NAMES)
+        + r")\s+Calendar))\b",
+    )),
+    ("quoted_before", re.compile(
+        r"(?:(?:on|in|from|for|under)\s+)?(?:(?:my|our|the)\s+)?"
+        + _QUOTED_CALENDAR_NAME
+        + r"\s+calend(?:ar|er)\b(?!\s+events?\b)",
+        re.I,
+    )),
+    ("coordinated_quoted_named", re.compile(
+        r"\bcalend(?:ar|er)\s+(?:named|called)\s+"
+        + _QUOTED_CALENDAR_BODY
+        + _CALENDAR_SEPARATOR
+        + _QUOTED_CALENDAR_BODY,
+        re.I,
+    )),
+    ("quoted_named", re.compile(
+        r"\bcalend(?:ar|er)\s+(?:named|called)\s+"
+        + _QUOTED_CALENDAR_NAME,
+        re.I,
+    )),
+    ("quoted_after", re.compile(
+        r"\b(?:in|on|from|under)\s+calend(?:ar|er)\s+"
+        + _QUOTED_CALENDAR_NAME,
+        re.I,
+    )),
+    ("explicit", re.compile(
+        r"\bcalend(?:ar|er)\s+(?:named|called)\s+"
+        r"(?P<name>" + _CALENDAR_EXPLICIT_PHRASE + r")\b",
+        re.I,
+    )),
+    ("after_calendar", re.compile(
+        r"\b(?:in|on|from|under)\s+calendar\s+"
+        r"(?P<name>" + _CALENDAR_NAME_PHRASE + r")\b",
+        re.I,
+    )),
+    ("before_preposition", re.compile(
+        r"\b(?:on|in|from|for|under)\s+(?:(?:my|our|the)\s+)?"
+        r"(?P<name>" + _CALENDAR_NAME_PHRASE + r")\s+"
+        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        re.I,
+    )),
+    ("coordinated", re.compile(
+        r"\bcalend(?:ar|er)" + _CALENDAR_SEPARATOR
+        + r"(?:(?:my|our|the)\s+)?"
+        r"(?P<name>" + _CALENDAR_NAME_PHRASE + r")\s+"
+        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        re.I,
+    )),
+    ("paired_quoted", re.compile(
+        r"(?<![A-Za-z0-9_])(?:(?:my|our|the)\s+)?(?P<name1>"
+        + _QUOTED_CALENDAR_BODY + r")"
+        + _CALENDAR_SEPARATOR
+        + r"(?:(?:my|our|the)\s+)?(?P<name2>"
+        + _QUOTED_CALENDAR_BODY + r")\s+"
+        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        re.I,
+    )),
+    ("paired_quoted_first", re.compile(
+        r"(?<![A-Za-z0-9_])(?:(?:my|our|the)\s+)?(?P<name1>"
+        + _QUOTED_CALENDAR_BODY + r")"
+        + _CALENDAR_SEPARATOR
+        + r"(?:(?:my|our|the)\s+)?(?P<name2>"
+        + _CALENDAR_NAME_PHRASE + r")\s+"
+        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        re.I,
+    )),
+    ("paired_quoted_second", re.compile(
+        r"(?<![A-Za-z0-9_])(?:(?:my|our|the)\s+)?(?P<name1>"
+        + _CALENDAR_NAME_PHRASE + r")"
+        + _CALENDAR_SEPARATOR
+        + r"(?:(?:my|our|the)\s+)?(?P<name2>"
+        + _QUOTED_CALENDAR_BODY + r")\s+"
+        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        re.I,
+    )),
+    ("paired_before", re.compile(
+        r"(?<![A-Za-z0-9_])(?:(?:my|our|the)\s+)?(?P<name1>"
+        + _CALENDAR_NAME_PHRASE + r")"
+        + _CALENDAR_SEPARATOR_NO_AMP
+        + r"(?:(?:my|our|the)\s+)?(?P<name2>"
+        + _CALENDAR_NAME_PHRASE + r")\s+"
+        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        re.I,
+    )),
+    ("before_determiner", re.compile(
+        r"\b(?:my|our|the)\s+(?P<name>" + _CALENDAR_NAME_PHRASE + r")\s+"
+        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        re.I,
+    )),
+)
+_CALENDAR_QUOTE_WORDS = frozenset({
+    "and", "&", "of", "the", "for", "de", "la", "del", "von", "van",
+})
+
+
+_CALENDAR_NEGATION = (
+    r"not|no|never|don['’]?t|dont|can['’]?t|cannot|won['’]?t|wouldn['’]?t|"
+    r"shouldn['’]?t|couldn['’]?t|mustn['’]?t|needn['’]?t|isn['’]?t|aren['’]?t|"
+    r"wasn['’]?t|weren['’]?t|hasn['’]?t|haven['’]?t|hadn['’]?t|doesn['’]?t|"
+    r"didn['’]?t|ain['’]?t|except(?:\s+for)?|excluding|without|besides|"
+    r"other\s+than|instead\s+of|avoid|skip"
+)
+
+
+def _calendar_mention_negated(text: str, start: int) -> bool:
+    prefix = text[:start]
+    clause = re.split(r"[,.;!?]", prefix)[-1]
+    clause = re.sub(
+        r"\b(?:do\s+not|don['’]?t|dont)\s+forget\b", "", clause, flags=re.I,
+    )
+    return bool(re.search(r"\b(?:" + _CALENDAR_NEGATION + r")\b", clause, re.I))
+
+
+def _quoted_before_calendar_allowed(text: str, match, name: str) -> bool:
+    prefix = text[:match.start()]
+    if re.search(
+        r"\b(?:look(?:\s+up)?|find|search(?:\s+for)?)\b[^.!?]*$",
+        prefix,
+        re.I,
+    ):
+        return False
+    parts = name.split()
+    if len(parts) == 1:
+        return True
+    return all(
+        part.casefold() in _CALENDAR_QUOTE_WORDS
+        or part[0].isupper()
+        or part[0].isdigit()
+        for part in parts
+    )
+
+
+def _is_duration_or_year_calendar_token(token: str) -> bool:
+    return bool(
+        re.fullmatch(r"\d{4}", token)
+        or re.fullmatch(r"[\w]+-(?:day|week|month|year)s?", token.casefold())
+    )
+
+
+def _normalize_explicit_calendar_name(
+    raw_name: str, *, followed_by_calendar: bool = False,
+) -> str:
+    tokens = raw_name.split()
+    selected: list[str] = []
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        folded = token.casefold()
+        if not selected:
+            if (folded in _CALENDAR_NAME_STOPWORDS
+                    or folded in _CALENDAR_EXPLICIT_TRAILING_WORDS
+                    or _is_duration_or_year_calendar_token(token)):
+                return ""
+            selected.append(token)
+            index += 1
+            continue
+        if folded in _CALENDAR_EXPLICIT_TRAILING_WORDS:
+            break
+        if folded in {"and", "&"}:
+            if followed_by_calendar or index + 1 >= len(tokens):
+                break
+            following = tokens[index + 1]
+            following_folded = following.casefold()
+            if (
+                (following[0].isupper() or following[0].isdigit())
+                and following_folded not in _CALENDAR_NAME_STOPWORDS
+                and following_folded not in _CALENDAR_EXPLICIT_TRAILING_WORDS
+                and not _is_duration_or_year_calendar_token(following)
+            ):
+                selected.extend((token, following))
+                index += 2
+                continue
+            break
+        if folded in {"event", "events"}:
+            if token[0].isupper():
+                selected.append(token)
+                index += 1
+                continue
+            break
+        if (folded not in _CALENDAR_NAME_STOPWORDS
+                and not _is_duration_or_year_calendar_token(token)):
+            selected.append(token)
+            index += 1
+            continue
+        break
+    return " ".join(selected)
+
+
+def _calendar_token_end(text: str, start: int, token_count: int) -> int:
+    position = start
+    for _ in range(token_count):
+        token_match = _CALENDAR_TOKEN_RE.search(text, position)
+        if token_match is None:
+            return start
+        position = token_match.end()
+    return position
+
+
+def _calendar_name_continues(text: str, end: int) -> bool:
+    return bool(re.match(r"\s+(?:events?\b|and\b|&)", text[end:], re.I))
+
+
+_COORDINATED_GENERIC_CALENDAR_RE = re.compile(
+    r"\bcalend(?:ar|er)" + _CALENDAR_SEPARATOR
+    + r"(?:(?:my|our|the)\s+)?calend(?:ar|er)s?\b",
+    re.I,
+)
+_CALENDAR_CONTINUATION_RE = re.compile(
+    _CALENDAR_SEPARATOR
+    + r"(?:(?:also|too)\s+)?"
+    r"(?:"
+    r"(?:(?:my|our|the)\s+)?calend(?:ar|er)s?\b"
+    r"|(?:(?:my|our|the)\s+)?(?:"
+    + _QUOTED_CALENDAR_BODY
+    + r"|(?:(?:&|[A-Za-z0-9][A-Za-z0-9&'’_-]*)[ \t]+){0,4})"
+    r"calend(?:ar|er)s?\b"
+    r")",
+    re.I,
+)
+
+
+def _named_calendar_for_request(message: str) -> str | None:
+    text = _normalize_request_lead(message)
+    found: dict[str, str] = {}
+    covered: list[tuple[int, int]] = []
+    multiple_calendar_mentions = False
+    for kind, pattern in _CALENDAR_NAME_PATTERNS:
+        for match in pattern.finditer(text):
+            start, end = match.span()
+            if _calendar_mention_negated(text, start):
+                continue
+            if kind in {"coordinated", "coordinated_quoted_named"} or kind.startswith("paired_"):
+                multiple_calendar_mentions = True
+            groups = match.groupdict()
+            if kind.startswith("paired_"):
+                for key in ("name1", "name2"):
+                    raw_part = groups.get(key)
+                    if not isinstance(raw_part, str):
+                        continue
+                    part_name = re.sub(
+                        r"\s+", " ", raw_part,
+                    ).strip(" .,;:!?\"'“”‘’")
+                    if not part_name:
+                        continue
+                    part_start, part_end = match.span(key)
+                    if any(not (part_end <= used_start or part_start >= used_end)
+                           for used_start, used_end in covered):
+                        continue
+                    covered.append((part_start, part_end))
+                    found.setdefault(part_name.casefold(), part_name)
+                continue
+            quoted = groups.get("quoted")
+            raw_name = quoted or groups.get("name")
+            if not isinstance(raw_name, str):
+                continue
+            name_start, name_end = (
+                match.span("quoted") if quoted else match.span("name")
+            )
+            name = re.sub(r"\s+", " ", raw_name).strip(" .,;:!?\"'“”‘’")
+            if not name:
+                continue
+            if kind == "explicit":
+                followed_by_calendar = bool(re.match(
+                    r"\s+calend(?:ar|er)s?\b", text[match.end():], re.I,
+                ))
+                name = _normalize_explicit_calendar_name(
+                    raw_name, followed_by_calendar=followed_by_calendar,
+                )
+                if not name:
+                    continue
+                name_end = _calendar_token_end(
+                    text, name_start, len(name.split()),
+                )
+            if any(not (name_end <= used_start or name_start >= used_end)
+                   for used_start, used_end in covered):
+                continue
+            if kind == "quoted_before" and not _quoted_before_calendar_allowed(
+                text, match, name,
+            ):
+                continue
+            if (
+                _CALENDAR_CONTINUATION_RE.match(text[name_end:])
+                or _CALENDAR_CONTINUATION_RE.match(text[end:])
+            ):
+                multiple_calendar_mentions = True
+            if kind == "after_calendar" and _calendar_name_continues(text, end):
+                continue
+            covered.append((name_start, name_end))
+            found.setdefault(name.casefold(), name)
+    if multiple_calendar_mentions or _COORDINATED_GENERIC_CALENDAR_RE.search(text):
+        return None
+    if len(found) != 1:
+        return None
+    return next(iter(found.values()))
+
+
+def _seal_named_calendar_filter(operation, message: str):
+    if (
+        operation is None
+        or canonical_tool(operation.tool) != "manage_calendar"
+        or operation.args.get("action") != "list_events"
+    ):
+        return operation
+    calendar = _named_calendar_for_request(message)
+    if not calendar:
+        return operation
+    return RequiredReadOperation(
+        operation.tool,
+        {**dict(operation.args), "calendar": calendar},
+        operation.max_items,
+    )
+
+
 def required_read_operation_for_request(message: str, history: Iterable = ()) -> RequiredReadOperation | None:
     """Resolve complete list/read requests, or repeat an exact prior read.
 
     Do not invent identifiers, resolve relative dates, extract a read from a
     compound request, or turn a summary/search into an obligatory operation.
     """
-    return _required_read_operation_for_request(message, history)
+    operation = _required_read_operation_for_request(message, history)
+    return _seal_named_calendar_filter(operation, message)
 
 
 def _required_read_operation_for_request(
@@ -3578,13 +4263,10 @@ def _required_read_operation_for_request(
                         maximum if combined_maximum is None
                         else min(maximum, combined_maximum)
                     )
-                return replace(prior, max_items=combined_maximum)
+                return _narrow_required_read(prior, combined_maximum)
             break
         if prior := _latest_successful_read_operation(rows):
-            return replace(
-                prior,
-                max_items=maximum if maximum is not None else prior.max_items,
-            )
+            return _narrow_required_read(prior, maximum)
     if (
         recently_executed_families(rows, maximum=1) == ("calendar",)
         and re.fullmatch(
@@ -4117,7 +4799,7 @@ def _required_read_operation_for_request(
             tool, action = _FUZZY_SAFE_READS[recent[0]]
             executed = _latest_successful_read_operation(rows)
             if executed is not None and canonical_tool(executed.tool) == canonical_tool(tool):
-                return replace(executed, max_items=inherited_maximum)
+                return _narrow_required_read(executed, inherited_maximum)
             return RequiredReadOperation(
                 tool, {"action": action} if action else {}, inherited_maximum,
             )
@@ -4135,7 +4817,7 @@ def _required_read_operation_for_request(
                     combined_maximum = maximum if prior_maximum is None else (
                         prior_maximum if maximum is None else min(prior_maximum, maximum)
                     )
-                    return replace(prior_operation, max_items=combined_maximum)
+                    return _narrow_required_read(prior_operation, combined_maximum)
                 all_exact = {
                     family for family, pattern in _FAMILY_WORDS.items()
                     if re.search(pattern, text, re.I)
@@ -4187,7 +4869,7 @@ def _required_read_operation_for_request(
         ):
             # Pronouns refer to the exact skill the server successfully read,
             # not merely the latest list item or a model-invented name.
-            return replace(prior, max_items=maximum)
+            return _narrow_required_read(prior, maximum)
     contextual_email = re.fullmatch(
         _REQUEST_PREFIX
         + r"what(?:['’]?s|\s+is|\s+are)\s+(?:my\s+)?"

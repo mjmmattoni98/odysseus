@@ -26,6 +26,7 @@ import asyncio
 from dataclasses import dataclass, field
 import json
 import logging
+import re
 from typing import TYPE_CHECKING, Callable
 
 from src import llm_core
@@ -88,7 +89,16 @@ CANDIDATE_ROUND_FRAMING_ERRORS = frozenset({
 })
 
 
-def _public_provider_failure_message(status):
+def _public_provider_failure_message(status, detail=None):
+    """Public failure text; arbitrary upstream diagnostics stay private.
+
+    Actionable messages authored by llm_core for local Ollama failures (e.g.
+    missing model / ``ollama pull`` guidance, OOM, runner crash) use fixed
+    templates without raw upstream detail; nothing else passes through.
+    """
+    safe = llm_core._safe_ollama_failure_text(detail)
+    if safe is not None:
+        return safe
     if status is not None:
         return f'Provider request failed (HTTP {status}).'
     return 'Provider request failed.'
@@ -115,6 +125,7 @@ class CandidateRound:
         self.done: bool = done
         self.error: str | None = error
         self.native_seen: bool = native_seen
+        self.native_tools_rejected: bool = False
         self.secondary_framing_error: bool = secondary_framing_error
         self.actual_model: str = actual_model
         self.fallback_route: dict | None = fallback_route
@@ -153,10 +164,15 @@ class CandidateRound:
                     payload = None
             if not isinstance(payload, dict):
                 payload = {}
+            if llm_core._native_tool_transport_rejected(chunk):
+                self.native_tools_rejected = True
             secondary_framing = bool(payload.get('secondary_framing_error'))
             self.secondary_framing_error |= secondary_framing
             status = llm_core._normalize_http_status(payload.get('status'))
-            message = _public_provider_failure_message(status)
+            detail = payload.get('text')
+            if not isinstance(detail, str) or not detail.strip():
+                detail = payload.get('error')
+            message = _public_provider_failure_message(status, detail)
             if payload.get('error') in ('Incomplete provider stream', llm_core.TRUNCATED_PROVIDER_ROUND):
                 message = payload['error']
             public = {'error': message, 'status': status}
@@ -194,7 +210,14 @@ class CandidateRound:
             failures = data.get('failures') or []
             first = failures[0] if isinstance(failures, list) and failures else None
             status = llm_core._normalize_http_status(first.get('status')) if isinstance(first, dict) else None
-            notice = {**data, 'reason': _public_provider_failure_message(status)}
+            detail = first.get('text') if isinstance(first, dict) else None
+            if (not isinstance(detail, str) or not detail.strip()) and isinstance(first, dict):
+                detail = first.get('error')
+            if not isinstance(detail, str) or not detail.strip():
+                reason = data.get('reason')
+                if isinstance(reason, str) and reason.strip():
+                    detail = re.sub(r'^HTTP\s+[1-5][0-9]{2}:\s*', '', reason.strip(), count=1)
+            notice = {**data, 'reason': _public_provider_failure_message(status, detail)}
             return ['data: ' + json.dumps(notice) + '\n\n']
         elif event.kind is StreamEventKind.MODEL_ACTUAL:
             if self.done:
@@ -210,6 +233,8 @@ class CandidateRound:
                 self._text_acc.append(str(data.get('delta') or ''))
             if isinstance(data.get('thinking'), str):
                 self._reasoning_acc.append(data['thinking'])
+            if data.get('hidden') is True:
+                return []
             if hold_answer and 'delta' in data and data.get('thinking') is not True:
                 return []
             return ['data: ' + json.dumps({key: data[key] for key in ('delta', 'thinking')
@@ -418,6 +443,7 @@ def owned_provider_round(*, round_id: str | None = None, hook: RuntimeHook | Non
         stream = None
         try:
             call_kwargs = {**request, "_completion": llm_core.StreamCompletion.STRICT}
+            call_kwargs.setdefault("preserve_hidden_reasoning", True)
             if d13_submission is not None:
                 call_kwargs["_d13_submission"] = d13_submission
             else:

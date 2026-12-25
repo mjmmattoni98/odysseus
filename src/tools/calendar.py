@@ -400,10 +400,20 @@ async def do_manage_calendar(
                 query_raw = args.get("query")
                 range_query_raw = args.get("date_range") or args.get("range")
                 if (query_raw or range_query_raw) and (not start_raw or not end_raw):
+                    try:
+                        from src.user_time import now_user_local
+
+                        _today = now_user_local().date()
+                        _dates = (
+                            f"today is {_today.isoformat()} and tomorrow is "
+                            f"{(_today + timedelta(days=1)).isoformat()} in the user's local timezone; "
+                        )
+                    except Exception:
+                        _dates = ""
                     return {
                         "error": (
                             "list_events needs explicit start/end ISO datetimes; "
-                            f"resolve the requested range ({(query_raw or range_query_raw)!r}) and call manage_calendar again."
+                            f"{_dates}resolve the requested range ({(query_raw or range_query_raw)!r}) and call manage_calendar again."
                         ),
                         "exit_code": 1,
                     }
@@ -427,11 +437,55 @@ async def do_manage_calendar(
                 CalendarEvent.status != "cancelled",
             )
             calendar_filter = args.get("calendar")
+            if isinstance(calendar_filter, str):
+                calendar_filter = calendar_filter.strip()
+            elif calendar_filter is not None and not isinstance(calendar_filter, (int, float, bool)):
+                calendar_filter = None
+            def _calendar_matches(value):
+                if not isinstance(value, str):
+                    return []
+                needle = value.strip()
+                if not needle:
+                    return []
+                calendars = _calendar_query().all()
+                exact = [
+                    cal for cal in calendars
+                    if cal.id == needle or (
+                        isinstance(cal.name, str)
+                        and cal.name.casefold() == needle.casefold()
+                    )
+                ]
+                if exact:
+                    return exact
+                needle_folded = needle.casefold()
+                prefix_matches = [
+                    cal for cal in calendars
+                    if isinstance(cal.id, str)
+                    and cal.id.casefold().startswith(needle_folded)
+                ]
+                return prefix_matches if len(prefix_matches) == 1 else []
+
+            if (isinstance(calendar_filter, str)
+                    and calendar_filter.casefold() in {"default", "all", "any", "*"}
+                    and not _calendar_matches(calendar_filter)):
+                # Models often add a placeholder calendar value when the user
+                # did not name one. Treat it as unfiltered only when no real
+                # calendar has that id/name (e.g. a user's "Default" calendar).
+                calendar_filter = None
+            if (calendar_filter and isinstance(query_raw, str) and query_raw.strip()
+                    and str(calendar_filter).strip().casefold() == query_raw.strip().casefold()
+                    and not _calendar_matches(calendar_filter)):
+                # Some models copy the event title/query into the calendar
+                # filter. Ignore it only when no such calendar actually exists.
+                calendar_filter = None
             if calendar_filter:
-                q = q.filter(
-                    (CalendarEvent.calendar_id == calendar_filter) |
-                    (CalendarCal.name == calendar_filter)
-                )
+                matched_ids = [
+                    cal.id for cal in _calendar_matches(calendar_filter)
+                ] if isinstance(calendar_filter, str) else []
+                if matched_ids:
+                    q = q.filter(CalendarEvent.calendar_id.in_(matched_ids))
+                else:
+                    q = q.filter(CalendarEvent.calendar_id == calendar_filter)
             rows = q.order_by(CalendarEvent.dtstart).all()
             if query_raw:
                 needle = str(query_raw).strip()

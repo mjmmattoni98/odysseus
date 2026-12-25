@@ -41,17 +41,20 @@ class _FakeClient:
         return _FakeStreamCtx(self._lines)
 
 
-def _run_stream(model, lines, monkeypatch, *, thinking_mode=None):
+def _run_stream(model, lines, monkeypatch, *, thinking_mode=None,
+                url="http://nim-nano:8000/v1/chat/completions",
+                preserve_hidden_reasoning=False):
     """Drive stream_llm against a faked upstream and return parsed SSE payloads."""
     monkeypatch.setattr(llm_core, "_get_http_client", lambda: _FakeClient(lines))
 
     async def _go():
         out = []
         async for chunk in llm_core.stream_llm(
-            "http://nim-nano:8000/v1/chat/completions",
+            url,
             model,
             [{"role": "user", "content": "hi"}],
             thinking_mode=thinking_mode,
+            preserve_hidden_reasoning=preserve_hidden_reasoning,
         ):
             out.append(chunk)
         return out
@@ -265,3 +268,37 @@ def test_harmony_commentary_channel_no_marker_or_toolarg_leak(monkeypatch):
     assert "<|message|>" not in thinking + answer
     assert "commentary" not in answer
     assert "to=functions.web_search" not in thinking + answer
+
+
+def test_native_ollama_inline_think_hidden_when_thinking_off(monkeypatch):
+    lines = [
+        json.dumps({
+            "model": "muse-glimmer-1.5:latest",
+            "message": {"role": "assistant", "content": "<think>private plan</think>Visible answer"},
+            "done": False,
+        }),
+        json.dumps({
+            "model": "muse-glimmer-1.5:latest",
+            "message": {"role": "assistant", "content": ""},
+            "done": True,
+            "done_reason": "stop",
+        }),
+    ]
+    deltas = _run_stream(
+        "muse-glimmer-1.5:latest", lines, monkeypatch, thinking_mode="off",
+        url="http://localhost:11434/api/chat",
+    )
+    assert deltas == [{"delta": "Visible answer"}]
+    hidden = _run_stream(
+        "muse-glimmer-1.5:latest", lines, monkeypatch, thinking_mode="off",
+        url="http://localhost:11434/api/chat",
+        preserve_hidden_reasoning=True,
+    )
+    assert any(
+        delta.get("thinking") and delta.get("hidden") and "private plan" in delta.get("delta", "")
+        for delta in hidden
+    )
+    assert any(
+        not delta.get("thinking") and delta.get("delta") == "Visible answer"
+        for delta in hidden
+    )

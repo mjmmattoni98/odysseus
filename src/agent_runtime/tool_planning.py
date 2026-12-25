@@ -105,12 +105,13 @@ API_HOSTS = frozenset([
 ])
 _MODEL_TOOL_KEYWORDS = (
     "gpt-4", "gpt-5", "gpt-o", "claude", "gemini", "gemma",
-    "qwen3", "qwen35", "qwen2.5", "mixtral", "mistral", "llama-3.1", "llama-3.2",
+    "qwen3", "qwen4", "qwen35", "qwen2.5", "mixtral", "mistral", "llama-3.1", "llama-3.2",
     "llama-3.3", "llama-4", "llama3.1", "llama3.2", "llama3.3", "llama4",
     "minimax", "kimi", "yi-", "phi-3", "phi-4", "command-r",
     "glm-4", "internlm", "hermes", "deepseek-v", "deepseek-chat",
 )
-_MODEL_NO_TOOLS = ("deepseek-r1", "gpt-oss")
+_MODEL_NO_TOOLS = ("deepseek-r1",)
+_MODEL_TEXT_DEFAULT = ("gpt-oss",)
 
 
 def schema_name(schema) -> str:
@@ -347,12 +348,18 @@ def route_tool_mode(
 
     model_supports_tools = any(kw in model_lc for kw in _MODEL_TOOL_KEYWORDS)
     model_no_tools = any(kw in model_lc for kw in _MODEL_NO_TOOLS)
+    model_text_default = any(kw in model_lc for kw in _MODEL_TEXT_DEFAULT)
     from src.llm_core import _is_ollama_native_url, _is_ollama_openai_compat_url
 
     is_ollama_native = _is_ollama_native_url(endpoint_url or "")
     ollama_openai_compat = _is_ollama_openai_compat_url(endpoint_url or "")
     ollama_route = is_ollama_native or ollama_openai_compat
 
+    # gpt-oss stays on the textual transport by default (including non-Ollama
+    # servers) but Ollama's /api/show advertises `tools` for it, so trust that
+    # explicit capability report on Ollama routes. deepseek-r1 remains a hard
+    # no-tools family on Ollama routes because Ollama rejects schemas for it
+    # despite reports; capable non-Ollama deployments may opt in explicitly.
     capability_tools: Optional[bool] = None
     if endpoint_supports is None and ollama_route and not model_no_tools:
         try:
@@ -362,12 +369,14 @@ def route_tool_mode(
         except Exception:
             capability_tools = None
 
-    if endpoint_supports is True:
-        is_api_model = True
-    elif endpoint_supports is False or model_no_tools:
+    if endpoint_supports is False or (model_no_tools and ollama_route):
         is_api_model = False
+    elif endpoint_supports is True:
+        is_api_model = True
     elif ollama_route:
         is_api_model = capability_tools is True
+    elif model_no_tools or model_text_default:
+        is_api_model = False
     else:
         is_api_model = any(host in (endpoint_url or "") for host in API_HOSTS) or model_supports_tools
     return is_api_model, is_ollama_native, ollama_openai_compat

@@ -1807,6 +1807,13 @@ def test_multi_candidate_fallback_preserves_primary_reason_and_failure_chain(mon
             "status": 429,
         },
     ]
+    long_model = "hf.co/" + "a" * 170
+    long_chunk = 'event: error\ndata: ' + json.dumps({
+        "status": 404,
+        "text": f"Ollama does not have model '{long_model}' installed. Run `ollama pull {long_model}` on the Ollama host, or pick an installed model.",
+    }) + '\n\n'
+    long_reason = llm_core._summarize_stream_error(long_chunk)
+    assert long_model in long_reason and "ollama pull" in long_reason
 
 
 def test_summarize_stream_error():

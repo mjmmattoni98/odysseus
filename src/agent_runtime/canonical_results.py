@@ -5,6 +5,8 @@ and the outer completion gate remain the authorities for effects and outcomes.
 """
 from __future__ import annotations
 
+import json
+
 from backend.agent.tool_results import render_tool_output, tool_output_fields
 
 EXECUTION_PATHS = frozenset({'legacy', 'compatibility', 'native', 'durable_native'})
@@ -54,7 +56,49 @@ def operation_outcome_fields(action):
     }
 
 
+def _strip_sources_marker(value):
+    """Return (clean_text, extracted_sources) for a web-search result payload."""
+    text = str(value or "")
+    marker = "<!-- SOURCES:"
+    index = text.rfind(marker)
+    if index < 0:
+        return text, None
+    end = text.find(" -->", index)
+    if end < 0:
+        return text, None
+    try:
+        sources = json.loads(text[index + len(marker):end])
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return text, None
+    if not isinstance(sources, list):
+        return text, None
+    return text[:index].rstrip(), sources
+
+
+def _sanitize_web_result(block, result):
+    """Strip the inline search footer and preserve structured provenance.
+
+    The legacy loop mutates the tool result the same way before it reaches
+    model history. Keeping this normalization here means canonical turns also
+    forward ``web_sources`` / ``search_status`` without leaking the raw HTML
+    comment into visible tool bubbles or markdown answers.
+    """
+    if block.tool_type != "web_search" or not isinstance(result, dict):
+        return
+    extracted = None
+    for key in ("output", "results", "stdout"):
+        if isinstance(result.get(key), str) and result[key]:
+            cleaned, parsed = _strip_sources_marker(result[key])
+            result[key] = cleaned
+            if parsed is not None:
+                extracted = parsed
+            break
+    if extracted and not result.get("web_sources"):
+        result["web_sources"] = extracted
+
+
 def result_projection(block, result, call_id):
+    _sanitize_web_result(block, result)
     is_document = block.tool_type in {'create_document', 'edit_document', 'update_document'}
     output = render_tool_output(block, result, is_doc_tool=is_document,
                                 _truncate=lambda value: str(value)[:8000])
@@ -78,6 +122,24 @@ def domain_followup(user_text, records):
 
 def result_events(block, result):
     from src.tool_capabilities import tool_result_is_successful
+
+    if block.tool_type == "web_fetch" and isinstance(result, dict):
+        sources = result.get("web_sources")
+        if isinstance(sources, list) and sources:
+            return [{'type': 'web_sources', 'data': sources}]
+    if block.tool_type == 'web_search' and isinstance(result, dict):
+        events = []
+        status = result.get('search_status')
+        if isinstance(status, dict) and status:
+            from src.assistant_preferences import record_search_report
+
+            record_search_report(status)
+            events.append({'type': 'search_status', 'data': status})
+        sources = result.get('web_sources')
+        if isinstance(sources, list) and sources:
+            events.append({'type': 'web_sources', 'data': sources})
+        if events:
+            return events
     if not tool_result_is_successful(result):
         return []
     if block.tool_type == 'update_plan' and 'plan_update' in result:

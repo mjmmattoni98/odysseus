@@ -50,7 +50,7 @@ async def _provider_request(monkeypatch, workspace, *, budget, window=None):
 
 def _shape(messages):
     return [(message["role"], message["content"][:11].strip()) for message in messages
-            if message["role"] != "system"]
+            if message["role"] != "system" and not message.get("_agent_injected")]
 
 
 def _expected_shape(first_prior_turn):
@@ -83,6 +83,19 @@ async def test_trimmed_request_keeps_system_context(monkeypatch, security_admin)
     assert any(message["role"] == "system" and message["content"].startswith(UNTRUSTED_CONTEXT_POLICY)
                and "S" * 1200 in message["content"]
                for message in provider["messages"])
+
+
+async def test_tight_route_trim_keeps_clock_with_direct_user(monkeypatch, security_admin):
+    provider = await _provider_request(monkeypatch, security_admin, budget=550)
+
+    messages = provider["messages"]
+    assert sum(len(str(message.get("content", ""))) // 4 + 4 for message in messages) <= 550
+    assert messages[-1]["content"] == FINAL_USER
+    assert messages[-2]["role"] == "user"
+    assert messages[-2].get("_agent_injected") == "context"
+    assert messages[-2]["content"].startswith("[Context — current date/time")
+    assert "Today is" in messages[-2]["content"]
+    assert all("_protected" not in message for message in messages)
 
 
 async def test_context_window_caps_the_candidate_output_allowance(monkeypatch, security_admin):

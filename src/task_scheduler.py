@@ -1928,6 +1928,8 @@ class TaskScheduler:
         try:
             from src.user_time import current_datetime_context_message_for_tz
             _dt_msg: dict | None = current_datetime_context_message_for_tz(tz_name)
+            if isinstance(_dt_msg, dict):
+                _dt_msg["_agent_injected"] = "task_timezone"
         except Exception:
             _dt_msg = None
 

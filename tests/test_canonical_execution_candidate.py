@@ -842,9 +842,14 @@ async def test_canonical_plan_context_keeps_user_bytes_out_of_system_role(
         }
     else:
         assert 'ACTIVE PLAN' in messages[0]['content']
-        assert messages[-2]['role'] == 'user'
-        assert messages[-2]['metadata']['tool_gate_untrusted'] is True
-        assert checklist in messages[-2]['content']
+        note_index = next(
+            index for index, message in enumerate(messages)
+            if checklist in str(message.get('content') or '')
+        )
+        assert messages[note_index]['role'] == 'user'
+        assert messages[note_index]['metadata']['tool_gate_untrusted'] is True
+        assert note_index < len(messages) - 2
+        assert messages[-2].get('_agent_injected') == 'context'
         assert messages[-1]['content'] == options['messages'][-1]['content']
 
 

@@ -900,10 +900,22 @@ class _InlineThinkingStream:
         return parts
 
 
-def _stream_delta_event(text: str, *, thinking: bool = False) -> str:
+def _is_hidden_reasoning_chunk(chunk: str) -> bool:
+    if not isinstance(chunk, str) or not chunk.startswith("data: ") or chunk.startswith("data: [DONE]"):
+        return False
+    try:
+        payload = json.loads(chunk[6:])
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return False
+    return isinstance(payload, dict) and payload.get("hidden") is True
+
+
+def _stream_delta_event(text: str, *, thinking: bool = False, hidden: bool = False) -> str:
     payload = {"delta": text}
     if thinking:
         payload["thinking"] = True
+    if hidden:
+        payload["hidden"] = True
     return f"data: {json.dumps(payload)}\n\n"
 
 
@@ -1076,21 +1088,20 @@ def _ollama_error_message(status: Optional[int], detail: str, url: str, model: O
         return f"{label} does not have model{shown} installed. Run {pull} on the Ollama host, or pick an installed model."
     if cloud:
         return None
-    suffix = f" ({detail[:240]})" if detail else ""
     if _OLLAMA_OOM_RE.search(detail):
         shown = f" '{model}'" if model else ""
         return (
             f"Ollama ran out of memory loading model{shown}. Unload other models, "
-            f"lower the context limit, or use a smaller model/quantization.{suffix}"
+            "lower the context limit, or use a smaller model/quantization."
         )
     if _OLLAMA_RUNNER_CRASH_RE.search(detail):
         return (
             "Ollama's model runner stopped unexpectedly (often out of memory). "
-            f"Check the Ollama server log, then retry or use a smaller model/context.{suffix}"
+            "Check the Ollama server log, then retry or use a smaller model/context."
         )
     if status is not None and status >= 500:
         # A local server error is not a provider "outage"; point at the log.
-        return f"Ollama failed with HTTP {status}. Check the Ollama server log.{suffix}"
+        return f"Ollama failed with HTTP {status}. Check the Ollama server log."
     return None
 
 
@@ -1724,7 +1735,7 @@ def _apply_ollama_keep_alive(payload: Dict, url: str) -> None:
         payload["keep_alive"] = value
 
 
-_OLLAMA_THINK_EFFORT_CHOICES = ("auto", "off", "low", "medium", "high")
+_OLLAMA_THINK_EFFORT_CHOICES = ("auto", "off", "low", "medium", "high", "xhigh")
 
 
 def settings_thinking_effort() -> str:
@@ -1846,8 +1857,20 @@ def _ollama_think_value(
                 return default_val
             return "medium" if "medium" in values else values[0]
         return True
-    if values and effort not in values and True in values:
-        return True
+    if values:
+        if effort in values:
+            return effort
+        if True in values:
+            return True
+        if isinstance(effort, str):
+            levels = ("low", "medium", "high", "xhigh")
+            if effort in levels:
+                for fallback in reversed(levels[:levels.index(effort)]):
+                    if fallback in values:
+                        return fallback
+        if default_val in values:
+            return default_val
+        return values[0]
     return effort
 
 
@@ -2343,6 +2366,17 @@ def _is_odysseus_qwen_tool_router_model(model: str) -> bool:
 def _normalize_thinking_mode(value: Optional[str]) -> str:
     mode = str(value or "").strip().lower()
     return mode if mode in {"on", "off"} else ""
+
+
+def _reasoning_deltas_visible(model: str, thinking_mode: Optional[str], url: Optional[str] = None) -> bool:
+    """Whether provider reasoning deltas should be streamed visibly.
+
+    Explicit ``off`` hides reasoning for every model, including local
+    reasoning-mandatory families. Agent loops capture protocol-required
+    reasoning through the separate hidden channel (``preserve_hidden_reasoning``)
+    so tool-round continuity is kept without showing private reasoning.
+    """
+    return _normalize_thinking_mode(thinking_mode) != "off"
 
 
 def _apply_local_qwen_thinking_mode(
@@ -2921,7 +2955,7 @@ if _DEEPSEEK_REASONING_EFFORT not in {"high", "max"}:
 _THINKING_MODEL_PATTERNS = (
     "qwen3", "qwen4", "qwq", "deepseek-r1", "deepseek-reasoner", "deepseek-v4",
     "minimax", "m2-reap", "gemma", "nemotron-3", "stepfun", "step-3", "step3",
-    "magistral", "mistral-small", "mistral-medium", "ornith",
+    "magistral", "mistral-small", "mistral-medium", "ornith", "muse-glimmer",
 )
 
 def _supports_thinking(model: str) -> bool:
@@ -3188,6 +3222,19 @@ def _is_untrusted_context_content(content) -> bool:
 _REFERENCE_CONTEXT_BOUNDARY = "\u2063"
 
 
+def _is_datetime_context_content(content) -> bool:
+    if isinstance(content, str):
+        text = content.lstrip()
+        return text.startswith(("[Context — current date/time", "Current UTC date and time:"))
+    if isinstance(content, list):
+        for block in content:
+            if isinstance(block, dict) and block.get("type") == "text":
+                return _is_datetime_context_content(block.get("text") or "")
+            if isinstance(block, str):
+                return _is_datetime_context_content(block)
+    return False
+
+
 def _sanitize_llm_messages(messages: List[Dict]) -> List[Dict]:
     """Strip Odysseus-only metadata before sending messages to providers.
 
@@ -3307,9 +3354,25 @@ def _sanitize_llm_messages(messages: List[Dict]) -> List[Dict]:
 
         last = merged[-1]
         if last.get("role") == "user" and item.get("role") == "user":
-            if _is_untrusted_context_content(last.get("content")):
+            last_is_untrusted = _is_untrusted_context_content(last.get("content"))
+            item_is_untrusted = _is_untrusted_context_content(item.get("content"))
+            last_is_clock = _is_datetime_context_content(last.get("content"))
+            item_is_clock = _is_datetime_context_content(item.get("content"))
+            if last_is_untrusted:
                 merged.append({"role": "assistant", "content": _REFERENCE_CONTEXT_BOUNDARY})
                 merged.append(item)
+                continue
+            if item_is_untrusted and last_is_clock:
+                # Keep trusted clock context out of an untrusted block even if
+                # a caller placed the clock first. Untrusted context stays
+                # standalone; the clock moves after it so the following direct
+                # user turn still carries the clock. Other trusted user turns
+                # (for example approved-action replay) still merge with the
+                # following untrusted tool result as before.
+                clock = merged.pop()
+                merged.append(item)
+                merged.append({"role": "assistant", "content": _REFERENCE_CONTEXT_BOUNDARY})
+                merged.append(clock)
                 continue
             last_copy = dict(last)
             lc = last_copy.get("content")
@@ -3318,7 +3381,13 @@ def _sanitize_llm_messages(messages: List[Dict]) -> List[Dict]:
                 # Preserve multimodal content blocks (e.g. an image part) by
                 # concatenating the block lists. str()-ing a list turned an
                 # image message into its Python repr and dropped the image.
-                merged_blocks = _as_content_blocks(lc) + _as_content_blocks(ic)
+                last_blocks = _as_content_blocks(lc)
+                item_blocks = _as_content_blocks(ic)
+                merged_blocks = (
+                    item_blocks + last_blocks
+                    if last_is_clock and not item_is_clock
+                    else last_blocks + item_blocks
+                )
                 if merged_blocks:
                     last_copy["content"] = merged_blocks
                 else:
@@ -3326,7 +3395,11 @@ def _sanitize_llm_messages(messages: List[Dict]) -> List[Dict]:
             else:
                 last_str = str(lc) if lc is not None else ""
                 item_str = str(ic) if ic is not None else ""
-                new_content = "\n\n".join(part for part in (last_str, item_str) if part)
+                first, second = (
+                    (item_str, last_str) if last_is_clock and not item_is_clock
+                    else (last_str, item_str)
+                )
+                new_content = "\n\n".join(part for part in (first, second) if part)
                 if new_content:
                     last_copy["content"] = new_content
                 else:
@@ -4050,7 +4123,12 @@ async def llm_call_async(
                 and _is_ollama_openai_compat_url(url)
                 and _route_supports_thinking(url, model)
                 and not _is_odysseus_qwen_tool_router_model(model)):
-            payload["think"] = False
+            # Use the capability-clamped off value: qwen/gemma become "none",
+            # reasoning-mandatory models (gpt-oss) clamp to their lowest
+            # advertised effort instead of receiving an invalid "none".
+            _apply_ollama_thinking_effort(
+                payload, url, model, compat=True, override=False,
+            )
         _apply_ollama_thinking_effort(
             payload, url, model, compat=True, override=think,
             thinking_mode=thinking_mode, reasoning_effort=reasoning_effort,
@@ -4840,7 +4918,7 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: Op
                      tool_choice_none: bool = False, workload: str = "foreground",
                      thinking_mode: Optional[str] = None, reasoning_effort: Optional[str] = None,
                      _d13_submission=None, _completion=StreamCompletion.TEXT_COMPATIBILITY,
-                     _strict_retry=None):
+                     _strict_retry=None, preserve_hidden_reasoning: bool = False):
     target_url = _stream_target_url(url)
     ahead = _local_model_queue_ahead(target_url) if _gate_workload(workload) == "foreground" else 0
     if ahead:
@@ -4856,6 +4934,8 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: Op
             strict_options = {}
             if _completion is not StreamCompletion.TEXT_COMPATIBILITY:
                 strict_options["_completion"] = _completion
+            if preserve_hidden_reasoning:
+                strict_options["preserve_hidden_reasoning"] = True
             if _d13_submission is not None:
                 _d13_submission.require_current(final=False)
                 client = await stack.enter_async_context(httpx.AsyncClient(
@@ -4880,6 +4960,7 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: Op
                     strict_options["_precontent_attempt"] = attempt
                 delay = None
                 emitted = False
+                pending_hidden = []
                 async with aclosing(_stream_llm_inner(
                     url,
                     model,
@@ -4906,6 +4987,12 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: Op
                                 delay = retry.next_delay(attempt["retry_after"])
                             if delay is not None:
                                 break
+                        if _is_hidden_reasoning_chunk(chunk):
+                            pending_hidden.append(chunk)
+                            continue
+                        for hidden_chunk in pending_hidden:
+                            yield hidden_chunk
+                        pending_hidden.clear()
                         emitted = True
                         yield chunk
                 if delay is None:
@@ -4957,7 +5044,9 @@ def _openai_stream_payload(url, target_url, provider, model, messages, temperatu
             and _is_ollama_openai_compat_url(url)
             and _route_supports_thinking(url, model)
             and not _is_odysseus_qwen_tool_router_model(model)):
-        payload["think"] = False
+        _apply_ollama_thinking_effort(
+            payload, url, model, compat=True, override=False,
+        )
     _apply_ollama_thinking_effort(
         payload, url, model, compat=True,
         thinking_mode=thinking_mode, reasoning_effort=reasoning_effort,
@@ -5009,7 +5098,8 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                             tool_choice_none: bool = False, thinking_mode: Optional[str] = None,
                             reasoning_effort: Optional[str] = None,
                             _retry_silent_local: bool = True, *, _d13_submission=None, _d13_client=None,
-                            _completion=StreamCompletion.TEXT_COMPATIBILITY, _precontent_attempt=None):
+                            _completion=StreamCompletion.TEXT_COMPATIBILITY, _precontent_attempt=None,
+                            preserve_hidden_reasoning: bool = False):
     """Stream LLM responses with improved error handling.
 
     Yields SSE chunks:
@@ -5231,19 +5321,33 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
         # stripped, token loops trip the repetition guard, and a leading
         # inline <think> block streams into the thinking channel.
         _think_router = _InlineThinkRouter()
+        _ollama_thinking_visible = _reasoning_deltas_visible(model, thinking_mode, url)
         _ollama_actual_model = ""
         _ollama_model_announced = False
+
+        def _ollama_thinking_event(text: str):
+            if _ollama_thinking_visible:
+                return _stream_delta_event(text, thinking=True)
+            if preserve_hidden_reasoning:
+                return _stream_delta_event(text, thinking=True, hidden=True)
+            return None
 
         def _ollama_content_events(parts: List[Tuple[str, bool]]) -> List[str]:
             events = []
             for part, is_thinking in parts:
                 routed = [(part, True)] if is_thinking else _think_router.feed(part)
-                events.extend(_stream_delta_event(text, thinking=flag) for text, flag in routed)
+                for text, flag in routed:
+                    event = _ollama_thinking_event(text) if flag else _stream_delta_event(text)
+                    if event is not None:
+                        events.append(event)
             return events
 
         def _ollama_flush_events() -> List[str]:
             events = _ollama_content_events(_harmony_router.flush())
-            events.extend(_stream_delta_event(text, thinking=flag) for text, flag in _think_router.flush())
+            for text, flag in _think_router.flush():
+                event = _ollama_thinking_event(text) if flag else _stream_delta_event(text)
+                if event is not None:
+                    events.append(event)
             return events
 
         try:
@@ -5288,12 +5392,14 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                                 yield model_event
                     message = j.get("message") or {}
                     thinking = message.get("thinking") or ""
-                    if thinking and _normalize_thinking_mode(thinking_mode) != "off":
+                    if thinking:
                         _degenerate = degenerate_guard.check(thinking)
                         if _degenerate:
                             yield _degenerate
                             return
-                        yield _stream_delta_event(thinking, thinking=True)
+                        _thinking_event = _ollama_thinking_event(thinking)
+                        if _thinking_event is not None:
+                            yield _thinking_event
                     content = _strip_visible_chat_template_artifacts(message.get("content") or "")
                     if content:
                         _degenerate = degenerate_guard.check(content)
@@ -5613,7 +5719,7 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
     separate_usage_seen = False
     _tc_last_idx = [-1]  # most-recently-touched slot, for providers that omit `index`
     _tc_cut_by_length = [False]  # the provider stopped the reply at its output limit
-    _thinking_disabled = _normalize_thinking_mode(thinking_mode) == "off"
+    _thinking_disabled = not _reasoning_deltas_visible(model, thinking_mode, url)
     _harmony_router = _HarmonyStreamRouter()
     _inline_thinking = _InlineThinkingStream()
     _actual_model = ""
@@ -5627,12 +5733,21 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
         calls = [_tc_acc[i] for i in sorted(_tc_acc)]
         return _tool_calls_event(calls, truncated=_tc_cut_by_length[0])
 
+    def _reasoning_event(value: str):
+        if not _thinking_disabled:
+            return _stream_delta_event(value, thinking=True)
+        if preserve_hidden_reasoning:
+            return _stream_delta_event(value, thinking=True, hidden=True)
+        return None
+
     def _format_routed_content(parts: List[Tuple[str, bool]]) -> List[str]:
         events = []
         for part, is_thinking in parts:
             routed = [(part, True)] if is_thinking else _inline_thinking.feed(part)
-            events.extend(_stream_delta_event(value, thinking=private)
-                          for value, private in routed if not private or not _thinking_disabled)
+            for value, private in routed:
+                event = _reasoning_event(value) if private else _stream_delta_event(value)
+                if event is not None:
+                    events.append(event)
         return events
 
     try:
@@ -5888,20 +6003,14 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                                         if thinking_part:
                                             reasoning = (reasoning + thinking_part) if reasoning else thinking_part
                                         content = text_part
-                                    # DeepSeek may return reasoning_content even when the
-                                    # caller requests thinking=off, and its API requires that
-                                    # exact field on subsequent tool rounds. Preserve it in the
-                                    # reasoning channel for protocol continuity; consumers keep
-                                    # reasoning out of the visible final answer.
-                                    if reasoning and (
-                                        _normalize_thinking_mode(thinking_mode) != "off"
-                                        or "deepseek" in str(model or "").lower()
-                                    ):
+                                    if reasoning:
                                         _degenerate = degenerate_guard.check(reasoning)
                                         if _degenerate:
                                             yield _degenerate
                                             return
-                                        yield _stream_delta_event(reasoning, thinking=True)
+                                        _reasoning_event_chunk = _reasoning_event(reasoning)
+                                        if _reasoning_event_chunk is not None:
+                                            yield _reasoning_event_chunk
                                     content = _strip_visible_chat_template_artifacts(content)
                                     if content:
                                         _degenerate = degenerate_guard.check(content)
@@ -6007,8 +6116,9 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
         for event in _format_routed_content(_harmony_router.flush()):
             yield event
         for value, private in _inline_thinking.feed("", final=True):
-            if not private or not _thinking_disabled:
-                yield _stream_delta_event(value, thinking=private)
+            event = _reasoning_event(value) if private else _stream_delta_event(value)
+            if event is not None:
+                yield event
         if pending_output_usage is not None and not separate_usage_seen:
             yield f'data: {json.dumps({"type": "usage", "data": pending_output_usage})}\n\n'
         tc_event = _emit_tool_calls()
@@ -6068,8 +6178,10 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                 session_id=None,
                 tool_choice_none=tool_choice_none,
                 thinking_mode=thinking_mode,
+                reasoning_effort=reasoning_effort,
                 _retry_silent_local=False,
                 _completion=_completion,
+                **({"preserve_hidden_reasoning": True} if preserve_hidden_reasoning else {}),
             )) as retry_stream:
                 async for retry_chunk in retry_stream:
                     yield retry_chunk
@@ -6109,6 +6221,48 @@ def _stream_failure_message(error: BaseException) -> str:
     return f"Model stream failed ({type(error).__name__})"
 
 
+_SAFE_OLLAMA_FAILURE_PATTERNS = (
+    # Only fixed templates authored by llm_core. Never accept a bare
+    # "Ollama " prefix: upstream diagnostics can start with any text.
+    re.compile(
+        r"^Ollama does not have model '(?P<model>[^']{1,400})' installed\. "
+        r"Run `ollama pull (?P=model)` on the Ollama host, or pick an installed model\.$"
+    ),
+    re.compile(
+        r"^Ollama does not have model installed\. "
+        r"Run `ollama pull <model>` on the Ollama host, or pick an installed model\.$"
+    ),
+    re.compile(
+        r"^Ollama Cloud does not offer model '(?P<model>[^']{1,400})'\. "
+        r"Check the model name in Model Endpoints\.$"
+    ),
+    re.compile(
+        r"^Ollama Cloud does not offer model\. Check the model name in Model Endpoints\.$"
+    ),
+    re.compile(
+        r"^Ollama ran out of memory loading model(?: '[^']{1,400}')?\. "
+        r"Unload other models, lower the context limit, or use a smaller "
+        r"model/quantization\.$"
+    ),
+    re.compile(
+        r"^Ollama's model runner stopped unexpectedly \(often out of memory\)\. "
+        r"Check the Ollama server log, then retry or use a smaller model/context\.$"
+    ),
+    re.compile(r"^Ollama failed with HTTP [1-5][0-9][0-9]\. Check the Ollama server log\.$"),
+)
+
+
+def _safe_ollama_failure_text(detail) -> Optional[str]:
+    """Return normalized detail only when it is one exact authored template."""
+    if not isinstance(detail, str):
+        return None
+    text = ' '.join(detail.split())
+    if len(text) <= 1000 and any(
+            pattern.fullmatch(text) for pattern in _SAFE_OLLAMA_FAILURE_PATTERNS):
+        return text
+    return None
+
+
 def _summarize_stream_error(err_chunk: Optional[str]) -> str:
     """Pull a short human reason out of an `event: error` SSE chunk for the
     fallback notice. Returns a generic message if it can't be parsed."""
@@ -6118,9 +6272,27 @@ def _summarize_stream_error(err_chunk: Optional[str]) -> str:
         for line in err_chunk.split("\n"):
             if line.startswith("data: "):
                 j = json.loads(line[6:])
-                txt = j.get("text") or j.get("error") or ""
-                status = j.get("status")
-                msg = (f"HTTP {status}: " if status else "") + str(txt)
+                txt = (str(j.get("text") or "").strip()
+                       or str(j.get("error") or "").strip())
+                status = _normalize_http_status(j.get("status"))
+                normalized = " ".join(
+                    txt.translate({ord(ch): None for ch in "\u200b\u200c\u200d\ufeff"}).split()
+                )
+                safe = _safe_ollama_failure_text(txt)
+                if safe is not None:
+                    return (
+                        ((f"HTTP {status}: " if status else "") + safe)[:1000].strip()
+                        or "primary model failed"
+                    )
+                if normalized.casefold().startswith("ollama"):
+                    # Arbitrary Ollama-prefixed diagnostics (including
+                    # whitespace/case/zero-width variants) are not authored
+                    # templates; scrub them at the producer boundary too.
+                    return (
+                        f"Provider request failed (HTTP {status})."
+                        if status else "Provider request failed."
+                    )
+                msg = (f"HTTP {status}: " if status else "") + txt
                 return msg[:200].strip() or "primary model failed"
     except Exception:
         pass
@@ -6253,6 +6425,9 @@ def _native_tool_transport_rejected(err_chunk: Optional[str]) -> bool:
         "tool choice is not supported",
         "tool_choice is not supported",
         "tools are not supported",
+        "tools not supported",
+        "does not support tools",
+        "does not support tool calling",
         "function calling is not supported",
         "function_calling is not supported",
     )
@@ -6336,6 +6511,7 @@ async def _stream_candidate_with_context_recovery(
                 substantive = (
                     isinstance(event_data.get("delta"), str)
                     and bool(event_data["delta"].strip())
+                    and not event_data.get("hidden")
                 ) or (
                     event_data.get("type") == "tool_calls"
                     and bool(event_data.get("calls"))
@@ -6689,6 +6865,8 @@ async def stream_llm_with_fallback(candidates, messages, **kwargs):
         is_last = (i == len(cands) - 1)
         emitted = False
         retried = False
+        done_seen = False
+        done_chunk = None
         pending_metadata = []
         candidate_messages = messages
         candidate_kwargs = kwargs
@@ -6794,7 +6972,7 @@ async def stream_llm_with_fallback(candidates, messages, **kwargs):
                             else status in eligible_statuses
                         )
                     )
-                    if not emitted and not is_last and eligible:
+                    if not emitted and not is_last and eligible and not done_seen:
                         # Pre-content failure with fallbacks left — swallow and
                         # move to the next candidate.
                         last_error = chunk
@@ -6813,10 +6991,30 @@ async def stream_llm_with_fallback(candidates, messages, **kwargs):
                     if not emitted:
                         # A last-candidate error is already the clearest terminal
                         # result; do not append an empty-completion error as well.
+                        # Preserve a strict [DONE] barrier observed before a
+                        # post-DONE provider error so the wire order stays intact.
+                        if done_seen:
+                            for metadata_chunk in pending_metadata:
+                                yield metadata_chunk
+                            pending_metadata.clear()
+                            if done_chunk is not None:
+                                yield done_chunk
                         yield chunk
                         return
                     yield chunk
                     continue
+
+                if strict_settlement and done_seen and not emitted:
+                    # Any frame after [DONE] commits the current candidate.
+                    # Emit the recorded [DONE] barrier before the illegal
+                    # post-termination frame so CandidateRound can reject it
+                    # instead of laundering it into a clean completion.
+                    for metadata_chunk in pending_metadata:
+                        yield metadata_chunk
+                    pending_metadata.clear()
+                    if done_chunk is not None:
+                        yield done_chunk
+                    emitted = True
 
                 event_data = {}
                 is_done = chunk.startswith("data: [DONE]")
@@ -6833,6 +7031,7 @@ async def stream_llm_with_fallback(candidates, messages, **kwargs):
                 event_type = event_data.get("type")
                 substantive = (
                     isinstance(delta, str) and bool(delta.strip())
+                    and not event_data.get("hidden")
                 ) or (
                     event_type == "tool_calls"
                     and bool(event_data.get("calls"))
@@ -6843,8 +7042,18 @@ async def stream_llm_with_fallback(candidates, messages, **kwargs):
                         # without providing semantic output.
                         yield chunk
                         continue
-                    if is_done or malformed or (
-                        chunk.startswith("data: ") and event_type not in ("model_actual", "model_response_ref")
+                    if is_done:
+                        done_seen = True
+                        done_chunk = chunk
+                        if not fallback_on_empty or is_last:
+                            # [DONE] is a strict commitment barrier whenever
+                            # empty-output fallback is disabled or there is no
+                            # later candidate to try.
+                            substantive = True
+                    elif malformed or (
+                        chunk.startswith("data: ")
+                        and event_type not in ("model_actual", "model_response_ref")
+                        and not event_data.get("hidden")
                     ):
                         # Preserve the first semantic frame, including empty
                         # deltas, fragments and malformed provider payloads.

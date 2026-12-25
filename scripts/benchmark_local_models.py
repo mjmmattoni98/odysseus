@@ -206,7 +206,7 @@ def app_runtime(args, info, root):
     with SessionLocal.begin() as db:
         db.add(ModelEndpoint(id=ENDPOINT_ID, name="Benchmark model", base_url=endpoint_url,
                              endpoint_kind="ollama" if args.backend == "ollama" else "local",
-                             supports_tools=True, model_refresh_mode="manual",
+                             supports_tools=None, model_refresh_mode="manual",
                              owner=fixtures.OWNER))
     def email_environment(base_dir, *, server_id=None):
         return {**python_environment(base_dir, server_id=server_id), **{
@@ -294,6 +294,8 @@ def chat_turn(client, fields, case):
             if event_type in {"tool_start", "tool_output"}:
                 tools.append({key: event[key] for key in ("type", "tool", "command", "output", "exit_code")
                               if key in event})
+            if event_type == "tool_output":
+                sources.extend(event.get("web_sources") or [])
             if event_type in {"search_sources", "web_sources", "research_sources", "sources"}:
                 sources.extend(event.get("data") or event.get("sources") or [])
             if event_type in {"error", "parse_error"}:
@@ -305,6 +307,7 @@ def chat_turn(client, fields, case):
                                 for receipt in data.get("action_receipts", []))
                 for tool_event in data.get("tool_events", []):
                     sources.extend(tool_event.get("sources") or [])
+                    sources.extend(tool_event.get("web_sources") or [])
                     tool_result = {"type": "tool_output", **{
                         key: tool_event[key] for key in ("tool", "command", "output", "exit_code")
                         if key in tool_event

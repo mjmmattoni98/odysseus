@@ -410,7 +410,7 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "web_search",
-            "description": "Quick web lookup through Odysseus' configured search provider(s) with automatic fallback. Prefer concise 3–7 word keyword queries (use English keywords or parallel `queries` for global technical/release topics). Pass `time_filter` for recent news/releases; omit for evergreen docs, manuals, or current weather/prices. Use `mode='snippets'` for fast metadata discovery before calling `web_fetch`. NOT for 'research X' / 'do research on X' deep-research jobs (use trigger_research instead).",
+            "description": "Quick web lookup through Odysseus' configured search provider(s) with automatic fallback. Prefer concise 3–7 word keyword queries (use English keywords or parallel `queries` for global technical/release topics). Pass `time_filter` for recent news/releases; omit for evergreen docs, manuals, or current weather/prices. Default auto/full mode searches and reads top pages so answers can be grounded; use mode='snippets' only for quick URL discovery. NOT for 'research X' / 'do research on X' deep-research jobs (use trigger_research instead).",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -1082,7 +1082,7 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "manage_tasks",
-            "description": "Manage scheduled/automated tasks: list, create, edit, delete, pause, resume, or run tasks. Use this for ANY recurring/scheduled request ('every morning…', 'each day at 7:30', 'daily summarize…') and for explicit one-off future retry requests ('try again in 15 minutes') — create a task rather than claiming the current agent can sleep. Task types: llm (AI runs a prompt), research (runs the deep-research pipeline on a question), or action (built-in automation). Triggers can be time-based or event-based.",
+            "description": "Manage scheduled/automated tasks: list, create, edit, delete, pause, resume, or run tasks. Use this for ANY recurring/scheduled request ('every morning…', 'each day at 7:30', 'daily summarize…') and for explicit one-off future retry requests ('try again in 15 minutes') — create a task rather than claiming the current agent can sleep. Task types: llm (AI runs a prompt), research (runs the deep-research pipeline on a question), or action (built-in automation). Triggers can be time-based or event-based. action=list returns status, schedule, and saved prompt/instructions; answer named-task lookups from those fields.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -1128,7 +1128,7 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "manage_calendar",
-            "description": "Manage calendar events: list events in a date range, create, update, delete. Each event can carry a tag/category (event_type) and importance level. Resolve relative dates like today/tomorrow against the 'Current date and time' system context, then pass ISO 8601 datetimes in the user's local wall time; for all-day events set all_day=true and pass YYYY-MM-DD. If a create/update request lacks a required date, time, or target event, call ask_user once instead of guessing. For update_event, only pass event_type/tag/category/type when the user explicitly asks to tag, retag, categorize, or clear the event tag; otherwise omit it so manually tagged events keep their existing tag. For event reminders/alarms, pass reminder_minutes; the tool creates the Odysseus note reminder, so do not also call manage_notes for the same reminder. Do not set rrule for single-occurrence requests such as 'next Wednesday only'; use rrule only when the user explicitly wants recurrence.",
+            "description": "Manage calendar events: list events in a date range, create, update, delete. Each event can carry a tag/category (event_type) and importance level. Resolve relative dates like today/tomorrow against the 'Current date and time' system context, then pass ISO 8601 datetimes in the user's local wall time; for all-day events set all_day=true and pass YYYY-MM-DD. For list_events lookups, if the user did not name a calendar, omit calendar and search across all calendars instead of asking which calendar; do not pass all_day for list_events. If a create/update request lacks a required date, time, or target event, call ask_user once instead of guessing. For update_event, only pass event_type/tag/category/type when the user explicitly asks to tag, retag, categorize, or clear the event tag; otherwise omit it so manually tagged events keep their existing tag. For event reminders/alarms, pass reminder_minutes; the tool creates the Odysseus note reminder, so do not also call manage_notes for the same reminder. Do not set rrule for single-occurrence requests such as 'next Wednesday only'; use rrule only when the user explicitly wants recurrence.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -1146,7 +1146,7 @@ FUNCTION_TOOL_SCHEMAS = [
                     "location": {"type": "string", "description": "Event location"},
                     "uid": {"type": "string", "description": "Event UID (for update/delete)"},
                     "calendar_href": {"type": "string", "description": "Specific calendar URL (optional; defaults to first calendar)"},
-                    "calendar": {"type": "string", "description": "Filter list_events by calendar name or href"},
+                    "calendar": {"type": "string", "description": "Optional calendar name or href filter for list_events. Omit unless the user explicitly names a calendar; never pass the event title or search query here."},
                     "start": {"type": "string", "description": "list_events range start (ISO datetime). Use this for month/week requests after resolving the date range; pass start and end in the same call. Prefer start; backend also accepts start_time, start_date, range_start, from, dtstart, since."},
                     "end": {"type": "string", "description": "list_events range end (ISO datetime). Use this for month/week requests after resolving the date range; defaults to +14 days only when no range is requested. Prefer end; backend also accepts end_time, end_date, range_end, to, dtend, until."},
                     "query": {"type": "string", "description": "Optional text filter for list_events. Use with explicit start/end when verifying whether a named event is present or absent; do not pass query by itself."},
@@ -1820,7 +1820,7 @@ FUNCTION_TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "list_emails",
-            "description": "List emails from an account/folder, newest first; date_from is inclusive and date_to is exclusive, so today means today-to-tomorrow and last month means month-start to current-month-start. Returns subject, sender, date, UID, account, and summary.",
+            "description": "List emails from an account/folder, newest first. Omit date_from/date_to unless the user explicitly asks for a date range (do not restrict a latest/newest inbox request to today); date_from is inclusive and date_to is exclusive. Returns subject, sender, date, UID, account, and summary.",
             "parameters": {
                 "type": "object",
                 "properties": {

@@ -552,3 +552,37 @@ def test_session_runtime_reports_default_cap(monkeypatch):
     assert runtime["context_limit"] == 49152
     assert runtime["default_context_limit"] == 49152
     assert runtime["default_thinking"] == "high"
+
+
+def test_session_runtime_reports_clamped_effective_cap(monkeypatch):
+    from types import SimpleNamespace
+    from fastapi import APIRouter, FastAPI
+    from fastapi.testclient import TestClient
+    from routes import session_routes
+    import src.assistant_preferences as ap
+    from src import llm_core, model_context, model_customization
+
+    monkeypatch.setattr(session_routes, "router", APIRouter(prefix="/api"))
+    monkeypatch.setattr(session_routes, "_verify_session_owner", lambda request, sid: None, raising=False)
+    preferences = SimpleNamespace(
+        context_limits={"qwen3.8:27b": 16384},
+        model_dump=lambda: {"context_limits": {"qwen3.8:27b": 16384}},
+    )
+    monkeypatch.setattr(ap, "load_preferences", lambda sid: preferences)
+    monkeypatch.setattr(ap, "default_context_limit", lambda: 49152)
+    monkeypatch.setattr(model_customization, "context_window_override", lambda url, model: 8192)
+    monkeypatch.setattr(oc, "supports_thinking", lambda url, model: True)
+    monkeypatch.setattr(oc, "model_context_window", lambda url, model: 262144)
+    monkeypatch.setattr(model_context, "_ollama_ps_context", lambda url, model: None)
+    monkeypatch.setattr(model_context, "is_local_endpoint", lambda url: True)
+    monkeypatch.setattr(llm_core, "settings_thinking_effort", lambda: "high")
+    manager = SimpleNamespace(get_session=lambda sid: SimpleNamespace(
+        model="qwen3.8:27b", endpoint_url="http://localhost:11434/api/chat"))
+    session_routes.setup_session_routes(manager, {})
+    app = FastAPI()
+    app.include_router(session_routes.router)
+    with TestClient(app) as client:
+        runtime = client.get("/api/session/s1/assistant").json()["runtime"]
+    assert runtime["context_limit"] == 8192
+    assert runtime["default_context_limit"] == 8192
+    assert runtime["native"] is True

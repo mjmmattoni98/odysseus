@@ -38,17 +38,35 @@ def test_openrouter_does_not_disable_mandatory_grok_45_reasoning():
 
 
 def test_stream_transport_only_keeps_required_protocol_reasoning_when_off():
-    import ast
-    source = open(llm_core.__file__, encoding="utf-8").read()
-    condition = next(node.test for node in ast.walk(ast.parse(source))
-                     if isinstance(node, ast.If) and isinstance(node.test, ast.BoolOp)
-                     and isinstance(node.test.values[0], ast.Name)
-                     and node.test.values[0].id == "reasoning")
-    expression = compile(ast.Expression(condition), "reasoning-policy", "eval")
-    for model, mode, expected in [("generic", "off", False), ("generic", "on", True),
-                                  ("deepseek-v4", "off", True)]:
-        assert bool(eval(expression, {"reasoning": "analysis", "thinking_mode": mode,
-                                      "model": model, "_normalize_thinking_mode": llm_core._normalize_thinking_mode})) is expected
+    # Explicit off hides visible reasoning for every model; agent loops keep
+    # protocol reasoning on the hidden channel and degenerate guard still runs.
+    assert llm_core._reasoning_deltas_visible("generic", "off") is False
+    assert llm_core._reasoning_deltas_visible("generic", "on") is True
+    assert llm_core._reasoning_deltas_visible("qwen3:14b", "off") is False
+    assert llm_core._reasoning_deltas_visible("qwen3:14b", "on") is True
+    assert llm_core._reasoning_deltas_visible(
+        "gpt-oss:20b", "off", "http://localhost:11434/api/chat",
+    ) is False
+    assert llm_core._reasoning_deltas_visible(
+        "phi4-reasoning:14b", "off", "http://localhost:11434/v1",
+    ) is False
+    assert llm_core._reasoning_deltas_visible(
+        "openai/gpt-oss-20b", "off", "https://openrouter.ai/api/v1/chat/completions",
+    ) is False
+    assert llm_core._reasoning_deltas_visible(
+        "gpt-oss:20b", "off", "https://api.openai.com/v1/chat/completions",
+    ) is False
+    assert llm_core._reasoning_deltas_visible("gpt-oss:20b", "off") is False
+    assert llm_core._reasoning_deltas_visible("muse-glimmer-1.5:latest", "off") is False
+    assert llm_core._reasoning_deltas_visible(
+        "odysseus-qwen3.5-heretic-trial55-base", "off"
+    ) is False
+    assert llm_core._reasoning_deltas_visible("o3-mini", "off") is False
+    assert llm_core._reasoning_deltas_visible("claude-sonnet-4", "off") is False
+    assert llm_core._reasoning_deltas_visible("x-ai/grok-4.5", "off") is False
+    assert llm_core._reasoning_deltas_visible("deepseek-reasoner", "off") is False
+    assert llm_core._reasoning_deltas_visible("deepseek-r1:7b", "off") is False
+    assert llm_core._reasoning_deltas_visible("deepseek-reasoner", "on") is True
 
 
 def test_response_cache_is_partitioned_by_thinking_mode():

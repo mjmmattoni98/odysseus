@@ -77,14 +77,14 @@ def effort_for_route(url: str, model: str, owner: Optional[str] = None) -> Optio
             return None
         from src.chatgpt_subscription import validate_reasoning_effort
 
-        return validate_reasoning_effort(model, fb_effort)
+        return validate_reasoning_effort(model, fb_effort, url)
 
     effort = configured_effort(owner)
     if not effort or (url, model) not in utility_routes(owner):
         return None
     from src.chatgpt_subscription import validate_reasoning_effort
 
-    return validate_reasoning_effort(model, effort)
+    return validate_reasoning_effort(model, effort, url)
 
 
 def session_effort(session) -> Optional[str]:
@@ -124,7 +124,7 @@ def effort_for_call(url: str, model: str, owner: Optional[str] = None, session=N
             return None
         from src.chatgpt_subscription import validate_reasoning_effort
 
-        return validate_reasoning_effort(model, level)
+        return validate_reasoning_effort(model, level, url)
     except Exception:
         return None
 

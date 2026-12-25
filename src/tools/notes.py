@@ -282,7 +282,21 @@ async def do_manage_notes(content: str, owner: Optional[str] = None) -> Dict:
         if owner:
             from sqlalchemy import case
             q = q.order_by(case((Note.owner == owner, 0), else_=1), Note.updated_at.desc())
-        return q.first()
+        match = q.first()
+        if match is not None:
+            return match
+        # Models sometimes pass an exact note title as `id`; resolve it only
+        # when unambiguous and prefer the caller's own note.
+        readable = sharing.readable_notes_query(db, owner) if owner else db.query(Note)
+        by_title = readable.filter(Note.title == note_id)
+        if owner:
+            own = by_title.filter(Note.owner == owner).limit(2).all()
+            if len(own) == 1:
+                return own[0]
+            if own:
+                return None
+        matches = by_title.limit(2).all()
+        return matches[0] if len(matches) == 1 else None
 
     def _not_found(target) -> Dict:
         # One message for "no such id" and "not yours", so the tool is not an

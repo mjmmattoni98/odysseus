@@ -1070,7 +1070,8 @@ async def test_replacement_owner_cannot_send_previous_cached_history(test_env, m
     seen = []
 
     async def model(**kwargs):
-        seen.extend(m["content"] for m in kwargs["messages"] if m["role"] == "user")
+        seen.extend(m["content"] for m in kwargs["messages"]
+                    if m["role"] == "user" and not m.get("_agent_injected"))
         yield event({"delta": "Response"})
         yield "data: [DONE]\n\n"
 
@@ -1409,7 +1410,9 @@ async def test_m3_concurrent_turns_load_only_owned_durable_history(test_env, mon
 
     async def model(session_id, messages, **kwargs):
         owner = cases[session_id]
-        seen[session_id] = [message["content"] for message in messages if message["role"] in ("user", "assistant")]
+        seen[session_id] = [message["content"] for message in messages
+                            if message["role"] in ("user", "assistant")
+                            and not message.get("_agent_injected")]
         if seen.keys() == cases.keys():
             both_providers_entered.set()
         await both_providers_entered.wait()

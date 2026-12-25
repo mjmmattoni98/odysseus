@@ -140,6 +140,7 @@ _DOMAIN_RULES = {
 - Do not use shell, Python, curl, requests, or scraping code for web lookup unless web tools are unavailable or already failed.
 - For YouTube comments, transcripts, metadata, or latest channel videos, use `youtube_tool` when it is available instead of scraping the JavaScript page.
 - For products, hardware, software, launches, and releases, distinguish announcement date from release/ship/availability date. Do not call an announced future product "current" or "available" unless the evidence says it is shipping/available now.
+- When answering with web_search or web_fetch evidence, cite the source URL or its numbered citation marker (for example [1]) in the reply.
 - "Research X" means `trigger_research`, not a one-off `web_search`, unless the user explicitly asks for a quick lookup.""",
     "documents": """\
 ## Document rules
@@ -167,7 +168,8 @@ _DOMAIN_RULES = {
 ## Notes/calendar/tasks rules
 - Notes/todos/reminders use `manage_notes`, not memory. However, when the prompt contains "Selected notes and todos", those notes are already available as reference context: use them directly and do not list/search/view them again or ask permission to use them. Use `manage_notes` only for a requested change or when a fresh lookup is genuinely needed.
 - Calendar create/update/delete should call `manage_calendar` with `action=list_calendars` first.
-- Recurring/automatic/scheduled requests create a `manage_tasks` task; do not just perform the action once.""",
+- Recurring/automatic/scheduled requests create a `manage_tasks` task; do not just perform the action once.
+- For a named scheduled task's status, schedule, or prompt/instructions, use `manage_tasks` list (with a query/name filter if given) and answer from the returned task fields; do not search memory for task internals.""",
     "memory": """\
 ## Memory rules
 - Saved-memory lookups and changes use `manage_memory`; injected memory context is not a substitute for searching saved memories.
@@ -416,7 +418,7 @@ CRITICAL — signatures: DO NOT invent a sign-off name. End the body with just `
 ```list_emails
 {"folder": "INBOX", "max_results": 20, "unread_only": false, "account": "gmail"}
 ```
-List recent emails from a folder, newest first, including read messages by default. Use `list_email_accounts` first when the user names a mailbox/account, then pass `account`. For "last/latest/newest email", call with `max_results: 1` and `unread_only: false`.""",
+List recent emails from a folder, newest first, including read messages by default. Use `list_email_accounts` first when the user names a mailbox/account, then pass `account`. For "last/latest/newest email", call with `max_results: 1` and `unread_only: false`; omit `date_from`/`date_to` unless the user explicitly asks for a date range.""",
     "read_email": "- ```read_email``` — Read a specific email by UID. Args (JSON): {\"uid\": \"...\", \"folder\": \"INBOX\", \"account\": \"gmail\"}. Include `account` when the UID came from a named/non-default mailbox.",
     "download_attachment": "- ```download_attachment``` — Open/read an email attachment by UID and attachment index. Args (JSON): {\"uid\": \"...\", \"index\": 0, \"folder\": \"INBOX\", \"account\": \"gmail\"}. Use after `read_email` when the user asks what an attached PDF/text/CSV says.",
     "scan_spam": "- ```scan_spam``` — Review recent inbox messages for likely spam/phishing. Args (JSON): {\"folder\":\"INBOX\", \"limit\":10, \"max_scan\":100, \"account\":\"Gmail\"}. Returns candidates with UID, sender, score, and reasons; does not move/delete/block. Ask the user to confirm before `bulk_email` action=\"junk\" or `block_sender`.",
@@ -448,7 +450,7 @@ Block sender rules after user approval. Use only after showing spam candidates/r
 {"action": "create_event", "summary": "<event title>", "dtstart": "<natural language or ISO datetime>"}
 ```
 Calendar event management (CalDAV). Actions: `list_events`, `create_event`, `update_event`, `delete_event`, `list_calendars`. \
-For `list_events`: {action: "list_events", start: "YYYY-MM-DDT00:00:00", end: "YYYY-MM-DDT00:00:00", query?, calendar?}; resolve month/week phrases yourself from the Current date and time context. When verifying whether a named event is present or absent, pass `query` together with explicit `start` and `end` in the same call; do not pass query alone. Prefer `start`/`end`; start_time/end_time, start_date/end_date, and from/to aliases are accepted. \
+For `list_events`: {action: "list_events", start: "YYYY-MM-DDT00:00:00", end: "YYYY-MM-DDT00:00:00", query?, calendar?}; resolve month/week phrases yourself from the Current date and time context, and omit `calendar` unless the user names one. Never ask the user which calendar to search when none is named; list events across calendars by omitting `calendar`. Do not pass `all_day` for `list_events`. When verifying whether a named event is present or absent, pass `query` together with explicit `start` and `end` in the same call; do not pass query alone. Prefer `start`/`end`; start_time/end_time, start_date/end_date, and from/to aliases are accepted. \
 For `create_event`: {summary, dtstart, dtend?, duration?, calendar?, location?, description?, reminder_minutes?, rrule?}. \
 For `update_event`: {uid, summary?, dtstart?, dtend?, all_day?, location?, description?, event_type?, importance?, rrule?}. Pass `rrule: ""` to remove recurrence and make a repeating event a single event. \
 `dtstart` accepts natural language ("tomorrow at 1pm", "in 2 hours", "next monday 9am") or ISO ("2026-05-12T13:00:00"). \
@@ -456,7 +458,7 @@ If `dtend` omitted, defaults to dtstart+1h (or +1d when `all_day: true`). \
 For a RECURRING event pass `rrule` as an iCalendar RRULE string, e.g. `"FREQ=WEEKLY;BYDAY=MO"` (every Monday), `"FREQ=DAILY;COUNT=10"`, `"FREQ=MONTHLY;BYMONTHDAY=1"` (first day of each month), `"FREQ=MONTHLY;BYDAY=1MO,-1MO"` (first and last Monday of each month), `"FREQ=MONTHLY;BYDAY=2TH"` (second Thursday of each month), or `"FREQ=MONTHLY;BYDAY=-1SU"` (last Sunday of each month) — create ONE event with the rrule, do not loop creating many events. Do not pass `rrule` for "next Wednesday only", "just this once", or any single occurrence. \
 If the user asks for a reminder/alarm before the event, pass `reminder_minutes` as an integer; do not write reminder text into the event description and do NOT also call `manage_notes` for the same reminder because calendar reminders are routed through Notes automatically. \
 If a calendar create/update request lacks a required date, time, or target event, ask exactly one concise `ask_user` clarification before creating/updating; never invent a day for a reservation. \
-`calendar` accepts a name ("Main") or short-id prefix.""",
+`calendar` accepts a name ("Main") or short-id prefix; omit it unless the user names a calendar, and never put the event title or search query in `calendar`.""",
     "create_session": "- ```create_session``` — Create a new chat. Line 1 = chat name, line 2 = model name. Use for background/parallel work.",
     "list_sessions": "- ```list_sessions``` — List chats sorted MOST-RECENT FIRST (the UI calls them 'chats') with clickable chat-title links. Output includes a relative \"last active\" timestamp per row, so the first row is the user's most recent chat. Content = optional filter keyword (matches chat name). When answering, preserve the `[title](#session-id)` links exactly; do not convert them into plain text.",
     "send_to_session": "- ```send_to_session``` — Send a message to another session. Line 1 = session_id, rest = message. Use for orchestrating work across sessions.",

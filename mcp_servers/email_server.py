@@ -3642,9 +3642,10 @@ async def list_tools() -> list[Tool]:
         Tool(
             name="list_emails",
             description=(
-                "List unread or unresponded emails from the inbox. "
-                "Returns subject, sender, date, and cached AI summary for each. "
-                "Use this to check what emails need attention. "
+                "List emails from a folder, newest first, including read mail by default. "
+                "Returns subject, sender, date, UID, and cached AI summary for each. "
+                "For a latest/newest inbox request use max_results=1, unread_only=false, "
+                "and omit date_from/date_to unless the user asks for a date range. "
                 "Pass `account` to scan a non-default mailbox."
             ),
             inputSchema={
@@ -4201,7 +4202,15 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
                 header_lines.append("[EMAIL ACCOUNT ERRORS: " + "; ".join(errors) + "]\n")
 
             if not results:
-                msg = "No unread/unresponded emails found."
+                if arguments.get("date_from") or arguments.get("date_to"):
+                    msg = (
+                        "No emails matched the requested date range. "
+                        "For a latest/newest inbox request, retry without date_from/date_to."
+                    )
+                elif unread_only or unresponded_only:
+                    msg = "No unread/unresponded emails found."
+                else:
+                    msg = "No emails found in this folder."
                 if header_lines:
                     msg = "\n".join(header_lines) + msg
                 return [TextContent(type="text", text=msg)]

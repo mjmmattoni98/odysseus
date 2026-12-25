@@ -58,5 +58,5 @@ def supports_user_thinking_toggle(value: object) -> bool:
         "kimi-k2.5", "kimi-k2.6", "kimi-k3",
         "qwen3", "qwen4", "qwq", "deepseek-r1", "deepseek-reasoner", "deepseek-v4",
         "minimax", "m2-reap", "gemma", "nemotron-3", "ornith", "stepfun", "step-3", "step3",
-        "magistral", "mistral-small", "mistral-medium",
+        "magistral", "mistral-small", "mistral-medium", "muse-glimmer",
     ))

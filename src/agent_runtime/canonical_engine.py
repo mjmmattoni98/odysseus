@@ -300,12 +300,65 @@ _NOTE_CHANGES_WITHOUT_BODY = frozenset({
     "pinned", "archived", "checklist_items", "items", "color", "label", "due_date"})
 
 
+def _fenced_textual_call_matches(text, offered_names, *, round_number, start_index=0):
+    """Parse offered-tool Markdown fences as strict textual calls.
+
+    The textual prompt explicitly advertises the tool-name fence form. Native
+    schemas still win over incidental code examples, so callers disable this in
+    native transport. Only a fence tagged with an offered tool and carrying a
+    strict JSON object executes; ordinary Markdown examples stay prose.
+    """
+    from src.tool_parsing import _fenced_tool_call, _strict_json_loads, _tool_block_re
+
+    offered_by_fold = {name.casefold(): name for name in offered_names}
+    parsed_calls = []
+    for match in _tool_block_re(offered_by_fold.values()).finditer(text):
+        classified = _fenced_tool_call(match)
+        if classified is None:
+            continue
+        tag, content = classified
+        name = offered_by_fold.get(tag.casefold())
+        if name is None:
+            continue
+        try:
+            item = _strict_json_loads(content)
+        except (TypeError, ValueError):
+            # Ordinary Markdown/code fences tagged with an offered tool name
+            # (```bash, ```python, legacy plain-text shapes) are prose unless
+            # they carry a strict JSON object.
+            continue
+        if not isinstance(item, dict):
+            continue
+        index = start_index + len(parsed_calls)
+        parsed_calls.append({'id': f'text:{round_number}:{index}', 'name': name,
+                             'arguments': json.dumps(item, allow_nan=False)})
+    return parsed_calls
+
+
+def _has_textual_tool_call(text, schemas, *, allow_fenced=True):
+    """Whether a model response carries an offered textual or fenced call."""
+    names = [s['function']['name'] for s in schemas]
+    if '<tool_call' in _protocol_text(text or ''):
+        return True
+    if not allow_fenced:
+        return False
+    try:
+        return bool(_fenced_textual_call_matches(text or '', names, round_number=0))
+    except (ValueError, RunValidationError):
+        return True
+
+
 def validate_batch(round_result, schemas, dispatched_ids, *, external_names=frozenset(),
                    required_read=None, round_number=1, denial_inventory=(), denial_authority=None,
-                   note_body_required=False):
+                   note_body_required=False, allow_fenced_textual_calls=True):
     """All or nothing, before conversion can repair/coerce malformed arguments."""
     from src.tool_parsing import _strict_json_loads
-    from src.tool_schemas import function_call_to_tool_block, normalize_native_function_args, unsupported_field_error
+    from src.tool_schemas import (
+        function_call_to_tool_block,
+        normalize_native_function_args,
+        normalize_native_tool_name,
+        unsupported_field_error,
+    )
     from src.tool_types import ToolBlock
     from .authority import ExactOperation
 
@@ -325,6 +378,10 @@ def validate_batch(round_result, schemas, dispatched_ids, *, external_names=froz
                 raise RunValidationError('Textual arguments must be an explicit object')
             calls.append({'id': f'text:{round_number}:{index}', 'name': item.get('name'),
                           'arguments': json.dumps(item['arguments'], allow_nan=False)})
+        if not matches and allow_fenced_textual_calls:
+            calls.extend(_fenced_textual_call_matches(
+                text, offered.keys(), round_number=round_number,
+            ))
     elif not calls:
         raise RunValidationError('Empty native tool batch')
     validated, ids, operations = [], set(), set()
@@ -338,10 +395,18 @@ def validate_batch(round_result, schemas, dispatched_ids, *, external_names=froz
             raise RunValidationError('Tool call identity already dispatched')
         if not isinstance(name, str):
             raise RunValidationError('Tool is outside the offered schema')
-        schema = offered.get(name)
+        normalized_lookup = normalize_native_tool_name(name)
+        lookup_name = name if (
+            name in external_names or normalized_lookup in external_names
+        ) else normalized_lookup
+        schema = offered.get(lookup_name)
+        if schema is None:
+            schema = offered.get(name)
         denial_only = schema is None
         if denial_only:
-            schema = denial_schemas.get(name)
+            schema = denial_schemas.get(lookup_name)
+            if schema is None:
+                schema = denial_schemas.get(name)
         if schema is None:
             raise RunValidationError('Tool is outside the offered schema')
         if not isinstance(raw, str) or not raw.strip():
@@ -354,13 +419,13 @@ def validate_batch(round_result, schemas, dispatched_ids, *, external_names=froz
                 # The compatibility converters below retain only these fields.
                 # Reject ambiguous effect intent before forming an approval.
                 diagnostic = None
-                if name == 'create_document':
+                if lookup_name == 'create_document':
                     diagnostic = unsupported_field_error(
-                        args, {'title', 'content', 'language'}, name,
+                        args, {'title', 'content', 'language'}, lookup_name,
                         'Use title and content (strings). Put the optional editor format in language as a value.')
-                elif name == 'write_file' and set(args) != {'command'}:
+                elif lookup_name == 'write_file' and set(args) != {'command'}:
                     diagnostic = unsupported_field_error(
-                        args, {'path', 'content'}, name, 'Use only path and content (complete file text).')
+                        args, {'path', 'content'}, lookup_name, 'Use only path and content (complete file text).')
                 if diagnostic:
                     raise RunValidationError(diagnostic)
             normalized_name, args = normalize_native_function_args(name, args)
@@ -370,7 +435,7 @@ def validate_batch(round_result, schemas, dispatched_ids, *, external_names=froz
             jsonschema.validate(args, schema.get('parameters') or {'type': 'object'})
         except jsonschema.ValidationError as exc:
             raise RunValidationError(_argument_diagnostic(exc)) from exc
-        if (note_body_required and name == "manage_notes" and not denial_only
+        if (note_body_required and lookup_name == "manage_notes" and not denial_only
                 and args.get("action") in {"add", "update"}
                 # The request's body belongs to one call. A call that carries its
                 # own change (a pin, an archive, checklist items) is another
@@ -401,10 +466,13 @@ def validate_batch(round_result, schemas, dispatched_ids, *, external_names=froz
             raise RunValidationError('Converted tool is outside the offered read contract')
         if required_read is not None:
             from src.turn_contract import canonical_tool
-            if canonical_tool(name) == canonical_tool(required_read.tool):
-                expected = ExactOperation.normalize(required_read.tool, json.dumps(required_read.execution_args()))
+            if canonical_tool(lookup_name) == canonical_tool(required_read.tool):
                 actual = ExactOperation.normalize(block.tool_type, block.content)
-                if (expected.tool, expected.input) != (actual.tool, actual.input):
+                try:
+                    actual_args = json.loads(actual.input)
+                except (TypeError, ValueError):
+                    actual_args = None
+                if not isinstance(actual_args, dict) or not required_read.accepts(block.tool_type, actual_args):
                     raise RunValidationError('Tool proposal changed the required read operation')
         operation = ExactOperation.normalize(block.tool_type, block.content)
         if denial_only and (denial_authority is None or denial_authority.permits(operation)):
@@ -577,6 +645,27 @@ def _build_tool_event(block, description, output, text, *, round_num,
     if screenshot:
         item['screenshot'] = screenshot
     return item
+
+
+def _insert_context_notes_before_direct_turn(messages, context_notes):
+    """Place scoped context notes before the trusted clock and direct user turn."""
+    from .canonical_profiles import _is_injected_datetime_context
+    from .route_request import is_direct_conversation_message
+
+    position = next(
+        (index for index in range(len(messages) - 1, -1, -1)
+         if isinstance(messages[index], dict)
+         and messages[index].get('role') == 'user'
+         and is_direct_conversation_message(messages[index])),
+        len(messages),
+    )
+    while (
+        position > 0
+        and position < len(messages)
+        and _is_injected_datetime_context(messages[position - 1])
+    ):
+        position -= 1
+    return [*messages[:position], *context_notes, *messages[position:]]
 
 
 def check_supported(options):
@@ -1196,11 +1285,9 @@ async def stream_execution(options, profile):
                 )
             if context_notes:
                 # Add scoped context before the direct turn, leaving the
-                # native assistant/tool exchange contiguous.
-                position = next((index for index in range(len(messages) - 1, -1, -1)
-                                 if messages[index].get('role') == 'user'
-                                 and is_direct_conversation_message(messages[index])), len(messages))
-                messages = [*messages[:position], *context_notes, *messages[position:]]
+                # native assistant/tool exchange contiguous. Keep any injected
+                # clock note immediately adjacent to the direct user prompt.
+                messages = _insert_context_notes_before_direct_turn(messages, context_notes)
             output_tokens = requested_output_tokens
             if defer_context:
                 output_tokens = fit_output_token_budget(
@@ -1705,6 +1792,19 @@ async def stream_execution(options, profile):
                 if result.error:
                     if d13 is not None:
                         raise RuntimeError("D13 provider rejected or did not complete the round")
+                    if (result.native_tools_rejected and native_transport and not salvage_textual
+                            and round_schemas and hook is None and exact_approval is None
+                            and not state.tool_events and not result.text
+                            and not options.get('_is_teacher_run')
+                            and options.get('workload', 'foreground') == 'foreground'
+                            and (round_limit is None or state.rounds < round_limit)):
+                        # The provider rejected native schemas (common on some
+                        # local servers). Retry the same logical round through
+                        # the textual fenced-tool transport, once.
+                        salvage_textual = True
+                        state.transition(Phase.VALIDATING)
+                        state.transition(Phase.EXECUTING)
+                        continue
                     error = result.error
                     break
                 state.transition(Phase.VALIDATING)
@@ -1732,15 +1832,20 @@ async def stream_execution(options, profile):
                     yield event({'delta': answer})
                     break
                 try:
+                    allow_fenced = not native_transport or salvage_textual
                     batch = validate_batch(result, round_schemas, state.dispatched_ids,
                                            note_body_required=note_body_required,
                                            external_names=frozenset(external),
                                            required_read=getattr(contract, 'required_read_operation', None),
                                            round_number=state.rounds, denial_inventory=denial_inventory,
                                            denial_authority=effective_authority.restrict(
-                                               disabled_tools=native_denials))
+                                               disabled_tools=native_denials),
+                                           allow_fenced_textual_calls=allow_fenced)
                 except ValueError as exc:
-                    if hook is not None or not (result.calls or '<tool_call' in _protocol_text(result.text or '')):
+                    if hook is not None or not (result.calls
+                                                or _has_textual_tool_call(
+                                                    result.text or '', round_schemas,
+                                                    allow_fenced=allow_fenced)):
                         raise
                     state.transition(Phase.EXECUTING)
                     err_msg = _validation_message(exc)

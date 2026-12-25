@@ -401,6 +401,9 @@ class ProviderRoundConsumer:
                             yield f"data: {json.dumps(data)}\n\n"
 
                         elif stream_event.kind is StreamEventKind.DELTA:
+                            if data.get("thinking") and data.get("hidden"):
+                                self._round_reasoning_text.append(data["delta"])
+                                continue
                             comp_candidate = (
                                 self.candidate_index
                                 if isinstance(self.candidate_index, int)

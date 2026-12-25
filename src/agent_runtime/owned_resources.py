@@ -455,6 +455,12 @@ def resolve_owned_operation(operation, *, owner, thread_id, request_id="", docum
                         rows = readable.filter(match, Note.owner == owner).limit(2).all()
                         if not rows:
                             rows = readable.filter(match).limit(2).all()
+                if not rows and identifier:
+                    # Local models often put an exact note title in `id`. Accept
+                    # it only when it matches one readable note exactly.
+                    rows = readable.filter(Note.title == identifier, Note.owner == owner).limit(2).all()
+                    if not rows:
+                        rows = readable.filter(Note.title == identifier).limit(2).all()
                 if len(rows) != 1:
                     raise ResourceIdentityError("Note selector is missing or ambiguous")
                 identifier = rows[0].id

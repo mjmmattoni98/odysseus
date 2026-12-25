@@ -341,8 +341,11 @@ async def test_actual_http_stream_settles_before_slot_release(monkeypatch, gate,
     tools = [{"type": "function", "function": {"name": "lookup", "parameters": {"type": "object"}}}]
 
     async def consume():
+        stream_kwargs = {"tools": tools, "session_id": "fixture-session"}
+        if ending == "retry_close":
+            stream_kwargs.update(thinking_mode="on", reasoning_effort="xhigh")
         async with aclosing(llm_core.stream_llm(LOCAL, "fixture-model", [
-                {"role": "user", "content": "fixture"}], tools=tools, session_id="fixture-session")) as stream:
+                {"role": "user", "content": "fixture"}], **stream_kwargs)) as stream:
             seen.append(await anext(stream))
             first_seen.set()
             if ending not in {"close", "retry_close"}:
@@ -379,6 +382,8 @@ async def test_actual_http_stream_settles_before_slot_release(monkeypatch, gate,
                 assert len(payloads) == 2
                 assert payloads[0]["session_id"] == "fixture-session"
                 assert "session_id" not in payloads[1]
+                assert payloads[0].get("reasoning_effort") == "xhigh"
+                assert payloads[1].get("reasoning_effort") == "xhigh"
             elif ending == "exhaustion":
                 events = [json.loads(c[6:]) for c in seen if c.startswith("data: {")]
                 assert any(e.get("thinking") and e.get("delta") == "consider" for e in events)

@@ -314,6 +314,29 @@ async def test_deepseek_reasoning_content_wire_round(monkeypatch, security_admin
     assert any("Both files contain local evidence." in chunk for chunk in chunks)
 
 
+async def test_deepseek_reasoner_preserves_protocol_reasoning_when_thinking_off(
+        monkeypatch, security_admin):
+    url = "https://api.openai.com/v1"
+    calls = _tool_calls(security_admin)
+    lines = _openai_round(calls, reasoning="DeepSeek step-by-step reasoning")
+    client = ScriptedClient([lines, _answer_round("openai")])
+    monkeypatch.setattr(llm_core, "_get_http_client", lambda: client)
+    options = request(security_admin, "main")
+    options.update(endpoint_url=url, model="deepseek-reasoner", max_rounds=3,
+                   thinking_mode="off",
+                   messages=[{"role": "user", "content": "Read both files in the workspace."}])
+    chunks, events = await run(options, "main")
+    assert len(client.payloads) == 2
+    assistant = next(m for m in client.payloads[1]["messages"]
+                     if m.get("role") == "assistant" and m.get("tool_calls"))
+    assert assistant["reasoning_content"] == "DeepSeek step-by-step reasoning"
+    assert not any(
+        isinstance(event, dict) and event.get("thinking") and event.get("delta")
+        for event in events
+    )
+    assert any("Both files contain local evidence." in chunk for chunk in chunks)
+
+
 @pytest.mark.parametrize("provider", ["openai", "anthropic", "ollama"])
 async def test_unexpected_stream_truncation_without_terminal_never_dispatches(
         monkeypatch, security_admin, provider):

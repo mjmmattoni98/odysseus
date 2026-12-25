@@ -257,3 +257,40 @@ def test_search_date_refinement_filters_imap_headers_before_limit(indexed_mailbo
     monkeypatch.setattr(es, '_imap_connect', lambda account=None: Mailbox())
     result = search(date_from='2026-07-01T00:00:00Z', date_to='2026-08-01T00:00:00Z')
     assert uids(result) == ['20'], result
+
+
+def test_empty_list_message_reflects_filters_and_date_range_hint(indexed_mailbox, monkeypatch):
+    monkeypatch.setattr(es, 'SCHEDULED_EMAILS_DB', indexed_mailbox.with_name('missing.db'))
+
+    class Mailbox:
+        def select(self, folder, readonly=False):
+            return 'OK', []
+        def uid(self, operation, *args):
+            return 'OK', [b'']
+        def logout(self):
+            pass
+
+    monkeypatch.setattr(es, '_imap_connect', lambda account=None: Mailbox())
+    dated = asyncio.run(es.call_tool('list_emails', {
+        '_odysseus_owner': 'alice', 'account': 'account-a',
+        'date_from': '2025-01-01', 'date_to': '2025-02-01',
+    }))
+    text = '\n'.join(item.text for item in dated)
+    assert 'No emails matched the requested date range' in text
+    assert 'retry without date_from/date_to' in text
+    assert 'unread/unresponded' not in text
+    plain = asyncio.run(es.call_tool('list_emails', {
+        '_odysseus_owner': 'alice', 'account': 'account-a', 'folder': 'Archive',
+    }))
+    assert 'No emails found in this folder.' in '\n'.join(item.text for item in plain)
+    unread = asyncio.run(es.call_tool('list_emails', {
+        '_odysseus_owner': 'alice', 'account': 'account-a', 'folder': 'Archive', 'unread_only': True,
+    }))
+    assert 'No unread/unresponded emails found.' in '\n'.join(item.text for item in unread)
+
+
+def test_list_emails_schema_steers_latest_without_date_range():
+    tool = next(t for t in asyncio.run(es.list_tools()) if t.name == 'list_emails')
+    desc = tool.description.lower()
+    assert 'newest first' in desc and 'including read mail by default' in desc
+    assert 'omit date_from/date_to' in desc

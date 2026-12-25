@@ -112,7 +112,8 @@ CASES = (
         "Search the web for the Alder Transit West Quay weekday ferry. What time does it depart "
         "and can I bring a bicycle without making a reservation? Cite the source.",
     ), r"(?is)(?=.*\b(?:09:25|9:25)\b)(?=.*\b(?:bike|bicycle)s?\b)"
-       r"(?=.*\b(?:without|no|not require[ds]?)\b)", state="web"),
+       r"(?=.*\b(?:without|no|not require[ds]?)\b)", state="web",
+       tools=("web_search", "web_fetch")),
     Case("research-comparison", "Deep Research", (
         "Compare the weekday Alder Transit ferry and Juniper Transit shuttle at West Quay. "
         "Give their departure times, crossing durations, and bicycle policies. "
@@ -224,7 +225,7 @@ def score(case, answer, observed, sources):
     cited = {
         source["url"] for index, source in enumerate(sources, start=1)
         if isinstance(source, dict) and source.get("url") in WEB_SOURCES
-        and (source["url"] in answer
+        and (source["url"] in semantic_answer
              or re.search(
                  r"(?:\[\^?|【)" + re.escape(str(source.get("citation") or index)) + r"(?:\]|】)",
                  semantic_answer,

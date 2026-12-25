@@ -2802,20 +2802,6 @@ def setup_chat_routes(
             sess = session_manager.get_session(session)
         except KeyError:
             raise HTTPException(404, f"Session '{session}' not found")
-        session_mode = str(getattr(sess, "thinking_mode", "") or "off").lower()
-        if session_mode in {"on", "off"}:
-            thinking_mode = session_mode
-        from src.model_profiles import supports_user_thinking_toggle
-        if not supports_user_thinking_toggle(sess.model):
-            thinking_mode = "off"
-        reasoning_effort = None
-        req_effort = getattr(chat_request, "reasoning_effort", None)
-        if req_effort:
-            reasoning_effort = str(req_effort).strip().lower()
-        elif session_mode.startswith("effort:"):
-            reasoning_effort = session_mode[7:].strip()
-        from src.chatgpt_subscription import validate_reasoning_effort
-        reasoning_effort = validate_reasoning_effort(sess.model, reasoning_effort)
         owner = effective_user(request)
         _reconcile_selected_route_from_request(request, sess, session, {
             "selected_model": sess.model,
@@ -2835,6 +2821,24 @@ def setup_chat_routes(
             )
         if not (getattr(sess, "endpoint_url", "") or "").strip():
             raise HTTPException(400, "Selected model endpoint is not configured")
+
+        # Derive and validate thinking controls only after the current
+        # request's route reconciliation, so an endpoint/model switch never
+        # validates effort against the previous route.
+        session_mode = str(getattr(sess, "thinking_mode", "") or "off").lower()
+        if session_mode in {"on", "off"}:
+            thinking_mode = session_mode
+        from src.model_profiles import supports_user_thinking_toggle
+        if not supports_user_thinking_toggle(sess.model):
+            thinking_mode = "off"
+        reasoning_effort = None
+        req_effort = getattr(chat_request, "reasoning_effort", None)
+        if req_effort:
+            reasoning_effort = str(req_effort).strip().lower()
+        elif session_mode.startswith("effort:"):
+            reasoning_effort = session_mode[7:].strip()
+        from src.chatgpt_subscription import validate_reasoning_effort
+        reasoning_effort = validate_reasoning_effort(sess.model, reasoning_effort, sess.endpoint_url)
 
         resolve_session_auth(sess, session, owner=owner)
 
@@ -3384,21 +3388,6 @@ def setup_chat_routes(
             # but BEFORE loading. Prevents cross-user session hijack.
             _session_identity = _verify_session_owner(request, session)
             sess = session_manager.get_session(session)
-            session_mode = str(getattr(sess, "thinking_mode", "") or "off").lower()
-            # An explicit request-scoped mode (headless eval, API client, or
-            # UI override) wins over the persisted session default. The old
-            # unconditional assignment made `thinking_mode=off` impossible
-            # for an existing session and silently changed evaluation/model
-            # contracts.
-            if thinking_mode is None and session_mode in {"on", "off"}:
-                thinking_mode = session_mode
-            from src.model_profiles import supports_user_thinking_toggle
-            if not supports_user_thinking_toggle(sess.model):
-                thinking_mode = "off"
-            if reasoning_effort is None and session_mode.startswith("effort:"):
-                reasoning_effort = session_mode[7:].strip()
-            from src.chatgpt_subscription import validate_reasoning_effort
-            reasoning_effort = validate_reasoning_effort(sess.model, reasoning_effort)
             if getattr(sess, "temperature_override", None) is not None:
                 temperature_override = float(sess.temperature_override)
             # A resumed session may omit workspace/cwd from the new request.
@@ -3627,13 +3616,21 @@ def setup_chat_routes(
             if not (getattr(sess, "endpoint_url", "") or "").strip():
                 raise HTTPException(400, "Selected model endpoint is not configured")
             # Route reconciliation above can switch models after the request's
-            # generation settings were parsed. Do not carry a stale thinking
-            # toggle from the previously selected model into one that does not
-            # expose that control (notably OpenRouter Grok 4.5, where enabling
-            # reasoning can put the complete answer in reasoning_content).
+            # generation settings were parsed. Derive and validate thinking
+            # controls only after that switch so stale effort is never kept
+            # and a valid local effort is not discarded.
+            session_mode = str(getattr(sess, "thinking_mode", "") or "off").lower()
+            # An explicit request-scoped mode (headless eval, API client, or
+            # UI override) wins over the persisted session default.
+            if thinking_mode is None and session_mode in {"on", "off"}:
+                thinking_mode = session_mode
             from src.model_profiles import supports_user_thinking_toggle
             if not supports_user_thinking_toggle(sess.model):
                 thinking_mode = "off"
+            if reasoning_effort is None and session_mode.startswith("effort:"):
+                reasoning_effort = session_mode[7:].strip()
+            from src.chatgpt_subscription import validate_reasoning_effort
+            reasoning_effort = validate_reasoning_effort(sess.model, reasoning_effort, sess.endpoint_url)
             # Both picker entries point at the same fine-tuned model. Clean
             # harness ownership follows that model, not the endpoint alias;
             # every other model continues through the legacy RAG path.
@@ -5179,6 +5176,8 @@ def setup_chat_routes(
                                         _chat_partial_dirty = False
                                         _stream_set(session, partial=_chat_full_acc.text)
                                     if "delta" in data:
+                                        if data.get("hidden"):
+                                            continue
                                         if _commit_chat_compaction(_actual_candidate_index):
                                             _compacted_length = _chat_request_state["context_lengths"].get(
                                                 _actual_candidate_index,
@@ -5629,6 +5628,8 @@ def setup_chat_routes(
                                         _agent_partial_dirty = False
                                         _stream_set(session, partial=full_response)
                                     if "delta" in data and data.get("type") != "final_response":
+                                        if data.get("hidden"):
+                                            continue
                                         # Reasoning tokens arrive flagged thinking:true.
                                         # Forward them for the live indicator, but keep
                                         # them out of the saved reply (same as chat mode).
@@ -6310,6 +6311,8 @@ def setup_chat_routes(
                         try:
                             data = json.loads(chunk[6:])
                             if "delta" in data:
+                                if data.get("hidden"):
+                                    continue
                                 # Forward the chunk (so the client can show a
                                 # thinking indicator) but DON'T fold reasoning
                                 # tokens into the saved rewrite — only real

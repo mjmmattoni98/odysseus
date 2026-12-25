@@ -1861,7 +1861,7 @@ async def execute_tool_block(
             "exit_code": 1, "blocked": True, "failure_kind": "request_authority_denied",
         }
 
-    from src.turn_contract import active_turn_contract
+    from src.turn_contract import active_turn_contract, canonical_tool
     contract = active_turn_contract()
     if (contract is not None and not exact_admission and not held_approval
             and not contract.permits(getattr(block, "tool_type", ""))):
@@ -1869,6 +1869,20 @@ async def execute_tool_block(
             "error": "Tool is outside the requested turn capabilities.",
             "exit_code": 1, "failure_kind": "turn_contract_denied",
         }
+    required_read = getattr(contract, "required_read_operation", None)
+    if (required_read is not None
+            and canonical_tool(getattr(block, "tool_type", ""))
+            == canonical_tool(required_read.tool)):
+        try:
+            proposed_args = json.loads(getattr(block, "content", "") or "{}")
+        except (TypeError, ValueError):
+            proposed_args = None
+        if (not isinstance(proposed_args, dict)
+                or not required_read.accepts(getattr(block, "tool_type", ""), proposed_args)):
+            return f"{getattr(block, 'tool_type', '')}: BLOCKED", {
+                "error": "Tool proposal changed the required read operation",
+                "exit_code": 1, "blocked": True, "failure_kind": "turn_contract_denied",
+            }
 
     transport = operation.transport_tool
     # SEC-01: a supervisor-installed protected workspace admits only the

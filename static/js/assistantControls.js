@@ -53,7 +53,7 @@ export async function setSearchMode(mode) {
   if (sessionId) await prepareTurn(sessionId);
 }
 
-const efforts = { auto: 'Auto', off: 'Off', low: 'Low', medium: 'Medium', high: 'High' };
+const efforts = { auto: 'Auto', off: 'Off', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high' };
 const tokens = (value) => Number(value).toLocaleString();
 
 // Ollama reloads a model whenever num_ctx changes between calls, and

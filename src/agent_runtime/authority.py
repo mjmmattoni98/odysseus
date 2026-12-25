@@ -178,6 +178,9 @@ class RequestAuthority:
     approval_grants: tuple[OperationGrant, ...] = ()
     # The owner account's creation stamp when the request was admitted.
     owner_created: float | None = None
+    # Sealed read operation from the request intent, enforced on every path
+    # including uncontracted scheduled-task dispatches.
+    required_read: RequiredReadOperation | None = None
 
     def __post_init__(self):
         if (not isinstance(self.request_id, str) or not self.request_id
@@ -198,6 +201,8 @@ class RequestAuthority:
                 or (self.project_id is not None and (not self.project_scope_known
                     or not isinstance(self.project_id, str) or not self.project_id.strip()))
                 or (self.autonomy is not None and not isinstance(self.autonomy, AutonomyBinding))
+                or (self.required_read is not None
+                    and not isinstance(self.required_read, RequiredReadOperation))
                 or (self.owner_created is not None and type(self.owner_created) is not float)):
             raise ValueError("Malformed request authority")
         if self.resource_roots is None:
@@ -318,13 +323,24 @@ class RequestAuthority:
     def approvable_tools(self):
         return self.approvable | {grant.tool for grant in self.approval_grants}
 
+    def _sealed_read_permits(self, operation):
+        required = self.required_read
+        if required is None or canonical_tool(operation.tool) != canonical_tool(required.tool):
+            return True
+        try:
+            args = json.loads(operation.input)
+        except (TypeError, ValueError):
+            return False
+        return isinstance(args, dict) and required.accepts(operation.tool, args)
+
     def permits_approval(self, operation):
         return (not self.inherited and not self.restricted(operation)
+                and self._sealed_read_permits(operation)
                 and (operation.tool in self.approvable
                      or any(grant.permits(operation) for grant in self.approval_grants)))
 
     def permits(self, operation, *, allow_autonomy=True):
-        if self.restricted(operation):
+        if self.restricted(operation) or not self._sealed_read_permits(operation):
             return False
 
         def permits(grant, candidate):
@@ -412,6 +428,23 @@ class RequestAuthority:
             from src.browser_identity import intersect_browser
             browser_sessions, browser_pages = intersect_browser(self.browser_sessions, self.browser_pages,
                 child.browser_sessions, child.browser_pages)
+        seals = [seal for seal in (self.required_read, child.required_read)
+                 if seal is not None]
+        required_read = None
+        conflict = False
+        for seal in seals:
+            if required_read is None:
+                required_read = seal
+            else:
+                combined = required_read.intersection(seal)
+                if combined is None:
+                    conflict = True
+                    break
+                required_read = combined
+        if conflict:
+            sealed_tools = {canonical_tool(seal.tool) for seal in seals}
+            grants = [grant for grant in grants if grant.tool not in sealed_tools]
+            required_read = None
         return replace(self, grants=tuple(grants), denied=self.denied | child.denied,
                        block_all=self.block_all or child.block_all,
                        disable_mcp=self.disable_mcp or child.disable_mcp, inherited=True,
@@ -421,7 +454,8 @@ class RequestAuthority:
                        resource_roots=roots, backend_resources=backends, owned_scopes=owned,
                        launch_scopes=launches, process_resources=processes, job_resources=jobs,
                        browser_sessions=browser_sessions, browser_pages=browser_pages,
-                       autonomy=autonomy)
+                       autonomy=autonomy,
+                       required_read=required_read)
 
     def continuation(self, *, owner=None, session_id=None):
         """A server continuation may rebind a session, never change owner/grants."""
@@ -440,7 +474,9 @@ class RequestAuthority:
     def to_dict(self):
         proposal = {"approval_grants": [{"tool": g.tool, "actions": sorted(g.actions)}
                                         for g in self.approval_grants]} if self.approval_grants else {}
-        return {"version": 10 if proposal else 9, **proposal, "request_id": self.request_id, "owner": self.owner,
+        sealed = {"required_read": self.required_read.audit()} if self.required_read is not None else {}
+        version = 11 if sealed else 10 if proposal else 9
+        return {"version": version, **proposal, **sealed, "request_id": self.request_id, "owner": self.owner,
                 "autonomy": self.autonomy.to_dict() if self.autonomy is not None else None,
                 "session_id": self.session_id, "workspace": self.workspace,
                 "project_id": self.project_id, "project_scope_known": self.project_scope_known,
@@ -464,10 +500,14 @@ class RequestAuthority:
     @classmethod
     def from_dict(cls, value):
         if (not isinstance(value, dict) or type(value.get("version")) is not int
-                or value["version"] not in {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+                or value["version"] not in {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}
                 or (value["version"] >= 7 and not {"project_id", "project_scope_known"} <= value.keys())
                 or (value["version"] >= 8 and "autonomy" not in value)
-                or (value["version"] == 10 and not isinstance(value.get("approval_grants"), list))):
+                or (value["version"] == 10 and not isinstance(value.get("approval_grants"), list))
+                or (value["version"] >= 10 and "approval_grants" in value
+                    and not isinstance(value["approval_grants"], list))
+                or (value["version"] >= 11
+                    and not isinstance(value.get("required_read"), dict))):
             raise ValueError("Unsupported authority snapshot")
         def limits(value):
             if value is None:
@@ -489,6 +529,16 @@ class RequestAuthority:
         if value["version"] >= 5 and any(not isinstance(value.get(name), list) for name in ("browser_sessions", "browser_pages")):
             raise ValueError("Malformed browser resource scope snapshot")
         binding = AutonomyBinding.from_dict(value["autonomy"]) if value["version"] >= 8 else None
+        required_read = None
+        if value["version"] >= 11:
+            raw_required = value["required_read"]
+            if (not isinstance(raw_required, dict)
+                    or set(raw_required) != {"tool", "args", "max_items"}
+                    or not isinstance(raw_required["args"], dict)):
+                raise ValueError("Malformed sealed read operation snapshot")
+            required_read = RequiredReadOperation(
+                raw_required["tool"], raw_required["args"], raw_required["max_items"],
+            )
         # A v8 autonomous snapshot flattened independent and dependent grants.
         # It cannot establish any independent grants for replay or scheduling.
         grants = () if value["version"] == 8 and binding is not None else tuple(
@@ -511,9 +561,11 @@ class RequestAuthority:
                    project_scope_known=value["project_scope_known"] if value["version"] >= 7 else False,
                    autonomy=binding,
                    approval_grants=tuple(OperationGrant(g["tool"], limits(g["actions"]))
-                                         for g in value["approval_grants"]) if value["version"] == 10 else (),
+                                         for g in (value.get("approval_grants") or []))
+                   if value["version"] >= 10 else (),
                    owner_created=(float(value["owner_created"])
-                                  if type(value.get("owner_created")) in (int, float) else None))
+                                  if type(value.get("owner_created")) in (int, float) else None),
+                   required_read=required_read)
 
 
 def current_capability_scope(authority: RequestAuthority) -> dict:
@@ -864,7 +916,8 @@ def create_request_authority(request_text, *, owner=None, session_id=None, works
         autonomy=grant.binding() if grant is not None else None,
         approval_grants=tuple(g for g in resolution.approval_grants
                               if NativeBackendResource(g.tool) in backends),
-        owner_created=_owner_created(owner_id))
+        owner_created=_owner_created(owner_id),
+        required_read=operation)
     return authority.restrict(policy or build_effective_tool_policy(last_user_message=request_text))
 
 
@@ -1091,6 +1144,15 @@ def restore_task_authority(snapshot, prompt, task_type, action, *, owner=None, s
         version = document.get("version") if isinstance(document, dict) else None
         if type(version) is int and version < 6:
             authority = _narrow_legacy_task_authority(authority, prompt, task_type, action)
+        if type(version) is int and version < 11:
+            # Pre-v11 snapshots predate the serialized seal; recover the
+            # deterministic required read from the unchanged task prompt when
+            # its tool is still granted.
+            legacy_read = required_read_operation_for_request(str(prompt or ""))
+            if (legacy_read is not None
+                    and any(canonical_tool(g.tool) == canonical_tool(legacy_read.tool)
+                            for g in authority.grants)):
+                authority = replace(authority, required_read=legacy_read)
         return authority.without_autonomy().continuation(owner=owner, session_id=session_id)
     except (ValueError, TypeError, KeyError, AttributeError):
         return RequestAuthority.empty(owner=owner, session_id=session_id)

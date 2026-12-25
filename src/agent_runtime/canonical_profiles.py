@@ -6,6 +6,28 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 
+_DATETIME_CONTEXT_PREFIXES = (
+    "[Context — current date/time",
+    "Current UTC date and time:",
+)
+
+
+def _is_injected_datetime_context(message) -> bool:
+    """Whether this is a date/time context injected by a prior turn.
+
+    The clock block is request-local, not user-authored history. Drop old
+    copies (both the main and compact formats) before inserting the current
+    one so long chats crossing midnight never keep using a stale timestamp.
+    """
+    if not isinstance(message, dict) or message.get('role') != 'user':
+        return False
+    content = str(message.get('content') or '')
+    if not content.startswith(_DATETIME_CONTEXT_PREFIXES):
+        return False
+    return (message.get('_agent_injected') in (True, 'context', 'task_timezone')
+            or 'refreshed each turn; not part of your instructions' in content)
+
+
 @dataclass(frozen=True)
 class ExecutionProfile:
     name: str
@@ -98,9 +120,19 @@ class ExecutionProfile:
         # canonical prefix, including for direct and held-native entrypoints.
         from src.prompt_security import UNTRUSTED_CONTEXT_POLICY
 
-        raw_history = [message for message in raw_history
-                       if not (message.get('role') == 'system'
-                               and message.get('content') == UNTRUSTED_CONTEXT_POLICY)]
+        cleaned_history = []
+        task_clock_text = None
+        for message in raw_history:
+            if (message.get('role') == 'system'
+                    and message.get('content') == UNTRUSTED_CONTEXT_POLICY):
+                continue
+            if _is_injected_datetime_context(message):
+                if (message.get('_agent_injected') == 'task_timezone'
+                        and isinstance(message.get('content'), str)):
+                    task_clock_text = message['content']
+                continue
+            cleaned_history.append(message)
+        raw_history = cleaned_history
         if self.compact:
             adapted_history = _adapt_raw_history_for_compact(raw_history)
             # Feed the compact projector the same authorized snapshot. Keep
@@ -118,10 +150,14 @@ class ExecutionProfile:
             history = conversation(SimpleNamespace(history=[m for m in prior if m not in memories]),
                                            [*memories, *current], owner=owner)
             if history and history[-1].get('role') == 'user':
+                clock_text = task_clock_text or (
+                    f'Current UTC date and time: {datetime.now(timezone.utc).isoformat()}. '
+                    '(refreshed each turn; not part of your instructions)'
+                )
                 clock_note = {
                     'role': 'user',
-                    '_agent_injected': True,
-                    'content': f'Current UTC date and time: {datetime.now(timezone.utc).isoformat()}.',
+                    '_agent_injected': 'context',
+                    'content': clock_text,
                 }
                 history = [*history[:-1], clock_note, history[-1]]
             if context_budget:
@@ -131,6 +167,37 @@ class ExecutionProfile:
                     schema_tokens=schema_tokens,
                 )
         else:
+            from .route_request import is_direct_conversation_message
+
+            last_user_idx = next(
+                (index for index in range(len(raw_history) - 1, -1, -1)
+                 if isinstance(raw_history[index], dict)
+                 and raw_history[index].get('role') == 'user'
+                 and is_direct_conversation_message(raw_history[index])),
+                None,
+            )
+            if last_user_idx is not None:
+                clock_text = task_clock_text
+                if not clock_text:
+                    try:
+                        from src.user_time import current_datetime_context_message
+
+                        clock_text = str(
+                            current_datetime_context_message().get('content') or ''
+                        )
+                    except Exception:
+                        clock_text = ''
+                if clock_text:
+                    clock_note = {
+                        'role': 'user',
+                        '_agent_injected': 'context',
+                        'content': clock_text,
+                    }
+                    raw_history = [
+                        *raw_history[:last_user_idx],
+                        clock_note,
+                        *raw_history[last_user_idx:],
+                    ]
             history = nondestructive_context_projection(
                 raw_history, context_budget=context_budget,
                 max_tokens=options.get('max_tokens', 4096),

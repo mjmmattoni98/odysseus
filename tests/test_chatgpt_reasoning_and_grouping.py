@@ -185,11 +185,17 @@ def test_history_and_chat_routes_support_reasoning_effort():
     assert "reasoning_effort" in hist_src
     assert "def _effort_mode(" in hist_src
     assert 'return f"effort:{effort}" if effort else "off"' in hist_src
-    assert "mode = _effort_mode(session.model, raw_effort)" in hist_src
-    assert "mode = _effort_mode(session.model, raw_mode[7:])" in hist_src
+    assert "mode = _effort_mode(session.model, raw_effort, session.endpoint_url)" in hist_src
+    assert "mode = _effort_mode(session.model, raw_mode[7:], session.endpoint_url)" in hist_src
 
     chat_src = (ROOT / "routes/chat_routes.py").read_text(encoding="utf-8")
-    assert "validate_reasoning_effort(sess.model, reasoning_effort)" in chat_src
+    validate_call = "reasoning_effort = validate_reasoning_effort(sess.model, reasoning_effort, sess.endpoint_url)"
+    assert chat_src.count(validate_call) == 2
+    first_validate = chat_src.index(validate_call)
+    first_reconcile = chat_src.index("_reconcile_selected_route_from_request(request, sess, session, {")
+    second_reconcile = chat_src.index("_reconcile_selected_route_from_request(request, sess, session, form_data, owner=owner)")
+    second_validate = chat_src.index(validate_call, first_validate + 1)
+    assert first_reconcile < first_validate < second_reconcile < second_validate
     assert "session_mode.startswith(\"effort:\")" in chat_src
 
     sess_src = (ROOT / "routes/session_routes.py").read_text(encoding="utf-8")

@@ -161,11 +161,12 @@ class TestThinkSuppression:
     """Assert think:false is present/absent in the outgoing HTTP payload."""
 
     def test_think_false_for_ollama_v1_thinking_model(self, monkeypatch):
-        """think:false must be set for qwen3 on Ollama /v1."""
+        """Ollama /v1 ignores think:false; auto suppression must use reasoning_effort:none."""
         payload = _capture_payload(
             monkeypatch, "http://127.0.0.1:11434/v1/chat/completions", "qwen3:14b"
         )
-        assert payload.get("think") is False
+        assert payload.get("reasoning_effort") == "none"
+        assert "think" not in payload
 
     def test_no_think_for_ollama_v1_non_thinking_model(self, monkeypatch):
         """think must NOT be set for a plain (non-thinking) model on Ollama /v1."""
@@ -184,14 +185,15 @@ class TestThinkSuppression:
 
     def test_think_false_for_non_default_port_thinking_model(self, monkeypatch):
         """Custom-port localhost Ollama (e.g. OLLAMA_HOST=0.0.0.0:11435) must
-        also receive think:false once fingerprinted as Ollama."""
+        also receive reasoning_effort:none once fingerprinted as Ollama."""
         _fingerprint(monkeypatch, {"http://127.0.0.1:11435"})
         import src.ollama_capabilities as oc
         assert oc.is_ollama_url("http://127.0.0.1:11435/v1")  # warm the cache outside the loop
         payload = _capture_payload(
             monkeypatch, "http://127.0.0.1:11435/v1/chat/completions", "qwen3:14b"
         )
-        assert payload.get("think") is False
+        assert payload.get("reasoning_effort") == "none"
+        assert "think" not in payload
 
     def test_qwen_tool_router_does_not_receive_ollama_think_override(self, monkeypatch):
         """A local OpenAI-compatible tool-router is not Ollama's /v1 surface."""
@@ -275,8 +277,8 @@ class TestOllamaThinkingEffort:
         payload = _capture_payload(
             monkeypatch, "http://127.0.0.1:11434/v1/chat/completions", "qwen3:14b"
         )
-        assert payload.get("think") is False
-        assert "reasoning_effort" not in payload
+        assert payload.get("reasoning_effort") == "none"
+        assert "think" not in payload
 
     def test_off_uses_reasoning_effort_none_on_v1(self, monkeypatch):
         # think:false is ignored by current Ollama /v1 builds; "none" is the

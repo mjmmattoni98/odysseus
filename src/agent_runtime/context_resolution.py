@@ -325,6 +325,56 @@ async def _probe(endpoint_url, model, headers, is_local, observations, errors, t
     # Credentials go only to the configured provider's origin, or to the
     # form of that same endpoint the server-owned resolver produced.
     trusted = {_origin(endpoint_url)}
+    if is_local:
+        from src.ollama_capabilities import ollama_api_root, model_context_window
+        ollama_root = await asyncio.to_thread(ollama_api_root, endpoint_url, probe=False)
+        if ollama_root:
+            from src.llm_core import _is_ollama_openai_compat_url
+
+            shown_ctx = await asyncio.to_thread(model_context_window, endpoint_url, model)
+            if shown_ctx:
+                observations.append(ContextObservation(
+                    ContextEvidence.PROVIDER_ADVERTISED, int(shown_ctx), "ollama_api_show",
+                ))
+            else:
+                errors.append("ollama_show:no_window")
+            if _is_ollama_openai_compat_url(endpoint_url):
+                from src.model_context import (
+                    _ollama_compat_unloaded_context,
+                    _ollama_ps_context,
+                )
+
+                loaded_ctx = await asyncio.to_thread(
+                    _ollama_ps_context, endpoint_url, model,
+                )
+                if loaded_ctx:
+                    observations.append(ContextObservation(
+                        ContextEvidence.RUNTIME_CONFIRMED, int(loaded_ctx), "ollama_ps",
+                    ))
+                else:
+                    cap = await asyncio.to_thread(
+                        _ollama_compat_unloaded_context, endpoint_url, model,
+                        int(shown_ctx) if shown_ctx else None,
+                    )
+                    if cap:
+                        observations.append(ContextObservation(
+                            ContextEvidence.OPERATOR_DECLARED, int(cap),
+                            "ollama_compat_context",
+                        ))
+            from src.assistant_preferences import context_limit, explicit_context_limit
+
+            if _is_ollama_openai_compat_url(endpoint_url):
+                cap = await asyncio.to_thread(
+                    explicit_context_limit, endpoint_url, model,
+                )
+            else:
+                cap = await asyncio.to_thread(context_limit, endpoint_url, model)
+            if cap:
+                observations.append(ContextObservation(
+                    ContextEvidence.OPERATOR_DECLARED, int(cap),
+                    "ollama_context_limit",
+                ))
+            return
     async with _http_client(timeout) as client:
         if is_local:
             base = _serving_base(endpoint_url)

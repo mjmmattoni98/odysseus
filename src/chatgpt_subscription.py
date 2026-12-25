@@ -223,21 +223,39 @@ def get_chatgpt_model_metadata(slug: str) -> Optional[dict[str, Any]]:
     return None
 
 
-def validate_reasoning_effort(model: str, effort: Optional[str]) -> Optional[str]:
+def validate_reasoning_effort(model: str, effort: Optional[str], url: Optional[str] = None) -> Optional[str]:
     """Validate reasoning effort against model's advertised levels.
-    Returns None if default/empty/unsupported (fail-safe to omitting override)."""
+
+    Returns None if default/empty/unsupported (fail-safe to omitting override).
+    Local reasoning families keep explicit levels only on local routes; hosted
+    lookalikes (mistral-small-*, deepseek-reasoner, kimi-k*, qwen/*) must not
+    receive unsupported OpenAI ``reasoning_effort`` values.
+    """
     if not effort:
         return None
     effort_clean = str(effort).strip().lower()
     if effort_clean in {"", "default"}:
         return None
     meta = get_chatgpt_model_metadata(model)
-    if not meta:
+    if meta:
+        supported = [lvl.lower() for lvl in meta.get("supported_reasoning_levels", [])]
+        return effort_clean if effort_clean in supported else None
+    from src.model_profiles import model_id_leaf, supports_user_thinking_toggle
+    leaf = model_id_leaf(model)
+    if not ((supports_user_thinking_toggle(model) or "gpt-oss" in leaf)
+            and effort_clean in {"low", "medium", "high", "xhigh"}):
         return None
-    supported = [lvl.lower() for lvl in meta.get("supported_reasoning_levels", [])]
-    if effort_clean in supported:
+    if url is not None:
+        try:
+            from src.model_context import is_local_endpoint
+            if not is_local_endpoint(url):
+                return None
+        except Exception:
+            return None
         return effort_clean
-    return None
+    # Callers without a route can only rely on an unmistakably local tag
+    # (Ollama's ``model:tag`` form). Unknown bare names need route evidence.
+    return effort_clean if ":" in leaf else None
 
 
 def fetch_available_models(access_token: str, timeout: float = 10.0) -> list[str]:

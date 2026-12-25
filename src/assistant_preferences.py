@@ -20,7 +20,7 @@ class AssistantPreferences(BaseModel):
 
     search_mode: Literal["off", "always"] = "always"
     # "auto" uses the Settings default (local_thinking_effort).
-    thinking: Literal["auto", "off", "low", "medium", "high"] = "auto"
+    thinking: Literal["auto", "off", "low", "medium", "high", "xhigh"] = "auto"
     instructions: str = Field("", max_length=10000)
     # Model IDs are exact: a limit for one model must not affect a fallback.
     context_limits: dict[str, int] = Field(default_factory=dict, max_length=100)
@@ -106,18 +106,33 @@ def default_context_limit():
     return max(MIN_CONTEXT_LIMIT, min(value, MAX_CONTEXT_LIMIT))
 
 
-def context_limit(url, model):
-    """Context cap for a local model: the chat's own limit, the window an admin
-    configured for the model, then the global default."""
+def explicit_context_limit(url, model):
+    """Explicit operator cap for a local model, or ``None`` when only defaults exist.
+
+    Covers a per-conversation override and an admin per-model ``num_ctx``
+    override; the admin override caps the conversation value. Does not fall
+    back to ``default_context_limit()`` (that fallback is only for native
+    routes and the unloaded Ollama /v1 compatibility cap).
+    """
     from src.model_customization import context_window_override
     from src.ollama_capabilities import ollama_api_root
 
     value = _turn.get()
-    default = context_window_override(url, model) or default_context_limit()
+    chat_limit = None
     root = ollama_api_root(url)
     if root and value and root == ollama_api_root(value[1]):
-        return value[0].context_limits.get(model, default)
-    return default
+        chat_limit = value[0].context_limits.get(model)
+    override = context_window_override(url, model)
+    if chat_limit and override:
+        return min(chat_limit, override)
+    return chat_limit or override or None
+
+
+def context_limit(url, model):
+    """Context cap for a local model: the chat's own limit or admin override,
+    with the admin override capping the chat value, then the global default."""
+    explicit = explicit_context_limit(url, model)
+    return explicit or default_context_limit()
 
 
 def parse_preferences(data):

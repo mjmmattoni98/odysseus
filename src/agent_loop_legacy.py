@@ -7966,7 +7966,7 @@ Or with JSON for fresh news, fast snippets, or multi-angle queries:
 ```web_search
 {"query": "<3-7 focused keywords>", "time_filter": "week", "mode": "auto"}
 ```
-Search the web using Odysseus' configured search provider(s) with automatic fallback. Prefer concise 3–7 word keyword queries; for global technical/release topics, use English keywords (or `"queries": ["<native>", "<english>"]`, up to 3). For recently published news/releases, pass `time_filter` ("day", "week", "month", or "year"); do not use a publication filter for current weather, prices, manuals, or evergreen docs. Pass `"mode": "snippets"` for fast discovery before `web_fetch`. For weather, prefer `get_weather`. For new/trending Hugging Face open models, also check `search_hf_models` (with `sort="trending"`). NOT for "research X" / "do research on X" / "look into X" requests — those mean a multi-source DEEP RESEARCH job: use `trigger_research` instead.
+Search the web using Odysseus' configured search provider(s) with automatic fallback. Prefer concise 3–7 word keyword queries; for global technical/release topics, use English keywords (or `"queries": ["<native>", "<english>"]`, up to 3). For recently published news/releases, pass `time_filter` ("day", "week", "month", or "year"); do not use a publication filter for current weather, prices, manuals, or evergreen docs. Use the default `"mode": "auto"` or `"full"` to read page content for grounded answers; use `"mode": "snippets"` only for quick URL discovery. For weather, prefer `get_weather`. For new/trending Hugging Face open models, also check `search_hf_models` (with `sort="trending"`). NOT for "research X" / "do research on X" / "look into X" requests — those mean a multi-source DEEP RESEARCH job: use `trigger_research` instead.
 Choose the `query` yourself from the user's full request and recent conversation context. If the latest user message is only "can you search", "look it up", or similar, search for the prior topic, not the literal follow-up phrase.
 Check each source's `Published:` date against today's `Search date:` for time-sensitive questions. Prefer primary sources (official blogs, docs, repos, wires) over undated SEO roundups, and never present older evidence as this week's release.
 If this `web_search` tool section is visible, search is available. Do NOT tell the user web/search tools are unavailable.
@@ -8531,98 +8531,9 @@ def _agent_route_tool_mode(
     headers: Optional[Dict] = None,
 ) -> tuple[bool, bool, bool]:
     """Resolve tool transport behavior for the currently active model route."""
+    from src.agent_runtime.tool_planning import route_tool_mode
 
-    model_lc = (model or "").lower()
-    # Odysseus/Ajax names opt into the native OpenAI-compatible tool transport
-    # as well as the compact schemas. Do not let stale endpoint flags disable
-    # the tools these models were trained to call.
-    if tool_schema_profile(model) == ODYSSEUS_COMPACT_TOOL_SCHEMA_PROFILE:
-        return True, False, False
-    endpoint_supports: Optional[bool] = None
-    try:
-        from core.database import SessionLocal as _SL, ModelEndpoint as _ME
-
-        db = _SL()
-        try:
-            endpoints = []
-            seen_ids = set()
-            for key in _endpoint_lookup_keys(endpoint_url):
-                query = db.query(_ME).filter(_ME.base_url == key)
-                if owner:
-                    from src.auth_helpers import owner_filter
-
-                    query = owner_filter(query, _ME, owner)
-                rows = query.all() if hasattr(query, "all") else [query.first()]
-                for row in rows:
-                    row_id = getattr(row, "id", None)
-                    if row is not None and row_id not in seen_ids:
-                        seen_ids.add(row_id)
-                        endpoints.append(row)
-            endpoint = None
-            if headers is not None:
-                from src.endpoint_resolver import build_headers, resolve_endpoint_runtime
-
-                expected_headers = {
-                    str(key).lower(): str(value)
-                    for key, value in (headers or {}).items()
-                }
-                for candidate in endpoints:
-                    runtime_base, api_key = resolve_endpoint_runtime(candidate, owner=owner)
-                    candidate_headers = {
-                        str(key).lower(): str(value)
-                        for key, value in build_headers(api_key, runtime_base).items()
-                    }
-                    if candidate_headers == expected_headers:
-                        endpoint = candidate
-                        break
-            elif endpoints:
-                endpoint = endpoints[0]
-            if endpoint is not None:
-                endpoint_supports = endpoint.supports_tools
-        finally:
-            db.close()
-    except Exception as exc:
-        logger.debug("endpoint supports_tools lookup failed: %s", exc)
-
-    model_supports_tools = any(kw in model_lc for kw in (
-        "gpt-4", "gpt-5", "gpt-o", "claude", "gemini", "gemma",
-        "qwen3", "qwen35", "qwen2.5", "mixtral", "mistral", "llama-3.1", "llama-3.2",
-        "llama-3.3", "llama-4", "llama3.1", "llama3.2", "llama3.3", "llama4",
-        "minimax", "kimi", "yi-", "phi-3", "phi-4", "command-r",
-        "glm-4", "internlm", "hermes", "deepseek-v", "deepseek-chat",
-    ))
-    model_no_tools = any(kw in model_lc for kw in (
-        "deepseek-r1",
-        "gpt-oss",
-    ))
-    is_ollama_native = _is_ollama_native_url(endpoint_url or "")
-    ollama_openai_compat = _is_ollama_openai_compat_url(endpoint_url or "")
-    ollama_route = is_ollama_native or ollama_openai_compat
-
-    # Ollama reports per-model capabilities on /api/show. When the endpoint has
-    # no explicit supports_tools choice, let a model that advertises `tools`
-    # opt itself into native schemas instead of requiring a manual endpoint
-    # edit (the old behavior: every Ollama route stayed on the conservative
-    # prompted/text path, which small and thinking models handle poorly).
-    capability_tools: Optional[bool] = None
-    if endpoint_supports is None and ollama_route and not model_no_tools:
-        try:
-            from src.ollama_capabilities import supports_tool_calls
-
-            capability_tools = supports_tool_calls(endpoint_url or "", model)
-        except Exception:
-            capability_tools = None
-
-    if endpoint_supports is True:
-        is_api_model = True
-    elif endpoint_supports is False or model_no_tools:
-        is_api_model = False
-    elif ollama_route:
-        is_api_model = capability_tools is True
-    else:
-        is_api_model = any(host in endpoint_url for host in _API_HOSTS) or model_supports_tools
-    return is_api_model, is_ollama_native, ollama_openai_compat
-
+    return route_tool_mode(endpoint_url, model, owner, headers)
 
 def _configured_model_tool_surface_raw(
     endpoint_url: str,
@@ -27182,7 +27093,8 @@ async def stream_agent_loop(
             logger.info("[agent] web-disabled request completed without model call")
             break
         round_response = ""
-        round_reasoning = ""  # reasoning_content deltas (DeepSeek-thinking, vLLM --reasoning-parser)
+        round_reasoning = ""  # visible reasoning_content deltas
+        _round_protocol_reasoning = ""  # all reasoning deltas for provider protocol continuity
         native_tool_calls = []  # populated if model uses function calling
         _round_tool_calls_truncated = False  # the provider cut the reply off at its output limit
         _qwen_live_visible_text = ""
@@ -27763,6 +27675,7 @@ async def stream_agent_loop(
                 and not _round_has_real_usage
                 and not round_response
                 and not round_reasoning
+                and not _round_protocol_reasoning
                 and not native_tool_calls
             ):
                 return
@@ -27773,7 +27686,7 @@ async def stream_agent_loop(
             else:
                 round_input_tokens = estimate_tokens(_last_route_request_messages)
                 round_output_tokens = max(
-                    len(round_response + round_reasoning) // 4,
+                    len(round_response + _round_protocol_reasoning) // 4,
                     0,
                 )
                 usage_source = "estimated"
@@ -28362,6 +28275,7 @@ async def stream_agent_loop(
             candidate_capability_recovery_factory=_candidate_capability_recovery,
             candidate_route_descriptors=_candidate_route_descriptors,
             retry_degenerate_stream_once=_terminal_completion_contract,
+            preserve_hidden_reasoning=True,
         ):
             if not _round_first_event_logged:
                 _round_first_event_logged = True
@@ -28883,6 +28797,9 @@ async def stream_agent_loop(
                         data["round"] = round_num
                         yield f"data: {json.dumps(data)}\n\n"
                     elif "delta" in data:
+                        if data.get("thinking") and data.get("hidden"):
+                            _round_protocol_reasoning += data["delta"]
+                            continue
                         if _apply_candidate_compaction(
                             candidate_index if isinstance(candidate_index, int) else 0
                         ):
@@ -28919,13 +28836,14 @@ async def stream_agent_loop(
                         # other vendors). Regular content still flows into
                         # round_response unchanged.
                         if data.get("thinking"):
-                            # Even when Qwen's private reasoning is hidden from
-                            # the client, retain it for the assistant tool-call
-                            # message sent on the next model round. Dropping it
-                            # breaks Qwen 3.5 reasoning-parser continuation:
-                            # the follow-up can become reasoning-only or leak a
-                            # truncated closing-think fragment.
+                            # Even when reasoning is hidden from the client,
+                            # retain it for the assistant tool-call message sent
+                            # on the next model round. Dropping it breaks
+                            # DeepSeek/Qwen reasoning-parser continuation: the
+                            # follow-up can become reasoning-only or lose the
+                            # protocol-required reasoning_content field.
                             round_reasoning += data["delta"]
+                            _round_protocol_reasoning += data["delta"]
                             if _qwen38_tool_router:
                                 continue
                         else:
@@ -29093,7 +29011,7 @@ async def stream_agent_loop(
                     _cut_texts,
                     True,
                     round_num,
-                    round_reasoning=round_reasoning,
+                    round_reasoning=_round_protocol_reasoning,
                     tool_result_records=[
                         {
                             "tool_name": str(tc.get("name") or ""),
@@ -31812,7 +31730,7 @@ async def stream_agent_loop(
                     _rejected_texts,
                     True,
                     round_num,
-                    round_reasoning=round_reasoning,
+                    round_reasoning=_round_protocol_reasoning,
                     tool_result_records=[
                         {
                             "tool_name": str(tc.get("name") or ""),
@@ -38026,7 +37944,7 @@ async def stream_agent_loop(
         # (and left the real call answered empty).
         _append_tool_results(messages, round_response, converted_calls,
                              tool_results, tool_result_texts, used_native, round_num,
-                             round_reasoning=round_reasoning,
+                             round_reasoning=_round_protocol_reasoning,
                              tool_result_records=tool_result_records,
                              # DeepSeek requires its prior reasoning_content on
                              # the follow-up request even when native/external
