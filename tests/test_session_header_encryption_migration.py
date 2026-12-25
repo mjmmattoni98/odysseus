@@ -82,6 +82,7 @@ def _create_legacy_plaintext_db(db_path: Path, rows: list[tuple[str, str, str | 
                 cwd VARCHAR,
                 endpoint_id VARCHAR,
                 headers JSON,
+                assistant_preferences JSON,
                 last_accessed DATETIME,
                 last_message_at DATETIME,
                 note_scope_id VARCHAR,

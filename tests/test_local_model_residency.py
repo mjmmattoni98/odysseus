@@ -264,11 +264,11 @@ class TestOllamaModelProbe:
         monkeypatch.setattr(ap, "default_context_limit", lambda: 24576)
         sent = {}
 
-        def fake_post(url, headers=None, json=None, timeout=None, verify=None):
+        def fake_post(_method, url, headers=None, json=None, timeout=None, **_kwargs):
             sent.update(url=url, json=json, timeout=timeout)
             return _Resp({"message": {"content": "OK"}})
 
-        monkeypatch.setattr(mr.httpx, "post", fake_post)
+        monkeypatch.setattr("src.url_safety.safe_httpx_request", fake_post)
         result = mr._probe_single_model("http://localhost:11434", None, "qwen3.8:27b", timeout=8)
         assert result["status"] == "ok"
         assert sent["url"] == "http://localhost:11434/api/chat"

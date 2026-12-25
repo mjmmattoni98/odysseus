@@ -81,6 +81,7 @@ class _FakeStream:
         if content_length is not None:
             self.headers["content-length"] = str(content_length)
         self.body_reads = 0
+        self.is_stream_consumed = False
 
     def iter_raw(self):
         for i in range(0, len(self._body), self._chunk):

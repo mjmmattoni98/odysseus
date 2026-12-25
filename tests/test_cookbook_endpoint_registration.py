@@ -114,7 +114,10 @@ async def test_serve_registers_endpoint_for_its_model_type(monkeypatch, tmp_path
 
     response = await serve(Request({"type": "http", "headers": []}), req)
 
-    register.assert_called_once_with(req, "gpu-box", serve_session_id=response["session_id"])
+    register.assert_called_once()
+    assert register.call_args.args == (req, "gpu-box")
+    assert register.call_args.kwargs["serve_session_id"] == response["session_id"]
+    assert register.call_args.kwargs.get("ollama_url") is None
     skip.assert_not_called()
 
 
@@ -131,7 +134,7 @@ def _register_ollama(cmd: str) -> str:
 def test_registers_port_from_ollama_host(endpoint_db, host):
     endpoint_id = _register_ollama(f"OLLAMA_HOST={host}:11435 ollama serve")
 
-    assert _endpoint(endpoint_db, endpoint_id).base_url == "http://localhost:11435/v1"
+    assert _endpoint(endpoint_db, endpoint_id).base_url == "http://localhost:11435"
 
 
 def test_repeated_ollama_host_assignments_register_quickly(endpoint_db):
@@ -143,7 +146,7 @@ def test_repeated_ollama_host_assignments_register_quickly(endpoint_db):
 
     # The unbounded pattern took about 30s on this input and blocked the event loop.
     assert elapsed < 4.0, f"registration took {elapsed:.2f}s"
-    assert _endpoint(endpoint_db, endpoint_id).base_url == "http://localhost:11434/v1"
+    assert _endpoint(endpoint_db, endpoint_id).base_url == "http://localhost:11434"
 
 
 @pytest.mark.parametrize("reuse", [False, True])

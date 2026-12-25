@@ -45,6 +45,8 @@ def test_estimate_cost_usd_prices_prompt_cache_tokens_at_cache_rates():
 
 
 def test_agent_metrics_price_the_cached_part_of_the_prompt():
+    from src import agent_loop
+
     metrics = agent_loop._compute_final_metrics(
         messages=[], full_response="ok", total_duration=1.0, time_to_first_token=0.1,
         context_length=200_000, real_input_tokens=10_000, real_output_tokens=0,

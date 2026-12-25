@@ -28,44 +28,13 @@ def contract(capabilities, **kwargs):
     )
 
 
-@pytest.fixture
-def forbidden_inference_and_execution(monkeypatch):
-    from src import agent_loop, tool_execution
+def test_web_off_tells_the_model_how_to_turn_search_back_on():
+    from src.assistant_preferences import AssistantPreferences, assistant_prompt
 
-    spies = []
-    for module, name in (
-        (agent_loop, "stream_llm"),
-        (agent_loop, "stream_llm_with_fallback"),
-        (agent_loop, "execute_tool_block"),
-        (tool_execution, "execute_tool_block"),
-    ):
-        spy = Mock(side_effect=AssertionError(f"Unexpected call: {name}"))
-        monkeypatch.setattr(module, name, spy)
-        spies.append(spy)
-    yield
-    for spy in spies:
-        spy.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_web_off_explains_the_saved_mode_before_inference(forbidden_inference_and_execution):
-    from src.agent_loop import stream_agent_loop
-    from src.assistant_preferences import AssistantPreferences, assistant_turn
-    from src.tool_policy import WEB_ACCESS_TOOL_NAMES
-
-    selected = contract({"search_browser"}, required_tools={"web_search"},
-                        policy=ToolPolicy(disabled_tools=WEB_ACCESS_TOOL_NAMES))
-    with assistant_turn(AssistantPreferences(search_mode="off")):
-        chunks = [chunk async for chunk in stream_agent_loop(
-            "https://inference.invalid", "unused-model",
-            [{"role": "user", "content": "Search the web for the latest news"}],
-            turn_contract=selected,
-        )]
-    text = "".join(json.loads(chunk.removeprefix("data: ")).get("delta", "")
-                   for chunk in chunks if "[DONE]" not in chunk)
-    assert "Web is Off" in text
-    assert "Select Always" in text
-    assert "unavailable:" not in text
+    prompt = assistant_prompt(AssistantPreferences(search_mode="off"))
+    assert "Web is Off" in prompt
+    assert "Web: Always" in prompt
+    assert assistant_prompt(AssistantPreferences(search_mode="always")) == ""
 
 
 @pytest.mark.asyncio

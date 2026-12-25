@@ -57,7 +57,7 @@ async def test_classification_and_calendar_calls_pass_schemas(tmp_path, monkeypa
 
     calendar_ops = []
 
-    async def fake_manage_calendar(args, owner=None):
+    async def fake_manage_calendar(args, owner=None, **_settlement):
         calendar_ops.append(json.loads(args))
         return {"exit_code": 0, "uid": "evt-1"}
 

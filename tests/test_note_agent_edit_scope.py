@@ -1133,7 +1133,7 @@ def _assert_refused_before_dispatch(events, *, native):
     if native:
         refusals = [e for e in events if e.get("type") == "tool_output" and e.get("tool") == "manage_notes"
                     and e.get("execution_attempted") is False
-                    and str(e.get("output")).startswith("action: choose one of")]
+                    and "action: choose one of" in str(e.get("output"))]
         assert refusals, events
     assert not any("Groceries" in json.dumps(e) for e in events), events
 

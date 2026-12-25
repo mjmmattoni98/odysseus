@@ -442,7 +442,7 @@ def test_web_search_context_lists_each_source_once(monkeypatch):
     import services.search.core as core
 
     results = [
-        {"url": "http://one.example/a", "title": "One", "snippet": "s1", "age": "2 days"},
+        {"url": "http://one.example/a", "title": "One", "snippet": "s1", "age": "2 days ago"},
         {"url": "http://two.example/b", "title": "Two", "snippet": "s2"},
     ]
     monkeypatch.setattr(core, "_get_search_settings", lambda: {"search_provider": "searxng"})
@@ -461,8 +461,8 @@ def test_web_search_context_lists_each_source_once(monkeypatch):
 
     assert "```sources" not in out
     assert out.count("http://one.example/a") == 2  # summary entry + its content block
-    assert "[1] One\n    URL: http://one.example/a" in out
-    assert "Age: 2 days" in out
+    assert "[1] One [read]\n    URL: http://one.example/a" in out
+    assert "    Published: " in out and "(2 days ago)" in out
     assert [s["citation"] for s in sources] == [1, 2]
 
 
@@ -476,7 +476,7 @@ def test_web_search_context_lists_each_source_once(monkeypatch):
     [
         ("http://host.docker.internal:11434/v1/chat/completions", 64),
         ("http://127.0.0.1:11434", 64),
-        ("https://api.example.com/v1/chat/completions", 4096),
+        ("https://api.example.com/v1/chat/completions", 64),
     ],
 )
 async def test_auto_title_is_a_small_utility_call_without_thinking(monkeypatch, url, max_tokens):

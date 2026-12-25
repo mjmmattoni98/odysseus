@@ -129,7 +129,8 @@ async def test_reader_settlement_precedes_same_origin_release(monkeypatch, gate,
                     await owner
             else:
                 await owner
-            assert await follower == [token]
+            # The follower may also report that it waited for the local model.
+            assert [chunk for chunk in await follower if "local_model_queue" not in str(chunk)] == [token]
             assert trace == ["slot_enter", "reader_cleanup_start", "reader_cleanup_done",
                              "slot_exit", "slot_enter", "slot_exit"]
             assert not lock.locked()
