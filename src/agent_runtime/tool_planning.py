@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import collections
 import logging
+import re
 import threading
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
@@ -42,6 +43,7 @@ TOOL_SELECTION_TIMEOUT_SECONDS = 1.5
 
 # Priority tiers for the cap (lower = kept first).
 TOOL_RANK_PINNED = 0      # always-on loop primitives and per-request forced tools
+TOOL_RANK_REQUESTED = 0.4  # effect the request names, offered pending approval
 TOOL_RANK_CORE = 1        # core tools of this turn's classified domains
 TOOL_RANK_INTENT = 2      # other explicit intent (keywords, documents, uploads, skills)
 TOOL_RANK_STICKY = 3      # carried over from earlier turns of the conversation
@@ -66,6 +68,9 @@ DOMAIN_CORE_TOOLS = {
     "contacts": ("resolve_contact",),
     "integrations": ("api_call",),
 }
+# What a coding turn cannot do without, kept first when a workspace is granted.
+WORKSPACE_ESSENTIALS = ("read_file", "bash", "edit_file", "write_file")
+
 CORE_TOOLS = frozenset(
     name for names in DOMAIN_CORE_TOOLS.values() for name in names
 ) | frozenset({"manage_tasks"})
@@ -383,6 +388,7 @@ def plan_route_tool_schemas(
     contract=None,
     exact_approval_name: Optional[str] = None,
     approved_plan: Optional[str] = None,
+    request_text: str = "",
 ) -> List[Dict]:
     """Apply the local-route token/count cap, small tier and sticky order."""
     schemas = list(schemas or ())
@@ -440,6 +446,20 @@ def plan_route_tool_schemas(
                 priority = TOOL_RANK_CORE + domain_index / 100 + core_index / 10
                 if ranks.get(name, TOOL_RANK_DEFAULT) > priority:
                     ranks[name] = priority
+        # A turn grants whole packs at one rank, and the cap would then keep
+        # whichever names sort first. Prefer tools the request names, then each
+        # pack's core tools.
+        words = {word.rstrip("s") for word in re.findall(r"[a-z]+", str(request_text or "").lower())}
+        leads = {name: index for index, name in enumerate(dict.fromkeys(
+            name for names in DOMAIN_CORE_TOOLS.values() for name in names))}
+        for name, rank in list(ranks.items()):
+            if rank == TOOL_RANK_CORE and name in WORKSPACE_ESSENTIALS:
+                ranks[name] = 0.5 + WORKSPACE_ESSENTIALS.index(name) / 100
+            elif rank in (TOOL_RANK_REQUESTED, TOOL_RANK_CORE):
+                parts = [part.rstrip("s") for part in name.split("_")]
+                named = sum(part in words for part in parts)
+                ranks[name] = (rank - 0.1 * min(named, 3) + 0.02 * min(len(parts) - named, 4)
+                               - (0.05 - leads[name] / 1000 if name in leads else 0))
         priority = TOOL_RANK_CORE + len(DOMAIN_CORE_TOOLS) / 100
         if ranks.get("manage_tasks", TOOL_RANK_DEFAULT) > priority:
             ranks["manage_tasks"] = priority
