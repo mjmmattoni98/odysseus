@@ -94,11 +94,13 @@ test('Gallery and Quick Edit Model Picker: identity, privacy, and synchronizatio
         openGallery();
       } catch (_) {}
 
-      // Wait a moment for network fetch
-      await new Promise((r) => setTimeout(r, 80));
-
       const gallerySel = document.getElementById('gallery-image-model');
       const qeSel = document.getElementById('ge-ai-command-model');
+      // Both pickers fill from their own fetch, which can be slow on CI.
+      const filled = (select) => Array.from(select.options).some((option) => option.value.endsWith('::sdxl'));
+      for (let i = 0; i < 100 && !(filled(gallerySel) && filled(qeSel)); i++) {
+        await new Promise((r) => setTimeout(r, 50));
+      }
 
       const galleryOpts = Array.from(gallerySel.options).map((o) => ({ value: o.value, text: o.textContent }));
       const qeOpts = Array.from(qeSel.options).map((o) => ({ value: o.value, text: o.textContent }));
