@@ -940,6 +940,7 @@ async def stream_execution(options, profile):
                 from backend.agent.capabilities import (
                     CANONICAL_OBSERVATION_MANAGERS,
                     HIGH_IMPACT_EMAIL,
+                    SENSITIVE_ADMIN_TOOLS,
                     WORKSPACE_TOOLS,
                     _PRIVATE_ACTION_READS,
                     canonical_observation_tools,
@@ -959,7 +960,7 @@ async def stream_execution(options, profile):
                         planning_ranks[tool_name] = tool_planning.TOOL_RANK_CORE
                 for grant in effective_authority.approval_grants:
                     planning_ranks.setdefault(grant.tool, tool_planning.TOOL_RANK_CORE)
-                for tool_name in effective_authority.approvable & HIGH_IMPACT_EMAIL:
+                for tool_name in effective_authority.approvable & (HIGH_IMPACT_EMAIL | SENSITIVE_ADMIN_TOOLS):
                     planning_ranks[tool_name] = tool_planning.TOOL_RANK_REQUESTED
             except Exception:
                 pass

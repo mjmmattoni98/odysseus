@@ -412,7 +412,8 @@ def plan_route_tool_schemas(
             ]
         if canonical_contract or not (contract is not None and getattr(contract, "offered", None)):
             explicit = {canonical_name(name) for name in
-                        protected | set(relevant_tools or ())}
+                        protected | set(relevant_tools or ())
+                        | {name for name, rank in ranks.items() if rank == TOOL_RANK_REQUESTED}}
             schemas = [
                 s for s in schemas
                 if canonical_name(schema_name(s)) not in ADMIN_TOOLS
