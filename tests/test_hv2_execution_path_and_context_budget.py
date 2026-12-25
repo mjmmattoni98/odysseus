@@ -221,6 +221,11 @@ def test_resolve_native_http_context_length_variants(monkeypatch):
 
 
 class _ObservabilityAndBudgetProvider:
+    def last_chat_request(self) -> dict:
+        """The newest chat turn. Titles and memory extraction call the same
+        provider after a turn, at any time, but never stream."""
+        return [body for body in self.requests if body.get("stream")][-1]
+
     def __init__(self, *, context_window: int = 30000) -> None:
         outer = self
         self.context_window = context_window
@@ -491,7 +496,7 @@ def test_live_history_within_budget_and_oversized_trimming(tmp_path):
                     assert status == 200 and "[DONE]" in events and "BUDGET_OK" in raw, raw
 
             assert provider.requests, provider.requests
-            req = provider.requests[-1]
+            req = provider.last_chat_request()
             assert req.get("max_tokens") == 4000, req
             assert req.get("temperature") == 1.0, req
             forwarded_msgs = req.get("messages") or []
@@ -540,7 +545,7 @@ def test_live_history_within_budget_and_oversized_trimming(tmp_path):
                     assert status == 200 and "[DONE]" in events and "BUDGET_OK" in raw, raw
 
             assert provider.requests, provider.requests
-            req = provider.requests[-1]
+            req = provider.last_chat_request()
             assert req.get("max_tokens") == 4000, req
             assert req.get("temperature") == 1.0, req
             forwarded_msgs = req.get("messages") or []
@@ -605,7 +610,7 @@ def test_live_multiturn_continuity_and_session_isolation(tmp_path):
                     # Turn 2: must see Turn 1 user + Turn 1 assistant + Turn 2 user (once)
                     raw2 = send_turn("[case:turn-2] BETA_FACT")
                     assert "REPLY_TO:[case:turn-2] BETA_FACT" in raw2
-                    req2_msgs = provider.requests[-1]["messages"]
+                    req2_msgs = provider.last_chat_request()["messages"]
                     req2_joined = "\n".join(str(m.get("content") or "") for m in req2_msgs)
                     assert "[case:turn-1] ALPHA_FACT" in req2_joined, (label, req2_msgs)
                     assert "REPLY_TO:[case:turn-1] ALPHA_FACT" in req2_joined, (label, req2_msgs)
@@ -616,7 +621,7 @@ def test_live_multiturn_continuity_and_session_isolation(tmp_path):
                     # Turn 3: must see Turns 1 & 2 in exact order + Turn 3 once
                     raw3 = send_turn("[case:turn-3] GAMMA_FACT")
                     assert "REPLY_TO:[case:turn-3] GAMMA_FACT" in raw3
-                    req3_msgs = provider.requests[-1]["messages"]
+                    req3_msgs = provider.last_chat_request()["messages"]
                     req3_joined = "\n".join(str(m.get("content") or "") for m in req3_msgs)
                     p1 = req3_joined.index("[case:turn-1] ALPHA_FACT")
                     p1a = req3_joined.index("REPLY_TO:[case:turn-1] ALPHA_FACT")
