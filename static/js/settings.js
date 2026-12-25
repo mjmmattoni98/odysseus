@@ -141,7 +141,7 @@ function initAll() {
   initTtsSettings({ restricted: _access.restricted });
   initSttSettings({ restricted: _access.restricted });
   initThinkingEffortSettings();
-  initLocalModelResidency(_catalog);
+  initLocalModelResidency(_catalog, { restricted: _access.restricted });
   initSearchSettings();
   initResearchSettings({ catalog: _catalog, cards: _cards });
   initResearchSearchSettings();

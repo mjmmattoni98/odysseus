@@ -7,7 +7,7 @@
 //   - Other static assets (images/fonts/libs): cache-first with bg refresh.
 //   - API / non-GET: never cached.
 // Bump CACHE_NAME when the precache list, precached assets or SW logic changes.
-const CACHE_NAME = 'odysseus-v1209-fork-upstream-sync';
+const CACHE_NAME = 'odysseus-v1210-fork-offline-modules';
 
 // KaTeX resolves these from its own stylesheet, so caching the CSS without them
 // gives offline math fallback glyphs instead of proper typesetting.
@@ -70,7 +70,7 @@ const PRECACHE = [
   '/static/css/15-notes.css?v=20261214policy',
   '/static/css/16-calendar.css?v=20261214policy',
   '/static/css/17-research.css?v=20261214policy',
-  '/static/css/18-decisions.css?v=20261015noprofiles1',
+  '/static/css/18-decisions.css?v=20261214policy',
   '/static/css/documents-gallery-editor.css?v=20261214policy',
   '/static/css/email-calendar-notes-tasks.css?v=20261214policy',
   '/static/css/cookbook-research-memory-settings.css?v=20261214policy',
@@ -98,6 +98,9 @@ const PRECACHE = [
   '/static/js/voiceConversation.js',
   '/static/js/actionMenuOrder.js',
   '/static/js/platform.js',
+  '/static/js/a11yLabel.js',
+  '/static/js/assistantControls.js',
+  '/static/js/searchEvidence.js',
   '/static/js/modelSort.js',
   '/static/js/models.js',
   '/static/js/rag.js',
