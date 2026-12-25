@@ -8,6 +8,7 @@
 
 import { escapeHtml } from '/static/js/shared/domain/html.js';
 import { derivePhotoFallbackName, isVideoUrl } from '../../domain/library/photoMetadata.js';
+import { photoDisplayDate } from '/static/js/galleryImageRecord.js';
 
 const UPLOAD_TILE_HTML = `
     <div class="gallery-card gallery-card-upload" id="gallery-upload-tile" title="Upload photos or videos">
@@ -48,11 +49,8 @@ export function renderGalleryLoadError(grid, loadMore, onRetry) {
 }
 
 export function buildPhotoCardHtml(img) {
-  const date = img.taken_at
-    ? new Date(img.taken_at).toLocaleDateString()
-    : img.created_at
-      ? new Date(img.created_at).toLocaleDateString()
-      : '';
+  const dateObj = photoDisplayDate(img);
+  const date = dateObj ? dateObj.toLocaleDateString() : '';
   // Card label: prefer the prompt (which doubles as the user-editable
   // name for uploaded photos). Fall back to a cleaned filename so
   // imported photos with empty prompts still show something useful
