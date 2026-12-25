@@ -5245,8 +5245,9 @@
                 </h2>
                 <div class="admin-toggle-sub" style="margin-bottom: 8px">
                   Context window (num_ctx) that native Ollama requests allocate when a conversation has no limit of its
-                  own. Background work (titles, memory, tasks) always uses it. Ollama reloads a model whenever num_ctx
-                  changes between calls, so keep per-conversation limits equal to this unless you need more.
+                  own. A context window set for a model under Added Models replaces it for that model. Background work
+                  (titles, memory, tasks) uses the same value and ignores conversation limits. Ollama reloads a model
+                  whenever num_ctx changes between calls, so keep these equal unless you need more.
                 </div>
                 <div class="settings-col">
                   <div class="settings-row">

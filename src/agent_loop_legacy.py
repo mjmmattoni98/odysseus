@@ -25804,6 +25804,7 @@ async def stream_agent_loop(
                     relevant_tools=prompt_route_tools,
                     preserve_conversation=turn_contract is not None,
                     mcp_disabled_map=_mcp_disabled_map, compact=prompt_compact, owner=owner,
+                    delegated_credential=delegated_credential,
                     suppress_local_context=guide_only,
                     suppress_skills=_session_skills_disabled or (_low_signal_turn and not _matched_skill_turn),
                     active_email=active_email, workspace=workspace,
