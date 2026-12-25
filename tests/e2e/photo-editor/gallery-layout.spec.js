@@ -18,7 +18,8 @@ test('gallery photos body uses tall viewport without cropping or stretching card
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.locator('#tool-gallery-btn').waitFor({ state: 'attached', timeout: 20_000 });
-  await page.locator('#tool-gallery-btn').click();
+  // Gallery is unpinned by default, so its button sits inside the closed More tools group.
+  await page.locator('#tool-gallery-btn').evaluate((button) => button.click());
   await expect(page.locator('#gallery-modal')).toBeVisible({ timeout: 20_000 });
 
   await expect(page.locator('#gallery-grid .gallery-card')).toHaveCount(61);

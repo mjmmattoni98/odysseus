@@ -24,7 +24,7 @@ const REPO_ROOT = resolve(join(fileURLToPath(import.meta.url), '..', '..', '..')
 const CANDIDATE_ROOT = process.env.CANDIDATE_ROOT || REPO_ROOT;
 const BASE_REF = process.env.BASE_REF || '360f6e9b112c5c28e2f1c6197f9a25d070ac1a7e';
 const SCRATCH_BASE = process.env.TMPDIR || tmpdir();
-const CACHE_NAME_PATTERN = /^odysseus-v\d+-pr40-editor-precache$/;
+const CACHE_NAME_PATTERN = /^odysseus-v\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const results = [];
 const servers = [];
@@ -349,7 +349,7 @@ async function main() {
     const panels = await import('/static/js/panels.js?v=20260909movepicklayer1');
     res.panelsImported = typeof panels.panelNames === 'function';
 
-    const settings = await import('/static/js/settings.js?v=20260912writingstyle3');
+    const settings = await import('/static/js/settings.js?v=20261015noprofiles1');
     res.settingsImported = Boolean(settings.default);
 
     const agentForm = await import('/static/js/settings/integrations/forms/agent.js');

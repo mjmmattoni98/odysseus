@@ -323,8 +323,8 @@ async function testFinder(instance, cookies) {
   check('per-model settings card is not shown to a member', !perModelVisible);
   const voice = await searchResults(member.page, 'voice');
   check(
-    'finder omits the hidden text-to-speech card',
-    !voice.includes('ai/text-to-speech') && voice.includes('ai/writing-style'),
+    'finder lists the text-to-speech card',
+    voice.includes('ai/text-to-speech') && voice.includes('ai/writing-style'),
     voice.join(','),
   );
   await screenshot(member.page, 'finder-member-desktop-dark');

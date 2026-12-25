@@ -705,7 +705,13 @@
     },
     {
       "source": "features/gallery/ui/library/photoGrid.js",
-      "deployment": "js/gallery/ui/library/photoGrid.js"
+      "deployment": "js/gallery/ui/library/photoGrid.js",
+      "legacyImports": [
+        {
+          "specifier": "/static/js/galleryImageRecord.js",
+          "reason": "Shared photo date rules, also used by the photo detail view. Remove when gallery records migrate to maintained source."
+        }
+      ]
     },
     {
       "source": "features/email/domain/messageList/dateSections.js",

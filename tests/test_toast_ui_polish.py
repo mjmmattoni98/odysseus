@@ -56,7 +56,7 @@ def test_sidebar_shortcut_avoids_browser_bookmark_binding():
     settings = (ROOT / "static/js/settings/shortcuts.js").read_text(encoding="utf-8")
 
     assert "toggle_sidebar: 'ctrl+alt+b'" in keyboard
-    assert "toggle_sidebar: 'ctrl+alt+b'" in settings
+    assert "import { DEFAULT_KEYBINDS } from '../keyboard-shortcuts.js" in settings
     assert "kb.toggle_sidebar" in keyboard
     assert "el('hamburger-btn')" in keyboard
     assert "=== 'ctrl+b'" in keyboard

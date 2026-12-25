@@ -939,6 +939,8 @@ async def stream_execution(options, profile):
             try:
                 from backend.agent.capabilities import (
                     CANONICAL_OBSERVATION_MANAGERS,
+                    HIGH_IMPACT_EMAIL,
+                    SENSITIVE_ADMIN_TOOLS,
                     WORKSPACE_TOOLS,
                     _PRIVATE_ACTION_READS,
                     canonical_observation_tools,
@@ -958,6 +960,8 @@ async def stream_execution(options, profile):
                         planning_ranks[tool_name] = tool_planning.TOOL_RANK_CORE
                 for grant in effective_authority.approval_grants:
                     planning_ranks.setdefault(grant.tool, tool_planning.TOOL_RANK_CORE)
+                for tool_name in effective_authority.approvable & (HIGH_IMPACT_EMAIL | SENSITIVE_ADMIN_TOOLS):
+                    planning_ranks[tool_name] = tool_planning.TOOL_RANK_REQUESTED
             except Exception:
                 pass
             if planning_relevant is None and last_user.strip():
@@ -968,7 +972,8 @@ async def stream_execution(options, profile):
                     if keyword_hints:
                         planning_relevant = keyword_hints
                         for hint in keyword_hints:
-                            planning_ranks[hint] = tool_planning.TOOL_RANK_CORE
+                            planning_ranks[hint] = min(
+                                planning_ranks.get(hint, tool_planning.TOOL_RANK_CORE), tool_planning.TOOL_RANK_CORE)
                 except Exception:
                     pass
         exact_approval_name = None
@@ -991,6 +996,7 @@ async def stream_execution(options, profile):
             contract=contract,
             exact_approval_name=exact_approval_name,
             approved_plan=options.get('approved_plan'),
+            request_text=last_user,
         )
         # Known operations that Gate08 cannot execute can still produce a
         # recorded refusal. These schemas never reach the provider.

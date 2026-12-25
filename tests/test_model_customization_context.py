@@ -12,6 +12,7 @@ import pytest
 
 from core import database
 from src import model_context
+from src.assistant_preferences import DEFAULT_LOCAL_CONTEXT_LIMIT
 from src import model_customization as mc
 from tests.helpers.sqlite_db import make_temp_sqlite
 
@@ -74,12 +75,12 @@ def test_a_stored_window_budgets_a_hosted_endpoint_without_a_request_field(isola
 
 def test_context_window_discovery_is_unchanged_elsewhere(customize):
     customize("lab-ollama", LAB, "qwen3:8b", {"temperature": 0.6})
-    assert model_context.get_context_length(LAB_CHAT, "qwen3:8b") == DISCOVERED
+    assert model_context.get_context_length(LAB_CHAT, "qwen3:8b") == min(DISCOVERED, DEFAULT_LOCAL_CONTEXT_LIMIT)
 
 
 def test_uncustomized_models_keep_discovered_context(customize):
     customize("lab-ollama", LAB, "qwen3:8b", {"temperature": 0.6})
-    assert model_context.get_context_length(LAB_CHAT, "qwen3:8b") == DISCOVERED
+    assert model_context.get_context_length(LAB_CHAT, "qwen3:8b") == min(DISCOVERED, DEFAULT_LOCAL_CONTEXT_LIMIT)
 
 
 def test_a_new_context_window_is_seen_without_clearing_the_discovery_cache(customize):

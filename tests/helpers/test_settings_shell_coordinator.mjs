@@ -42,6 +42,7 @@ const REAL_MODULES = new Set([
   path.join(JS, 'shared/domain/html.js'),
   path.join(JS, 'shared/ui/optionNavigation.js'),
   path.join(JS, 'settings/shortcuts.js'),
+  path.join(JS, 'keyboard-shortcuts.js'),
   path.join(JS, 'settings/searchProviders.js'),
   path.join(JS, 'settings/appearance.js'),
   path.join(JS, 'settings/account.js'),
@@ -853,6 +854,7 @@ const STUBS = new Map([
   [
     path.join(JS, 'platform.js'),
     {
+      IS_MAC: false,
       isAltGrEvent() {
         return false;
       },
@@ -867,6 +869,9 @@ const STUBS = new Map([
   [
     path.join(JS, 'appConfig.js'),
     {
+      async getSettings() {
+        return {};
+      },
       invalidateSettings() {},
     },
   ],

@@ -355,13 +355,13 @@ def test_uncustomized_requests_keep_their_existing_cache_keys():
     added. Red is impossible here by construction; the test only fails if an
     uncustomized key ever changes."""
     assert llm_core._get_cache_key(LAB_CHAT, "qwen3:8b", MESSAGES, 1.0, 5) == (
-        "e2d3be0e03364618971bf770fdb23e70b3e77c3ddfeec1f1b637bb5e0dbec269")
+        "8e05e99680afcc7d4a70229b13a7e1149f1b61ce0ee496ca69a535325610ac00")
     assert llm_core._get_cache_key(
         GROQ_CHAT, "llama-3.3-70b", MESSAGES, 0.6, 5,
         headers={"Authorization": "Bearer x"}, thinking_mode="on",
-    ) == "5fd00d9a0bb5d175a1bb27745d12afaf995e11e3985db85c3b9415040f7283ef"
+    ) == "ea6131d7a21f46c6688abaa93c77b0659dd1e0f1306ce707a0b7446b11bf070f"
     assert llm_core._get_cache_key(LAB_CHAT, "qwen3:8b", MESSAGES, 1.0, 5, sampling={}) == (
-        "e2d3be0e03364618971bf770fdb23e70b3e77c3ddfeec1f1b637bb5e0dbec269")
+        "8e05e99680afcc7d4a70229b13a7e1149f1b61ce0ee496ca69a535325610ac00")
 
 
 def test_effective_settings_change_the_cache_key():

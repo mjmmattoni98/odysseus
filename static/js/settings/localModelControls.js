@@ -35,7 +35,7 @@ export async function initThinkingEffortSettings() {
 }
 
 /* ── Local model context & residency ── */
-export async function initLocalModelResidency(catalog) {
+export async function initLocalModelResidency(catalog, { restricted = () => false } = {}) {
   const ctxInput = el('set-localContextDefault');
   const modeToggle = el('set-singleModelMode');
   const warning = el('set-singleModelWarning');
@@ -51,7 +51,8 @@ export async function initLocalModelResidency(catalog) {
       }, 2000);
   }
   async function refreshWarning() {
-    if (!warning) return;
+    // The endpoint pool is admin-only, and so are the settings this warns about.
+    if (!warning || (await restricted())) return;
     try {
       const [settingsRes, endpoints] = await Promise.all([
         fetch('/api/auth/settings', { credentials: 'same-origin' }),

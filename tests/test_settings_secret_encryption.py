@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from fastapi import HTTPException
 
 import routes.auth_routes as auth_routes
 import routes.backup_routes as backup_routes
@@ -185,7 +186,7 @@ def test_mask_placeholder_is_never_persisted(store):
 
 class _AuthManager:
     def get_username_for_token(self, token):
-        return {"admin-session": "admin", "user-session": "bob"}.get(token)
+        return {"admin-session": "admin", "bob-session": "bob"}.get(token)
 
     def is_admin(self, username):
         return username == "admin"
@@ -224,10 +225,12 @@ def test_settings_api_masks_secrets_for_admin_and_blanks_for_others(store, setti
     assert admin["search_provider"] == "brave"
     assert BRAVE not in json.dumps(admin)
 
-    for user in ("bob", None):
-        other = asyncio.run(get_settings(_request(user=user)))
-        assert other["brave_api_key"] == ""
-        assert BRAVE not in json.dumps(other)
+    other = asyncio.run(get_settings(_request(user="bob")))
+    assert "brave_api_key" not in other  # members get an allowlist, not blanked fields
+    assert BRAVE not in json.dumps(other)
+    with pytest.raises(HTTPException) as denied:
+        asyncio.run(get_settings(_request(user=None)))
+    assert denied.value.status_code == 401
 
 
 def test_settings_post_keeps_secret_when_mask_echoed_and_replaces_on_new_value(store, settings_api):

@@ -1064,9 +1064,11 @@ def test_anthropic_usage_counts_the_cached_part_of_the_prompt(monkeypatch):
             "type": "content_block_delta",
             "delta": {"type": "text_delta", "text": "ok"},
         }),
-        "data: " + json.dumps({"type": "message_delta", "usage": {"output_tokens": 7}}),
+        "data: " + json.dumps({"type": "message_delta", "delta": {"stop_reason": "end_turn"},
+                               "usage": {"output_tokens": 7}}),
         "data: " + json.dumps({"type": "message_stop"}),
     ]
+    lines = [part for line in lines for part in (line, "")]  # blank line ends an SSE event
     chunks = _run_provider_stream(monkeypatch, "https://api.anthropic.com/v1/messages", lines)
     usage = [
         json.loads(chunk[6:])["data"]
@@ -1081,7 +1083,7 @@ def test_anthropic_usage_counts_the_cached_part_of_the_prompt(monkeypatch):
     assert usage[0]["cache_write_tokens"] == 1000
 
 
-def test_anthropic_tool_calls_cut_off_at_max_tokens_are_marked(monkeypatch):
+def test_anthropic_tool_calls_cut_off_at_max_tokens_are_never_released(monkeypatch):
     lines = [
         "data: " + json.dumps({"type": "message_start", "message": {"usage": {"input_tokens": 5}}}),
         "data: " + json.dumps({
@@ -1098,14 +1100,13 @@ def test_anthropic_tool_calls_cut_off_at_max_tokens_are_marked(monkeypatch):
         }),
         "data: " + json.dumps({"type": "message_stop"}),
     ]
+    lines = [part for line in lines for part in (line, "")]  # blank line ends an SSE event
     chunks = _run_provider_stream(monkeypatch, "https://api.anthropic.com/v1/messages", lines)
-    tool_calls = [
-        json.loads(chunk[6:])
-        for chunk in chunks
-        if chunk.startswith("data: ") and '"type": "tool_calls"' in chunk
-    ]
 
-    assert len(tool_calls) == 1 and tool_calls[0]["truncated"] is True
+    # Half-written arguments must not reach a tool; the round fails as cut off.
+    assert not any('"type": "tool_calls"' in chunk for chunk in chunks)
+    error = json.loads(chunks[-1].split("data: ", 1)[1])
+    assert error["error"] == llm_core.TRUNCATED_PROVIDER_ROUND
 
 
 def test_degenerate_stream_error_is_not_availability_evidence():

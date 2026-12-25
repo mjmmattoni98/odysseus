@@ -83,7 +83,7 @@ def test_a_turn_streamed_by_one_task_can_be_closed_by_another():
 
 
 def test_local_context_cap_applies_to_payload_and_is_model_specific(monkeypatch):
-    monkeypatch.setattr(llm_core, "_ollama_think_value", lambda *args: None)
+    monkeypatch.setattr(llm_core, "_ollama_think_value", lambda *args, **kwargs: None)
     monkeypatch.setattr(llm_core, "is_local_endpoint", lambda *args: True)
     prefs = AssistantPreferences(context_limits={"big": 65536})
     with assistant_turn(prefs, "http://localhost:11434/v1"):
@@ -96,7 +96,7 @@ def test_local_context_cap_applies_to_payload_and_is_model_specific(monkeypatch)
 
 
 def test_discovered_128k_maximum_still_bounds_a_larger_local_cap(monkeypatch):
-    monkeypatch.setattr(llm_core, "_ollama_think_value", lambda *args: None)
+    monkeypatch.setattr(llm_core, "_ollama_think_value", lambda *args, **kwargs: None)
     monkeypatch.setattr(llm_core, "is_local_endpoint", lambda *args: True)
     with assistant_turn(AssistantPreferences(context_limits={"m": 262144}), "http://localhost:11434"):
         payload = llm_core._build_ollama_payload("m", [], 0.2, 100, num_ctx=131072, url="http://localhost:11434/api/chat")

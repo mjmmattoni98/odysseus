@@ -265,12 +265,15 @@ class TestProbe:
         sent = []
 
         def fake_post(url, json=None, timeout=None, **kwargs):
-            if url.endswith("/api/show"):
-                return _Resp({"details": {}})  # older Ollama: no capability list
+            assert url.endswith("/api/show")
+            return _Resp({"details": {}})  # older Ollama: no capability list
+
+        def fake_request(_method, url, **kwargs):
             sent.append(url)
             return _Resp({"error": '"mystery:1b" does not support chat'}, status=400)
 
         monkeypatch.setattr(oc.httpx, "post", fake_post)
+        monkeypatch.setattr("src.url_safety.safe_httpx_request", fake_request)
         result = mr._probe_single_model(OLLAMA, None, "mystery:1b", timeout=8)
         assert sent == [OLLAMA + "/api/chat"]
         assert result["status"] == "fail"

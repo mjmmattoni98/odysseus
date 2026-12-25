@@ -95,7 +95,8 @@ async def test_rag_policy_preserves_context_channels(monkeypatch, mode, policy, 
     # call the skills index itself.
     assert skills.call_count == 0
     assert 'fixture_skill' not in text
-    web_allowed = preprocessing and policy != 'low_signal' and mode != 'compare'
+    # Agent turns search through their own tools instead of a pre-search.
+    web_allowed = preprocessing and policy != 'low_signal' and mode == 'chat'
     assert received[0]['use_web'] is web_allowed
     assert web.call_count == query.call_count == int(web_allowed)
     assert ('Synthetic web context' in text) is web_allowed

@@ -145,15 +145,9 @@ def serve_env(monkeypatch, tmp_path):
     monkeypatch.setattr("routes.model_routes._probe_endpoint", lambda *a, **k: [])
     launched = []
 
-    class _Proc:
-        returncode = 0
-
-        async def wait(self):
-            return None
-
-    async def launch(command, **kwargs):
-        launched.append(command)
-        return _Proc()
+    async def launch(session_id, script_path, **kwargs):
+        launched.append(session_id)
+        return 0, b"", b""
 
     async def always(*args, **kwargs):
         return True
@@ -162,7 +156,7 @@ def serve_env(monkeypatch, tmp_path):
     monkeypatch.setattr(cookbook_routes, "_binary_available", always)
     monkeypatch.setattr(cookbook_routes, "TMUX_LOG_DIR", tmp_path)
     monkeypatch.setattr(cookbook_routes, "load_stored_hf_token", lambda **kwargs: "")
-    monkeypatch.setattr(cookbook_routes.asyncio, "create_subprocess_shell", launch)
+    monkeypatch.setattr(cookbook_routes, "run_local_tmux_launch_async", launch)
     real_create_task = cookbook_routes.asyncio.create_task
 
     def create_task(coro, **kwargs):

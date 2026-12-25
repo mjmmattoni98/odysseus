@@ -164,7 +164,7 @@ def test_api_search_defaults_to_zero_context_and_honors_context_param(monkeypatc
 
 def test_export_session_handles_unicode_titles_without_latin1_error(monkeypatch):
     from types import SimpleNamespace
-    from fastapi import FastAPI
+    from fastapi import APIRouter, FastAPI
     from routes import session_routes
     from core.models import ChatMessage
 
@@ -176,6 +176,10 @@ def test_export_session_handles_unicode_titles_without_latin1_error(monkeypatch)
     fake_sm = SimpleNamespace(get_session=lambda _sid: fake_sess)
     monkeypatch.setattr(session_routes, "_verify_session_owner", lambda *_a, **_kw: None)
     monkeypatch.setattr(session_routes, "require_chat_api_token_scope", lambda: None)
+
+    # The module-level router keeps routes from every earlier setup call, and
+    # the first registration answers. Start this app from an empty one.
+    monkeypatch.setattr(session_routes, "router", APIRouter(prefix=session_routes.router.prefix))
 
     mini = FastAPI()
     mini.include_router(session_routes.setup_session_routes(fake_sm, {}))
