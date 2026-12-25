@@ -107,10 +107,13 @@ def default_context_limit():
 
 
 def context_limit(url, model):
+    """Context cap for a local model: the chat's own limit, the window an admin
+    configured for the model, then the global default."""
+    from src.model_customization import context_window_override
     from src.ollama_capabilities import ollama_api_root
 
     value = _turn.get()
-    default = default_context_limit()
+    default = context_window_override(url, model) or default_context_limit()
     root = ollama_api_root(url)
     if root and value and root == ollama_api_root(value[1]):
         return value[0].context_limits.get(model, default)
