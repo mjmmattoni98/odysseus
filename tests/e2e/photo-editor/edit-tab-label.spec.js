@@ -22,7 +22,8 @@ test('closing the edit from the tab x resets the Edit tab label', async ({ page 
   // module instance its tab x and isEditorOpen() check talk to.
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.setItem('ge-preflight-dismissed', '1'));
-  await page.locator('#tool-gallery-btn').click();
+  // Gallery is unpinned by default, so its button sits inside the closed More tools group.
+  await page.locator('#tool-gallery-btn').evaluate((button) => button.click());
   await page.locator('#gallery-editor-tab').click();
   await page.locator('.gallery-editor-template-option').first().click();
   await page.locator('.ge-main-canvas').waitFor({ state: 'visible', timeout: 20_000 });

@@ -125,7 +125,8 @@ test('active editor reopens after a mobile browser refresh', async ({ page }) =>
 test('new project size dialog cancels cleanly with Escape', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.locator('#tool-gallery-btn').waitFor({ state: 'attached', timeout: 20_000 });
-  await page.locator('#tool-gallery-btn').click();
+  // Gallery is unpinned by default, so its button sits inside the closed More tools group.
+  await page.locator('#tool-gallery-btn').evaluate((button) => button.click());
   await page.locator('#gallery-editor-tab').waitFor({ state: 'visible', timeout: 20_000 });
   await page.locator('#gallery-editor-tab').click();
   await page.locator('#gallery-editor-new').click();

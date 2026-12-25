@@ -70,8 +70,8 @@ def test_settings_sidebar_formats_prerelease_version_cleanly():
         "source_commit": "abcdef1234567890abcdef1234567890abcdef12",
     }
     source = (
-        "import { formatSettingsBuildInfo } from './static/js/settings/sidebar.js';\n"
-        f"console.log(JSON.stringify(formatSettingsBuildInfo({json.dumps(payload)})));\n"
+        "import { formatBuildIdentity } from './static/js/buildIdentity.js';\n"
+        f"console.log(JSON.stringify(formatBuildIdentity({json.dumps(payload)})));\n"
     )
     res = subprocess.run(
         ["node", "--input-type=module", "-e", source],

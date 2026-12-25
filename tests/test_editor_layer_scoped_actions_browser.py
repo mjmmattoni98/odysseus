@@ -1,3 +1,4 @@
+import re
 import os
 from pathlib import Path
 
@@ -715,7 +716,7 @@ def test_quick_edit_queue_clears_working_on_completion(page, success):
 def test_generated_layer_can_keep_pixels_outside_document_bounds(page, bridge, instruction, matching_ratio):
     control_commands = (ROOT / 'static/js/editor/control-commands.js').read_text()
     placement = 'const _placeResultLayer = ' + control_commands.split('const _placeResultLayer = ',1)[1].split('  const _generateImage',1)[0]
-    bridge_line = next(line for line in control_commands.splitlines() if "'layers.placeImage':" in line)
+    bridge_line = re.search(r"^( +)'layers\.placeImage': \{.*?^\1\},$", control_commands, re.M | re.S).group(0)
     result = page.evaluate("""async ({placement,bridgeLine,bridge,instruction,matchingRatio}) => {
       const {imageResultGeometry} = await import('/static/js/editor/image-result-geometry.js');
       const state = {imgWidth:matchingRatio ? 1280 : 40,imgHeight:matchingRatio ? 720 : 40,layers:[],layerOffsets:new Map()};

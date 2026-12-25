@@ -41,6 +41,13 @@ try {
       body: 'data: [DONE]\n\n',
     });
   });
+  await page.route('**/api/session/*/assistant', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ preferences: { search_mode: 'off' }, runtime: {} }),
+    }),
+  );
   await page.route('**/api/client-perf', (route) => route.fulfill({ status: 204, body: '' }));
 
   await page.goto(`${origin}/static/js/storage.js`);
