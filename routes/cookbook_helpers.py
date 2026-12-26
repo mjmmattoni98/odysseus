@@ -620,6 +620,7 @@ OLLAMA_MISSING_HINT = (
 # Anything else is rejected before the cmd is interpolated into a tmux/PowerShell wrapper.
 _SERVE_CMD_ALLOWLIST = {
     "vllm", "llama-server", "llama-server.exe", "llama_server", "llama.cpp", "ollama",
+    "strata", "strata.exe",
     "python", "python3",
     "sglang", "lmdeploy",
     "node", "npx",
@@ -1923,6 +1924,8 @@ def _parse_serve_phase(snapshot: str, task_type: str = "serve") -> dict:
     if "Application startup complete" in flat:
         return {"phase": "ready", "status": "ready"}
     if re.search(r'Ollama API ready on port\s+\d+', flat, re.I):
+        return {"phase": "ready", "status": "ready"}
+    if re.search(r'strata launch', flat, re.I) and re.search(r'(?:127\.0\.0\.1|localhost|0\.0\.0\.0):\d+', flat):
         return {"phase": "ready", "status": "ready"}
     # HTTP access logs (e.g. GET /v1/models 200 OK) mean the server is up and serving
     if re.search(r'(?:GET|POST)\s+/[^\s]*\s+HTTP/[\d.]+"\s*\d{3}', flat):

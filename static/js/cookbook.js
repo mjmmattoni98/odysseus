@@ -1097,6 +1097,22 @@ export function _buildServeCmd(f, modelName, backend) {
     if (_mlxLoraPaths.length) cmd += ` --lora-paths ${_mlxLoraPaths.map(_shellQuote).join(' ')}`;
     const _mlxLoraScales = _listField(f.mlx_lora_scales).filter((s) => /^-?\d+(?:\.\d+)?$/.test(s));
     if (_mlxLoraScales.length) cmd += ` --lora-scales ${_mlxLoraScales.map(_shellQuote).join(' ')}`;
+  } else if (backend === 'strata') {
+    const port = f.port || '8080';
+    const ctx = String(f.ctx || '32768');
+    const ctxFlag = /^\d+$/.test(ctx) ? (Number(ctx) >= 1024 ? `${Math.round(Number(ctx) / 1024)}k` : ctx) : ctx;
+    const family = String(f.strata_family || '').trim();
+    const quant = String(f.strata_model || '').trim();
+    const gguf = String(f._gguf_path || f.gguf_file || '').trim();
+    cmd += `strata launch --yes --no-tui --port ${port} --context ${ctxFlag}`;
+    if (gguf && gguf !== 'model.gguf') cmd += ` --model-path ${_shellQuote(gguf)}`;
+    else {
+      cmd += ` --family ${family || 'qwen'} --model ${quant || 'iq3_xxs'}`;
+    }
+    if (f.vision) cmd += ' --vision on';
+    else cmd += ' --vision off';
+    const parallel = String(f.llama_parallel || '').trim();
+    if (/^\d+$/.test(parallel)) cmd += ` --parallel ${parallel}`;
   } else if (backend === 'mlx') {
     const mlxPy = _isWindows() ? 'python' : _py3Bin;
     const mlxHost = f.host ? '0.0.0.0' : '127.0.0.1';

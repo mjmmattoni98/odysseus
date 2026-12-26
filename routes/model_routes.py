@@ -507,7 +507,7 @@ def _coerce_supports_tools(value: Any) -> Optional[bool]:
 
 # "ollama" marks an Ollama server on any port (Cookbook serves Ollama on
 # 11435+); it is self-hosted, so it classifies like "local".
-_ENDPOINT_KINDS = {"auto", "local", "api", "proxy", "ollama"}
+_ENDPOINT_KINDS = {"auto", "local", "api", "proxy", "ollama", "strata"}
 _REFRESH_MODES = {"auto", "manual", "disabled"}
 _MODEL_TOOL_MODES = {"none", "compact", "full", "spec"}
 _MODEL_TOOL_MODE_ALIASES = {

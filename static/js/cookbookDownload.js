@@ -702,6 +702,41 @@ export async function _runModelDownload(panel, model, backend, hostOverride) {
   }
   _downloadStartsInFlight.add(startKey);
   try {
+    if (backend !== 'ollama') {
+      try {
+        const planRes = await _fetchDownloadControlWithTimeout('/api/model/download/plan', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            repo_id: payload.repo_id,
+            include: payload.include || null,
+            local_dir: payload.local_dir || null,
+            required_ram_gb: model.required_gb || null,
+            required_vram_gb: model.required_gb || null,
+          }),
+        });
+        const plan = await planRes.json().catch(() => null);
+        if (planRes.ok && plan?.ok) {
+          const size = plan.download_gb ? `${plan.download_gb} GB` : `${plan.file_count} files`;
+          const disk = plan.disk_ok === false ? ' Not enough free disk.' : '';
+          const hashes = plan.hashed_files ? ` ${plan.hashed_files} files have SHA-256.` : '';
+          const sidecars = (plan.sidecars || []).length ? ` Sidecars: ${plan.sidecars.join(', ')}.` : '';
+          const confirm = uiModule?.styledConfirm || window.styledConfirm;
+          const msg = `Download ${shortName}? ${size}.${disk}${hashes}${sidecars} Fit: ${plan.fit || 'unknown'}.`;
+          if (confirm) {
+            const ok = await confirm(msg, { confirmText: 'Download', cancelText: 'Cancel' });
+            if (!ok) return;
+          }
+          if (plan.disk_ok === false) {
+            uiModule.showToast('Download plan: not enough free disk for this model.', 8000);
+            return;
+          }
+        }
+      } catch (planErr) {
+        console.warn('[cookbook] download plan unavailable', planErr);
+      }
+    }
     const res = await _fetchDownloadControlWithTimeout('/api/model/download', {
       method: 'POST',
       credentials: 'same-origin',

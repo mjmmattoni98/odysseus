@@ -591,6 +591,11 @@ def test_pip_serve_runner_emits_download_ok_before_exit_marker():
     assert 'exit "$ODYSSEUS_CMD_EXIT"' in script
 
 
+def test_validate_serve_cmd_accepts_strata_launch():
+    cmd = "strata launch --yes --no-tui --port 8080 --context 32k --family qwen --model iq3_xxs --vision off"
+    assert _validate_serve_cmd(cmd) == cmd
+
+
 def test_validate_serve_cmd_accepts_vllm_kv_cache_dtype():
     cmd = (
         "CUDA_VISIBLE_DEVICES=0,1 vllm serve nvidia/Qwen3.6-35B-A3B-NVFP4 "

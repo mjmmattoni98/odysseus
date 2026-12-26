@@ -713,9 +713,10 @@ function _remoteWindowsDiffusersUnsupported(target) {
 
 function _backendChoicesForTarget(target) {
   if (target?.platform === 'windows') {
-    if (_remoteWindowsDiffusersUnsupported(target)) return [['llamacpp', 'llama.cpp']];
+    if (_remoteWindowsDiffusersUnsupported(target)) return [['llamacpp', 'llama.cpp'], ['strata', 'Strata']];
     return [
       ['llamacpp', 'llama.cpp'],
+      ['strata', 'Strata'],
       ['diffusers', 'Diffusers'],
     ];
   }
@@ -724,12 +725,14 @@ function _backendChoicesForTarget(target) {
         ['mlx', 'MLX'],
         ['mlx_image', 'MLX Image'],
         ['llamacpp', 'llama.cpp'],
+        ['strata', 'Strata'],
         ['ollama', 'Ollama'],
       ]
     : [
         ['vllm', 'vLLM'],
         ['sglang', 'SGLang'],
         ['llamacpp', 'llama.cpp'],
+        ['strata', 'Strata'],
         ['ollama', 'Ollama'],
         ['mlx', 'MLX'],
         ['mlx_image', 'MLX Image'],
@@ -1616,7 +1619,7 @@ function _rerenderCachedModels() {
       // TP / Context / GPU / GPU Mem / Max Seqs / Dtype. Everything else
       // (Swap, KV Cache, Attention backend, Env vars, llama.cpp batch/ubatch)
       // moved to the Advanced fold below to keep this row scannable.
-      panelHtml += `<div class="hwfit-serve-row hwfit-serve-row-core hwfit-backend-vllm hwfit-backend-sglang hwfit-backend-llamacpp hwfit-backend-ollama hwfit-backend-mlx">`;
+      panelHtml += `<div class="hwfit-serve-row hwfit-serve-row-core hwfit-backend-vllm hwfit-backend-sglang hwfit-backend-llamacpp hwfit-backend-ollama hwfit-backend-mlx hwfit-backend-strata">`;
       // Order: Dtype → TP → Context → Max Seqs → GPUs → GPU Mem.
       // Dtype moved down from Row 1 to make space for the Inference pill
       // (llama.cpp GPU/CPU toggle, llamacpp-only). GPUs lives next to
@@ -1824,6 +1827,10 @@ function _rerenderCachedModels() {
       panelHtml += `</div>`;
 
       // Group 3 — Request batching (Batch / UBatch / Parallel)
+      panelHtml += `<div class="hwfit-serve-row hwfit-backend-strata">`;
+      panelHtml += `<label>${_l('Family', 'Strata model family, for example qwen or qwen36.')}<input type="text" class="hwfit-sf" data-field="strata_family" value="${esc(sv('strata_family', 'qwen'))}" /></label>`;
+      panelHtml += `<label>${_l('Pack', 'Strata pack or quant selector, for example iq3_xxs.')}<input type="text" class="hwfit-sf" data-field="strata_model" value="${esc(sv('strata_model', 'iq3_xxs'))}" /></label>`;
+      panelHtml += `</div>`;
       panelHtml += `<div class="hwfit-serve-row hwfit-backend-llamacpp hwfit-llama-batch-row">`;
       panelHtml += `<label>${_l('Batch', 'llama.cpp prompt batch size. Blank = default.')}<input type="text" class="hwfit-sf" data-field="llama_batch_size" value="${esc(sv('llama_batch_size', ''))}" placeholder="2048" /></label>`;
       panelHtml += `<label>${_l('UBatch', 'llama.cpp physical micro-batch size. Blank = default.')}<input type="text" class="hwfit-sf" data-field="llama_ubatch_size" value="${esc(sv('llama_ubatch_size', ''))}" placeholder="512" /></label>`;

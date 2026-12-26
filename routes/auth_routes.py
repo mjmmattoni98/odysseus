@@ -1446,6 +1446,8 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
             "agent_max_rounds": (1, 200),
             "agent_max_tool_calls": (0, 1000),  # 0 = unlimited
             "local_context_limit_default": (1024, 262144),
+            "local_thinking_budget_tokens": (0, 65536),
+            "local_idle_unload_seconds": (0, 86400),
             "auto_compact_threshold_percent": (50, 95),
         }
         _VALID_VALUES = {}

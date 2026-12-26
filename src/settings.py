@@ -158,6 +158,13 @@ DEFAULT_SETTINGS = {
     # `think:false` is ignored by current Ollama builds) and as `think` on the
     # native /api/chat surface. Levels are soft hints for most local models.
     "local_thinking_effort": "auto",
+    # Hard thinking-token budget for local servers that honor
+    # thinking_budget_tokens / reasoning_budget_tokens. 0 keeps the
+    # answer-room default (leave a quarter of max_tokens for the reply).
+    "local_thinking_budget_tokens": 0,
+    # Seconds of inactivity before a local Strata model is unloaded or a
+    # Cookbook llama.cpp serve is stopped. 0 disables idle unload.
+    "local_idle_unload_seconds": 0,
     # Context window (num_ctx) native local Ollama requests allocate unless a
     # conversation sets its own per-model limit. Background calls (titles,
     # memory, tasks) always use it, so every call to one model sends the same

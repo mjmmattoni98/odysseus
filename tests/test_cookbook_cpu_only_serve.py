@@ -105,8 +105,8 @@ def test_diffusers_is_available_only_on_local_windows_serve_panel():
 
     assert "function _remoteWindowsDiffusersUnsupported(target)" in text
     assert "return !!(target?.host && target?.platform === 'windows');" in text
-    assert "if (_remoteWindowsDiffusersUnsupported(target)) return [['llamacpp', 'llama.cpp']];" in text
-    assert "return [\n      ['llamacpp', 'llama.cpp'],\n      ['diffusers', 'Diffusers'],\n    ];" in text
+    assert "if (_remoteWindowsDiffusersUnsupported(target)) return [['llamacpp', 'llama.cpp'], ['strata', 'Strata']];" in text
+    assert "return [\n      ['llamacpp', 'llama.cpp'],\n      ['strata', 'Strata'],\n      ['diffusers', 'Diffusers'],\n    ];" in text
     assert "Diffusers serving is not supported on remote Windows servers yet." in text
 
 

@@ -179,7 +179,10 @@ def _auto_register_llm_endpoint(
 
     # If the serve command opts models into OpenAI tool-calling, record it so
     # agent_loop trusts emitted tool_calls instead of the name heuristic.
-    supports_tools = True if "--enable-auto-tool-choice" in req.cmd else None
+    supports_tools = True if (
+        "--enable-auto-tool-choice" in req.cmd
+        or (req.cmd or "").lstrip().startswith("strata ")
+    ) else None
     # Pin the model the user launched for every Cookbook-created LLM
     # endpoint, not just Ollama. Some OpenAI-compatible servers report a
     # deployment alias from /v1/models, and a stale server can answer on the
@@ -233,6 +236,8 @@ def _auto_register_llm_endpoint(
                 existing.endpoint_kind = "ollama"
                 if pinned_models:
                     existing.cached_models = json.dumps(pinned_models)
+            elif (req.cmd or "").lstrip().startswith("strata "):
+                existing.endpoint_kind = "strata"
             if supports_tools is not None:
                 existing.supports_tools = supports_tools
             db.commit()
@@ -264,7 +269,11 @@ def _auto_register_llm_endpoint(
             api_key=None,
             is_enabled=True,
             model_type="llm",
-            endpoint_kind="ollama" if is_ollama_endpoint else "local",
+            endpoint_kind=(
+                "ollama" if is_ollama_endpoint
+                else "strata" if (req.cmd or "").lstrip().startswith("strata ")
+                else "local"
+            ),
             model_refresh_mode="auto",
             cached_models=json.dumps(pinned_models) if pinned_models else None,
             pinned_models=json.dumps(pinned_models) if pinned_models else None,

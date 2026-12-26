@@ -14,6 +14,22 @@ export async function initThinkingEffortSettings() {
   } catch (e) {
     console.warn('Failed to load thinking effort', e);
   }
+  const budget = el('set-thinkingBudget');
+  const idle = el('set-idleUnload');
+  try {
+    const res = await fetch('/api/auth/settings', { credentials: 'same-origin' });
+    const settings = await res.json();
+    if (budget && settings.local_thinking_budget_tokens != null) budget.value = settings.local_thinking_budget_tokens;
+    if (idle && settings.local_idle_unload_seconds != null) idle.value = settings.local_idle_unload_seconds;
+  } catch (e) {
+    console.warn('Failed to load local thinking budget', e);
+  }
+  budget?.addEventListener('change', async () => {
+    await postSettings({ local_thinking_budget_tokens: Number(budget.value || 0) });
+  });
+  idle?.addEventListener('change', async () => {
+    await postSettings({ local_idle_unload_seconds: Number(idle.value || 0) });
+  });
   sel.addEventListener('change', async () => {
     try {
       const res = await postSettings({ local_thinking_effort: sel.value });

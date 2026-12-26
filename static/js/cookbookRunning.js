@@ -549,6 +549,73 @@ function _appendPinnedServeModel(fd, task) {
 // Ollama serves register as native endpoints (endpoint_kind=ollama, no /v1).
 function _appendOllamaEndpointKind(fd, task, snapshot = '') {
   if (_taskLooksOllama(task, snapshot)) fd.append('endpoint_kind', 'ollama');
+  else if (/\bstrata\s+launch\b/.test(String(task?.payload?._cmd || ''))) fd.append('endpoint_kind', 'strata');
+}
+
+function _serveInspectUrl(task) {
+  const cmd = String(task?.payload?._cmd || '');
+  const portMatch = cmd.match(/--port(?:=|\s+)(\d+)/);
+  const port = portMatch ? portMatch[1] : /\bstrata\s+launch\b/.test(cmd) ? '8080' : '8080';
+  const host = task?.remoteHost ? String(task.remoteHost).split('@').pop() : '127.0.0.1';
+  return `http://${host}:${port}`;
+}
+
+async function _refreshServeMonitor(task, el) {
+  if (!task || task.type !== 'serve' || _isImageServeTask(task)) return;
+  const url = _serveInspectUrl(task);
+  try {
+    const res = await fetch('/api/cookbook/serve-status', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        base_url: url,
+        engine: /\bstrata\s+launch\b/.test(String(task.payload?._cmd || '')) ? 'strata' : 'llamacpp',
+        model: task.payload?.repo_id || '',
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!data?.ok) return;
+    let line = el.querySelector('.cookbook-serve-monitor');
+    if (!line) {
+      line = document.createElement('div');
+      line.className = 'cookbook-serve-monitor';
+      line.style.cssText = 'font-size:11px;opacity:0.75;margin:4px 0 0;';
+      el.querySelector('.cookbook-task-sub')?.after(line);
+    }
+    const metrics = data.metrics || {};
+    const bits = [
+      data.loaded === false ? 'unloaded' : 'loaded',
+      data.busy ? 'busy' : 'idle',
+      metrics.live_tok_s != null ? `${metrics.live_tok_s} tok/s` : '',
+      metrics.requests_processing != null ? `${metrics.requests_processing} running` : '',
+      metrics.requests_waiting != null ? `${metrics.requests_waiting} queued` : '',
+    ].filter(Boolean);
+    line.textContent = bits.join(' · ');
+  } catch (_) {}
+}
+
+async function _runServeToolCheck(task) {
+  if (!task || task._toolCheckDone) return;
+  task._toolCheckDone = true;
+  try {
+    const res = await fetch('/api/cookbook/tool-check', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        base_url: _serveInspectUrl(task),
+        model: task.payload?.repo_id || '',
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    const ok = !!data?.ok;
+    _updateTask(task.sessionId, { _toolCheck: data || { ok: false } });
+    uiModule.showToast(
+      ok ? `${task.name || 'Model'} answered a tool call` : `${task.name || 'Model'} tool check failed`,
+      6000,
+    );
+  } catch (_) {}
 }
 
 // An endpoint already registered for this serve's server — exact URL, or for
@@ -661,6 +728,7 @@ function _serveOutputLooksReady(task) {
     !!task?._serveReady ||
     /Application startup complete/i.test(out) ||
     /Ollama API ready on port\s+\d+/i.test(out) ||
+    /strata.*(?:ready|serving|listening)/i.test(out) ||
     /(?:GET|POST)\s+\/[^\s]*\s+HTTP\/[\d.]+"\s*2\d\d/i.test(out)
   );
 }
@@ -3480,7 +3548,7 @@ async function _reconnectTask(el, task) {
               lastOutput.includes('100%') ||
               lastOutput.includes('/snapshots/') ||
               lastOutput.includes('Download complete') ||
-              lastOutput.includes('DOWNLOAD_OK'));
+              lastOutput.includes('DOWNLOAD_OK') && !lastOutput.includes('HASH_CHECK_FAILED') && !lastOutput.includes('HASH_MISMATCH'));
           // Pip install / reinstall tasks are launched via _launchServeTask (so
           // they show up in the Running tab + use tmux) but they aren't real
           // serves — the cmd is `python3 -m pip ...` and the success markers
@@ -3639,9 +3707,24 @@ async function _reconnectTask(el, task) {
             // ambiguous markers (bare "100%" / "Download complete") which can
             // appear mid-stream during multi-file downloads.
             const _strongDone =
-              task.type === 'download' && (lastOutput.includes('DOWNLOAD_OK') || lastOutput.includes('/snapshots/'));
+              task.type === 'download' && (lastOutput.includes('DOWNLOAD_OK') || lastOutput.includes('/snapshots/')) && !lastOutput.includes('HASH_CHECK_FAILED') && !lastOutput.includes('HASH_MISMATCH');
             if (_strongDone) {
               _updateTask(task.sessionId, { status: 'done', _doneConfirmAt: null, _lastStatusFlipAt: Date.now() });
+              if (task.payload?.repo_id && task.payload?.backend !== 'ollama' && !task.remoteHost) {
+                fetch('/api/model/download/verify', {
+                  method: 'POST',
+                  credentials: 'same-origin',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ repo_id: task.payload.repo_id, include: task.payload.include || null }),
+                })
+                  .then((r) => r.json())
+                  .then((report) => {
+                    if (report && report.ok === false) {
+                      uiModule.showToast(`Hash check failed for ${task.name || task.payload.repo_id}`, 8000);
+                    }
+                  })
+                  .catch(() => {});
+              }
               el.dataset.status = 'done';
               const badge = el.querySelector('.cookbook-task-status');
               if (badge) {
@@ -4027,6 +4110,8 @@ async function _reconnectTask(el, task) {
             if (info.status === 'ready' && !task._serveReady) {
               task._serveReady = true;
               _updateTask(task.sessionId, { _serveReady: true });
+              _refreshServeMonitor(task, el);
+              _runServeToolCheck(task);
               // The auto-registered endpoint was marked offline while the
               // server was coming up. Now that it's reachable, nudge the
               // picker to re-probe so the offline pill clears without the

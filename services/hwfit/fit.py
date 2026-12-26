@@ -352,11 +352,45 @@ def _context_score(ctx, use_case):
     return 30
 
 
+def moe_memory_split(model, quant, ctx):
+    """Split a MoE serve into VRAM (active path + KV) and RAM (expert weights)."""
+    from services.hwfit.models import QUANT_BPP
+
+    pb = params_b(model)
+    active = _active_params_b(model)
+    weights = pb * QUANT_BPP.get(quant, 0.58)
+    total = estimate_memory_gb(model, quant, ctx)
+    kv = max(0.0, total - weights - 0.5)
+    expert_frac = 0.0
+    if pb > 0:
+        expert_frac = max(0.0, min(0.95, 1.0 - (active / pb)))
+    if expert_frac <= 0:
+        expert_frac = 0.75
+    expert_gb = weights * expert_frac
+    non_expert_gb = max(0.0, weights - expert_gb)
+    return {
+        "total_gb": round(total, 2),
+        "vram_gb": round(non_expert_gb + kv + 0.6, 2),
+        "ram_gb": round(expert_gb, 2),
+        "weights_gb": round(weights, 2),
+    }
+
+
 def _try_quant_at(model, quant, ctx, gpu_vram, available_ram):
     """Try a specific quant at a given context. Returns (run_mode, quant, ctx, mem) or None."""
     mem = estimate_memory_gb(model, quant, ctx)
     if gpu_vram > 0 and mem <= gpu_vram:
         return "gpu", quant, ctx, mem
+    if model.get("is_moe") and gpu_vram > 0:
+        split = moe_memory_split(model, quant, ctx)
+        if gpu_vram >= split["vram_gb"] and available_ram >= split["ram_gb"]:
+            return "moe_hybrid", quant, ctx, mem
+        # Experts must live in RAM. A MoE that only "fits" because the whole
+        # file is smaller than RAM still fails when VRAM cannot hold the
+        # active path, or RAM cannot hold the expert weights.
+        if available_ram >= split["ram_gb"] and gpu_vram > 0 and mem <= (gpu_vram + available_ram):
+            return "moe_hybrid", quant, ctx, mem
+        return None
     if gpu_vram > 0 and mem <= available_ram:
         return "cpu_offload", quant, ctx, mem
     if gpu_vram <= 0 and mem <= available_ram:
@@ -550,6 +584,8 @@ def analyze_model(model, system, target_quant=None, scoring_use_case=None, targe
     total_ram = system.get("total_ram_gb") or available_ram
     unified_budget = max(total_ram or 0, available_ram or 0, effective_vram or 0)
     budget = unified_budget if unified_memory else (effective_vram if run_mode == "gpu" else available_ram)
+    if run_mode == "moe_hybrid":
+        budget = (effective_vram or 0) + (available_ram or 0)
     if required_gb > budget:
         return None
     if run_mode == "gpu":
@@ -567,7 +603,7 @@ def analyze_model(model, system, target_quant=None, scoring_use_case=None, targe
                 fit_level = "good"
             else:
                 fit_level = "marginal"
-    elif run_mode == "cpu_offload":
+    elif run_mode in {"cpu_offload", "moe_hybrid"}:
         fit_level = _fit_level_for_budget(required_gb, budget)
         if fit_level == "perfect":
             fit_level = "good"
@@ -580,15 +616,16 @@ def analyze_model(model, system, target_quant=None, scoring_use_case=None, targe
     # look "marginal"; that made 1B-70B CPU/Ollama rows orange on 256 GB systems.
     if fit_level == "marginal" and budget and required_gb <= budget * 0.78:
         fit_level = "good"
-    if fit_level == "good" and budget and required_gb <= budget * 0.50 and run_mode != "cpu_offload":
+    if fit_level == "good" and budget and required_gb <= budget * 0.50 and run_mode not in {"cpu_offload", "moe_hybrid"}:
         fit_level = "perfect"
 
     # Fraction of the model that spills to CPU RAM (drives the offload speed
     # model). When offloading, anything beyond the GPU's VRAM lives in system RAM.
     offload_frac = 0.0
-    if run_mode == "cpu_offload" and required_gb > 0 and effective_vram > 0:
+    if run_mode in {"cpu_offload", "moe_hybrid"} and required_gb > 0 and effective_vram > 0:
         offload_frac = max(0.0, (required_gb - effective_vram) / required_gb)
-    tps = _estimate_speed(model, quant, run_mode, system, offload_frac=offload_frac)
+    speed_mode = "cpu_offload" if run_mode == "moe_hybrid" else run_mode
+    tps = _estimate_speed(model, quant, speed_mode, system, offload_frac=offload_frac)
 
     q_score = _quality_score(model, quant, score_use_case)
     s_score = _speed_score(tps, score_use_case)
@@ -622,6 +659,7 @@ def analyze_model(model, system, target_quant=None, scoring_use_case=None, targe
         "context_length": model_ctx,
         "release_date": model.get("release_date", ""),
         "target_context": target_context or None,
+        "memory_split": moe_memory_split(model, quant, fit_ctx) if is_moe else None,
     }
 
 

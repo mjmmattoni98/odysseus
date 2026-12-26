@@ -2320,6 +2320,23 @@ def _apply_local_cache_affinity(payload: Dict, url: str, session_id: Optional[st
         return
     payload.setdefault("session_id", str(session_id))
     payload.setdefault("cache_prompt", True)
+    try:
+        from src.local_model_ops import mark_local_endpoint_used
+        mark_local_endpoint_used(url)
+    except Exception:
+        pass
+
+
+def _apply_local_runtime_hints(payload, url, messages, max_tokens, thinking_mode, think) -> None:
+    """Thinking budget, answer room, and document-prefix pin for local servers."""
+    try:
+        from src.local_model_ops import apply_prefix_pin, apply_thinking_budget, mark_local_endpoint_used
+        mark_local_endpoint_used(url)
+        thinking_on = str(thinking_mode or "").lower() not in {"off", "none"} and think is not False
+        apply_thinking_budget(payload, url, max_tokens=max_tokens, thinking_on=thinking_on)
+        apply_prefix_pin(payload, url, messages)
+    except Exception:
+        pass
 
 
 def _is_local_minimax_mlx_request(url: str, model: str) -> bool:
@@ -4138,6 +4155,7 @@ async def llm_call_async(
         if provider == "mistral" and _supports_thinking(model):
             payload["reasoning_effort"] = _MISTRAL_REASONING_EFFORT
         _apply_local_cache_affinity(payload, url, session_id)
+        _apply_local_runtime_hints(payload, url, messages_copy, max_tokens, thinking_mode, think)
         model_customization.apply_sampling(payload, url, model)
         _apply_local_generation_stability(payload, target_url, model)
         _apply_local_qwen_thinking_mode(payload, target_url, model, thinking_mode, think=think)
@@ -4542,6 +4560,8 @@ def _validate_openai_trailer_json(
             parsed_timings["gen_tps"] = round(t_tm["predicted_per_second"], 2)
         if t_tm.get("prompt_per_second"):
             parsed_timings["prefill_tps"] = round(t_tm["prompt_per_second"], 2)
+        if t_tm.get("cache_n"):
+            parsed_timings["cache_read_tokens"] = int(t_tm["cache_n"])
 
     if "usage" not in t_j:
         return ("error", _trailer_error_payload("Provider event after round termination", 502))
@@ -5053,6 +5073,7 @@ def _openai_stream_payload(url, target_url, provider, model, messages, temperatu
     )
     _apply_ollama_keep_alive(payload, url)
     _apply_local_cache_affinity(payload, url, session_id)
+    _apply_local_runtime_hints(payload, url, messages, max_tokens, thinking_mode, None)
     model_customization.apply_sampling(payload, url, model)
     _apply_local_generation_stability(payload, target_url, model)
     _apply_local_qwen_thinking_mode(payload, target_url, model, thinking_mode)
@@ -5976,6 +5997,13 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                                         _usage_data["gen_tps"] = round(_tm["predicted_per_second"], 2)
                                     if _tm.get("prompt_per_second"):
                                         _usage_data["prefill_tps"] = round(_tm["prompt_per_second"], 2)
+                                try:
+                                    from src.local_model_ops import extract_cache_read_tokens
+                                    cached = extract_cache_read_tokens(u if isinstance(u, dict) else {}, _tm if isinstance(_tm, dict) else {})
+                                    if cached:
+                                        _usage_data["cache_read_tokens"] = cached
+                                except Exception:
+                                    pass
                                 if _actual_model:
                                     _usage_data["model"] = _actual_model
                                     if not _same_model_identity(_actual_model, model):

@@ -183,6 +183,13 @@ class ModelDiscovery:
                     return "lmstudio"
         except Exception:
             pass
+        # Strata also answers /props and /slots, so identify it first.
+        try:
+            from src.strata_runtime import fingerprint_strata
+            if fingerprint_strata(host, port):
+                return "strata"
+        except Exception:
+            pass
         # llama.cpp's llama-server exposes a native /props endpoint (no /v1 prefix)
         # describing the loaded model, slots, and chat template — distinct from
         # LM Studio (/api/v1/models) and vLLM (/version, /metrics).

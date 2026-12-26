@@ -1003,6 +1003,8 @@ app.include_router(setup_shell_routes())
 # Cookbook (model download/serve/cache, cookbook state sync)
 from routes.cookbook_routes import setup_cookbook_routes
 app.include_router(setup_cookbook_routes())
+from routes.local_model_ops_routes import setup_local_model_ops_routes
+app.include_router(setup_local_model_ops_routes())
 # Cookbook Ollama tab: installed/loaded models, streamed pulls, presets
 from routes.ollama_routes import setup_ollama_routes
 app.include_router(setup_ollama_routes())
@@ -1413,6 +1415,11 @@ async def _startup_event():
         _startup_tasks.append(start_bg_monitor())
     except Exception as _e:
         logger.warning("Failed to start background-job monitor: %s", _e)
+    try:
+        from src.local_idle_unload import start_idle_unload_monitor
+        _startup_tasks.append(start_idle_unload_monitor())
+    except Exception as _e:
+        logger.warning("Failed to start local idle-unload monitor: %s", _e)
     # MCP servers can be slow or blocked by local tooling. Connect them after
     # the web server is accepting traffic instead of delaying the whole UI.
     async def _startup_mcp_connections():

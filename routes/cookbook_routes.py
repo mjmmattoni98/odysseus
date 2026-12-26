@@ -470,6 +470,58 @@ def _append_reused_ollama_runner_lines(lines: list[str], existing: dict, port: i
     lines.append("while true; do sleep 3600; done")
 
 
+def _enrich_local_gguf_headers(cache_path: str, repo_id: str, files: list) -> list:
+    """Attach GGUF header facts to a local cached-scan result."""
+    import os
+    from src.gguf_inspect import inspect_gguf_header
+
+    enriched = []
+    folder = "models--" + str(repo_id).replace("/", "--")
+    for item in files:
+        row = dict(item) if isinstance(item, dict) else {"rel_path": str(item)}
+        rel = str(row.get("rel_path") or row.get("name") or "")
+        candidates = []
+        if cache_path and rel:
+            candidates.append(os.path.join(cache_path, folder, "snapshots"))
+            candidates.append(cache_path)
+        found = ""
+        for base in candidates:
+            direct = os.path.join(base, rel)
+            if os.path.isfile(direct):
+                found = direct
+                break
+            if not os.path.isdir(base):
+                continue
+            leaf = os.path.basename(rel)
+            try:
+                names = os.listdir(base)
+            except OSError:
+                continue
+            for name in names:
+                nested = os.path.join(base, name, rel)
+                if os.path.isfile(nested):
+                    found = nested
+                    break
+                sibling = os.path.join(base, name, leaf)
+                if os.path.isfile(sibling):
+                    found = sibling
+                    break
+            if found:
+                break
+        if found:
+            header = inspect_gguf_header(found)
+            if header.get("ok"):
+                row["architecture"] = header.get("architecture") or ""
+                row["context_length"] = header.get("context_length")
+                row["header_role"] = header.get("role")
+                row["header_quant"] = header.get("quant")
+                row["expert_count"] = header.get("expert_count")
+                if header.get("role") in {"projector", "drafter"}:
+                    row["role"] = header["role"]
+        enriched.append(row)
+    return enriched
+
+
 def setup_cookbook_routes() -> APIRouter:
     async def protect_native_control(request: Request):
         if request.method in {"GET", "HEAD"}:
@@ -1294,6 +1346,11 @@ def setup_cookbook_routes() -> APIRouter:
             lines.append('  fi')
             lines.append('done')
             lines.append('if [ $_ec -eq 0 ]; then echo ""; echo "DOWNLOAD_OK"; else echo ""; echo "DOWNLOAD_FAILED (exit $_ec after $_attempt attempts)"; fi')
+            if not is_ollama_download:
+                _verify_include = f" --include {shlex.quote(req.include)}" if req.include else ""
+                lines.append(
+                    f'if [ $_ec -eq 0 ]; then {shlex.quote(sys.executable)} {shlex.quote(str(Path(__file__).resolve().parents[1] / "scripts" / "verify_hf_download.py"))} {shlex.quote(req.repo_id)}{_verify_include} || echo "HASH_CHECK_FAILED"; fi'
+                )
             if not IS_WINDOWS:
                 lines.append(f"rm -f '{wrapper_script}'")
                 lines.append('exec "${SHELL:-/bin/bash}"')
@@ -1478,6 +1535,10 @@ def setup_cookbook_routes() -> APIRouter:
                     entry["is_ollama"] = True
                 if isinstance(m.get("gguf_files"), list):
                     entry["gguf_files"] = m["gguf_files"]
+                    if not host:
+                        entry["gguf_files"] = _enrich_local_gguf_headers(
+                            m.get("path") or "", m.get("repo_id") or "", m["gguf_files"]
+                        )
                 models.append(entry)
         except Exception as e:
             logger.warning(f"Failed to parse cached models host={host or 'local'}: {e}")

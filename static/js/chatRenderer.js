@@ -3213,7 +3213,8 @@ export function displayMetrics(messageElement, metrics) {
   const metricsLabel =
     baseLabel +
     (speed.loadSeconds !== null ? ` · load ${speed.loadSeconds}s` : '') +
-    (speed.truncated ? ' · cut off' : '');
+    (speed.truncated ? ' · cut off' : '') +
+    (metrics.cache_read_tokens ? ` · cache ${Number(metrics.cache_read_tokens).toLocaleString()}` : '');
   metricsContainer.textContent = metricsLabel;
   metricsContainer.style.cursor = 'pointer';
   metricsContainer.title = [
@@ -3282,6 +3283,7 @@ export function displayMetrics(messageElement, metrics) {
       <div class="ctx-stat-section">
         <div class="ctx-stat-row"><span class="ctx-label">${speedLabel}</span><span class="ctx-stat-value">${speedStr}</span></div>
         ${speed.promptTps !== null ? `<div class="ctx-stat-row"><span class="ctx-label">Prompt</span><span class="ctx-stat-value">${speed.promptTps} tok/s</span></div>` : ''}
+        ${metrics.cache_read_tokens ? `<div class="ctx-stat-row"><span class="ctx-label">Prefix cache</span><span class="ctx-stat-value">${Number(metrics.cache_read_tokens).toLocaleString()} tokens reused</span></div>` : ''}
         ${speed.loadSeconds !== null ? `<div class="ctx-stat-row"><span class="ctx-label">Model load</span><span class="ctx-stat-value">${speed.loadSeconds}s</span></div>` : ''}
         ${speed.truncated ? '<div class="ctx-stat-row"><span class="ctx-label">Stopped</span><span class="ctx-stat-value">max-token limit</span></div>' : ''}
         <div class="ctx-stat-row"><span class="ctx-label">Time</span><span class="ctx-stat-value">${Number(responseTime).toFixed(3)}s</span></div>
