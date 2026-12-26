@@ -639,7 +639,10 @@ def test_restored_history_keeps_exchanges_ordered_and_whole_after_trimming():
     stored = _three_tool_turns()
     projected = project_tool_history(stored)
 
-    trimmed = trim_for_context([{"role": "system", "content": "SYS"}, *projected], 120)
+    trimmed = trim_for_context(
+        [{"role": "system", "content": "SYS"}, *projected], 120,
+        reserve_tokens=0,
+    )
 
     assert trimmed[-1] == stored[-1]
     calls = [c["id"] for m in trimmed if m.get("tool_calls") for c in m["tool_calls"]]

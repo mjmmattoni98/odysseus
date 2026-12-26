@@ -244,19 +244,24 @@ def _resolve_native_http_context_length(sess) -> int:
     """Resolve authoritative model/endpoint context window for native HTTP turns."""
     from src.model_context import DEFAULT_CONTEXT, get_context_length
 
+    override = None
     raw_override = getattr(sess, "context_length_override", None)
     if raw_override is not None and not isinstance(raw_override, bool):
         try:
-            override = int(raw_override)
-            if override > 0:
-                return override
+            value = int(raw_override)
+            if value > 0:
+                override = value
         except (TypeError, ValueError):
             pass
     try:
         resolved = int(get_context_length(sess.endpoint_url, sess.model) or 0)
-        return resolved if resolved > 0 else DEFAULT_CONTEXT
     except Exception:
-        return DEFAULT_CONTEXT
+        resolved = 0
+    if resolved > 0:
+        return min(override, resolved) if override else resolved
+    if override:
+        return override
+    return DEFAULT_CONTEXT
 
 
 def _native_http_response(request, fields, session_manager):

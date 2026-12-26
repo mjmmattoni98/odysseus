@@ -521,18 +521,36 @@ def test_requested_body_cannot_be_omitted(action, content):
 
 @pytest.mark.parametrize("args", [
     # "Create Side with the content Lisbon, and pin my existing note Trip":
-    # the pin is its own operation and has no body to supply.
+    # the pin is its own metadata operation and has no body to supply.
     {"action": "update", "id": "n1", "pinned": True},
     {"action": "update", "id": "n1", "archived": True},
     {"action": "update", "id": "n1", "label": "travel"},
-    {"action": "update", "id": "n1", "checklist_items": [{"text": "milk", "done": True}]},
-    {"action": "add", "title": "Shop", "checklist_items": [{"text": "milk"}]},
+    {"action": "update", "id": "n1", "body_revision": "rev-1", "pinned": True},
 ])
-def test_requested_body_does_not_refuse_a_call_with_its_own_change(args):
+def test_requested_body_does_not_refuse_metadata_only_update(args):
     schema = [s for s in FUNCTION_TOOL_SCHEMAS if s["function"]["name"] == "manage_notes"]
     proposal = CandidateRound(native_seen=True, calls=[
         {"id": "n", "name": "manage_notes", "arguments": json.dumps(args)}])
     assert validate_batch(proposal, schema, set(), note_body_required=True)
+
+
+@pytest.mark.parametrize("args", [
+    {"action": "update", "id": "n1", "checklist_items": [{"text": "milk", "done": True}]},
+    {"action": "add", "title": "Shop", "checklist_items": [{"text": "milk"}]},
+])
+def test_checklist_exemption_needs_companion_body(args):
+    schema = [s for s in FUNCTION_TOOL_SCHEMAS if s["function"]["name"] == "manage_notes"]
+    proposal = CandidateRound(native_seen=True, calls=[
+        {"id": "n", "name": "manage_notes", "arguments": json.dumps(args)}])
+    with pytest.raises(ValueError, match="requested note body"):
+        validate_batch(proposal, schema, set(), note_body_required=True)
+    with_body = CandidateRound(native_seen=True, calls=[
+        {"id": "n", "name": "manage_notes", "arguments": json.dumps(args)},
+        {"id": "body", "name": "manage_notes", "arguments": json.dumps({
+            "action": "add", "title": "Side", "content": "Lisbon",
+        })},
+    ])
+    assert len(validate_batch(with_body, schema, set(), note_body_required=True)) == 2
 
 
 @pytest.mark.parametrize("args", [

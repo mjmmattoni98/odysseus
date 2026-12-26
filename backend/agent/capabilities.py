@@ -429,7 +429,17 @@ def resolve_capabilities(*, candidates, policy, execution_allowed=False, workspa
         candidates.update(WORKSPACE_TOOLS)
     grants, approvable, denied, reasons = [], set(), set(), []
     approval_grants = []
-    manager_read_only = canonical_catalog and request_text is not None and explicitly_read_only_request(request_text)
+    if request_text is not None:
+        from src.turn_contract import prohibition_read_only_stores
+        read_only_stores = prohibition_read_only_stores(request_text)
+        manager_read_only = (
+            (canonical_catalog and explicitly_read_only_request(request_text))
+            or read_only_stores == frozenset({"calendar", "tasks", "notes"})
+        )
+        sealed_stores = {f'manage_{name}' for name in read_only_stores}
+    else:
+        manager_read_only = False
+        sealed_stores = frozenset()
     scoped_email = email_mutation_scope(request_text) if request_text is not None else None
     for tool in sorted(candidates):
         if policy.blocks(tool) or (policy.disable_mcp and tool.startswith('mcp__')):
@@ -437,10 +447,12 @@ def resolve_capabilities(*, candidates, policy, execution_allowed=False, workspa
             reasons.append((tool, 'policy_denied'))
             continue
         actions = safe_actions(tool)
+        store_read_only = tool in sealed_stores
         if ((tool in observation_only and tool in CANONICAL_OBSERVATION_MANAGERS)
-                or (manager_read_only and tool in OWNED_MANAGER_PROPOSALS)):
+                or (manager_read_only and tool in OWNED_MANAGER_PROPOSALS)
+                or store_read_only):
             if (tool in OWNED_MANAGER_PROPOSALS and allow_manager_proposals and canonical_catalog
-                    and not manager_read_only and required_read is None):
+                    and not manager_read_only and not store_read_only and required_read is None):
                 writes = actions & _PRIVATE_ACTION_WRITES[tool]
                 if writes:
                     approval_grants.append(OperationGrant(tool, writes))
@@ -469,7 +481,8 @@ def resolve_capabilities(*, candidates, policy, execution_allowed=False, workspa
             continue
         if explicit_write is not None and tool == explicit_write[0] and actions is not None:
             actions &= _PRIVATE_ACTION_READS[tool] | {explicit_write[1]}
-        elif (not (manager_read_only and tool in OWNED_MANAGER_PROPOSALS)
+        elif (not ((manager_read_only and tool in OWNED_MANAGER_PROPOSALS)
+                   or store_read_only)
               and tool not in observation_only and actions is not None and any(high_impact(tool, json.dumps({'action': a}))
                                      for a in _PRIVATE_ACTION_WRITES.get(tool, ())) and (
                 request_text is None or re.search(_DESTRUCTIVE_VERB, _instruction_text(request_text), re.I))):

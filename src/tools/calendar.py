@@ -448,16 +448,21 @@ async def do_manage_calendar(
                 if not needle:
                     return []
                 calendars = _calendar_query().all()
+                needle_folded = needle.casefold()
                 exact = [
                     cal for cal in calendars
-                    if cal.id == needle or (
+                    if (
+                        isinstance(cal.id, str)
+                        and cal.id.casefold() == needle_folded
+                    ) or (
                         isinstance(cal.name, str)
-                        and cal.name.casefold() == needle.casefold()
+                        and cal.name.casefold() == needle_folded
                     )
                 ]
                 if exact:
                     return exact
-                needle_folded = needle.casefold()
+                if len(needle) < 4:
+                    return []
                 prefix_matches = [
                     cal for cal in calendars
                     if isinstance(cal.id, str)

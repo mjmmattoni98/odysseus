@@ -355,28 +355,27 @@ def get_context_length_known(endpoint_url: str, model: str) -> Tuple[int, bool]:
     DEFAULT_CONTEXT fallback. Callers that *scale* a budget off the window must not
     trust an unknown value — a fallback 128K isn't proof the model holds 128K
     (review on #4122)."""
-    override = _configured_context_window(endpoint_url, model)
     from src.ollama_capabilities import ollama_api_root
     compat_path = "/v1" in urlparse(endpoint_url).path
     ollama_local = is_local_endpoint(endpoint_url) and bool(
         ollama_api_root(endpoint_url, probe=not compat_path)
     )
-    if override:
-        if ollama_local:
-            from src.assistant_preferences import context_limit
-            return min(override, context_limit(endpoint_url, model)), True
-        return override, True
+    if not ollama_local:
+        override = _configured_context_window(endpoint_url, model)
+        if override:
+            return override, True
+        return _get_context_length_cached(endpoint_url, model)
     ctx, known = _get_context_length_cached(endpoint_url, model)
-    if ollama_local:
-        from src.assistant_preferences import context_limit, explicit_context_limit
-        if compat_path:
-            limit = explicit_context_limit(endpoint_url, model)
-            if not limit:
-                return ctx, known
-        else:
-            limit = context_limit(endpoint_url, model)
+    from src.assistant_preferences import context_limit, explicit_context_limit
+    if compat_path:
+        # /v1 cannot carry num_ctx; every explicit cap is a ceiling over the
+        # context the server actually allocated, never a reason to over-budget it.
+        limit = explicit_context_limit(endpoint_url, model)
+        if not limit:
+            return ctx, known
         return (min(ctx, limit) if known else limit), True
-    return ctx, known
+    limit = context_limit(endpoint_url, model)
+    return (min(ctx, limit) if known else limit), True
 
 
 def budget_context_for_model(endpoint_url: str, model: str, *, fallback: int = 0) -> int:

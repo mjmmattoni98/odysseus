@@ -623,6 +623,8 @@ def _is_datetime_context_message(message: Any) -> bool:
     """Whether this is the request-local clock injected beside the active turn."""
     if not isinstance(message, Mapping) or message.get("role") != "user":
         return False
+    if message.get("_datetime_context") is True:
+        return True
     content = message.get("content")
     if isinstance(content, list):
         text = " ".join(
@@ -639,6 +641,46 @@ def _is_datetime_context_message(message: Any) -> bool:
         message.get("_agent_injected") in (True, "context", "task_timezone")
         or "refreshed each turn; not part of your instructions" in stripped
     )
+
+
+def _is_active_direct_user_message(message: Any) -> bool:
+    return (
+        isinstance(message, Mapping)
+        and _is_direct_user_message(message)
+        and not _is_datetime_context_message(message)
+        and not message.get("_protected")
+        and not message.get("_agent_injected")
+    )
+
+
+def _is_current_user_message(message: Any) -> bool:
+    return (
+        isinstance(message, Mapping)
+        and _is_direct_user_message(message)
+        and not _is_datetime_context_message(message)
+        and not message.get("_protected")
+    )
+
+
+def _is_fallback_user_message(message: Any) -> bool:
+    return (
+        isinstance(message, Mapping)
+        and message.get("role") == "user"
+        and not message.get("_harness_control")
+        and not _is_datetime_context_message(message)
+        and not message.get("_protected")
+    )
+
+
+def _message_has_visible_content(message: Any) -> bool:
+    if not isinstance(message, Mapping):
+        return False
+    content = message.get("content")
+    if isinstance(content, str):
+        return bool(content.strip())
+    if isinstance(content, list):
+        return bool(content)
+    return False
 
 
 def _current_request_index(messages: Sequence[Mapping[str, Any]]) -> Optional[int]:
@@ -1056,8 +1098,11 @@ def _truncate_message_exact(
         return None
     remaining = max(0, token_budget - overhead)
     if isinstance(content, str):
+        truncated = _exact_truncate_text(content, remaining)
+        if content.strip() and not truncated.strip():
+            return None
         out = dict(msg)
-        out["content"] = _exact_truncate_text(content, remaining)
+        out["content"] = truncated
         return out if estimate_tokens([out]) <= token_budget else None
     if isinstance(content, list):
         out = dict(msg)
@@ -1072,8 +1117,12 @@ def _truncate_message_exact(
         for order, position in enumerate(text_positions):
             block = content[position]
             allowance = share + (extra if order == 0 else 0)
+            original_text = str(block.get("text") or "")
+            truncated_text = _exact_truncate_text(original_text, allowance)
+            if original_text.strip() and not truncated_text.strip():
+                return None
             cloned = dict(block)
-            cloned["text"] = _exact_truncate_text(str(block.get("text") or ""), allowance)
+            cloned["text"] = truncated_text
             new_blocks[position] = cloned
         out["content"] = new_blocks
         return out if estimate_tokens([out]) <= token_budget else None
@@ -1086,17 +1135,17 @@ def _truncate_datetime_context_message(
     """Shorten an injected clock while keeping its leading date/time facts."""
     content = msg.get("content")
     if not isinstance(content, str):
-        return _truncate_message_exact(msg, token_budget)
-    if token_budget < 4:
+        truncated = _truncate_message_exact(msg, token_budget)
+        if truncated is not None:
+            truncated = dict(truncated)
+            truncated["_datetime_context"] = True
+        return truncated
+    if token_budget < 12:
         return None
-    if token_budget <= 4:
-        out = dict(msg)
-        out["content"] = ""
-        return out
+    if estimate_text_tokens(content) <= token_budget - 4:
+        return msg
     marker = "…"
     allowed = max(0, token_budget - 4 - estimate_text_tokens(marker))
-    if estimate_text_tokens(content) <= allowed:
-        return msg
     low, high = 0, len(content)
     best = 0
     while low <= high:
@@ -1108,6 +1157,7 @@ def _truncate_datetime_context_message(
             high = middle - 1
     out = dict(msg)
     out["content"] = content[:best].rstrip() + marker
+    out["_datetime_context"] = True
     return out
 
 
@@ -1170,7 +1220,7 @@ def _stub_consumed_tool_results(prefix: List[Dict], convo: List[Dict], budget: i
     if not candidates:
         return convo
     out = list(convo)
-    used = estimate_tokens(prefix + out)
+    used = _estimate_message_tokens(prefix + out)
     for i in candidates:
         if used <= budget:
             break
@@ -1205,6 +1255,222 @@ def _truncate_system_at_boundary(text: str, max_chars: int) -> str:
     return text[:cut].rstrip() + notice
 
 
+def _truncate_system_exact(
+    msg: Dict[str, Any], token_budget: int,
+) -> Optional[Dict[str, Any]]:
+    """Truncate a system prompt at a section boundary within token_budget."""
+    if estimate_tokens([msg]) <= token_budget:
+        return msg
+    if token_budget < 4:
+        return None
+    content = msg.get("content")
+    if not isinstance(content, str):
+        return _truncate_message_exact(msg, token_budget)
+    overhead = estimate_tokens([{**msg, "content": ""}])
+    allowed = max(0, token_budget - overhead)
+    if allowed <= 0:
+        if content.strip():
+            return None
+        out = dict(msg)
+        out["content"] = ""
+        return out if estimate_tokens([out]) <= token_budget else None
+    notice = "\n[System prompt truncated for context limits]"
+    if allowed > estimate_text_tokens(notice) + 4:
+        low, high = 1, len(content)
+        best = None
+        while low <= high:
+            middle = (low + high) // 2
+            candidate = _truncate_system_at_boundary(content, middle)
+            if estimate_text_tokens(candidate) <= allowed:
+                best = candidate
+                low = middle + 1
+            else:
+                high = middle - 1
+        if best is not None and len(best) > len(notice):
+            best_tokens = estimate_text_tokens(best)
+            if best_tokens >= max(24, (allowed * 3) // 4):
+                out = dict(msg)
+                out["content"] = best
+                if estimate_tokens([out]) <= token_budget:
+                    return out
+    low, high = 0, len(content)
+    best_text = ""
+    while low <= high:
+        middle = (low + high) // 2
+        candidate = content[:middle].rstrip()
+        if estimate_text_tokens(candidate) <= allowed:
+            best_text = candidate
+            low = middle + 1
+        else:
+            high = middle - 1
+    if content.strip() and not best_text.strip():
+        return None
+    out = dict(msg)
+    out["content"] = best_text
+    return out if estimate_tokens([out]) <= token_budget else None
+
+
+def _allocate_essential_system(
+    messages: List[Dict[str, Any]], token_budget: int,
+) -> List[Dict[str, Any]]:
+    """Allocate a bounded system share without starving summaries or primers.
+
+    The leading system message is the base prompt; later essential messages
+    are research primers and compaction summaries.  Reserve a fair share for
+    those trailing messages first so a large base prompt cannot consume the
+    whole allocation and drop the only record of earlier work.
+    """
+    if not messages:
+        return []
+    message_tokens = [estimate_tokens([msg]) for msg in messages]
+    if sum(message_tokens) <= token_budget:
+        return list(messages)
+    if token_budget < 5:
+        return []
+    first = messages[0]
+    trailing = list(messages[1:])
+    if not trailing:
+        truncated = _truncate_system_exact(first, token_budget)
+        return [truncated] if truncated is not None else []
+
+    base_min = min(message_tokens[0], 5)
+    trailing_total = sum(message_tokens[1:])
+    first_floor = min(message_tokens[0], max(base_min, token_budget // 2))
+    if trailing_total <= token_budget - base_min:
+        # Keep all trailing essential messages (primers/summaries) whole when
+        # they fit, reserving at least a usable base prompt floor.
+        first_floor = min(
+            first_floor,
+            max(base_min, token_budget - trailing_total),
+        )
+    trailing_budget = max(0, token_budget - first_floor)
+    allocations: dict[int, Dict[str, Any]] = {}
+    pending = list(range(len(trailing)))
+    remaining_trailing = trailing_budget
+
+    # First pass: keep trailing messages that fit whole within a fair share.
+    # Never accept more than the budget actually remaining — several short
+    # primers must not drive remaining_trailing negative.
+    while pending and remaining_trailing >= 4:
+        share = remaining_trailing // len(pending)
+        if share < 4:
+            break
+        progressed = False
+        next_pending = []
+        for index in pending:
+            tokens = message_tokens[index + 1]
+            if tokens <= share and tokens <= remaining_trailing:
+                allocations[index] = trailing[index]
+                remaining_trailing -= tokens
+                progressed = True
+            else:
+                next_pending.append(index)
+        pending = next_pending
+        if not progressed:
+            break
+
+    # Second pass: share what remains among messages still too large to fit
+    # whole, enforcing exact remaining caps on both allowance and result.
+    if pending and remaining_trailing >= 4:
+        share, extra = divmod(remaining_trailing, len(pending))
+        for order, index in enumerate(reversed(pending)):
+            allowance = share + (extra if order == 0 else 0)
+            allowance = min(allowance, remaining_trailing)
+            if allowance < 4:
+                continue
+            truncated = _truncate_system_exact(trailing[index], allowance)
+            if truncated is None:
+                continue
+            used = estimate_tokens([truncated])
+            if used > allowance or used > remaining_trailing:
+                continue
+            allocations[index] = truncated
+            remaining_trailing -= used
+
+    # Priority fallback: if equal shares were too small to fit any trailing
+    # message, preserve at least one usable continuation message (prefer the
+    # latest summary/primer). Try its fair trailing_budget share first so the
+    # base prompt keeps first_floor; only expand past that share when the
+    # trailing share itself cannot fit any trailing message.
+    if not allocations and trailing and token_budget >= 5:
+        priority_budgets = [trailing_budget]
+        expanded_budget = max(0, token_budget - base_min)
+        if expanded_budget > trailing_budget:
+            priority_budgets.append(expanded_budget)
+        for priority_budget in priority_budgets:
+            if priority_budget < 4:
+                continue
+            for index in reversed(range(len(trailing))):
+                truncated = _truncate_system_exact(
+                    trailing[index], priority_budget,
+                )
+                if truncated is None:
+                    continue
+                used = estimate_tokens([truncated])
+                if used > priority_budget or used > token_budget:
+                    continue
+                allocations[index] = truncated
+                break
+            if allocations:
+                break
+
+    trailing_used = sum(
+        estimate_tokens([allocations[index]])
+        for index in sorted(allocations)
+    )
+    first_budget = max(0, token_budget - trailing_used)
+    first_allocated = (
+        _truncate_system_exact(first, first_budget)
+        if first_budget >= 4 else None
+    )
+    first_used = estimate_tokens([first_allocated]) if first_allocated else 0
+    leftover = max(0, token_budget - trailing_used - first_used)
+    if leftover >= 4 and trailing:
+        while leftover >= 4:
+            expandable = [
+                index for index in range(len(trailing))
+                if (
+                    index not in allocations
+                    or estimate_tokens([allocations[index]]) < message_tokens[index + 1]
+                )
+            ]
+            if not expandable:
+                break
+            changed = False
+            for index in reversed(expandable):
+                current_tokens = (
+                    estimate_tokens([allocations[index]])
+                    if index in allocations else 0
+                )
+                allowance = min(
+                    message_tokens[index + 1], current_tokens + leftover,
+                )
+                if allowance <= current_tokens or allowance < 4:
+                    continue
+                candidate = _truncate_system_exact(trailing[index], allowance)
+                if candidate is None:
+                    continue
+                new_tokens = estimate_tokens([candidate])
+                if (
+                    new_tokens > allowance
+                    or new_tokens > current_tokens + leftover
+                    or new_tokens <= current_tokens
+                ):
+                    continue
+                allocations[index] = candidate
+                leftover -= new_tokens - current_tokens
+                changed = True
+                if leftover < 4:
+                    break
+            if not changed:
+                break
+    result: List[Dict[str, Any]] = []
+    if first_allocated is not None:
+        result.append(first_allocated)
+    result.extend(allocations[index] for index in sorted(allocations))
+    return result
+
+
 def trim_for_context(messages: List[Dict], context_length: int, reserve_tokens: int = 512) -> List[Dict]:
     """Trim messages to fit within context_length.
 
@@ -1217,7 +1483,8 @@ def trim_for_context(messages: List[Dict], context_length: int, reserve_tokens: 
     Reserves ``reserve_tokens`` for the response (callers add the native tool
     schema cost here, since schemas are sent alongside the messages).
     """
-    budget = context_length - reserve_tokens
+    total_budget = context_length - reserve_tokens
+    budget = total_budget
     # Text tokens are additive over messages, so count each message once and
     # sum the counts below. Re-tokenizing the transcript for every dropped
     # message made trimming quadratic in conversation length.
@@ -1236,7 +1503,8 @@ def trim_for_context(messages: List[Dict], context_length: int, reserve_tokens: 
     logger.info(f"Trimming messages: {used} tokens > {budget} budget (ctx={context_length})")
 
     # Separate system messages from conversation.
-    # Messages marked _protected (e.g. active document) are never trimmed.
+    # Messages marked _protected (e.g. active document) are prioritized but
+    # may be trimmed by the final guard when essential context needs the room.
     system_msgs = []
     protected_msgs = []
     convo_msgs = []
@@ -1281,6 +1549,7 @@ def trim_for_context(messages: List[Dict], context_length: int, reserve_tokens: 
         + _primers
         + _summaries
     )
+    full_essential_system = list(essential_system)
     extra_system = _non_essential[1:]
 
     essential_tokens = _text_tokens(essential_system)
@@ -1309,7 +1578,7 @@ def trim_for_context(messages: List[Dict], context_length: int, reserve_tokens: 
     # result (the one the model is about to use) while stale ones stay whole
     # is the worst trade.
     convo_msgs = _stub_consumed_tool_results(essential_system, convo_msgs, budget)
-    if estimate_tokens(essential_system + convo_msgs) <= budget:
+    if _estimate_message_tokens(essential_system + convo_msgs) <= budget:
         return _sanitize_tool_messages(essential_system + protected_msgs + convo_msgs)
 
     # Still too big — drop older conversation turns BUT always keep the latest
@@ -1319,14 +1588,14 @@ def trim_for_context(messages: List[Dict], context_length: int, reserve_tokens: 
     # stale context on the follow-up round.
     latest_user_idx = -1
     for idx in range(len(convo_msgs) - 1, -1, -1):
-        if _is_direct_user_message(convo_msgs[idx]):
+        if _is_current_user_message(convo_msgs[idx]):
             latest_user_idx = idx
             break
     if latest_user_idx < 0:
         # Preserve the historical fallback for callers that only supply
         # synthetic context and no direct user turn.
         for idx in range(len(convo_msgs) - 1, -1, -1):
-            if convo_msgs[idx].get("role") == "user":
+            if _is_fallback_user_message(convo_msgs[idx]):
                 latest_user_idx = idx
                 break
     if latest_user_idx >= 0:
@@ -1374,46 +1643,150 @@ def trim_for_context(messages: List[Dict], context_length: int, reserve_tokens: 
             low = middle + 1
     convo_msgs = prior_convo[cuts[low]:] + current_tail
 
-    # Still too big — shorten the leading system prompt, dropping whole
-    # trailing sections rather than cutting mid-instruction.
-    if essential_system and estimate_tokens(essential_system + convo_msgs) > budget:
-        sys_text = essential_system[0].get("content", "")
-        if isinstance(sys_text, str) and len(sys_text) > 2000:
-            available = budget - estimate_tokens(essential_system[1:] + convo_msgs)
-            max_chars = max(2000, int(max(0, available - 8) / 0.3))
-            if len(sys_text) > max_chars:
-                truncated_system = dict(essential_system[0])
-                truncated_system["content"] = _truncate_system_at_boundary(sys_text, max_chars)
-                essential_system[0] = truncated_system
-
     # If the current request + tool tail is still too large, shrink that tail
     # instead of dropping the latest user turn. Native tool responses can be
     # huge (web search/fetch), and preserving a truncated source block is better
     # than sending the model a prompt with no active user request.
-    if current_tail and estimate_tokens(essential_system + protected_msgs + convo_msgs) > budget:
-        tail_start = len(convo_msgs) - len(current_tail)
-        prefix = essential_system + protected_msgs + convo_msgs[:tail_start]
-        available_for_tail = max(0, budget - estimate_tokens(prefix))
+    def _tool_signatures(msgs):
+        signatures = []
+        for message in _sanitize_tool_messages(msgs):
+            calls = message.get("tool_calls")
+            if message.get("role") == "assistant" and calls:
+                signatures.append((
+                    "calls",
+                    tuple(
+                        (
+                            str(call.get("id") or ""),
+                            str((call.get("function") or {}).get("name") or ""),
+                            str((call.get("function") or {}).get("arguments") or ""),
+                        )
+                        for call in calls
+                        if isinstance(call, Mapping)
+                    ),
+                ))
+            if message.get("role") == "tool":
+                signatures.append((
+                    "tool",
+                    str(message.get("tool_call_id") or ""),
+                    message.get("content"),
+                ))
+            elif _is_tool_result_message(message):
+                signatures.append(("text_tool", message.get("content")))
+        return signatures
+
+    required_tool_signatures = _tool_signatures(current_tail)
+
+    def _tool_tail_preserved(msgs) -> bool:
+        if not required_tool_signatures:
+            return True
+        return _tool_signatures(msgs) == required_tool_signatures
+
+    def _tool_tail_pairs_preserved(msgs) -> bool:
+        if not required_tool_signatures:
+            return True
+        signatures = _tool_signatures(msgs)
+        required_calls = [
+            entry for entry in required_tool_signatures if entry[0] == "calls"
+        ]
+        required_results = [
+            entry for entry in required_tool_signatures if entry[0] == "tool"
+        ]
+        present_calls = [
+            entry for entry in signatures if entry[0] == "calls"
+        ]
+        present_results = [
+            entry for entry in signatures if entry[0] == "tool"
+        ]
+        required_call_ids = {
+            call_id for _, calls in required_calls for call_id, _, _ in calls
+        }
+        present_call_ids = {
+            call_id for _, calls in present_calls for call_id, _, _ in calls
+        }
+        if not required_call_ids <= present_call_ids:
+            return False
+        required_result_ids = [tool_id for _, tool_id, _ in required_results]
+        present_result_ids = [tool_id for _, tool_id, _ in present_results]
+        if not all(tool_id in present_result_ids for tool_id in required_result_ids):
+            return False
+        required_text_count = sum(
+            1 for entry in required_tool_signatures if entry[0] == "text_tool"
+        )
+        if required_text_count:
+            present_text_count = 0
+            for entry in signatures:
+                if entry[0] != "text_tool":
+                    continue
+                content = entry[1]
+                if (
+                    isinstance(content, str) and content.strip()
+                ) or (isinstance(content, list) and content):
+                    present_text_count += 1
+            if present_text_count < required_text_count:
+                return False
+        return True
+
+    def _shrink_tail(prior_messages):
+        prefix = essential_system + protected_msgs + prior_messages
+        available_for_tail = max(0, total_budget - _estimate_message_tokens(prefix))
+        remaining = available_for_tail
+        allowances: dict[int, int] = {}
         clock_indices = {
             index for index, msg in enumerate(current_tail)
             if _is_datetime_context_message(msg)
         }
-        if clock_indices:
-            remaining = available_for_tail
-            allowances: dict[int, int] = {}
-            latest_tail_user = next(
+        latest_tail_user = next(
+            (index for index in range(len(current_tail) - 1, -1, -1)
+             if _is_current_user_message(current_tail[index])),
+            next(
                 (index for index in range(len(current_tail) - 1, -1, -1)
-                 if _is_direct_user_message(current_tail[index])
-                 and not _is_datetime_context_message(current_tail[index])),
+                 if _is_fallback_user_message(current_tail[index])),
                 None,
+            ),
+        )
+        other_indices = [
+            index for index in range(len(current_tail))
+            if index != latest_tail_user and index not in clock_indices
+        ]
+        other_tokens = {
+            index: estimate_tokens([current_tail[index]])
+            for index in other_indices
+        }
+        # Preserve a small completed tool exchange before sizing a large user
+        # paste; otherwise the user message consumes the whole tail budget and
+        # the model loses the tool call/result that just ran.
+        small_other_total = sum(other_tokens.values())
+        if (
+            other_indices
+            and small_other_total <= max(64, available_for_tail // 4)
+        ):
+            for index in other_indices:
+                allowances[index] = other_tokens[index]
+            remaining = max(0, remaining - small_other_total)
+            other_indices = []
+            other_tokens = {}
+
+        if latest_tail_user is not None:
+            tool_reserve = min(
+                sum(other_tokens.values()), max(64, available_for_tail // 4),
+                remaining // 2,
             )
-            if latest_tail_user is not None:
-                user_allowance = min(
-                    estimate_tokens([current_tail[latest_tail_user]]),
-                    remaining,
-                )
-                allowances[latest_tail_user] = user_allowance
-                remaining -= user_allowance
+            clock_reserve = min(
+                sum(
+                    estimate_tokens([current_tail[i]])
+                    for i in clock_indices
+                ),
+                max(0, remaining - tool_reserve) // 4,
+            )
+            user_allowance = min(
+                estimate_tokens([current_tail[latest_tail_user]]),
+                remaining - tool_reserve - clock_reserve,
+            )
+            allowances[latest_tail_user] = user_allowance
+            remaining -= user_allowance
+
+        clock_allowances: dict[int, int] = {}
+        if clock_indices:
             clock_tokens = {
                 index: estimate_tokens([current_tail[index]])
                 for index in clock_indices
@@ -1427,47 +1800,148 @@ def trim_for_context(messages: List[Dict], context_length: int, reserve_tokens: 
                     index: min(tokens, per_clock)
                     for index, tokens in clock_tokens.items()
                 }
-            allowances.update(clock_allowances)
             remaining = max(0, remaining - sum(clock_allowances.values()))
-            other_indices = [
-                index for index in range(len(current_tail))
-                if index not in allowances
-            ]
-            per_other = (
-                max(0, remaining // len(other_indices)) if other_indices else 0
-            )
-            new_tail = []
-            for index, msg in enumerate(current_tail):
-                if index in clock_allowances:
-                    truncated = _truncate_datetime_context_message(
-                        msg, clock_allowances[index],
-                    )
-                elif index in allowances:
-                    truncated = _truncate_message_exact(msg, allowances[index])
+
+        pending = list(other_indices)
+        while pending and remaining >= 4:
+            share = remaining // len(pending)
+            if share < 4:
+                break
+            progressed = False
+            next_pending = []
+            for index in pending:
+                if other_tokens[index] <= share and other_tokens[index] <= remaining:
+                    allowances[index] = other_tokens[index]
+                    remaining -= other_tokens[index]
+                    progressed = True
                 else:
-                    truncated = _truncate_message_exact(msg, per_other)
-                if truncated is not None:
-                    new_tail.append(truncated)
-            convo_msgs[tail_start:] = new_tail
+                    next_pending.append(index)
+            pending = next_pending
+            if not progressed:
+                break
+        if pending and remaining >= 4:
+            share, extra = divmod(remaining, len(pending))
+            for order, index in enumerate(pending):
+                allowance = share + (extra if order == 0 else 0)
+                allowance = min(allowance, remaining)
+                if allowance >= 4:
+                    allowances[index] = allowance
+
+        new_tail = []
+        for index, msg in enumerate(current_tail):
+            if index in clock_allowances:
+                truncated = _truncate_datetime_context_message(
+                    msg, clock_allowances[index],
+                )
+            elif index in allowances:
+                truncated = _truncate_message_exact(msg, allowances[index])
+            else:
+                truncated = None
+            if truncated is not None:
+                new_tail.append(truncated)
+        return new_tail
+
+    def _trim_leading_system(system_messages, convo):
+        if not system_messages or _estimate_message_tokens(system_messages + convo) <= budget:
+            return system_messages
+        available = budget - _estimate_message_tokens(system_messages[1:] + convo)
+        target_budget = available
+        if target_budget < 5:
+            trailing_tokens = (
+                estimate_tokens(system_messages[1:])
+                if len(system_messages) > 1 else 0
+            )
+            target_budget = min(
+                600, max(5, (budget - trailing_tokens) // 4),
+            )
+        truncated_system = _truncate_system_exact(system_messages[0], target_budget)
+        if truncated_system is None:
+            return system_messages
+        out = list(system_messages)
+        out[0] = truncated_system
+        return out
+
+    def _user_whole(msgs):
+        src = [m for m in current_tail if _is_current_user_message(m)]
+        got = [m for m in msgs if _is_current_user_message(m)]
+        return not src or bool(
+            got and got[-1].get("content") == src[-1].get("content")
+        )
+
+    tail_shrink_skipped = False
+    tail_start = len(convo_msgs) - len(current_tail)
+    prior_messages = convo_msgs[:tail_start]
+    if current_tail and _estimate_message_tokens(essential_system + protected_msgs + convo_msgs) > total_budget:
+        candidate_tail = _shrink_tail(prior_messages)
+        candidate_tiny_active_user = False
+        if not required_tool_signatures:
+            current_user = next(
+                (message for message in reversed(current_tail)
+                 if _is_current_user_message(message)
+                 or _is_fallback_user_message(message)),
+                None,
+            )
+            candidate_user = next(
+                (message for message in reversed(candidate_tail)
+                 if _is_current_user_message(message)
+                 or _is_fallback_user_message(message)),
+                None,
+            )
+            if current_user is not None and candidate_user is not None:
+                full_user_tokens = estimate_tokens([current_user])
+                user_floor = min(
+                    max(12, total_budget // 4),
+                    max(4, total_budget // 2),
+                )
+                if (
+                    full_user_tokens > user_floor
+                    and estimate_tokens([candidate_user]) < user_floor
+                ):
+                    candidate_tiny_active_user = True
+        if candidate_tiny_active_user:
+            convo_msgs = []
+        elif not required_tool_signatures or (
+            _tool_tail_preserved(candidate_tail)
+            and _user_whole(candidate_tail)
+            and all(
+                message in candidate_tail
+                for message in current_tail
+                if _is_datetime_context_message(message)
+            )
+        ):
+            convo_msgs = [*prior_messages, *candidate_tail]
         else:
-            per_tail_msg = max(0, available_for_tail // max(1, len(current_tail)))
-            new_tail = []
-            for msg in current_tail:
-                truncated = _truncate_message_exact(msg, per_tail_msg)
-                if truncated is not None:
-                    new_tail.append(truncated)
-            convo_msgs[tail_start:] = new_tail
+            tail_shrink_skipped = True
+
+    # Trim the leading system prompt at a section boundary before the
+    # last-ditch step is allowed to drop active tool calls/results.
+    if essential_system and (
+        tail_shrink_skipped
+        or _estimate_message_tokens(essential_system + convo_msgs) > budget
+    ):
+        essential_system = _trim_leading_system(essential_system, convo_msgs)
+
+    # Retry the tail shrink with the smaller system prompt before dropping
+    # any active tool exchange.
+    if current_tail and _estimate_message_tokens(essential_system + protected_msgs + convo_msgs) > total_budget:
+        retry_tail = _shrink_tail(prior_messages)
+        if (
+            _tool_tail_preserved(retry_tail)
+            or not required_tool_signatures
+            or _tool_tail_pairs_preserved(retry_tail)
+        ):
+            convo_msgs = [*prior_messages, *retry_tail]
 
     # Last ditch: if the tool tail still cannot fit, keep only the latest user
     # message and any adjacent clock that fits (truncated if needed). Losing
     # source output is bad; losing the user request is worse and caused visibly
     # crossed answers.
-    if current_tail and estimate_tokens(essential_system + protected_msgs + convo_msgs) > budget:
+    if current_tail and _estimate_message_tokens(essential_system + protected_msgs + convo_msgs) > total_budget:
         latest_user_idx = next(
             (index for index in range(len(current_tail) - 1, -1, -1)
-             if _is_direct_user_message(current_tail[index])),
+             if _is_current_user_message(current_tail[index])),
             next((index for index in range(len(current_tail) - 1, -1, -1)
-                  if current_tail[index].get("role") == "user"), 0),
+                  if _is_fallback_user_message(current_tail[index])), 0),
         )
         latest_user = current_tail[latest_user_idx]
         clocks = [
@@ -1475,7 +1949,7 @@ def trim_for_context(messages: List[Dict], context_length: int, reserve_tokens: 
             if index < latest_user_idx and _is_datetime_context_message(msg)
         ]
         prefix = essential_system + protected_msgs
-        available_for_current = max(0, budget - estimate_tokens(prefix))
+        available_for_current = max(0, total_budget - _estimate_message_tokens(prefix))
         if clocks:
             user_tokens = estimate_tokens([latest_user])
             if user_tokens >= available_for_current:
@@ -1504,78 +1978,441 @@ def trim_for_context(messages: List[Dict], context_length: int, reserve_tokens: 
             user_message = _truncate_message_exact(latest_user, available_for_current)
             convo_msgs = [user_message] if user_message is not None else []
 
+    if essential_system and _estimate_message_tokens(essential_system + convo_msgs) > budget:
+        essential_system = _trim_leading_system(essential_system, convo_msgs)
+
     # Final exact-fit guard: never let fixed-size truncation floors, a huge
     # system prompt, or a full tool tail leave the request above its context
     # budget. Reserve the active direct request and adjacent clock before any
     # system/protected prefix space.
     result = _sanitize_tool_messages(essential_system + protected_msgs + convo_msgs)
-    if estimate_tokens(result) > budget:
-        anchor_user = None
-        anchor_clocks = []
-        if current_tail:
-            anchor_index = next(
-                (index for index in range(len(current_tail) - 1, -1, -1)
-                 if _is_direct_user_message(current_tail[index])),
-                next((index for index in range(len(current_tail) - 1, -1, -1)
-                      if current_tail[index].get("role") == "user"), None),
+    anchor_user = None
+    anchor_clocks = []
+    if current_tail:
+        anchor_index = next(
+            (index for index in range(len(current_tail) - 1, -1, -1)
+             if _is_current_user_message(current_tail[index])),
+            next((index for index in range(len(current_tail) - 1, -1, -1)
+                  if _is_fallback_user_message(current_tail[index])), None),
+        )
+        if anchor_index is not None:
+            anchor_user = current_tail[anchor_index]
+            anchor_clocks = [
+                msg for index, msg in enumerate(current_tail)
+                if index < anchor_index and _is_datetime_context_message(msg)
+            ]
+    if total_budget < 4:
+        # Below one message's fixed overhead nothing can be sent without
+        # exceeding the window; fail closed instead of returning an untrimmed
+        # prompt that could blow a local model's context.
+        return []
+
+    anchor_is_direct = (
+        anchor_user is not None
+        and _is_active_direct_user_message(anchor_user)
+        and _message_has_visible_content(anchor_user)
+    )
+
+    def _has_active_request(msgs) -> bool:
+        return any(
+            _is_active_direct_user_message(msg)
+            and _message_has_visible_content(msg)
+            for msg in msgs
+        )
+
+    active_request_present = _has_active_request(result)
+    user_tokens = estimate_tokens([anchor_user]) if anchor_user is not None else 0
+    anchor_user_exact_present = bool(
+        anchor_user is not None and any(
+            isinstance(message, Mapping)
+            and message.get("role") == "user"
+            and not _is_datetime_context_message(message)
+            and not message.get("_protected")
+            and message.get("content") == anchor_user.get("content")
+            for message in result
+        )
+    )
+    anchor_user_present = bool(
+        anchor_user is not None and any(
+            isinstance(message, Mapping)
+            and message.get("role") == "user"
+            and not _is_datetime_context_message(message)
+            and not message.get("_protected")
+            and _message_has_visible_content(message)
+            for message in result
+        )
+    )
+
+    def _clock_facts_preserved(source_clocks, result_messages) -> bool:
+        if not source_clocks:
+            return True
+        result_clocks = [
+            message for message in result_messages
+            if _is_datetime_context_message(message)
+        ]
+        if not result_clocks:
+            return False
+        result_text = "\n".join(
+            _content_as_text(message.get("content"))
+            for message in result_clocks
+        )
+        for clock in source_clocks:
+            source_text = _content_as_text(clock.get("content"))
+            required = []
+            timestamp_match = re.search(
+                r"(?<!\d)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}"
+                r"(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})(?!\d)",
+                source_text,
             )
-            if anchor_index is not None:
-                anchor_user = current_tail[anchor_index]
-                anchor_clocks = [
-                    msg for index, msg in enumerate(current_tail)
-                    if index < anchor_index and _is_datetime_context_message(msg)
-                ]
-        remaining = budget
-        active_tail = []
-        if anchor_user is not None:
-            user_message = _truncate_message_exact(
-                anchor_user, min(estimate_tokens([anchor_user]), remaining),
-            )
-            if user_message is not None:
-                remaining -= estimate_tokens([user_message])
-            has_prefix = bool(essential_system or protected_msgs)
-            system_floor = 12 if has_prefix and remaining > 12 else 0
-            clock_room = max(0, remaining - system_floor)
-            truncated_clocks = []
-            if anchor_clocks and clock_room >= 5:
-                clock_total = estimate_tokens(anchor_clocks)
-                if clock_total <= clock_room:
-                    truncated_clocks = anchor_clocks
+            if timestamp_match:
+                required.append(timestamp_match.group(0))
+            else:
+                date_match = re.search(
+                    r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)", source_text,
+                )
+                if date_match:
+                    required.append(date_match.group(0))
+            for offset_match in re.finditer(
+                r"\bUTC[+-]\d{2}:\d{2}\b", source_text,
+            ):
+                required.append(offset_match.group(0))
+            for candidate in re.findall(
+                r"\b[A-Za-z][A-Za-z0-9_+\-]*(?:/[A-Za-z0-9_+\-.]+)+\b",
+                source_text,
+            ):
+                if candidate.casefold() == "date/time":
+                    continue
+                required.append(candidate)
+                break
+            if any(fact not in result_text for fact in required):
+                return False
+        return True
+
+    def _tool_tail_kept_with_usable_user(msgs) -> bool:
+        if not required_tool_signatures or not _tool_tail_pairs_preserved(msgs):
+            return False
+        kept = max(
+            (estimate_tokens([m]) for m in msgs if _is_current_user_message(m)),
+            default=0,
+        )
+        return kept >= min(user_tokens, max(12, total_budget // 4))
+
+    clocks_present = _clock_facts_preserved(anchor_clocks, result)
+    if (
+        _estimate_message_tokens(result) > total_budget
+        or (anchor_is_direct and not active_request_present)
+        or (anchor_user is not None and not anchor_is_direct and not anchor_user_present)
+        or (anchor_clocks and not clocks_present)
+        or (
+            anchor_user is not None
+            and user_tokens <= total_budget
+            and not anchor_user_exact_present
+            and not _tool_tail_kept_with_usable_user(result)
+        )
+    ):
+        system_total = (
+            estimate_tokens(full_essential_system) if full_essential_system else 0
+        )
+        clock_total = estimate_tokens(anchor_clocks) if anchor_clocks else 0
+
+        def _allocate_clocks(token_budget: int) -> List[Dict[str, Any]]:
+            if not anchor_clocks or token_budget < 12:
+                return []
+            if clock_total <= token_budget:
+                return list(anchor_clocks)
+            per_clock = max(0, token_budget // len(anchor_clocks))
+            if per_clock < 12:
+                return []
+            allocated = []
+            for clock in anchor_clocks:
+                truncated_clock = _truncate_datetime_context_message(
+                    clock, per_clock,
+                )
+                if truncated_clock is not None:
+                    allocated.append(truncated_clock)
+            return allocated
+
+        def _minimum_clock_fact_budget(max_budget: int) -> int | None:
+            if not anchor_clocks or max_budget < 12:
+                return None
+            upper = min(max_budget, clock_total)
+            if upper < 12:
+                return None
+            if not _clock_facts_preserved(
+                anchor_clocks, _allocate_clocks(upper),
+            ):
+                return None
+            low, high = 12, upper
+            best = upper
+            while low <= high:
+                middle = (low + high) // 2
+                if _clock_facts_preserved(
+                    anchor_clocks, _allocate_clocks(middle),
+                ):
+                    best = middle
+                    high = middle - 1
                 else:
-                    per_clock = max(0, clock_room // len(anchor_clocks))
-                    for clock in anchor_clocks:
-                        truncated = _truncate_datetime_context_message(clock, per_clock)
-                        if truncated is not None:
-                            truncated_clocks.append(truncated)
-                remaining -= estimate_tokens(truncated_clocks)
+                    low = middle + 1
+            return best
+
+        def _allocate_protected(token_budget: int) -> List[Dict[str, Any]]:
+            allocated = []
+            room = max(0, token_budget)
+            for protected in protected_msgs:
+                if room < 4:
+                    break
+                truncated = _truncate_message_exact(protected, room)
+                if truncated is None:
+                    continue
+                used = estimate_tokens([truncated])
+                if used > room:
+                    continue
+                allocated.append(truncated)
+                room -= used
+            return allocated
+
+        trailing_essential_tokens = (
+            sum(
+                estimate_tokens([message])
+                for message in full_essential_system[1:]
+            )
+            if len(full_essential_system) > 1 else 0
+        )
+        base_system_tokens = (
+            estimate_tokens([full_essential_system[0]])
+            if full_essential_system else 0
+        )
+        base_system_min = (
+            min(base_system_tokens, 5) if base_system_tokens else 0
+        )
+        trailing_min = 0
+        if trailing_essential_tokens:
+            trailing_min = min(
+                trailing_essential_tokens,
+                max(base_system_min, total_budget // 10),
+            )
+        system_need = 0
+        if system_total:
+            system_need = min(
+                system_total, base_system_min + trailing_min,
+            )
+        user_fits = False
+        if anchor_user is not None and user_tokens <= total_budget:
+            remaining_if_fit = total_budget - user_tokens
+            if anchor_clocks:
+                clock_need = _minimum_clock_fact_budget(remaining_if_fit)
+            else:
+                clock_need = 0
+            if clock_need is not None:
+                required_floor = clock_need + system_need
+                if system_total:
+                    required_floor = max(
+                        required_floor, min(system_total, 16),
+                    )
+                fits = remaining_if_fit >= required_floor
+                if fits and protected_msgs:
+                    protected_total = sum(
+                        estimate_tokens([message])
+                        for message in protected_msgs
+                    )
+                    if (
+                        system_total + clock_need + protected_total <= total_budget
+                        and remaining_if_fit
+                        < clock_need + system_need + protected_total
+                    ):
+                        fits = False
+                if fits:
+                    user_fits = True
+
+        user_message = None
+        allocated_protected: List[Dict[str, Any]] = []
+        truncated_clocks: List[Dict[str, Any]] = []
+        essential_system = []
+        if user_fits:
+            # The full active request fits: reserve a fact-complete clock
+            # first, then system/protected context, before spending the rest.
+            user_message = _truncate_message_exact(anchor_user, user_tokens)
+            user_used = estimate_tokens([user_message]) if user_message is not None else 0
+            remaining_pool = max(0, total_budget - user_used)
+            clock_floor = 0
+            if anchor_clocks:
+                fact_budget = _minimum_clock_fact_budget(remaining_pool)
+                if fact_budget is not None:
+                    clock_floor = fact_budget
+            remaining_for_system = max(0, remaining_pool - clock_floor)
+            system_reserve = 0
+            if system_total:
+                system_min = system_need
+                system_reserve = min(
+                    system_total,
+                    max(system_min, remaining_for_system // 2),
+                    remaining_for_system,
+                )
+            remaining = max(0, remaining_for_system - system_reserve)
+            protected_room = remaining
+            if protected_msgs and protected_room >= 4:
+                allocated_protected = _allocate_protected(protected_room)
+                remaining -= estimate_tokens(allocated_protected)
+            if anchor_clocks:
+                clock_budget = clock_floor + max(0, remaining)
+                truncated_clocks = _allocate_clocks(clock_budget)
+                leftover_after_clock = max(
+                    0, clock_budget - estimate_tokens(truncated_clocks),
+                )
+            else:
+                truncated_clocks = []
+                leftover_after_clock = max(0, remaining)
             active_tail = [
                 *truncated_clocks,
                 *([user_message] if user_message is not None else []),
             ]
-        allocated_protected = []
-        for msg in protected_msgs:
-            truncated = _truncate_message_exact(msg, remaining)
-            if truncated is None:
-                continue
-            used = estimate_tokens([truncated])
-            if used > remaining:
-                continue
-            allocated_protected.append(truncated)
-            remaining -= used
-        allocated_system = []
-        for msg in essential_system:
-            truncated = _truncate_message_exact(msg, remaining)
-            if truncated is None:
-                continue
-            used = estimate_tokens([truncated])
-            if used > remaining:
-                continue
-            allocated_system.append(truncated)
-            remaining -= used
-        essential_system = allocated_system
+            available_system = system_reserve + leftover_after_clock
+            essential_system = _allocate_essential_system(
+                full_essential_system, available_system,
+            )
+        else:
+            # An oversized request still gets a bounded share; scale the
+            # essential system/clock/protected allocations proportionally so a
+            # huge paste cannot starve them (and vice versa).
+            if anchor_clocks and total_budget < 128:
+                user_floor = min(
+                    max(12, total_budget // 8),
+                    max(4, total_budget // 2),
+                )
+            else:
+                user_floor = min(
+                    max(12, total_budget // 4),
+                    max(4, total_budget // 2),
+                )
+            clock_reserve = 0
+            if anchor_clocks:
+                clock_floor_target = 80 if total_budget >= 96 else 12
+                clock_target = max(
+                    clock_floor_target * len(anchor_clocks),
+                    total_budget // 6,
+                )
+                clock_desired = min(clock_total, clock_target)
+                system_floor = min(system_total, 5) if system_total else 0
+                clock_room = max(
+                    0, total_budget - user_floor - system_floor,
+                )
+                fact_budget = _minimum_clock_fact_budget(clock_room)
+                if fact_budget is not None:
+                    clock_desired = max(clock_desired, fact_budget)
+                clock_reserve = min(clock_desired, clock_room)
+                if clock_reserve < 12:
+                    clock_reserve = 0
+            truncated_clocks = _allocate_clocks(clock_reserve)
+            clock_used = estimate_tokens(truncated_clocks)
+            remaining_after_user_clock = max(
+                0, total_budget - user_floor - clock_used,
+            )
+            system_reserve = 0
+            if system_total:
+                system_cap = min(
+                    int(total_budget * 0.4), remaining_after_user_clock,
+                )
+                if system_cap >= 4:
+                    system_reserve = min(system_total, system_cap)
+            essential_system = _allocate_essential_system(
+                full_essential_system, system_reserve,
+            )
+            system_used = estimate_tokens(essential_system)
+            remaining = max(
+                0, total_budget - system_used - clock_used,
+            )
+            if protected_msgs:
+                remaining_after_essentials = max(
+                    0,
+                    total_budget
+                    - system_used
+                    - clock_used
+                    - user_floor,
+                )
+                protected_cap = max(0, total_budget * 2 // 5)
+                protected_room = min(
+                    protected_cap, remaining_after_essentials, remaining,
+                )
+                if protected_room >= 4:
+                    allocated_protected = _allocate_protected(protected_room)
+                    remaining -= estimate_tokens(allocated_protected)
+            if anchor_user is not None:
+                user_message = _truncate_message_exact(
+                    anchor_user, min(user_tokens, remaining),
+                )
+                if user_message is None and total_budget >= 4:
+                    user_message = dict(anchor_user)
+                    user_message["content"] = ""
+                if user_message is not None:
+                    used = estimate_tokens([user_message])
+                    if used <= remaining:
+                        remaining -= used
+                    else:
+                        user_message = None
+            if remaining >= 4 and system_total:
+                expanded_system = _allocate_essential_system(
+                    full_essential_system, system_used + remaining,
+                )
+                expanded_used = estimate_tokens(expanded_system)
+                if (
+                    expanded_used > system_used
+                    and expanded_used <= system_used + remaining
+                ):
+                    essential_system = expanded_system
+                    remaining -= expanded_used - system_used
+            active_tail = [
+                *truncated_clocks,
+                *([user_message] if user_message is not None else []),
+            ]
         protected_msgs = allocated_protected
         convo_msgs = active_tail
-        result = _sanitize_tool_messages(essential_system + protected_msgs + convo_msgs)
+        result = _sanitize_tool_messages(
+            essential_system + protected_msgs + convo_msgs,
+        )
+        if anchor_is_direct and not _has_active_request(result):
+            fallback = _truncate_message_exact(anchor_user, total_budget)
+            if fallback is not None:
+                result = [fallback]
+            elif total_budget >= 4:
+                placeholder = dict(anchor_user)
+                placeholder["content"] = ""
+                result = [placeholder]
+        if anchor_clocks and not _clock_facts_preserved(anchor_clocks, result):
+            max_clock_budget = max(
+                0,
+                total_budget - min(user_tokens, max(5, total_budget // 2)),
+            )
+            fact_budget = _minimum_clock_fact_budget(max_clock_budget)
+            if fact_budget is not None:
+                fallback_clocks = _allocate_clocks(fact_budget)
+                if _clock_facts_preserved(anchor_clocks, fallback_clocks):
+                    clock_used = estimate_tokens(fallback_clocks)
+                    fallback_system_floor = (
+                        min(system_total, base_system_min)
+                        if system_total else 0
+                    )
+                    user_budget = max(
+                        0,
+                        total_budget - clock_used - fallback_system_floor,
+                    )
+                    fallback_user = (
+                        _truncate_message_exact(
+                            anchor_user, min(user_tokens, user_budget),
+                        )
+                        if anchor_user is not None else None
+                    )
+                    if fallback_user is not None:
+                        user_used = estimate_tokens([fallback_user])
+                        available_system = max(
+                            0,
+                            total_budget - clock_used - user_used,
+                        )
+                        fallback_system = _allocate_essential_system(
+                            full_essential_system, available_system,
+                        )
+                        result = _sanitize_tool_messages(
+                            fallback_system + fallback_clocks + [fallback_user],
+                        )
     logger.info(f"Trimmed to {estimate_tokens(result)} tokens ({len(result)} messages)")
     return result
 

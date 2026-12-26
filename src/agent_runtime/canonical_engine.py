@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+from collections.abc import Mapping
 from contextlib import aclosing, asynccontextmanager
 from dataclasses import dataclass, field, replace
 from enum import Enum
@@ -287,17 +288,388 @@ _UNSUPPORTED_TEXTUAL_CALL = re.compile(
 
 def _requests_note_body(message):
     """Only explicit body instructions narrow an otherwise optional field."""
-    if not re.search(r"\b(?:notes?|manage_notes)\b", message, re.I):
+    message = re.sub(r"\s+", " ", str(message or ""))
+    if not re.search(r"\b(?:notes?|memos?|manage_notes)\b", message, re.I):
         return False
-    return bool(re.search(
+    if re.search(
+            r"\b(?:empty|blank|no)\s+(?:note|body|content|text)\b", message, re.I):
+        return False
+    creation_verb = (
+        r"\b(?:(?:create|add|write|draft|compose|save|take|jot|leave|"
+        r"record)\b|make\b(?!\s+(?:the|my|our|sure)\b))"
+    )
+    note_safe_modifier_words = (
+        r"a|an|the|new|my|our|pinned|archived|starred|private|shared|public|"
+        r"work|personal|quick|text|plain|short|long|checklist|simple|detailed|"
+        r"rich|small|big|existing|important|secure|protected|favorite|"
+        r"favourite|shopping|travel|brand|reminder|due|date|down"
+    )
+    note_metadata_adjective_words = r"label|tag|color|colour|title|titled"
+    note_modifier_prefix = (
+        r"(?:(?:me|us|myself|ourselves)\s+)?"
+        r"(?:(?:(?:a|an|the|new|my|our)\s+(?:"
+        + note_metadata_adjective_words
+        + r")|(?:" + note_safe_modifier_words + r"))\s+){0,6}"
+    )
+    creates_note = bool(re.search(
+        creation_verb + r"\s+" + note_modifier_prefix + r"(?:notes?|memos?)\b",
+        message, re.I,
+    ))
+    target_modifier_words = (
+        r"pinned|archived|starred|private|shared|public|work|personal|quick|"
+        r"text|plain|short|long|checklist|simple|detailed|rich|small|big|"
+        r"existing|important|secure|protected|favorite|favourite|shopping|"
+        r"travel|brand|reminder|due|date|label|tag|color|colour|title|titled"
+    )
+    prepositional_target_add = bool(re.search(
+        r"\badd\b[^.;!?]{0,80}?\b(?:to|on|in|into|at)\s+"
+        r"(?:(?:the|my|our|a|an|new|work|personal|shopping|grocery|groceries)\s+){0,4}"
+        r"(?:checklists?|lists?|notes?|memos?)\b"
+        r"[^.;!?]{0,60}?\b(?:and|or)\s+(?:the|my|our)\s+"
+        r"(?:(?:" + target_modifier_words + r")\s+){0,4}(?:notes?|memos?)\b",
+        message, re.I,
+    ))
+    coordinated_note_create = bool(re.search(
+        creation_verb
+        + r"(?:(?!(?:\b(?:to|of|on|in|at|with)\b|"
+        r"\bfor\b)\s*(?:the|a|an|my|our)\s+(?:notes?|memos?)\b)[^.;!?]){0,100}?"
+        r"(?:\s*,?\s*\b(?:and(?:\s+also)?|or(?:\s+also)?|plus)\b\s+|\s*,\s*)"
+        + note_modifier_prefix + r"(?:notes?|memos?)\b",
+        message, re.I,
+    )) and not prepositional_target_add
+    creates_note = creates_note or coordinated_note_create
+    create_body_action = bool(re.search(
+        creation_verb + r"\s+"
+        r"(?!(?:(?:the|a|an)\s+)?(?:label|tag|color|colour|reminder|due\b|date\b|checklist\b|title\b))"
+        r"(?:(?!(?:to|for|of|on|in|at|with|and|label|tag|color|colour|reminder|due|date|checklist|title|sure)\b)"
+        r"[A-Za-z0-9_'’-]+\s+){0,4}"
+        r"(?:with|include|put)\s+(?:the\s+)?(?:following\s+)?(?:body|content|text)\b",
+        message, re.I,
+    ))
+    mentions_checklist = bool(re.search(
+        r"\bchecklist(?:\s+items?)?\b", message, re.I,
+    ))
+    checklist_note = bool(re.search(
+        r"\bchecklist\s+note\b|\bcreate\s+(?:a\s+|an\s+)?checklist\b",
+        message, re.I,
+    ))
+    metadata_action = bool(re.search(
+        r"\b(?:pin(?:ned)?|unpin|archiv(?:e|ed)|unarchiv(?:e|ed)|"
+        r"star(?:red)?|unstar|label|tag|color|colour|due[\s_]?date|date|"
+        r"reminder|move|rename|retitle|title)\b",
+        message, re.I,
+    ))
+    explicit_body = bool(re.search(
         r"\b(?:with|and|set|include|put)\s+(?:the\s+)?(?:following\s+)?(?:body|content|text)\b"
-        r"|\b(?:body|content|text)\s*[:=]|\b(?:saying|containing|that says)\s+\S",
-        message, re.I) and not re.search(
-            r"\b(?:empty|blank|no)\s+(?:note|body|content|text)\b", message, re.I))
+        r"|\b(?:body|content|text)\s*[:=]",
+        message, re.I,
+    ))
+    clause_split = re.compile(
+        r"[.;!?]"
+        r"|(?:\s*,?\s*\b(?:and(?:\s+also)?|then|or(?:\s+also)?|plus)\b\s+|\s*,\s*)"
+        r"(?=" + note_modifier_prefix + r"(?:notes?|memos?|checklists?)\b"
+        r"|(?:create|add|write|draft|compose|make|save|take|jot|leave|record|"
+        r"update|edit|pin|unpin|archive|"
+        r"unarchive|star|unstar|move|rename|retitle|set|change|replace|remove|"
+        r"delete|label|tag|color|colour|title)\b)",
+        re.I,
+    )
+    creation_scan = re.compile(
+        r"\b(?:create|add|write|draft|compose|make|save|take|jot|leave|"
+        r"record)\b",
+        re.I,
+    )
+    other_action = re.compile(
+        r"^\s*(?:update|edit|pin|unpin|archive|unarchive|star|unstar|move|"
+        r"rename|retitle|set|change|replace|remove|delete|label|tag|color|"
+        r"colour|title)\b",
+        re.I,
+    )
+    direct_note_create = re.compile(
+        creation_verb + r"\s+" + note_modifier_prefix + r"(?:notes?|memos?)\b",
+        re.I,
+    )
+    has_regular_note_body_create = False
+    shared_create = False
+    for clause in clause_split.split(message):
+        clause_create = bool(creation_scan.search(clause))
+        if clause_create:
+            shared_create = True
+        elif other_action.match(clause):
+            shared_create = False
+        inherited_create = (
+            not prepositional_target_add
+            and shared_create
+            and bool(re.match(
+                r"\s*" + note_modifier_prefix + r"(?:notes?|memos?)\b",
+                clause, re.I,
+            ))
+        )
+        direct_clause_create = bool(direct_note_create.search(clause))
+        has_create = direct_clause_create or inherited_create
+        locator_metadata_clause = (
+            not direct_clause_create
+            and bool(re.search(
+                r"\b(?:add|set|put|update|edit|change|remove|delete|pin|archive|"
+                r"label|tag)\b.*\b(?:to|on|for|of|in|at)\s+"
+                r"(?:(?:the|my|our|a|an)\s+)?(?:notes?|memos?)\b",
+                clause, re.I,
+            ))
+        )
+        if (
+            not re.search(r"\bchecklist\b", clause, re.I)
+            and not locator_metadata_clause
+            and has_create
+            and re.search(r"\b(?:notes?|memos?)\b", clause, re.I)
+            and (
+                re.search(r"\b(?:content|text|body)\b", clause, re.I)
+                or re.search(
+                    r"\b(?:saying|containing|that say(?:s)?)\s+\S",
+                    clause, re.I,
+                )
+            )
+        ):
+            has_regular_note_body_create = True
+            break
+    locator_content_note = bool(re.search(
+        r"\b(?:(?:the|my|our|a|an)\s+)?(?:notes?|memos?)\s+with\s+"
+        r"(?:the\s+)?(?:body|content|text)\b",
+        message, re.I,
+    ))
+    title_token = (
+        r"(?:[A-Za-z0-9_.\-]+|\"[^\"\n]{1,80}\"|“[^”\n]{1,80}”|'[^'\n]{1,80}')"
+    )
+    title_tail = (
+        r"(?:\s+(?!(?:to|with|and|then|in|on|at)\b)" + title_token + r"){0,4}"
+    )
+    note_title_prefix = (
+        r"(?:(?!(?:to|with|and|then|in|on|at)\b)" + title_token + r"\s+){0,3}"
+    )
+    body_note_modifier_words = (
+        r"pinned|archived|starred|private|shared|public|work|personal|quick|"
+        r"text|plain|short|long|simple|detailed|rich|small|big|existing|"
+        r"important|secure|protected|favorite|favourite|shopping|travel|brand"
+    )
+    body_action_suffix = r"(?:\s+(?:to|with)\b|\s*[:=])"
+    body_write_request = bool(re.search(
+        r"\b(?:replace|rewrite|change|set|update|edit)\s+(?:"
+        r"(?:(?:its|the|my|our)\s+)?(?:body|content|text)\b"
+        r"(?:\s+of\s+(?:(?:my|our|the|a|an)\s+)?"
+        + note_title_prefix + r"(?:notes?|memos?)\b"
+        + title_tail +
+        r")?" + body_action_suffix +
+        r"|(?:(?:my|our|the|its)\s+)?(?:" + title_token + r"\s+)?"
+        r"(?:notes?|memos?)(?:['’]s)?\s+(?:body|content|text)\b"
+        + body_action_suffix +
+        r"|(?:(?:my|our|the|its)\s+)?(?:notes?|memos?)\s+"
+        + title_token + r"['’]s\s+(?:body|content|text)\b"
+        + body_action_suffix +
+        r"|(?:(?:my|our|the)\s+)?(?:(?!(?:the|my|our|its|a|an|new|"
+        r"notes?|memos?|with|to|and|of|for|checklist|reminder|due|date|"
+        r"label|tag|color|colour|title|titled)\b)(?:"
+        + body_note_modifier_words + r"|" + title_token
+        + r")\s+){1,3}(?:notes?|memos?)\s+with\s+"
+        r"(?:the\s+)?(?:body|content|text)\b"
+        r")",
+        message, re.I,
+    ))
+    checklist_operation_verb = (
+        r"(?:add|update|edit|toggle|untoggle|mark|unmark|check|uncheck|"
+        r"tick|untick|complete|cross|remove|delete|insert|append|put|set|"
+        r"replace|change|clear)"
+    )
+    checklist_bodyless_operation = bool(
+        re.search(
+            r"\b" + checklist_operation_verb
+            + r"\b(?:(?!\b(?:content|body|text)\b)[^.;!?]){0,60}?"
+            r"\bchecklist(?:\s+items?)?\b",
+            message, re.I,
+        )
+        or re.search(
+            r"\b" + checklist_operation_verb
+            + r"\b(?:(?!\b(?:content|body|text)\b)[^.;!?]){0,80}?"
+            r"\b(?:to|from|on|in|off)\s+(?:(?:the|my|our|its)\s+)?"
+            r"checklist\b",
+            message, re.I,
+        )
+        or re.search(
+            r"\bchecklist\s+note\b[^.;!?]{0,80}?\b(?:to|and)\s+"
+            + checklist_operation_verb + r"\b",
+            message, re.I,
+        )
+    )
+    update_body_write = (
+        bool(re.search(
+            r"\b(?:update|edit|rewrite|replace|change|set)\b", message, re.I,
+        ))
+        and (explicit_body or body_write_request)
+        and (
+            not (locator_content_note and metadata_action)
+            or body_write_request
+        )
+        and not (
+            mentions_checklist
+            and locator_content_note
+            and checklist_bodyless_operation
+            and not body_write_request
+        )
+    )
+    if update_body_write:
+        return True
+    if (
+        prepositional_target_add
+        and not creates_note
+        and not create_body_action
+    ):
+        return False
+    if (
+        checklist_note
+        and not re.search(r"\bbody\b", message, re.I)
+        and not has_regular_note_body_create
+    ):
+        return False
+    if mentions_checklist and not (
+        creates_note or create_body_action or has_regular_note_body_create
+    ):
+        return False
+    if explicit_body and (creates_note or create_body_action):
+        return True
+    if metadata_action and not (
+        creates_note or has_regular_note_body_create
+    ):
+        return False
+    if explicit_body:
+        return True
+    if not re.search(r"\b(?:saying|containing|that say(?:s)?)\s+\S", message, re.I):
+        return False
+    if mentions_checklist and not (
+        creates_note or has_regular_note_body_create
+    ):
+        return False
+    return True
 
 
 _NOTE_CHANGES_WITHOUT_BODY = frozenset({
     "pinned", "archived", "checklist_items", "items", "color", "label", "due_date"})
+
+
+def _note_call_has_requested_body(args) -> bool:
+    if args.get("action") not in {"add", "update"}:
+        return False
+    body = args.get("content")
+    if args.get("action") == "add" and args.get("title"):
+        body = body or args.get("body") or args.get("text")
+    return isinstance(body, str) and bool(body.strip())
+
+
+def _block_supplied_note_body(block) -> bool:
+    from src.turn_contract import canonical_tool
+
+    if block is None or canonical_tool(getattr(block, "tool_type", "") or "") != "manage_notes":
+        return False
+    try:
+        args = json.loads(getattr(block, "content", "") or "{}")
+    except (TypeError, ValueError):
+        return False
+    return isinstance(args, dict) and _note_call_has_requested_body(args)
+
+
+def _run_supplied_note_body(run) -> bool:
+    return _block_supplied_note_body(getattr(run, "block", None))
+
+
+def _call_note_args(call):
+    from src.tool_schemas import (
+        normalize_native_function_args,
+        normalize_native_tool_name,
+    )
+    from src.turn_contract import canonical_tool
+
+    if not isinstance(call, Mapping):
+        return None
+    name = str(call.get("name") or "")
+    raw_args = call.get("arguments")
+    if isinstance(raw_args, str):
+        try:
+            raw_args = json.loads(raw_args)
+        except (TypeError, ValueError):
+            return None
+    if not isinstance(raw_args, Mapping):
+        return None
+    try:
+        normalized_name = normalize_native_tool_name(name)
+        if (
+            canonical_tool(name) != "manage_notes"
+            and canonical_tool(normalized_name) != "manage_notes"
+        ):
+            return None
+        normalized_name, normalized_args = normalize_native_function_args(
+            normalized_name, dict(raw_args),
+        )
+    except Exception:
+        if canonical_tool(name) != "manage_notes":
+            return None
+        normalized_args = dict(raw_args)
+    return normalized_args if isinstance(normalized_args, Mapping) else None
+
+
+def _call_supplies_note_body(call) -> bool:
+    args = _call_note_args(call)
+    return isinstance(args, Mapping) and _note_call_has_requested_body(args)
+
+
+def _call_is_bodyless_checklist_exempt(call) -> bool:
+    args = _call_note_args(call)
+    if not isinstance(args, Mapping):
+        return False
+    if args.get("action") not in {"add", "update"}:
+        return False
+    if _note_call_has_requested_body(args):
+        return False
+    if _metadata_only_note_update(args):
+        return False
+    return _note_call_carries_own_change(args)
+
+
+def _metadata_only_note_update(args) -> bool:
+    if args.get("action") != "update":
+        return False
+    for key in ("checklist_items", "items"):
+        value = args.get(key)
+        if isinstance(value, list) and value:
+            return False
+    if not (args.get("id") or args.get("note_id") or args.get("noteId")):
+        return False
+    metadata_changes = _NOTE_CHANGES_WITHOUT_BODY - {"checklist_items", "items"}
+    if not metadata_changes.intersection(args):
+        return False
+    allowed = {"action", "id", "note_id", "noteId", "body_revision"} | metadata_changes
+    return set(args) <= allowed
+
+
+def _note_call_carries_own_change(args) -> bool:
+    """Whether a manage_notes call is a self-contained non-body operation.
+
+    Checklist/item edits carry their own structured content. For updates, only
+    a targeted metadata-only call (id + pinned/archived/color/label/due_date)
+    is exempt; adding a title/note_type alongside metadata still needs the
+    requested body.
+    """
+    for key in ("checklist_items", "items"):
+        value = args.get(key)
+        if isinstance(value, list) and value:
+            return True
+    if args.get("action") != "update":
+        return False
+    if not (args.get("id") or args.get("note_id") or args.get("noteId")):
+        return False
+    metadata_changes = _NOTE_CHANGES_WITHOUT_BODY - {"checklist_items", "items"}
+    if not metadata_changes.intersection(args):
+        return False
+    allowed = {
+        "action", "id", "note_id", "noteId", "body_revision",
+    } | metadata_changes
+    return set(args) <= allowed
 
 
 def _fenced_textual_call_matches(text, offered_names, *, round_number, start_index=0):
@@ -385,6 +757,8 @@ def validate_batch(round_result, schemas, dispatched_ids, *, external_names=froz
     elif not calls:
         raise RunValidationError('Empty native tool batch')
     validated, ids, operations = [], set(), set()
+    note_exempt_bodyless = False
+    note_body_supplied = False
     for call in calls:
         if not isinstance(call, dict):
             raise RunValidationError('Malformed tool call')
@@ -436,16 +810,17 @@ def validate_batch(round_result, schemas, dispatched_ids, *, external_names=froz
         except jsonschema.ValidationError as exc:
             raise RunValidationError(_argument_diagnostic(exc)) from exc
         if (note_body_required and lookup_name == "manage_notes" and not denial_only
-                and args.get("action") in {"add", "update"}
-                # The request's body belongs to one call. A call that carries its
-                # own change (a pin, an archive, checklist items) is another
-                # operation of the same message, often on another note: asking
-                # it for "the requested note body" invites writing that body there.
-                and not _NOTE_CHANGES_WITHOUT_BODY.intersection(args)):
-            body = args.get("content")
-            if args["action"] == "add" and args.get("title"):
-                body = body or args.get("body") or args.get("text")
-            if not isinstance(body, str) or not body.strip():
+                and args.get("action") in {"add", "update"}):
+            if _note_call_has_requested_body(args):
+                note_body_supplied = True
+            elif _metadata_only_note_update(args):
+                pass
+            elif _note_call_carries_own_change(args):
+                # A nonempty checklist operation is only self-contained when
+                # another call in this batch supplies the body explicitly
+                # requested by the user.
+                note_exempt_bodyless = True
+            else:
                 raise RunValidationError(
                     "manage_notes was not run. Supply the requested note body in content. "
                     "For an update, keep the existing id and revision. Do not create a second note.")
@@ -483,6 +858,10 @@ def validate_batch(round_result, schemas, dispatched_ids, *, external_names=froz
         operations.add(operation_key)
         validated.append((call, block))
         ids.add(call_id)
+    if note_body_required and note_exempt_bodyless and not note_body_supplied:
+        raise RunValidationError(
+            "manage_notes was not run. Supply the requested note body in content. "
+            "For an update, keep the existing id and revision. Do not create a second note.")
     return validated
 
 
@@ -871,6 +1250,7 @@ async def stream_execution(options, profile):
         last_user = next((message_content_text(message) for message in reversed(options['messages'])
                           if message.get('role') == 'user' and is_direct_conversation_message(message)), '')
         note_body_required = _requests_note_body(last_user)
+        note_body_satisfied = False
         ui_state = (options.get('client_runtime_context') or {}).get('web_ui_state')
         if (hook is None and d13 is None and last_user and not guide_only
                 and not (policy and policy.block_all_tool_calls)
@@ -1246,8 +1626,17 @@ async def stream_execution(options, profile):
                     messages = [prefix, *messages[1:]]
                     break
             if approval_exchange is not None and context_budget and not defer_context:
+                from src.context_budget import bound_trim_reserve, estimate_tool_tokens
+
                 reserved = max(0, int(options.get('max_tokens', 4096) or 0))
-                messages = trim_for_context(messages, max(1, int(context_budget) - reserved))
+                schema_tokens = (
+                    estimate_tool_tokens(round_schemas) if round_schemas else 0
+                )
+                trim_window = max(1, int(context_budget) - schema_tokens)
+                messages = trim_for_context(
+                    messages, trim_window,
+                    reserve_tokens=bound_trim_reserve(trim_window, reserved),
+                )
             if (options.get('force_textual_tool_transport') and not recovering_answer
                     and not salvage_textual and round_schemas):
                 prefix = dict(messages[0])
@@ -1389,10 +1778,12 @@ async def stream_execution(options, profile):
                 'text': text,
                 'reasoning': reasoning,
                 'recovered_failures': recovered_failures,
+                'note_body_satisfied': note_body_satisfied,
             }
 
         async def run_operation(run, *, round_num, native, continuation_for):
             """Dispatch one validated call through Gate08 and project its settled result."""
+            nonlocal note_body_satisfied
             call, block = run.call, run.block
             call_id = call['id']
             state.tool_calls += 1
@@ -1415,6 +1806,8 @@ async def stream_execution(options, profile):
             security.observe_tool_result(block.tool_type, output, block.content)
             if action.operation_succeeded:
                 state.required_succeeded.add(canonical_tool(block.tool_type))
+                if _run_supplied_note_body(run):
+                    note_body_satisfied = True
             text, fields = result_projection(block, output, call_id)
             execution_path = resolve_canonical_execution_path(action, hook)
             operation_outcome = operation_outcome_fields(action)
@@ -1497,6 +1890,9 @@ async def stream_execution(options, profile):
                     if continuation is not None:
                         # The consumed card carries evidence, never authority.
                         invocation.journal.resume_evidence(continuation['evidence'])
+                        note_body_satisfied = note_body_satisfied or bool(
+                            continuation.get('note_body_satisfied')
+                        )
                     yield event({
                         'type': 'tool_start', 'tool': approved.tool_name,
                         'command': approved.content.strip()[:240],
@@ -1579,6 +1975,8 @@ async def stream_execution(options, profile):
                                   'operation is a new proposal that requires its own approval.')
                     else:
                         state.required_succeeded.add(canonical_tool(approved_block.tool_type))
+                        if _block_supplied_note_body(approved_block):
+                            note_body_satisfied = True
                         external_effect = any(
                             entry['external'] and entry['assessment'].action_id == action.action_id
                             for entry in invocation.journal.effect_entries()
@@ -1593,15 +1991,28 @@ async def stream_execution(options, profile):
                     # one that needs approval receives its own card and pauses.
                     while deferred_calls:
                         deferred_call = deferred_calls.pop(0)
+                        remaining_deferred_note_body = any(
+                            _call_supplies_note_body(call)
+                            for call in deferred_calls
+                        )
                         try:
                             if tool_limit is not None and state.tool_calls >= tool_limit:
                                 raise RunValidationError('The tool call budget for this turn is exhausted')
+                            call_requires_body = (
+                                note_body_required
+                                and not note_body_satisfied
+                                and not (
+                                    remaining_deferred_note_body
+                                    and _call_is_bodyless_checklist_exempt(deferred_call)
+                                )
+                            )
                             [(validated_call, block)] = validate_batch(
                                 CandidateRound(calls=[deferred_call], native_seen=True), round_schemas,
                                 frozenset(), external_names=frozenset(external),
                                 required_read=getattr(contract, 'required_read_operation', None),
                                 round_number=0, denial_inventory=denial_inventory,
-                                denial_authority=effective_authority.restrict(disabled_tools=native_denials))
+                                denial_authority=effective_authority.restrict(disabled_tools=native_denials),
+                                note_body_required=call_requires_body)
                         except ValueError as exc:
                             message = f'Tool call validation error: {_validation_message(exc)}. The operation was not run.'
                             entries.append(_not_run_entry(deferred_call, message))
@@ -1625,6 +2036,8 @@ async def stream_execution(options, profile):
                             for chunk in pause_events(run, deferred_calls, 0):
                                 yield chunk
                             break
+                        if run.succeeded and _run_supplied_note_body(run):
+                            note_body_satisfied = True
                         entries.append(run.entry())
                     if not awaiting:
                         texts = [entry['text'] for entry in entries]
@@ -1688,13 +2101,16 @@ async def stream_execution(options, profile):
                 state.usage.begin_round()
                 yield event({'type': 'agent_step', 'round': state.rounds})
                 if context_budget and d13 is None and not defer_context and approval_exchange is None:
-                    from src.context_budget import estimate_tool_tokens
+                    from src.context_budget import bound_trim_reserve, estimate_tool_tokens
 
                     requested_output = max(0, int(options.get('max_tokens', 4096) or 0))
                     schema_tokens = estimate_tool_tokens(round_schemas) if round_schemas else 0
+                    trim_window = max(1, int(context_budget) - schema_tokens)
                     history = trim_for_context(
-                        history, max(1, int(context_budget)),
-                        reserve_tokens=requested_output + schema_tokens,
+                        history, trim_window,
+                        reserve_tokens=bound_trim_reserve(
+                            trim_window, requested_output,
+                        ),
                     )
                 provider_options = {}
                 if state.pinned_route is not None:
@@ -1834,7 +2250,9 @@ async def stream_execution(options, profile):
                 try:
                     allow_fenced = not native_transport or salvage_textual
                     batch = validate_batch(result, round_schemas, state.dispatched_ids,
-                                           note_body_required=note_body_required,
+                                           note_body_required=(
+                                               note_body_required and not note_body_satisfied
+                                           ),
                                            external_names=frozenset(external),
                                            required_read=getattr(contract, 'required_read_operation', None),
                                            round_number=state.rounds, denial_inventory=denial_inventory,
@@ -2012,6 +2430,11 @@ async def stream_execution(options, profile):
                             yield chunk
                         break
                 if not awaiting:
+                    if not note_body_satisfied:
+                        for run in runs:
+                            if run.succeeded and _run_supplied_note_body(run):
+                                note_body_satisfied = True
+                                break
                     previous_failed_batch = batch_identity if not any(run.succeeded for run in runs) else ()
                     repeated_failure = False
                     if d13 is not None:

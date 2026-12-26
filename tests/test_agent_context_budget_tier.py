@@ -181,10 +181,10 @@ def test_format_tool_result_scales_to_max_chars():
 def test_per_round_trim_reserves_the_tool_payload(local_route, monkeypatch):
     import src.context_compactor as context_compactor
 
-    reserves = []
+    captures = []
 
     def fake_trim(messages, context_length, reserve_tokens=512):
-        reserves.append(reserve_tokens)
+        captures.append((context_length, reserve_tokens))
         return list(messages)
 
     monkeypatch.setattr(context_compactor, "trim_for_context", fake_trim)
@@ -194,7 +194,12 @@ def test_per_round_trim_reserves_the_tool_payload(local_route, monkeypatch):
         max_tokens=1024,
     )
     assert tools
-    assert reserves and reserves[0] == 1024 + estimate_tool_tokens(tools)
+    assert captures
+    context_length, reserve_tokens = captures[0]
+    schema_tokens = estimate_tool_tokens(tools)
+    assert context_length + schema_tokens <= 32768
+    assert reserve_tokens <= max(1, context_length // 2) + 512
+    assert context_length == 32768 - schema_tokens
 
 
 def test_compaction_counts_agent_overhead():

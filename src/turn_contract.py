@@ -10,7 +10,7 @@ import re
 from contextlib import aclosing, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
-from functools import wraps
+from functools import lru_cache, wraps
 from inspect import signature
 from types import MappingProxyType
 from typing import Iterable, Mapping
@@ -173,6 +173,8 @@ def editor_request_instructions(value: str) -> str:
 def _normalize_request_lead(value: str) -> str:
     """Remove harmless conversational wrappers before intent classification."""
     text = editor_request_instructions(value)
+    text = re.sub(r"[ \t]{2,}", " ", text)
+    text = re.sub(r"\b([ap])\.m\.", r"\1m", text, flags=re.I)
     text = re.sub(r"^(?:thx|thank\s+you)\s*[,!]\s+(?=\S)", "", text, flags=re.I)
     text = re.sub(
         r"^thanks?\s*[,!]\s+(?=(?:do|repeat|show|list|read|open|find|search|check)\b)",
@@ -697,6 +699,7 @@ _MEDIA_REQUESTS = tuple(
 )
 
 
+@lru_cache(maxsize=65536)
 def _damerau_distance(left: str, right: str) -> int:
     """Small unrestricted-enough edit metric for human trigger-word typos."""
     rows = [[0] * (len(right) + 1) for _ in range(len(left) + 1)]
@@ -723,6 +726,7 @@ def _has_cookbook_server_reference(text: str) -> bool:
     )
 
 
+@lru_cache(maxsize=4096)
 def _fuzzy_family(text: str) -> str | None:
     """Resolve one unambiguous misspelled family noun, otherwise abstain."""
     tokens = re.findall(r"[a-z]+", text.lower())
@@ -1075,6 +1079,10 @@ def selected_tools_for_request(message: str) -> frozenset[str] | None:
     raw_text = str(message or "").strip()
     if inline_text_transformation(raw_text):
         return frozenset()
+    if _mail_inbox_calendar_reference(message) is not None:
+        return None
+    if _calendar_surface_with_events_followup(message):
+        return None
     text = _normalize_request_lead(message)
     if re.search(
         r"\bfirst\s+tool\s+call\s+(?:must|should|needs?\s+to)\s+be\s+inspect_media\b",
@@ -1646,6 +1654,9 @@ def selected_tools_for_request(message: str) -> frozenset[str] | None:
         re.search(r"\b(?:inbox|mailbox|email)\b", text, re.I)
         and re.search(r"\b(?:sketchy|suspicious|spam|phishing|malicious)\b", text, re.I)
         and not re.search(r"\b(?:delete|remove|archive|mark)\b", text, re.I)
+        and not _calendar_name_is_inbox_like(
+            _named_calendar_for_request(text)
+        )
     ):
         return frozenset({"scan_spam"})
     if (
@@ -2171,7 +2182,7 @@ _SAFE_READ_ARGS = {
     ("manage_notes", "view"): {"id": str},
     ("manage_calendar", "list_events"): {
         "start": str, "end": str, "query": str, "calendar": str,
-        "all_day": bool,
+        "all_day": bool, "timezone": str,
     },
     ("manage_calendar", "list_calendars"): {},
     ("list_email_accounts", None): {},
@@ -3370,9 +3381,58 @@ def _natural_safe_inventory_operation(message: str, maximum: int | None = None) 
             return None
 
     # Do not collapse a genuine cross-family request into one inventory.
+    # Words inside an explicit calendar name ("Research and Development")
+    # belong to the calendar's name, not to a second request family; remove
+    # only that name span so following families remain visible.
+    resolved_calendar_name = _named_calendar_for_request(positive)
+    named_spans: list[tuple[int, int]] = []
+    for kind, pattern in _CALENDAR_NAME_PATTERNS:
+        if (
+            resolved_calendar_name is None
+            or kind not in {"explicit", "quoted_named"}
+        ):
+            continue
+        for match in pattern.finditer(positive):
+            if kind == "quoted_named":
+                quoted_span = match.span("quoted")
+                if quoted_span[1] > quoted_span[0]:
+                    named_spans.append(quoted_span)
+                continue
+            raw_name = match.groupdict().get("name")
+            if not isinstance(raw_name, str):
+                continue
+            if (
+                _explicit_calendar_name_spans_multiple(raw_name)
+                or _explicit_calendar_tail_group_matches_family(raw_name)
+            ):
+                continue
+            followed_by_calendar = bool(re.match(
+                r"\s+calend(?:ar|er)s?\b", positive[match.end():], re.I,
+            ))
+            normalized = _normalize_explicit_calendar_name(
+                raw_name, followed_by_calendar=followed_by_calendar,
+            )
+            if not normalized:
+                continue
+            name_start = match.span("name")[0]
+            name_end = _calendar_token_end(
+                positive, name_start, len(normalized.split()),
+            )
+            named_spans.append((name_start, name_end))
+    named_scope = positive
+    for start, end in sorted(named_spans, reverse=True):
+        named_scope = named_scope[:start] + " " + named_scope[end:]
+    if resolved_calendar_name is not None:
+        named_scope = re.sub(
+            r"(?<![A-Za-z0-9_])[\"'“”‘’]?\s*(?:inbox|mailbox)\s*"
+            r"[\"'“”‘’]?\s+calend(?:ar|er)\b",
+            " calendar ",
+            named_scope,
+            flags=re.I,
+        )
     named = {
         candidate for candidate in _FAMILY_WORDS
-        if re.search(_FAMILY_WORDS[candidate], positive, re.I)
+        if re.search(_FAMILY_WORDS[candidate], named_scope, re.I)
     }
     if len(named) > 1:
         return None
@@ -3441,11 +3501,13 @@ _CALENDAR_NAME_PHRASE = (
     + r"(?:[ \t]+(?:&[ \t]+)?" + _CALENDAR_NAME_WORD + r"){0,3}"
 )
 _CALENDAR_EXPLICIT_WORD = (
-    r"(?!(?:calendar|calendars)\b)(?:&|[A-Za-z0-9][A-Za-z0-9&'’_-]*)"
+    r"(?!(?:calendar|calendars)\b)(?:&|"
+    r"(?i:inbox|mailbox)[A-Za-z0-9&'’_/+-]*|"
+    r"[A-Za-z0-9][A-Za-z0-9&'’_-]*)"
 )
 _CALENDAR_EXPLICIT_PHRASE = (
     _CALENDAR_EXPLICIT_WORD
-    + r"(?:[ \t]+" + _CALENDAR_EXPLICIT_WORD + r"){0,6}"
+    + r"(?:[ \t]+" + _CALENDAR_EXPLICIT_WORD + r"){0,15}"
 )
 _CALENDAR_WORD_COORDINATOR = (
     r"\b(?:and/or|and(?:\s+also)?|or(?:\s+also)?|plus|as\s+well\s+as|"
@@ -3459,7 +3521,48 @@ _CALENDAR_SEPARATOR_NO_AMP = (
     r"(?:\s*,\s*(?:\+|" + _CALENDAR_WORD_COORDINATOR + r")\s*"
     r"|\s*(?:,|/|;|\+|" + _CALENDAR_WORD_COORDINATOR + r")\s*)"
 )
-_CALENDAR_TOKEN_RE = re.compile(r"[A-Za-z0-9&][A-Za-z0-9&'’_-]*")
+_CALENDAR_TOKEN_RE = re.compile(
+    r"(?i:inbox|mailbox)[A-Za-z0-9&'’_/+-]*|"
+    r"[A-Za-z0-9&][A-Za-z0-9&'’_-]*"
+)
+_CALENDAR_LIKELY_NAME_WORDS = frozenset({
+    "personal", "work", "main", "primary", "default", "family", "home",
+    "school", "team", "calendar", "health", "fitness",
+    "birthdays", "holidays",
+})
+_CALENDAR_COMPOUND_SUFFIX_WORDS = frozenset({"ops", "operations"})
+_CALENDAR_TAIL_STRONG_NAMES = frozenset({
+    "personal", "work", "main", "primary", "default", "family", "home",
+    "school", "health", "fitness", "birthdays", "holidays",
+})
+_CALENDAR_LOWERCASE_NAME_WORDS = (
+    _CALENDAR_LIKELY_NAME_WORDS
+    | _CALENDAR_TAIL_STRONG_NAMES
+    | frozenset({
+        "marketing", "sales", "ops", "operations", "engineering", "design",
+        "product", "project", "projects", "finance", "legal", "hr", "admin",
+        "development", "kids",
+    })
+)
+_CALENDAR_TAIL_QUALIFIER_WORDS = (
+    _CALENDAR_LIKELY_NAME_WORDS
+    | frozenset({"team", "events", "event", "group", "club", "dept", "department"})
+)
+_CALENDAR_TAIL_ALLOWED_NEXT_WORDS = frozenset({
+    "today", "tomorrow", "tonight", "yesterday", "this", "next", "last",
+    "too", "one", "ones", "thanks", "also",
+    "week", "weekend", "month", "year", "please", "pls", "plz",
+    "for", "on", "in", "from", "starting", "beginning", "until", "through",
+    "between", "with", "about", "including", "and", "or", "plus", "&",
+    "as", "well", "along", "together", "vs", "versus", "team", "events",
+    "event", "at", "around", "by", "before", "after",
+    "january", "february", "march", "april", "may", "june", "july",
+    "august", "september", "october", "november", "december",
+    "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept",
+    "oct", "nov", "dec", "monday", "tuesday", "wednesday", "thursday",
+    "friday", "saturday", "sunday", "mon", "tue", "tues", "wed", "thu",
+    "thur", "thurs", "fri", "sat", "sun",
+})
 _CALENDAR_EXPLICIT_TRAILING_WORDS = frozenset({
     "tell", "return", "keep", "give", "answer", "reply", "respond", "report",
     "state", "mention", "include", "concise", "brief", "short",
@@ -3485,7 +3588,7 @@ _CALENDAR_NAME_PATTERNS = (
     ("quoted_before", re.compile(
         r"(?:(?:on|in|from|for|under)\s+)?(?:(?:my|our|the)\s+)?"
         + _QUOTED_CALENDAR_NAME
-        + r"\s+calend(?:ar|er)\b(?!\s+events?\b)",
+        + r"\s+calend(?:ar|er)\b(?!\s+(?:events?|invites?|invitations?)\b)",
         re.I,
     )),
     ("coordinated_quoted_named", re.compile(
@@ -3518,14 +3621,14 @@ _CALENDAR_NAME_PATTERNS = (
     ("before_preposition", re.compile(
         r"\b(?:on|in|from|for|under)\s+(?:(?:my|our|the)\s+)?"
         r"(?P<name>" + _CALENDAR_NAME_PHRASE + r")\s+"
-        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        r"calend(?:ar|er)\b(?!\s+(?:events?|invites?|invitations?)\b)",
         re.I,
     )),
     ("coordinated", re.compile(
         r"\bcalend(?:ar|er)" + _CALENDAR_SEPARATOR
         + r"(?:(?:my|our|the)\s+)?"
         r"(?P<name>" + _CALENDAR_NAME_PHRASE + r")\s+"
-        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        r"calend(?:ar|er)\b(?!\s+(?:events?|invites?|invitations?)\b)",
         re.I,
     )),
     ("paired_quoted", re.compile(
@@ -3534,7 +3637,7 @@ _CALENDAR_NAME_PATTERNS = (
         + _CALENDAR_SEPARATOR
         + r"(?:(?:my|our|the)\s+)?(?P<name2>"
         + _QUOTED_CALENDAR_BODY + r")\s+"
-        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        r"calend(?:ar|er)\b(?!\s+(?:events?|invites?|invitations?)\b)",
         re.I,
     )),
     ("paired_quoted_first", re.compile(
@@ -3543,7 +3646,7 @@ _CALENDAR_NAME_PATTERNS = (
         + _CALENDAR_SEPARATOR
         + r"(?:(?:my|our|the)\s+)?(?P<name2>"
         + _CALENDAR_NAME_PHRASE + r")\s+"
-        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        r"calend(?:ar|er)\b(?!\s+(?:events?|invites?|invitations?)\b)",
         re.I,
     )),
     ("paired_quoted_second", re.compile(
@@ -3552,7 +3655,7 @@ _CALENDAR_NAME_PATTERNS = (
         + _CALENDAR_SEPARATOR
         + r"(?:(?:my|our|the)\s+)?(?P<name2>"
         + _QUOTED_CALENDAR_BODY + r")\s+"
-        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        r"calend(?:ar|er)\b(?!\s+(?:events?|invites?|invitations?)\b)",
         re.I,
     )),
     ("paired_before", re.compile(
@@ -3561,12 +3664,18 @@ _CALENDAR_NAME_PATTERNS = (
         + _CALENDAR_SEPARATOR_NO_AMP
         + r"(?:(?:my|our|the)\s+)?(?P<name2>"
         + _CALENDAR_NAME_PHRASE + r")\s+"
-        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        r"calend(?:ar|er)\b(?!\s+(?:events?|invites?|invitations?)\b)",
+        re.I,
+    )),
+    ("paired_amp_determiner", re.compile(
+        r"(?<![A-Za-z0-9_])(?:(?:my|our|the)\s+)?(?P<name1>"
+        + _CALENDAR_NAME_PHRASE + r")\s*&\s+(?:my|our|the)\s+(?P<name2>"
+        + _CALENDAR_NAME_PHRASE + r")\s+calend(?:ar|er)\b(?!\s+(?:events?|invites?|invitations?)\b)",
         re.I,
     )),
     ("before_determiner", re.compile(
         r"\b(?:my|our|the)\s+(?P<name>" + _CALENDAR_NAME_PHRASE + r")\s+"
-        r"calend(?:ar|er)\b(?!\s+events?\b)",
+        r"calend(?:ar|er)\b(?!\s+(?:events?|invites?|invitations?)\b)",
         re.I,
     )),
 )
@@ -3591,6 +3700,116 @@ def _calendar_mention_negated(text: str, start: int) -> bool:
         r"\b(?:do\s+not|don['’]?t|dont)\s+forget\b", "", clause, flags=re.I,
     )
     return bool(re.search(r"\b(?:" + _CALENDAR_NEGATION + r")\b", clause, re.I))
+
+
+_CALENDAR_SURFACE_SUFFIX_RE = re.compile(
+    r"^\s*(?:(?:in|on|inside|as|using|via|with)\s+)?"
+    r"(?:(?:the|a|an|my|our|your|this|that|new|left|right|"
+    r"left-hand|right-hand|side)\s+){0,4}"
+    r"(?:side[-\s]?panel|sidebar|panel)\b",
+    re.I,
+)
+_FOLLOWUP_DISCOURSE_TOKEN = (
+    r"(?:please|pls|plz|thanks|thank\s+you|just|only|now|also|next|then|and|"
+    r"kindly|after\s+that|take\s+a\s+look\s+at|would\s+you\s+mind|"
+    r"do\s+you\s+mind|can\s+you|could\s+you|would\s+you|will\s+you|"
+    r"can\s+i|could\s+i|may\s+i|shall\s+i|let\s+me|"
+    r"i\s+(?:also\s+)?want\s+to|i['’]?d\s+like\s+to|"
+    r"i\s+(?:also\s+)?need(?:\s+to)?)"
+)
+_FOLLOWUP_DISCOURSE_RE = re.compile(
+    r"^\s*+(?:" + _FOLLOWUP_DISCOURSE_TOKEN + r"\b\s*+[,:;]?\s*+)*+",
+    re.I,
+)
+
+
+def _calendar_surface_navigation_request(text: str) -> bool:
+    value = str(text or "")
+    lead = re.match(
+        r"^\s*" + _REQUEST_PREFIX + r"(open|show|display|view)\b",
+        value,
+        re.I,
+    )
+    if not lead:
+        return False
+    verb = lead.group(1).casefold()
+    qualifier = r"(?:(?:(?:left|right)(?:-hand)?\s+)?(?:side[-\s]?)?)?"
+    if verb == "open":
+        surfaces = (
+            qualifier
+            + r"(?:panel|view|sidebar|screen|tab|page|settings?|app)"
+        )
+    else:
+        surfaces = qualifier + r"(?:panel|sidebar)"
+    name_word = (
+        r"(?!(?:in|on|at|for|with|and|or|to|from|of|by|the|a|an|view|"
+        r"panel|sidebar|screen|tab|page|settings?|app|show|open|see|list|"
+        r"check|read|display|hide|skip|ignore|include|use|touch|look|named|"
+        r"called)\b)[A-Za-z0-9][A-Za-z0-9&'’_-]*"
+    )
+    for match in re.finditer(
+        r"\bcalend(?:ar|er)\b"
+        r"(?:\s+(?:named|called)\s+(?:" + name_word + r"\s+){1,3})?"
+        r"\s*" + surfaces + r"\b",
+        value,
+        re.I,
+    ):
+        if not _calendar_mention_negated(value, match.start()):
+            return True
+    calendar_match = re.search(r"\bcalend(?:ar|er)\b", value, re.I)
+    if not calendar_match:
+        return False
+    panel_phrase = re.compile(
+        r"\b(?:(?:in|on|inside|as|using|via|with)\s+)?"
+        r"(?:(?:the|a|an|my|our|your|this|that|new|left|right|"
+        r"left-hand|right-hand|side)\s+){0,4}"
+        r"(?:side[-\s]?panel|sidebar|panel)\b",
+        re.I,
+    )
+    for match in panel_phrase.finditer(value):
+        if not _calendar_mention_negated(value, match.start()):
+            return True
+    return False
+
+
+def _calendar_surface_followup_text(text: str) -> str:
+    value = str(text or "")
+    if not _calendar_surface_navigation_request(value):
+        return ""
+    value = re.sub(
+        r"\s+",
+        lambda match: (
+            "\n"
+            if "\n" in match.group(0) or "\r" in match.group(0)
+            else " "
+        ),
+        value,
+    )
+    intro = re.search(
+        r"(?:\band\b|\bthen\b|\bplus\b|[.!?;,:]|\n|[—–]|(?<=\s)-(?=\s))"
+        r"\s*+(?:" + _FOLLOWUP_DISCOURSE_TOKEN + r"\b\s*+[,:;]?\s*+)*+"
+        r"(?=(?:tell(?:ing)?\s+me|show(?:\s+me)?|list|check(?:ing)?|"
+        r"give\s+me|see(?:ing)?|know(?:ing)?|look(?:\s+at)?|looking\s+at|"
+        r"what(?:['’]?s|\s+is)?\s+on)\b)",
+        value,
+        re.I,
+    )
+    if not intro:
+        return ""
+    follow = value[intro.end():]
+    if not re.search(
+        r"\bwhat(?:['’]?s|\s+is)?\s+on\b|"
+        r"\b(?:today|tomorrow|tonight|this\s+week|next\s+week|week|month|"
+        r"events?|schedule|agenda)\b",
+        follow,
+        re.I,
+    ):
+        return ""
+    return follow
+
+
+def _calendar_surface_with_events_followup(text: str) -> bool:
+    return bool(_calendar_surface_followup_text(text))
 
 
 def _quoted_before_calendar_allowed(text: str, match, name: str) -> bool:
@@ -3619,6 +3838,1133 @@ def _is_duration_or_year_calendar_token(token: str) -> bool:
     )
 
 
+_CALENDAR_EXPLICIT_CONNECTORS = frozenset({
+    "and", "or", "plus", "&", "vs", "versus", "along", "together",
+})
+
+
+def _explicit_calendar_name_spans_multiple(raw_name: str) -> bool:
+    groups: list[list[str]] = []
+    current: list[str] = []
+    connectors: list[str] = []
+    pending_connector: str | None = None
+    break_kind: str | None = None
+    for token in raw_name.split():
+        folded = token.casefold()
+        if folded in _CALENDAR_EXPLICIT_CONNECTORS:
+            if current:
+                groups.append(current)
+                current = []
+            pending_connector = folded
+            continue
+        reason = None
+        if folded in _CALENDAR_NAME_STOPWORDS:
+            reason = "stopword"
+        elif folded in _CALENDAR_EXPLICIT_TRAILING_WORDS:
+            reason = "trailing"
+        elif folded in _CALENDAR_NON_NAME_FOLLOWUP:
+            reason = "nonname"
+        elif folded in {"event", "events"} and token[0].islower():
+            reason = "event"
+        elif _is_duration_or_year_calendar_token(token):
+            reason = "duration"
+        if reason is not None:
+            break_kind = reason
+            break
+        if pending_connector is not None:
+            if groups and len(connectors) == len(groups) - 1:
+                connectors.append(pending_connector)
+            pending_connector = None
+        current.append(token)
+    if current:
+        groups.append(current)
+    if len(groups) < 2:
+        return False
+
+    def _group_name_like(group) -> bool:
+        return bool(group) and all(
+            token[0].isupper()
+            or token[0].isdigit()
+            or token.casefold() in _CALENDAR_LOWERCASE_NAME_WORDS
+            for token in group
+        )
+
+    if len(groups) == 2 and all(len(group) == 1 for group in groups):
+        first_token, second_token = groups[0][0], groups[1][0]
+        first_folded, second_folded = (
+            first_token.casefold(), second_token.casefold()
+        )
+        if (
+            all(connector in {"and", "&"} for connector in connectors)
+            and (first_token[0].isupper() or first_token[0].isdigit())
+            and (second_token[0].isupper() or second_token[0].isdigit())
+            and first_folded not in _CALENDAR_TAIL_STRONG_NAMES
+            and (
+                second_folded not in _CALENDAR_TAIL_STRONG_NAMES
+                or second_folded == "family"
+            )
+        ):
+            return False
+    last_group = groups[-1]
+    if (
+        len(last_group) == 1
+        and last_group[0].casefold() in _CALENDAR_TAIL_STRONG_NAMES
+    ):
+        return True
+    if (
+        len(last_group) == 2
+        and last_group[0].casefold() in _CALENDAR_TAIL_STRONG_NAMES
+        and last_group[1].casefold() in {"event", "events", "team"}
+    ):
+        return True
+    if any(connector not in {"and", "&"} for connector in connectors):
+        def _group_leading_name_like(group) -> bool:
+            return bool(group) and (
+                group[0][0].isupper()
+                or group[0][0].isdigit()
+                or group[0].casefold() in _CALENDAR_LOWERCASE_NAME_WORDS
+            )
+
+        for index, connector in enumerate(connectors):
+            if connector in {"and", "&"}:
+                continue
+            if (
+                index + 1 < len(groups)
+                and _group_leading_name_like(groups[index])
+                and _group_leading_name_like(groups[index + 1])
+            ):
+                return True
+        return False
+    group_has_likely = [
+        any(
+            token.casefold() in _CALENDAR_LIKELY_NAME_WORDS
+            for token in group
+        )
+        for group in groups
+    ]
+    first_group = groups[0]
+    first_strong = (
+        len(first_group) == 1
+        and first_group[0].casefold() in _CALENDAR_TAIL_STRONG_NAMES
+    ) or (
+        len(first_group) == 2
+        and first_group[0].casefold() in _CALENDAR_TAIL_STRONG_NAMES
+        and first_group[1].casefold() in {"event", "events", "team"}
+    )
+    if len(groups) >= 3 and first_strong:
+        if all(_group_name_like(group) for group in groups[1:]):
+            return True
+    if len(groups) == 2:
+        if all(group_has_likely) and all(
+            _group_name_like(group) for group in groups
+        ):
+            return True
+        second_group = groups[1]
+        second_single_ok = (
+            len(second_group) == 1
+            and (
+                second_group[0][0].isupper()
+                or second_group[0][0].isdigit()
+                or second_group[0].casefold() in _CALENDAR_LOWERCASE_NAME_WORDS
+            )
+        )
+        second_multiword_ok = False
+        if len(second_group) > 1:
+            if all(
+                token[0].isupper() or token[0].isdigit()
+                for token in second_group
+            ):
+                second_multiword_ok = (
+                    second_group[-1].casefold() not in {"club", "team"}
+                )
+            elif (
+                second_group[-1].casefold() in {"event", "events", "team"}
+                and all(
+                    token[0].isupper()
+                    or token[0].isdigit()
+                    or token.casefold() in _CALENDAR_LOWERCASE_NAME_WORDS
+                    for token in second_group[:-1]
+                )
+            ):
+                second_multiword_ok = True
+        if (
+            first_strong
+            and any(connector in {"and", "&"} for connector in connectors)
+            and (second_single_ok or second_multiword_ok)
+        ):
+            return True
+        both_single = all(
+            len([token for token in group if token != "&"]) == 1
+            for group in groups
+        )
+        if both_single:
+            single_tokens = [
+                group[0]
+                for group in groups
+                if len(group) == 1
+            ]
+            if any(
+                not (
+                    token[0].isupper()
+                    or token[0].isdigit()
+                    or token.casefold() in _CALENDAR_LOWERCASE_NAME_WORDS
+                )
+                for token in single_tokens
+            ):
+                return False
+            if (
+                not first_strong
+                and len(single_tokens) == len(groups)
+                and single_tokens[-1].casefold() in _CALENDAR_COMPOUND_SUFFIX_WORDS
+            ):
+                return False
+            return True
+        return False
+    # Longer and/& chains are single compound names unless at least two
+    # groups carry calendar-name evidence (e.g. "Sales and Marketing and
+    # Operations" stays single; "Team and Ops and Personal Events" is three).
+    return sum(1 for flag in group_has_likely if flag) >= 2
+
+
+def _explicit_calendar_tail_group_matches_family(raw_name: str) -> bool:
+    groups: list[str] = []
+    current: list[str] = []
+    for token in raw_name.split():
+        if token.casefold() in _CALENDAR_EXPLICIT_CONNECTORS:
+            if current:
+                groups.append(" ".join(current))
+                current = []
+            continue
+        current.append(token)
+    if current:
+        groups.append(" ".join(current))
+    for group in groups[1:]:
+        for family, pattern in _FAMILY_WORDS.items():
+            if family == "calendar":
+                continue
+            if re.search(pattern, group, re.I):
+                return True
+    return False
+
+
+_MAIL_NOUN_RE = re.compile(
+    r"(?:emails?|mails?|messages?|attachments?|notifications?)", re.I,
+)
+_STRONG_MAIL_NOUN = r"(?:mails|messages?|attachments?|notifications?)"
+_DIRECT_MAIL_NOUN = r"(?:mail|mails|messages?|attachments?|notifications?)"
+_MAIL_MODIFIER_WORDS = frozenset({
+    "unread", "new", "latest", "recent", "hidden", "important", "flagged",
+    "saved", "draft", "other", "more", "additional", "any", "some", "all",
+})
+_MAIL_TAIL_DETERMINERS = frozenset({
+    "my", "our", "the", "a", "an", "your", "their", "his", "her",
+    "these", "those",
+})
+_MAIL_TAIL_RESTRICTOR_WORDS = frozenset({
+    "just", "only", "merely", "simply", "for", "about", "of", "regarding",
+    "concerning",
+})
+_MAIL_TAIL_RESTRICTOR_PATTERN = (
+    r"(?:(?:just|only|merely|simply|for|about|of|regarding|concerning)"
+    r"\b\s*(?:[,;:]\s*)?)*"
+)
+_MAIL_EXPLICIT_COORDINATORS = frozenset({
+    "and", "or", "plus", "&", "vs", "versus", "along", "together", "with",
+    "then", "also", "including", "as", "well",
+})
+_EXPLICIT_MAIL_BREAK_VERBS = frozenset({
+    "review", "read", "check", "send", "include", "exclude", "delete",
+    "remove", "move", "edit", "create", "add", "update", "change",
+    "schedule", "title", "titled", "named", "called", "invite", "discuss",
+    "open", "close", "show", "list", "find", "search", "look", "prepare",
+    "complete", "finish", "bring", "pick", "drop", "buy", "make", "write",
+    "draft", "compose",
+})
+_MAIL_CONNECTOR_PATTERN = (
+    r"(?:(?:and/or|and|or|plus|then|also|with|as\s+well\s+as|including|"
+    r"along\s+with|together\s+with|versus|vs)\b\.?\s*|[+&]\s*){1,3}"
+)
+_MAIL_IANA_ZONE = (
+    r"(?:(?:africa|america|antarctica|arctic|asia|atlantic|australia|"
+    r"europe|indian|pacific|us|canada|brazil|chile|mexico|etc)/"
+    r"[A-Za-z0-9_+-]++(?:/[A-Za-z0-9_+-]++)?+)"
+)
+_MAIL_ZONE_SUFFIX = (
+    r"(?:"
+    + _MAIL_IANA_ZONE
+    + r"|(?!(?:am|pm|st|nd|rd|th|and|or|plus|for|the|to|of|in|on|at|by|as|"
+    r"is|with|then|please|thanks|now|unread|new|latest|recent|my|our|all|"
+    r"some|any|show|list|check|read|view|see|find|get|today|tonight|"
+    r"tomorrow|yesterday|morning|afternoon|evening|night|noon|midnight|"
+    r"weekend|weeks?|months?|years?|days?|hours?|minutes?|mins?|hrs?|rest|"
+    r"end|lunch|breakfast|dinner|later|soon|early|late|upcoming|coming|up|"
+    r"midday|overnight|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun|monday|"
+    r"tuesday|wednesday|thursday|friday|saturday|sunday|jan|feb|mar|apr|may|"
+    r"jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|"
+    r"july|august|september|october|november|december|past|starting|since|"
+    r"about|right|during|over|from|until|till|through|after|before|around|"
+    r"between|this|next|last|within|half|a|an|one|two|three|four|five|six|"
+    r"seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
+    r"seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|few|"
+    r"couple|several)\b)"
+    r"[A-Za-z]{2,5}"
+    r"(?:[+-]\d{1,2}(?::\d{2})?(?![A-Za-z0-9:]))?+"
+    r")"
+)
+_MAIL_CLOCK_UNIT = (
+    r"(?:"
+    r"(?:\d{1,2}(?::\d{2}){1,2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))"
+    r"(?:\s*" + _MAIL_ZONE_SUFFIX + r")?"
+    r"|\d{1,2}(?:st|nd|rd|th)?"
+    r")"
+    r"(?![A-Za-z0-9])"
+)
+_MAIL_TEMPORAL_UNIT = (
+    r"(?:"
+    r"today|tonight|tomorrow|yesterday|morning|afternoon|evening|night|"
+    r"noon|midnight|weekend|weeks?|months?|years?|days?|hours?|"
+    r"minutes?|mins?|hrs?|rest|end|lunch|breakfast|dinner|later|now|soon|"
+    r"early|late|upcoming|coming|up|midday|overnight|half|"
+    r"a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|"
+    r"thirty|forty|fifty|sixty|few|couple|several|"
+    r"(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|"
+    r"thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)|"
+    r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
+    r"jul(?:y)?|aug(?:ust)?|sep(?:tember|t)?|oct(?:ober)?|nov(?:ember)?|"
+    r"dec(?:ember)?|"
+    r"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}(?:/\d{2,4})?|"
+    + _MAIL_CLOCK_UNIT
+    + r")"
+    r"(?![A-Za-z0-9])"
+)
+_MAIL_TEMPORAL_PREP = (
+    r"(?:for|on|during|in|over|by|from|until|till|through|after|before|at|"
+    r"to|of|around|between|and|the|this|next|last|past|starting|"
+    r"since|about|right|within)"
+)
+_MAIL_TEMPORAL_PATTERN = (
+    r"(?:(?:" + _MAIL_TEMPORAL_PREP + r")\s+)*"
+    r"(?:" + _MAIL_TEMPORAL_UNIT + r")"
+    r"(?:(?:\s*[-–—]\s*|\s+)(?:(?:" + _MAIL_TEMPORAL_PREP + r")\s+)*"
+    r"(?:" + _MAIL_TEMPORAL_UNIT + r"))*"
+)
+_MAIL_TEMPORAL_FULL_RE = re.compile(
+    r"^(?:" + _MAIL_TEMPORAL_PATTERN + r")$", re.I,
+)
+_MAIL_TRAILING_FILLER_RE = re.compile(
+    r"^(?:(?:please|pls|plz|thanks|thank\s+you|now|asap|quickly|briefly)"
+    r"\b[\s,.-]*){0,3}$",
+    re.I,
+)
+_LEADING_MAIL_FILLER_RE = re.compile(
+    r"^\s*(?:(?:[,;:.\-–—]+\s*)?"
+    r"(?:please|pls|plz|thanks|thank\s+you|now|asap|quickly|briefly|"
+    r"maybe|perhaps|possibly|probably)"
+    r"\b\s*(?:[,;:.\-–—]\s*)?)+",
+    re.I,
+)
+_MAIL_LEADING_CONNECTIVE_RE = re.compile(
+    r"^\s*(?:(?:[,;:.\-–—]+\s*)?"
+    r"(?:just|only|merely|simply|for|about|of|regarding|concerning)"
+    r"\b\s*(?:[,;:]\s*)?)+",
+    re.I,
+)
+_TIME_RESIDUE_RE = re.compile(
+    r"^\s*(?:"
+    r"[:/]\d{1,4}(?:[:/]\d{1,4})?\s*(?:am|pm)?\s*"
+    r"(?:(?-i:[A-Z]{2,5})|" + _MAIL_IANA_ZONE + r"|"
+    r"utc|gmt|edt|est|pdt|pst|cdt|cst|mdt|mst|ist|cet|cest|bst|jst|"
+    r"aest|et|pt)?"
+    r"|/[A-Za-z][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+)*"
+    r"|[+-]\d{1,2}(?::\d{2})?"
+    r")\s*[,;:]?\s*",
+    re.I,
+)
+_MAIL_TIME_SCAN_TOKEN_RE = re.compile(
+    r"^(?:today|tonight|tomorrow|yesterday|morning|afternoon|evening|night|"
+    r"noon|midnight|weekend|weeks?|months?|years?|days?|rest|"
+    r"end|lunch|breakfast|dinner|later|now|soon|early|late|upcoming|coming|"
+    r"up|half|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
+    r"twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|"
+    r"twenty|thirty|forty|fifty|sixty|few|couple|several|"
+    r"for|on|during|in|over|by|from|until|till|through|after|before|at|"
+    r"to|of|the|this|next|last|coming|past|around|between|starting|since|"
+    r"about|right|within|"
+    r"am|pm|utc|gmt|edt|est|pdt|pst|cdt|cst|mdt|mst|ist|cet|cest|bst|"
+    r"jst|aest|et|pt|"
+    r"(?-i:[A-Z]{2,5})|" + _MAIL_IANA_ZONE + r"|"
+    r"mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|"
+    r"thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|"
+    r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
+    r"jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|"
+    r"dec(?:ember)?|please|pls|plz|thanks|thank|you|"
+    r"\d{1,2}(?::\d{2}){0,2}\s*(?:am|pm)?-"
+    r"\d{1,2}(?::\d{2}){0,2}\s*(?:am|pm)?|"
+    r"\d{1,2}(?::\d{2}){0,2}\s*(?:am|pm)|"
+    r"\d{1,2}(?::\d{2}){0,2}|\d{1,2}(?:st|nd|rd|th)?|"
+    r"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}(?:/\d{2,4})?)$",
+    re.I,
+)
+_MAIL_NEGATED_CLAUSE_RE = re.compile(
+    r"\b(?:do\s+not|don['’]?t|dont|never|without|except(?:\s+for)?|"
+    r"excluding|besides|avoid|skip)\b[^.!?\n]*",
+    re.I,
+)
+
+
+def _positive_mail_text(text: str) -> str:
+    """Drop negated clauses so prohibitions cannot create mail authority."""
+    return _MAIL_NEGATED_CLAUSE_RE.sub(" ", str(text or ""))
+
+
+def _mail_detection_scope(text: str) -> str:
+    """Limit mail-tail detection to the first positive sentence or clause."""
+    cleaned = re.sub(
+        r"\b([ap])\.m\.", r"\1m", _positive_mail_text(text), flags=re.I,
+    )
+    cleaned = re.sub(r"[ \t\r\n]+", " ", cleaned)
+    for match in re.finditer(r"[.!?](?=\s|$)", cleaned):
+        if cleaned[:match.start()].strip(" \t\r\n.,;:!?()[]{}"):
+            return cleaned[:match.start()]
+    return cleaned
+
+
+def _calendar_question_keeps_name(text: str) -> bool:
+    return bool(re.match(
+        r"^\s*(?:what(?:['’]?s|\s+is)|whats)\s+on\b",
+        str(text or ""),
+        re.I,
+    ))
+
+
+def _mail_tail_trailing_ok(tokens: list[str]) -> bool:
+    if not tokens:
+        return True
+    trailing = " ".join(tokens)
+    if _MAIL_TRAILING_FILLER_RE.fullmatch(trailing):
+        return True
+    if _MAIL_TEMPORAL_FULL_RE.fullmatch(trailing):
+        return True
+    if re.fullmatch(
+        r"from\s+[A-Za-z0-9][A-Za-z0-9'’_-]*"
+        r"(?:\s+[A-Za-z0-9][A-Za-z0-9'’_-]*){0,2}",
+        trailing,
+        re.I,
+    ):
+        return True
+    return False
+
+
+def _explicit_calendar_has_mail_tail(raw_name: str) -> bool:
+    cleaned_name = _positive_mail_text(raw_name)
+    tokens = [
+        token.strip(".,;:!?\"'“”‘’")
+        for token in cleaned_name.split()
+    ]
+    tokens = [token for token in tokens if token]
+    if len(tokens) < 2:
+        return False
+
+    def _tail_at(index: int) -> bool:
+        prefix = tokens[:index]
+        rest = tokens[index:]
+        if not prefix or not rest:
+            return False
+        inbox_like = any(
+            token.casefold() in {"inbox", "mailbox"} for token in prefix
+        )
+        position = 0
+        connector_seen = False
+        while (
+            position < len(rest)
+            and rest[position].casefold() in _MAIL_TAIL_RESTRICTOR_WORDS
+        ):
+            position += 1
+        if position >= len(rest):
+            return False
+        if (
+            rest[position].casefold() in _MAIL_EXPLICIT_COORDINATORS
+            or rest[position] in {"+", "&"}
+        ):
+            if not inbox_like:
+                return False
+            connector_seen = True
+            while position < len(rest) and (
+                rest[position].casefold() in _MAIL_EXPLICIT_COORDINATORS
+                or rest[position] in {"+", "&"}
+            ):
+                position += 1
+            if position >= len(rest):
+                return False
+        if connector_seen:
+            while (
+                position < len(rest)
+                and (
+                    rest[position].casefold() in {
+                        "please", "pls", "plz", "thanks", "now", "asap",
+                        "quickly", "briefly",
+                    }
+                    or rest[position].casefold()
+                    in _MAIL_TAIL_RESTRICTOR_WORDS
+                )
+            ):
+                position += 1
+            if (
+                position < len(rest)
+                and rest[position].casefold() in {
+                    "show", "list", "check", "view", "read", "see", "find",
+                    "get",
+                }
+            ):
+                position += 1
+        saw_determiner = False
+        if (
+            position < len(rest)
+            and rest[position].casefold() in _MAIL_TAIL_DETERMINERS
+        ):
+            saw_determiner = True
+            position += 1
+        if (
+            position < len(rest)
+            and re.fullmatch(
+                r"[A-Za-z0-9][A-Za-z0-9'’_-]*['’]s",
+                rest[position],
+                re.I,
+            )
+        ):
+            position += 1
+        modifiers = 0
+        while (
+            position < len(rest)
+            and rest[position].islower()
+            and rest[position].casefold() in _MAIL_MODIFIER_WORDS
+        ):
+            position += 1
+            modifiers += 1
+        if position >= len(rest):
+            return False
+        noun = rest[position]
+        if not _MAIL_NOUN_RE.fullmatch(noun):
+            return False
+        if not _mail_tail_trailing_ok(rest[position + 1:]):
+            return False
+        if modifiers:
+            return True
+        if not connector_seen and not saw_determiner and inbox_like:
+            return True
+        if connector_seen and re.fullmatch(_STRONG_MAIL_NOUN, noun, re.I):
+            return True
+        return False
+
+    for index in range(1, len(tokens)):
+        if _tail_at(index):
+            return True
+        token = tokens[index]
+        folded = token.casefold()
+        inbox_prefix = any(
+            item.casefold() in {"inbox", "mailbox"}
+            for item in tokens[:index]
+        )
+        if folded in _MAIL_EXPLICIT_COORDINATORS or token in {"+", "&"}:
+            if (
+                folded == "and"
+                and inbox_prefix
+                and any(
+                    item.casefold() == "between"
+                    for item in tokens[:index]
+                )
+                and index + 1 < len(tokens)
+                and _MAIL_TIME_SCAN_TOKEN_RE.fullmatch(tokens[index + 1])
+            ):
+                continue
+            break
+        if inbox_prefix and _MAIL_TIME_SCAN_TOKEN_RE.fullmatch(token):
+            continue
+        if (
+            folded in _CALENDAR_NAME_STOPWORDS
+            or folded in _CALENDAR_EXPLICIT_TRAILING_WORDS
+            or folded in _EXPLICIT_MAIL_BREAK_VERBS
+            or _calendar_non_name_followup_token(token)
+            or _is_duration_or_year_calendar_token(token)
+        ):
+            break
+    return False
+
+
+_COORDINATED_INBOX_READ_RE = re.compile(
+    r"^\s*(?:(?:\d+[.)]|[-*])\s+)?(?:please\s+)?"
+    r"(?:show|list|check|view|display|read|scan|see|"
+    r"find|search|get|what(?:['’]?s|\s+is)\s+on|whats\s+on)\b",
+    re.I,
+)
+_MAIL_READ_MODIFIERS_PATTERN = (
+    r"(?:(?:the|a|an|my|our|new|latest|recent|unread|flagged|important|"
+    r"any|some|all)\s+)*"
+)
+_MAIL_READ_OBJECT_PATTERN = (
+    _MAIL_READ_MODIFIERS_PATTERN
+    + r"(?:e-?mails?|mails?|messages?|attachments?|notifications?)\b"
+)
+_MAIL_READ_REQUEST_RE = re.compile(
+    r"^\s*(?:(?:\d+[.)]|[-*])\s+)?(?:please\s+)?"
+    r"(?:"
+    r"(?:"
+    r"(?:show(?:\s+me)?|list|check(?:ing)?(?:\s+for)?|view|display|read|"
+    r"scan|see|find|search|get|fetch|open|pull\s+up|go\s+through|"
+    r"look\s+(?:at|for)|give\s+me|tell\s+me(?:\s+about)?|know\s+about|"
+    r"summari[sz]e)\b\s+"
+    r"|(?:tell\s+me|know)\s+how\s+many\b\s+"
+    r"|(?:tell\s+me|know)\s+if\s+(?:"
+      r"(?:i|we)\s+(?:have|got|received)|"
+      r"there\s+(?:is|are|was|were))\b\s+"
+    r"|(?:do\s+(?:i|we)\s+have|have\s+(?:i|we)\s+got|got|"
+    r"did\s+(?:i|we)\s+(?:get|receive)|"
+    r"(?:is|are|was|were)\s+there)\b\s+"
+    r"|(?:what|which)\s+(?:are|were|is)\s+"
+    r"|(?:what|which|how\s+many)\s+"
+    r")"
+    + _MAIL_READ_OBJECT_PATTERN
+    + r"|has\s+(?:[A-Za-z][A-Za-z'’_-]*\s+)+"
+      r"(?:e-?mailed|mailed|messaged)\b"
+    + r"|who\s+(?:e-?mailed|mailed|messaged)\b"
+    r")",
+    re.I,
+)
+_MAIL_READ_NOUN_RE = re.compile(
+    r"^\s*(?:(?:\d+[.)]|[-*])\s+)?"
+    + _MAIL_READ_OBJECT_PATTERN,
+    re.I,
+)
+_MAIL_FOLLOWUP_SEPARATOR_RE = re.compile(
+    r"[.!?;:]+|[\r\n]+|[ \t]*[—–][ \t]+|[ \t]*-[ \t]+|,|·"
+)
+_MAIL_FOLLOWUP_FILLER_PREFIX_RE = re.compile(
+    r"^\s*(?:(?:please|pls|plz|thanks|thank\s+you)\b\s*,?\s*)+",
+    re.I,
+)
+_MAIL_FOLLOWUP_FILLER_SUFFIX_RE = re.compile(
+    r"(?:\s*,?\s*(?:please|pls|plz|thanks|thank\s+you)\b)+$",
+    re.I,
+)
+
+
+_MAIL_FOLLOWUP_WORDS = frozenset({
+    "from", "about", "regarding", "concerning", "for", "of", "in", "on",
+    "with", "to", "and", "or", "that", "which", "who", "whose", "the",
+    "a", "an", "my", "our", "your", "his", "her", "their", "this",
+    "these", "those", "any", "some", "all", "unread", "new", "latest",
+    "recent", "today", "tomorrow", "tonight", "yesterday", "please", "now",
+    "as", "at", "by", "is", "are", "was", "were", "has", "have", "had",
+})
+
+
+def _mail_recipient_verb_phrase(text: str) -> bool:
+    match = re.match(
+        r"^(?:e-?mails?|mails?|messages?)\s+([^\s,.;:!?]+)",
+        text,
+        re.I,
+    )
+    if not match:
+        return False
+    word = match.group(1)
+    return word.casefold() in {
+        "me", "us", "him", "her", "them", "you",
+    } or word.casefold() not in _MAIL_FOLLOWUP_WORDS
+
+
+def _mail_followup_prefix_is_benign(prefix: str) -> bool:
+    cleaned = prefix.strip()
+    if not cleaned:
+        return True
+    if len(cleaned) > 160:
+        return False
+    cleaned = _MAIL_FOLLOWUP_FILLER_PREFIX_RE.sub("", cleaned, count=1)
+    cleaned = _MAIL_FOLLOWUP_FILLER_SUFFIX_RE.sub("", cleaned, count=1)
+    cleaned = cleaned.strip(" ,")
+    if not cleaned:
+        return True
+    return bool(_MAIL_TEMPORAL_FULL_RE.fullmatch(cleaned))
+
+
+_NON_READ_ACTION_LEAD_RE = re.compile(
+    r"^\s*(?:(?:\d+[.)]|[-*])\s+)?(?:please\s+)?"
+    r"(?:remind|create|add|write|draft|compose|generate|draw|design|make|"
+    r"update|edit|delete|remove|move|schedule|set|send|reply|save|store|"
+    r"turn|convert|build|produce|plan)\b",
+    re.I,
+)
+_MAIL_CLAUSE_SPLIT_RE = re.compile(
+    r"[.!?;\n·]+|(?::+\s+)|(?:\s+[—–]\s+)|"
+    r"(?:\s+(?:and|then|plus)\s+)",
+    re.I,
+)
+_MAIL_FOLLOWUP_CONNECTOR_RE = re.compile(
+    r"\b(?:and(?:\s+also)?|then|plus)\b[ \t,]*",
+    re.I,
+)
+_COORDINATED_MAIL_CONNECTOR = (
+    r"(?:\s*(?:,|&|\+)\s*|"
+    r"\s+(?:and(?:\s+also)?|plus|then|or|as\s+well\s+as|"
+    r"along\s+with|together\s+with)\b\.?\s*)"
+)
+
+
+_COORDINATED_AFTER_CONNECTOR = (
+    r"(?:(?:please|pls|plz|thanks|then|also|show|list|check|view|display|"
+    r"read|see|find|get|open)\s+){0,5}(?:(?:my|our|the)\s*)?$"
+)
+
+
+def _mask_inline_dots(text: str) -> str:
+    return re.sub(
+        r"(?<=[A-Za-z0-9])\.(?=[A-Za-z0-9])", "\u00b7", str(text or ""),
+    )
+
+
+def _has_mail_read_clause(text: str) -> bool:
+    for segment in _MAIL_CLAUSE_SPLIT_RE.split(text):
+        cleaned = _FOLLOWUP_DISCOURSE_RE.sub("", segment.strip(), count=1)
+        if (
+            _COORDINATED_INBOX_READ_RE.match(cleaned)
+            or _MAIL_READ_REQUEST_RE.match(cleaned)
+            or _MAIL_READ_NOUN_RE.match(cleaned)
+        ):
+            return True
+    return False
+
+
+def _earlier_sentence_has_mail(prefix: str) -> bool:
+    prefix = _mask_inline_dots(prefix)
+    segments = re.split(
+        r"[.!?;]+|\n+|(?::+\s+)|(?:\s+[—–]\s+)",
+        prefix,
+    )
+    if len(segments) < 2:
+        return False
+    earlier = " ".join(segments[:-1])
+    return bool(re.search(
+        r"\b(?:e?mails?|mails?|messages?|attachments?|notifications?)\b",
+        _positive_mail_text(earlier),
+        re.I,
+    ))
+
+
+def _coordinated_mail_prefix(prefix: str) -> bool:
+    prefix = _mask_inline_dots(prefix)
+    if re.search(
+        r"\b(?:e?mails?|mails?|messages?|attachments?|"
+        r"notifications?)\b[^.?!;]{0,80}"
+        + _COORDINATED_MAIL_CONNECTOR
+        + _COORDINATED_AFTER_CONNECTOR,
+        prefix,
+        re.I,
+    ):
+        return True
+    return _earlier_sentence_has_mail(prefix)
+
+
+def _calendar_exclusion_prefix(prefix: str) -> bool:
+    return bool(re.search(
+        r"\b(?:"
+        r"(?:don['’]?t|do\s+not|never|not)\s+"
+        r"(?:show|include|open|check|list|read|display|use|touch|look\s+at)\b"
+        r"|hide|hiding|omit|omitting|leave\s+out|leaving\s+out|"
+        r"rather\s+than|instead\s+of|without|except(?:\s+for)?|excluding|"
+        r"besides|skip|skipping|ignore|ignoring|avoid|avoiding|exclude"
+        r")\b[^.!?;]{0,40}$",
+        prefix,
+        re.I,
+    ))
+
+
+def _mail_only_prefix(prefix: str) -> bool:
+    prefix = _mask_inline_dots(prefix)
+    return bool(re.search(
+        r"\b(?:e?mails?|mails?|messages?|attachments?|"
+        r"notifications?)\b[^.?!;]{0,80}\b"
+        r"(?:about|regarding|concerning|mentioning|titled|ignore|ignoring|"
+        r"skip|skipping|avoid|avoiding|except(?:\s+for)?|excluding)\b"
+        r"[^.!?;]{0,40}$",
+        prefix,
+        re.I,
+    ))
+
+
+def _inbox_calendar_spans(text: str) -> list[tuple[int, int, bool]]:
+    spans: list[tuple[int, int, bool]] = []
+    for kind, pattern in _CALENDAR_NAME_PATTERNS:
+        if kind != "explicit":
+            continue
+        for match in pattern.finditer(text):
+            raw_name = match.groupdict().get("name")
+            if (
+                isinstance(raw_name, str)
+                and _calendar_name_is_inbox_like(raw_name)
+            ):
+                spans.append((*match.span(), False))
+    for match in re.finditer(
+        r"\b(?:(?:my|our|the)\s+)?(?:primary\s+)?"
+        r"(?:inbox|mailbox)\s+calendar\b",
+        text,
+        re.I,
+    ):
+        spans.append((*match.span(), True))
+    return spans
+
+
+def _mail_inbox_calendar_reference(message: str) -> str | None:
+    text = _mask_inline_dots(_normalize_request_lead(message))
+    if _NON_READ_ACTION_LEAD_RE.match(text):
+        return None
+    if not _has_mail_read_clause(text):
+        return None
+    mail_noun_re = re.compile(
+        r"\b(?:e-?mails?|mails?|messages?|attachments?|notifications?)\b",
+        re.I,
+    )
+    mail_after_re = re.compile(
+        r"\b(?:e-?mails?|mails?|messages?|attachments?|notifications?|"
+        r"e-?mailed|mailed|messaged)\b",
+        re.I,
+    )
+    for start, end, generic_span in _inbox_calendar_spans(text):
+        raw_before = text[:start]
+        raw_after = text[end:]
+        clause_before_span = re.split(r"[.!?;]", raw_before)[-1]
+        question_lead = bool(re.search(
+            r"\b(?:what(?:['’]?s)?|whats|when|which|who|anything|"
+            r"happening|scheduled|coming\s+up|look\s+(?:at|up|through|over)|"
+            r"take\s+a\s+look\s+through|review|inspect|see|check|open|"
+            r"pull\s+up|bring\s+up|get)\b",
+            clause_before_span,
+            re.I,
+        ))
+        after_surface = raw_after
+        surface_suffix = _CALENDAR_SURFACE_SUFFIX_RE.match(raw_after)
+        if surface_suffix:
+            after_surface = raw_after[surface_suffix.end():]
+        before_positive = _positive_mail_text(raw_before)
+        after_positive = _positive_mail_text(raw_after)
+        has_mail_before = bool(mail_noun_re.search(before_positive))
+        has_mail_after = bool(mail_after_re.search(after_positive))
+        if _calendar_mention_negated(text, start):
+            continue
+        if _calendar_exclusion_prefix(raw_before) and has_mail_before:
+            return "mail_only"
+        if _coordinated_mail_prefix(before_positive):
+            return "coordinated"
+        if _mail_only_prefix(before_positive):
+            return "mail_only"
+        if has_mail_after:
+            for separator in _MAIL_FOLLOWUP_SEPARATOR_RE.finditer(after_surface):
+                if separator.start() > 160:
+                    break
+                if not _mail_followup_prefix_is_benign(
+                    after_surface[:separator.start()]
+                ):
+                    continue
+                follow_up = _FOLLOWUP_DISCOURSE_RE.sub(
+                    "", after_surface[separator.end():], count=1,
+                )
+                if (
+                    _COORDINATED_INBOX_READ_RE.match(follow_up)
+                    or _MAIL_READ_REQUEST_RE.match(follow_up)
+                ):
+                    return "coordinated"
+                if (
+                    _MAIL_READ_NOUN_RE.match(follow_up)
+                    and not _mail_recipient_verb_phrase(follow_up)
+                ):
+                    if surface_suffix or re.search(
+                        r"^\s*" + _REQUEST_PREFIX
+                        + r"(?:show|list|read|give|get)\b[^.!?]{0,80}\b"
+                          r"(?:events?|appointments?|meetings?)\b",
+                        raw_before,
+                        re.I,
+                    ):
+                        return "coordinated"
+                    if generic_span:
+                        return "coordinated" if question_lead else "mail_only"
+            if not _explicit_calendar_mail_tail_present(text):
+                for connector in _MAIL_FOLLOWUP_CONNECTOR_RE.finditer(
+                    after_surface
+                ):
+                    if connector.start() > 160:
+                        break
+                    if not _mail_followup_prefix_is_benign(
+                        after_surface[:connector.start()]
+                    ):
+                        continue
+                    follow_up = _FOLLOWUP_DISCOURSE_RE.sub(
+                        "", after_surface[connector.end():], count=1,
+                    )
+                    if _MAIL_READ_REQUEST_RE.match(follow_up):
+                        return "coordinated"
+    return None
+
+
+_RESIDUAL_MAIL_RE = re.compile(
+    r"\b(?:e-?mails?|mails?|messages?|e-?mailed|mailed|messaged|"
+    r"unread|attachments?|notifications?)\b",
+    re.I,
+)
+_RESIDUAL_EVENT_RE = re.compile(
+    r"\b(?:events?|appointments?|meetings?|agenda|schedule)\b",
+    re.I,
+)
+_RESIDUAL_INBOX_CLAUSE_SPLIT_RE = re.compile(
+    r"[.!?;,\n·]+|(?::+\s+)|(?:\s+[—–]\s+)|"
+    r"(?:\s+(?:and|then|plus)\s+)",
+    re.I,
+)
+_RESIDUAL_MAIL_VERB_RE = re.compile(
+    r"\b(?:e-?mailed|mailed|messaged|(?:e-?mail|mail|message)\s+(?:me|us))\b",
+    re.I,
+)
+_RESIDUAL_MAIL_ABOUT_RE = re.compile(
+    r"\b(?:e-?mails?|mails?|messages?|notifications?|unread)\s+"
+    r"(?:about|regarding|on|for)\b",
+    re.I,
+)
+_RESIDUAL_EVENT_MAIL_NOUN_RE = re.compile(
+    r"\b(?:e-?mails?|mails?|messages?|unread)\b",
+    re.I,
+)
+_REPLY_RECIPIENT = (
+    r"(?!(?:Yes|No|True|False|In|English|Spanish|Now|Question|Briefly|"
+    r"This|That|It|The|A|An|Please|Okay|OK|Well)\b)"
+    r"(?:(?-i:[A-Z])[A-Za-z'’.-]*|him|her|them)"
+)
+_REPLY_RECIPIENT_WORD = (
+    r"(?:(?-i:[A-Z])[A-Za-z'’.-]*|him|her|them|[a-z][a-z'’-]*)"
+)
+_REPLY_ARTICLE = r"(?:a|an|the|my|our|your|his|her|their)"
+_REPLY_ADJECTIVES = r"(?:(?:[A-Za-z][A-Za-z-]*)\s+){0,2}"
+_REPLY_ACTION_BODY = (
+    r"(?:"
+    r"(?:reply|respond)\s+to\s+"
+    r"(?!(?:me|us|this|that|it|these|those|the|a|an|my|our|your|their|"
+    r"above|everything|anything)\b)"
+    + _REPLY_RECIPIENT_WORD + r"\b|"
+    r"answer\s+" + _REPLY_RECIPIENT + r"\b|"
+    r"get\s+back\s+to\s+" + _REPLY_RECIPIENT + r"\b|"
+    r"(?:compose|write|send|draft)\s+" + _REPLY_RECIPIENT_WORD + r"\s+"
+    + _REPLY_ARTICLE + r"\s+" + _REPLY_ADJECTIVES
+    + r"(?:reply|response)\b|"
+    r"(?:compose|write|send|draft)\s+" + _REPLY_ARTICLE + r"\s+"
+    + _REPLY_ADJECTIVES + r"reply\b|"
+    r"(?:compose|write|send|draft)\s+" + _REPLY_ARTICLE + r"\s+"
+    + _REPLY_ADJECTIVES + r"response\s+to\s+" + _REPLY_RECIPIENT + r"\b"
+    r")"
+)
+_RESIDUAL_REPLY_ACTION_RE = re.compile(r"\b" + _REPLY_ACTION_BODY, re.I)
+_RESIDUAL_REPLY_LEAD_RE = re.compile(
+    r"^(?:(?:please|then|also|can\s+you|could\s+you|would\s+you)\s+)*"
+    + _REPLY_ACTION_BODY,
+    re.I,
+)
+
+
+def _separate_reply_request(message: str) -> bool:
+    text = _mask_inline_dots(_normalize_request_lead(message))
+    for start, end, _generic in _inbox_calendar_spans(text):
+        raw_before = text[:start]
+        if (
+            _calendar_mention_negated(text, start)
+            or _calendar_exclusion_prefix(raw_before)
+        ):
+            continue
+        clauses = (
+            _RESIDUAL_INBOX_CLAUSE_SPLIT_RE.split(raw_before)
+            + _RESIDUAL_INBOX_CLAUSE_SPLIT_RE.split(text[end:])
+        )
+        for clause in clauses:
+            if _RESIDUAL_REPLY_LEAD_RE.match(
+                _positive_mail_text(clause).strip()
+            ):
+                return True
+    return False
+_RESIDUAL_LEADING_TIME_RE = re.compile(
+    r"^(?:(?:today|tonight|tomorrow|yesterday|now|currently|right\s+now|"
+    r"this\s+(?:morning|afternoon|evening|week|month)|next\s+(?:week|month)|"
+    r"for\s+(?:today|tomorrow|tonight|this\s+(?:week|month)))\b[\s,:-]*)+",
+    re.I,
+)
+
+
+def _residual_clause_at_span(text: str, start: int, end: int) -> str:
+    clause_start = 0
+    for separator in _RESIDUAL_INBOX_CLAUSE_SPLIT_RE.finditer(text[:start]):
+        clause_start = separator.end()
+    clause_end = len(text)
+    separator = _RESIDUAL_INBOX_CLAUSE_SPLIT_RE.search(text[end:])
+    if separator:
+        clause_end = end + separator.start()
+    return text[clause_start:clause_end]
+
+
+def _inbox_calendar_residual_analysis(
+    message: str,
+) -> tuple[bool, bool, bool, bool]:
+    text = _mask_inline_dots(_normalize_request_lead(message))
+    spans = _inbox_calendar_spans(text)
+    if not spans:
+        return False, False, False, False
+    whats_on_inbox = bool(
+        re.match(r"^\s*(?:what(?:['’]?s|\s+is)?|whats)\s+on\b", text, re.I)
+    )
+    panel_surface = bool(_calendar_surface_navigation_request(message))
+    mail_scope_context = False
+    residual_mail = False
+    residual_request = False
+    for start, end, _generic in spans:
+        raw_before = text[:start]
+        if (
+            _calendar_mention_negated(text, start)
+            or _calendar_exclusion_prefix(raw_before)
+        ):
+            continue
+        prep_match = re.search(
+            r"\b(in|on|from|for|of|about|regarding|concerning|"
+            r"mentioning|titled)\s+"
+            r"(?:(?:my|our|the|[\w'’\"“”‘’-]+)\s+){0,6}$",
+            raw_before,
+            re.I,
+        )
+        if prep_match:
+            prep = prep_match.group(1).casefold()
+            before_prep = raw_before[:prep_match.start()].rstrip()
+            event_calendar_lead = bool(re.search(
+                r"\b(?:what(?:['’]?s|\s+is)?|whats|anything|happening|"
+                r"going\s+on|scheduled|coming(?:\s+up)?|next|have|got|"
+                r"events?|appointments?|meetings?|agenda|calendar)\s*$",
+                before_prep,
+                re.I,
+            ))
+            if prep != "on" or not event_calendar_lead:
+                mail_scope_context = True
+        if _CALENDAR_SURFACE_SUFFIX_RE.match(text[end:]):
+            panel_surface = True
+        clause_at_span = _residual_clause_at_span(text, start, end)
+        if _NON_READ_ACTION_LEAD_RE.match(
+            _positive_mail_text(clause_at_span).strip()
+        ):
+            continue
+        before_segments = _RESIDUAL_INBOX_CLAUSE_SPLIT_RE.split(raw_before)
+        after_segments = _RESIDUAL_INBOX_CLAUSE_SPLIT_RE.split(text[end:])
+        clauses = [*before_segments, *after_segments]
+        for clause in clauses:
+            positive_clause = _positive_mail_text(clause)
+            if not (
+                _RESIDUAL_MAIL_RE.search(positive_clause)
+                or _RESIDUAL_REPLY_ACTION_RE.search(positive_clause)
+            ):
+                continue
+            normalized = _FOLLOWUP_DISCOURSE_RE.sub(
+                "", positive_clause.strip(), count=1,
+            )
+            normalized = _RESIDUAL_LEADING_TIME_RE.sub(
+                "", normalized, count=1,
+            ).strip()
+            request_match = bool(
+                _MAIL_READ_REQUEST_RE.match(normalized)
+                or _COORDINATED_INBOX_READ_RE.match(normalized)
+            )
+            if whats_on_inbox and not request_match and not (
+                _RESIDUAL_EVENT_RE.search(clause)
+                and _RESIDUAL_EVENT_MAIL_NOUN_RE.search(positive_clause)
+            ):
+                continue
+            if _RESIDUAL_EVENT_RE.search(clause) and not (
+                _RESIDUAL_MAIL_VERB_RE.search(positive_clause)
+                or _RESIDUAL_MAIL_ABOUT_RE.search(positive_clause)
+                or _RESIDUAL_EVENT_MAIL_NOUN_RE.search(positive_clause)
+            ):
+                continue
+            residual_mail = True
+            if request_match:
+                residual_request = True
+    return residual_mail, residual_request, panel_surface, mail_scope_context
+
+
+def _inbox_calendar_residual_mail(message: str) -> bool:
+    return (
+        _inbox_calendar_residual_analysis(message)[0]
+        or _separate_reply_request(message)
+    )
+
+
+def _coordinated_mail_before_inbox_calendar(message: str) -> bool:
+    return _mail_inbox_calendar_reference(message) == "coordinated"
+
+
+def _coordinated_inbox_calendar_families(
+    message: str, *, include_calendar: bool = True,
+) -> frozenset[str]:
+    text = _normalize_request_lead(message)
+    scope = _mask_inline_dots(text)
+    scope = re.sub(
+        r"\b(?:(?:my|our|the)\s+)?(?:primary\s+)?"
+        r"(?:inbox|mailbox)\s+calendar\b",
+        " ",
+        scope,
+        flags=re.I,
+    )
+    resolved = _named_calendar_for_request(text)
+    if resolved:
+        scope = _calendar_scope_without_name(scope, resolved)
+    families = {"email"} | ({"calendar"} if include_calendar else set())
+    for family, pattern in _FAMILY_WORDS.items():
+        if family in families:
+            continue
+        if re.search(pattern, scope, re.I):
+            families.add(family)
+    return frozenset(families)
+
+
+def _explicit_calendar_mail_tail_present(message: str) -> bool:
+    text = _normalize_request_lead(message)
+    if not re.match(
+        r"^\s*(?:please\s+)?(?:show|list|check|view|display|read|scan|see|"
+        r"find|search|get|what(?:['’]?s|\s+is)\s+on|whats\s+on)\b",
+        text,
+        re.I,
+    ):
+        return False
+    question_keeps = _calendar_question_keeps_name(text)
+    for kind, pattern in _CALENDAR_NAME_PATTERNS:
+        if kind != "explicit":
+            continue
+        for match in pattern.finditer(text):
+            raw_name = match.groupdict().get("name")
+            if not isinstance(raw_name, str):
+                continue
+            inbox_like = _calendar_name_is_inbox_like(raw_name)
+            if question_keeps and inbox_like:
+                continue
+            if _explicit_calendar_has_mail_tail(raw_name):
+                return True
+            if inbox_like:
+                prefix = _positive_mail_text(text[:match.start()])
+                if (
+                    not re.search(
+                        r"\b(?:events?|appointments?|meetings?)\b",
+                        prefix,
+                        re.I,
+                    )
+                    and re.search(
+                        r"\b(?:e?mails?|mails?|messages?|attachments?|"
+                        r"notifications?)\b[^.!?;]{0,60}\b"
+                        r"(?:on|in|from|for)\s+(?:(?:my|our|the)\s*)?$",
+                        prefix,
+                        re.I,
+                    )
+                ):
+                    return True
+    return False
+
+
 def _normalize_explicit_calendar_name(
     raw_name: str, *, followed_by_calendar: bool = False,
 ) -> str:
@@ -3629,14 +4975,31 @@ def _normalize_explicit_calendar_name(
         token = tokens[index]
         folded = token.casefold()
         if not selected:
-            if (folded in _CALENDAR_NAME_STOPWORDS
-                    or folded in _CALENDAR_EXPLICIT_TRAILING_WORDS
-                    or _is_duration_or_year_calendar_token(token)):
+            if (
+                (
+                    folded in _CALENDAR_NAME_STOPWORDS
+                    and not (
+                        token[:1].isupper() and folded in {"view", "tab"}
+                    )
+                )
+                or folded in _CALENDAR_EXPLICIT_TRAILING_WORDS
+                or _is_duration_or_year_calendar_token(token)
+            ):
                 return ""
             selected.append(token)
             index += 1
             continue
-        if folded in _CALENDAR_EXPLICIT_TRAILING_WORDS:
+        if (
+            folded in _CALENDAR_EXPLICIT_TRAILING_WORDS
+            or folded == "yesterday"
+            or (folded == "later" and index + 1 < len(tokens))
+            or (
+                folded == "coming"
+                and index + 1 < len(tokens)
+                and tokens[index + 1].casefold() == "up"
+            )
+            or _calendar_non_name_followup_token(token)
+        ):
             break
         if folded in {"and", "&"}:
             if followed_by_calendar or index + 1 >= len(tokens):
@@ -3647,6 +5010,7 @@ def _normalize_explicit_calendar_name(
                 (following[0].isupper() or following[0].isdigit())
                 and following_folded not in _CALENDAR_NAME_STOPWORDS
                 and following_folded not in _CALENDAR_EXPLICIT_TRAILING_WORDS
+                and following_folded not in _CALENDAR_NON_NAME_FOLLOWUP
                 and not _is_duration_or_year_calendar_token(following)
             ):
                 selected.extend((token, following))
@@ -3659,8 +5023,13 @@ def _normalize_explicit_calendar_name(
                 index += 1
                 continue
             break
-        if (folded not in _CALENDAR_NAME_STOPWORDS
-                and not _is_duration_or_year_calendar_token(token)):
+        if (
+            (
+                folded not in _CALENDAR_NAME_STOPWORDS
+                or (token[:1].isupper() and folded in {"view", "tab"})
+            )
+            and not _is_duration_or_year_calendar_token(token)
+        ):
             selected.append(token)
             index += 1
             continue
@@ -3687,18 +5056,238 @@ _COORDINATED_GENERIC_CALENDAR_RE = re.compile(
     + r"(?:(?:my|our|the)\s+)?calend(?:ar|er)s?\b",
     re.I,
 )
+_CALENDAR_SEPARATOR_PROPER = (
+    r"(?:\s*,\s*(?:(?:&|\+)|"
+    r"(?i:\b(?:and/or|and(?:\s+also)?|or(?:\s+also)?|plus|"
+    r"as\s+well\s+as|versus|along\s+with|together\s+with|vs)\b\.?))\s*"
+    r"|\s*(?:(?:,|/|;|&|\+)|"
+    r"(?i:\b(?:and/or|and(?:\s+also)?|or(?:\s+also)?|plus|"
+    r"as\s+well\s+as|versus|along\s+with|together\s+with|vs)\b\.?))\s*)"
+)
+_CALENDAR_NON_NAME_FOLLOWUP = frozenset({
+    "utc", "gmt", "est", "pst", "pdt", "cst", "cdt", "mst", "mdt", "ist",
+    "cet", "cest", "bst", "jst", "aest", "et", "pt", "json", "yaml", "xml",
+    "csv", "html", "markdown", "zoom", "slack", "teams", "attendees",
+    "locations", "times", "details", "links", "sorted", "chronologically",
+    "room", "thanks", "briefly", "bullets", "q1", "q2", "q3", "q4",
+    "descriptions", "guests", "reminders", "grouped", "ordered", "plain",
+    "summary", "summaries", "overview", "overviews", "recap", "recaps",
+    "pdf", "ics", "including",
+})
+_CALENDAR_AMBIGUOUS_NAME_END_WORDS = frozenset({
+    "room", "reminders", "teams", "times", "details", "locations", "links",
+    "q1", "q2", "q3", "q4", "pt", "et", "guests", "summaries", "slack",
+    "attendees",
+})
+_CALENDAR_CLEAR_FOLLOWUP_WORDS = (
+    _CALENDAR_NON_NAME_FOLLOWUP - _CALENDAR_AMBIGUOUS_NAME_END_WORDS
+)
+
+
+def _calendar_non_name_followup_token(token: str) -> bool:
+    folded = token.casefold()
+    if folded in _CALENDAR_AMBIGUOUS_NAME_END_WORDS:
+        # These words commonly end real calendar names ("Conference room",
+        # "Medication reminders", "Prayer times", "Marketing Q3",
+        # "Morning PT"). Keep them when they directly follow the name.
+        return False
+    if folded in _CALENDAR_CLEAR_FOLLOWUP_WORDS:
+        # Presentation/follow-up markers always end the explicit name,
+        # regardless of sentence case ("Work Including attendees").
+        return True
+    return False
+
+
+_CALENDAR_TAIL_PREFIX_RE = re.compile(
+    r"^" + _CALENDAR_SEPARATOR_PROPER
+    + r"(?:(?:also|too)\s+)?(?:(?:on|in|from|under)\s+)?"
+    r"(?:(?:my|our|the)\s+)?",
+    re.I,
+)
+_CALENDAR_TAIL_LATER_PREFIX_RE = re.compile(
+    _CALENDAR_SEPARATOR_PROPER
+    + r"(?:(?:also|too)\s+)?(?:(?:on|in|from|under)\s+)?"
+    r"(?:(?:my|our|the)\s+)?",
+    re.I,
+)
+_CALENDAR_TAIL_WORD_RE = re.compile(
+    r"\s*([A-Za-z0-9][A-Za-z0-9&'’_-]*)",
+)
+_CALENDAR_TAIL_MORE_WORD_RE = re.compile(
+    r"\s+(?:(&\s+)?)([A-Za-z0-9][A-Za-z0-9&'’_-]*)",
+)
+def _calendar_tail_parse_name(tail: str, position: int) -> int | None:
+    match = _CALENDAR_TAIL_WORD_RE.match(tail, position)
+    if not match:
+        return None
+    token = match.group(1)
+    folded = token.casefold()
+    if folded in {"email", "mail", "message", "messages"}:
+        following = re.match(
+            r"\s+([A-Za-z0-9][A-Za-z0-9&'’_-]*)",
+            tail[match.end():],
+        )
+        if (
+            following
+            and following.group(1).casefold() not in {
+                "events", "event", "calendar", "calendars", "alerts",
+                "notifications", "digest", "updates", "reminders", "team",
+                "inbox", "mailbox",
+            }
+        ):
+            return None
+    is_strong = folded in _CALENDAR_TAIL_STRONG_NAMES
+    if (
+        (folded in _CALENDAR_NAME_STOPWORDS and not is_strong)
+        or folded in _CALENDAR_EXPLICIT_TRAILING_WORDS
+        or folded in _CALENDAR_NON_NAME_FOLLOWUP
+        or folded in {"events"}
+        or _is_duration_or_year_calendar_token(token)
+    ):
+        return None
+    if not (
+        token[0].isupper()
+        or folded in _CALENDAR_LOWERCASE_NAME_WORDS
+    ):
+        return None
+    end = match.end()
+    continuation = False
+    while True:
+        more = _CALENDAR_TAIL_MORE_WORD_RE.match(tail, end)
+        if not more:
+            break
+        next_token = more.group(2)
+        next_folded = next_token.casefold()
+        if next_folded in _CALENDAR_EXPLICIT_CONNECTORS:
+            break
+        if (
+            next_folded in _CALENDAR_NAME_STOPWORDS
+            or next_folded in _CALENDAR_EXPLICIT_TRAILING_WORDS
+            or next_folded in _CALENDAR_NON_NAME_FOLLOWUP
+            or _is_duration_or_year_calendar_token(next_token)
+        ):
+            break
+        can_continue = (
+            next_token[0].isupper()
+            or next_token[0].isdigit()
+            or next_folded in _CALENDAR_TAIL_QUALIFIER_WORDS
+            or next_folded in _CALENDAR_LOWERCASE_NAME_WORDS
+        )
+        if can_continue:
+            end = more.end()
+            continuation = True
+            continue
+        break
+    rest = tail[end:].lstrip()
+    if not rest:
+        return end
+    if rest[0] in ".,;:!?—–-(":
+        return end
+    next_match = re.match(r"([&A-Za-z0-9][A-Za-z0-9&'’_-]*)", rest)
+    if not next_match:
+        return None
+    next_word = next_match.group(1).casefold()
+    if (
+        next_word in _CALENDAR_TAIL_ALLOWED_NEXT_WORDS
+        or next_word in _CALENDAR_NON_NAME_FOLLOWUP
+        or next_word in _CALENDAR_EXPLICIT_TRAILING_WORDS
+    ):
+        return end
+    return None
+
+
+def _calendar_tail_later_name_allowed(tail: str, match, position: int) -> bool:
+    if _calendar_tail_parse_name(tail, position) is None:
+        return False
+    first = _CALENDAR_TAIL_WORD_RE.match(tail, position)
+    if not first:
+        return False
+    token = first.group(1)
+    if not (token[0].isupper() or token[0].isdigit()):
+        return False
+    folded = token.casefold()
+    if folded in _CALENDAR_TAIL_STRONG_NAMES:
+        return True
+    if (
+        folded not in _CALENDAR_LOWERCASE_NAME_WORDS
+        and folded not in _CALENDAR_TAIL_QUALIFIER_WORDS
+    ):
+        return False
+    # A capitalized known word introducing a longer proper phrase
+    # ("and Project Beta") or a lowercase team/department label
+    # ("and the HR team") is not a second calendar in the late fallback.
+    rest = tail[first.end():]
+    return not bool(
+        re.match(r"\s+[A-Z]", rest)
+        or re.match(r"\s+(?:team|department|dept|group|club)\b", rest)
+    )
+
+
+def _calendar_tail_mentions_additional_name(tail: str) -> bool:
+    tail = re.sub(r"[ \t\r\n]+", " ", str(tail or ""))
+    prefix = _CALENDAR_TAIL_PREFIX_RE.match(tail)
+    if prefix:
+        position = prefix.end()
+        if _calendar_tail_parse_name(tail, position) is not None:
+            return True
+    else:
+        position = 0
+    # A short follow-up clause may sit before the second calendar name
+    # ("and highlight conflicts and Personal", "in UTC and Personal",
+    # "also and Personal"); scan later separators in the same sentence, but
+    # after non-calendar text only accept strong or explicitly determined
+    # calendar names so people, places, projects, time zones, and follow-up
+    # sentences do not unseal a single named calendar.
+    sentence_end = re.search(r"(?<!vs)[.!?]", tail[position:], re.I)
+    segment = tail[position:position + sentence_end.start()] if sentence_end else tail[position:]
+    for match in _CALENDAR_TAIL_LATER_PREFIX_RE.finditer(segment):
+        next_position = position + match.end()
+        if (
+            next_position > position
+            and _calendar_tail_later_name_allowed(tail, match, next_position)
+        ):
+            return True
+    return False
+
+
 _CALENDAR_CONTINUATION_RE = re.compile(
     _CALENDAR_SEPARATOR
     + r"(?:(?:also|too)\s+)?"
     r"(?:"
     r"(?:(?:my|our|the)\s+)?calend(?:ar|er)s?\b"
     r"|(?:(?:my|our|the)\s+)?(?:"
-    + _QUOTED_CALENDAR_BODY
+    + _QUOTED_CALENDAR_BODY + r"[ \t]+"
     + r"|(?:(?:&|[A-Za-z0-9][A-Za-z0-9&'’_-]*)[ \t]+){0,4})"
     r"calend(?:ar|er)s?\b"
     r")",
     re.I,
 )
+
+
+_CALENDAR_IANA_REGIONS = frozenset({
+    "africa", "america", "antarctica", "arctic", "asia", "atlantic",
+    "australia", "europe", "indian", "pacific", "us", "canada", "brazil",
+    "chile", "mexico", "etc",
+})
+
+
+def _calendar_iana_timezone_token_at(text: str, position: int) -> bool:
+    if (
+        position <= 0
+        or position + 1 >= len(text)
+        or text[position] != "/"
+        or not (text[position - 1].isalnum() or text[position - 1] in "_-+")
+        or not text[position + 1].isalnum()
+    ):
+        return False
+    start = position
+    while start > 0 and (text[start - 1].isalnum() or text[start - 1] in "_-+"):
+        start -= 1
+    end = position + 1
+    while end < len(text) and (text[end].isalnum() or text[end] in "_-+/"):
+        end += 1
+    region = text[start:end].split("/", 1)[0].casefold()
+    return region in _CALENDAR_IANA_REGIONS
 
 
 def _named_calendar_for_request(message: str) -> str | None:
@@ -3711,10 +5300,44 @@ def _named_calendar_for_request(message: str) -> str | None:
             start, end = match.span()
             if _calendar_mention_negated(text, start):
                 continue
-            if kind in {"coordinated", "coordinated_quoted_named"} or kind.startswith("paired_"):
+            if kind in {"coordinated", "coordinated_quoted_named"}:
+                multiple_calendar_mentions = True
+            elif kind.startswith("paired_") and kind != "paired_before":
                 multiple_calendar_mentions = True
             groups = match.groupdict()
             if kind.startswith("paired_"):
+                if kind == "paired_before":
+                    raw1, raw2 = groups.get("name1"), groups.get("name2")
+                    if isinstance(raw1, str) and isinstance(raw2, str):
+                        connector = text[
+                            match.span("name1")[1]:match.span("name2")[0]
+                        ].strip()
+                        part1 = re.sub(
+                            r"\s+", " ", raw1,
+                        ).strip(" .,;:!?\"'“”‘’")
+                        part2 = re.sub(
+                            r"\s+", " ", raw2,
+                        ).strip(" .,;:!?\"'“”‘’")
+                        if (
+                            connector.casefold() in {"and", "&"}
+                            and part1 and part2
+                            and not _explicit_calendar_name_spans_multiple(
+                                f"{part1} and {part2}"
+                            )
+                        ):
+                            if (
+                                _CALENDAR_CONTINUATION_RE.match(text[match.end():])
+                                or _calendar_tail_mentions_additional_name(
+                                    text[match.end():],
+                                )
+                            ):
+                                multiple_calendar_mentions = True
+                            else:
+                                covered.append(match.span())
+                                compound = f"{part1} and {part2}"
+                                found.setdefault(compound.casefold(), compound)
+                            continue
+                multiple_calendar_mentions = True
                 for key in ("name1", "name2"):
                     raw_part = groups.get(key)
                     if not isinstance(raw_part, str):
@@ -3741,6 +5364,143 @@ def _named_calendar_for_request(message: str) -> str | None:
             name = re.sub(r"\s+", " ", raw_name).strip(" .,;:!?\"'“”‘’")
             if not name:
                 continue
+            if (
+                kind.startswith("before_")
+                and _inbox_calendar_name_has_lowercase_tail(name)
+            ):
+                continue
+            if _calendar_name_is_inbox_like(name):
+                tail = text[name_end:]
+                mail_noun = (
+                    r"(?:emails?|mails?|mail|messages?|attachments?|"
+                    r"notifications?)"
+                )
+                strong_mail = _STRONG_MAIL_NOUN
+                direct_mail = _DIRECT_MAIL_NOUN
+                determiners = (
+                    r"(?:my|our|the|a|an|your|their|his|her|any|some|all|"
+                    r"these|those)"
+                )
+                modifiers = (
+                    r"(?:unread|new|latest|recent|hidden|important|flagged|"
+                    r"saved|draft|other|more|additional)"
+                )
+                connectors = _MAIL_CONNECTOR_PATTERN
+                pre_noun = (
+                    r"(?:(?:" + modifiers + r"|" + determiners
+                    + r"|[A-Za-z0-9'’-]+['’]s)\s+){0,3}"
+                )
+                mail_after_calendar = False
+                calendar_match = re.match(
+                    r"\s+calend(?:ar|er)\b(?:['’]s)?(.*)$",
+                    tail,
+                    re.I | re.S,
+                )
+                if calendar_match:
+                    rest = calendar_match.group(1)
+                else:
+                    rest = tail
+                positive_rest = re.sub(
+                    r"[ \t\r\n]+", " ", _positive_mail_text(rest),
+                )
+                residue_rest = _TIME_RESIDUE_RE.sub("", positive_rest)
+                filler_rest = _LEADING_MAIL_FILLER_RE.sub(
+                    "", residue_rest,
+                )
+                connective_rest = _MAIL_LEADING_CONNECTIVE_RE.sub(
+                    "", filler_rest,
+                )
+                tail_scope = _mail_detection_scope(connective_rest)
+                mail_recipient_verb_guard = (
+                    r"(?!\s+(?:me|us|him|her|them|you)\b)"
+                    r"(?!\s+(?-i:[A-Z])[A-Za-z'’.-]*\b)"
+                    r"(?!\s+(?!(?:from|about|regarding|concerning|for|of|in|"
+                    r"on|with|to|and|or|that|which|who|this|these|those|"
+                    r"the|a|an|my|our|your|his|her|their|is|are|was|were|"
+                    r"has|have|had)\b)[A-Za-z0-9])"
+                )
+                strong_direct_match = re.match(
+                    r"\s*(?:[:;.,()\-/–—]+\s*)?"
+                    + pre_noun + direct_mail + r"\b"
+                    + mail_recipient_verb_guard,
+                    connective_rest,
+                    re.I,
+                )
+                connector_filler = (
+                    r"(?:(?:please|pls|plz|thanks|thank\s+you|now|just|only|"
+                    r"merely|simply|for|about|of|regarding|concerning)\s+){0,2}"
+                    r"(?:(?:show|list|check|view|read|see|find|get)\s+)?"
+                )
+                strong_connector_match = re.search(
+                    r"(?:^|[,\s])\s*(?:" + connectors + r")"
+                    + connector_filler + pre_noun + strong_mail + r"\b"
+                    + mail_recipient_verb_guard,
+                    tail_scope,
+                    re.I,
+                )
+                temporal_sep = r"(?:\s*[:;.,()\-/–—]+\s*|\s+)"
+                temporal_mail_match = re.match(
+                    r"\s*(?:[:;.,()\-/–—]+\s*)?"
+                    + _MAIL_TEMPORAL_PATTERN + temporal_sep
+                    + _MAIL_TAIL_RESTRICTOR_PATTERN
+                    + pre_noun + strong_mail + r"\b"
+                    + mail_recipient_verb_guard,
+                    tail_scope,
+                    re.I,
+                )
+                email_match = re.match(
+                    r"\s*(?:[:;.,()\-/–—]+\s*)?"
+                    r"(?!" + determiners + r"\b)"
+                    r"(?:(?:" + modifiers + r")\s+){0,3}emails?\b"
+                    + mail_recipient_verb_guard,
+                    connective_rest,
+                    re.I,
+                )
+                temporal_email_match = re.match(
+                    r"\s*(?:[:;.,()\-/–—]+\s*)?"
+                    + _MAIL_TEMPORAL_PATTERN + temporal_sep
+                    + _MAIL_TAIL_RESTRICTOR_PATTERN
+                    + r"(?!" + determiners + r"\b)"
+                    + r"(?:(?:" + modifiers + r")\s+){0,3}emails?\b"
+                    + mail_recipient_verb_guard,
+                    tail_scope,
+                    re.I,
+                )
+                mail_after_calendar = bool(
+                    strong_direct_match or strong_connector_match
+                    or temporal_mail_match or email_match or temporal_email_match
+                )
+                if kind == "explicit" and _explicit_calendar_has_mail_tail(raw_name):
+                    mail_after_calendar = True
+                mail_before_calendar = bool(re.search(
+                    r"\b" + mail_noun + r"\b[^.;!?]{0,80}\b"
+                    r"(?:in|from|on|for|of)\s+(?:(?:the|my|our)\s+)?"
+                    r"(?:[A-Za-z0-9&'’-]+\s+){0,2}"
+                    r"[\"'“”‘’]?(?:inbox|mailbox)[\"'“”‘’]?\s+"
+                    r"calend(?:ar|er)\b",
+                    text,
+                    re.I,
+                ))
+                if (
+                    (mail_after_calendar or mail_before_calendar)
+                    and not _calendar_question_keeps_name(text)
+                ):
+                    continue
+            if kind == "explicit" and _explicit_calendar_has_mail_tail(raw_name):
+                if not (
+                    _calendar_question_keeps_name(text)
+                    and _calendar_name_is_inbox_like(raw_name)
+                ):
+                    continue
+            if (
+                kind not in {
+                    "quoted_before", "quoted_named", "quoted_after",
+                    "coordinated_quoted_named",
+                }
+                and _explicit_calendar_name_spans_multiple(raw_name)
+            ):
+                multiple_calendar_mentions = True
+                continue
             if kind == "explicit":
                 followed_by_calendar = bool(re.match(
                     r"\s+calend(?:ar|er)s?\b", text[match.end():], re.I,
@@ -3753,6 +5513,8 @@ def _named_calendar_for_request(message: str) -> str | None:
                 name_end = _calendar_token_end(
                     text, name_start, len(name.split()),
                 )
+                if _calendar_tail_mentions_additional_name(text[name_end:]):
+                    multiple_calendar_mentions = True
             if any(not (name_end <= used_start or name_start >= used_end)
                    for used_start, used_end in covered):
                 continue
@@ -3765,6 +5527,15 @@ def _named_calendar_for_request(message: str) -> str | None:
                 or _CALENDAR_CONTINUATION_RE.match(text[end:])
             ):
                 multiple_calendar_mentions = True
+            elif (
+                _calendar_tail_mentions_additional_name(text[name_end:])
+                or (
+                    kind != "explicit"
+                    and not _calendar_iana_timezone_token_at(text, end)
+                    and _calendar_tail_mentions_additional_name(text[end:])
+                )
+            ):
+                multiple_calendar_mentions = True
             if kind == "after_calendar" and _calendar_name_continues(text, end):
                 continue
             covered.append((name_start, name_end))
@@ -3774,6 +5545,41 @@ def _named_calendar_for_request(message: str) -> str | None:
     if len(found) != 1:
         return None
     return next(iter(found.values()))
+
+
+def _calendar_name_is_inbox_like(name: str | None) -> bool:
+    return bool(re.search(r"\b(?:inbox|mailbox)\b", name or "", re.I))
+
+
+def _inbox_calendar_name_has_lowercase_tail(name: str | None) -> bool:
+    tokens = str(name or "").split()
+    for index, token in enumerate(tokens[:-1]):
+        if token.casefold() not in {"inbox", "mailbox"}:
+            continue
+        following = re.sub(r"^[^A-Za-z0-9]+", "", tokens[index + 1])
+        if following and following[0].islower():
+            return True
+    return False
+
+
+def _calendar_scope_without_name(text: str, name: str) -> str:
+    escaped = re.escape(name)
+    quoted_name = (
+        r"[\"'“”‘’]?\s*" + escaped + r"\s*[\"'“”‘’]?"
+    )
+    scope = re.sub(
+        r"\bcalend(?:ar|er)\s+(?:named|called)\s+" + quoted_name,
+        " calendar ",
+        text,
+        flags=re.I,
+    )
+    scope = re.sub(
+        r"(?<![A-Za-z0-9_])" + quoted_name + r"\s+calend(?:ar|er)\b",
+        " calendar ",
+        scope,
+        flags=re.I,
+    )
+    return scope
 
 
 def _seal_named_calendar_filter(operation, message: str):
@@ -3793,13 +5599,312 @@ def _seal_named_calendar_filter(operation, message: str):
     )
 
 
+_REQUIRED_READ_CAPABILITY_GUARD: ContextVar[bool] = ContextVar(
+    "required_read_capability_guard", default=False,
+)
+
+
+_POLITENESS_TAIL_RE = re.compile(
+    r"[\s,.]+(?:and\s+)?(?:please|pls|plz|thanks|thx|cheers|thank\s+you)"
+    r"(?:\s+(?:a\s+lot|so\s+much|very\s+much|again))?$",
+    re.I,
+)
+
+
+def _strip_trailing_politeness(text: str) -> str:
+    value = text.rstrip(" \t,.!?")
+    while value:
+        start = max(0, len(value) - 128)
+        match = _POLITENESS_TAIL_RE.search(value[start:])
+        if not match or start + match.end() != len(value):
+            break
+        value = value[:start + match.start()].rstrip(" \t,.!?")
+    return value
+
+
+def _prohibition_rescue_followup(message: str) -> str:
+    text = _normalize_request_lead(message)
+    while True:
+        lead = re.match(
+            r"^\s*(?:(?:please|ok(?:ay)?|thanks|thank\s+you|now|also|"
+            r"yes|yeah|sure|actually|then|hi|hey|hello|hiya)\b"
+            r"[\s,!.\-–—:]*)+",
+            text,
+            re.I,
+        )
+        if not lead or lead.end() == 0:
+            break
+        text = text[lead.end():].strip()
+    text = re.sub(r"^(?:just\s+)+", "", text, flags=re.I)
+    if not _is_pure_action_prohibition(text):
+        return ""
+    comma = re.search(r",\s*(?P<request>[\s\S]+)$", text)
+    if not comma:
+        return ""
+    request = comma.group("request").strip()
+    if re.search(
+        r"\b(?:not|no|never|don['’]?t|dont|do\s+not|does\s+not|did\s+not|"
+        r"won['’]?t|wouldn['’]?t|can['’]?t|cannot|shouldn['’]?t|"
+        r"couldn['’]?t|ignore|forget|stop|avoid|refrain)\b|"
+        r"\bleave\b[^,.;]{0,40}\balone\b|\b(?:or|nor)\b",
+        request,
+        re.I,
+    ):
+        return ""
+    normalized = _strip_trailing_politeness(
+        _RESCUE_PREFIX_RE.sub("", request, count=1),
+    ).strip()
+    if not _STORE_READ_CUE_RE.match(normalized):
+        return ""
+    if _coding_store_request(
+        normalized,
+        store_read_context=_store_read_context(normalized),
+    ):
+        return ""
+    return normalized
+
+
+_WRITE_STEM = (
+    r"(?:re)?(?:book|mov|add|creat|schedul|cancel|delet|updat|chang|postpon|"
+    r"shift|push|invit|block|reserv|cop|duplicat|remov|edit|mark|delay|declin|"
+    r"accept|put|set|mak|insert|run|paus|resum|complet|append|pin|unpin|"
+    r"archiv|sav|writ|draft|compos|remember|send|repl|toggl|record|renam)"
+)
+_FOLLOWUP_WRITE_ACTION_RE = re.compile(
+    r"(?:\b(?:and|then|plus|to)\b|[&,;])\s*"
+    r"(?:(?:then|also|please|just|now|go\s+ahead\s+and)\s+)*"
+    r"(?!(?<=to\s)run\b(?!\s+(?:it|them|the|my|our|these|those|all)\b))"
+    # A summary shown in the reply is output, not a store write.
+    r"(?!(?:make|write|draft|compose|create|send)\s+(?:(?:me|us)\s+)?(?:an?|the)\s+"
+    r"(?:(?:short|brief|quick|simple)\s+)?(?:summary|overview|recap|breakdown|table)"
+    r"\s*(?:$|[,.;!?]|(?:and|then)\b))"
+    + _WRITE_STEM + r"(?:e|y)?\b(?=\s*:|\s+[\w\"'“‘«`#])|"
+    r"\b(?:you|we|i)\s+(?:(?:can|could|should|will|may)\s+)?"
+    + _WRITE_STEM + r"(?:e|y)?\b|"
+    r"\b" + _WRITE_STEM + r"(?:e|y)?\s+(?:it|them|this|that|these|those)\b"
+    r"(?!(?<=this)\s+(?:week|weekend|month|quarter|year|morning|afternoon|evening|"
+    r"(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b)|"
+    r"\b(?:before|after|for|by|while|when)\s+"
+    + _WRITE_STEM + r"(?:t|l)?(?:y)?ing\b",
+    re.I,
+)
+
+
+# "Don't change anything / my calendar / any events" covers the store being read.
+_BROAD_PROHIBITION_RE = re.compile(
+    r"\b(?:do\s+not|don['’]?t|never)\s+\w+\s+(?:"
+    r"anything|any\s+changes?|"
+    r"(?:(?:any(?:\s+of)?|my|our|the)\s+)+(?:\w+\s+)?"
+    r"(?:calendars?|schedule|events|appointments|meetings|tasks|to-?dos|notes))\b"
+    r"[^,]*,",
+    re.I,
+)
+_QUESTION_LEAD_RE = re.compile(
+    r"(?:what|which|when|where|who|how|am|does|did|is|are|have|has|"
+    r"do\s+(?:i|we|you|they|my|our|the|any|these|those)|"
+    r"tell\s+me|let\s+me\s+(?:see|know))\b",
+    re.I,
+)
+# "Don't add lunch, ..." forbids a write; "if you don't mind, ..." does not.
+_LEADING_WRITE_PROHIBITION_RE = re.compile(
+    r"^\W*(?:(?:please|ok(?:ay)?|now|hey|hi|hello|also|actually|just)\b[\W_]*)*"
+    r"(?:do\s+not|don['’]?t|never)\s+(?:ever\s+|please\s+)?"
+    r"(?:" + _WRITE_STEM + r"(?:e|y)?|modify|alter|touch)\b[^,]*,",
+    re.I,
+)
+_NOTES_DESTINATION = r"\s+(?:in|into|to|as)\s+(?:(?:an?|my|our|the)\s+)?(?:new\s+)?notes?\b"
+# A summary, table, or list shown in the reply, not one saved to a store.
+_SUMMARY_OUTPUT_RE = re.compile(
+    r"\b(?:make|build|prepare|give|show|write|draft|compose|create|compile|"
+    r"generate|produce|send)\s+(?:up\s+)?(?:(?:me|us)\s+)?(?:an?\s+|the\s+)?"
+    r"(?:(?:short|brief|quick|simple|detailed|concise|full|overall|bullet(?:ed)?)\s+)*"
+    r"(?:summary|overview|recap|breakdown|table|list)\b"
+    r"(?=\s*(?:$|[,.;:!?])|\s+(?:of|for|from|with|by|about|on|and|then|to|in|"
+    r"into|as|please|here|below|this|next|today|tomorrow)\b)"
+    r"(?!\s+(?:in|into|to)\s+(?:(?:an?|my|our|the)\s+)?(?:documents?|calendar)\b)"
+    r"(?!" + _NOTES_DESTINATION + r")"
+    r"|\breply\s+with\s+(?:an?\s+|the\s+)?(?:summary|overview|recap|breakdown)\b"
+    r"(?!\s+(?:in|into|to)\s+(?:(?:an?|my|our|the)\s+)?(?:documents?|calendar)\b)"
+    r"(?!" + _NOTES_DESTINATION + r")"
+    r"|\bput\s+(?:it|them|(?:my|the|those|these)\s+(?:events?|tasks?|notes?)|these|those)"
+    r"\s+in(?:to)?\s+(?:an?\s+)?(?:table|list)\b",
+    re.I,
+)
+_OUTPUT_SAVED_TO_NOTES_RE = re.compile(
+    r"\b(?:write|draft|make|create|save|put)\s+"
+    r"(?:an?\s+|the\s+)?(?:summary|overview|recap|breakdown|table|list)\b"
+    r"[^,.;!?]{0,160}?"
+    + _NOTES_DESTINATION,
+    re.I,
+)
+_STORE_WRITE_FAMILIES = frozenset({"calendar", "tasks", "notes"})
+_SCHEDULING_WRITE_RE = re.compile(
+    r"(?:book|move|reschedule|schedule|postpone|delay|shift|cancel|invite|"
+    r"decline|accept|pause|resume)\s+[\w\"'“‘«`#]",
+    re.I,
+)
+
+
+# "make sure", "write out", "mark which clash": work shown in the reply. Naming a
+# store, a pronoun ("mark it done"), or a time ("put dinner at 7") is still a write.
+_REPLY_WORK_RE = re.compile(
+    r"\b(?:make\s+(?:sure|sense)\b[^,.;!?]{0,120}|(?:make\s+(?:(?:me|us)\s+)?(?:an?|the|some)\s|"
+    r"(?:write|draft|compose|create|prepare)\s+(?:(?:me|us)\s+)?(?:an?|the|some|out|down|up)\s|"
+    r"(?:put|set|write|copy)\s+(?:together|out|down)\b|add\s+(?:up|together)\b|"
+    r"save\s+(?:me|us)\s|record\s+nothing\b|copy\s+[^,.;!?]{0,60}?\bhere\b|"
+    r"mark\s+(?:which|what|where|the|any|all)\s)"
+    r"(?![^,.;!?]{0,120}(?:\b(?:calendar|schedule|agenda|events?|appointments?|meetings?|"
+    r"reminders?|tasks?|to-?dos?|notes?|done|complete[d]?|off)\b|"
+    r"\b(?:at|on|for)\s+(?:\d|noon|midnight|today|tonight|tomorrow|"
+    r"(?:mon|tues|wednes|thurs|fri|satur|sun)day))))",
+    re.I,
+)
+
+
+def _followup_written_stores(followup: str) -> frozenset[str]:
+    """Stores that a write-shaped clause names on its own."""
+    stores: set[str] = set()
+    matches = list(_FOLLOWUP_WRITE_ACTION_RE.finditer(followup))[:16]
+    for index, match in enumerate(matches):
+        end = (
+            matches[index + 1].start()
+            if index + 1 < len(matches)
+            else len(followup)
+        )
+        segment = followup[match.start():end]
+        segment = re.split(r"[.!?](?:\s|$)", segment, maxsplit=1)[0]
+        clause = re.sub(
+            r"^(?:(?:and|then|plus|to|also|please|just|now)\b|[&,;\s])+", "",
+            segment, flags=re.I,
+        )
+        named = requested_capabilities(clause) & _STORE_WRITE_FAMILIES
+        if not named and _SCHEDULING_WRITE_RE.match(clause):
+            named = {"tasks" if re.match(r"pause|resume", clause, re.I) else "calendar"}
+        stores.update(named)
+        if len(stores) == len(_STORE_WRITE_FAMILIES):
+            break
+    return frozenset(stores)
+
+
+def prohibition_read_only_stores(message: str) -> frozenset[str]:
+    """Stores a leading prohibition keeps read-only, whatever else is written."""
+    followup = _prohibition_rescue_followup(message)
+    broad = _BROAD_PROHIBITION_RE.search(message)
+    if not followup:
+        # A question or a read in its own sentence is a read as well.
+        lead = _LEADING_WRITE_PROHIBITION_RE.match(message)
+        if not lead and broad and not message[:broad.start()].strip():
+            lead = broad
+        if lead:
+            question = _RESCUE_PREFIX_RE.sub("", message[lead.end():].strip(), count=1)
+            if (
+                _QUESTION_LEAD_RE.match(question)
+                or (
+                    _STORE_READ_CUE_RE.match(question)
+                    and re.search(r"[.!?]\s+\S", question)
+                )
+                or re.match(r"give\s+(?:me|us)\b", question, re.I)
+            ):
+                followup = question
+    if not followup:
+        return frozenset()
+    # A later sentence is a clause of its own.
+    clauses = re.sub(r"[.!?]+\s+(?=\S)", ", ", followup)
+    # Showing a summary, table, or list in the reply is not a store write.
+    actions = _SUMMARY_OUTPUT_RE.sub(" ", clauses)
+    written = _followup_written_stores(actions)
+    # A reminder is saved as a note.
+    if _OUTPUT_SAVED_TO_NOTES_RE.search(clauses) or re.search(
+        r"(?:^|[,;&]|\b(?:and|then|also|please))\s*(?:"
+        r"remind\s+(?:me|us)\s+(?:to|about|at|on|in|today|tonight|tomorrow)|"
+        r"give\s+(?:me|us)\s+(?:an?|another)\s+(?:(?:new|quick|short)\s+)?(?:reminder|note))\b",
+        clauses, re.I,
+    ):
+        written |= {"notes"}
+    if written or broad:
+        # Only stores named by an explicit write clause reopen.
+        return _STORE_WRITE_FAMILIES - written
+    actions = _REPLY_WORK_RE.sub(" ", actions)
+    if (
+        _FOLLOWUP_NON_READ_RE.search(actions)
+        or _FOLLOWUP_WRITE_ACTION_RE.search(actions)
+    ):
+        return frozenset()
+    return _STORE_WRITE_FAMILIES
+
+
+def prohibition_rescue_read_request(message: str) -> bool:
+    return prohibition_read_only_stores(message) == _STORE_WRITE_FAMILIES
+
+
+prohibition_rescue_strict_read_request = prohibition_rescue_read_request
+
+
 def required_read_operation_for_request(message: str, history: Iterable = ()) -> RequiredReadOperation | None:
     """Resolve complete list/read requests, or repeat an exact prior read.
 
     Do not invent identifiers, resolve relative dates, extract a read from a
     compound request, or turn a summary/search into an obligatory operation.
     """
+    history = tuple(history)
     operation = _required_read_operation_for_request(message, history)
+    capabilities: frozenset[str] | None = None
+    if (
+        operation is not None
+        and canonical_tool(operation.tool) == "manage_calendar"
+    ):
+        if _inbox_calendar_residual_mail(message):
+            return None
+        if not _REQUIRED_READ_CAPABILITY_GUARD.get():
+            token = _REQUIRED_READ_CAPABILITY_GUARD.set(True)
+            try:
+                capabilities = requested_capabilities(message, history)
+            finally:
+                _REQUIRED_READ_CAPABILITY_GUARD.reset(token)
+            if "calendar" not in capabilities:
+                return None
+    if operation is None and not _REQUIRED_READ_CAPABILITY_GUARD.get():
+        followup = _prohibition_rescue_followup(message)
+        if followup:
+            token = _REQUIRED_READ_CAPABILITY_GUARD.set(True)
+            try:
+                capabilities = requested_capabilities(message, history)
+            finally:
+                _REQUIRED_READ_CAPABILITY_GUARD.reset(token)
+            resolved_families = (
+                (capabilities or frozenset()) - {"unknown"}
+            )
+            if len(resolved_families) == 1:
+                family = next(iter(resolved_families))
+                if (
+                    family == "calendar"
+                    and _PLAIN_CALENDAR_LIST_RE.match(followup)
+                ):
+                    operation = RequiredReadOperation(
+                        "manage_calendar", {"action": "list_events"},
+                    )
+                elif (
+                    family == "tasks"
+                    and _PLAIN_TASKS_LIST_RE.match(followup)
+                ):
+                    operation = RequiredReadOperation(
+                        "manage_tasks", {"action": "list"},
+                    )
+                elif (
+                    family == "notes"
+                    and _PLAIN_NOTES_LIST_RE.match(followup)
+                ):
+                    operation = RequiredReadOperation(
+                        "manage_notes", {"action": "list"},
+                    )
+                elif (
+                    family == "email"
+                    and _PLAIN_EMAIL_LIST_RE.match(followup)
+                ):
+                    args = {}
+                    if re.search(r"\bunread\b", followup, re.I):
+                        args = {"folder": "INBOX", "unread_only": True}
+                    operation = RequiredReadOperation("list_emails", args)
     return _seal_named_calendar_filter(operation, message)
 
 
@@ -3819,6 +5924,22 @@ def _required_read_operation_for_request(
     normalized_text = _normalize_request_lead(message)
     text, maximum = _read_request_and_limit(message)
     rows = list(history)
+    if _mail_inbox_calendar_reference(normalized_text) is not None:
+        return None
+    if _explicit_calendar_mail_tail_present(normalized_text):
+        return None
+    if (
+        re.search(r"\bcalend(?:ar|er)\b", normalized_text, re.I)
+        and _named_calendar_for_request(normalized_text) is None
+        and re.search(r"\b(?:inbox|mailbox)\b", normalized_text, re.I)
+        and re.search(
+            r"\b(?:e?mails?|mails?|messages?|attachments?|"
+            r"notifications?)\b",
+            _positive_mail_text(normalized_text),
+            re.I,
+        )
+    ):
+        return None
     if re.search(
         r"\bwithout\s+(?:using|trusting|relying\s+on)\s+(?:my\s+)?memory\b|"
         r"\b(?:do\s+not|don['’]?t|dont|never)\b[^.;\n]{0,80}\bfrom\s+memory(?:\s+alone)?\b|"
@@ -3911,6 +6032,11 @@ def _required_read_operation_for_request(
         return RequiredReadOperation("manage_settings", {"action": "list"}, maximum)
     if _selected_tools(normalized_text) == frozenset({"ui_control"}):
         # Pure surface navigation must not inherit a prior sealed data read.
+        return None
+    if _calendar_surface_navigation_request(normalized_text):
+        # Opening/displaying a calendar surface is UI navigation, not a
+        # sealed event-list read. Require the surface noun to directly follow
+        # the calendar mention so "View my calendar" remains a data read.
         return None
     if re.fullmatch(
         _REQUEST_PREFIX + r"(?:give|show)\s+me\s+(?:my\s+)?(?:"
@@ -4160,6 +6286,9 @@ def _required_read_operation_for_request(
     if (
         re.search(r"\b(?:inbox|mailbox|email)\b", normalized_text, re.I)
         and re.search(r"\b(?:check|scan|look)\b[^.!?]{0,80}\bspam\b", normalized_text, re.I)
+        and not _calendar_name_is_inbox_like(
+            _named_calendar_for_request(normalized_text)
+        )
     ):
         return RequiredReadOperation("scan_spam", {}, maximum)
     if (
@@ -4980,18 +7109,308 @@ def _families_for_tool(tool: str) -> frozenset[str]:
     )
 
 
+_PERSONAL_STORE_REF_RE = re.compile(
+    r"\b(?:my|our)\b(?:\s+[\w'’.-]+){0,4}\s+"
+    r"(?:calendar|calender|inbox|mailbox|e-?mails?|mails?|messages?|"
+    r"notes?|tasks?|todos?|documents?|docs?|skills?|memor(?:y|ies)|"
+    r"contacts?|research)\b",
+    re.I,
+)
+_INBOX_CALENDAR_REF_RE = re.compile(
+    r"\b(?:inbox|mailbox)\b[\s\w'’.-]{0,30}\bcalend(?:ar|er)\b|"
+    r"\bcalend(?:ar|er)\b[\s\w'’.-]{0,30}\b(?:inbox|mailbox)\b",
+    re.I,
+)
+_CODING_STRONG_OBJECT_RE = re.compile(
+    r"\b(?:tests?|test\s+suite|components?|runners?|leaks?|memory\s+leak|"
+    r"handlers?|endpoints?|functions?|methods?|module|code|codebase|"
+    r"scripts?|repos?|repositor(?:y|ies)|build|suite|stack\s*trace|"
+    r"regex|schema|lint|git|packages?|dependenc(?:y|ies)|imports?|"
+    r"pytest|jest|cypress|pr|pull\s+request|folders?|director(?:y|ies)|"
+    r"css|templates?|configs?|configurations?|layouts?|widgets?|"
+    r"branch(?:es)?|diffs?|migrations?|readme|services?|features?)\b",
+    re.I,
+)
+_CODING_AMBIGUOUS_OBJECT_RE = re.compile(
+    r"\b(?:bugs?|parsers?|routes?|apis?|class|files?|logs?|ports?|"
+    r"quer(?:y|ies)|messages?)\b",
+    re.I,
+)
+_CODING_VERB_RE = re.compile(
+    r"^(?:fix|debug|refactor|implement|patch|add|write|update|change|edit|"
+    r"create|remove|delete|test|run|build|compile|lint|install|"
+    r"check\s+(?:memory|logs?|ports?|tests?|code|codebase))\b",
+    re.I,
+)
+_STORE_READ_CUE_RE = re.compile(
+    r"^(?:show|list|check|open|view|read|display|"
+    r"look(?:\s+(?:through|at|over))?|glance(?:\s+at)?|peek(?:\s+at)?|"
+    r"see|review|inspect|pull\s+up|bring\s+up|get)\b",
+    re.I,
+)
+_PLAIN_NOTES_LIST_RE = re.compile(
+    r"^(?:show|list|open|view|read|get|display)\s+"
+    r"(?:(?:me|us)\s+)?(?:(?:all|any|the|my|our)\s+)*notes\s*[.!?]*$",
+    re.I,
+)
+_PLAIN_TASKS_LIST_RE = re.compile(
+    r"^(?:show|list|open|view|read|get|display)\s+"
+    r"(?:(?:me|us)\s+)?(?:(?:all|any|the|my|our)\s+)*"
+    r"(?:scheduled\s+|background\s+)?(?:tasks?|todos?|to-dos?)\s*[.!?]*$",
+    re.I,
+)
+_PLAIN_EMAIL_LIST_RE = re.compile(
+    r"^(?:show|list|check|open|view|read|get|display)\s+"
+    r"(?:(?:me|us)\s+)?(?:(?:all|any|the|my|our)\s+)*"
+    r"(?:(?:unread|new|latest|recent)\s+)*"
+    r"(?:e-?mails?|mails?|messages?|inbox|mailbox)\s*[.!?]*$",
+    re.I,
+)
+_PLAIN_CALENDAR_LIST_RE = re.compile(
+    r"^(?:show|list|check|open|view|read|display|get|see|review|inspect|"
+    r"look(?:\s+at)?|pull\s+up|bring\s+up)\s+"
+    r"(?:(?:me|us)\s+)?(?:(?:all|any|the|my|our)\s+)*"
+    r"(?:(?:inbox|mailbox|primary|main|work|personal)\s+)?calendar"
+    r"(?:\s+(?:events?|appointments?|schedule|entries))?"
+    r"(?:\s+(?:for\s+)?(?:today|tomorrow|tonight|now|this\s+week|"
+    r"next\s+week|this\s+month|next\s+month|upcoming|past))?"
+    r"[.!?]*$",
+    re.I,
+)
+_FOLLOWUP_NON_READ_RE = re.compile(
+    r"\b(?:check|tick|cross)(?:ing|ed|s)?\b[^,.;!?]{0,40}\boff\b|"
+    r"\b(?:a|an|another)\s+new\b|"
+    r"\bto\s+(?:add|append|remove|update|edit|change|mark|pin|unpin|"
+    r"toggle|complete|send|reply|move|schedule|reschedule|book|cancel|"
+    r"delete|create|save|write|draft|compose|archive|unsubscribe|remember)\b",
+    re.I,
+)
+_DIRECT_PERSONAL_STORE_RE = re.compile(
+    r"^\s*(?:(?:my|our|the|a|an)\s+)?"
+    r"(?:(?:[a-z0-9'’.-]+\s+)?calendar|tasks?|todos?|to-dos?|"
+    r"e-?mails?|mails?|inbox|mailbox|documents?|docs?|skills?|"
+    r"memor(?:y|ies)|contacts?|research)\b",
+    re.I,
+)
+
+
+def _store_read_context(text: str) -> bool:
+    if _INBOX_CALENDAR_REF_RE.search(text):
+        return True
+    return bool(
+        _STORE_READ_CUE_RE.match(text.strip())
+        and re.search(
+            r"\b(?:my|our)\b[^.!?;]{0,40}\bcalend(?:ar|er)\b",
+            text,
+            re.I,
+        )
+        and not _CODING_AMBIGUOUS_OBJECT_RE.search(text)
+    )
+
+
+def _direct_personal_store_families(fragment: str) -> set[str]:
+    match = _DIRECT_PERSONAL_STORE_RE.match(fragment.strip())
+    if not match:
+        return set()
+    phrase = match.group(0)
+    if re.search(r"\bcalend(?:ar|er)\b", phrase, re.I):
+        return {"calendar"}
+    if re.search(r"\b(?:tasks?|todos?|to-dos?)\b", phrase, re.I):
+        return {"tasks"}
+    if re.search(r"\b(?:e-?mails?|mails?|inbox|mailbox)\b", phrase, re.I):
+        return {"email"}
+    if re.search(r"\b(?:documents?|docs?)\b", phrase, re.I):
+        return {"documents"}
+    if re.search(r"\bskills?\b", phrase, re.I):
+        return {"skills"}
+    if re.search(r"\b(?:memory|memories)\b", phrase, re.I):
+        return {"memory"}
+    if re.search(r"\bcontacts?\b", phrase, re.I):
+        return {"contacts"}
+    if re.search(r"\bresearch\b", phrase, re.I):
+        return {"research"}
+    return set()
+
+
+def _coding_store_request(text: str, *, store_read_context: bool = False) -> bool:
+    stripped = text.strip()
+    if _CODING_VERB_RE.match(stripped):
+        return True
+    if _CODING_STRONG_OBJECT_RE.search(stripped):
+        return True
+    if (
+        not store_read_context
+        and _CODING_AMBIGUOUS_OBJECT_RE.search(stripped)
+    ):
+        return True
+    return False
+_RESCUE_ALLOWED_FAMILIES = frozenset({
+    "calendar", "email", "notes", "tasks", "skills", "memory",
+    "documents", "contacts", "research", "ui",
+})
+_RESCUE_PREFIX_RE = re.compile(
+    r"^(?:(?:just|instead|rather|please|then|also|now|kindly|"
+    r"can\s+you|could\s+you|would\s+you|will\s+you|"
+    r"i\s+want\s+you\s+to|i\s+need\s+you\s+to|"
+    r"i['’]d\s+like\s+you\s+to)\s+)+",
+    re.I,
+)
+
+
 def _clause_capabilities(
     text: str,
     *,
     _selected_cache: dict[str, frozenset[str] | None] | None = None,
 ) -> set[str]:
+    just_lead = re.match(r"^\s*(?:just\s+)+", text, re.I)
+    if just_lead:
+        stripped = text[just_lead.end():]
+        if (
+            stripped
+            and _INBOX_CALENDAR_REF_RE.search(stripped)
+            and not _coding_store_request(
+                stripped, store_read_context=_store_read_context(stripped),
+            )
+        ):
+            return _clause_capabilities(
+                stripped,
+                _selected_cache=_selected_cache,
+            )
+    discourse_lead = re.match(
+        r"^\s*(?:(?:please|ok(?:ay)?|thanks|thank\s+you|now|also|yes|"
+        r"yeah|sure|actually|then|hi|hey|hello|hiya)\b[\s,!.\-–—:]*)+",
+        text,
+        re.I,
+    )
+    if discourse_lead and discourse_lead.end() > 0:
+        stripped_discourse = text[discourse_lead.end():].strip()
+        just_after_discourse = re.match(
+            r"^(?:just\s+)+", stripped_discourse, re.I,
+        )
+        if just_after_discourse:
+            stripped_discourse = stripped_discourse[
+                just_after_discourse.end():
+            ].strip()
+        if (
+            stripped_discourse
+            and stripped_discourse != text
+            and _is_pure_action_prohibition(stripped_discourse)
+        ):
+            rescued = _clause_capabilities(
+                stripped_discourse,
+                _selected_cache=_selected_cache,
+            )
+            if rescued or "," not in stripped_discourse:
+                return rescued
     # A prohibition constrains authority; it must never grant the family named
     # only as the forbidden side effect (for example, "do not create a file").
     if _is_pure_action_prohibition(text):
+        comma_followup = re.search(
+            r",\s*(?P<request>[\s\S]+)$",
+            text,
+            re.I,
+        )
+        if comma_followup:
+            request = comma_followup.group("request").strip()
+            has_negation = bool(re.search(
+                r"\b(?:not|no|never|don['’]?t|dont|do\s+not|does\s+not|"
+                r"did\s+not|won['’]?t|wouldn['’]?t|can['’]?t|cannot|"
+                r"shouldn['’]?t|couldn['’]?t|ignore|forget|stop|avoid|"
+                r"refrain)\b|\bleave\b[^,.;]{0,40}\balone\b",
+                request,
+                re.I,
+            ))
+            starts_connector = bool(re.match(
+                r"^(?:(?:just|instead|rather|please|then|also|now|kindly|"
+                r"can\s+you|could\s+you|would\s+you|will\s+you|"
+                r"i\s+want\s+you\s+to|i\s+need\s+you\s+to|"
+                r"i['’]d\s+like\s+you\s+to)\b)",
+                request,
+                re.I,
+            ))
+            starts_question = bool(re.match(
+                r"^(?:(?:am|is|are|was|were|does|did|what|when|where|"
+                r"which|who|how|can|could|would|will|should)\b|"
+                r"do\s+(?:i|we|you)\b)",
+                request,
+                re.I,
+            ))
+            bare_calendar_imperative = bool(
+                re.match(
+                    r"^(?:show|list|check|open|view|read|display|"
+                    r"look(?:\s+(?:through|at|over))?|glance(?:\s+at)?|"
+                    r"peek(?:\s+at)?|see|review|inspect|"
+                    r"pull\s+up|bring\s+up|get)\b",
+                    request,
+                    re.I,
+                )
+                and re.search(r"\bcalend(?:ar|er)\b", request, re.I)
+            )
+            availability_question = bool(re.search(
+                r"\b(?:free|busy|available|anything\s+on|"
+                r"what(?:['’]?s|\s+is|\s+are)?\s+on|"
+                r"what\s+do\s+i\s+have|do\s+i\s+have\s+anything|"
+                r"is\s+there\s+anything|scheduled|happening|coming\s+up)\b",
+                request,
+                re.I,
+            ))
+            if (
+                not re.search(r"\b(?:or|nor)\b", request, re.I)
+                and not has_negation
+                and (
+                    starts_connector
+                    or starts_question
+                    or bare_calendar_imperative
+                )
+            ):
+                normalized_request = _RESCUE_PREFIX_RE.sub(
+                    "", request, count=1,
+                ).strip()
+                calendar_read_cue = bool(
+                    _STORE_READ_CUE_RE.match(normalized_request)
+                )
+                has_store_ref = bool(
+                    _PERSONAL_STORE_REF_RE.search(normalized_request)
+                    or (
+                        calendar_read_cue
+                        and re.search(
+                            r"\bcalend(?:ar|er)\b",
+                            normalized_request,
+                            re.I,
+                        )
+                    )
+                )
+                if (
+                    has_store_ref
+                    and not _coding_store_request(
+                        normalized_request,
+                        store_read_context=_store_read_context(
+                            normalized_request,
+                        ),
+                    )
+                ):
+                    capabilities = _clause_capabilities(
+                        normalized_request,
+                        _selected_cache=_selected_cache,
+                    ) & set(_RESCUE_ALLOWED_FAMILIES)
+                    if capabilities:
+                        return capabilities
+                    if (
+                        (calendar_read_cue or availability_question)
+                        and re.search(r"\bcalend(?:ar|er)\b", request, re.I)
+                    ):
+                        return {"calendar"}
         return set()
     container_tool = creation_container_tool(text)
     if container_tool:
         return {'tasks' if container_tool == 'manage_tasks' else 'notes'}
+    mail_calendar_mode = _mail_inbox_calendar_reference(text)
+    if mail_calendar_mode is not None:
+        return set(_coordinated_inbox_calendar_families(
+            text, include_calendar=(mail_calendar_mode == "coordinated"),
+        ))
+    if _explicit_calendar_mail_tail_present(text):
+        return {"email"}
     norm_text = " ".join(text.split())
     low_norm = norm_text.lower()
     if low_norm.endswith(")"):
@@ -5059,15 +7478,69 @@ def _clause_capabilities(
         and re.search(r"\b(?:to|as|in)\s+(?:a\s+|my\s+)?note\b", text, re.I)
     ):
         return {"notes"}
+    direct_note_match = re.match(
+        r"^\s*" + _REQUEST_PREFIX + r"(?:open|show|read|view)\s+"
+        r"(?P<prefix>(?:[^.!?;]|\.(?=\S))*?)\bnotes?\b(?P<suffix>.*)$",
+        text,
+        re.I | re.S,
+    )
     if (
-        re.match(r"^\s*" + _REQUEST_PREFIX + r"(?:open|show|read|view)\b", text, re.I)
-        and re.search(r"\bnotes?\b", text, re.I)
+        direct_note_match
         and not re.search(r"\b(?:panel|sidebar|tab|screen)\b", text, re.I)
     ):
-        # The direct object owns a read. Words such as Settings, Calendar,
-        # Email, or Model may be part of a note title and must not broaden
-        # the offered family.
-        return {"notes"}
+        note_prefix = direct_note_match.group("prefix").strip()
+        note_suffix = direct_note_match.group("suffix")
+        if (
+            (
+                note_prefix
+                and not re.search(
+                    r"(?:^|\s)(?:my|our|the|a|an)\s*$",
+                    note_prefix,
+                    re.I,
+                )
+            )
+            or re.match(
+                r"^\s+(?:titled|named|called|about|regarding|concerning|"
+                r"with|containing|whose|that|which|for|on)\b",
+                note_suffix,
+                re.I,
+            )
+        ):
+            return {"notes"}
+        note_prefix_part = re.sub(
+            r"(?:^|\s)(?:my|our|the|a|an)\s*$",
+            "",
+            note_prefix,
+            flags=re.I,
+        ).strip()
+        companion_fragments = []
+        prefix_body = re.sub(
+            r"(?:\s*\b(?:and|or|plus)\b\s*|\s*&\s*)$",
+            "",
+            note_prefix_part,
+            flags=re.I,
+        ).strip()
+        if prefix_body:
+            companion_fragments.append(prefix_body)
+        if re.match(r"^\s*(?:,|and\b|or\b|plus\b|&)", note_suffix, re.I):
+            suffix_body = re.sub(
+                r"^\s*(?:(?:,|and\b|or\b|plus\b|&|also\b)\s*)+",
+                "",
+                note_suffix,
+                count=1,
+                flags=re.I,
+            ).strip()
+            if suffix_body:
+                companion_fragments.append(suffix_body)
+        other_families = set()
+        for fragment in companion_fragments:
+            for piece in re.split(
+                r"\b(?:and|then|or|plus)\b|[,;&]",
+                fragment,
+                flags=re.I,
+            ):
+                other_families |= _direct_personal_store_families(piece)
+        return other_families | {"notes"}
     if (
         re.search(r"\b(?:delete|remove)\b", text, re.I)
         and re.search(r"\bnotes?\b", text, re.I)
@@ -5103,18 +7576,86 @@ def _clause_capabilities(
     if _MISSPELLED_RESEARCH_ACTION.search(text):
         return {"research"}
     if (
-        re.match(r"^\s*" + _REQUEST_PREFIX + r"(?:show|list|check)\b", text, re.I)
-        and re.search(r"\bcalendar\b", text, re.I)
-        and not re.search(r"\b(?:panel|view|sidebar|screen|tab)\b", text, re.I)
-        and not re.search(
-            r"\b(?:notes?|tasks?|skills?|memories|memory|documents?|docs?|emails?|inbox)\b",
-            text,
-            re.I,
-        )
+        _calendar_surface_navigation_request(text)
+        and _calendar_name_is_inbox_like(_named_calendar_for_request(text))
     ):
-        # Showing calendar records is a data read. Only explicit surface
-        # nouns such as panel/view authorize client navigation.
-        return {"calendar"}
+        return {"ui"}
+    if (
+        re.search(r"\bcalend(?:ar|er)\b", text, re.I)
+        and not _calendar_surface_navigation_request(text)
+    ):
+        named_calendar = _named_calendar_for_request(text) or ""
+        if (
+            not re.search(r"\bcalend(?:ar|er)\.\w+", text, re.I)
+            and _calendar_name_is_inbox_like(named_calendar)
+            and re.match(
+                r"^\s*" + _REQUEST_PREFIX
+                + r"(?:show|list|check|open|view|read|display)\b",
+                text, re.I,
+            )
+            and not (
+                re.match(r"^\s*" + _REQUEST_PREFIX + r"open\b", text, re.I)
+                and re.search(
+                    r"\b(?:panel|view|sidebar|screen|tab|page|settings?|app)\b",
+                    text, re.I,
+                )
+            )
+        ):
+            scope = _calendar_scope_without_name(text, named_calendar)
+            if not re.search(
+                r"\b(?:notes?|tasks?|skills?|memories|memory|documents?|docs?|"
+                r"emails?|mail|mailbox|inbox)\b",
+                scope,
+                re.I,
+            ):
+                return {"calendar"}
+            families = {
+                family for family, pattern in _FAMILY_WORDS.items()
+                if re.search(pattern, scope, re.I)
+            }
+            return families | {"calendar"}
+        if (
+            not re.search(r"\bcalend(?:ar|er)\.\w+", text, re.I)
+            and re.match(
+                r"^\s*" + _REQUEST_PREFIX + r"open\b",
+                text, re.I,
+            )
+            and named_calendar
+            and not re.search(
+                r"\b(?:panel|view|sidebar|screen|tab|page|settings?|app)\b",
+                text,
+                re.I,
+            )
+        ):
+            scope = _calendar_scope_without_name(text, named_calendar)
+            families = {
+                family for family, pattern in _FAMILY_WORDS.items()
+                if re.search(pattern, scope, re.I)
+            }
+            return families or {"calendar"}
+        if (
+            re.match(
+                r"^\s*" + _REQUEST_PREFIX + r"(?:show|list|check)\b",
+                text, re.I,
+            )
+            and not re.search(
+                r"\b(?:notes?|tasks?|skills?|memories|memory|documents?|docs?|"
+                r"emails?|inbox)\b",
+                text,
+                re.I,
+            )
+        ):
+            if re.search(
+                r"(?:,|\band\b|\bplus\b|&)\s+"
+                r"(?:(?:my|our|the|all|any|unread|new|latest|recent)\s+)*"
+                r"(?:mail|mailbox)\b",
+                text,
+                re.I,
+            ):
+                return {"calendar", "email"}
+            # Showing calendar records is a data read. Only explicit surface
+            # nouns such as panel/view authorize client navigation.
+            return {"calendar"}
     if (
         re.match(r"^\s*what(?:['’]?s|\s+is)\s+on\s+(?:(?:my|our|the)\s+)?calendar\b", text, re.I)
     ):
@@ -5225,10 +7766,15 @@ def _clause_capabilities(
             combined.update({left[2], right[2]})
     if combined:
         return combined
-    if "email" in words and re.search(
-        r"\b(?:show|list|check|open)\s+(?:me\s+)?(?:my\s+)?inbox\b|"
-        r"^\s*any\s+emails?\b|^\s*what(?:['’]s|\s+is|\s+are)\s+today['’]?s\s+emails?\b",
-        text, re.I,
+    if (
+        "email" in words
+        and not _calendar_surface_navigation_request(text)
+        and re.search(
+            r"\b(?:show|list|check|open)\s+(?:me\s+)?(?:my\s+)?inbox\b|"
+            r"^\s*any\s+emails?\b|^\s*what(?:['’]s|\s+is|\s+are)\s+"
+            r"today['’]?s\s+emails?\b",
+            text, re.I,
+        )
     ):
         return {"email"}
     if intent.reason == "bare shell command request" and words and "shell_files" not in words:
@@ -5802,13 +8348,29 @@ def _spanish_request_families(text: str) -> frozenset[str]:
     return frozenset(families)
 
 
-def requested_capabilities(message: str, history: Iterable = (), *, active_document=False, workspace=False, image_attachment=False) -> frozenset[str]:
+def _requested_capabilities_impl(message: str, history: Iterable = (), *, active_document=False, workspace=False, image_attachment=False) -> frozenset[str]:
     """Classify once; inherit a prior capability only for a referential follow-up."""
     message = _routing_email_scope(editor_request_instructions(message))
     raw_text = str(message or "").strip()
     text = _normalize_request_lead(message)
     if lead := _CONVERSATIONAL_ACTION_LEAD.fullmatch(text):
         text = lead["request"].strip()
+    mail_calendar_mode = _mail_inbox_calendar_reference(text)
+    if mail_calendar_mode is not None:
+        return _coordinated_inbox_calendar_families(
+            text, include_calendar=(mail_calendar_mode == "coordinated"),
+        )
+    is_calendar_event_list = bool(re.match(
+        r"^\s*(?:give|read|show|list)\s+(?:me\s+)?[^?!.]{0,120}"
+        r"\b(?:events?|appointments?|meetings?)\b[^?!.]{0,100}\bcalendar\b",
+        text,
+        re.I,
+    ))
+    if (
+        _explicit_calendar_mail_tail_present(text)
+        and not is_calendar_event_list
+    ):
+        return frozenset({"email"})
     history = tuple(history)
     if corrected_browser_target(raw_text, history):
         return frozenset({'search_browser'})
@@ -5899,8 +8461,53 @@ def requested_capabilities(message: str, history: Iterable = (), *, active_docum
         ):
             families.add("notes")
         return frozenset(families)
+    personal_calendar_event_lookup = bool(
+        (
+            re.search(
+                r"\bwhat\s+events\s+do\s+(?:i|we)\s+have"
+                r"(?:[\s,]+(?:today|tonight|tomorrow|now|right\s+now|later|left|"
+                r"scheduled|planned|booked|coming\s+up|on|for|and|please))*"
+                r"[\s.!?]*$",
+                text,
+                re.I,
+            )
+            or (
+                re.search(r"\bcalend(?:ar|er)\b", text, re.I)
+                and not re.search(
+                    r"\b(?:inbox|mailbox)\s+calendar\b",
+                    text,
+                    re.I,
+                )
+                and re.search(r"\btoday(?:['’]?s)?\b", text, re.I)
+                and re.search(r"\bevents?\b", text, re.I)
+            )
+            or _calendar_surface_followup_text(text)
+        )
+        and not re.search(
+            r"\b(?:e-?mails?|mails?|messages?|unread)\b",
+            text,
+            re.I,
+        )
+    )
+    today_stores: frozenset[str] = frozenset()
+    if personal_calendar_event_lookup:
+        named_calendar = _named_calendar_for_request(text)
+        today_stores = personal_store_families(
+            _calendar_scope_without_name(text, named_calendar)
+            if named_calendar else text
+        )
+    if (
+        personal_calendar_event_lookup
+        and broad_web_briefing_request(text)
+        and not _calendar_surface_followup_text(text)
+        and not re.search(r"\b(?:research|investigate|deep[ -]?dive)\b", text, re.I)
+        and "calendar" in today_stores
+        and selected_tools_for_request(raw_text) is None
+    ):
+        return today_stores
     if (
         broad_web_briefing_request(text)
+        and not personal_calendar_event_lookup
         and not re.search(r"\b(?:research|investigate|deep[ -]?dive)\b", text, re.I)
     ):
         selected = selected_tools_for_request(raw_text)
@@ -5908,7 +8515,40 @@ def requested_capabilities(message: str, history: Iterable = (), *, active_docum
             # Keep family scope consistent with the concrete operation. A
             # subject such as "latest design review" is not a web directive.
             return frozenset().union(*(_families_for_tool(tool) for tool in selected))
-        _personal = personal_store_families(text)
+        briefing_scope = text
+        resolved_calendar = _named_calendar_for_request(text)
+        if resolved_calendar:
+            briefing_scope = _calendar_scope_without_name(
+                text, resolved_calendar,
+            )
+        _personal = personal_store_families(briefing_scope)
+        resolved_inbox_calendar = bool(
+            resolved_calendar
+            and _calendar_name_is_inbox_like(resolved_calendar)
+        )
+        calendar_read = required_read_operation_for_request(text)
+        calendar_read_is_manage = bool(
+            calendar_read is not None
+            and canonical_tool(calendar_read.tool) == "manage_calendar"
+        )
+        if (
+            not calendar_read_is_manage
+            and ("calendar" in _personal or resolved_inbox_calendar)
+            and re.search(
+                r"\b(?:e?mails?|mails?|messages?|attachments?|"
+                r"notifications?|inbox|mailbox)\b",
+                _positive_mail_text(briefing_scope),
+                re.I,
+            )
+        ):
+            _personal = _personal | frozenset({"email"})
+        if resolved_calendar and calendar_read_is_manage:
+            _personal = _personal | frozenset({"calendar"})
+        if resolved_inbox_calendar and not calendar_read_is_manage:
+            # A bare "Inbox"/"Mailbox" calendar name is also the user's mail
+            # store marker. Stripping the name must not send the briefing to
+            # public Web search when no concrete calendar read owns the turn.
+            _personal = _personal | frozenset({"email"})
         if _personal:
             return _personal
         return frozenset({"search_browser"})
@@ -6575,6 +9215,31 @@ def requested_capabilities(message: str, history: Iterable = (), *, active_docum
         re.I,
     ):
         return frozenset({"search_browser"})
+    _calendar_followup = _calendar_surface_followup_text(text)
+    if _calendar_followup:
+        _scope = text
+        _resolved_calendar = _named_calendar_for_request(text)
+        if _resolved_calendar:
+            _scope = _calendar_scope_without_name(text, _resolved_calendar)
+        _followup_families = set(_clause_capabilities(_calendar_followup))
+        _word_families = {
+            family for family, pattern in _FAMILY_WORDS.items()
+            if family not in {"calendar", "ui"}
+            and re.search(pattern, _scope, re.I)
+        }
+        _other_families = (
+            (_followup_families | _word_families) - {"calendar", "ui"}
+        )
+        _explicit_calendar_followup = bool(re.search(
+            r"\bwhat(?:['’]?s|\s+is)?\s+on\b|"
+            r"\b(?:events|schedule|agenda)\b",
+            _calendar_followup,
+            re.I,
+        ))
+        if not _other_families or _explicit_calendar_followup:
+            return (
+                frozenset({"calendar", "ui"}) | frozenset(_other_families)
+            )
     selected_operation = selected_tools_for_request(text)
     if selected_operation:
         # A complete operation is stronger evidence than a warm prior family.
@@ -6952,6 +9617,44 @@ def requested_capabilities(message: str, history: Iterable = (), *, active_docum
         text,
         re.I,
     ):
+        resolved_name = _named_calendar_for_request(text)
+        scope = (
+            _calendar_scope_without_name(text, resolved_name)
+            if resolved_name
+            else text
+        )
+        scope = _positive_mail_text(scope)
+        extra_families: set[str] = set()
+        if _explicit_calendar_mail_tail_present(text) or re.search(
+            r"\b(?:inbox|mailbox)\s+calendar\b[^.!?;]{0,40}\b"
+            r"(?:unread|new|latest|recent|important|flagged|any|some|all)"
+            r"\s+(?:e?mails?|mails?|messages?|attachments?|notifications?)\b",
+            _positive_mail_text(text),
+            re.I,
+        ):
+            extra_families.add("email")
+        for connector in re.finditer(
+            r"(?:,|\band\b|\bplus\b|&)", scope, re.I,
+        ):
+            tail = re.split(
+                r"[.!?;]", scope[connector.end():], maxsplit=1,
+            )[0]
+            if not tail.strip():
+                continue
+            if re.search(
+                r"\b(?:e?mails?|mails?|messages?|attachments?|"
+                r"notifications?)\b",
+                tail,
+                re.I,
+            ):
+                extra_families.add("email")
+            extra_families.update(_clause_capabilities(tail))
+        extra_families.discard("calendar")
+        if (
+            extra_families
+            and required_read_operation_for_request(text) is None
+        ):
+            return frozenset(extra_families) | frozenset({"calendar"})
         return frozenset({"calendar"})
     if re.search(
         r"\b(?:is|are)\s+there\b[^?!.]{0,100}\bcalendar\b",
@@ -7050,11 +9753,30 @@ def requested_capabilities(message: str, history: Iterable = (), *, active_docum
         re.I,
     ):
         return frozenset({"ui"})
-    if re.search(r"\b(?:primary|inbox|mailbox)\b", text, re.I) and re.search(
-        r"\b(?:read|open|show|find|search|reply|draft)\b", text, re.I
+    _inbox_mentions = list(re.finditer(
+        r"\b(?:primary|inbox|mailbox)\b", text, re.I,
+    ))
+    _negated_inbox_calendar_read = False
+    if _inbox_mentions and all(
+        _calendar_mention_negated(text, mention.start())
+        for mention in _inbox_mentions
+    ):
+        _required = required_read_operation_for_request(text)
+        _negated_inbox_calendar_read = bool(
+            _required is not None
+            and canonical_tool(_required.tool) == "manage_calendar"
+        )
+    if (
+        re.search(r"\b(?:primary|inbox|mailbox)\b", text, re.I)
+        and re.search(r"\b(?:read|open|show|find|search|reply|draft)\b", text, re.I)
+        and not _calendar_name_is_inbox_like(
+            _named_calendar_for_request(text)
+        )
+        and not _negated_inbox_calendar_read
     ):
         # In "read that Priya note in the Primary inbox", note describes the
         # message; the explicitly named container determines the product.
+        # A calendar explicitly named Inbox/Mailbox is still a calendar.
         return frozenset({"email"})
     if not active_document and re.search(
         r"\b(?:reply|response)\s+draft\b|\bdraft(?:ing)?\s+(?:a\s+)?reply\b|"
@@ -7341,6 +10063,125 @@ def requested_capabilities(message: str, history: Iterable = (), *, active_docum
     if not families and (_has_action_signal(text) or _LOOKUP.search(text)):
         families.add("unknown")
     return frozenset(families)
+
+
+def requested_capabilities(
+    message: str,
+    history: Iterable = (),
+    *,
+    active_document=False,
+    workspace=False,
+    image_attachment=False,
+) -> frozenset[str]:
+    result = _requested_capabilities_impl(
+        message,
+        history,
+        active_document=active_document,
+        workspace=workspace,
+        image_attachment=image_attachment,
+    )
+    residual_mail, residual_request, panel_surface, mail_scope_context = (
+        _inbox_calendar_residual_analysis(message)
+    )
+    empty_result = not result
+    should_repair = "calendar" in result or "ui" in result
+    if (
+        not should_repair
+        and "email" in result
+        and (
+            panel_surface
+            or (residual_request and not mail_scope_context)
+        )
+    ):
+        should_repair = True
+    if residual_mail and empty_result and not mail_scope_context:
+        should_repair = True
+    if residual_mail and should_repair:
+        additions: set[str] = set()
+        if "email" not in result:
+            additions.add("email")
+        if "calendar" not in result and (
+            "ui" in result
+            or panel_surface
+            or (empty_result and not mail_scope_context)
+            or (residual_request and not mail_scope_context)
+        ):
+            additions.add("calendar")
+        if panel_surface and "ui" not in result:
+            additions.add("ui")
+        if additions:
+            selected = selected_tools_for_request(message)
+            if selected is not None:
+                selected_families = (
+                    frozenset().union(*(
+                        _families_for_tool(tool) for tool in selected
+                    ))
+                    if selected else frozenset()
+                )
+                additions &= set(selected_families)
+            if additions:
+                result = result | additions
+    if (
+        _separate_reply_request(message)
+        and "email" not in result
+        and "tasks" not in result
+    ):
+        additions = {"email"}
+        if not (result - {"unknown"}) or "ui" in result:
+            additions.add("calendar")
+        selected = selected_tools_for_request(message)
+        if selected is not None:
+            selected_families = (
+                frozenset().union(*(
+                    _families_for_tool(tool) for tool in selected
+                ))
+                if selected else frozenset()
+            )
+            additions &= set(selected_families)
+        if additions:
+            result = (result - {"unknown"}) | additions
+    raw_message = str(message or "")
+    no_space_calendar = re.search(
+        r"\b(?:inbox|mailbox)\s+calendar\.([A-Za-z][\s\S]*)",
+        raw_message,
+        re.I,
+    )
+    if (
+        no_space_calendar
+        and "calendar" not in result
+        and "email" in result
+        and not mail_scope_context
+        and not re.search(
+            r"\b(?:not|no|without|except|excluding)\b[^.!?]{0,20}"
+            r"\b(?:inbox|mailbox)\s+calendar\b",
+            raw_message,
+            re.I,
+        )
+    ):
+        no_space_tail = no_space_calendar.group(1)
+        restore_for_reply = (
+            _separate_reply_request(message)
+            and not re.match(r"draft\b", no_space_tail, re.I)
+        )
+        restore_for_mail_verb = bool(re.match(
+            r"(?:e-?mails?|mails?|messages?)\s+",
+            no_space_tail,
+            re.I,
+        ))
+        if restore_for_reply or restore_for_mail_verb:
+            selected = selected_tools_for_request(message)
+            if selected is not None:
+                selected_families = (
+                    frozenset().union(*(
+                        _families_for_tool(tool) for tool in selected
+                    ))
+                    if selected else frozenset()
+                )
+                if "calendar" in selected_families:
+                    result = result | {"calendar"}
+            else:
+                result = result | {"calendar"}
+    return result
 
 
 @dataclass(frozen=True)

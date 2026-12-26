@@ -6532,6 +6532,7 @@ async def _stream_candidate_with_context_recovery(
                     # protocol wrapper as an unrelated endpoint failure. Drop
                     # inline pixels (tool text/provenance remains) and trim
                     # text more deeply; never loop this path indefinitely.
+                    from src.context_budget import bound_trim_reserve
                     from src.context_compactor import (
                         prune_multimodal_images,
                         trim_for_context,
@@ -6549,12 +6550,14 @@ async def _stream_candidate_with_context_recovery(
                         - tool_tokens
                         - estimate_multimodal_image_tokens(candidate_messages),
                     )
+                    transport_trim_window = max(1, int(message_context * 0.5))
                     candidate_messages = trim_for_context(
                         candidate_messages,
-                        max(1, int(message_context * 0.5)),
-                        reserve_tokens=(
+                        transport_trim_window,
+                        reserve_tokens=bound_trim_reserve(
+                            transport_trim_window,
                             int(candidate_kwargs.get("max_tokens") or 1)
-                            + context_safety_margin(recovery_context_limit)
+                            + context_safety_margin(recovery_context_limit),
                         ),
                     )
                     logger.warning(
@@ -6601,6 +6604,7 @@ async def _stream_candidate_with_context_recovery(
                         recovery_context_limit = plan.context_limit
                         candidate_kwargs["max_tokens"] = plan.max_tokens
                         if plan.context_limit:
+                            from src.context_budget import bound_trim_reserve
                             from src.context_compactor import (
                                 prune_multimodal_images,
                                 trim_for_context,
@@ -6633,9 +6637,10 @@ async def _stream_candidate_with_context_recovery(
                             candidate_messages = trim_for_context(
                                 candidate_messages,
                                 message_context,
-                                reserve_tokens=(
+                                reserve_tokens=bound_trim_reserve(
+                                    message_context,
                                     plan.max_tokens
-                                    + context_safety_margin(plan.context_limit)
+                                    + context_safety_margin(plan.context_limit),
                                 ),
                             )
                         logger.warning(

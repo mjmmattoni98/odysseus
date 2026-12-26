@@ -261,6 +261,7 @@ def nondestructive_context_projection(
     Preserves message identifiers and source provenance.
     Applies whole-exchange context trimming when context_budget is exceeded.
     """
+    from src.context_budget import bound_trim_reserve
     from src.context_compactor import trim_for_context
 
     # Deepcopy to ensure full detachment from raw durable structures
@@ -269,12 +270,11 @@ def nondestructive_context_projection(
     if context_budget and context_budget > 0:
         reserved = max(0, int(max_tokens or 0))
         schemas = max(0, int(schema_tokens or 0))
-        if schemas:
-            effective_budget = max(1, int(context_budget) - schemas)
-            projected = trim_for_context(projected, effective_budget, reserve_tokens=reserved)
-        else:
-            effective_budget = max(1, int(context_budget) - reserved)
-            projected = trim_for_context(projected, effective_budget)
+        trim_window = max(1, int(context_budget) - schemas)
+        bounded_reserve = bound_trim_reserve(trim_window, reserved)
+        projected = trim_for_context(
+            projected, trim_window, reserve_tokens=bounded_reserve,
+        )
 
     return projected
 
