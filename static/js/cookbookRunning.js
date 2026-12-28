@@ -3548,7 +3548,9 @@ async function _reconnectTask(el, task) {
               lastOutput.includes('100%') ||
               lastOutput.includes('/snapshots/') ||
               lastOutput.includes('Download complete') ||
-              lastOutput.includes('DOWNLOAD_OK') && !lastOutput.includes('HASH_CHECK_FAILED') && !lastOutput.includes('HASH_MISMATCH'));
+              (lastOutput.includes('DOWNLOAD_OK') &&
+                !lastOutput.includes('HASH_CHECK_FAILED') &&
+                !lastOutput.includes('HASH_MISMATCH')));
           // Pip install / reinstall tasks are launched via _launchServeTask (so
           // they show up in the Running tab + use tmux) but they aren't real
           // serves — the cmd is `python3 -m pip ...` and the success markers
@@ -3707,7 +3709,10 @@ async function _reconnectTask(el, task) {
             // ambiguous markers (bare "100%" / "Download complete") which can
             // appear mid-stream during multi-file downloads.
             const _strongDone =
-              task.type === 'download' && (lastOutput.includes('DOWNLOAD_OK') || lastOutput.includes('/snapshots/')) && !lastOutput.includes('HASH_CHECK_FAILED') && !lastOutput.includes('HASH_MISMATCH');
+              task.type === 'download' &&
+              (lastOutput.includes('DOWNLOAD_OK') || lastOutput.includes('/snapshots/')) &&
+              !lastOutput.includes('HASH_CHECK_FAILED') &&
+              !lastOutput.includes('HASH_MISMATCH');
             if (_strongDone) {
               _updateTask(task.sessionId, { status: 'done', _doneConfirmAt: null, _lastStatusFlipAt: Date.now() });
               if (task.payload?.repo_id && task.payload?.backend !== 'ollama' && !task.remoteHost) {

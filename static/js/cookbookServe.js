@@ -713,7 +713,11 @@ function _remoteWindowsDiffusersUnsupported(target) {
 
 function _backendChoicesForTarget(target) {
   if (target?.platform === 'windows') {
-    if (_remoteWindowsDiffusersUnsupported(target)) return [['llamacpp', 'llama.cpp'], ['strata', 'Strata']];
+    if (_remoteWindowsDiffusersUnsupported(target))
+      return [
+        ['llamacpp', 'llama.cpp'],
+        ['strata', 'Strata'],
+      ];
     return [
       ['llamacpp', 'llama.cpp'],
       ['strata', 'Strata'],
