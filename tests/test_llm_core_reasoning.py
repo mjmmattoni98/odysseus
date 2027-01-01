@@ -302,3 +302,11 @@ def test_native_ollama_inline_think_hidden_when_thinking_off(monkeypatch):
         not delta.get("thinking") and delta.get("delta") == "Visible answer"
         for delta in hidden
     )
+
+
+def test_local_tool_router_stop_list_fits_vllm_limit():
+    payload = {"max_tokens": 32}
+    llm_core._apply_local_generation_stability(payload, "http://127.0.0.1:8000/v1/chat/completions", "Ajax")
+    assert len(payload["stop"]) <= 4
+    for marker in ("|end|", "<|end|>", "<|im_end|>", "<|endoftext|>", "</s>"):
+        assert any(stop in marker for stop in payload["stop"])

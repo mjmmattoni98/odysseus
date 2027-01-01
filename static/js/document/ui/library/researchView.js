@@ -142,7 +142,7 @@ export function createResearchView(deps) {
       .toString()
       .trim();
     const summaryHtml = summary
-      ? `<div class="doclib-research-summary"><div class="doclib-research-section-label">Report</div><div>${markdownModule?.mdToHtml ? markdownModule.mdToHtml(summary) : esc(summary)}</div></div>`
+      ? `<div class="doclib-research-summary"><div class="doclib-research-section-label">Report</div><div>${markdownModule?.mdToHtml ? markdownModule.withImagesAsLinks(true, () => markdownModule.mdToHtml(summary)) : esc(summary)}</div></div>`
       : '';
 
     preview.innerHTML =
@@ -523,18 +523,6 @@ export function createResearchView(deps) {
         btn.classList.remove('spinning');
         btn.innerHTML = origHTML;
       }
-    });
-
-    document.getElementById('doclib-research-archived-btn')?.addEventListener('click', (e) => {
-      _researchArchivedView = !_researchArchivedView;
-      e.currentTarget.classList.toggle('active', _researchArchivedView);
-      e.currentTarget.title = _researchArchivedView ? 'Show active research' : 'Show archived research';
-      if (_researchSelectMode) {
-        _researchSelectMode = false;
-        _researchSelected.clear();
-        document.getElementById('doclib-research-bulk')?.classList.add('hidden');
-      }
-      load();
     });
 
     document.getElementById('doclib-research-bulk-cancel')?.addEventListener('click', () => {

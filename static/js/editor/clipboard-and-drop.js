@@ -91,6 +91,21 @@ export function wireClipboardAndDrop({
       const insideEditor = target instanceof Node && !!container && container.contains(target);
       if (insideEditor && (target.isContentEditable || target.closest?.('input, textarea, select'))) return;
 
+      // Our own Ctrl+C just put a snug selection image on the OS clipboard. Prefer
+      // the internal copy so the paste keeps the selection's exact offset instead
+      // of the external-import path, which centers the image on the canvas.
+      if (
+        state.internalClipboard &&
+        state.internalClipboardFresh &&
+        !e.clipboardData?.types?.includes?.('text/plain')
+      ) {
+        pasteKeyPending = false;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        state.internalClipboardFresh = false;
+        pasteAsLayer(state.internalClipboard, 'Pasted Selection', state.internalClipboardOffset || { x: 0, y: 0 });
+        return;
+      }
       const imageItem = Array.from(e.clipboardData?.items || []).find((item) => item.type.startsWith('image/'));
       if (imageItem) {
         pasteKeyPending = false;
@@ -122,6 +137,15 @@ export function wireClipboardAndDrop({
       }
     },
     { capture: true, signal },
+  );
+
+  // Copying in another app replaces the OS clipboard, so stop preferring ours.
+  window.addEventListener(
+    'blur',
+    () => {
+      state.internalClipboardFresh = false;
+    },
+    { signal },
   );
 
   // ── Ctrl/Cmd+V ──

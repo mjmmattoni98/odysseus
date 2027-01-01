@@ -224,9 +224,14 @@ def _build_provider_chain(primary: str) -> List[str]:
     chain = [primary]
     settings = _get_search_settings()
     fallbacks = _configured_fallback_list(settings)
+    explicit_empty = ("search_fallback_chain" in settings
+                      and settings.get("search_fallback_chain") is not None
+                      and not fallbacks)
     for fb in fallbacks:
         if fb and fb != primary and fb not in chain and fb != "disabled":
             chain.append(fb)
+    if explicit_empty:
+        return [provider for provider in chain if provider and provider != "disabled"][:1]
     from .providers import provider_configured
     configured = [provider for provider in chain if provider_configured(provider)]
     for provider in set(chain) - set(configured):

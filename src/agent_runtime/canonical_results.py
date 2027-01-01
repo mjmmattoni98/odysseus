@@ -9,7 +9,6 @@ import json
 
 from backend.agent.tool_results import render_tool_output, tool_output_fields
 
-EXECUTION_PATHS = frozenset({'legacy', 'compatibility', 'native', 'durable_native'})
 UNKNOWN_EXECUTION_PATH = 'unknown'
 
 
@@ -23,26 +22,6 @@ def resolve_canonical_execution_path(action, hook) -> str:
     if action is not None and getattr(action, 'outcome', None) is not None:
         return 'compatibility'
     return UNKNOWN_EXECUTION_PATH
-
-
-def resolve_canonical_execution_attempted(action, hook=None) -> bool:
-    """Derive authoritative execution_attempted from server-owned dispatch evidence.
-
-    The server-owned receipt must record entry with the matching dispatch ID.
-    Later refusal or failure cannot erase entry.
-    """
-    if action is None:
-        return False
-    execution_id = getattr(action, 'execution_id', None)
-    if not isinstance(execution_id, str) or not execution_id:
-        return False
-    transitions = getattr(action, 'transitions', ()) or ()
-    return any(
-        isinstance(step, dict)
-        and step.get('stage') == 'dispatched'
-        and step.get('execution_id') == execution_id
-        for step in transitions
-    )
 
 
 def operation_outcome_fields(action):
@@ -100,8 +79,13 @@ def _sanitize_web_result(block, result):
 def result_projection(block, result, call_id):
     _sanitize_web_result(block, result)
     is_document = block.tool_type in {'create_document', 'edit_document', 'update_document'}
-    output = render_tool_output(block, result, is_doc_tool=is_document,
-                                _truncate=lambda value: str(value)[:8000])
+    from backend.agent.compact_responses import COMMAND_TOOLS
+    from src.tool_utils import clip_middle
+
+    is_command = block.tool_type in COMMAND_TOOLS
+    output = render_tool_output(
+        block, result, is_doc_tool=is_document,
+        _truncate=lambda value: clip_middle(str(value), 8000) if is_command else str(value)[:8000])
     fields = tool_output_fields(block, result, full_command=block.content,
                                 tool_call_id=call_id, is_doc_tool=is_document,
                                 _pending_ask_user_event=result.get('ask_user'))
@@ -144,6 +128,8 @@ def result_events(block, result):
         return []
     if block.tool_type == 'update_plan' and 'plan_update' in result:
         return [{'type': 'plan_update', 'data': result['plan_update']}]
+    if block.tool_type == 'web_search' and result.get('web_sources'):
+        return [{'type': 'web_sources', 'data': result['web_sources']}]
     if block.tool_type == 'suggest_document' and result.get('reviewed_revision'):
         from backend.agent.compact_editor import document_suggestions_event
 

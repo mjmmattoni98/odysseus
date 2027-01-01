@@ -115,12 +115,6 @@ export function wireStrokeToolSliders({ onPresetApplied, signal } = {}) {
   blend?.addEventListener('change', (e) => {
     state.brushBlendMode = e.target.value;
   });
-  document.getElementById('ge-pressure-size')?.addEventListener('change', (e) => {
-    state.pressureSize = e.target.checked;
-  });
-  document.getElementById('ge-pressure-opacity')?.addEventListener('change', (e) => {
-    state.pressureOpacity = e.target.checked;
-  });
   document.getElementById('ge-pressure-flow')?.addEventListener('change', (e) => {
     state.pressureFlow = e.target.checked;
   });

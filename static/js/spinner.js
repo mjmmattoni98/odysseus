@@ -333,7 +333,7 @@ class Spinner {
       display = this.message;
     }
 
-    this.element.innerHTML = display;
+    this.element.textContent = display;
   }
 
   /**

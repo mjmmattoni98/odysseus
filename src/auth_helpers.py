@@ -32,29 +32,37 @@ def is_direct_loopback_request(request: Request) -> bool:
 
 
 def get_current_user(request: Request) -> Optional[str]:
-    """Get current username from request state (set by auth middleware)."""
-    return getattr(request.state, 'current_user', None)
+    """The signed-in user (set by the auth middleware), or None.
+
+    An API token is refused. Every token arrives under the same name, "api", so
+    a route that takes the name for an owner would let the tokens of different
+    people share data. Routes open to tokens check a scope and use
+    :func:`effective_user`.
+    """
+    if _is_api_token_request(request):
+        raise HTTPException(403, "API tokens must use a scope-aware API route")
+    state = getattr(request, 'state', None)
+    return getattr(state, 'current_user', None)
 
 
 def effective_user(request: Request) -> Optional[str]:
     """The real human behind the request, for ownership/attribution.
 
     Cookie sessions resolve to the logged-in username. Bearer ``ody_`` callers
-    come through as the sandboxed pseudo-user "api" so they can't wander into
-    cookie/user routes by default, but their token was minted by, and belongs
-    to, a real owner stamped on ``request.state.api_token_owner``. Routes that
+    come through under the name "api", which :func:`get_current_user` refuses,
+    but their token was minted by, and belongs to, a real owner stamped on
+    ``request.state.api_token_owner``. Routes that
     should attribute a token's actions to that owner (sessions, chat history)
     call this instead of :func:`get_current_user`, so a paired client sees and
-    creates the SAME data as the owner's desktop UI rather than a separate
-    "api"-owned silo.
+    creates the SAME data as the owner's desktop UI.
 
     For cookie sessions this is identical to :func:`get_current_user`, so
     swapping a route over is a no-op for browser users. A bearer token with no
-    owner falls back to :func:`get_current_user` (the "api" pseudo-user), so it
-    never escalates.
+    owner is refused.
     """
-    if getattr(request.state, "api_token", False):
-        owner = getattr(request.state, "api_token_owner", None)
+    state = getattr(request, "state", None)
+    if getattr(state, "api_token", False):
+        owner = getattr(state, "api_token_owner", None)
         if owner:
             return owner
     return get_current_user(request)
@@ -72,9 +80,9 @@ def is_delegated_credential(request: Request) -> bool:
     A bearer API token is minted by a person and then handed to something
     else: an integration, a script, a third party. :func:`effective_user`
     resolves it back to that person for ownership and attribution, which is
-    correct for data but wrong for authority. Only admins can mint tokens, so
-    every token resolves to an admin, and any gate that asks "is the owner an
-    admin?" answers yes for a credential the owner has given away.
+    correct for data but wrong for authority. The token of an admin resolves to
+    an admin, so any gate that asks "is the owner an admin?" answers yes for a
+    credential the owner has given away.
 
     Security decisions about what the AGENT may do should ask this instead, so
     a token cannot inherit the shell merely because its owner could use one.
@@ -91,10 +99,10 @@ def require_api_token_scope(request: Request, scope: str) -> Optional[str]:
     """
     if not _is_api_token_request(request):
         return get_current_user(request)
-    scopes = set(getattr(request.state, "api_token_scopes", []) or [])
+    scopes = set(getattr(getattr(request, "state", None), "api_token_scopes", []) or [])
     if scope not in scopes:
         raise HTTPException(403, f"API token missing required scope: {scope}")
-    owner = getattr(request.state, "api_token_owner", None)
+    owner = getattr(getattr(request, "state", None), "api_token_owner", None)
     if not owner:
         raise HTTPException(403, "API token has no owner")
     return owner
@@ -154,9 +162,6 @@ def require_user(request: Request) -> str:
     Use this on routes that touch user data so middleware misconfig can't
     open them up.
     """
-    if _is_api_token_request(request):
-        raise HTTPException(403, "API tokens must use a scope-aware API route")
-
     u = get_current_user(request)
     if u:
         return u

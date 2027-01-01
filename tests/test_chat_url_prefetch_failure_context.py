@@ -181,3 +181,25 @@ def test_successful_url_prefetch_keeps_existing_content_shape(monkeypatch):
         "acquisition": "automatic_url_fetch",
         "snippet_available": False, "read_status": "read", "partial": False,
     }]
+
+
+@pytest.mark.parametrize("model, agent_mode, prefetch", [
+    ("Ajax", True, False),
+    ("Ajax", False, True),
+    ("regular", True, True),
+])
+def test_ajax_agent_reads_links_only_through_its_tools(monkeypatch, model, agent_mode, prefetch):
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        return {"success": True, "content": "page body"}
+
+    monkeypatch.setattr(chat_processor, "fetch_webpage_content", fetch)
+    _, _, sources = _processor().build_context_preface(
+        message="Read https://example.test/page",
+        session=SimpleNamespace(endpoint_url="", model=model, headers={}),
+        agent_mode=agent_mode, use_web=False, use_rag=False, use_memory=False,
+    )
+    assert calls == (["https://example.test/page"] if prefetch else [])
+    assert bool(sources) is prefetch

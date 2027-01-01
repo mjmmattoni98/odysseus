@@ -1,7 +1,7 @@
 // Search Chat & Command Palette Module — Ctrl+K unified switcher for
 // conversations, FTS5 message search, actions/tools, and model switching.
 
-import uiModule from './ui.js?v=20260916largetoolscroll1';
+import uiModule from './ui.js?v=20261231release104';
 import { debounceTrailing } from './shared/platform/debounce.js';
 import sessionModule from './sessions.js';
 import { IS_MAC } from './platform.js';
@@ -40,6 +40,16 @@ const ICON_SVG = {
   export:
     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
 };
+
+let results = [];
+let rawResults = [];
+let currentQuery = '';
+const SEARCH_SORT_KEY = 'odysseus-search-sort';
+let sortMode = 'relevance';
+try {
+  const savedSort = localStorage.getItem(SEARCH_SORT_KEY);
+  if (['relevance', 'newest', 'oldest'].includes(savedSort)) sortMode = savedSort;
+} catch (_) {}
 
 function el(id) {
   return document.getElementById(id);
@@ -553,6 +563,19 @@ function formatTimestamp(iso) {
   return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+function sortResults(data) {
+  const rows = Array.isArray(data) ? data.slice() : [];
+  if (sortMode === 'newest' || sortMode === 'oldest') {
+    const direction = sortMode === 'newest' ? -1 : 1;
+    rows.sort((a, b) => {
+      const at = Date.parse(a.timestamp) || 0;
+      const bt = Date.parse(b.timestamp) || 0;
+      return (at - bt) * direction;
+    });
+  }
+  return rows;
+}
+
 function _renderPalette() {
   const container = el('search-results');
   const input = el('search-input');
@@ -796,7 +819,7 @@ const searchAfterPause = debounceTrailing(async (query, seq) => {
     }
     const data = await res.json();
     if (seq !== searchSeq || !isOpen()) return;
-    messageResults = Array.isArray(data) ? data : [];
+    messageResults = sortResults(data);
     completedMessageQuery = query;
     inflightMessageQuery = '';
     loadingMessages = false;
@@ -865,6 +888,18 @@ export function init(apiBase) {
   if (input) {
     input.addEventListener('input', handleInput);
     input.addEventListener('keydown', handleKeydown);
+  }
+
+  const sortSelect = el('search-sort');
+  if (sortSelect) {
+    sortSelect.value = sortMode;
+    sortSelect.addEventListener('change', () => {
+      sortMode = sortSelect.value;
+      try {
+        localStorage.setItem(SEARCH_SORT_KEY, sortMode);
+      } catch (_) {}
+      if (isOpen()) _renderPalette();
+    });
   }
 
   // Close on overlay click (not popup click)

@@ -238,6 +238,7 @@ class _FakeResp:
 class TestGetContextLength:
     def setup_method(self):
         model_context._context_cache.clear()
+        model_context._recent_context_cache.clear()
         model_context._catalog_ctx_cache.clear()
         model_context._local_context_cache.clear()
         model_context._serving_context_seen.clear()
@@ -250,6 +251,7 @@ class TestGetContextLength:
         # between skip the database + probe round trip.
         calls = []
         now = [1000.0]
+        monkeypatch.setattr(model_context.time, "monotonic", lambda: now[0])
 
         def fake_query(endpoint_url, model):
             calls.append((endpoint_url, model))
@@ -263,6 +265,8 @@ class TestGetContextLength:
 
         first = model_context.get_context_length(endpoint, model)
         cached = model_context.get_context_length(endpoint, model)
+        assert cached == first
+        assert len(calls) == 1, "one chat turn asks the server once"
         now[0] += model_context._LOCAL_CONTEXT_TTL_SECONDS + 1
         after_restart = model_context.get_context_length(endpoint, model)
 

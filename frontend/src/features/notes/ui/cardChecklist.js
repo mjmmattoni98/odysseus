@@ -1,5 +1,5 @@
 /** Card checklist editing and Today-step interactions. */
-export function createCardChecklist({ checklistOperations, _openNoteWindow, _renderNotes, app, spawnConfetti, state }) {
+export function createCardChecklist({ checklistOperations, _openNoteWindow, _renderNotes, spawnConfetti, state }) {
   const EDIT_ICON =
     '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
   const REMOVE_ICON =
@@ -31,8 +31,7 @@ export function createCardChecklist({ checklistOperations, _openNoteWindow, _ren
       }
       li.insertAdjacentHTML(
         'beforeend',
-        `<button class="note-checkbox-edit" data-note-id="${noteId}" data-idx="${idx}" title="Edit item">${EDIT_ICON}</button>` +
-          `<button class="note-checkbox-rm" data-note-id="${noteId}" data-idx="${idx}" title="Delete item">${REMOVE_ICON}</button>`,
+        `<button class="note-checkbox-rm" data-note-id="${noteId}" data-idx="${idx}" title="Delete item">${REMOVE_ICON}</button>`,
       );
     });
     body.querySelectorAll('.note-card .md-note-image').forEach((img) => {
@@ -51,56 +50,6 @@ export function createCardChecklist({ checklistOperations, _openNoteWindow, _ren
         const noteId = btn.dataset.noteId;
         const idx = parseInt(btn.dataset.idx);
         checklistOperations.removeItem(noteId, idx);
-      });
-    });
-
-    function _startChecklistItemEdit(noteId, idx, span) {
-      if (span.isContentEditable) return;
-      const note = state.notes.find((n) => n.id === noteId);
-      if (!note || !Array.isArray(note.items) || !note.items[idx]) return;
-
-      span.textContent = note.items[idx].text || '';
-      span.contentEditable = 'true';
-      span.spellcheck = false;
-      span.focus();
-
-      const selection = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(span);
-      selection.removeAllRanges();
-      selection.addRange(range);
-
-      const save = () => {
-        if (!span.isContentEditable) return;
-        span.contentEditable = 'false';
-        const newText = span.textContent.trim();
-        checklistOperations.editItem(note, idx, newText);
-      };
-
-      const onKeydown = (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          save();
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          span.contentEditable = 'false';
-          _renderNotes();
-        }
-      };
-
-      span.addEventListener('blur', save, { once: true });
-      span.addEventListener('keydown', onKeydown);
-    }
-
-    // Edit a single checklist item (hover Edit button)
-    body.querySelectorAll('.note-checkbox-edit').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (state.selectMode) return;
-        const noteId = btn.dataset.noteId;
-        const idx = parseInt(btn.dataset.idx);
-        const span = btn.parentElement.querySelector('.note-check-text');
-        if (span) _startChecklistItemEdit(noteId, idx, span);
       });
     });
 

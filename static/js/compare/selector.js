@@ -3,7 +3,7 @@ import state from './state.js';
 import Storage from '../storage.js';
 import assistantControls from '../assistantControls.js';
 import { fetchModels, _persistSelections, getExcludedModels } from './models.js';
-import { showScoreboard } from './scoreboard.js?v=20260909voteconfirmalign1';
+import { showScoreboard } from './scoreboard.js?v=20261231release104';
 import {
   EYE_OPEN,
   EYE_CLOSED,
@@ -15,9 +15,9 @@ import {
   CHAT_ICON,
 } from './icons.js?v=20260908compareprompts1';
 import { _clearProbeWaves } from './probe.js';
-import uiModule from '../ui.js?v=20260916largetoolscroll1';
+import uiModule from '../ui.js?v=20261231release104';
 import spinnerModule from '../spinner.js';
-import themeModule from '../theme.js?v=20260911organsrain1';
+import themeModule from '../theme.js?v=20261231release104';
 
 const escapeHtml = uiModule.esc;
 
@@ -1722,4 +1722,4 @@ async function showModelSelector() {
   });
 }
 
-export { showModelSelector, disableToolToggles, restoreToolToggles, _syncToolbarIndicator };
+export { showModelSelector, disableToolToggles, _syncToolbarIndicator };

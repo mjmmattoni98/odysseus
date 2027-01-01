@@ -479,6 +479,7 @@ function installDom(dom) {
     cancelAnimationFrame: globalThis.cancelAnimationFrame,
     Event: globalThis.Event,
     fetch: globalThis.fetch,
+    MutationObserver: globalThis.MutationObserver,
   };
   globalThis.window = dom.window;
   globalThis.document = dom.document;
@@ -486,6 +487,10 @@ function installDom(dom) {
   globalThis.requestAnimationFrame = dom.requestAnimationFrame;
   globalThis.cancelAnimationFrame = dom.cancelAnimationFrame;
   globalThis.Event = dom.Event;
+  globalThis.MutationObserver = class {
+    observe() {}
+    disconnect() {}
+  };
   globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
   return () => {
     for (const [k, v] of Object.entries(prev)) {

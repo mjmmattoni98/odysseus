@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/branding/odysseus-wordmark.png" alt="Odysseus" width="238">
+  <img src="assets/branding/odysseus-wordmark.png" alt="Odysseus" width="248">
 </p>
 
 <p align="center">
-  A self-hosted AI workspace for chat, agents, research, documents, email, notes, calendar, and local model workflows.
+  A self-hosted AI workspace for chat, agents, web browsing, research, documents, photo editing, email, notes, calendar, and local model workflows.
 </p>
 
 <p align="center">
@@ -23,15 +23,66 @@
 
 ---
 
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+  <img src="assets/branding/feature-cookbook.webp" alt="Cookbook in Odysseus"><br>
+  <strong>Cookbook</strong><br>
+  Find, download and serve models all in one place.
+</td>
+<td width="50%" valign="top">
+  <img src="assets/branding/feature-browser.webp" alt="Browser in Odysseus"><br>
+  <strong>Browser</strong><br>
+  Use a browser or let your agent take over live.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+  <img src="assets/branding/feature-photostop.webp" alt="Photostop in Odysseus"><br>
+  <strong>Photostop</strong><br>
+  Edit photos with layers and masks, or let AI do the retouching.
+</td>
+<td width="50%" valign="top">
+  <img src="assets/branding/feature-email.webp" alt="Email in Odysseus"><br>
+  <strong>Email</strong><br>
+  Write your emails, and sort, organize and summarize your inbox.
+</td>
+</tr>
+</table>
+
+**Also included**
+
+- **Chat and agents:** local or API models, with tools, MCP, files, shell, skills and memory.
+- **Deep Research:** searches the web, reads the sources and writes a report.
+- **Compare:** test models side by side without seeing which is which.
+- **Documents:** a writing-first editor with AI edits and suggestions.
+- **Notes:** checklists and reminders, with sharing and version history.
+- **Calendar and tasks:** CalDAV sync, reminders and scheduled agents.
+- **And more:** image gallery, themes, web search, presets and 2FA.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/branding/ajax-logo.png">
+  <img src="assets/branding/ajax-logo-dark.png" alt="Ajax" width="170">
+</picture>
+
+### Your own model, built for Odysseus
+
+A 9B model we fine-tuned for agent work in Odysseus: searching, reading files and using tools. It runs on your own hardware, with versions for NVIDIA GPUs, Apple Silicon and llama.cpp.
+
+Download and start Ajax directly in Odysseus! It can also use the Ajax Router, a small helper model that picks the right tool at each step.
+
+For step-by-step instructions, versions, and hardware requirements, see [Run Ajax](website/setup.md#run-ajax) in the setup guide.
+
 ## Quick Start
 
-> `dev` is the default branch and gets the newest changes first. Use [`main`](https://github.com/odysseus-dev/odysseus/tree/main) if you want the more curated branch.
+You need Docker.
 
 ```bash
-git clone https://github.com/odysseus-dev/odysseus.git
+git clone -b main https://github.com/odysseus-dev/odysseus.git
 cd odysseus
 cp .env.example .env
-# Set ODYSSEUS_ADMIN_PASSWORD in .env before first boot.
 docker compose up -d --build
 ```
 
@@ -76,7 +127,7 @@ from the previous answer.
 
 ## Demo
 
-A full hover-to-play tour lives on the [Odysseus landing page](https://odysseus-dev.github.io/odysseus/). Its source lives under [`website/`](website/).
+`dev` is the default branch and gets changes first. Use [`main`](https://github.com/odysseus-dev/odysseus/tree/main) for the more curated version.
 
 ## Contributing
 

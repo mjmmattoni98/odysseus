@@ -224,6 +224,18 @@ async function waitForServer(url, timeoutMs = 25000) {
   throw new Error(`Server failed to start within ${timeoutMs}ms at ${url}`);
 }
 
+// The switch hands the focus back as the last step, after the list was loaded again.
+function toolsSwitchSettled(page) {
+  return page.waitForFunction(
+    () => {
+      const button = document.querySelector('[data-adm-tools-ep="ep-ollama-local"]');
+      return button && !button.disabled && document.activeElement === button;
+    },
+    null,
+    { timeout: 15000 },
+  );
+}
+
 export async function runBrowserTests() {
   initTestEnvironment();
   const explicitPort = resolveAppPort();
@@ -354,7 +366,7 @@ export async function runBrowserTests() {
     // 3. Test tri-state cycling and focus restoration
     // Click 1: Auto -> On
     await toolsBtn.click();
-    await page.waitForTimeout(400);
+    await toolsSwitchSettled(page);
     const textAfterClick1 = (await page.locator('[data-adm-tools-ep="ep-ollama-local"]').textContent()).trim();
     console.log(`After click 1: "${textAfterClick1}"`);
     if (textAfterClick1 !== 'Tools: On') throw new Error(`Expected "Tools: On", got "${textAfterClick1}"`);
@@ -366,7 +378,7 @@ export async function runBrowserTests() {
 
     // Click 2: On -> Off
     await page.locator('[data-adm-tools-ep="ep-ollama-local"]').click();
-    await page.waitForTimeout(400);
+    await toolsSwitchSettled(page);
     const textAfterClick2 = (await page.locator('[data-adm-tools-ep="ep-ollama-local"]').textContent()).trim();
     console.log(`After click 2: "${textAfterClick2}"`);
     if (textAfterClick2 !== 'Tools: Off') throw new Error(`Expected "Tools: Off", got "${textAfterClick2}"`);
@@ -378,7 +390,7 @@ export async function runBrowserTests() {
 
     // Click 3: Off -> Auto
     await page.locator('[data-adm-tools-ep="ep-ollama-local"]').click();
-    await page.waitForTimeout(400);
+    await toolsSwitchSettled(page);
     const textAfterClick3 = (await page.locator('[data-adm-tools-ep="ep-ollama-local"]').textContent()).trim();
     console.log(`After click 3: "${textAfterClick3}"`);
     if (textAfterClick3 !== 'Tools: Auto') throw new Error(`Expected "Tools: Auto", got "${textAfterClick3}"`);
@@ -478,7 +490,7 @@ export async function runBrowserTests() {
 
     const preNetErrorText = (await page.locator('[data-adm-tools-ep="ep-ollama-local"]').textContent()).trim();
     await page.locator('[data-adm-tools-ep="ep-ollama-local"]').click();
-    await page.waitForTimeout(400);
+    await toolsSwitchSettled(page);
 
     // Verify button is re-enabled despite network rejection
     await page.waitForFunction(() => {
@@ -700,7 +712,7 @@ export async function runBrowserTests() {
 
     const mobilePreClick = (await mobileToolsBtn.textContent()).trim();
     await mobileToolsBtn.click();
-    await mobilePage.waitForTimeout(400);
+    await toolsSwitchSettled(mobilePage);
 
     const mobilePostClick = (await mobilePage.locator('[data-adm-tools-ep="ep-ollama-local"]').textContent()).trim();
     console.log(`Mobile toggle state: "${mobilePreClick}" -> "${mobilePostClick}"`);

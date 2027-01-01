@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urljoin, urlparse
 import httpx
 from bs4 import BeautifulSoup
 
+from src import local_server
 from src.constants import REQUEST_TIMEOUT, SEARXNG_INSTANCE, WEB_FETCH_USER_AGENT
 from src.search_intent import detect_query_language, fold_accents
 from .analytics import RateLimitError, error_logger
@@ -327,6 +328,9 @@ def _get_result_count() -> int:
 
 def provider_configured(provider: str) -> bool:
     """Configuration readiness only; a configured engine can still fail upstream."""
+    if provider in {"searxng", "searxng_yep"}:
+        # Only the Docker install brings its own search server.
+        return local_server.answers(_get_search_instance())
     if provider in _KEYLESS_PROVIDERS:
         return True
     if provider not in _KEYED_PROVIDERS:

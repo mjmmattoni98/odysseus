@@ -99,7 +99,7 @@ def apply_thinking_budget(payload: dict, url: str, *, max_tokens: int | None = N
     # llama.cpp and Strata accept these names; skip Ollama, which uses think/effort.
     try:
         from src.ollama_capabilities import is_ollama_url
-        if is_ollama_url(url):
+        if is_ollama_url(url, probe=False):
             return
     except Exception:
         pass

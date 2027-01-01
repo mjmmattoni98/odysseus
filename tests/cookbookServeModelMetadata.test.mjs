@@ -320,11 +320,12 @@ test('Cookbook Serve binds the extracted rules without redefining them or changi
       n.type !== 'ExportNamedDeclaration'
         ? []
         : n.declaration
-          ? [n.declaration.id.name]
+          ? [(n.declaration.id || n.declaration.declarations[0].id).name]
           : n.specifiers.map((s) => s.exported.name),
     )
     .sort();
   assert.deepEqual(exported, [
+    'SERVE_FAVORITES_KEY',
     '_cachedAllModels',
     '_cancelCachedModelScan',
     '_deleteCachedModel',
@@ -332,6 +333,7 @@ test('Cookbook Serve binds the extracted rules without redefining them or changi
     '_filterCachedList',
     '_rerenderCachedModels',
     'initServe',
+    'launchDownloadedRepo',
     'openServePanelForRepo',
   ]);
   assert.match(serve, /^let _cachedAllModels = \[\];$/m);

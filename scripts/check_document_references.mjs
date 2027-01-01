@@ -9,7 +9,7 @@ const { parse } = require('acorn');
 // These are web platform names used by the maintained browser modules. Keep this
 // list explicit so newly introduced ambient dependencies appear in the report.
 export const browserGlobals = new Set(
-  `window self document navigator location history localStorage sessionStorage indexedDB caches fetch Request Response Headers URL URLSearchParams Blob File FileReader FormData Image ImageData ImageBitmap DOMParser XMLSerializer MutationObserver ResizeObserver IntersectionObserver AbortController AbortSignal Event CustomEvent KeyboardEvent MouseEvent PointerEvent InputEvent Element HTMLElement HTMLInputElement HTMLTextAreaElement HTMLSelectElement Node NodeFilter FileList CSS crypto performance console alert confirm prompt atob btoa structuredClone queueMicrotask requestAnimationFrame cancelAnimationFrame setTimeout clearTimeout setInterval clearInterval requestIdleCallback cancelIdleCallback WebSocket XMLHttpRequest Worker TextEncoder TextDecoder Intl getComputedStyle Highlight createImageBitmap matchMedia`.split(
+  `window self document navigator location history localStorage sessionStorage indexedDB caches fetch Request Response Headers URL URLSearchParams Blob File FileReader FormData Image ImageData ImageBitmap DOMParser XMLSerializer MutationObserver ResizeObserver IntersectionObserver AbortController AbortSignal Event CustomEvent KeyboardEvent MouseEvent PointerEvent InputEvent Element HTMLElement HTMLInputElement HTMLTextAreaElement HTMLSelectElement Node NodeFilter FileList CSS crypto performance console alert confirm prompt atob btoa structuredClone queueMicrotask requestAnimationFrame cancelAnimationFrame setTimeout clearTimeout setInterval clearInterval requestIdleCallback cancelIdleCallback WebSocket XMLHttpRequest Worker TextEncoder TextDecoder Intl getComputedStyle Highlight createImageBitmap matchMedia Audio ClipboardItem DOMException EventSource MediaRecorder Notification OffscreenCanvas Option Path2D SpeechSynthesisUtterance getSelection innerHeight innerWidth visualViewport katex`.split(
     ' ',
   ),
 );
@@ -18,7 +18,7 @@ const languageGlobals = new Set(
     ' ',
   ),
 );
-const globals = new Set([...browserGlobals, ...languageGlobals]);
+const globals = new Set([...browserGlobals, ...languageGlobals, 'arguments']);
 const ignored = new Set(['undefined']);
 const isId = (n) => n?.type === 'Identifier';
 const childNodes = (n) =>
@@ -206,6 +206,7 @@ export function analyzeDocumentReferences(source, filename = '<source>') {
       }
       return;
     }
+    if (n.type === 'MetaProperty') return;
     scopeAt.set(n, scope);
     if (n.type === 'VariableDeclaration') {
       const dest = n.kind === 'var' ? nearestFunction(scope) : scope;
@@ -362,17 +363,28 @@ export function analyzeDocumentReferences(source, filename = '<source>') {
   };
 }
 
-export function checkDocumentReferences(root) {
-  const files = [];
+// All page code: what the browser loads from static/, except the document
+// editor, which is checked in frontend/src where it is written.
+function pageFiles(root) {
+  const files = [],
+    published = path.join(root, 'static/js/document');
   const walk = (dir) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (dir === published || !fs.existsSync(dir)) return;
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);
       if (e.isDirectory()) walk(p);
       else if (e.isFile() && e.name.endsWith('.js')) files.push(p);
     }
   };
   walk(path.join(root, 'frontend/src/features/documents'));
-  files.push(path.join(root, 'static/js/document.js'));
+  walk(path.join(root, 'static/js'));
+  const app = path.join(root, 'static/app.js');
+  if (fs.existsSync(app)) files.push(app);
+  return files;
+}
+
+export function checkDocumentReferences(root) {
+  const files = pageFiles(root);
   const results = [];
   for (const file of files) {
     const rel = path.relative(root, file).split(path.sep).join('/');
@@ -387,16 +399,7 @@ export function checkDocumentReferences(root) {
 }
 
 export function validateDocumentImports(root) {
-  const files = [];
-  const walk = (dir) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (e.isFile() && e.name.endsWith('.js')) files.push(p);
-    }
-  };
-  walk(path.join(root, 'frontend/src/features/documents'));
-  files.push(path.join(root, 'static/js/document.js'));
+  const files = pageFiles(root);
   const cache = new Map(),
     errors = [];
   const moduleInfo = (file) => {
@@ -476,7 +479,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       if (process.argv.includes('--json')) console.log(JSON.stringify(all, null, 2));
       else for (const e of all) console.error(`${e.file}:${e.line}: ${e.type} ${e.name || e.specifier}`);
       process.exitCode = 1;
-    } else console.log('Document reference check passed.');
+    } else console.log('Page reference check passed.');
   } catch (e) {
     console.error(e.message);
     process.exitCode = 1;

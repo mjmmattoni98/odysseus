@@ -275,6 +275,13 @@ async function openSettings(page, tab) {
   }
 }
 
+async function showAiDefault(page, key, section) {
+  const back = page.locator('[data-settings-panel="ai"] .ai-default-back:visible');
+  if (await back.count()) await back.first().click();
+  await page.click(`[data-ai-default-key="${key}"]`);
+  await page.waitForSelector(`[data-settings-section="${section}"]`, { state: 'visible' });
+}
+
 async function searchResults(page, query) {
   await page.fill('#settings-nav-search', query);
   return page.$$eval('[data-settings-search-result]', (buttons) =>
@@ -323,9 +330,18 @@ async function testFinder(instance, cookies) {
   check('per-model settings card is not shown to a member', !perModelVisible);
   const voice = await searchResults(member.page, 'voice');
   check(
-    'finder lists the text-to-speech card',
+    'finder includes the visible read-only text-to-speech card alongside writing style',
     voice.includes('ai/text-to-speech') && voice.includes('ai/writing-style'),
     voice.join(','),
+  );
+  const ttsMemberCard = await cardState(member.page, 'text-to-speech');
+  check(
+    'member sees the text-to-speech card locked read-only',
+    ttsMemberCard.badge === 'Set by admin' &&
+      ttsMemberCard.locked &&
+      ttsMemberCard.note &&
+      ttsMemberCard.firstSelectInert !== false,
+    JSON.stringify(ttsMemberCard),
   );
   await screenshot(member.page, 'finder-member-desktop-dark');
 
@@ -401,7 +417,7 @@ async function testFinder(instance, cookies) {
   // Programmatic deep link through the public Settings API (same module
   // instance the app uses, located through its own script tag).
   const deepLink = await member.page.evaluate(async () => {
-    const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
+    const src = document.querySelector('script[src*="/js/settings.js"]').getAttribute('src');
     const settings = await import(src);
     settings.close();
     settings.open('search', { section: 'deep-research' });
@@ -457,6 +473,11 @@ async function testFinder(instance, cookies) {
   // A failed server-wide save is reported, not only logged.
   await admin.page.click('[data-settings-tab="reminders"]');
   await admin.page.waitForSelector('[data-settings-panel="reminders"][data-ready="true"]:not(.hidden)');
+  await admin.page.click('[data-settings-panel="reminders"] [data-settings-gallery-key="synthesis"]');
+  await admin.page.waitForSelector(
+    '[data-settings-panel="reminders"] label.admin-switch:has(#set-reminder-llm-toggle)',
+    { state: 'visible' },
+  );
   await admin.page.route('**/api/auth/settings', (route) =>
     route.request().method() === 'POST'
       ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
@@ -547,7 +568,7 @@ async function lockedControlsOutsideInert(page) {
     const leaks = [];
     document.querySelectorAll('.settings-scope-locked').forEach((card) => {
       card.querySelectorAll('input, select, textarea, button, label.admin-switch').forEach((control) => {
-        if (control.closest('.settings-scope-badge')) return;
+        if (control.closest('.settings-scope-badge') || control.matches('button.gallery-back-btn')) return;
         if (!control.closest('[inert]')) {
           leaks.push(
             `${card.dataset.settingsSection}:${control.tagName.toLowerCase()}#${control.id || control.className}`,
@@ -578,6 +599,7 @@ async function testMemberLoadFailureAndFallbackCompatibility(instance, cookies) 
       : route.continue(),
   );
   await openSettings(member.page, 'ai');
+  await showAiDefault(member.page, 'chat', 'default-chat');
   await member.page.waitForSelector('[data-settings-section="default-chat"] .settings-model-default-retry', {
     timeout: 15000,
   });
@@ -753,7 +775,7 @@ async function testMemberScope(instance, cookies) {
     options.join(','),
   );
 
-  for (const id of ['vision']) {
+  for (const id of ['vision', 'text-to-speech']) {
     const state = await cardState(member.page, id);
     check(
       `member sees the server-wide ${id} card locked`,
@@ -774,6 +796,31 @@ async function testMemberScope(instance, cookies) {
     aiLocks.lockedCards >= 1 && aiLocks.leaks.length === 0,
     JSON.stringify(aiLocks),
   );
+  await showAiDefault(member.page, 'vision', 'vision');
+  const visionBackState = await member.page.$eval(
+    '[data-settings-section="vision"] .gallery-back-btn.ai-default-back',
+    (btn) => ({
+      disabled: Boolean(btn.disabled),
+      inert: Boolean(btn.closest('[inert]')),
+    }),
+  );
+  check(
+    'locked AI Defaults Vision back button stays operable',
+    !visionBackState.disabled && !visionBackState.inert,
+    JSON.stringify(visionBackState),
+  );
+  await member.page.click('[data-settings-section="vision"] .gallery-back-btn.ai-default-back');
+  await member.page.waitForFunction(
+    () => {
+      const home = document.querySelector('[data-settings-panel="ai"] .ai-defaults-home');
+      const card = document.querySelector('[data-settings-section="vision"]');
+      return Boolean(home && !home.hidden && card && card.hidden);
+    },
+    null,
+    { timeout: 8000 },
+  );
+  check('member can return from locked AI Defaults Vision card using the back button', true);
+  await showAiDefault(member.page, 'writing', 'writing-style');
   await member.page.waitForFunction(() => !document.querySelector('#set-document-style-save').disabled, null, {
     timeout: 8000,
   });
@@ -821,6 +868,38 @@ async function testMemberScope(instance, cookies) {
       locks.lockedCards >= 1 && locks.leaks.length === 0,
       JSON.stringify(locks),
     );
+    if (tab === 'search') {
+      await member.page.click('[data-settings-panel="search"] [data-settings-gallery-key="web-search"]');
+      await member.page.waitForSelector('[data-settings-panel="search"] [data-settings-section="web-search"]', {
+        state: 'visible',
+      });
+      const searchBackState = await member.page.$eval(
+        '[data-settings-panel="search"] [data-settings-section="web-search"] .gallery-back-btn.settings-gallery-back',
+        (btn) => ({
+          disabled: Boolean(btn.disabled),
+          inert: Boolean(btn.closest('[inert]')),
+        }),
+      );
+      const searchCardLocks = await lockedControlsOutsideInert(member.page);
+      check(
+        'locked Search Web Search back button stays operable while controls stay locked',
+        !searchBackState.disabled && !searchBackState.inert && searchCardLocks.leaks.length === 0,
+        JSON.stringify({ searchBackState, searchCardLocks }),
+      );
+      await member.page.click(
+        '[data-settings-panel="search"] [data-settings-section="web-search"] .gallery-back-btn.settings-gallery-back',
+      );
+      await member.page.waitForFunction(
+        () => {
+          const home = document.querySelector('[data-settings-panel="search"] .settings-gallery-home');
+          const card = document.querySelector('[data-settings-panel="search"] [data-settings-section="web-search"]');
+          return Boolean(home && !home.hidden && card && card.hidden);
+        },
+        null,
+        { timeout: 8000 },
+      );
+      check('member can return from locked Search Web Search card using the back button', true);
+    }
   }
   await member.page.click('[data-settings-tab="ai"]');
   const utilityCard = await cardState(member.page, 'utility-model');
@@ -832,6 +911,7 @@ async function testMemberScope(instance, cookies) {
   await screenshot(member.page, 'scope-member-ai-dark');
 
   // Personal save, end to end.
+  await showAiDefault(member.page, 'chat', 'default-chat');
   const globalBefore = (await api(instance, cookies.adminCookie, '/api/auth/settings')).body;
   await member.page.selectOption('#set-defaultEpSelect', 'ep-beta');
   await member.page.waitForFunction(() => document.querySelector('#set-defaultChatMsg').textContent === 'Saved', null, {
@@ -885,6 +965,7 @@ async function testMemberScope(instance, cookies) {
   await member.page.waitForFunction(() => window._isAdmin !== undefined, null, { timeout: 15000 });
   await openSettings(member.page, 'ai');
   await waitForAiDefaults(member.page);
+  await showAiDefault(member.page, 'chat', 'default-chat');
   await member.page
     .waitForFunction(() => document.querySelector('#set-defaultEpSelect').value === 'ep-beta', null, { timeout: 8000 })
     .catch(() => {});
@@ -929,6 +1010,7 @@ async function testMemberScope(instance, cookies) {
   await member.page.evaluate(() => window.documentModule.closePanel());
   await openSettings(member.page, 'ai');
   await waitForAiDefaults(member.page);
+  await showAiDefault(member.page, 'chat', 'default-chat');
 
   // Clearing removes the personal choice; any fallback is the server's call.
   await member.page.selectOption('#set-defaultEpSelect', '');
@@ -943,6 +1025,7 @@ async function testMemberScope(instance, cookies) {
   );
 
   // Utility personal save also stays personal.
+  await showAiDefault(member.page, 'utility', 'utility-model');
   await member.page.selectOption('#set-utilityEpSelect', 'ep-alpha');
   await member.page.waitForFunction(() => document.querySelector('#set-utilityChatMsg').textContent === 'Saved', null, {
     timeout: 8000,
@@ -1056,7 +1139,7 @@ async function mobileFinderAction(page) {
 async function openViaModule(page, tab, section, via = 'settings', minObservationMs = 250) {
   return page.evaluate(
     async ({ tab, section, via, minObservationMs }) => {
-      const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
+      const src = document.querySelector('script[src*="/js/settings.js"]').getAttribute('src');
       const settings = await import(src);
       if (via === 'admin' && window.adminModule) window.adminModule.open(tab);
       else settings.open(tab, section ? { section } : undefined);
@@ -1209,6 +1292,7 @@ async function testMemberUtilityFallbackRecovery(instance, cookies) {
   });
   const member = await pageAs(instance, cookies.memberCookie);
   await openSettings(member.page, 'ai');
+  await showAiDefault(member.page, 'utility', 'utility-model');
   await member.page.waitForFunction(
     () =>
       document.querySelectorAll('#set-utilityFallbacks .settings-fallback-row').length === 1 &&
@@ -1371,6 +1455,7 @@ async function testMemberUtilityFallbackRecovery(instance, cookies) {
     },
     { timeout: 8000 },
   );
+  await showAiDefault(member.page, 'utility', 'utility-model');
   await member.page.click('[data-settings-section="utility-model"] .settings-model-default-retry');
   await retryResponsePromise;
   await member.page.waitForFunction(() => !document.querySelector('#set-utilityEpSelect').disabled, null, {
@@ -1489,6 +1574,7 @@ async function testMemberStatusRecovery(instance, cookies) {
   );
 
   statusAvailable = true;
+  await showAiDefault(member.page, 'chat', 'default-chat');
   await member.page.click('[data-settings-section="default-chat"] .settings-model-default-retry');
   await member.page.waitForFunction(() => !document.querySelector('#set-defaultEpSelect').disabled, null, {
     timeout: 10000,
@@ -1520,6 +1606,7 @@ async function testMemberStatusRecovery(instance, cookies) {
     saveRequests.join(','),
   );
 
+  await showAiDefault(member.page, 'utility', 'utility-model');
   await member.page.click('[data-settings-section="utility-model"] .settings-model-default-retry');
   await member.page.waitForFunction(() => !document.querySelector('#set-utilityEpSelect').disabled, null, {
     timeout: 10000,
@@ -1540,6 +1627,7 @@ async function testMemberStatusRecovery(instance, cookies) {
   // Closing and reopening Settings must not bind or label anything twice.
   await member.page.click('#settings-modal .close-btn').catch(() => {});
   await openSettings(member.page, 'ai');
+  await showAiDefault(member.page, 'chat', 'default-chat');
   await member.page.waitForSelector('[data-settings-section="default-chat"] .settings-scope-badge');
   const reopenedBadges = await member.page.$$eval(
     '[data-settings-section="default-chat"] .settings-scope-badge',
@@ -1605,6 +1693,15 @@ async function testPersonalDefaultLabel(instance, cookies) {
       const member = await pageAs(instance, cookies.memberCookie);
       await openSettings(member.page, 'ai');
       await waitForAiDefaults(member.page);
+      await showAiDefault(member.page, 'chat', 'default-chat');
+      await member.page.waitForFunction(
+        () => {
+          const select = document.querySelector('#set-defaultEpSelect');
+          return select && !select.disabled && Array.from(select.options).some((option) => option.value === 'ep-beta');
+        },
+        null,
+        { timeout: 15000 },
+      );
       const initial = await blank(member.page);
       check(
         `member (${mode}): the unset choice reads "No personal default"`,
@@ -1684,11 +1781,12 @@ async function testAdminLoadFailure(instance, cookies) {
       : route.continue(),
   );
   await openSettings(admin.page, 'ai');
+  await showAiDefault(admin.page, 'chat', 'default-chat');
   await admin.page.waitForSelector('[data-settings-section="default-chat"] .settings-model-default-retry', {
     timeout: 15000,
   });
   await admin.page.evaluate(async () => {
-    const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
+    const src = document.querySelector('script[src*="/js/settings.js"]').getAttribute('src');
     const settings = await import(src);
     await settings.refreshAiModelEndpoints();
   });
@@ -1841,6 +1939,7 @@ async function testAdminScope(instance, cookies) {
   const admin = await pageAs(instance, cookies.adminCookie);
   await openSettings(admin.page, 'ai');
   await waitForAiDefaults(admin.page);
+  await showAiDefault(admin.page, 'chat', 'default-chat');
   const defaultCard = await cardState(admin.page, 'default-chat');
   check(
     'admin default chat card is labelled as the server default',
@@ -1954,6 +2053,7 @@ async function testAuthDisabledOperator(instance) {
     null,
     { timeout: 15000 },
   );
+  await showAiDefault(operator.page, 'chat', 'default-chat');
   const badges = await operator.page.$$eval('.settings-scope-badge', (nodes) => nodes.length);
   check('single-user install shows no per-user scope labels', badges === 0, String(badges));
   await operator.page.selectOption('#set-defaultEpSelect', 'ep-beta');
@@ -1970,10 +2070,36 @@ async function testAuthDisabledOperator(instance) {
   );
   await operator.page.click('[data-settings-tab="added-models"]');
   await operator.page.waitForSelector('[data-settings-panel="added-models"]:not(.hidden)');
-  const perModel = await operator.page.$eval(
-    '#adm-modelCustomCard',
-    (node) => getComputedStyle(node).display !== 'none',
-  );
+  await operator.page.waitForSelector('[data-settings-panel="added-models"] [data-adm-ep-gallery-id]', {
+    timeout: 15000,
+  });
+  await operator.page.$eval('[data-settings-panel="added-models"] [data-adm-ep-gallery-id]', (tile) => tile.click());
+  await operator.page.waitForSelector('[data-settings-panel="added-models"] [data-ep-model-row]', { timeout: 15000 });
+  await operator.page.evaluate(() => window.adminModule.openEndpoint());
+  const keptOpen = await operator.page
+    .waitForSelector('[data-settings-panel="added-models"] [data-ep-model-row]', { timeout: 8000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  check('an open model list stays open when the endpoints refresh', keptOpen);
+  await operator.page
+    .locator('[data-settings-panel="added-models"] [data-ep-model-row]')
+    .first()
+    .evaluate((row) => row.click());
+  const perModel = await operator.page
+    .waitForFunction(
+      () => {
+        const card = document.querySelector('#adm-modelCustomCard');
+        return !!card && !card.hidden && getComputedStyle(card).display !== 'none';
+      },
+      null,
+      { timeout: 10000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
   check('auth-disabled operator can reach per-model settings', perModel);
   await screenshot(operator.page, 'operator-added-models');
   await operator.page.click('[data-settings-tab="tools"]');
@@ -1985,6 +2111,8 @@ async function testAuthDisabledOperator(instance) {
   const builtinTools = await operator.page.locator('#adm-builtin-tools-list > *').count();
   check('auth-disabled operator Agent Tools panel loads its content', builtinTools > 0, String(builtinTools));
   // The newly exposed panels must also accept the operator's writes.
+  await openViaModule(operator.page, 'tools', 'agent-limits');
+  await operator.page.waitForSelector('[data-settings-section="agent-limits"]', { state: 'visible' });
   await operator.page.fill('#set-agentMaxRounds', '37');
   await operator.page.press('#set-agentMaxRounds', 'Tab');
   await operator.page
@@ -2004,14 +2132,14 @@ async function testAuthDisabledOperator(instance) {
   check('auth-disabled operator can use System backup export', exportStatus === 200, String(exportStatus));
   await operator.page.click('[data-settings-tab="system"]');
   await operator.page.waitForSelector('[data-settings-panel="system"]:not(.hidden)');
-  const system = await operator.page.evaluate(() => ({
-    backupShown: getComputedStyle(document.querySelector('[data-settings-section="backup"]')).display !== 'none',
-    dangerShown: getComputedStyle(document.querySelector('[data-settings-section="danger-zone"]')).display !== 'none',
-  }));
+  await openViaModule(operator.page, 'system', 'backup');
+  const backupShown = await operator.page.isVisible('[data-settings-section="backup"]');
+  await openViaModule(operator.page, 'system', 'danger-zone');
+  const dangerShown = await operator.page.isVisible('[data-settings-section="danger-zone"]');
   check(
     'auth-disabled operator System panel shows backup and danger zone',
-    system.backupShown && system.dangerShown,
-    JSON.stringify(system),
+    backupShown && dangerShown,
+    JSON.stringify({ backupShown, dangerShown }),
   );
   forbiddenReport.operator = [...new Set(operator.forbidden)];
   check('operator page has no script errors', operator.errors.length === 0, operator.errors.join(' | '));
@@ -2253,7 +2381,7 @@ async function closeAndReopenSettings(page, tab) {
   await openSettings(page, tab);
 }
 
-const INTEGRATION_CARD = '#unified-integrations-list .intg-card[data-intg-type="api"]';
+const INTEGRATION_CARD = '#unified-integrations-list .intg-card[data-intg-id][data-intg-type="api"]';
 
 async function testIntegrationsAuthRecovery(instance, cookies, { admin, authDisabled = false }) {
   const label = authDisabled ? 'operator' : admin ? 'admin' : 'member';
@@ -2276,7 +2404,7 @@ async function testIntegrationsAuthRecovery(instance, cookies, { admin, authDisa
   });
   await openSettings(page, 'integrations');
   await page.waitForFunction(
-    () => /No integrations configured/.test(document.querySelector('#unified-integrations-list')?.textContent || ''),
+    () => /Nothing connected yet/.test(document.querySelector('#unified-integrations-list')?.textContent || ''),
     null,
     { timeout: 15000 },
   );
@@ -2313,7 +2441,7 @@ async function testIntegrationsAuthRecovery(instance, cookies, { admin, authDisa
     );
     check(
       `${label} recovery: no placeholder remains once the list is loaded`,
-      !(await page.textContent('#unified-integrations-list')).includes('No integrations configured'),
+      !(await page.textContent('#unified-integrations-list')).includes('Nothing connected yet'),
     );
     const listRequests = session.adminRequests
       .slice(adminRequestsBeforeRecovery)
@@ -2352,7 +2480,8 @@ async function testIntegrationsAuthRecovery(instance, cookies, { admin, authDisa
       session.adminRequests.join(','),
     );
     const view = await page.evaluate(() => ({
-      apiCards: document.querySelectorAll('#unified-integrations-list .intg-card[data-intg-type="api"]').length,
+      apiCards: document.querySelectorAll('#unified-integrations-list .intg-card[data-intg-id][data-intg-type="api"]')
+        .length,
       servicesShown: getComputedStyle(document.querySelector('[data-settings-tab="services"]')).display !== 'none',
     }));
     check(
@@ -2386,7 +2515,7 @@ async function testIntegrationsRapidReopenDuringRecovery(instance, cookies) {
   const { page } = session;
   await openSettings(page, 'integrations');
   await page.waitForFunction(
-    () => /No integrations configured/.test(document.querySelector('#unified-integrations-list')?.textContent || ''),
+    () => /Nothing connected yet/.test(document.querySelector('#unified-integrations-list')?.textContent || ''),
     null,
     { timeout: 15000 },
   );
@@ -2442,7 +2571,9 @@ async function testIntegrationsIgnoreStaleListResponse(instance, cookies) {
   const { page } = session;
   await openSettings(page, 'integrations');
   await page.waitForFunction(
-    () => document.querySelectorAll('#unified-integrations-list .intg-card[data-intg-type="api"]').length === 2,
+    () =>
+      document.querySelectorAll('#unified-integrations-list .intg-card[data-intg-id][data-intg-type="api"]').length ===
+      2,
     null,
     { timeout: 15000 },
   );
@@ -2474,7 +2605,7 @@ async function testIntegrationsIgnoreStaleListResponse(instance, cookies) {
   while (listCalls.count < 1) await new Promise((resolveWait) => setTimeout(resolveWait, 25));
   await page.click(`#unified-integrations-list .intg-del-btn[data-intg-id="${ids[1]}"]`);
   await page.waitForFunction(
-    () => /No integrations configured/.test(document.querySelector('#unified-integrations-list')?.textContent || ''),
+    () => /Nothing connected yet/.test(document.querySelector('#unified-integrations-list')?.textContent || ''),
     null,
     { timeout: 10000 },
   );
@@ -2482,7 +2613,7 @@ async function testIntegrationsIgnoreStaleListResponse(instance, cookies) {
   releaseStale();
   await page.waitForTimeout(600);
   const cards = await page.$$eval(
-    '#unified-integrations-list .intg-card[data-intg-type="api"]',
+    '#unified-integrations-list .intg-card[data-intg-id][data-intg-type="api"]',
     (nodes) => nodes.length,
   );
   check(
@@ -2501,7 +2632,7 @@ async function testEarlyEndpointRefreshAndRepeatedOpen(instance, cookies) {
 
   // 1. Invoke refreshAiModelEndpoints() BEFORE Settings is opened or initialized.
   const earlyRefreshResult = await session.page.evaluate(async () => {
-    const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
+    const src = document.querySelector('script[src*="/js/settings.js"]').getAttribute('src');
     const settings = await import(src);
     try {
       await settings.refreshAiModelEndpoints();
@@ -2524,7 +2655,7 @@ async function testEarlyEndpointRefreshAndRepeatedOpen(instance, cookies) {
 
   // 3. Close Settings and reopen repeatedly (lifecycle preservation).
   await session.page.evaluate(async () => {
-    const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
+    const src = document.querySelector('script[src*="/js/settings.js"]').getAttribute('src');
     const settings = await import(src);
     settings.close();
   });
@@ -2546,6 +2677,7 @@ async function testEarlyEndpointRefreshAndRepeatedOpen(instance, cookies) {
   // Reopen
   await openSettings(session.page, 'ai');
   await waitForAiDefaults(session.page);
+  await showAiDefault(session.page, 'chat', 'default-chat');
 
   // Change selection and verify save succeeds with single dispatch.
   saveWrites = 0;
@@ -2874,15 +3006,18 @@ async function testIntegrationForms(instance, cookies) {
   });
   check('saving API integration displays Saved confirmation', true);
 
-  await admin.page.waitForSelector('.intg-card[data-intg-type="api"]');
-  const createdCard = await admin.page.$eval('.intg-card[data-intg-type="api"]', (card) => card.textContent);
+  const createdApiCard = admin.page
+    .locator('.intg-card[data-intg-id][data-intg-type="api"]')
+    .filter({ hasText: serviceName });
+  await createdApiCard.waitFor({ state: 'visible', timeout: 8000 });
+  const createdCard = await createdApiCard.textContent();
   check('saved API integration appears in integrations list', createdCard.includes(serviceName));
 
   await admin.page.click('#uf-api-cancel');
 
   // Test clicking the card to open edit view and verify populated values.
   // Cancelling above removed the create form, so this input is the edit form's.
-  await admin.page.click('.intg-card[data-intg-type="api"]');
+  await createdApiCard.click();
   await admin.page.waitForSelector('#uf-api-name');
   await admin.page.waitForFunction(
     ({ name, url }) =>
@@ -2928,11 +3063,9 @@ async function testIntegrationForms(instance, cookies) {
   await admin.page.evaluate(() => {
     window.styledConfirm = async () => true;
   });
-  await admin.page.click('.intg-card[data-intg-type="api"] .intg-del-btn');
-  await admin.page.waitForSelector('.intg-card[data-intg-type="api"]', { state: 'detached', timeout: 8000 });
-  const deletedCard = await admin.page.evaluate(() =>
-    Boolean(document.querySelector('.intg-card[data-intg-type="api"]')),
-  );
+  await createdApiCard.locator('.intg-del-btn').click();
+  await createdApiCard.waitFor({ state: 'detached', timeout: 8000 });
+  const deletedCard = (await createdApiCard.count()) > 0;
   check('deleting API integration removes it from the list', !deletedCard);
 
   check('admin integration forms session has no script errors', admin.errors.length === 0, admin.errors.join(' | '));
@@ -2966,7 +3099,7 @@ async function testIntegrationForms(instance, cookies) {
 async function testUnknownTabAndRepeatedOpen(instance, cookies) {
   const member = await pageAs(instance, cookies.memberCookie);
   await member.page.evaluate(async () => {
-    const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
+    const src = document.querySelector('script[src*="/js/settings.js"]').getAttribute('src');
     (await import(src)).open('completely-unknown-panel-xyz');
   });
   await member.page.waitForSelector('#settings-modal:not(.hidden)');
@@ -2974,14 +3107,14 @@ async function testUnknownTabAndRepeatedOpen(instance, cookies) {
   check('member open with unknown panel id lands safely on an offered panel', memberLanding === 'ai', memberLanding);
 
   await member.page.evaluate(async () => {
-    const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
+    const src = document.querySelector('script[src*="/js/settings.js"]').getAttribute('src');
     (await import(src)).close();
   });
   await member.page.waitForSelector('#settings-modal.hidden', { state: 'attached' });
   check('closing Settings with close() adds hidden class', true);
 
   await member.page.evaluate(async () => {
-    const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
+    const src = document.querySelector('script[src*="/js/settings.js"]').getAttribute('src');
     (await import(src)).open('appearance');
   });
   await member.page.waitForSelector('#settings-modal:not(.hidden)');
@@ -2989,7 +3122,7 @@ async function testUnknownTabAndRepeatedOpen(instance, cookies) {
   check('opening appearance panel activates appearance-open on body', appearanceOpen);
 
   await member.page.evaluate(async () => {
-    const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
+    const src = document.querySelector('script[src*="/js/settings.js"]').getAttribute('src');
     (await import(src)).close();
   });
   await member.page.waitForSelector('#settings-modal.hidden', { state: 'attached' });
@@ -3000,7 +3133,7 @@ async function testUnknownTabAndRepeatedOpen(instance, cookies) {
 
   for (let i = 0; i < 5; i++) {
     await member.page.evaluate(async () => {
-      const src = document.querySelector('script[src*="/static/js/settings.js"]').getAttribute('src');
+      const src = document.querySelector('script[src*="/js/settings.js"]').getAttribute('src');
       const mod = await import(src);
       mod.open('account');
       mod.close();

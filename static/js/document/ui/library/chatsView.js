@@ -72,6 +72,51 @@ export function createChatsView(deps) {
     return window.sessionModule || sessionModule;
   }
 
+  function _notifySessionDeleted(id) {
+    if (!id) return;
+    const sm = _sessionMod();
+    if (typeof sm?.notifySessionDeleted === 'function') {
+      sm.notifySessionDeleted(id);
+      return;
+    }
+    const sid = String(id);
+    try {
+      const raw = localStorage.getItem('odysseus-inline-compares-v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          let changed = false;
+          for (const [key, entry] of Object.entries(parsed)) {
+            if ((entry && String(entry.sessionId) === sid) || key.startsWith(`${sid}::`)) {
+              delete parsed[key];
+              changed = true;
+            }
+          }
+          if (changed) {
+            if (Object.keys(parsed).length === 0) localStorage.removeItem('odysseus-inline-compares-v1');
+            else localStorage.setItem('odysseus-inline-compares-v1', JSON.stringify(parsed));
+          }
+        }
+      }
+    } catch (_) {}
+    try {
+      const key = 'odysseus-inline-compare-signal';
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          type: 'session-deleted',
+          sessionId: sid,
+          ts: Date.now(),
+          nonce: Math.random().toString(36).slice(2),
+        }),
+      );
+      localStorage.removeItem(key);
+    } catch (_) {}
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('odysseus:session-deleted', { detail: { sessionId: sid } }));
+    }
+  }
+
   function _uiMod() {
     return window.uiModule || uiModule;
   }
@@ -159,7 +204,9 @@ export function createChatsView(deps) {
                 .trim();
               let body;
               try {
-                body = markdownModule.mdToHtml(cleaned);
+                body = markdownModule.withImagesAsLinks(m.metadata?.images_as_links, () =>
+                  markdownModule.mdToHtml(cleaned),
+                );
               } catch {
                 body = esc(cleaned);
               }
@@ -263,7 +310,8 @@ export function createChatsView(deps) {
         deleteBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
           if (!(await _confirm('Delete this chat?', { confirmText: 'Delete', danger: true }))) return;
-          await fetch(_apiBase() + '/api/session/' + session.id, { method: 'DELETE' });
+          const res = await fetch(_apiBase() + '/api/session/' + session.id, { method: 'DELETE' });
+          if (res.ok) _notifySessionDeleted(session.id);
           card.style.maxHeight = `${Math.max(card.getBoundingClientRect().height, card.scrollHeight)}px`;
           card.classList.add('memory-tidy-removing');
           await new Promise((r) => setTimeout(r, 520));
@@ -391,7 +439,8 @@ export function createChatsView(deps) {
               danger: true,
               action: async () => {
                 if (!(await _confirm('Delete this chat?', { confirmText: 'Delete', danger: true }))) return;
-                await fetch(_apiBase() + '/api/session/' + s.id, { method: 'DELETE' });
+                const res = await fetch(_apiBase() + '/api/session/' + s.id, { method: 'DELETE' });
+                if (res.ok) _notifySessionDeleted(s.id);
                 card.style.maxHeight = `${Math.max(card.getBoundingClientRect().height, card.scrollHeight)}px`;
                 card.classList.add('memory-tidy-removing');
                 await new Promise((r) => setTimeout(r, 520));
@@ -589,7 +638,10 @@ export function createChatsView(deps) {
       const results = await Promise.all(
         ids.map((sid) =>
           fetch(_apiBase() + '/api/session/' + sid, { method: 'DELETE' })
-            .then((r) => ({ sid, ok: r.ok }))
+            .then((r) => {
+              if (r.ok) _notifySessionDeleted(sid);
+              return { sid, ok: r.ok };
+            })
             .catch(() => ({ sid, ok: false })),
         ),
       );

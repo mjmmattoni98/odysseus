@@ -30,7 +30,7 @@ FAMILY_TOOLS = {
     "email": frozenset({"list_email_accounts", "list_emails", "search_emails", "read_email", "download_attachment", "scan_email_unsubscribes", "scan_spam", "unsubscribe_email", "send_email", "reply_to_email", "draft_email", "draft_email_reply", "ai_draft_email_reply", "bulk_email", "block_sender", "manage_email_state", "archive_email", "delete_email", "mark_email_read", "resolve_contact", "manage_contact"}),
     "search_browser": frozenset({"web_search", "web_fetch", "get_weather", "private_browser", "youtube_tool", "search_hf_models", "pdf_extract"}),
     "shell_files": frozenset({"bash", "python", "host_shell", "read_file", "write_file", "edit_file", "apply_patch", "todowrite", "grep", "glob", "ls", "get_workspace", "manage_bg_jobs", "extract_text"}),
-    "cookbook_admin": frozenset({"download_model", "serve_model", "serve_preset", "list_serve_presets", "list_served_models", "stop_served_model", "tail_serve_output", "list_downloads", "cancel_download", "list_cached_models", "list_cookbook_servers", "adopt_served_model", "list_models", "manage_settings", "manage_endpoints", "manage_mcp", "manage_webhooks", "manage_tokens", "api_call", "app_api", "list_sessions", "manage_session", "create_session", "send_to_session", "chat_with_model", "ask_teacher"}),
+    "cookbook_admin": frozenset({"download_model", "serve_model", "serve_preset", "list_serve_presets", "list_served_models", "stop_served_model", "tail_serve_output", "list_downloads", "cancel_download", "list_cached_models", "list_cookbook_servers", "list_models", "manage_settings", "manage_endpoints", "manage_mcp", "manage_webhooks", "manage_tokens", "api_call", "app_api", "list_sessions", "manage_session", "create_session", "send_to_session", "chat_with_model", "ask_teacher"}),
     "ui": frozenset({"ui_control"}),
     "research": frozenset({"trigger_research", "manage_research"}),
     "contacts": frozenset({"resolve_contact", "manage_contact"}),
@@ -112,7 +112,7 @@ _FAMILY_WORDS = {
     "skills": r"\bskills?\b",
     "memory": r"\b(?:memory|memories|memores|remember|forget|past\s+chats?|previous\s+conversations?)\b",
     "documents": r"\b(?:documents?|documets?|docs?|editor)\b",
-    "email": r"\b(?:emails?|inbox|mailbox|mail|spam)\b",
+    "email": r"\b(?:emails?|emials?|inbox|mailbox|mail|spam)\b",
     "search_browser": r"\b(?:search\s+(?:the\s+)?web|web|online|browse|browser|websites?|sites?|news|weather|youtube|arxiv|hugging\s*face)\b|https?://|\b\w+\.(?:com|org|net|io)\b",
     "shell_files": r"\b(?:files?|folders?|directory|shell|terminal|workspace|repo|repository|python|hostname|b?ssh|bash)\b",
     "cookbook_admin": r"\b(?:cookbo{1,2}k|endpoints?|models?|servers?|settings|integrations?)\b",
@@ -267,13 +267,6 @@ _ORDINAL_SKILL_FOLLOWUP = re.compile(
       r"one(?:\s*[—–:,-]\s*)?(?:what(?:['’]?s|\s+is)\s+its\s+"
       r"(?:procedure|instructions?|details?))?"
       r")[.!?]*",
-    re.I,
-)
-_PURE_ACTION_PROHIBITION = re.compile(
-    r"^\s*(?:read[- ]only(?:\s+and)?\s+)?(?:do\s+not|don['’]?t|never)\s+"
-    r"(?:add|create|make|write|draft|edit|change|update|delete|remove|send|reply|"
-    r"run|execute|download|serve|open|save|schedule|transcribe|inspect)\b"
-    r"[^.;\n]*[.!?]*\s*$",
     re.I,
 )
 
@@ -548,22 +541,6 @@ _NON_EDITOR_WRITE_TARGET = re.compile(
     r"\b(?:notes?|checklists?|calendar|events?|appointments?|tasks?|todos?|skills?|"
     r"memories|memory|files?|folders?|python|javascript|typescript|bash|shell|scripts?|"
     r"functions?|images?|pictures?)\b",
-    re.I,
-)
-_WARM_RECALL = re.compile(
-    r"^\s*(?:(?:ok(?:ay)?|and|then)\s+)?(?:back\s+to|return\s+to|"
-    r"what\s+about|check|show|open)?\s*(?:my|the)?\s*"
-    r"(?P<target>calendar|emails?|inbox|notes?|tasks?|skills?|memories|memory|"
-    r"documents?|docs?|web|browser|cookbook|files?|shell)\s*(?:again|now)?[.!?]*\s*$",
-    re.I,
-)
-_WARM_RECALL_WITH_FOLLOWUP = re.compile(
-    r"^\s*(?:(?:ok(?:ay)?|and|then)\s+)?(?:back\s+to|return\s+to|"
-    r"what\s+about|check|show|open)\s+(?:my|the)?\s*"
-    r"(?P<target>calendar|emails?|inbox|notes?|tasks?|skills?|memories|memory|"
-    r"documents?|docs?|web|browser|cookbook|files?|shell)\b"
-    r"(?:\s*(?:[-—,:;]|\b(?:and|then)\b)\s*|\s+)"
-    r"(?P<followup>(?:what(?:['’]?s|\s+is)?|which|who|where|when|how|show|open|read|list|find|search)\b[\s\S]{0,180})$",
     re.I,
 )
 
@@ -960,6 +937,41 @@ def creation_container_tool(message: str) -> str | None:
     return 'manage_tasks' if re.match(r'(?:task|automation|scheduled)', container) else 'manage_notes'
 
 
+_WEB_SEARCH_CLAUSE = re.compile(
+    r"^\s*" + _REQUEST_PREFIX + r"(?:search|look\s+up|find|check)\b"
+    r"(?=[^\n]*\b(?:online|the\s+(?:web|internet))(?:\s+(?:for|about|to)\b|\s*(?:[,:.]|$)))",
+    re.I,
+)
+_CREATE_RECORD_CLAUSE = re.compile(
+    r"^\s*" + _REQUEST_PREFIX + r"(?:create|write|draft|make)\s+"
+    r"(?:(?:me|a|an|the|new|short|brief|quick|simple|detailed|summary|report)\s+){0,5}"
+    r"(?P<record>documents?|docs?|notes?)\b",
+    re.I,
+)
+
+
+def web_search_then_create_families(message: str) -> frozenset[str]:
+    """Families for an explicit web search followed by a new document or note.
+
+    Each half is a complete operation. Capability and exact-tool selection both
+    ask this first, so neither can narrow the turn to a different half.
+    """
+    text = _normalize_request_lead(message)
+    if lead := _CONVERSATIONAL_ACTION_LEAD.fullmatch(text):
+        text = lead["request"]
+    search, *rest = re.split(
+        r"[;\n]|[.!?]\s+|\b(?:and|then)\s+(?=" + _ACTION_REQUEST + r")", text, flags=re.I)
+    if not _WEB_SEARCH_CLAUSE.match(search) or names_personal_store(search):
+        return frozenset()
+    records = [match["record"].lower() for clause in rest
+               if (match := _CREATE_RECORD_CLAUSE.match(clause))]
+    if not records:
+        return frozenset()
+    return frozenset({"search_browser"}) | {
+        "notes" if record.startswith("note") else "documents" for record in records
+    }
+
+
 def standalone_code_request(message: str) -> bool:
     """Recognize a new code artifact, leaving explicit filesystem work alone."""
     text = _normalize_request_lead(message)
@@ -1069,7 +1081,24 @@ def _routing_email_scope(message: str) -> str:
     return stripped[:base_off + use_m.start()] + use_m.group('boundary') + 'Use the email mailbox.'
 
 
+_MCP_AS_MEANS = re.compile(
+    r"\b(?<!to )(?:us(?:e|ing)|with|via|through)\s+(?:[\w'.&-]+\s+){0,5}?mcp(?:\s+(?:servers?|connections?|tools?))?\b", re.I)
+
+
+def uses_mcp_for_a_task(text: str) -> bool:
+    """"Use the Harbor MCP tools to check ..." is a task, not a question about the tools."""
+    rest, found = _MCP_AS_MEANS.subn(" ", text)
+    return bool(found) and not re.search(r"\b(?:tools?|mcp)\b", rest, re.I)
+
+
 def selected_tools_for_request(message: str) -> frozenset[str] | None:
+    """Narrow only a complete, explicit operation; None retains family scope."""
+    return _selected_tools_for_text(message if isinstance(message, str) else str(message or ""))
+
+
+# One turn asks this about the same text many times.
+@lru_cache(maxsize=16)
+def _selected_tools_for_text(message: str) -> frozenset[str] | None:
     """Narrow only a complete, explicit operation; None retains family scope.
 
     Full matching intentionally excludes compound instructions, sends, and
@@ -1120,6 +1149,28 @@ def selected_tools_for_request(message: str) -> frozenset[str] | None:
         return image_tools
     if standalone_code_request(text):
         return frozenset({'create_document'})
+    if web_search_then_create_families(text):
+        # Two operations: keep family scope instead of one exact tool.
+        return None
+    if re.search(r"(?<![A-Za-z0-9_])private_browser(?![A-Za-z0-9_])", raw_text, re.I):
+        return frozenset({"private_browser"})
+    if (re.search(
+            r"\b(?:in|with|using|via|on)\s+(?:the\s+|a\s+)?(?:web\s+)?browser\b"
+            r"|\b(?:open|launch|use)\s+(?:the\s+|a\s+)?(?:web\s+)?browser\b"
+            r"|\bbrowse\s+(?:the\s+)?(?:web|site|page|website)\b",
+            raw_text,
+            re.I,
+        )
+            and re.search(r"\b(?:search|find|look\s+up|latest|news|open|go\s+to|visit|navigate|browse)\b",
+                          raw_text, re.I)
+            and not re.search(
+                r"\b(?:search|look\s+up|find)\b[^.\n]{0,40}"
+                r"\b(?:the\s+web|online|the\s+internet|internet)\b",
+                raw_text, re.I)):
+        # "search X in the browser" is a browser turn. Require browser-as-
+        # instrument phrasing so "browser privacy" or "browse them myself"
+        # does not hijack an ordinary research or UI request.
+        return frozenset({"private_browser"})
     explicitly_named_web = {
         name
         for name in ("web_search", "web_fetch")
@@ -1514,6 +1565,7 @@ def selected_tools_for_request(message: str) -> frozenset[str] | None:
         return frozenset({"web_search"})
     if (
         re.search(r"\bmcp\b", text, re.I)
+        and not uses_mcp_for_a_task(text)
         and re.search(r"\b(?:servers?|connections?|tools?)\b", text, re.I)
         and re.search(
             r"\b(?:what|which|wich|show|list|check|connected|configured|hooked\s+up|"
@@ -1678,7 +1730,8 @@ def selected_tools_for_request(message: str) -> frozenset[str] | None:
     if (
         re.search(r"\bteacher(?:\s+model)?\b", text, re.I)
         and re.search(r"\b(?:ask|check|review|second\s+opinion|judge|rewrite|verify)\b", text, re.I)
-    ):
+    ) or re.search(r"\bask\s+(?:a|the|another)\s+(?:stronger|bigger|larger|smarter|better|more\s+capable)\s+model\b",
+                   text, re.I):
         return frozenset({"ask_teacher"})
     if (
         re.search(r"https?://", text, re.I)
@@ -2076,7 +2129,8 @@ def selected_tools_for_request(message: str) -> frozenset[str] | None:
             (r"\b(?:api|access)\s+tokens?\b", "manage_tokens"),
             (r"\bwebh(?:ooks?|oks?)\b", "manage_webhooks"),
         )
-        matched_admin = [tool for target, tool in admin_targets if re.search(target, text, re.I)]
+        matched_admin = [tool for target, tool in admin_targets if re.search(target, text, re.I)
+                         and not (tool == "manage_mcp" and uses_mcp_for_a_task(text))]
         if len(matched_admin) == 1:
             return frozenset(matched_admin)
     session_noun = r"(?:chats?|sessions?|conversations?)"
@@ -6575,13 +6629,14 @@ def _required_read_operation_for_request(
         return RequiredReadOperation("manage_documents", {"action": "list"}, maximum)
     if (
         re.search(r"\bmcp\b", text, re.I)
+        and not uses_mcp_for_a_task(text)
         and re.search(r"\btools?\b", text, re.I)
         and re.search(r"\b(?:what|which|wich|show|list|check|available|expose[ds]?)\b", text, re.I)
         and not re.search(r"\b(?:add|delete|remove|enable|disable|reconnect|change)\b", text, re.I)
     ):
         return RequiredReadOperation("manage_mcp", {"action": "list_tools"}, maximum)
     tool_inventory_clauses = re.split(r"[\n.!?;]+", text)
-    if any(
+    if not uses_mcp_for_a_task(text) and any(
         re.search(r"\b(?:agent\s+)?tools?\b", clause, re.I)
         and re.search(
             r"\b(?:disabled|enabled|available|unavailable|toggles?|"
@@ -7804,6 +7859,14 @@ def _clause_capabilities(
             mapped = "tasks"
         if mapped in FAMILY_TOOLS:
             return {mapped}
+    if "shell_files" in words and re.search(
+        r"\b(?:bash|shell|terminal|zsh|command\s+line|cmd)\b", text, re.I,
+    ):
+        # An explicitly named shell is a request to use the shell even when the
+        # rest of the message is a bare or typo'd command ("Bash commabd Ls la").
+        # Grant the shell family so the always-offered bash tool is not denied
+        # by request authority (offer/admission alignment).
+        return {"shell_files"}
     # Families absent from action_intents still need a generic action gate;
     # merely discussing a domain must not offer its mutation tools.
     return words if _has_action_signal(text) or personal_lookup else set()
@@ -8291,6 +8354,12 @@ _SPANISH_EMAIL_REFERENCE = re.compile(
     re.I,
 )
 
+_MAILBOX_LOCATION_REPLY = re.compile(
+    r"^(?:(?:just|only|please|in|from|inside|within|all|any|some|my|our|the)\s+)*"
+    r"(?:e-?mails?|emials?|inbox|mailbox|mail)[.!?]*$",
+    re.I,
+)
+
 
 _SPANISH_EXPLANATORY = re.compile(
     r"^\s*[¿¡]?\s*(?:"
@@ -8386,6 +8455,8 @@ def _requested_capabilities_impl(message: str, history: Iterable = (), *, active
         return frozenset({'image_generation'} | ({'documents'} if 'update_document' in image_tools else set()))
     if standalone_code_request(raw_text):
         return frozenset({'documents'})
+    if search_and_create := web_search_then_create_families(raw_text):
+        return search_and_create
     repeated_subject = _subject_tokens(text) & _immediate_prior_user_subject_tokens(history)
     scope_text = " ".join(
         token for token in re.findall(r"[\w'-]+", text)
@@ -8398,6 +8469,8 @@ def _requested_capabilities_impl(message: str, history: Iterable = (), *, active
     established_family = immediately_established_family(text, history)
     if established_family and not newly_named_families:
         return frozenset({established_family})
+    if _MAILBOX_LOCATION_REPLY.fullmatch(text):
+        return frozenset({"email"})
     if selected_tools_for_request(raw_text) == frozenset({"manage_settings"}):
         return frozenset({"cookbook_admin"})
     concrete_urls = re.findall(r"\bhttps?://[^\s<>\"']+", raw_text, re.I)
@@ -10238,6 +10311,7 @@ class TurnContract:
         return result
 
 
+
 def blocks_before_inference(turn_contract) -> bool:
     """Block unavailable concrete requirements while allowing unknown intent."""
     from backend.agent.capabilities import partially_unavailable_mail
@@ -10304,7 +10378,7 @@ def resolve_turn_contract(*, capabilities: Iterable[str], schemas: Iterable[dict
     """
     from backend.agent.capabilities import (
         WORKSPACE_TOOLS, workspace_presentation, email_service_intent, workspace_email_tools)
-    families = frozenset(capabilities)
+    families = frozenset(f for f in capabilities if f != "unknown")
     workspace_turn = bool(request_authority and request_authority.workspace and message
                           and workspace_presentation(message))
     if workspace_turn:
@@ -10321,7 +10395,10 @@ def resolve_turn_contract(*, capabilities: Iterable[str], schemas: Iterable[dict
         selected_tools = None
         required_tools = ()
         required_capabilities = families - {'email'}
-    required_families = families if required_capabilities is None else frozenset(required_capabilities)
+    required_families = (
+        families if required_capabilities is None
+        else frozenset(f for f in required_capabilities if f != "unknown")
+    )
     operation = required_read_operation
     if operation is None and message is not None:
         operation = required_read_operation_for_request(message, history)
@@ -10344,13 +10421,31 @@ def resolve_turn_contract(*, capabilities: Iterable[str], schemas: Iterable[dict
             selected = requested
         else:
             selected.intersection_update(requested)
-    elif operation is not None:
-        # A server-sealed safe read is an operation, not merely a family hint.
-        # Offer exactly that reader so the model cannot drift to a sibling
-        # search/mutation tool after the router has already resolved intent.
+    elif operation is not None and operation.args:
+        # A bound record read (UID, document id, ...) is sealed to its exact
+        # reader so the model cannot drift. A bare discovery read ("show
+        # emails") carries no arguments; keep the active family available for
+        # the follow-up list/read calls that discovery necessarily implies.
         selected.intersection_update({canonical_tool(operation.tool)})
     elif not families:
         selected.update(CONTRACT_CORE_TOOLS)
+    if message and not families:
+        _text = str(message).lower()
+        email_prohibited = bool(re.search(
+            r"\b(?:do\s+not|don['’]?t|dont|never)\b[^.;\n]{0,100}"
+            r"\b(?:e-?mails?|inbox|mailbox|gmail|outlook)\b",
+            _text, re.I,
+        ))
+        if (not email_prohibited
+                and any(token in _text for token in ("email", "e-mail", "inbox", "mailbox", "gmail", "outlook"))):
+            selected.update(FAMILY_TOOLS.get("email", frozenset()))
+        if re.search(
+            r"\b(?:do\s+not|don['’]?t|dont|never|stop\s+using)\b[^.;\n]{0,100}"
+            r"\b(?:bash|shell|terminal|zsh|cmd|commands?)\b",
+            _text, re.I,
+        ):
+            selected.discard("bash")
+            selected.discard("python")
     if (
         message is not None
         and selected_tools is not None
@@ -10359,6 +10454,11 @@ def resolve_turn_contract(*, capabilities: Iterable[str], schemas: Iterable[dict
         # Browser is not core. It is a bounded recovery capability for a web
         # turn when static search/fetch cannot read the named site.
         selected.add("private_browser")
+    # A sealed read names the operation the turn must start with, not the
+    # whole permission surface. Unless the classifier narrowed tools
+    # explicitly (selected_tools), keep the active family available so a
+    # request like "show emails" can list accounts and then read messages.
+    # Execution grants remain bounded by request authority.
     # Email headers discover records; they are not a complete reading surface.
     # Keep the read-only continuation available after exact search narrowing.
     # The executable intersection below still enforces disabled tools/accounts.
@@ -10431,6 +10531,9 @@ def resolve_turn_contract(*, capabilities: Iterable[str], schemas: Iterable[dict
 
 
 _ACTIVE_CONTRACT: ContextVar[TurnContract | None] = ContextVar("turn_contract", default=None)
+# The policy-filtered contract before the Spec router narrowed the visible menu.
+# Full access admits calls against this one; the narrowed one is only what is shown.
+_PRE_ROUTER_CONTRACT: ContextVar[TurnContract | None] = ContextVar("pre_router_contract", default=None)
 
 
 def active_turn_contract() -> TurnContract | None:

@@ -92,8 +92,8 @@ try {
       };
     });
     const publicAPI = await page.evaluate(async () => {
-      const mod = await import('/static/js/notes.js?v=20260911notesselectioncancel1');
-      const again = await import('/static/js/notes.js?v=20260911notesselectioncancel1');
+      const mod = await import('/static/js/notes.js?v=20261216inlinenotes37');
+      const again = await import('/static/js/notes.js?v=20261216inlinenotes37');
       window.referenceNotes = mod;
       mod.openPanel();
       return {
@@ -227,9 +227,9 @@ try {
       await page.locator('.note-card').first().waitFor();
       assert.equal(await page.locator('.note-card-selectmode').count(), 0);
     }
-    if (mobile) await page.locator('[data-note-id="plain"] .note-card-title').tap();
-    else await page.locator('[data-note-id="plain"] .note-card-title').click();
-    // The note window is the editor on every device. Opening it writes nothing.
+    // Cards edit inline in the grid; the note window opens from chat and note
+    // links. Opening it writes nothing.
+    await page.evaluate(() => window.notesModule.openNoteWindow('plain'));
     const body = page.locator('#note-window-modal .note-window-body');
     await body.waitFor();
     assert.equal(await body.textContent(), 'Visit https://example.org and keep this draft.');

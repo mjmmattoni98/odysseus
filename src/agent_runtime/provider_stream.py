@@ -1,4 +1,4 @@
-"""Observations and bounded accumulators for one provider stream.
+"""Observations of one provider stream.
 
 ``stream_agent_loop`` consumes events that ``llm_core.stream_llm_with_fallback``
 has already assembled. Native tool-call fragments are accumulated by index in
@@ -6,21 +6,18 @@ has already assembled. Native tool-call fragments are accumulated by index in
 ``tool_calls`` event carrying the assembled calls.
 
 This module holds the parts of consumption that need no coordinator state:
-typed classification of one event, the usage rule, the hold-back filter for
-textual tool markup, and an append-only text accumulator. Authorization, tool
+typed classification of one event and the usage rule. Authorization, tool
 dispatch and SSE emission stay in the coordinator, which owns every ``yield``.
 """
 from __future__ import annotations
 
 import json
 import math
-import re
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Mapping, Optional
 
 from src.llm_core import _normalize_usage_counts
-from src.tool_parsing import strip_tool_blocks
 
 
 # --- event classification ---------------------------------------------------
@@ -36,6 +33,7 @@ class StreamEventKind(Enum):
     FALLBACK = "fallback"                  # another candidate answered
     MODEL_ACTUAL = "model_actual"
     MODEL_RESPONSE_REF = "model_response_ref"
+    PROMPT_PROGRESS = "prompt_progress"    # the server is still reading the prompt
     DELTA = "delta"                        # visible text, or reasoning when thinking is set
     ERROR_PAYLOAD = "error_payload"        # ``data:`` object carrying an error, no event line
     UNKNOWN_DATA = "unknown_data"          # a ``data:`` object of no known kind; dropped
@@ -65,6 +63,7 @@ _TYPED_KINDS = {
     "fallback": StreamEventKind.FALLBACK,
     "model_actual": StreamEventKind.MODEL_ACTUAL,
     "model_response_ref": StreamEventKind.MODEL_RESPONSE_REF,
+    "prompt_progress": StreamEventKind.PROMPT_PROGRESS,
 }
 
 
@@ -168,6 +167,7 @@ class UsageAccumulator:
     __slots__ = (
         "input_tokens", "output_tokens", "reported", "last_round_input_tokens",
         "gen_tps", "prefill_tps", "cost_usd",
+        "gen_elapsed", "_round_last_delta",
         "round_input_tokens", "round_output_tokens", "round_reported",
     )
 
@@ -179,20 +179,39 @@ class UsageAccumulator:
         self.gen_tps = 0
         self.prefill_tps = 0
         self.cost_usd = 0.0
+        self.gen_elapsed = 0.0
+        self._round_last_delta = None
         self.begin_round()
 
     def begin_round(self) -> None:
         self.round_input_tokens = 0
         self.round_output_tokens = 0
         self.round_reported = False
+        self._round_last_delta = None
+
+    def note_delta(self, now: float) -> None:
+        """Accumulate generation-only time between streamed deltas inside one round."""
+        if self._round_last_delta is not None and now >= self._round_last_delta:
+            self.gen_elapsed += now - self._round_last_delta
+        self._round_last_delta = now
 
     def speed_metrics(self, elapsed: float) -> dict:
-        """Prefer measured decode speed, falling back to observed tokens per second."""
-        metrics = {}
+        """The answer time and its speed: backend decode, generation-only, else wall tok/s."""
+        metrics = {"response_time": round(elapsed, 2)}
+        wall_tps = round(self.output_tokens / elapsed, 2) if self.reported and elapsed > 0 else 0
         if self.gen_tps:
             metrics.update(tokens_per_second=round(self.gen_tps, 2), tps_source="backend")
+            if wall_tps > 0:
+                metrics["wall_tokens_per_second"] = wall_tps
+        elif self.reported and self.gen_elapsed > 0.05 and self.output_tokens > 0:
+            metrics.update(
+                tokens_per_second=round(self.output_tokens / self.gen_elapsed, 2),
+                tps_source="generation",
+                wall_tokens_per_second=wall_tps,
+                generation_time=round(self.gen_elapsed, 3),
+            )
         elif self.reported and elapsed > 0:
-            metrics.update(tokens_per_second=round(self.output_tokens / elapsed, 2), tps_source="computed")
+            metrics.update(tokens_per_second=wall_tps, tps_source="computed")
         if self.prefill_tps:
             metrics["prefill_tps"] = round(self.prefill_tps, 2)
         return metrics
@@ -216,82 +235,6 @@ class UsageAccumulator:
             self.prefill_tps = observation.prefill_tps
         self.cost_usd += observation.cost_usd
         return True
-
-
-# --- textual tool markup hold-back ------------------------------------------
-
-STREAMED_TOOL_MARKUP_START_RE = re.compile(
-    r"<\s*(?:｜｜DSML｜｜|tool_call\b|invoke\b|｜tool▁call▁begin｜)",
-    re.IGNORECASE,
-)
-
-
-def streamed_tool_markup_complete(text: str) -> bool:
-    """Whether a buffered textual tool call has reached its closing tag."""
-    return bool(
-        re.search(
-            r"</\s*(?:｜｜DSML｜｜\s*)?(?:tool_calls|invoke|tool_call)\s*>"
-            r"|<｜tool▁call▁end｜>",
-            str(text or ""),
-            re.IGNORECASE,
-        )
-    )
-
-
-def streamed_tool_markup_starts(text: str) -> bool:
-    """Recognize complete and chunk-split textual tool-call opening tags."""
-
-    value = str(text or "")
-    if STREAMED_TOOL_MARKUP_START_RE.search(value):
-        return True
-    marker = value.rfind("<")
-    if marker < 0:
-        return False
-    tail = re.sub(r"\s+", "", value[marker:]).casefold()
-    return bool(tail) and any(
-        prefix.startswith(tail)
-        for prefix in ("<tool_call", "<invoke", "<｜tool▁call▁begin｜>")
-    )
-
-
-class StreamedToolMarkupBuffer:
-    """Keep textual tool-call markup out of an API model's visible stream.
-
-    Some API models (notably DeepSeek) stream DSML/XML tool calls as ordinary
-    text. The whole delta that contains a tag opening is held, including any
-    prose in front of the tag. Once the closing tag arrives the markup is
-    stripped and the remaining prose is released; if the tag never closes the
-    held text is never shown. The markup is still part of the round text the
-    tool parser reads; only the live transcript is filtered.
-    """
-
-    __slots__ = ("_held",)
-
-    def __init__(self) -> None:
-        self._held = ""
-
-    def feed(self, delta: str) -> Optional[str]:
-        """Return the text to show for ``delta``, or ``None`` to show nothing now.
-
-        ``None`` means the delta is held back, or its markup completed and left
-        no visible prose.
-        """
-        if not (self._held or streamed_tool_markup_starts(delta)):
-            return delta
-        self._held += delta
-        if not streamed_tool_markup_complete(self._held):
-            if streamed_tool_markup_starts(self._held):
-                return None
-            # False alarm: a bare "<" (``x < 2``) looked like a tag prefix but
-            # can no longer become a tool tag. Release it as prose.
-            released, self._held = self._held, ""
-            return released
-        visible = strip_tool_blocks(self._held, skip_fenced=True).strip()
-        self._held = ""
-        return visible or None
-
-    def reset(self) -> None:
-        self._held = ""
 
 
 # --- bounded text -----------------------------------------------------------

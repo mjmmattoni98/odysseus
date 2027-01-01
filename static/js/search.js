@@ -26,10 +26,6 @@ async function _fetchProvider() {
   }
 }
 
-export function getCurrentProvider() {
-  return _provider;
-}
-
 const _labels = {
   searxng: 'SearXNG',
   brave: 'Brave',
@@ -58,7 +54,6 @@ export function refresh() {
 
 const searchModule = {
   init,
-  getCurrentProvider,
   getProviderLabel,
   refresh,
 };

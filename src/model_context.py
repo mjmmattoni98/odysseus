@@ -150,10 +150,22 @@ REQUEST_TIMEOUT = 5
 # Substring matching — use the shortest unique prefix so variants get caught.
 KNOWN_CONTEXT_WINDOWS = {
     # --- Anthropic ---
-    'claude-sonnet-4-5': 200000,
-    'claude-sonnet-4-6': 200000,
-    'claude-sonnet-4': 200000,
+    'claude-fable-5-2': 1000000,
+    'claude-fable-5': 1000000,
+    'claude-mythos-5-2': 1000000,
+    'claude-mythos-5': 1000000,
+    'claude-opus-5-6': 1000000,
+    'claude-opus-5-5': 1000000,
+    'claude-opus-5': 1000000,
+    'claude-opus-4-8': 1000000,
+    'claude-opus-4-7': 1000000,
+    'claude-opus-4-6': 1000000,
+    'claude-opus-4-5': 200000,
     'claude-opus-4': 200000,
+    'claude-sonnet-5': 1000000,
+    'claude-sonnet-4-6': 1000000,
+    'claude-sonnet-4': 200000,
+    'claude-haiku-5-5': 1000000,
     'claude-haiku-4': 200000,
     'claude-haiku-3-5': 200000,
     'claude-3-5-sonnet': 200000,
@@ -163,7 +175,25 @@ KNOWN_CONTEXT_WINDOWS = {
     'claude-3-haiku': 200000,
 
     # --- OpenAI ---
+    'gpt-6-astra': 1050000,
+    'gpt-6.2-astra': 1050000,
+    'gpt-6.3-astra': 1050000,
+    'gpt-6-sol': 1050000,
+    'gpt-6.1-sol': 1050000,
+    'gpt-6.2-sol': 1050000,
+    'gpt-6.1-terra': 1050000,
+    'gpt-6-luna': 1050000,
+    'gpt-5.6-sol': 1050000,
+    'gpt-5.6-terra': 1050000,
+    'gpt-5.6-luna': 1050000,
+    'gpt-5.5': 1050000,
+    'gpt-5.4': 1050000,
+    'gpt-5.4-mini': 400000,
+    'gpt-5.4-nano': 400000,
+    'gpt-5.2': 400000,
     'gpt-5': 400000,
+    'gpt-5-mini': 400000,
+    'gpt-5-nano': 400000,
     'gpt-4.1': 1047576,
     'gpt-4.1-mini': 1047576,
     'gpt-4.1-nano': 1047576,
@@ -300,6 +330,11 @@ _local_context_cache: Dict[Tuple[str, str], Tuple[float, int, bool]] = {}
 # server allocates when the model is not loaded right now.
 _serving_context_seen: Dict[Tuple[str, str], int] = {}
 _clock = time.monotonic
+# A local server can restart with another window under the same model name, and a
+# server that did not answer may answer later. Those results are kept only long
+# enough to serve the lookups of one chat turn.
+_RECENT_CONTEXT_SECONDS = 5.0
+_recent_context_cache: Dict[Tuple[str, str], Tuple[float, Tuple[int, bool]]] = {}
 
 
 def _get_context_length_cached(endpoint_url: str, model: str) -> Tuple[int, bool]:
@@ -318,13 +353,20 @@ def _get_context_length_cached(endpoint_url: str, model: str) -> Tuple[int, bool
         cached = _local_context_cache.get(cache_key)
         if cached is not None and _clock() - cached[0] < _LOCAL_CONTEXT_TTL_SECONDS:
             return cached[1], cached[2]
+    recent = _recent_context_cache.get(cache_key)
+    if recent and time.monotonic() - recent[0] < _RECENT_CONTEXT_SECONDS:
+        return recent[1]
 
     ctx, known = _query_context_length(endpoint_url, model)
     # Only cache non-default values to allow retry on next request.
-    if is_local:
+    if is_local and (known or ctx != DEFAULT_CONTEXT):
         _local_context_cache[cache_key] = (_clock(), ctx, known)
-    elif ctx != DEFAULT_CONTEXT or configured_kind in ("api", "proxy"):
+    elif not is_local and (ctx != DEFAULT_CONTEXT or configured_kind in ("api", "proxy")):
         _context_cache[cache_key] = (ctx, known)
+    else:
+        if len(_recent_context_cache) > 256:
+            _recent_context_cache.clear()
+        _recent_context_cache[cache_key] = (time.monotonic(), (ctx, known))
     logger.info(f"Context length for {model}: {ctx}")
     return ctx, known
 
@@ -345,6 +387,10 @@ def get_context_length(endpoint_url: str, model: str) -> int:
     Queries /v1/models on the endpoint and looks for context_length
     or context_window fields. Caches result per (endpoint, model).
     Falls back to DEFAULT_CONTEXT if unavailable.
+
+    This waits for the network. Async code has to call it through
+    ``asyncio.to_thread``, or a model server that does not answer stops every
+    other request.
     """
     return get_context_length_known(endpoint_url, model)[0]
 
@@ -629,6 +675,10 @@ def _query_context_length(endpoint_url: str, model: str) -> Tuple[int, bool]:
                         if n_ctx and isinstance(n_ctx, int) and n_ctx > 0:
                             logger.info(f"llama.cpp /slots reports n_ctx={n_ctx} for {model}")
                             return n_ctx, True
+            except (httpx.TimeoutException, httpx.ConnectError) as e:
+                # The other addresses are on the same server.
+                logger.info(f"No answer from {slots_base} about the context window of {model}: {type(e).__name__}")
+                return (known, True) if known else (DEFAULT_CONTEXT, False)
             except Exception:
                 pass
 
@@ -676,11 +726,11 @@ def _query_context_length(endpoint_url: str, model: str) -> Tuple[int, bool]:
             return known, True
         return DEFAULT_CONTEXT, False
 
-    from src.endpoint_resolver import build_models_url
+    from src.endpoint_resolver import build_models_url, get_from_model_server
 
     models_url = build_models_url(endpoint_url)
     try:
-        r = httpx.get(models_url, timeout=REQUEST_TIMEOUT)
+        r = get_from_model_server(models_url, timeout=REQUEST_TIMEOUT)
         if r.is_success:
             data = r.json()
             models_list = data.get("data") or []

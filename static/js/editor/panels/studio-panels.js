@@ -152,7 +152,6 @@ export function createStudioPanels({
   updateText = () => {},
   getTextLayer = () => null,
   setLayerOpacity = () => {},
-  requestRender = () => {},
 } = {}) {
   if (!state) throw new Error('createStudioPanels requires editor state');
 

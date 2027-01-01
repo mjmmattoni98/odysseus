@@ -103,16 +103,16 @@ def test_out_of_scope_provider_results_never_become_evidence(monkeypatch, tmp_pa
     assert queries and set(queries) == {query}
 
 
-def test_searxng_chain_always_keeps_distinct_private_engine_fallback(monkeypatch):
+def test_searxng_chain_only_uses_the_configured_fallbacks(monkeypatch):
     import services.search.providers as providers
 
     monkeypatch.setattr(providers, 'provider_configured', lambda name: True)
     monkeypatch.setattr(core, '_get_search_settings', lambda: {
-        'search_fallback_chain': ['duckduckgo'],
+        'search_fallback_chain': ['searxng_yep', 'duckduckgo'],
     })
 
     assert core._build_provider_chain('searxng') == [
-        'searxng', 'duckduckgo',
+        'searxng', 'searxng_yep', 'duckduckgo',
     ]
 
 

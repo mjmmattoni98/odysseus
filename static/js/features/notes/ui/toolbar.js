@@ -25,12 +25,16 @@ export function createToolbar({ app, state, persistence, _renderNotes, _fetchNot
         // to-active-notes toggle.
         archiveBtn.innerHTML = state.showingArchived ? CLOSE_ICON : ARCHIVE_ICON;
         // Tint the whole pane so it's obvious you're not in the active list.
-        pane.classList.toggle('notes-pane-archive', state.showingArchived);
+        (document.getElementById('notes-pane') || pane).classList.toggle('notes-pane-archive', state.showingArchived);
       };
       syncArchiveBtn();
-      archiveBtn.addEventListener('click', async () => {
-        app.setShowingArchived(!state.showingArchived);
+      archiveBtn.onclick = async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const next = !state.showingArchived;
+        app.setShowingArchived(next);
         app.clearSelection();
+        (document.getElementById('notes-pane') || pane).classList.toggle('notes-pane-archive', next);
         syncArchiveBtn();
         // Brief fade so the body content swap doesn't snap : the bg-tint
         // change is already eased by CSS transitions on .notes-pane*.
@@ -41,6 +45,7 @@ export function createToolbar({ app, state, persistence, _renderNotes, _fetchNot
         }
         await _fetchNotes();
         _renderNotes();
+        syncArchiveBtn();
         if (_bodyEl) {
           requestAnimationFrame(() => {
             _bodyEl.style.opacity = '';
@@ -53,7 +58,7 @@ export function createToolbar({ app, state, persistence, _renderNotes, _fetchNot
             );
           });
         }
-      });
+      };
     }
     const viewBtn = document.getElementById('notes-view-toggle');
     if (viewBtn) {

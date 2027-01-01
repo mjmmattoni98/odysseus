@@ -75,9 +75,6 @@ export function renderTabs() {
     focused?.classList.contains(name),
   );
   // Build tab HTML with scroll arrows
-  // When doc panel is on right (default), + goes on far left; on left, + goes inside scroll area
-  const paneEl = document.querySelector('.doc-editor-pane');
-  const isDocLeft = paneEl && paneEl.classList.contains('doc-left');
   let html = '';
   html += '<button class="doc-tab-arrow doc-tab-arrow-left" id="doc-tab-left" title="Scroll left">&#x2039;</button>';
   html += '<div class="doc-tab-scroll" id="doc-tab-scroll" role="tablist" aria-label="Open documents">';
@@ -499,8 +496,6 @@ function showDocTabMenu(btnEl, docId) {
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   const _runIco =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
-  const _previewIco =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
   const _deleteIco =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
   const _moveIco =

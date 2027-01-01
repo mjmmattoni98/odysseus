@@ -172,6 +172,13 @@ function getCacheName(appRoot) {
   return sw.match(/const CACHE_NAME = '([^']+)'/)[1];
 }
 
+function precacheUrl(appRoot, name) {
+  const sw = readFileSync(join(appRoot, 'static', 'sw.js'), 'utf8');
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = sw.match(new RegExp(`['\"](/static/js/${escaped}\\.js(?:\\?[^'\"]*)?)['\"]`));
+  return match ? match[1] : `/static/js/${name}.js`;
+}
+
 async function until(page, predicate, argument, timeoutMs = 60000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
@@ -202,7 +209,10 @@ async function main() {
   const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
   const profile = tempDir('browser-profile');
-  const probePage = '/static/js/panels.js?v=20260909movepicklayer1';
+  const baseProbe = precacheUrl(baseRoot, 'panels');
+  const candidateProbe = precacheUrl(CANDIDATE_ROOT, 'panels');
+  const candidateGallery = precacheUrl(CANDIDATE_ROOT, 'galleryEditor');
+  const candidateSettings = precacheUrl(CANDIDATE_ROOT, 'settings');
 
   const launch = () =>
     chromium.launchPersistentContext(profile, {
@@ -219,7 +229,7 @@ async function main() {
   let page = await context.newPage();
   await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
   await until(page, async () => (await navigator.serviceWorker.getRegistrations()).length > 0, null, 30000);
-  await page.goto(`${origin}${probePage}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${origin}${baseProbe}`, { waitUntil: 'domcontentloaded' });
 
   await until(page, async () => {
     const registration = (await navigator.serviceWorker.getRegistrations())[0];
@@ -242,7 +252,7 @@ async function main() {
   await startApp('candidate', CANDIDATE_ROOT, port);
   context = await launch();
   page = await context.newPage();
-  await page.goto(`${origin}${probePage}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${origin}${candidateProbe}`, { waitUntil: 'domcontentloaded' });
 
   // Browser finds candidate worker and upgrades
   await page.evaluate(async () => {
@@ -299,97 +309,97 @@ async function main() {
   });
   offlinePage.on('pageerror', (err) => pageErrors.push(err.message));
 
-  await offlinePage.goto(`${origin}${probePage}`, { waitUntil: 'domcontentloaded' });
+  await offlinePage.goto(`${origin}${candidateProbe}`, { waitUntil: 'domcontentloaded' });
   const isControlled = await offlinePage.evaluate(() => Boolean(navigator.serviceWorker.controller));
   check('offline page is controlled by upgraded worker', isControlled);
 
-  const testResults = await offlinePage.evaluate(async () => {
-    const res = {};
+  const testResults = await offlinePage.evaluate(
+    async (urls) => {
+      const res = {};
 
-    // 1. Domain modules
-    const htmlMod = await import('/static/js/shared/domain/html.js');
-    res.escaped = htmlMod.escapeHtml('<span class="test">');
+      // 1. Domain modules
+      const htmlMod = await import('/static/js/shared/domain/html.js');
+      res.escaped = htmlMod.escapeHtml('<span class="test">');
 
-    const relTimeMod = await import('/static/js/shared/domain/relativeTime.js');
-    res.archiveAge = relTimeMod.formatArchiveAge(new Date(Date.now() - 120000).toISOString(), Date.now());
+      const relTimeMod = await import('/static/js/shared/domain/relativeTime.js');
+      res.archiveAge = relTimeMod.formatArchiveAge(new Date(Date.now() - 120000).toISOString(), Date.now());
 
-    const urlMod = await import('/static/js/shared/domain/urlSchemes.js');
-    res.compactedScheme = urlMod.compactUrlSchemeValue('  HTTPS://EXAMPLE.COM  ');
+      const urlMod = await import('/static/js/shared/domain/urlSchemes.js');
+      res.compactedScheme = urlMod.compactUrlSchemeValue('  HTTPS://EXAMPLE.COM  ');
 
-    // 2. Platform modules
-    const clipMod = await import('/static/js/shared/platform/clipboard.js');
-    res.hasClipFunc = typeof clipMod.withClipboardTextarea === 'function';
+      // 2. Platform modules
+      const clipMod = await import('/static/js/shared/platform/clipboard.js');
+      res.hasClipFunc = typeof clipMod.withClipboardTextarea === 'function';
 
-    const debMod = await import('/static/js/shared/platform/debounce.js');
-    res.hasDebounceFunc = typeof debMod.debounceTrailing === 'function';
+      const debMod = await import('/static/js/shared/platform/debounce.js');
+      res.hasDebounceFunc = typeof debMod.debounceTrailing === 'function';
 
-    const downMod = await import('/static/js/shared/platform/downloads.js');
-    res.hasDownloadFunc = typeof downMod.downloadBlob === 'function';
+      const downMod = await import('/static/js/shared/platform/downloads.js');
+      res.hasDownloadFunc = typeof downMod.downloadBlob === 'function';
 
-    // 3. UI modules
-    const optMod = await import('/static/js/shared/ui/optionNavigation.js');
-    res.steppedOption = optMod.stepWrappedOption(0, 5, 1);
+      // 3. UI modules
+      const optMod = await import('/static/js/shared/ui/optionNavigation.js');
+      res.steppedOption = optMod.stepWrappedOption(0, 5, 1);
 
-    const escMod = await import('/static/js/escMenuStack.js');
-    res.hasEscStack = typeof escMod.registerEscapeLayer === 'function';
+      const escMod = await import('/static/js/escMenuStack.js');
+      res.hasEscStack = typeof escMod.registerEscapeLayer === 'function';
 
-    const dragMod = await import('/static/js/windowDrag.js');
-    res.hasDrag = typeof dragMod.makeWindowDraggable === 'function';
+      const dragMod = await import('/static/js/windowDrag.js');
+      res.hasDrag = typeof dragMod.makeWindowDraggable === 'function';
 
-    const resizeMod = await import('/static/js/windowResize.js');
-    res.hasResize = typeof resizeMod.makeWindowResizable === 'function';
+      const resizeMod = await import('/static/js/windowResize.js');
+      res.hasResize = typeof resizeMod.makeWindowResizable === 'function';
 
-    const snapMod = await import('/static/js/modalSnap.js');
-    res.hasSnap = typeof snapMod.makeRightDockController === 'function';
+      const snapMod = await import('/static/js/modalSnap.js');
+      res.hasSnap = typeof snapMod.makeRightDockController === 'function';
 
-    // 4. Updated precached entry points and their new dependencies
-    const galleryEditor = await import('/static/js/galleryEditor.js?v=20260909movepicklayer1');
-    res.galleryEditorImported = typeof galleryEditor.openEditor === 'function' || Boolean(galleryEditor);
+      // 4. Updated precached entry points and their new dependencies
+      const galleryEditor = await import(urls.galleryEditor);
+      res.galleryEditorImported = typeof galleryEditor.openEditor === 'function' || Boolean(galleryEditor);
 
-    const panels = await import('/static/js/panels.js?v=20260909movepicklayer1');
-    res.panelsImported = typeof panels.panelNames === 'function';
+      const panels = await import(urls.panels);
+      res.panelsImported = typeof panels.panelNames === 'function';
 
-    const settings = await import('/static/js/settings.js?v=20261015noprofiles1');
-    res.settingsImported = Boolean(settings.default);
+      const settings = await import(urls.settings);
+      res.settingsImported = Boolean(settings.default);
 
-    const agentForm = await import('/static/js/settings/integrations/forms/agent.js');
-    res.agentFormImported = Boolean(agentForm);
+      const agentForm = await import('/static/js/settings/integrations/forms/agent.js');
+      res.agentFormImported = Boolean(agentForm);
 
-    const carddavForm = await import('/static/js/settings/integrations/forms/carddav.js');
-    res.carddavFormImported = Boolean(carddavForm);
+      const carddavForm = await import('/static/js/settings/integrations/forms/carddav.js');
+      res.carddavFormImported = Boolean(carddavForm);
 
-    const emailForm = await import('/static/js/settings/integrations/forms/email.js');
-    res.emailFormImported = Boolean(emailForm);
+      const emailForm = await import('/static/js/settings/integrations/forms/email.js');
+      res.emailFormImported = Boolean(emailForm);
 
-    const settingsSearch = await import('/static/js/settings/search.js');
-    res.settingsSearchImported = Boolean(settingsSearch);
+      const settingsSearch = await import('/static/js/settings/search.js');
+      res.settingsSearchImported = Boolean(settingsSearch);
 
-    const preflight = await import('/static/js/editor/preflight.js');
-    res.preflightImported = Boolean(preflight);
+      const cookbookDirs = await import('/static/js/cookbookModelDirectories.js');
+      res.normalizedDir = cookbookDirs.normalizeCookbookModelDir('home/user/models');
 
-    const cookbookDirs = await import('/static/js/cookbookModelDirectories.js');
-    res.normalizedDir = cookbookDirs.normalizeCookbookModelDir('home/user/models');
+      const cookbookSchedule = await import('/static/js/cookbookSchedule.js');
+      res.cookbookScheduleImported = Boolean(cookbookSchedule);
 
-    const cookbookSchedule = await import('/static/js/cookbookSchedule.js');
-    res.cookbookScheduleImported = Boolean(cookbookSchedule);
+      const authStatus = await import('/static/js/authStatus.js');
+      res.authStatusImported = Boolean(authStatus);
 
-    const authStatus = await import('/static/js/authStatus.js');
-    res.authStatusImported = Boolean(authStatus);
+      const appConfig = await import('/static/js/appConfig.js');
+      res.appConfigImported = Boolean(appConfig);
 
-    const appConfig = await import('/static/js/appConfig.js');
-    res.appConfigImported = Boolean(appConfig);
+      const storage = await import('/static/js/storage.js');
+      res.storageImported = Boolean(storage);
 
-    const storage = await import('/static/js/storage.js');
-    res.storageImported = Boolean(storage);
+      const confetti = await import('/static/js/shared/ui/confetti.js');
+      res.confettiImported = Boolean(confetti);
 
-    const confetti = await import('/static/js/shared/ui/confetti.js');
-    res.confettiImported = Boolean(confetti);
+      // Track resources loaded by the offline page
+      res.loadedUrls = performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname);
 
-    // Track resources loaded by the offline page
-    res.loadedUrls = performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname);
-
-    return res;
-  });
+      return res;
+    },
+    { galleryEditor: candidateGallery, panels: candidateProbe, settings: candidateSettings },
+  );
 
   check(
     'domain modules loaded offline correctly',
@@ -426,7 +436,6 @@ async function main() {
       testResults.carddavFormImported &&
       testResults.emailFormImported &&
       testResults.settingsSearchImported &&
-      testResults.preflightImported &&
       testResults.normalizedDir === '/home/user/models' &&
       testResults.cookbookScheduleImported &&
       testResults.authStatusImported &&

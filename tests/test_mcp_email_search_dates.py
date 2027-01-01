@@ -3,6 +3,7 @@ import asyncio
 from datetime import datetime
 import re
 import sqlite3
+from unittest.mock import Mock
 
 import pytest
 from mcp_servers import email_server as es
@@ -192,6 +193,28 @@ def test_search_date_refinement_filters_index_before_limit(indexed_mailbox):
     assert uids(search(date_from='2026-07-01', date_to='2026-08-01')) == ['20']
 
 
+@pytest.mark.parametrize('message_id', ['', '   ', 'part\rnext', 'part\nnext', 'part\x00next', 'part\x7f', 17])
+def test_invalid_message_id_is_rejected_before_opening_mail(indexed_mailbox, monkeypatch, message_id):
+    monkeypatch.setenv('ODYSSEUS_MCP_EMAIL_OWNER', 'alice')
+    # The mailbox fixture fails the test on any connection attempt.
+    assert es._read_email(message_id=message_id) == {'error': 'Invalid Message-ID'}
+
+
+@pytest.mark.parametrize('message_id, quoted', [
+    ('<20@example.invalid>', '"<20@example.invalid>"'),
+    ('<"a\\b"@example.invalid>', r'"<\"a\\b\"@example.invalid>"'),
+])
+def test_read_email_searches_for_one_literal_message_id(indexed_mailbox, monkeypatch, message_id, quoted):
+    monkeypatch.setenv('ODYSSEUS_MCP_EMAIL_OWNER', 'alice')
+    mailbox = Mock()
+    mailbox.uid.return_value = ('OK', [b''])
+    monkeypatch.setattr(es, '_imap_connect', lambda account=None: mailbox)
+    result = es._read_email(message_id=message_id, account='account-a')
+    assert 'not found' in result['error']
+    mailbox.uid.assert_called_once_with('SEARCH', None, f'(HEADER Message-ID {quoted})')
+    mailbox.logout.assert_called_once_with()
+
+
 @pytest.mark.parametrize('folder', ['INBOX', 'Archive'])
 def test_missing_email_read_identifies_the_selected_folder(indexed_mailbox, monkeypatch, folder):
     class Mailbox:
@@ -282,7 +305,7 @@ def test_empty_list_message_reflects_filters_and_date_range_hint(indexed_mailbox
     plain = asyncio.run(es.call_tool('list_emails', {
         '_odysseus_owner': 'alice', 'account': 'account-a', 'folder': 'Archive',
     }))
-    assert 'No emails found in this folder.' in '\n'.join(item.text for item in plain)
+    assert 'No emails found in Archive.' in '\n'.join(item.text for item in plain)
     unread = asyncio.run(es.call_tool('list_emails', {
         '_odysseus_owner': 'alice', 'account': 'account-a', 'folder': 'Archive', 'unread_only': True,
     }))

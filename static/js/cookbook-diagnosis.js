@@ -6,23 +6,20 @@
 import {
   _envState,
   _loadTasks,
-  _removeTask,
   _launchServeTask,
-  _buildEnvPrefix,
   _sshCmd,
   _setPanelField,
   _setPanelCheckbox,
   _copyText,
   _persistEnvState,
-  _tmuxCmd,
   _serveAutoRetry,
   _serveAutoRetryReplace,
   _serveAutoRetryRemove,
   _serveAutoFix,
-  // Plain specifier (no ?v=) — must match every other cookbook.js importer so the
+  // Plain specifier (no ?v=): it must match every other cookbook.js importer so the
   // browser loads it once. See cookbook-hwfit.js.
 } from './cookbook.js';
-import uiModule from './ui.js?v=20260916largetoolscroll1';
+import uiModule from './ui.js?v=20261231release104';
 
 // Tiny HTML-escape — keeps the file standalone instead of leaning on a
 // shared helper that may not be exported from this module's import surface.
@@ -394,6 +391,24 @@ export const ERROR_PATTERNS = [
     ],
   },
   {
+    pattern:
+      /(?:failed|unable) to allocate (?:compute|(?:CUDA|Vulkan|ROCm|SYCL|MTL|Metal)\w*) |ggml_vulkan: Device memory allocation/i,
+    message: 'The model and its context do not fit in GPU memory.',
+    suggestion:
+      'Suggested action: let llama.cpp keep the layers that do not fit on the CPU, or use a shorter context. Other programs may be using the GPU too.',
+    fixes: [
+      { label: 'Retry with the layers that fit', action: (panel) => _serveAutoRetryRemove(panel, '-ngl') },
+      { label: 'Retry with context 4096', action: (panel) => _serveAutoRetryReplace(panel, '-c', '4096') },
+      { label: 'Edit serve', action: (panel) => _openServeEditFromDiagnosis(panel) },
+    ],
+  },
+  {
+    pattern: /\bKilled\b[^\n]*(?:llama-server|vllm|mlx|python)|exited with code 137\b/,
+    message:
+      'This computer ran out of memory and stopped the model. Close other programs or lower the context, then launch again.',
+    fixes: [{ label: 'Edit serve', action: (panel) => _openServeEditFromDiagnosis(panel) }],
+  },
+  {
     pattern: /CUDA out of memory|torch\.cuda\.OutOfMemoryError|CUDA error: out of memory/i,
     message: 'GPU ran out of memory. Try more GPUs (higher TP) or lower context.',
     fixes: [
@@ -483,6 +498,28 @@ export const ERROR_PATTERNS = [
           _envState.gpus = '';
           _persistEnvState();
         },
+      },
+    ],
+  },
+  {
+    pattern: /Hugging Face refused access/i,
+    message: 'Hugging Face did not allow this download. The model is private or needs approval, or its name is wrong.',
+    suggestion: 'Suggested action: add a Hugging Face token from an account that has access, then retry.',
+    fixes: [
+      {
+        label: 'Add token',
+        action: () => {
+          document.querySelector('#cookbook-modal .cookbook-tab[data-backend="Settings"]')?.click();
+          requestAnimationFrame(() => {
+            const field = document.getElementById('hwfit-hftoken');
+            field?.scrollIntoView({ block: 'center' });
+            field?.focus({ preventScroll: true });
+          });
+        },
+      },
+      {
+        label: 'Open Hugging Face tokens',
+        action: () => window.open('https://huggingface.co/settings/tokens', '_blank', 'noopener'),
       },
     ],
   },
@@ -1045,7 +1082,7 @@ export const ERROR_PATTERNS = [
       // A serve script can run a fallback build and then start serving fine —
       // don't flag a stale build error once the server is up.
       if (
-        /Application startup complete|"(?:GET|POST)\s+\/v1\/[^"]+ HTTP\/[\d.]+"\s*2\d\d|Uvicorn running on|server is listening on https?:\/\//i.test(
+        /Application startup complete|"(?:GET|POST)\s+\/v1\/[^"]+ HTTP\/[\d.]+"\s*2\d\d|Uvicorn running on|listening on https?:\/\//i.test(
           TAIL,
         )
       )
@@ -1068,7 +1105,11 @@ export const ERROR_PATTERNS = [
     match: (text) => {
       const TAIL = text.slice(-4096);
       if (!/Traceback \(most recent call last\)/i.test(TAIL)) return false;
-      if (/Application startup complete|"GET \/v1\/[^"]+ HTTP\/[\d.]+" 2\d\d|Uvicorn running on/i.test(TAIL))
+      if (
+        /Application startup complete|"GET \/v1\/[^"]+ HTTP\/[\d.]+" 2\d\d|Uvicorn running on|listening on https?:\/\//i.test(
+          TAIL,
+        )
+      )
         return false;
       return /vllm/i.test(TAIL);
     },
@@ -1081,7 +1122,11 @@ export const ERROR_PATTERNS = [
     match: (text) => {
       const TAIL = text.slice(-4096);
       if (!/Traceback \(most recent call last\)/i.test(TAIL)) return false;
-      if (/Application startup complete|"GET \/v1\/[^"]+ HTTP\/[\d.]+" 2\d\d|Uvicorn running on/i.test(TAIL))
+      if (
+        /Application startup complete|"GET \/v1\/[^"]+ HTTP\/[\d.]+" 2\d\d|Uvicorn running on|listening on https?:\/\//i.test(
+          TAIL,
+        )
+      )
         return false;
       return true;
     },
@@ -1188,7 +1233,7 @@ export function _showDiagnosis(panel, diagnosis, sourceText) {
     // Use the shared helper which falls back to execCommand('copy') on
     // non-HTTPS origins (Tailscale IPs, LAN IPs, etc.) — navigator.clipboard
     // is silently a no-op on those, which is why the button appeared dead
-    // for users on http://100.113.161.2:7011 over Tailscale/mobile.
+    // for users on http://<tailscale-ip>:7011 over Tailscale/mobile.
     const ok = await _copyText(bundle);
     if (ok) {
       copyBtn.classList.add('copied');

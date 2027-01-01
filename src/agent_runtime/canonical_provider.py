@@ -30,8 +30,10 @@ import re
 from typing import TYPE_CHECKING, Callable
 
 from src import llm_core
+from src.text_helpers import THINKING_END
 from .canonical_errors import RunValidationError
 from .provider_stream import StreamEventKind, TextAccumulator, classify_stream_chunk
+from .tool_transport import TextCallFilter
 from .runtime_hooks import RoundExitV1, RuntimeHook
 from .tool_task import ToolTask
 
@@ -129,6 +131,7 @@ class CandidateRound:
         self.secondary_framing_error: bool = secondary_framing_error
         self.actual_model: str = actual_model
         self.fallback_route: dict | None = fallback_route
+        self.text_calls: TextCallFilter = TextCallFilter()
 
     @property
     def text(self) -> str:
@@ -146,13 +149,16 @@ class CandidateRound:
     def reasoning(self, value: str) -> None:
         self._reasoning_acc = TextAccumulator(value)
 
-    def observe(self, chunk: str, *, hold_answer: bool = False, round_number: int = 1) -> list[str]:
+    def observe(self, chunk: str, *, hold_answer: bool = False, round_number: int = 1,
+                hide_text_calls: bool = False) -> list[str]:
         event = classify_stream_chunk(chunk)
         data = event.data or {}
         if chunk.strip() == 'data: [DONE]':
             if self.done:
                 raise RunValidationError('Duplicate completion event')
             self.done = True
+            if hide_text_calls and not hold_answer and (rest := self.text_calls.finish()):
+                return ['data: ' + json.dumps({'delta': rest}, ensure_ascii=False) + '\n\n']
         elif event.kind is StreamEventKind.UNCONFIRMED_EOF:
             self.error = self.error or llm_core._incomplete_stream_event()
         elif event.kind in {StreamEventKind.ERROR_EVENT, StreamEventKind.ERROR_PAYLOAD}:
@@ -164,8 +170,7 @@ class CandidateRound:
                     payload = None
             if not isinstance(payload, dict):
                 payload = {}
-            if llm_core._native_tool_transport_rejected(chunk):
-                self.native_tools_rejected = True
+            self.native_tools_rejected |= llm_core.native_tools_rejected(chunk)
             secondary_framing = bool(payload.get('secondary_framing_error'))
             self.secondary_framing_error |= secondary_framing
             status = llm_core._normalize_http_status(payload.get('status'))
@@ -219,6 +224,8 @@ class CandidateRound:
                     detail = re.sub(r'^HTTP\s+[1-5][0-9]{2}:\s*', '', reason.strip(), count=1)
             notice = {**data, 'reason': _public_provider_failure_message(status, detail)}
             return ['data: ' + json.dumps(notice) + '\n\n']
+        elif event.kind is StreamEventKind.PROMPT_PROGRESS:
+            return [] if self.done else [chunk]
         elif event.kind is StreamEventKind.MODEL_ACTUAL:
             if self.done:
                 raise RunValidationError('Provider event after round termination')
@@ -229,6 +236,19 @@ class CandidateRound:
                 raise RunValidationError('Provider content after round termination')
             if data.get('thinking') is True:
                 self._reasoning_acc.append(str(data.get('delta') or ''))
+            elif data.get('delta') == THINKING_END:
+                # The text so far was reasoning without an opening tag.
+                combined = self.reasoning + self.text
+                unmarked = self.text
+                self._reasoning_acc = TextAccumulator(combined)
+                self._text_acc = TextAccumulator('')
+                # A call that the reasoning began and never closed must not hide the answer.
+                held, self.text_calls = self.text_calls.finish(), TextCallFilter()
+                if held and hide_text_calls and not hold_answer:
+                    return ['data: ' + json.dumps({'delta': part}, ensure_ascii=False) + '\n\n'
+                            for part in (held, THINKING_END)]
+                if hold_answer:
+                    return ['data: ' + json.dumps({'delta': unmarked, 'thinking': True}, ensure_ascii=False) + '\n\n']
             else:
                 self._text_acc.append(str(data.get('delta') or ''))
             if isinstance(data.get('thinking'), str):
@@ -237,8 +257,12 @@ class CandidateRound:
                 return []
             if hold_answer and 'delta' in data and data.get('thinking') is not True:
                 return []
-            return ['data: ' + json.dumps({key: data[key] for key in ('delta', 'thinking')
-                                          if key in data}, ensure_ascii=False) + '\n\n']
+            shown = {key: data[key] for key in ('delta', 'thinking') if key in data}
+            if hide_text_calls and data.get('thinking') is not True and isinstance(shown.get('delta'), str):
+                shown['delta'] = self.text_calls.feed(shown['delta'])
+                if not shown['delta'] and 'thinking' not in shown:
+                    return []
+            return ['data: ' + json.dumps(shown, ensure_ascii=False) + '\n\n']
         elif event.kind in {StreamEventKind.INVALID_JSON, StreamEventKind.MALFORMED_PAYLOAD}:
             # Do not turn invalid provider data into executable recovery text.
             raise RunValidationError('Malformed provider event')

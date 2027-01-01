@@ -53,7 +53,7 @@ try {
     async function _getToast() {
       if (_toastFn) return _toastFn;
       try {
-        const m = await import('/static/js/ui.js?v=20260916largetoolscroll1');
+        const m = await import('/static/js/ui.js?v=20261231release104');
         _toastFn = m.default?.showToast || m.showToast || null;
       } catch (_) {
         _toastFn = null;
@@ -80,7 +80,7 @@ try {
     async function _getTasksMod() {
       if (_tasksMod) return _tasksMod;
       try {
-        _tasksMod = await import('/static/js/tasks.js?v=20260914taskmodel1');
+        _tasksMod = await import('/static/js/tasks.js?v=20261231release104');
       } catch (_) {}
       return _tasksMod;
     }

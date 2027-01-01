@@ -109,6 +109,7 @@ export function installControlCommands({ ops, _handleImportedImage, _addEmptyLay
     _bucketTool,
     _wandDeleteSelection,
     _copyPixelsToClipboard,
+    _doFillSelection,
     uiModule,
     _rerenderTextLayer,
     _schedulePersist,
@@ -1931,6 +1932,13 @@ export function installControlCommands({ ops, _handleImportedImage, _addEmptyLay
               layer.ctx.drawImage(eff, 0, 0);
               composite();
               _renderLayerPanel();
+              return true;
+            },
+          },
+          'selection.fillPrompt': {
+            description: 'Open the Fill dialog for the current selection or active layer.',
+            run: () => {
+              _doFillSelection();
               return true;
             },
           },

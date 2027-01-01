@@ -5,11 +5,7 @@
  * needs nothing from the coordinator.
  */
 import { state } from './state.js';
-import {
-  layerUnionAlpha as _layerUnionAlphaImpl,
-  seamMask as _seamMaskImpl,
-  layerBodyMask as _layerBodyMaskImpl,
-} from './harmonize-masks.js';
+import { seamMask as _seamMaskImpl, layerBodyMask as _layerBodyMaskImpl } from './harmonize-masks.js';
 
 // True when a layer's canvas is a single flat colour (e.g. the white blank-canvas
 // Background fill or an empty transparent layer) — i.e. padding, not content.
@@ -163,9 +159,6 @@ function _harmonizeLayerList() {
     offset: state.layerOffsets.get(l.id) || { x: 0, y: 0 },
   }));
 }
-function _buildLayerUnionAlpha() {
-  return _layerUnionAlphaImpl(state.imgWidth, state.imgHeight, _harmonizeLayerList());
-}
 function _buildSeamMask(featherPx = 12) {
   return _seamMaskImpl(state.imgWidth, state.imgHeight, _harmonizeLayerList(), featherPx);
 }
@@ -178,7 +171,6 @@ export {
   _findColorPoint as findColorPoint,
   _contentBounds as contentBounds,
   _edgeBandAverage as edgeBandAverage,
-  _buildLayerUnionAlpha as buildLayerUnionAlpha,
   _buildSeamMask as buildSeamMask,
   _buildLayerBodyMask as buildLayerBodyMask,
 };

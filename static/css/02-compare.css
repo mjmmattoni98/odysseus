@@ -253,8 +253,8 @@
   }
   #theme-popup {
     width: 100% !important;
-    height: 65vh !important;
-    max-height: 65vh !important;
+    height: var(--sheet-height) !important;
+    max-height: var(--sheet-height) !important;
     top: auto !important;
     left: 0 !important;
     right: 0 !important;

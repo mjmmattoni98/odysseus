@@ -150,7 +150,6 @@ const familyTools = {
     'cancel_download',
     'list_cached_models',
     'list_cookbook_servers',
-    'adopt_served_model',
     'list_models',
     'manage_settings',
     'manage_endpoints',

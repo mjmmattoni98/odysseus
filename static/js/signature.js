@@ -25,9 +25,6 @@ function _safeSignatureDataUrl(raw) {
 // modal pre-fill subsequent signature fields with the same one — sign once,
 // applies everywhere.
 let _lastUsed = null;
-export function getLastUsed() {
-  return _lastUsed;
-}
 export function setLastUsed(sig) {
   _lastUsed = sig || null;
 }
@@ -551,4 +548,4 @@ export async function pick(opts = {}) {
   });
 }
 
-export default { capture, pick, getLastUsed, setLastUsed };
+export default { capture, pick, setLastUsed };

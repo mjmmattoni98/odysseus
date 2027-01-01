@@ -28,6 +28,8 @@ export const KEYS = {
   UI_SCALE: 'odysseus-ui-scale',
   WORKSPACE: 'odysseus-workspace',
   CHAT_DRAFTS: 'odysseus-chat-drafts',
+  WORKSPACE_DISABLED: 'odysseus-workspace-disabled',
+  COMMANDS_OFF_DISMISSED: 'odysseus-commands-off-dismissed',
 };
 
 /**

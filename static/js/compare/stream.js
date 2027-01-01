@@ -1,13 +1,13 @@
 // compare/stream.js — SSE streaming to panes
 import state from './state.js';
-import { addFinishBadge, syncVoteControls } from './vote.js?v=20260828resendcaldrag1';
+import { addFinishBadge, syncVoteControls } from './vote.js?v=20261231release104';
 import { consumePaneStream, createPaneStreamReader, paneResponseState, PANE_PENDING } from './streamOutcome.js';
 import { createTerminalStreamError } from '../chatStreamErrors.js';
-import { getModelCost, renderAskUserCard, safeDisplayImageSrc } from '../chatRenderer.js?v=20261015noprofiles1';
+import { getModelCost, renderAskUserCard, safeDisplayImageSrc } from '../chatRenderer.js?v=20261231release104';
 import { consumeCompareEvents } from './sse.js';
-import markdownModule from '../markdown.js';
+import markdownModule from '../markdown.js?v=20261231release104a';
 import spinnerModule from '../spinner.js';
-import uiModule from '../ui.js?v=20260916largetoolscroll1';
+import uiModule from '../ui.js?v=20261231release104';
 import presetsModule from '../presets.js?v=20260908personaname1';
 
 var escapeHtml = uiModule.esc;
@@ -542,6 +542,7 @@ async function streamToPane(paneIdx, sessionId, message, aiMsgEl, opts) {
         streamReader.read(`data: ${JSON.stringify(json)}`);
         if (streamReader.error) throw streamReader.error;
         try {
+          if (json.images_as_links) markdownModule.setImagesAsLinks(true);
           if (json.type === 'metrics') {
             metrics = json.data;
 

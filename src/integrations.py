@@ -157,6 +157,44 @@ INTEGRATION_PRESETS: Dict[str, Dict[str, Any]] = {
     },
 }
 
+_INTEGRATION_GALLERY_META: Dict[str, Dict[str, str]] = {
+    "miniflux": {
+        "category": "Reading",
+        "summary": "Read feeds and articles from your Miniflux instance.",
+    },
+    "gitea": {
+        "category": "Work",
+        "summary": "Browse repos, issues, and pull requests in Gitea.",
+    },
+    "linkding": {
+        "category": "Reading",
+        "summary": "Search and save bookmarks from Linkding.",
+    },
+    "homeassistant": {
+        "category": "Home",
+        "summary": "Control smart-home devices and read sensor state.",
+    },
+    "ntfy": {
+        "category": "Notifications",
+        "summary": "Send push notifications to your phone through ntfy.",
+    },
+    "discord_webhook": {
+        "category": "Notifications",
+        "summary": "Post reminders and alerts to a Discord channel.",
+    },
+    "vaultwarden": {
+        "category": "Security",
+        "summary": "Read vault items from a Vaultwarden server.",
+    },
+    "freshrss": {
+        "category": "Reading",
+        "summary": "Read and manage feeds from your FreshRSS server.",
+    },
+}
+for _preset_key, _gallery_meta in _INTEGRATION_GALLERY_META.items():
+    INTEGRATION_PRESETS[_preset_key].update(_gallery_meta)
+del _preset_key, _gallery_meta
+
 # ---------------------------------------------------------------------------
 # Storage
 # ---------------------------------------------------------------------------
@@ -744,8 +782,12 @@ async def execute_api_call(
 
 
 # ---------------------------------------------------------------------------
-# System prompt helper
+# What the agent is told
 # ---------------------------------------------------------------------------
+
+def enabled_integrations() -> List[Dict[str, Any]]:
+    return [item for item in load_integrations() if item.get("enabled", True)]
+
 
 def get_integrations_prompt() -> str:
     """Return a string describing all enabled integrations for system prompt injection.
@@ -767,6 +809,14 @@ def get_integrations_prompt() -> str:
         lines.append("")
 
     return "\n".join(lines)
+
+
+def describe_integrations() -> str:
+    """The name of every enabled integration and what the admin wrote about it."""
+    return "\n\n".join(
+        f"{item.get('name') or item['id']}: {item.get('description') or 'no description'}"
+        for item in enabled_integrations()
+    )
 
 
 # ---------------------------------------------------------------------------

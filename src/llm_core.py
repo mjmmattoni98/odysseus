@@ -16,8 +16,11 @@ from enum import Enum
 from contextlib import AsyncExitStack, aclosing, asynccontextmanager
 from fastapi import HTTPException
 from typing import Optional, Dict, List, Tuple
+from src.ajax_model import hide_bare_model
 from src.model_context import get_context_length, DEFAULT_CONTEXT, is_local_endpoint
 from src.model_profiles import is_odysseus_merged_tools_model
+from src.prompt_security import untrusted_context_message
+from src.text_helpers import THINKING_END
 from src import model_customization
 from urllib.parse import urlparse
 
@@ -628,7 +631,13 @@ def _stream_timeout(read_timeout) -> httpx.Timeout:
     return httpx.Timeout(connect=LLMConfig.CONNECT_TIMEOUT, read=float(read_timeout), write=30.0, pool=5.0)
 
 
-def _first_token_timeout(url: str, stream_timeout: int) -> float:
+# Reading speed allowed for a server that does not report progress. A small model
+# on a laptop CPU reads an 11,000-token agent prompt at about 230 tokens a second,
+# and larger models are several times slower.
+_SLOW_PROMPT_TOKENS_PER_SECOND = 50
+
+
+def _first_token_timeout(url: str, stream_timeout: int, prompt_tokens: int = 0) -> float:
     """Return a bounded first-event budget for local streaming endpoints.
 
     A provider can accept a request with HTTP 200 and then never emit an SSE
@@ -636,6 +645,9 @@ def _first_token_timeout(url: str, stream_timeout: int) -> float:
     but that makes this particular failure look like a hung agent.  Keep the
     watchdog local-only and configurable so hosted providers retain their
     existing behavior.
+
+    Reading a long prompt is silent too, so the budget grows with its size.
+    Cancelling a server that is still reading loses the work and never helps.
     """
     raw = os.getenv("ODYSSEUS_FIRST_TOKEN_TIMEOUT", "").strip()
     if raw:
@@ -645,7 +657,7 @@ def _first_token_timeout(url: str, stream_timeout: int) -> float:
             value = 0.0
         return max(0.0, min(value, float(stream_timeout)))
     if _is_managed_stream_endpoint(url):
-        return min(60.0, float(stream_timeout))
+        return min(60.0 + prompt_tokens / _SLOW_PROMPT_TOKENS_PER_SECOND, float(stream_timeout))
     return 0.0
 
 
@@ -860,27 +872,47 @@ _INLINE_THINK_PREFIXES = tuple(
 
 
 class _InlineThinkingStream:
-    """Split inline reasoning tags even when SSE splits the tags themselves."""
+    """Split inline reasoning tags even when SSE splits the tags themselves.
+
+    Some servers leave out the opening tag, because the chat template already put
+    it into the prompt. The first closing tag then shows that the text before it
+    was reasoning, if there is a line break next to it. That tag is passed on.
+    """
 
     def __init__(self):
         self.depth = 0
         self.pending = ""
+        self._may_be_unopened = True
+        self._text_seen = False
+        self._last_char = ""
+        self._tag_waits = False
 
     def feed(self, text: str, *, final: bool = False) -> List[Tuple[str, bool]]:
         buffer = self.pending + text
         self.pending = ""
         parts = []
+        if self._tag_waits and buffer:
+            self._tag_waits = False
+            if buffer[0] == "\n":
+                parts.append((THINKING_END, False))
         start = 0
         for match in _INLINE_THINK_TAG.finditer(buffer):
             if match.start() > start:
                 parts.append((buffer[start:match.start()], self.depth > 0))
+                self._note(buffer[start:match.start()])
             tag = match.group().lower()
             if tag in {"<channel|>", "<|channel>response"}:
                 self.depth = 0
             elif tag.startswith("</"):
+                if self._may_be_unopened and self._text_seen:
+                    if self._last_char == "\n" or buffer[match.end():match.end() + 1] == "\n":
+                        parts.append((THINKING_END, False))
+                    else:
+                        self._tag_waits = match.end() == len(buffer)
                 self.depth = max(0, self.depth - 1)
             else:
                 self.depth += 1
+            self._may_be_unopened = False
             start = match.end()
         tail = buffer[start:]
         tag_start = tail.rfind("<")
@@ -897,7 +929,12 @@ class _InlineThinkingStream:
                     tail = tail[:tag_start]
         if tail:
             parts.append((tail, self.depth > 0))
+            self._note(tail)
         return parts
+
+    def _note(self, text: str) -> None:
+        self._text_seen = self._text_seen or bool(text.strip())
+        self._last_char = text[-1]
 
 
 def _is_hidden_reasoning_chunk(chunk: str) -> bool:
@@ -1399,6 +1436,7 @@ _http_limits = httpx.Limits(max_connections=100, max_keepalive_connections=30, k
 
 
 def _new_http_client() -> httpx.AsyncClient:
+    from src.endpoint_resolver import is_known_model_host
     from src.tls_overrides import llm_verify
     from src.url_safety import SafeAsyncTransport
 
@@ -1407,6 +1445,7 @@ def _new_http_client() -> httpx.AsyncClient:
     return httpx.AsyncClient(
         transport=SafeAsyncTransport(
             block_private=_model_endpoint_block_private(),
+            private_hosts=is_known_model_host,
             verify=llm_verify(),
             limits=_http_limits,
         ),
@@ -1493,10 +1532,11 @@ def _set_cached_response(
 
 # ── Anthropic native API adapter ──
 
+# Used when Anthropic's own list is not available. The first one is the default choice.
 ANTHROPIC_MODELS = [
-    "claude-opus-4-20250514", "claude-opus-4",
-    "claude-sonnet-4-20250514", "claude-sonnet-4", "claude-sonnet-4-5-20250929", "claude-sonnet-4-5",
-    "claude-haiku-4-20250514", "claude-haiku-4", "claude-haiku-3-5-20241022", "claude-haiku-3-5",
+    "claude-sonnet-5-6", "claude-opus-5-6", "claude-haiku-5-5", "claude-fable-5-2",
+    "claude-sonnet-5-5", "claude-opus-5-5", "claude-sonnet-5", "claude-opus-5",
+    "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5",
 ]
 
 
@@ -1524,12 +1564,24 @@ def _is_ollama_native_url(url: str) -> bool:
     return is_ollama_url(url)
 
 
+def _in_running_event_loop() -> bool:
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return False
+    return True
+
+
 def _is_ollama_openai_compat_url(url: str) -> bool:
     """Return True for Ollama's OpenAI-compatible /v1 surface.
 
     Uses the same server identity as ``_is_ollama_native_url`` so vLLM,
     LM Studio and llama.cpp ``/v1`` servers never receive Ollama-only fields
     (``think``, ``reasoning_effort: "none"``).
+
+    Inside a running event loop an uncached custom port is not probed here:
+    callers that have a reason to identify it do so explicitly before building
+    the payload, keeping unrelated requests probe-free.
     """
     try:
         parsed = urlparse(url or "")
@@ -1538,8 +1590,84 @@ def _is_ollama_openai_compat_url(url: str) -> bool:
     path = (parsed.path or "").rstrip("/")
     if not (path == "/v1" or path.startswith("/v1/")):
         return False
+    if _in_running_event_loop():
+        known = _is_known_ollama(url)
+        if known is not None:
+            return known
+        from src.ollama_capabilities import is_ollama_url
+        return is_ollama_url(url, probe=False)
     from src.ollama_capabilities import is_ollama_url
     return is_ollama_url(url)
+
+
+_OLLAMA_CHECK_SECONDS = 600.0
+# (host, port) -> (is it Ollama, expiry)
+_ollama_servers: Dict[Tuple[str, Optional[int]], Tuple[bool, float]] = {}
+
+
+def _is_known_ollama(url: str) -> Optional[bool]:
+    """Whether the server behind a local ``/v1`` address is Ollama. None: not checked yet.
+
+    vLLM, llama.cpp and others also listen on such addresses.
+    """
+    parsed = urlparse(url)
+    if parsed.port == 11434:
+        return True
+    known, expiry = _ollama_servers.get((parsed.hostname or "", parsed.port), (None, 0.0))
+    if expiry > time.monotonic():
+        return known
+    try:
+        from src.ollama_capabilities import cached_ollama_status
+        return cached_ollama_status(url)
+    except Exception:
+        return None
+
+
+def _is_ollama_compat_candidate(url: str) -> bool:
+    """Local /v1 address that may need a one-time Ollama /api/version check."""
+    try:
+        parsed = urlparse(url or "")
+    except Exception:
+        return False
+    path = (parsed.path or "").rstrip("/")
+    if not (path == "/v1" or path.startswith("/v1/")):
+        return False
+    host = (parsed.hostname or "").lower()
+    return (host in {"localhost", "127.0.0.1", "0.0.0.0", "::1", "host.docker.internal"}
+            or parsed.port == 11434)
+
+
+def _must_identify_ollama(url: str, model: str, thinking_mode: Optional[str]) -> bool:
+    return (_normalize_thinking_mode(thinking_mode) != "on"
+            and _supports_thinking(model)
+            and not _is_odysseus_qwen_tool_router_model(model)
+            and _is_ollama_compat_candidate(url)
+            and _is_known_ollama(url) is None)
+
+
+def _identify_ollama(url: str) -> None:
+    """Ask a local server whether it is Ollama and remember the answer. Blocks."""
+    from src.endpoint_resolver import get_from_model_server
+    from src.tls_overrides import llm_verify
+
+    parsed = urlparse(url)
+    kept_for = _OLLAMA_CHECK_SECONDS
+    is_ollama = False
+    try:
+        answer = get_from_model_server(
+            f"{parsed.scheme}://{parsed.netloc}/api/version", timeout=2.0, verify=llm_verify())
+        is_ollama = answer.status_code == 200 and isinstance(answer.json().get("version"), str)
+    except httpx.HTTPError:
+        # It does not answer now. Do not wait for it again with every request.
+        is_ollama, kept_for = False, 30.0
+    except (ValueError, AttributeError):
+        is_ollama = False
+    _ollama_servers[parsed.hostname or "", parsed.port] = (is_ollama, time.monotonic() + kept_for)
+    try:
+        from src.ollama_capabilities import remember_ollama_status
+        remember_ollama_status(url, is_ollama)
+    except Exception:
+        pass
 
 
 def _ollama_api_root(url: str) -> str:
@@ -1852,6 +1980,16 @@ def _ollama_think_value(
             return "low" if "low" in values else None
         return False
     if effort == "on":
+        # Only force ``think: true`` when Ollama actually reports thinking
+        # support; without a capability report the model's default is already
+        # the requested behavior, so leave the field out.
+        try:
+            from src.ollama_capabilities import supports_thinking as _cap_thinking
+            capable = _cap_thinking(url or "", model)
+        except Exception:
+            capable = None
+        if capable is None:
+            return None
         if values and True not in values:
             if default_val in values:
                 return default_val
@@ -1906,6 +2044,9 @@ def _apply_ollama_thinking_effort(
             return
         payload["reasoning_effort"] = "none" if value is False else value
     else:
+        if value is True:
+            payload.pop("think", None)
+            return
         payload["think"] = value
 
 
@@ -2085,6 +2226,7 @@ def apply_kimi_code_headers(headers: Optional[Dict], url: str) -> Dict[str, str]
         h["User-Agent"] = cached
         return h
     models_url = base_key.rstrip("/") + "/models"
+    from src.endpoint_resolver import is_known_model_host
     from src.tls_overrides import llm_verify
     from src.url_safety import safe_httpx_request
     for ua in KIMI_CODE_USER_AGENTS:
@@ -2095,6 +2237,7 @@ def apply_kimi_code_headers(headers: Optional[Dict], url: str) -> Dict[str, str]
                 "GET",
                 models_url,
                 block_private=_model_endpoint_block_private(),
+                private_hosts=is_known_model_host,
                 verify=llm_verify(),
                 follow_redirects=False,
                 httpx_module=httpx,
@@ -2145,9 +2288,16 @@ async def apply_kimi_code_headers_async(client, headers: Optional[Dict], url: st
     return h
 
 
-def httpx_get_kimi_aware(url: str, headers: Optional[Dict], **kwargs):
+def httpx_get_kimi_aware(url: str, headers: Optional[Dict], *, host_named_by_admin: bool = False, **kwargs):
+    """GET from a model server. A private address needs a host that the operator named.
+
+    An administrator who tests or adds a server names it with that request, before it
+    is stored: ``host_named_by_admin``. Link-local and metadata addresses stay blocked.
+    """
+    from src.endpoint_resolver import is_known_model_host
     from src.tls_overrides import llm_verify
     from src.url_safety import safe_httpx_request
+    private_hosts = None if host_named_by_admin else is_known_model_host
     h = apply_kimi_code_headers(headers, url)
     verify = kwargs.pop("verify", llm_verify())
     follow_redirects = kwargs.pop("follow_redirects", False)
@@ -2156,6 +2306,7 @@ def httpx_get_kimi_aware(url: str, headers: Optional[Dict], **kwargs):
             "GET",
             url,
             block_private=_model_endpoint_block_private(),
+            private_hosts=private_hosts,
             verify=verify,
             follow_redirects=follow_redirects,
             httpx_module=httpx,
@@ -2170,6 +2321,7 @@ def httpx_get_kimi_aware(url: str, headers: Optional[Dict], **kwargs):
             "GET",
             url,
             block_private=_model_endpoint_block_private(),
+            private_hosts=private_hosts,
             verify=verify,
             follow_redirects=follow_redirects,
             httpx_module=httpx,
@@ -2184,6 +2336,7 @@ def httpx_get_kimi_aware(url: str, headers: Optional[Dict], **kwargs):
 
 
 def httpx_post_kimi_aware(url: str, headers: Optional[Dict], **kwargs):
+    from src.endpoint_resolver import is_known_model_host
     from src.tls_overrides import llm_verify
     from src.url_safety import safe_httpx_request
 
@@ -2196,6 +2349,7 @@ def httpx_post_kimi_aware(url: str, headers: Optional[Dict], **kwargs):
             "POST",
             url,
             block_private=_model_endpoint_block_private(),
+            private_hosts=is_known_model_host,
             verify=verify,
             follow_redirects=follow_redirects,
             httpx_module=httpx,
@@ -2314,9 +2468,13 @@ def _apply_local_cache_affinity(payload: Dict, url: str, session_id: Optional[st
     api.openai.com or other cloud providers, which reject unrecognized
     top-level request fields).
     """
-    if not session_id:
-        return
     if not _is_self_hosted_openai_compatible(url):
+        return
+    if payload.get("stream"):
+        # llama.cpp then says how much of the prompt it has read, which tells a
+        # slow server from a stuck one. Other servers ignore the field.
+        payload.setdefault("return_progress", True)
+    if not session_id:
         return
     payload.setdefault("session_id", str(session_id))
     payload.setdefault("cache_prompt", True)
@@ -2337,6 +2495,17 @@ def _apply_local_runtime_hints(payload, url, messages, max_tokens, thinking_mode
         apply_prefix_pin(payload, url, messages)
     except Exception:
         pass
+
+
+def _prompt_progress(payload: Dict) -> Optional[Dict[str, int]]:
+    """Read llama.cpp's ``prompt_progress``, or None when absent or malformed."""
+    progress = payload.get("prompt_progress")
+    if not isinstance(progress, dict):
+        return None
+    processed, total = progress.get("processed"), progress.get("total")
+    if type(processed) is not int or type(total) is not int or not 0 <= processed <= total or not total:
+        return None
+    return {"processed": processed, "total": total}
 
 
 def _is_local_minimax_mlx_request(url: str, model: str) -> bool:
@@ -2420,11 +2589,61 @@ def _apply_local_qwen_thinking_mode(
         return
     if not (_supports_thinking(model) or _is_odysseus_qwen_tool_router_model(model)):
         return
+    # The Omni templates have no such switch. llama.cpp then ends the answer at
+    # once or repeats the prompt.
+    if "omni" in str(model or "").lower():
+        return
     kwargs = payload.setdefault("chat_template_kwargs", {})
     if not isinstance(kwargs, dict):
         kwargs = {}
         payload["chat_template_kwargs"] = kwargs
     kwargs["enable_thinking"] = mode == "on"
+
+
+def _ollama_thinking_suppression_applies(model: str, thinking_mode: Optional[str]) -> bool:
+    return (_normalize_thinking_mode(thinking_mode) != "on"
+            and _supports_thinking(model)
+            and not _is_odysseus_qwen_tool_router_model(model))
+
+
+def _ollama_thinking_is_off(url: str, model: str, thinking_mode: Optional[str]) -> bool:
+    mode = _normalize_thinking_mode(thinking_mode)
+    if not _ollama_thinking_suppression_applies(model, thinking_mode):
+        return False
+    if _ollama_thinking_effort() != "auto":
+        return False
+    if not mode:
+        try:
+            import src.ollama_capabilities as _caps
+            cap = _caps.supports_thinking
+            if getattr(cap, "__module__", "") == "src.ollama_capabilities":
+                tokens = _caps.cached_capability_tokens(url or "", model)
+                capable = (None if tokens is None
+                           else bool(tokens & frozenset({"thinking", "reasoning"})))
+            else:
+                capable = cap(url or "", model)
+        except Exception:
+            capable = None
+        if capable is not None:
+            return False
+    elif mode == "off" and not _chat_thinking_mode_applies_to_ollama(model, thinking_mode):
+        return False
+    return (_is_ollama_openai_compat_url(url) or _is_ollama_native_url(url))
+
+
+def _apply_ollama_thinking_mode(payload: Dict, url: str, model: str, thinking_mode: Optional[str]) -> None:
+    """Turn reasoning off on Ollama, unless the user asked for it.
+
+    Its thinking models reason by default and can spend the whole output budget
+    on it. The native API takes ``think``. ``/v1`` takes ``reasoning_effort`` and
+    ignores ``think``, except in old versions, so it gets both. Other servers can
+    refuse the effort "none", so only a server that is known to be Ollama gets it.
+    """
+    if not _ollama_thinking_is_off(url, model, thinking_mode):
+        return
+    payload["think"] = False
+    if _is_ollama_openai_compat_url(url) and _is_known_ollama(url):
+        payload["reasoning_effort"] = "none"
 
 
 def _apply_hosted_thinking_mode(
@@ -2483,7 +2702,8 @@ def _apply_local_generation_stability(payload: Dict, url: str, model: str) -> No
     if _is_odysseus_qwen_tool_router_model(model) and is_local_endpoint(url):
         payload["temperature"] = 0.0
         payload["top_p"] = 1.0
-        payload.setdefault("stop", ["|end", "|end|", "<|end|>", "<|im_end|>", "<|endoftext|>", "</s>"])
+        # vLLM accepts at most 4; "|end" also covers "|end|", "<|end|>" and "<|endoftext|>".
+        payload.setdefault("stop", ["|end", "<|im_end|>", "</s>"])
         # Preserve the caller's explicit output budget. File-writing calls put
         # the complete body inside function arguments, so silently clamping an
         # 8K agent budget to 1K truncates otherwise valid JSON after ``path``.
@@ -2598,10 +2818,25 @@ def _is_openai_hosted_chat_url(url: str) -> bool:
     return _host_match(url, "openai.com") and path.endswith("/chat/completions")
 
 
-def _model_disallows_reasoning_effort_with_chat_tools(model: str) -> bool:
-    """OpenAI GPT 5.x variants reject reasoning_effort + tools on chat completions."""
-    m = (model or "").strip().lower()
-    return bool(re.match(r"^(?:openai/)?gpt-5(?:[.\-]\d+)?(?:[-_:].*)?$", m))
+_OPENAI_GPT = re.compile(r"^(?:openai/)?gpt-(\d+)(?:\.(\d+))?(?:[-_:].*)?$")
+
+
+def _openai_gpt_version(model: str) -> Tuple[int, int]:
+    """(6, 1) for "gpt-6.1-sol", (0, 0) for a name of another kind."""
+    match = _OPENAI_GPT.match((model or "").strip().lower())
+    return (int(match[1]), int(match[2] or 0)) if match else (0, 0)
+
+
+def refuses_native_tools(url: str, model: str) -> bool:
+    """Whether this provider can never take function schemas for *model*.
+
+    ChatGPT Subscription requests carry no tools at all. OpenAI rejects tools
+    for GPT-6 on Chat Completions: most of these models only take them on the
+    Responses API, the others only with reasoning switched off.
+    """
+    if _detect_provider(url) == "chatgpt-subscription":
+        return True
+    return _openai_gpt_version(model)[0] >= 6 and _is_openai_hosted_chat_url(_normalize_openai_chat_url(url))
 
 
 # gpt-oss (harmony) ships BUILT-IN tools named `python` and `browser`, invoked
@@ -2667,9 +2902,12 @@ def _scrub_openai_chat_tool_reasoning(payload: Dict, target_url: str, model: str
         return
     if not _is_openai_hosted_chat_url(target_url):
         return
-    if not _model_disallows_reasoning_effort_with_chat_tools(model):
-        return
-    payload["reasoning_effort"] = "none"
+    version = _openai_gpt_version(model)
+    if version == (5, 0) or version[0] >= 6:
+        # GPT-5.0 and GPT-6.x reject literal "none" alongside tools; drop the field.
+        payload.pop("reasoning_effort", None)
+    elif version[0] >= 5:
+        payload["reasoning_effort"] = "none"
 
 
 def _apply_deepseek_v4_reasoning_defaults(
@@ -2874,7 +3112,7 @@ def _format_upstream_error(status: int, body: bytes | str, url: str, model: Opti
     return f"{provider} returned HTTP {status}" + (f": {detail}" if detail else "")
 
 # Models that require max_completion_tokens instead of max_tokens
-_MAX_COMPLETION_TOKENS_MODELS = {"o1", "o3", "o4", "gpt-4.5", "gpt-5"}
+_MAX_COMPLETION_TOKENS_MODELS = {"o1", "o3", "o4", "gpt-4.5", "gpt-5", "gpt-6"}
 
 def _uses_max_completion_tokens(model: str) -> bool:
     """Check if a model requires max_completion_tokens instead of max_tokens."""
@@ -2883,14 +3121,14 @@ def _uses_max_completion_tokens(model: str) -> bool:
     m = model.lower()
     return any(m.startswith(p) or f"/{p}" in m for p in _MAX_COMPLETION_TOKENS_MODELS)
 
-# OpenAI reasoning models (o1, o3, o4, gpt-5 families) only accept the default
+# OpenAI reasoning models (o1, o3, o4, gpt-5, gpt-6) only accept the default
 # temperature. Sending any explicit value — even 0.0 — returns HTTP 400
 # ("Only the default (1) value is supported"). That otherwise breaks chat when a
 # preset sets a non-default temperature, and makes endpoint probing report a
 # perfectly good model as failing. For these models we omit the field and let
 # the API use its required default. (gpt-4.5 is intentionally excluded — it is
 # not a reasoning model and accepts temperature normally.)
-_FIXED_TEMPERATURE_MODELS = ("o1", "o3", "o4", "gpt-5", "kimi-for-coding")
+_FIXED_TEMPERATURE_MODELS = ("o1", "o3", "o4", "gpt-5", "gpt-6", "kimi-for-coding")
 
 def _restricts_temperature(model: str) -> bool:
     """Check if a model rejects any non-default temperature."""
@@ -2921,38 +3159,43 @@ def _omit_temperature(provider: str, model: str) -> bool:
     )
 
 
-# Anthropic removed the sampling parameters (temperature, top_p, top_k) starting
-# with Claude Opus 4.7. On Opus 4.7 and later, sending `temperature` at all —
-# even 0.0 — returns HTTP 400. Earlier Claude models (Opus 4.6 and below, every
-# Sonnet/Haiku) still accept temperature in [0.0, 1.0], so the omission must be
-# version-gated rather than applied to all `claude-*` models.
-def _anthropic_rejects_temperature(model: str) -> bool:
-    """Check if a native-Anthropic model rejects the temperature field (Opus 4.7+)."""
-    if not isinstance(model, str) or not model:
-        return False
-    # `(?<![a-z])` anchors "opus" to a word boundary so a substring match like
-    # `oct-opus`/`octopus-4-8` can't be read as Opus (it would otherwise strip
-    # temperature). Both version components are capped at 1-2 digits and forbid a
-    # trailing digit, so an 8-digit date can never be read as a version number:
-    # `claude-opus-4-20250514` (Opus 4.0) parses as major-only rather than reading
-    # `20250514` as a giant minor, and `claude-3-opus-20240229` (legacy Claude 3
-    # Opus, date directly after "opus-") fails to match at all rather than reading
-    # the date as a giant major. Dated 4.7+ snapshots (`claude-opus-4-7-20260201`)
-    # keep their explicit minor and are still matched.
-    #
-    # The minor is optional and a missing minor reads as `.0`, so major-only ids
-    # like `claude-opus-5` are correctly treated as >= 4.7 (issue #5753). Without
-    # this, every Opus 5 call kept `temperature` and failed with HTTP 400 — visible
-    # only on paths that pass a temperature, e.g. scheduled tasks inheriting
-    # `stream_agent_loop`'s 0.3 default, which returned empty responses.
-    match = re.search(
-        r"(?<![a-z])opus[-_]?(\d{1,2})(?!\d)(?:[-_.](\d{1,2})(?!\d))?", model.lower()
-    )
+# `claude-<family>-<major>[-<minor>]`, or a bare family name behind a proxy
+# prefix. The lookbehind keeps `octopus-4-8` from reading as Opus. Both version
+# parts are capped at two digits so a snapshot date is never read as a version:
+# `claude-opus-4-20250514` is 4.0, and version-first ids such as
+# `claude-3-opus-20240229` do not match at all.
+_ANTHROPIC_VERSION_RE = re.compile(
+    r"(?<![a-z])(?:claude[-_][a-z]+|opus|sonnet|haiku|fable|mythos)"
+    r"[-_]?(\d{1,2})(?!\d)(?:[-_.](\d{1,2})(?!\d))?"
+)
+
+
+def _anthropic_version(model: str) -> Tuple[int, int]:
+    """Return (major, minor) for a family-first Claude id, or (0, 0)."""
+    match = _ANTHROPIC_VERSION_RE.search(model.lower()) if isinstance(model, str) else None
     if not match:
-        return False
-    major = int(match.group(1))
-    minor = int(match.group(2)) if match.group(2) else 0
-    return (major, minor) >= (4, 7)
+        return (0, 0)
+    return (int(match.group(1)), int(match.group(2) or 0))
+
+
+def _anthropic_rejects_temperature(model: str) -> bool:
+    """Claude 4.7 and later, in every family, answer HTTP 400 to `temperature`."""
+    return _anthropic_version(model) >= (4, 7)
+
+
+def _anthropic_thinks_by_default(model: str) -> bool:
+    """Claude 5 thinks unless told otherwise, and some models always do.
+
+    Thinking is spent from `max_tokens`, so a limit sized for the visible answer
+    can run out before the answer starts.
+    """
+    return _anthropic_version(model) >= (5, 0)
+
+
+# Room added for thinking when a limit was sized for the visible answer alone.
+_ANTHROPIC_THINKING_RESERVE = 4096
+# Largest `max_tokens` every Claude 5 model accepts.
+_ANTHROPIC_MAX_OUTPUT_TOKENS = 128000
 
 # Reasoning effort level sent to Mistral thinking-capable models. Mistral's
 # API accepts "high", "medium", "low", "none" — see
@@ -2970,7 +3213,7 @@ if _DEEPSEEK_REASONING_EFFORT not in {"high", "max"}:
 
 # Models that support structured thinking — may output </think> without opening tag
 _THINKING_MODEL_PATTERNS = (
-    "qwen3", "qwen4", "qwq", "deepseek-r1", "deepseek-reasoner", "deepseek-v4",
+    "qwen3", "qwen4", "qwq", "ajax", "deepseek-r1", "deepseek-reasoner", "deepseek-v4",
     "minimax", "m2-reap", "gemma", "nemotron-3", "stepfun", "step-3", "step3",
     "magistral", "mistral-small", "mistral-medium", "ornith", "muse-glimmer",
 )
@@ -3077,7 +3320,8 @@ def _convert_openai_content_to_anthropic(content):
     return converted
 
 
-def _build_anthropic_payload(model, messages, temperature, max_tokens, stream=False, tools=None):
+def _build_anthropic_payload(model, messages, temperature, max_tokens, stream=False, tools=None,
+                             thinking_mode=None):
     """Convert OpenAI-style messages to Anthropic format."""
     system_parts = []
     chat_messages = []
@@ -3132,13 +3376,22 @@ def _build_anthropic_payload(model, messages, temperature, max_tokens, stream=Fa
     # — don't hard-break every Claude request. OpenAI's own path is left untouched.
     if temperature is not None:
         temperature = max(0.0, min(temperature, 1.0))
+    thinks = _anthropic_thinks_by_default(model)
+    if not max_tokens or max_tokens <= 0:
+        max_tokens = LLMConfig.DEFAULT_MAX_TOKENS if thinks else 4096
+    elif thinks and (thinking_mode == "off" or not stream):
+        # Titles, labels, search queries and probes pass limits as small as 5.
+        # A streamed chat limit is the user's own setting and is sent unchanged.
+        max_tokens = min(max_tokens + _ANTHROPIC_THINKING_RESERVE, _ANTHROPIC_MAX_OUTPUT_TOKENS)
     payload = {
         "model": model,
         "messages": chat_messages,
-        "max_tokens": max_tokens if max_tokens and max_tokens > 0 else 4096,
+        "max_tokens": max_tokens,
     }
-    # Opus 4.7+ removed the sampling parameters — sending `temperature` (even 0.0)
-    # returns HTTP 400. Omit it for those models; older Claude models still take it.
+    if thinks and thinking_mode == "off":
+        # Most Claude 5 models reject `thinking: disabled`; low effort is the
+        # closest request that all of them accept.
+        payload["output_config"] = {"effort": "low"}
     if not _anthropic_rejects_temperature(model):
         payload["temperature"] = temperature
     if system_parts:
@@ -3197,6 +3450,23 @@ def _parse_anthropic_response(data: dict) -> str:
         for block in data.get("content", [])
         if isinstance(block, dict) and block.get("type") == "text"
     )
+
+
+def _anthropic_reply_text(data: dict) -> str:
+    """Return the reply text, or raise when the model stopped before writing any.
+
+    Both cases are HTTP 200, so returning "" would pass a failure off as an answer.
+    """
+    text = _parse_anthropic_response(data)
+    if not text:
+        reason = data.get("stop_reason")
+        if reason == "max_tokens":
+            raise _FallbackIneligibleHTTPException(
+                502, "The model used its whole output limit before answering. Increase the output limit.",
+            )
+        if reason == "refusal":
+            raise _FallbackIneligibleHTTPException(502, "The model declined to answer this request.")
+    return text
 
 
 def _as_content_blocks(content) -> List[Dict]:
@@ -3272,6 +3542,12 @@ def _sanitize_llm_messages(messages: List[Dict]) -> List[Dict]:
         role = item.get("role")
         if not role:
             continue
+        metadata = msg.get("metadata")
+        if role == "system" and isinstance(metadata, dict) and metadata.get("trusted") is False:
+            # Summaries and research reports hold text from outside.
+            role = "user"
+            item = {"role": role, "content": untrusted_context_message(
+                str(metadata.get("source") or "context"), item.get("content"))["content"]}
         if role == "assistant":
             if "tool_calls" in item and not isinstance(item["tool_calls"], list):
                 item.pop("tool_calls")
@@ -3541,7 +3817,7 @@ def list_model_ids(
         data = r.json()
         # Some OpenAI-compatible APIs (e.g. Together) return a bare list here.
         items = data if isinstance(data, list) else (data.get("data") or [])
-        model_ids = [m.get("id") for m in items if isinstance(m, dict) and m.get("id")]
+        model_ids = hide_bare_model([m.get("id") for m in items if isinstance(m, dict) and m.get("id")])
         if not model_ids and isinstance(data, dict):
             model_ids = [
                 m.get("name") or m.get("model")
@@ -3552,14 +3828,16 @@ def list_model_ids(
     except Exception:
         try:
             from src.ollama_capabilities import is_ollama_url
+            from src.endpoint_resolver import is_known_model_host
             from src.url_safety import safe_httpx_request
 
-            if is_ollama_url(base_chat_url) or "ollama" in base_chat_url.lower():
+            if is_ollama_url(base_chat_url) or ":11434" in base_chat_url or "ollama" in base_chat_url.lower():
                 root = base_chat_url.replace("/v1/chat/completions", "").replace("/chat/completions", "").rstrip("/")
                 r = safe_httpx_request(
                     "GET",
                     root + "/api/tags",
                     block_private=_model_endpoint_block_private(),
+                    private_hosts=is_known_model_host,
                     follow_redirects=False,
                     httpx_module=httpx,
                     timeout=timeout,
@@ -3637,6 +3915,14 @@ def _consolidate_system_messages(messages: List[Dict]) -> List[Dict]:
             raw_content = m.get("content")
             if raw_content is None:
                 continue
+            metadata = m.get("metadata")
+            if isinstance(metadata, dict) and metadata.get("trusted") is False:
+                # Untrusted summaries/reports must be demoted to guarded user
+                # turns by _sanitize_llm_messages, never folded into the
+                # trusted leading system prompt.
+                seen_non_system = True
+                rest.append(m)
+                continue
             if not seen_non_system:
                 content = raw_content if isinstance(raw_content, str) else _message_content_as_text(raw_content)
                 sys_parts.append(content)
@@ -3679,6 +3965,8 @@ def llm_call(url: str, model: str, messages: List[Dict], temperature: Optional[f
     messages_copy = _sanitize_llm_messages(_consolidate_system_messages(messages))
 
     provider = _detect_provider(url)
+    if _must_identify_ollama(url, model, thinking_mode):
+        _identify_ollama(url)
     cache_key = _get_cache_key(
         url, model, messages_copy, temperature, max_tokens, headers=headers,
         think=think, response_schema=response_schema,
@@ -3693,7 +3981,9 @@ def llm_call(url: str, model: str, messages: List[Dict], temperature: Optional[f
     if provider == "anthropic":
         target_url = _normalize_anthropic_url(url)
         h = _build_anthropic_headers(headers)
-        payload = _build_anthropic_payload(model, messages_copy, temperature, max_tokens)
+        payload = _build_anthropic_payload(
+            model, messages_copy, temperature, max_tokens, thinking_mode=thinking_mode,
+        )
     elif provider == "ollama":
         target_url = _normalize_ollama_url(url)
         payload = _build_ollama_payload(
@@ -3702,6 +3992,7 @@ def llm_call(url: str, model: str, messages: List[Dict], temperature: Optional[f
             think=think, response_schema=response_schema,
             thinking_mode=thinking_mode, reasoning_effort=reasoning_effort,
         )
+        _apply_ollama_thinking_mode(payload, url, model, thinking_mode)
         model_customization.apply_sampling(payload, url, model)
     else:
         target_url = _normalize_openai_chat_url(url)
@@ -3746,13 +4037,15 @@ def llm_call(url: str, model: str, messages: List[Dict], temperature: Optional[f
     data = r.json()
     try:
         if provider == "anthropic":
-            response = _parse_anthropic_response(data)
+            response = _anthropic_reply_text(data)
         elif provider == "ollama":
             response = _parse_ollama_response(data)
         else:
             response = _nonstream_openai_response_text(data["choices"][0]["message"])
         _set_cached_response(cache_key, response)
         return response
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(502, f"Unexpected schema from {target_url}: {str(data)[:400]}")
 
@@ -3967,6 +4260,52 @@ async def llm_call_async_with_route_fallback(
     raise HTTPException(503, "All fallback candidates failed")
 
 
+async def _collect_streamed_text(events, model: str) -> tuple[str, str]:
+    """The visible text of a streamed reply, and the model that wrote it."""
+    from src.text_helpers import strip_think
+
+    parts: List[str] = []
+    async with aclosing(events):
+        async for chunk in events:
+            event_is_error = False
+            for line in str(chunk).splitlines():
+                if line.startswith("event:"):
+                    event_is_error = line[6:].strip() == "error"
+                    continue
+                raw = line[5:].strip() if line.startswith("data:") else ""
+                if raw == "[DONE]":
+                    return strip_think("".join(parts), prompt_echo=False), model
+                try:
+                    data = json.loads(raw) if raw else None
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(data, dict):
+                    continue
+                if data.get("error") == TRUNCATED_PROVIDER_ROUND:
+                    # Most of a report is better than none. Asking again would
+                    # reach the same limit.
+                    break
+                if event_is_error or data.get("error") or (data.get("status") and data.get("text")):
+                    status = int(data.get("status") or 502)
+                    text = data.get("text") or data.get("error") or "The model did not complete its reply"
+                    raise (
+                        _FallbackIneligibleHTTPException
+                        if data.get("fallback_eligible") is False
+                        else HTTPException
+                    )(status, text)
+                if data.get("type") == "model_actual":
+                    reported = data.get("model")
+                    if isinstance(reported, str) and reported.strip():
+                        model = reported.strip()
+                delta = data.get("delta")
+                if isinstance(delta, str) and not data.get("thinking"):
+                    parts.append(delta)
+    return strip_think("".join(parts), prompt_echo=False), model
+
+
+SHORT_REPLY_TOKENS = 1024
+
+
 async def llm_call_async(
     url: str,
     model: str,
@@ -3985,13 +4324,33 @@ async def llm_call_async(
     response_schema: Optional[Dict] = None,
     thinking_mode: Optional[str] = None,
     reasoning_effort: Optional[str] = None,
+    stream: Optional[bool] = None,
 ) -> str | tuple[str, str]:
     """Asynchronous LLM call using httpx with connection pooling, timeout, retry logic, and performance logging.
 
     ``think`` and ``response_schema`` behave as documented on ``llm_call``.
+
+    Without ``stream``, ``timeout`` limits the whole reply, because the server
+    sends nothing until it is finished. With it, the text is read as it is
+    written and the limit applies to silence. That is the default for
+    self-hosted servers, where a slow model may well need several minutes.
     """
+    if (think is None and thinking_mode is None and not reasoning_effort and 0 < (max_tokens or 0) <= SHORT_REPLY_TOKENS
+            and is_local_endpoint(url)):
+        # A local reasoning model would spend the whole reply on thinking.
+        thinking_mode = "off"
     temperature = model_customization.resolve_temperature(url, model, temperature)
     provider = _detect_provider(url)
+    if stream is None:
+        stream = (
+            _is_managed_stream_endpoint(url)
+            and not availability_only_transport
+            and provider != "ollama"
+            and think is None
+            and response_schema is None
+        )
+    if _must_identify_ollama(url, model, thinking_mode):
+        await asyncio.to_thread(_identify_ollama, url)
     messages_copy = _sanitize_llm_messages(_consolidate_system_messages(messages))
 
     # Non-streaming background callers historically inherited the 32k global
@@ -4027,74 +4386,42 @@ async def llm_call_async(
             return cached_response, (_get_cached_response_model(cache_key) or model)
         return cached_response
 
-    if provider == "chatgpt-subscription":
-        # ChatGPT/Codex requires streamed Responses requests even for callers
-        # that want a plain string (auto-title, memory extraction, etc.).
-        # Reuse stream_llm's validated Codex SSE path and collect deltas.
-        parts: List[str] = []
-        actual_model = model
-        async for chunk in stream_llm(
-            url,
-            model,
-            messages_copy,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            headers=headers,
-            timeout=timeout,
-            workload=workload,
-            thinking_mode=thinking_mode,
-            reasoning_effort=reasoning_effort,
-        ):
-            event_is_error = False
-            for line in str(chunk).splitlines():
-                if line.startswith("event:"):
-                    event_is_error = line[6:].strip() == "error"
-                    continue
-                if not line.startswith("data:"):
-                    continue
-                raw = line[5:].strip()
-                if not raw:
-                    continue
-                if raw == "[DONE]":
-                    response = "".join(parts)
-                    _set_cached_response(
-                        cache_key,
-                        response,
-                        actual_model=actual_model,
-                    )
-                    return (
-                        (response, actual_model)
-                        if return_model_metadata
-                        else response
-                    )
-                try:
-                    data = json.loads(raw)
-                except json.JSONDecodeError:
-                    continue
-                if event_is_error or data.get("error") or (data.get("status") and data.get("text")):
-                    status = int(data.get("status") or 502)
-                    text = data.get("text") or data.get("error") or "ChatGPT Subscription request failed"
-                    error_type = (
-                        _FallbackIneligibleHTTPException
-                        if data.get("fallback_eligible") is False
-                        else HTTPException
-                    )
-                    raise error_type(status, text)
-                if data.get("type") == "model_actual":
-                    reported_model = data.get("model")
-                    if isinstance(reported_model, str) and reported_model.strip():
-                        actual_model = reported_model.strip()
-                delta = data.get("delta")
-                if isinstance(delta, str):
-                    parts.append(delta)
-        response = "".join(parts)
+    # ChatGPT/Codex requires streamed Responses requests even for callers that
+    # want a plain string (auto-title, memory extraction, etc.).
+    if stream or provider == "chatgpt-subscription":
+        attempts = max_retries if stream else 1
+        for attempt in range(1, attempts + 1):
+            try:
+                response, actual_model = await _collect_streamed_text(stream_llm(
+                    url,
+                    model,
+                    messages_copy,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    headers=headers,
+                    timeout=timeout,
+                    workload=workload,
+                    session_id=session_id,
+                    thinking_mode=thinking_mode,
+                    reasoning_effort=reasoning_effort,
+                    _retry_silent_local=False,
+                ), model)
+                break
+            except HTTPException as error:
+                # 504 means that the server went silent. Asking again would
+                # start the same work from the beginning.
+                if error.status_code not in (429, 502, 503) or attempt == attempts or not getattr(error, "fallback_eligible", True):
+                    raise
+                await asyncio.sleep(LLMConfig.RETRY_DELAY)
         _set_cached_response(cache_key, response, actual_model=actual_model)
         return (response, actual_model) if return_model_metadata else response
 
     if provider == "anthropic":
         target_url = _normalize_anthropic_url(url)
         h = _build_anthropic_headers(headers)
-        payload = _build_anthropic_payload(model, messages_copy, temperature, max_tokens)
+        payload = _build_anthropic_payload(
+            model, messages_copy, temperature, max_tokens, thinking_mode=thinking_mode,
+        )
     elif provider == "ollama":
         target_url = _normalize_ollama_url(url)
         h = {"Content-Type": "application/json"}
@@ -4110,6 +4437,7 @@ async def llm_call_async(
             think=think, response_schema=response_schema,
             thinking_mode=thinking_mode, reasoning_effort=reasoning_effort,
         )
+        _apply_ollama_thinking_mode(payload, url, model, thinking_mode)
         model_customization.apply_sampling(payload, url, model)
     else:
         target_url = _normalize_openai_chat_url(url)
@@ -4175,6 +4503,7 @@ async def llm_call_async(
 
     call_timeout = _call_timeout(timeout)
     attempt = 0
+    reasoning_recovery_attempted = False
     while attempt < max_retries:
         attempt += 1
         start = time.time()
@@ -4190,6 +4519,23 @@ async def llm_call_async(
                     f"LLM async call to {target_url} failed in {duration:.2f}s "
                     f"(attempt {attempt}): HTTP {r.status_code} {friendly}"
                 )
+                # Automatic fallback: some OpenAI chat models reject
+                # reasoning_effort together with function tools. GPT-6.x also
+                # rejects "none", so drop the field entirely; the provider then
+                # applies its tool-compatible default.
+                if (
+                    r.status_code == 400
+                    and not reasoning_recovery_attempted
+                    and "reasoning_effort" in (r.text or "").lower()
+                ):
+                    reasoning_recovery_attempted = True
+                    payload.pop("reasoning_effort", None)
+                    logger.warning(
+                        "[reasoning-recovery] provider rejected reasoning_effort for "
+                        "model=%s; retrying without reasoning_effort",
+                        model,
+                    )
+                    continue
                 if r.status_code in (429, 502, 503, 504) and attempt < max_retries:
                     await asyncio.sleep(LLMConfig.RETRY_DELAY)
                     continue
@@ -4217,7 +4563,7 @@ async def llm_call_async(
                     else model
                 )
                 if provider == "anthropic":
-                    response = _parse_anthropic_response(data)
+                    response = _anthropic_reply_text(data)
                 elif provider == "ollama":
                     response = _parse_ollama_response(data)
                     _log_ollama_timings(model, data)
@@ -4254,8 +4600,10 @@ async def llm_call_async(
         except httpx.ReadTimeout as e:
             duration = time.time() - start
             logger.warning(f"LLM async read timed out after {duration:.2f}s: {e}")
-            if attempt >= max_retries:
-                raise HTTPException(504, f"POST {target_url} timed out after {max_retries} attempts")
+            # A local model was still writing. The same request would take as
+            # long again, while other work waits for the model.
+            if attempt >= max_retries or _is_managed_stream_endpoint(target_url):
+                raise HTTPException(504, f"POST {target_url} timed out after {attempt} attempts")
             await asyncio.sleep(LLMConfig.RETRY_DELAY)
         except httpx.PoolTimeout as e:
             duration = time.time() - start
@@ -4384,16 +4732,23 @@ class OpenAIStreamTermination:
         else:
             self.unsuccessful = True
 
-    def releases(self, calls, *, done: bool) -> bool:
-        """*calls* are ``{id, name, arguments}`` mappings; none means nothing to release."""
+    def releases(self, calls, *, done: bool, report_unreadable: bool = False) -> bool:
+        """*calls* are ``{id, name, arguments}`` mappings; none means nothing to release.
+
+        With *report_unreadable*, a confirmed stream may also end when a call
+        cannot be read. :func:`_tool_calls_event` then releases an empty batch.
+        """
         if not calls:
             return True
         if self.unsuccessful or not (done or self.confirmed):
             return False
-        return _native_stream_calls_valid(list(calls))
+        return _native_stream_calls_valid(list(calls)) or (report_unreadable and self.confirmed)
 
 
-TRUNCATED_PROVIDER_ROUND = "Provider output was truncated. Reduce the size of the call or increase the output limit."
+TRUNCATED_PROVIDER_ROUND = (
+    "The reply reached the output limit and was truncated before it was finished. "
+    "Ask the model to continue, or ask for a shorter answer."
+)
 
 
 def _incomplete_stream_event(*, truncated=False):
@@ -4938,7 +5293,8 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: Op
                      tool_choice_none: bool = False, workload: str = "foreground",
                      thinking_mode: Optional[str] = None, reasoning_effort: Optional[str] = None,
                      _d13_submission=None, _completion=StreamCompletion.TEXT_COMPATIBILITY,
-                     _strict_retry=None, preserve_hidden_reasoning: bool = False):
+                     _strict_retry=None, _retry_silent_local: bool = True,
+                     preserve_hidden_reasoning: bool = False, _report_unreadable_calls: bool = False):
     target_url = _stream_target_url(url)
     ahead = _local_model_queue_ahead(target_url) if _gate_workload(workload) == "foreground" else 0
     if ahead:
@@ -4951,11 +5307,13 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: Op
         async with _local_model_slot(target_url, model, workload), AsyncExitStack() as stack:
             if ahead:
                 yield _queue_status_event("model_started", "The local model is working on your request")
-            strict_options = {}
+            strict_options = {} if _retry_silent_local else {"_retry_silent_local": False}
             if _completion is not StreamCompletion.TEXT_COMPATIBILITY:
                 strict_options["_completion"] = _completion
             if preserve_hidden_reasoning:
                 strict_options["preserve_hidden_reasoning"] = True
+            if _report_unreadable_calls:
+                strict_options["_report_unreadable_calls"] = True
             if _d13_submission is not None:
                 _d13_submission.require_current(final=False)
                 client = await stack.enter_async_context(httpx.AsyncClient(
@@ -5120,7 +5478,8 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                             reasoning_effort: Optional[str] = None,
                             _retry_silent_local: bool = True, *, _d13_submission=None, _d13_client=None,
                             _completion=StreamCompletion.TEXT_COMPATIBILITY, _precontent_attempt=None,
-                            preserve_hidden_reasoning: bool = False):
+                            preserve_hidden_reasoning: bool = False,
+                            _report_unreadable_calls: bool = False):
     """Stream LLM responses with improved error handling.
 
     Yields SSE chunks:
@@ -5138,6 +5497,8 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
     else:
         temperature = model_customization.resolve_temperature(url, model, temperature)
         provider = _detect_provider(url)
+        if _must_identify_ollama(url, model, thinking_mode):
+            await asyncio.to_thread(_identify_ollama, url)
         try:
             # Consolidate leading system messages at index 0 and convert later
             # mid-turn system notes to user messages before sanitizing so
@@ -5152,7 +5513,10 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
         if provider == "anthropic":
             target_url = _normalize_anthropic_url(url)
             h = _build_anthropic_headers(headers)
-            payload = _build_anthropic_payload(model, messages_copy, temperature, max_tokens, stream=True, tools=tools)
+            payload = _build_anthropic_payload(
+                model, messages_copy, temperature, max_tokens, stream=True, tools=tools,
+                thinking_mode=thinking_mode,
+            )
         elif provider == "ollama":
             target_url = _normalize_ollama_url(url)
             h = {"Content-Type": "application/json"}
@@ -5167,6 +5531,7 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                 stream=True, tools=tools, num_ctx=num_ctx, url=url,
                 thinking_mode=thinking_mode, reasoning_effort=reasoning_effort,
             )
+            _apply_ollama_thinking_mode(payload, url, model, thinking_mode)
             model_customization.apply_sampling(payload, url, model)
         elif provider == "chatgpt-subscription":
             target_url = _normalize_chatgpt_subscription_url(url)
@@ -5657,7 +6022,9 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                             for tb in _anth_tool_blocks.values():
                                 if not tb["arguments"]:
                                     tb["arguments"] = json.dumps(tb["initial_input"])
-                            if _anth_open_blocks or not _native_stream_calls_valid(list(_anth_tool_blocks.values())):
+                            if _anth_open_blocks or not (
+                                    _report_unreadable_calls
+                                    or _native_stream_calls_valid(list(_anth_tool_blocks.values()))):
                                 yield _incomplete_stream_event()
                                 return
                             # Emit accumulated tool calls in OpenAI-compatible format
@@ -5797,7 +6164,14 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                 yield f'event: error\ndata: {json.dumps({"status": r.status_code, "text": friendly})}\n\n'
                 return
 
-            first_token_budget = _first_token_timeout(target_url, timeout)
+            from src.generation_budget import estimate_tool_schema_tokens
+            from src.model_context import estimate_tokens
+
+            first_token_budget = _first_token_timeout(
+                target_url, timeout,
+                estimate_tokens(messages) + estimate_tool_schema_tokens(payload.get("tools")),
+            )
+            prompt_processed = -1
             stream_received_event = False
             first_token_deadline = (
                 time.monotonic() + first_token_budget
@@ -5822,7 +6196,8 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                         continue  # display-only compatibility ignores foreign event types
                     raise _SSEFramingError("Malformed provider event")
                 if data == "[DONE]" and event_name != "error":
-                    if _termination.unsuccessful or not _termination.releases(_tc_acc.values(), done=True):
+                    if _termination.unsuccessful or not _termination.releases(
+                            _tc_acc.values(), done=True, report_unreadable=_report_unreadable_calls):
                         yield _incomplete_stream_event(truncated=_termination.truncated)
                         return
                     done_seen = True
@@ -5932,6 +6307,12 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                                 _tc_cut_by_length[0] = True
                             if has_meaningful_choice:
                                 stream_received_event = True
+                            progress = None if stream_received_event else _prompt_progress(j)
+                            if progress is not None and progress["processed"] > prompt_processed:
+                                prompt_processed = progress["processed"]
+                                if first_token_deadline is not None:
+                                    first_token_deadline = time.monotonic() + first_token_budget
+                                yield f'data: {json.dumps({"type": "prompt_progress", **progress})}\n\n'
                             response_id = j.get("id")
                             if (
                                 isinstance(response_id, str)
@@ -6136,7 +6517,8 @@ async def _stream_llm_inner(url: str, model: str, messages: List[Dict], temperat
                 if (_termination.unsuccessful
                         or (_completion is StreamCompletion.STRICT and not _termination.confirmed)
                         or not stream_received_event
-                        or not _termination.releases(_tc_acc.values(), done=False)):
+                        or not _termination.releases(
+                            _tc_acc.values(), done=False, report_unreadable=_report_unreadable_calls)):
                     yield _incomplete_stream_event(truncated=_termination.truncated)
                     return
                 if _completion is StreamCompletion.LEGACY_AGENT and not _termination.confirmed:
@@ -6390,7 +6772,7 @@ def _tool_calls_event(calls: List[Dict], *, truncated: bool = False) -> str:
     limit: their arguments may be incomplete even when they still parse, so
     the agent loop must not run them.
     """
-    event: Dict[str, object] = {"type": "tool_calls", "calls": calls}
+    event: Dict[str, object] = {"type": "tool_calls", "calls": calls if _native_stream_calls_valid(calls) else []}
     if truncated:
         event["truncated"] = True
     return f'data: {json.dumps(event)}\n\n'
@@ -6440,12 +6822,18 @@ def _debug_llm_request_shape(payload: Dict, *, provider: str, target_url: str) -
     )
 
 
-def _native_tool_transport_rejected(err_chunk: Optional[str]) -> bool:
-    """Return True when a provider rejects the request's tool-call transport."""
+_NATIVE_TOOLS_REJECTED = re.compile(
+    r"enable-auto-tool-choice|tool[-_]call[-_]parser|requires --jinja|"
+    r"(?:tools?|tool[ _]choice|(?:tool|function)[ _]calling) (?:is|are) not (?:supported|enabled)|"
+    r"does not support (?:tools?|tool use|(?:tool|function) calling)\b|"
+    r"no endpoints found that support tool use|"
+    r"function tools with reasoning_effort are not supported")
 
-    text = _stream_error_text(err_chunk).lower()
-    if not text:
-        return False
+def native_tools_rejected(err_chunk: Optional[str]) -> bool:
+    """Whether a provider refused the request because of its function schemas."""
+    text = _stream_error_text(err_chunk).lower().replace("`", "")
+    if _NATIVE_TOOLS_REJECTED.search(text):
+        return True
     explicit_markers = (
         "enable-auto-tool-choice",
         "tool-call-parser",
@@ -6462,6 +6850,9 @@ def _native_tool_transport_rejected(err_chunk: Optional[str]) -> bool:
     return any(marker in text for marker in explicit_markers)
 
 
+_native_tool_transport_rejected = native_tools_rejected
+
+
 async def _stream_candidate_with_context_recovery(
     url: str,
     model: str,
@@ -6471,12 +6862,14 @@ async def _stream_candidate_with_context_recovery(
     capability_recovery_factory=None,
     retry_degenerate_stream_once: bool = False,
     retry_transient_precontent: bool = False,
+    requested_max_tokens: Optional[int] = None,
 ):
     """Retry recoverable pre-content request-shape rejections once per kind."""
 
     from src.generation_budget import (
         context_safety_margin,
         estimate_multimodal_image_tokens,
+        estimate_shortfall,
         estimate_tool_schema_tokens,
         plan_context_recovery,
     )
@@ -6488,6 +6881,30 @@ async def _stream_candidate_with_context_recovery(
     capability_recovery_attempted = False
     degenerate_recovery_attempted = False
     availability_recovery_attempted = False
+    reasoning_recovery_attempted = False
+    # The part of the provider's token count that our estimate sees.
+    shortfall = 1.0
+
+    def trimmed(source: List[Dict], limit: int, max_images: Optional[int], share: float) -> List[Dict]:
+        """Fit a rejected history into *share* of the window the provider reported."""
+        from src.context_compactor import prune_multimodal_images, trim_for_context
+
+        if max_images is not None:
+            source = prune_multimodal_images(source, max_images=max_images)
+        # The trim sees text only. The provider adds tool definitions and image
+        # patches later, so their cost comes off the room for messages first.
+        window = int(share * max(
+            1,
+            limit
+            - estimate_tool_schema_tokens(candidate_kwargs.get("tools"))
+            - estimate_multimodal_image_tokens(source),
+        ))
+        reserve = int(candidate_kwargs.get("max_tokens") or 1) + context_safety_margin(limit)
+        room = window - reserve
+        if room > 0:
+            # The trim counts in our estimate, the limit in the provider's tokens.
+            window = reserve + int(room * shortfall)
+        return trim_for_context(source, max(1, window), reserve_tokens=reserve)
 
     while True:
         emitted = False
@@ -6536,6 +6953,9 @@ async def _stream_candidate_with_context_recovery(
                         event_data = json.loads(chunk[6:])
                     except (TypeError, ValueError, json.JSONDecodeError):
                         pass
+                if event_data.get("type") == "prompt_progress":
+                    yield chunk
+                    continue
                 substantive = (
                     isinstance(event_data.get("delta"), str)
                     and bool(event_data["delta"].strip())
@@ -6544,6 +6964,26 @@ async def _stream_candidate_with_context_recovery(
                     event_data.get("type") == "tool_calls"
                     and bool(event_data.get("calls"))
                 )
+
+                if (
+                    chunk.startswith("event: error")
+                    and not emitted
+                    and not reasoning_recovery_attempted
+                    and "reasoning_effort" in _stream_error_text(chunk).lower()
+                ):
+                    reasoning_recovery_attempted = True
+                    candidate_kwargs = {
+                        key: value
+                        for key, value in candidate_kwargs.items()
+                        if key != "reasoning_effort"
+                    }
+                    logger.warning(
+                        "[reasoning-recovery] provider rejected reasoning_effort for "
+                        "model=%s; retrying without reasoning_effort",
+                        model,
+                    )
+                    retry = True
+                    break
 
                 if (
                     chunk.startswith("event: error")
@@ -6560,34 +7000,9 @@ async def _stream_candidate_with_context_recovery(
                     # protocol wrapper as an unrelated endpoint failure. Drop
                     # inline pixels (tool text/provenance remains) and trim
                     # text more deeply; never loop this path indefinitely.
-                    from src.context_budget import bound_trim_reserve
-                    from src.context_compactor import (
-                        prune_multimodal_images,
-                        trim_for_context,
-                    )
-
                     context_recovery_attempts += 1
-                    candidate_messages = prune_multimodal_images(
-                        candidate_messages,
-                        max_images=0,
-                    )
-                    tool_tokens = estimate_tool_schema_tokens(candidate_kwargs.get("tools"))
-                    message_context = max(
-                        1,
-                        recovery_context_limit
-                        - tool_tokens
-                        - estimate_multimodal_image_tokens(candidate_messages),
-                    )
-                    transport_trim_window = max(1, int(message_context * 0.5))
-                    candidate_messages = trim_for_context(
-                        candidate_messages,
-                        transport_trim_window,
-                        reserve_tokens=bound_trim_reserve(
-                            transport_trim_window,
-                            int(candidate_kwargs.get("max_tokens") or 1)
-                            + context_safety_margin(recovery_context_limit),
-                        ),
-                    )
+                    candidate_messages = trimmed(
+                        candidate_messages, recovery_context_limit, max_images=0, share=0.5)
                     logger.warning(
                         "[context-recovery] retrying model=%s after post-overflow transport "
                         "error with no inline images attempt=%s",
@@ -6626,51 +7041,26 @@ async def _stream_candidate_with_context_recovery(
                         failed_max,
                         candidate_messages,
                         candidate_kwargs.get("tools"),
+                        requested_max_tokens=requested_max_tokens,
                     )
                     if plan is not None:
                         context_recovery_attempts += 1
                         recovery_context_limit = plan.context_limit
                         candidate_kwargs["max_tokens"] = plan.max_tokens
                         if plan.context_limit:
-                            from src.context_budget import bound_trim_reserve
-                            from src.context_compactor import (
-                                prune_multimodal_images,
-                                trim_for_context,
-                            )
-
-                            tool_tokens = estimate_tool_schema_tokens(candidate_kwargs.get("tools"))
-                            if context_recovery_attempts > 1:
-                                # Provider tokenizers can exceed our estimate
-                                # substantially for media/tool-heavy prompts.
-                                # A second overflow gets one bounded visual
-                                # prune and a deeper text trim.
-                                candidate_messages = prune_multimodal_images(
-                                    candidate_messages,
-                                    max_images=4,
-                                )
-                            # ``trim_for_context`` estimates text history. The
-                            # provider adds VL patch tokens later, so carry the
-                            # same visual reserve used by proactive output
-                            # budgeting into every recovery trim. Otherwise a
-                            # request rejected for context can be retried with
-                            # its text shortened but its image cost unchanged.
-                            message_context = max(
-                                1,
-                                plan.context_limit
-                                - tool_tokens
-                                - estimate_multimodal_image_tokens(candidate_messages),
-                            )
-                            if context_recovery_attempts > 1:
-                                message_context = max(1, int(message_context * 0.7))
-                            candidate_messages = trim_for_context(
+                            shortfall = estimate_shortfall(
+                                plan.observed_input_tokens,
                                 candidate_messages,
-                                message_context,
-                                reserve_tokens=bound_trim_reserve(
-                                    message_context,
-                                    plan.max_tokens
-                                    + context_safety_margin(plan.context_limit),
-                                ),
+                                candidate_kwargs.get("tools"),
                             )
+                            # Provider tokenizers can exceed our estimate
+                            # substantially for media/tool-heavy prompts, so a
+                            # second overflow gets one bounded visual prune and
+                            # a deeper text trim.
+                            again = context_recovery_attempts > 1
+                            candidate_messages = trimmed(
+                                candidate_messages, plan.context_limit,
+                                max_images=4 if again else None, share=0.7 if again else 1.0)
                         logger.warning(
                             "[context-recovery] retrying model=%s max_tokens=%s -> %s "
                             "context=%s observed_input=%s attempt=%s",
@@ -6905,6 +7295,9 @@ async def stream_llm_with_fallback(candidates, messages, **kwargs):
         candidate_kwargs = kwargs
         if candidate_request_factory is not None:
             try:
+                # The factory fits the messages to the window. Look it up here,
+                # where waiting for the model server does not stop other requests.
+                await asyncio.to_thread(get_context_length, url, model)
                 request = candidate_request_factory(i, url, model, headers) or {}
                 if hasattr(request, "__await__"):
                     request = await request
@@ -6988,6 +7381,7 @@ async def stream_llm_with_fallback(candidates, messages, **kwargs):
                 if candidate_capability_recovery_factory is not None
                 else None
             ),
+            requested_max_tokens=requested_max_tokens,
             retry_degenerate_stream_once=retry_degenerate_stream_once,
             retry_transient_precontent=len(cands) == 1,
         )
@@ -7069,6 +7463,11 @@ async def stream_llm_with_fallback(candidates, messages, **kwargs):
                     event_type == "tool_calls"
                     and bool(event_data.get("calls"))
                 )
+                if event_type == "prompt_progress":
+                    # Only useful while it happens, and says nothing about whether
+                    # this candidate will answer.
+                    yield chunk
+                    continue
                 if strict_settlement:
                     if event_type == "usage":
                         # A candidate can report billable work before failing

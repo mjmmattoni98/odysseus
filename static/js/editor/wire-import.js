@@ -29,29 +29,6 @@ import { state } from './state.js';
 import { createPlacedData, initialPlacedMatrix, renderPlacedLayer } from './placed-layer.js';
 import { parsePsd, decodeLayeredPsd } from './psd.js';
 
-const PSD_TO_EDITOR_BLEND = {
-  norm: 'source-over',
-  mul: 'multiply',
-  scrn: 'screen',
-  over: 'overlay',
-  dark: 'darken',
-  lite: 'lighten',
-  div: 'color-dodge',
-  idiv: 'color-burn',
-  hLit: 'hard-light',
-  sLit: 'soft-light',
-  diff: 'difference',
-  smud: 'exclusion',
-  hue: 'hue',
-  sat: 'saturation',
-  colr: 'color',
-  lum: 'luminosity',
-};
-
-function editorBlendForPsd(key) {
-  return PSD_TO_EDITOR_BLEND[(key || '').trim()] || null;
-}
-
 export function wireImport({ container, saveState, createLayer, composite, renderLayerPanel, uiModule }) {
   // Hidden <input type="file"> the topbar + File buttons both click.
   const importFileInput = document.createElement('input');
@@ -239,7 +216,7 @@ export function wireImport({ container, saveState, createLayer, composite, rende
       // Picker overlay.
       const overlay = document.createElement('div');
       overlay.style.cssText =
-        'position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;';
+        'position:fixed;inset:0;z-index:calc(10022 + var(--ge-lift, 0));background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;';
       const panel = document.createElement('div');
       panel.style.cssText =
         'background:var(--panel,#1e1e1e);border-radius:12px;padding:16px;max-width:500px;max-height:70vh;overflow-y:auto;width:90%;';

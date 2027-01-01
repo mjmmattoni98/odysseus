@@ -184,6 +184,36 @@ def fingerprint_ollama(url: str, *, timeout: float = _VERSION_TIMEOUT_SECONDS) -
     return version
 
 
+def cached_ollama_status(url: str) -> Optional[bool]:
+    """Known Ollama verdict from port, cloud, kind, or fingerprint cache.
+
+    Returns ``None`` when no answer is cached yet.
+    """
+    root, host, port = _url_root(url)
+    if not root:
+        return None
+    if port == OLLAMA_DEFAULT_PORT or _is_cloud_host(host):
+        return True
+    if port is not None and port < 1024:
+        return False
+    cached = _cached_version_answer(root)
+    if cached is not None:
+        return cached
+    kind = _registered_kind(url)
+    if kind == "ollama":
+        return True
+    if kind in ("api", "proxy"):
+        return False
+    return None
+
+
+def remember_ollama_status(url: str, is_ollama: bool) -> None:
+    """Seed the fingerprint cache with an answer obtained elsewhere."""
+    root, _host, _port = _url_root(url)
+    if root:
+        _store_version_answer(root, bool(is_ollama))
+
+
 def is_ollama_url(url: str, *, probe: bool = True) -> bool:
     """Single source of truth for "does this URL talk to an Ollama server?".
 

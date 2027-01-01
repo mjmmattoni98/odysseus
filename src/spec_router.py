@@ -1,4 +1,4 @@
-"""Odysseus spec: small-model tool router (JEFF-style) for the agent harness.
+"""Odysseus spec: small-model tool router (Ajax_jev-style) for the agent harness.
 
 The router (a 0.8B decision model served by jeff-serve) reads the user's
 message and scores offered tools in one forward pass. The harness may narrow
@@ -6,9 +6,9 @@ the existing turn contract, but cannot add authority or drop its obligations.
 On an error, timeout or low-confidence answer it retains the existing contract.
 
 Env:
-  ODYSSEUS_SPEC_ROUTER_URL    jeff-serve base URL, e.g. http://ajax:8765  (unset = disabled)
-  ODYSSEUS_SPEC_ROUTER_MODEL  adapter name (default: odysseus-s60)
-  ODYSSEUS_SPEC_ROUTER_TIMEOUT seconds (default: 0.5)
+  ODYSSEUS_SPEC_ROUTER_URL    jeff-serve base URL, e.g. http://localhost:8765  (unset = the router started from Cookbook, if any)
+  ODYSSEUS_SPEC_ROUTER_MODEL  adapter name (default: ajax-router)
+  ODYSSEUS_SPEC_ROUTER_TIMEOUT seconds (default: 3; a Mac needs 1 to 2)
   ODYSSEUS_SPEC_ROUTER_MIN_CONF minimum top-1 probability to act (default: 0.3)
   ODYSSEUS_SPEC_ROUTER_SECOND minimum 2nd-choice probability to also add it (default: 0.25)
 """
@@ -19,6 +19,7 @@ import json
 import logging
 import math
 import os
+import re
 import time
 import asyncio
 import urllib.request
@@ -27,6 +28,8 @@ from contextvars import ContextVar
 from typing import Any, Dict, Iterable, List, Optional, Set
 
 import httpx
+
+from src.first_prompt_warm_up import warming_up
 
 logger = logging.getLogger(__name__)
 
@@ -69,8 +72,8 @@ def tool_line(schema: Dict[str, Any]) -> str:
     fn = _fn(schema)
     name = str(fn.get("name") or "")
     props = ((fn.get("parameters") or {}).get("properties") or {})
-    if os.getenv("ODYSSEUS_SPEC_TOOL_FORMAT", "").strip().lower() == "names":
-        return name + "(" + ", ".join(props) + ")"  # names + parameters only (spec_v1n adapters are trained on this)
+    if os.getenv("ODYSSEUS_SPEC_TOOL_FORMAT", "names").strip().lower() == "names":
+        return name + "(" + ", ".join(props) + ")"  # the Ajax Router is trained on names and parameters only
     desc = " ".join(str(fn.get("description") or "").split())
     if len(desc) > 220:
         desc = desc[:217] + "..."
@@ -101,8 +104,109 @@ def _conversation(messages: Optional[Iterable[Dict[str, Any]]], limit: int = 4) 
     return out[-limit:]
 
 
+AJAX_ROUTER = "ajax-router"
+AJAX_THINK_ROUTER = "ajax-think-router"
+
+
+def router_model() -> str:
+    """Tool adapter name; the released Ajax Router unless a setting names another."""
+    return os.getenv("ODYSSEUS_SPEC_ROUTER_MODEL", "").strip() or AJAX_ROUTER
+
+
+def router_url() -> str:
+    """Router address: the environment first, else the one Cookbook saved when it started the router."""
+    url = os.getenv("ODYSSEUS_SPEC_ROUTER_URL")
+    if url is None:
+        from src.settings import get_setting
+        url = str(get_setting("ajax_router_url", "") or "")
+    return url.strip().rstrip("/")
+
+
+def _shortened(text: str, head: int = 1500, tail: int = 400) -> str:
+    """Keep the start and end of a long message; the router refuses requests over its token limit."""
+    return text if len(text) <= head + tail else f"{text[:head]}\n...\n{text[-tail:]}"
+
+
+_SLOW_ANSWERS_BEFORE_PAUSE = 2
+_PAUSE_SECONDS = 600.0
+_slow_answers = 0
+_paused_until = 0.0
+
+
+def paused() -> bool:
+    """True while the router is skipped because it kept failing to answer in time."""
+    return time.monotonic() < _paused_until
+
+
+def _note_answer(error: Optional[BaseException] = None) -> None:
+    """Count unanswered questions in a row; a router that is too slow is left alone for a while."""
+    global _slow_answers, _paused_until
+    if error is None:
+        _slow_answers = 0
+        return
+    if warming_up.get():
+        return  # Cookbook starts the router and the model together; the router is often not up yet.
+    if not isinstance(error, (OSError, httpx.TransportError)) or isinstance(error, urllib.error.HTTPError):
+        return
+    _slow_answers += 1
+    if _slow_answers >= _SLOW_ANSWERS_BEFORE_PAUSE:
+        _slow_answers = 0
+        _paused_until = time.monotonic() + _PAUSE_SECONDS
+        logger.warning("Router did not answer in time; using the built-in tool selection for %d minutes",
+                       _PAUSE_SECONDS // 60)
+
+
+def end_pause() -> None:
+    """Ask the router again: one was just started and answers."""
+    global _slow_answers, _paused_until
+    _slow_answers = 0
+    _paused_until = 0.0
+
+
 def enabled() -> bool:
-    return bool(os.getenv("ODYSSEUS_SPEC_ROUTER_URL", "").strip())
+    return bool(router_url()) and not paused()
+
+
+def max_router_options() -> int:
+    """Largest choice question the router model accepts.
+
+    The router rejects a longer question with HTTP 422 ("handles at most 93"),
+    which used to fail every routing call open once the static catalog grew.
+    """
+    try:
+        return max(len(_HEAD) + 1, int(os.getenv("ODYSSEUS_SPEC_ROUTER_MAX_OPTIONS", "93")))
+    except ValueError:
+        return 93
+
+
+def fit_router_schemas(schemas: Iterable[Dict[str, Any]],
+                       available: Optional[Iterable[str]] = None) -> List[Dict[str, Any]]:
+    """Shortlist the router menu to the tools this turn can actually run.
+
+    Applied only when the catalog exceeds the router's option limit; a catalog
+    that fits is sent unchanged. Email tools are matched by their bare name or
+    their ``mcp__email__`` runtime name.
+    """
+    schemas = list(schemas)
+    budget = max_router_options() - len(_HEAD)
+    names = {str(_fn(s).get("name") or "") for s in schemas} - {"", "ask_user"}
+    if len(names) <= budget or not available:
+        return schemas
+    allowed = {str(n) for n in available}
+    kept = [s for s in schemas
+            if str(_fn(s).get("name") or "") in allowed
+            or "mcp__email__" + str(_fn(s).get("name") or "") in allowed]
+    return kept or schemas
+
+
+def _cap_router_names(names: List[str]) -> List[str]:
+    """Last-resort guard: never send more options than the router accepts."""
+    budget = max_router_options() - len(_HEAD)
+    if len(names) <= budget:
+        return names
+    logger.warning("spec router menu has %d tools, over the %d-option limit; dropping %s",
+                   len(names), budget, names[budget:])
+    return names[:budget]
 
 
 def spec_route_tools(
@@ -119,8 +223,8 @@ def spec_route_tools(
     added: Set[str] = set(prior_tool_names(messages))
     decided = False
     clear_decision()
-    url = os.getenv("ODYSSEUS_SPEC_ROUTER_URL", "").strip().rstrip("/")
-    if not url or not (user_message or "").strip():
+    url = router_url()
+    if not enabled() or not (user_message or "").strip():
         return (added, False) if return_decision else added
     t0 = time.time()
     decision: Dict[str, Any] = {"ts": time.time(), "message": user_message[:160], "sticky": sorted(added)}
@@ -131,19 +235,19 @@ def spec_route_tools(
             n = str(_fn(s).get("name") or "")
             if n and n not in disabled and n != "ask_user" and n not in lines:
                 lines[n] = tool_line(s)
-        names = sorted(lines)
+        names = _cap_router_names(sorted(lines))
         criteria = dict(_HEAD)
         for i, n in enumerate(names, 1):
             criteria[f"t{i}"] = lines[n]
         req = {
-            "model": os.getenv("ODYSSEUS_SPEC_ROUTER_MODEL", "odysseus-s60"),
-            "state": {"agent": _AGENT, "conversation": _conversation(messages), "user_message": user_message},
+            "model": router_model(),
+            "state": {"agent": _AGENT, "conversation": _conversation(messages), "user_message": _shortened(user_message)},
             "questions": {"tool": {"type": "choice", "instructions": _INSTRUCTIONS, "criteria": criteria}},
         }
         http = urllib.request.Request(
             url + "/v1/systemone", data=json.dumps(req).encode(), headers={"content-type": "application/json"}
         )
-        timeout = float(os.getenv("ODYSSEUS_SPEC_ROUTER_TIMEOUT", "0.5"))
+        timeout = float(os.getenv("ODYSSEUS_SPEC_ROUTER_TIMEOUT", "3.0"))
         deadline = time.time() + timeout
         while True:
             try:
@@ -155,6 +259,7 @@ def spec_route_tools(
                     raise
                 decision["retries"] = decision.get("retries", 0) + 1
                 time.sleep(0.1)
+        _note_answer()
         probs = out.get("probabilities") or {}
         choice = out.get("choice")
         if not isinstance(probs, dict) or choice not in criteria:
@@ -192,9 +297,11 @@ def spec_route_tools(
         decided = bool(picks) or (choice == "answer_directly" and float(probs.get("answer_directly", 0.0)) >= min_conf)
         decision.update(choice=choice, tools=picks, ms=round((time.time() - t0) * 1000, 1),
                         top=[(names[int(k[1:]) - 1], round(p, 3)) for p, k in ranked[:3]],
+                        ranked=[(names[int(k[1:]) - 1], round(p, 4)) for p, k in ranked],
                         answer_directly=round(float(probs.get("answer_directly", 0.0)), 3),
                         ask_user=round(float(probs.get("ask_user", 0.0)), 3))
     except Exception as exc:  # fail open
+        _note_answer(exc)
         added = set(prior_tool_names(messages))
         decided = False
         decision.update(error=str(exc)[:200], ms=round((time.time() - t0) * 1000, 1))
@@ -232,8 +339,8 @@ async def spec_route_tools_async(
     added: Set[str] = set(prior_tool_names(messages))
     decided = False
     clear_decision()
-    url = os.getenv("ODYSSEUS_SPEC_ROUTER_URL", "").strip().rstrip("/")
-    if not url or not (user_message or "").strip():
+    url = router_url()
+    if not enabled() or not (user_message or "").strip():
         return (added, False) if return_decision else added
     t0 = time.time()
     decision: Dict[str, Any] = {"ts": time.time(), "message": user_message[:160], "sticky": sorted(added)}
@@ -244,16 +351,16 @@ async def spec_route_tools_async(
             n = str(_fn(s).get("name") or "")
             if n and n not in disabled and n != "ask_user" and n not in lines:
                 lines[n] = tool_line(s)
-        names = sorted(lines)
+        names = _cap_router_names(sorted(lines))
         criteria = dict(_HEAD)
         for i, n in enumerate(names, 1):
             criteria[f"t{i}"] = lines[n]
         req = {
-            "model": os.getenv("ODYSSEUS_SPEC_ROUTER_MODEL", "odysseus-s60"),
-            "state": {"agent": _AGENT, "conversation": _conversation(messages), "user_message": user_message},
+            "model": router_model(),
+            "state": {"agent": _AGENT, "conversation": _conversation(messages), "user_message": _shortened(user_message)},
             "questions": {"tool": {"type": "choice", "instructions": _INSTRUCTIONS, "criteria": criteria}},
         }
-        timeout = float(os.getenv("ODYSSEUS_SPEC_ROUTER_TIMEOUT", "0.5"))
+        timeout = float(os.getenv("ODYSSEUS_SPEC_ROUTER_TIMEOUT", "3.0"))
         deadline = time.time() + timeout
         async with httpx.AsyncClient(timeout=timeout) as client:
             while True:
@@ -279,6 +386,7 @@ async def spec_route_tools_async(
                         raise
                     decision["retries"] = decision.get("retries", 0) + 1
                     await asyncio.sleep(0.1)
+        _note_answer()
         probs = out.get("probabilities") or {}
         choice = out.get("choice")
         if not isinstance(probs, dict) or choice not in criteria:
@@ -313,9 +421,11 @@ async def spec_route_tools_async(
         decided = bool(picks) or (choice == "answer_directly" and float(probs.get("answer_directly", 0.0)) >= min_conf)
         decision.update(choice=choice, tools=picks, ms=round((time.time() - t0) * 1000, 1),
                         top=[(names[int(k[1:]) - 1], round(p, 3)) for p, k in ranked[:3]],
+                        ranked=[(names[int(k[1:]) - 1], round(p, 4)) for p, k in ranked],
                         answer_directly=round(float(probs.get("answer_directly", 0.0)), 3),
                         ask_user=round(float(probs.get("ask_user", 0.0)), 3))
     except Exception as exc:  # fail open
+        _note_answer(exc)
         added = set(prior_tool_names(messages))
         decided = False
         decision.update(error=str(exc)[:200], ms=round((time.time() - t0) * 1000, 1))
@@ -326,7 +436,6 @@ async def spec_route_tools_async(
     return (added, decided) if return_decision else added
 
 
-# ---- Ajax Spec: system prompt trimmed to the tools actually offered ----------
 _CORE_PROMPT = (
     "You are Ajax, the assistant in Odysseus. Emit one native tool call, then stop. "
     "After a successful tool result, answer from it; never repeat the same tool with the same arguments."
@@ -424,7 +533,7 @@ def drop_skills_index(messages: List[Dict[str, Any]], offered: Iterable[str]) ->
 # The router classifies the user's request as THINK (needs reasoning: math/logic, tricky planning, subtle explanation or
 # weighing options, first-instinct-likely-wrong questions) or DIRECT (plain doing, lookup, chit-chat).
 # Zero-shot on 143 DeepSeek-labelled app requests (2026-10-13): odysseus-agentic-v1f acc 0.916, think recall 0.985,
-# think precision 0.859, ~33 ms. Off unless ODYSSEUS_SPEC_THINK_ROUTER=1. Never raises; returns None on any error.
+# think precision 0.859, ~33 ms. ODYSSEUS_SPEC_THINK_ROUTER=1/0 forces it on/off. Never raises; returns None on any error.
 _THINK_DEF = ("This request needs genuine reasoning or figuring something out before answering: math and logic puzzles; "
               "planning a tricky multi-step approach; explaining something subtle or weighing options; or questions where "
               "a quick first instinct is likely wrong.")
@@ -440,23 +549,42 @@ _THINK_INSTRUCTIONS = ("Classify whether this single user request needs the assi
 _KIND5_QUESTION = {"type": "choice", "instructions": "Read the user's request and classify it into exactly one of five kinds: math_logic, tricky_planning, explain_or_weigh, trap_question, or direct. Pick the option whose description fits best.", "criteria": {"math_logic": "Mathematical or logical computation/reasoning: arithmetic, word problems, logic puzzles, counting, proofs.", "tricky_planning": "Planning a multi-step approach with real constraints: schedules, itineraries, sequencing, resource or budget allocation, multi-part procedures.", "explain_or_weigh": "Explaining something subtle or weighing options/tradeoffs: comparisons, 'should I', pros and cons, recommendations with reasoning, nuanced why-explanations.", "trap_question": "A question where the obvious or first-instinct answer is likely wrong: riddles, trick questions, common misconceptions, counterintuitive facts.", "direct": "Plain doing, lookup, or chit-chat: simple tool actions, simple facts, small talk — no deep reasoning needed."}}
 
 
+def _uses_released_router() -> bool:
+    return router_model() == AJAX_ROUTER
+
+
+def think_router_model() -> str:
+    """Thinking adapter: the setting, the released one next to ajax-router, else the tool router itself."""
+    return os.getenv("ODYSSEUS_SPEC_THINK_MODEL", "").strip() or (
+        AJAX_THINK_ROUTER if _uses_released_router() else router_model())
+
+
+def _think_question() -> str:
+    default = "kind5" if think_router_model() == AJAX_THINK_ROUTER else "binary"
+    return os.getenv("ODYSSEUS_SPEC_THINK_QUESTION", "").strip().lower() or default
+
+
 def think_router_enabled() -> bool:
-    return os.getenv("ODYSSEUS_SPEC_THINK_ROUTER", "0").strip() not in ("", "0", "false", "off")
+    """The setting wins. Unset, it is on for the released Ajax Router, which ships with the thinking adapter."""
+    value = os.getenv("ODYSSEUS_SPEC_THINK_ROUTER", "").strip().lower()
+    if value:
+        return value not in ("0", "false", "off")
+    return enabled() and _uses_released_router()
 
 
 def route_thinking(user_message: str) -> Optional[Dict[str, Any]]:
     """Return {'think': bool, 'p_think': float, 'ms': float} or None (disabled / error / empty message)."""
     if not think_router_enabled():
         return None
-    url = os.getenv("ODYSSEUS_SPEC_ROUTER_URL", "").strip().rstrip("/")
+    url = router_url()
     text = (user_message or "").strip()
-    if not url or not text:
+    if not enabled() or not text:
         return None
-    kind5 = os.getenv("ODYSSEUS_SPEC_THINK_QUESTION", "binary").strip().lower() == "kind5"
+    kind5 = _think_question() == "kind5"
     question = _KIND5_QUESTION if kind5 else {"type": "choice", "instructions": _THINK_INSTRUCTIONS,
                                               "criteria": {"think": _THINK_DEF, "direct": _DIRECT_DEF}}
     req = {
-        "model": os.getenv("ODYSSEUS_SPEC_THINK_MODEL", os.getenv("ODYSSEUS_SPEC_ROUTER_MODEL", "odysseus-s60")),
+        "model": think_router_model(),
         "state": {"agent": _AGENT, "conversation": [], "user_message": text[:4000]},
         "questions": {"thinking": question},
     }
@@ -473,9 +601,11 @@ def route_thinking(user_message: str) -> Optional[Dict[str, Any]]:
         out = {"think": p >= min_p, "p_think": round(p, 4), "ms": round((time.time() - t0) * 1000, 1)}
         if kind5:
             out["kind"] = ans.get("choice")
+        _note_answer()
         logger.info("spec think router: %s", out)
         return out
     except Exception as exc:  # fail open: the existing progressive-thinking rules still apply
+        _note_answer(exc)
         logger.warning("spec think router failed (%s); falling back to rule-based thinking", exc)
         return None
 
@@ -489,15 +619,15 @@ async def route_thinking_async(user_message: str) -> Optional[Dict[str, Any]]:
         return route_thinking(user_message)
     if not think_router_enabled():
         return None
-    url = os.getenv("ODYSSEUS_SPEC_ROUTER_URL", "").strip().rstrip("/")
+    url = router_url()
     text = (user_message or "").strip()
-    if not url or not text:
+    if not enabled() or not text:
         return None
-    kind5 = os.getenv("ODYSSEUS_SPEC_THINK_QUESTION", "binary").strip().lower() == "kind5"
+    kind5 = _think_question() == "kind5"
     question = _KIND5_QUESTION if kind5 else {"type": "choice", "instructions": _THINK_INSTRUCTIONS,
                                               "criteria": {"think": _THINK_DEF, "direct": _DIRECT_DEF}}
     req = {
-        "model": os.getenv("ODYSSEUS_SPEC_THINK_MODEL", os.getenv("ODYSSEUS_SPEC_ROUTER_MODEL", "odysseus-s60")),
+        "model": think_router_model(),
         "state": {"agent": _AGENT, "conversation": [], "user_message": text[:4000]},
         "questions": {"thinking": question},
     }
@@ -519,143 +649,59 @@ async def route_thinking_async(user_message: str) -> Optional[Dict[str, Any]]:
         out = {"think": p >= min_p, "p_think": round(p, 4), "ms": round((time.time() - t0) * 1000, 1)}
         if kind5:
             out["kind"] = ans.get("choice")
+        _note_answer()
         logger.info("spec think router: %s", out)
         return out
     except Exception as exc:
+        _note_answer(exc)
         logger.warning("spec think router failed (%s); falling back to rule-based thinking", exc)
         return None
 
 
-# ---- Ajax Spec driver: the router picks every step --------------------------------------------------------
-def next_action(user_message: str, latest_result: str, schemas: Iterable[Dict[str, Any]],
-                messages: Optional[Iterable[Dict[str, Any]]] = None,
-                disabled_tools: Optional[Set[str]] = None) -> Optional[Dict[str, Any]]:
-    """Top-1 next action at any confidence: {'kind': 'tool'|'answer_directly'|'ask_user', 'name', 'p'}.
+# ---- Web search is off: can the model answer this by itself? ------------------------------------------------
+_MEMORY_QUESTION = {
+    "type": "choice",
+    "instructions": "Can a well-read person answer this correctly without looking anything up today?",
+    "criteria": {
+        "person": "No, it is about who holds an office, a job or a title now, or how old someone is.",
+        "news": ("No, the answer keeps changing: news, scores, weather, prices, schedules, opening hours, rankings, "
+                 "latest versions, or what a web page says."),
+        "known": ("Yes: history, geography, where a place is, science, the meaning of a word, how something works, "
+                  "a calculation, a translation, advice or writing."),
+    },
+}
+# "Who is the pope?", "How old is she?": the router is often sure, but the model names whoever it once learned about.
+_PERSON_NOW = re.compile(r"\bhow old (?:is|are)\b|\bwho(?:['\u2019]s|\s+(?:is|are|runs|owns|leads))\b", re.I)
 
-    Same request as training (build_agentic_rows.py): sorted tool lines, and mid-turn the latest tool
-    result appended to the user message as "\\n\\nLatest tool result:\\n...". Returns None on any error."""
-    url = os.getenv("ODYSSEUS_SPEC_ROUTER_URL", "").strip().rstrip("/")
-    if not url:
-        return None
-    t0 = time.time()
-    disabled = set(disabled_tools or ())
-    lines: Dict[str, str] = {}
-    for s in schemas:
-        n = str(_fn(s).get("name") or "")
-        if n and n not in disabled and n != "ask_user" and n not in lines:
-            lines[n] = tool_line(s)
-    names = sorted(lines)
-    criteria = dict(_HEAD)
-    for i, n in enumerate(names, 1):
-        criteria[f"t{i}"] = lines[n]
-    um = (user_message or "")[-3000:]
-    if latest_result:
-        um += "\n\nLatest tool result:\n" + latest_result[-1500:]
+
+async def can_answer_from_memory_async(
+    user_message: str,
+    messages: Optional[Iterable[Dict[str, Any]]] = None,
+) -> bool:
+    """Ask the router whether the model can answer this without looking anything up. False when it cannot say."""
+    url = router_url()
+    if not enabled() or not (user_message or "").strip() or _PERSON_NOW.search(user_message):
+        return False
+    # Only what was really said. The skill list and other context the app adds would change the answer.
+    chat = [m for m in messages or [] if isinstance(m, dict) and (m.get("metadata") or {}).get("trusted") is not False]
     req = {
-        "model": os.getenv("ODYSSEUS_SPEC_ROUTER_MODEL", "odysseus-agentic-v4"),
-        "state": {"agent": _AGENT, "conversation": _conversation(messages), "user_message": um},
-        "questions": {"tool": {"type": "choice", "instructions": _INSTRUCTIONS, "criteria": criteria}},
-    }
-    try:
-        http = urllib.request.Request(url + "/v1/systemone", data=json.dumps(req).encode(),
-                                      headers={"content-type": "application/json"})
-        timeout = float(os.getenv("ODYSSEUS_SPEC_ROUTER_TIMEOUT", "3.0"))
-        deadline = time.time() + timeout
-        while True:
-            try:
-                out = json.load(urllib.request.urlopen(http, timeout=max(0.2, deadline - time.time())))["answers"]["tool"]
-                break
-            except urllib.error.HTTPError as busy:
-                if busy.code != 529 or time.time() + 0.15 >= deadline:
-                    raise
-                time.sleep(0.1)
-        probs = out.get("probabilities") or {}
-        choice = str(out.get("choice") or "")
-        if choice.startswith("t") and choice[1:].isdigit():
-            action = {"kind": "tool", "name": names[int(choice[1:]) - 1]}
-        elif choice in ("answer_directly", "ask_user"):
-            action = {"kind": choice, "name": choice}
-        else:
-            return None
-        ranked = sorted(((float(v), k) for k, v in probs.items() if k.startswith("t") and k[1:].isdigit()), reverse=True)
-        action.update(p=round(float(probs.get(choice, 0.0)), 3), ms=round((time.time() - t0) * 1000, 1),
-                      top=[(names[int(k[1:]) - 1], round(v, 3)) for v, k in ranked[:6]])
-        logger.info("spec next action: %s", action)
-        return action
-    except Exception as exc:
-        logger.warning("spec next action failed: %s", exc)
-        return None
-
-
-_ORIGINAL_NEXT_ACTION = next_action
-
-
-async def next_action_async(user_message: str, latest_result: str, schemas: Iterable[Dict[str, Any]],
-                            messages: Optional[Iterable[Dict[str, Any]]] = None,
-                            disabled_tools: Optional[Set[str]] = None) -> Optional[Dict[str, Any]]:
-    """Asynchronous non-blocking next_action."""
-    if next_action is not _ORIGINAL_NEXT_ACTION:
-        return next_action(user_message, latest_result, schemas, messages=messages, disabled_tools=disabled_tools)
-    url = os.getenv("ODYSSEUS_SPEC_ROUTER_URL", "").strip().rstrip("/")
-    if not url:
-        return None
-    t0 = time.time()
-    disabled = set(disabled_tools or ())
-    lines: Dict[str, str] = {}
-    for s in schemas:
-        n = str(_fn(s).get("name") or "")
-        if n and n not in disabled and n != "ask_user" and n not in lines:
-            lines[n] = tool_line(s)
-    names = sorted(lines)
-    criteria = dict(_HEAD)
-    for i, n in enumerate(names, 1):
-        criteria[f"t{i}"] = lines[n]
-    um = (user_message or "")[-3000:]
-    if latest_result:
-        um += "\n\nLatest tool result:\n" + latest_result[-1500:]
-    req = {
-        "model": os.getenv("ODYSSEUS_SPEC_ROUTER_MODEL", "odysseus-agentic-v4"),
-        "state": {"agent": _AGENT, "conversation": _conversation(messages), "user_message": um},
-        "questions": {"tool": {"type": "choice", "instructions": _INSTRUCTIONS, "criteria": criteria}},
+        "model": router_model(),
+        "state": {"agent": _AGENT, "conversation": _conversation(chat), "user_message": _shortened(user_message)},
+        "questions": {"memory": _MEMORY_QUESTION},
     }
     try:
         timeout = float(os.getenv("ODYSSEUS_SPEC_ROUTER_TIMEOUT", "3.0"))
-        deadline = time.time() + timeout
         async with httpx.AsyncClient(timeout=timeout) as client:
-            while True:
-                remaining = max(0.2, deadline - time.time())
-                try:
-                    resp = await client.post(
-                        url + "/v1/systemone",
-                        json=req,
-                        headers={"content-type": "application/json"},
-                        timeout=remaining,
-                    )
-                    if resp.status_code == 529:
-                        if time.time() + 0.15 >= deadline:
-                            resp.raise_for_status()
-                        await asyncio.sleep(0.1)
-                        continue
-                    resp.raise_for_status()
-                    out = resp.json()["answers"]["tool"]
-                    break
-                except httpx.HTTPStatusError as busy:
-                    if busy.response.status_code != 529 or time.time() + 0.15 >= deadline:
-                        raise
-                    await asyncio.sleep(0.1)
-        probs = out.get("probabilities") or {}
-        choice = str(out.get("choice") or "")
-        if choice.startswith("t") and choice[1:].isdigit():
-            action = {"kind": "tool", "name": names[int(choice[1:]) - 1]}
-        elif choice in ("answer_directly", "ask_user"):
-            action = {"kind": choice, "name": choice}
-        else:
-            return None
-        ranked = sorted(((float(v), k) for k, v in probs.items() if k.startswith("t") and k[1:].isdigit()), reverse=True)
-        action.update(p=round(float(probs.get(choice, 0.0)), 3), ms=round((time.time() - t0) * 1000, 1),
-                      top=[(names[int(k[1:]) - 1], round(v, 3)) for v, k in ranked[:6]])
-        logger.info("spec next action: %s", action)
-        return action
+            resp = await client.post(url + "/v1/systemone", json=req, timeout=timeout)
+            resp.raise_for_status()
+            p = float(resp.json()["answers"]["memory"]["probabilities"]["known"])
+        _note_answer()
+        logger.info("Spec router p_known=%.3f", p)
+        return p >= 0.55
     except Exception as exc:
-        logger.warning("spec next action failed: %s", exc)
-        return None
+        _note_answer(exc)
+        logger.warning("Spec router could not say whether this can be answered from memory (%s)", type(exc).__name__)
+        return False
+
+
+# ---- Ajax Spec driver: the router picks every step --------------------------------------------------------

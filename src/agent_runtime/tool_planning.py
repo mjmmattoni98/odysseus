@@ -479,6 +479,21 @@ def plan_route_tool_schemas(
         # cap trims low-frequency expansion schemas first.
         for name in CORE_TOOLS - ADMIN_TOOLS:
             ranks.setdefault(name, TOOL_RANK_RETRIEVED)
+    if canonical_contract and re.search(
+        r"\b(?:e-?mails?|mails?|gmail|inbox|mailbox|correos?|buz[oó]n|bandeja de entrada)\b",
+        request_text or "", re.I,
+    ):
+        from backend.agent.capabilities import EMAIL_CHANGE_TOOLS, requested_email_changes
+
+        # A mailbox change needs a successful lookup first. Approval-only
+        # operations must not crowd that lookup or the ordered change out.
+        ordered = requested_email_changes(request_text)
+        if ordered or not small:
+            for name in ("search_emails", "list_emails", *ordered):
+                ranks[name] = min(ranks.get(name, TOOL_RANK_DEFAULT), TOOL_RANK_REQUESTED / 2)
+        if not small:
+            for name in EMAIL_CHANGE_TOOLS | {"mark_email_read", "read_email"}:
+                ranks[name] = min(ranks.get(name, TOOL_RANK_DEFAULT), TOOL_RANK_REQUESTED)
     raw_ranks = dict(ranks)
     for schema in schemas:
         raw = schema_name(schema)

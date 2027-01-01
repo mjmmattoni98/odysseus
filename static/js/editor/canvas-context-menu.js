@@ -111,7 +111,7 @@ export function buildCanvasMenuItems(tool) {
     );
     if (sel) {
       push(
-        { label: 'Fill Selection', onSelect: () => invoke('selection.fill', { color: state.color }) },
+        { label: 'Fill Selection', onSelect: () => invoke('selection.fillPrompt') },
         { label: 'Delete Selection', hint: 'Del', onSelect: () => invoke('selection.delete') },
       );
     }
@@ -172,11 +172,7 @@ export function buildCanvasMenuItems(tool) {
     );
     sep();
   } else if (tool === 'gradient' || tool === 'shape') {
-    push({
-      label: 'Fill Selection with Foreground',
-      disabled: !sel,
-      onSelect: () => invoke('selection.fill', { color: state.color }),
-    });
+    push({ label: 'Fill Selection…', disabled: !sel, onSelect: () => invoke('selection.fillPrompt') });
     sep();
   }
 
@@ -184,7 +180,7 @@ export function buildCanvasMenuItems(tool) {
     push(
       { label: 'Deselect', hint: 'Ctrl+D', onSelect: () => invoke('selection.deselect') },
       { label: 'Inverse Selection', onSelect: () => invoke('selection.invert') },
-      { label: 'Fill Selection', onSelect: () => invoke('selection.fill', { color: state.color }) },
+      { label: 'Fill Selection', onSelect: () => invoke('selection.fillPrompt') },
       { label: 'Delete Selection', hint: 'Del', onSelect: () => invoke('selection.delete') },
     );
     sep();
@@ -234,7 +230,6 @@ function buildItemEl(item, close) {
     caret.className = 'ge-canvas-menu-caret';
     caret.textContent = '›';
     btn.appendChild(caret);
-    btn.addEventListener('pointerenter', () => openSubmenu(btn, item.submenu));
   } else if (item.hint) {
     const hint = document.createElement('span');
     hint.className = 'ge-canvas-menu-hint';
@@ -245,17 +240,20 @@ function buildItemEl(item, close) {
     event.preventDefault();
     event.stopPropagation();
     if (item.disabled) return;
-    if (item.submenu) return;
+    if (item.submenu) {
+      openSubmenu(btn, item.submenu);
+      return;
+    }
     try {
       item.onSelect?.();
     } finally {
       close();
     }
   });
-  if (!item.submenu)
-    btn.addEventListener('pointerenter', () => {
-      closeSubmenu();
-    });
+  btn.addEventListener('pointerenter', () => {
+    if (item.submenu) openSubmenu(btn, item.submenu);
+    else if (rootMenu?.contains(btn)) closeSubmenu();
+  });
   return btn;
 }
 

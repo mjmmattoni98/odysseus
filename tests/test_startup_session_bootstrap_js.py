@@ -29,6 +29,7 @@ _IMPORT_REWRITES = {
 
 _STUBS = {
     "assistantControls.mjs": "export default { loadSession() {} };",
+    "chatDebugInfo.mjs": "export const buildChatDebugInfo = () => null;\n",
     "storage.mjs": r"""
 const Storage = {
   get: (key, fallback = null) => localStorage.getItem(key) ?? fallback,
@@ -319,6 +320,10 @@ def results(tmp_path_factory):
     versioned_rewrites = (
         (r"import assistantControls from './assistantControls\.js(?:[?#][^']*)?';",
          "import assistantControls from './assistantControls.mjs';"),
+        (
+            r"import \{ buildChatDebugInfo as _buildChatDebugInfo \} from './chatDebugInfo\.js(?:[?#][^']*)?';",
+            "import { buildChatDebugInfo as _buildChatDebugInfo } from './chatDebugInfo.mjs';",
+        ),
         (
             r"import Storage from './storage\.js(?:[?#][^']*)?';",
             "import Storage from './storage.mjs';",

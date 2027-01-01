@@ -304,6 +304,28 @@ def test_canonical_local_contract_is_budgeted_and_sticky(monkeypatch):
     tool_planning.sticky_tool_sets.clear()
 
 
+def test_local_mail_lookup_and_ordered_change_fit_without_expanding_the_menu():
+    from src.agent_runtime import tool_planning
+
+    names = ["ask_user", "manage_memory", "send_email", "archive_email", "reply_to_email",
+             "unsubscribe_email", "search_emails", "list_emails", "delete_email", "bulk_email"]
+    schemas = [{"type": "function", "function": {"name": name, "parameters": {"type": "object"}}}
+               for name in names]
+
+    def menu(text):
+        planned = tool_planning.plan_route_tool_schemas(
+            schemas, endpoint_url="http://127.0.0.1:8080/v1", model="local", context_window=4096,
+            contract=SimpleNamespace(selection_mode="canonical"), request_text=text,
+            relevant_tools={"search_emails"}, ranks={name: tool_planning.TOOL_RANK_REQUESTED for name in names[2:6]},
+        )
+        return {schema["function"]["name"] for schema in planned}
+
+    chosen = menu("Find the deals emails and delete them.")
+    assert len(chosen) <= tool_planning.SMALL_CONTEXT_TOOL_COUNT_CEILING
+    assert {"ask_user", "manage_memory", "search_emails", "delete_email", "bulk_email"} <= chosen
+    assert "search_emails" not in menu("Send a message to the team.")
+
+
 def test_consolidate_system_messages_preserves_prefix_on_mid_turn_notes():
     messages = [
         {"role": "system", "content": "Safety policy"},
@@ -525,7 +547,8 @@ def test_text_accumulators_on_candidate_round_outcome_and_render_state():
     assert render.content == expected
 
 
-def test_guard_launch_workspace_scandir_preserves_security_checks(tmp_path):
+def test_guard_launch_workspace_scandir_preserves_security_checks(tmp_path, monkeypatch):
+    from src import constants
     from src.agent_runtime.process_resources import guard_launch_workspace
     from src.agent_runtime.resources import FilesystemRoot, ResourceIdentityError
 
@@ -544,6 +567,7 @@ def test_guard_launch_workspace_scandir_preserves_security_checks(tmp_path):
     secret_dir = tmp_path / "outside"
     secret_dir.mkdir()
     secret_file = secret_dir / "settings.json"
+    monkeypatch.setattr(constants, "SETTINGS_FILE", str(secret_file))
     secret_file.write_text("{}")
     hardlink_ws = tmp_path / "with_hardlink"
     hardlink_ws.mkdir()

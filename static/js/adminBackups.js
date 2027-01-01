@@ -6,7 +6,7 @@
 // selected settings. Long operations run on the server; this module polls
 // /api/backups/operation while one is running.
 
-import uiModule from './ui.js?v=20260916largetoolscroll1';
+import uiModule from './ui.js?v=20261231release104';
 import { formatBytes } from './cookbookOllamaFormat.js';
 
 const API = '/api/backups';

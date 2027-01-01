@@ -25,8 +25,8 @@ test('reply stream tolerates caret setup but never overwrites user input', { ski
         contentType: 'text/event-stream',
         body: [
           { type: 'reply', text: '' },
-          { type: 'reply', text: 'Hi QA,\nTomorrow works.\nFelix' },
-          { type: 'result', success: true, reply: 'Hi QA,\nTomorrow works.\nFelix', model_used: 'fixture' },
+          { type: 'reply', text: 'Hi QA,\nTomorrow works.\nBest regards' },
+          { type: 'result', success: true, reply: 'Hi QA,\nTomorrow works.\nBest regards', model_used: 'fixture' },
         ]
           .map((event) => `data: ${JSON.stringify(event)}\n\n`)
           .join(''),
@@ -41,7 +41,7 @@ test('reply stream tolerates caret setup but never overwrites user input', { ski
           content: 'To: qa@example.com\nSubject: QA\n---\n\n---------- Previous message ----------\nHello',
         });
         const success = await window.documentModule.generateEmailReply({
-          originalBody: 'Hi Felix, can we meet tomorrow?',
+          originalBody: 'Hi there, can we meet tomorrow?',
         });
         return {
           success,

@@ -1,4 +1,4 @@
-import ui from './ui.js?v=20260916largetoolscroll1';
+import ui from './ui.js?v=20261231release104';
 
 const defaults = () => ({ search_mode: 'always', thinking: 'auto', instructions: '', context_limits: {} });
 const searchModes = {

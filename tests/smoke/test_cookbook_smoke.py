@@ -1,13 +1,7 @@
-"""Cookbook: hardware is detected and a fresh install says how to get a catalog.
+"""Cookbook detects hardware and offers bundled Ajax models without a Rescan.
 
-No model catalog ships with the app: the bundled lists are empty, and
-rows only arrive when Rescan sends `refresh_catalog` while online. So a
-fresh data dir that was never refreshed must answer a recommendation
-request with an explicit empty-catalog message, not an empty table or a
-server error. Ranking itself is covered by the unit tests against an
-authored fixture catalog. Downloading and serving a model is left to the
-gap list: it needs tmux, a GPU runtime and several gigabytes over the
-network.
+The compatible variants depend on the machine. Ranking and the fallback
+for a genuinely empty catalog are covered by unit tests.
 """
 from __future__ import annotations
 
@@ -24,7 +18,7 @@ GPUS_PATH = "/api/cookbook/gpus"
 
 STATE_MARKER = "odysseusSmokeMarker"
 
-# Everything that can give the instance a catalog: the user catalog and the
+# Dynamic catalog sources include the user catalog and the
 # two caches a Rescan writes, all under the instance's data dir.
 CATALOG_FILES = ("hf_models.json", "hf_collection_models.json", "mlx_community_models.json")
 
@@ -42,7 +36,7 @@ def test_hardware_is_detected(client):
     assert gpus.json().get("ok") is True, gpus.text
 
 
-def test_fresh_install_explains_how_to_populate_the_catalog(client):
+def test_fresh_install_offers_bundled_ajax_models_offline(client):
     catalog_dir = Path(DATA_DIR) / "hwfit"
     present = [name for name in CATALOG_FILES if (catalog_dir / name).exists()]
     if present:
@@ -53,10 +47,9 @@ def test_fresh_install_explains_how_to_populate_the_catalog(client):
     body = response.json()
     system = body.get("system") or {}
     assert system.get("cpu_name"), body
-    assert body.get("models") == [], body
-    error = body.get("error") or ""
-    assert "Model catalog is empty" in error, body
-    assert "Rescan" in error, body
+    assert not body.get("error"), body
+    models = body.get("models") or []
+    assert models and all(row["name"].startswith("pewdsiepie/Ajax-9B") for row in models), body
     # A plain request never refreshes, so nothing was fetched behind our back.
     assert "catalog_refresh" not in body, body
     assert not any((catalog_dir / name).exists() for name in CATALOG_FILES)

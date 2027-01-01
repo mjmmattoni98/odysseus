@@ -1246,7 +1246,7 @@ describe('document audit remediation', { concurrency: testConcurrency }, () => {
       await import('/static/js/ui.js?v=20260916largetoolscroll1');
       await import('/static/js/sessions.js');
       await import('/static/js/markdown.js');
-      await import('/static/js/documentLibrary.js?v=20260911librarybulkdelete1');
+      await import('/static/js/documentLibrary.js?v=20261231release104');
       await import('/static/js/modalManager.js');
       const before = new Set(Object.getOwnPropertyNames(window));
       const mod = await import('/static/js/document.js');
@@ -1267,14 +1267,7 @@ describe('document audit remediation', { concurrency: testConcurrency }, () => {
     });
     assert.equal(result.namedExportCount, 30);
     assert.equal(result.defaultKeyCount, 39);
-    assert.deepEqual(result.addedKeys, [
-      '_selections',
-      'documentModule',
-      'markdownModule',
-      'odysseusEmailCaretIntent',
-      'odysseusEmailSendIntent',
-      'uiModule',
-    ]);
+    assert.deepEqual(result.addedKeys, ['_selections', 'documentModule', 'markdownModule', 'uiModule']);
   });
 
   test('NB-F1: stale automatic-title response cannot overwrite newer manual title or corrupt tabs', async (t) => {

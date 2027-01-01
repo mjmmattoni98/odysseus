@@ -67,9 +67,7 @@ The largest and most central subsystem. Chat submission → backend SSE → prog
 | **`slashCommands.js`**         | Slash-command registry (`/help`, `/setup`, etc.), parsing, and dispatch handlers. Exported functions are consumed by `chat.js` and `slashAutocomplete.js`.                                                                                                                          |
 | **`slashAutocomplete.js`**     | Composer autocomplete popup for `/` commands.                                                                                                                                                                                                                                       |
 | **`composerArrowUpRecall.js`** | Recall last user message with `↑` on an empty composer.                                                                                                                                                                                                                             |
-| **`assistant.js`**             | Assistant/persona behaviors and message styling helpers.                                                                                                                                                                                                                            |
 | **`tts-ai.js`**                | AI text-to-speech manager, enqueueing, streaming TTS, and playback button injection.                                                                                                                                                                                                |
-| **`voiceRecorder.js`**         | Voice recording from the composer microphone.                                                                                                                                                                                                                                       |
 | **`fileHandler.js`**           | Attachment picker, paste/drop handling, upload, attachment strip rendering, pending-file management.                                                                                                                                                                                |
 | **`codeRunner.js`**            | Client-side execution affordances for code blocks returned by the model.                                                                                                                                                                                                            |
 
@@ -107,11 +105,10 @@ The largest and most central subsystem. Chat submission → backend SSE → prog
 
 ## 6. Knowledge, Memory, and RAG
 
-| Module          | Responsibility                                                                     |
-| --------------- | ---------------------------------------------------------------------------------- |
-| **`memory.js`** | AI memory CRUD, search/filter UI, memory extraction, count badge.                  |
-| **`rag.js`**    | Personal document RAG: load documents, add directories/files, show included paths. |
-| **`group.js`**  | Group-chat UI and model orchestration.                                             |
+| Module          | Responsibility                                                    |
+| --------------- | ----------------------------------------------------------------- |
+| **`memory.js`** | AI memory CRUD, search/filter UI, memory extraction, count badge. |
+| **`group.js`**  | Group-chat UI and model orchestration.                            |
 
 ---
 
@@ -190,7 +187,6 @@ Server responds with SSE stream
 
 JSON events are dispatched by "type":
   delta              → streamingRenderer → markdown → live reply text
-  agent_prep         → update spinner label
   tool_start         → finalize text bubble; create agent-thread node with wave animation
   tool_progress      → append/update live stdout/stderr tail
   tool_output        → mark node done/failed, render output, diffs, screenshots
@@ -205,10 +201,9 @@ JSON events are dispatched by "type":
   fallback           → show fallback model toast + update role label
   metrics            → collect/display token/cost metrics
   message_saved      → store database id on the message element
-  budget_exceeded    → show budget banner
-  rounds_exhausted   → show Continue button for step-limit hits
-  teacher_takeover   → insert escalation banner, reset round state
-  skill_saved        → show skill-learned banner
+  rounds_exhausted   → say which limit was reached, show Continue button
+  teacher_takeover   → note that the teacher answers now, start its message
+  escalation_failed  → note that the teacher failed as well
 ```
 
 Foreground vs background streams:
@@ -229,7 +224,7 @@ Foreground vs background streams:
 - New major subsystems added since the original summary: compare mode
   (`compare/`), document editor streaming (`document.js`), research UI
   (`research/`), model cookbook (`cookbook*.js`), group chat (`group.js`),
-  voice/TTS (`voiceRecorder.js`, `tts-ai.js`), skill UI (`skills.js`), and
+  read-aloud (`tts-ai.js`), skill UI (`skills.js`), and
   slash autocomplete (`slashAutocomplete.js`).
 - `sessions.js` now owns sidebar session state, streaming/research indicators,
   and the library/archive modals.

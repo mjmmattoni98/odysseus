@@ -17945,13 +17945,10 @@ def _web_search_time_filter_from_block(block: ToolBlock) -> str:
 
 
 def _private_browser_supports_page_ops() -> bool:
-    """True when PrivateBrowserTool (or its legacy opt-in) exposes page navigation."""
-    try:
-        from src.tool_execution import _legacy_private_browser_enabled
-        if _legacy_private_browser_enabled():
-            return True
-    except Exception:
-        pass
+    """True when PrivateBrowserTool (or its explicit legacy opt-in) exposes page navigation."""
+    raw = os.getenv("ODYSSEUS_PRIVATE_BROWSER_LEGACY")
+    if raw is not None:
+        return raw.strip().lower() not in {"", "0", "false", "no", "off"}
     try:
         from src.agent_tools.web_tools import PrivateBrowserTool
         return "open" in getattr(PrivateBrowserTool, "_ACTIONS", ())
