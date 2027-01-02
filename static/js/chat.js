@@ -15,7 +15,7 @@ import chatRenderer, {
   toolDisplayInfo,
   linkifyEmailReferences,
   _toolHasEmailResults,
-} from './chatRenderer.js?v=20261231release104';
+} from './chatRenderer.js?v=20270102userprose1';
 import { generatedImageResult } from './generatedImageResult.js';
 import chatStream from './chatStream.js?v=20261231release104';
 import { addAITTSButton } from './tts-ai.js?v=20261231release104';
@@ -1992,11 +1992,63 @@ var addMessage = chatRenderer.addMessage;
 var createMsgFooter = chatRenderer.createMsgFooter;
 var displayMetrics = chatRenderer.displayMetrics;
 
+// After this many tool calls, the user can ask for the answer from what was found so far.
+const ANSWER_NOW_AFTER_CALLS = 8;
+
+function hideAnswerNow() {
+  const button = document.querySelector('.answer-now-btn:not(.is-leaving)');
+  if (!button) return;
+  button.disabled = true;
+  button.classList.add('is-leaving');
+  document.body.classList.remove('answer-now-shown');
+  setTimeout(() => button.remove(), 300);
+}
+
+let _answerNowTurn = null;
+let _answerNowAsked = null;
+
+/** Show "Answer now" above the chat box once a turn has used many tools. */
+function offerAnswerNow(sessionId, event) {
+  const runId = _streamRunIds.get(sessionId);
+  if (event.type === 'agent_step') {
+    _answerNowTurn = event.can_answer_now ? { runId, calls: event.calls_used || 0 } : null;
+  } else if (_answerNowTurn && _answerNowTurn.runId === runId) {
+    _answerNowTurn.calls += 1;
+  }
+  if (!_answerNowTurn || _answerNowTurn.calls < ANSWER_NOW_AFTER_CALLS || _answerNowAsked === runId) return;
+  if (sessionModule.getCurrentSessionId() !== sessionId || !runId) return;
+  const chatBar = document.querySelector('.chat-input-bar');
+  if (!chatBar || document.querySelector('.answer-now-btn:not(.is-leaving)')) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'answer-now-btn';
+  button.title = 'Stop looking things up and answer with what was found so far';
+  button.textContent = 'Answer now';
+  button.addEventListener('click', async () => {
+    _answerNowAsked = runId;
+    hideAnswerNow();
+    try {
+      const response = await fetch(`${API_BASE}/api/chat/finish/${encodeURIComponent(sessionId)}`, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'X-Odysseus-Run-Id': runId },
+      });
+      if (!response.ok) throw new Error(String(response.status));
+    } catch (_) {
+      _answerNowAsked = null;
+      offerAnswerNow(sessionId, {});
+      uiModule?.showError?.('Could not reach Odysseus. Check the connection, then press Answer now again.');
+    }
+  });
+  chatBar.before(button);
+  document.body.classList.add('answer-now-shown');
+}
+
 /**
  * Update submit button state
  */
 function updateSubmitButton(state, submitBtn) {
   if (!submitBtn) return;
+  hideAnswerNow();
 
   if (state === 'streaming') {
     // Clear any pending transitions from + → arrow swap
@@ -3480,9 +3532,10 @@ export async function handleChatSubmit(e) {
     // but shell authority still comes from the visible Bash toggle.
     const _explicitWorkspaceTarget =
       _directCodeFileTarget ||
-      /\b(?:bash|shell|terminal|tmux|pytest|git|docker|container|codebase|repo(?:sitory)?|stacktrace|traceback)\b/i.test(
+      /\b(?:bash|tmux|pytest|git|docker|codebase|repo(?:sitory)?|stacktrace|traceback)\b/i.test(
         _messageText,
       );
+    const _deferredTerminalIntent = !isIncognito && !_explanatoryQuestion && /\bterminal\b/i.test(_messageText);
     const workspaceAgentIntent =
       !isIncognito && !_explanatoryQuestion && (_directCodingIntent || _explicitWorkspaceTarget);
     if (isPlanMode || _pendingApprovedPlan) {
@@ -3569,7 +3622,7 @@ export async function handleChatSubmit(e) {
     _isAgent = (_tState.mode || 'chat') === 'agent' || !!_tState.plan_mode || workspaceAgentIntent;
 
     // Timeout: 6 min for research and agent mode, 3 min otherwise
-    const timeoutMs = el('research-toggle').checked || _isAgent ? RESEARCH_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
+    const timeoutMs = el('research-toggle').checked || _isAgent || _deferredTerminalIntent ? RESEARCH_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
     timeoutId = setTimeout(() => {
       if (!abortCtrl.signal.aborted) {
         timedOut = true;
@@ -3637,7 +3690,7 @@ export async function handleChatSubmit(e) {
 
     let loadingText = 'Initializing...';
 
-    if (el('web-toggle').checked && !_isAgent) {
+    if (el('web-toggle').checked && !_isAgent && !_deferredTerminalIntent) {
       const _searchLabel = searchModule ? searchModule.getProviderLabel() : 'web';
       loadingText = `Searching via ${_searchLabel}...<br>
                        <span style="font-size: 0.9em; opacity: 0.8;">
@@ -3667,7 +3720,7 @@ export async function handleChatSubmit(e) {
     spinner.start();
 
     // Update spinner message based on mode
-    if (el('web-toggle').checked && !_isAgent) {
+    if (el('web-toggle').checked && !_isAgent && !_deferredTerminalIntent) {
       spinner.updateMessage('Searching web with ' + (searchModule ? searchModule.getProviderLabel() : 'SearXNG'));
       setTimeout(() => spinner.updateMessage('Processing results'), 1500);
     } else if (el('research-toggle').checked) {
@@ -6114,6 +6167,7 @@ export async function handleChatSubmit(e) {
                 window.dispatchEvent(new CustomEvent('odysseus:agent-tool-output', { detail: json }));
               } catch (_) {}
               if (_isBg) continue;
+              offerAnswerNow(streamSessionId, json);
               // Deferred batch members have no start event of their own.
               if (json.deferred) continue;
               // --- Update the current thread node ---
@@ -6385,6 +6439,7 @@ export async function handleChatSubmit(e) {
               const _pu = json.data && json.data.plan ? json.data.plan : '';
               if (_pu) _setStoredPlan(_pu);
             } else if (json.type === 'agent_step') {
+              if (!_isBg) offerAnswerNow(streamSessionId, json);
               if (!_turnRendering.accepts(json)) continue;
               if (!startsContinuationRound(json)) {
                 // Keep the current label stable; the TTFT ticker owns it
@@ -7944,6 +7999,7 @@ export async function resumeStream(sessionId, replaceHolder = null) {
           } else if (json.type === 'tool_start') {
             startReplayTool(json);
           } else if (json.type === 'tool_output') {
+            offerAnswerNow(sessionId, json);
             finishReplayTool(json);
           } else if (json.type === 'tool_progress' && currentToolBubble) {
             const target = currentToolBubble.querySelector('.agent-thread-content');
@@ -7962,6 +8018,7 @@ export async function resumeStream(sessionId, replaceHolder = null) {
             replayNodes.push(note);
             startReplayRound();
           } else if (json.type === 'agent_step') {
+            offerAnswerNow(sessionId, json);
             if (replayRendering.accepts(json) && startsContinuationRound(json)) startReplayRound();
           }
         }
@@ -9869,7 +9926,7 @@ if (!window.__odysseus_thread_click_bound) {
         const url = preview && preview.dataset ? String(preview.dataset.browserUrl || '') : '';
         e.preventDefault();
         e.stopImmediatePropagation();
-        import('./liveBrowser.js?v=20270101browserretry').then((m) => m.openPrivateBrowser(url)).catch(() => {});
+        import('./liveBrowser.js?v=20270102browserkb1').then((m) => m.openPrivateBrowser(url)).catch(() => {});
         return;
       }
       const frame = e.target && e.target.closest ? e.target.closest('.private-browser-preview-frame') : null;
@@ -9878,7 +9935,7 @@ if (!window.__odysseus_thread_click_bound) {
         const url = preview && preview.dataset ? String(preview.dataset.browserUrl || '') : '';
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (url) import('./liveBrowser.js?v=20270101browserretry').then((m) => m.openPrivateBrowser(url)).catch(() => {});
+        if (url) import('./liveBrowser.js?v=20270102browserkb1').then((m) => m.openPrivateBrowser(url)).catch(() => {});
         return;
       }
       const target = e.target && e.target.closest ? e.target.closest('.private-browser-preview-fold, .private-browser-preview-header') : null;

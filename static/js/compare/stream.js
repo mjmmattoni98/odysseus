@@ -3,7 +3,7 @@ import state from './state.js';
 import { addFinishBadge, syncVoteControls } from './vote.js?v=20261231release104';
 import { consumePaneStream, createPaneStreamReader, paneResponseState, PANE_PENDING } from './streamOutcome.js';
 import { createTerminalStreamError } from '../chatStreamErrors.js';
-import { getModelCost, renderAskUserCard, safeDisplayImageSrc } from '../chatRenderer.js?v=20261231release104';
+import { getModelCost, renderAskUserCard, safeDisplayImageSrc } from '../chatRenderer.js?v=20270102userprose1';
 import { consumeCompareEvents } from './sse.js';
 import markdownModule from '../markdown.js?v=20261231release104a';
 import spinnerModule from '../spinner.js';

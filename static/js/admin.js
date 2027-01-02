@@ -1998,11 +1998,9 @@ async function loadEndpoints() {
                 <a href="#" data-ep-select-all="${epId}">All</a>
                 <a href="#" data-ep-select-none="${epId}">None</a>
               </span>
-            </div>${warningHtml}${showSearch ? `<input type="search" class="mcp-tools-search" placeholder="Search ${sortedModels.length} models..." data-ep-search="${epId}">` : ''}<div class="mcp-tools-list">` +
-              sortedModels
-                .map((m) => {
-                  const mode = _toolModeFor(m.id, m.tool_mode);
-                  return `<div title="${esc(m.id)}" data-ep-model-row data-search="${esc((m.display + ' ' + m.id).toLowerCase())}" class="adm-model-row">
+            </div>${warningHtml}${showSearch ? `<input type="search" class="mcp-tools-search" placeholder="Search ${sortedModels.length} models..." data-ep-search="${epId}">` : ''}<div class="mcp-tools-list">` + sortedModels.map(m => {
+              const mode = _toolModeFor(m.id, m.tool_mode);
+              return `<div title="${esc(m.id)}" data-ep-model-row data-model-id="${esc(m.id)}" data-search="${esc((m.display + ' ' + m.id).toLowerCase())}" class="adm-model-row">
                 <label class="adm-model-label">
                   <input type="checkbox" class="adm-cb-hidden" data-ep-model-id="${esc(m.id)}" ${(usesPinnedPicker ? m.is_pinned : !m.is_hidden) ? 'checked' : ''}>
                   <span class="adm-check-dot" aria-hidden="true"></span>
@@ -2049,7 +2047,7 @@ async function loadEndpoints() {
             panel.querySelectorAll('[data-ep-model-row]').forEach((row) => {
               row.style.cursor = 'pointer';
               row.addEventListener('click', (e) => {
-                if (e.target.closest('input, select, button, a')) return;
+                if (e.target.closest('input, select, button, a, .adm-check-dot')) return;
                 e.preventDefault();
                 openModelCustomization(epId, row.dataset.modelId);
               });
@@ -2128,8 +2126,8 @@ async function _saveEpModelState(epId, panel) {
     });
     const row = panel.closest('[data-adm-ep-id]');
     if (row) {
-      const badge = row.querySelector('.admin-badge');
-      if (badge && !badge.classList.contains('admin-badge-off')) {
+      const badge = row.querySelector('[data-adm-ep-models-count]');
+      if (badge) {
         const match = String(badge.textContent || '').match(/\/(\d+)/);
         const canonicalTotal = match ? Number(match[1]) : total;
         badge.textContent = `${enabled}/${canonicalTotal} models enabled`;

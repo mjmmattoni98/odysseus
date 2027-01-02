@@ -433,6 +433,8 @@ class ToolIndex:
         frozenset({"email", "emails", "mail", "mails", "gmail", "googlemail", "message", "messages", "send", "reply", "replies", "inbox", "unread",
                    "correo", "correos", "e-mail", "e-mails", "bandeja de entrada", "buzón", "buzon", "recibidos", "enviados"}):
             {"list_email_accounts", "list_emails", "search_emails", "read_email", "download_attachment", "scan_email_unsubscribes", "scan_spam", "unsubscribe_email", "send_email", "reply_to_email", "draft_email", "draft_email_reply", "bulk_email", "block_sender", "manage_email_state", "delete_email", "archive_email", "mark_email_read", "resolve_contact", "ui_control"},
+        frozenset({"endpoint", "endpoints"}):
+            {"manage_endpoints"},
         frozenset({"calendar", "event", "meeting", "schedule", "appointment",
                    "calendario", "evento", "eventos", "reunión", "reuniones", "reunion", "cita", "citas", "agenda"}):
             {"manage_calendar"},
@@ -751,6 +753,8 @@ class ToolIndex:
         ):
             tools.update({"bash", "read_file", "write_file", "edit_file", "apply_patch"})
         return tools
+
+    hinted_tools = keyword_tools_for_query
 
     def get_tools_for_query(
         self,

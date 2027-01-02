@@ -27,6 +27,9 @@ from .ranking import (
 
 logger = logging.getLogger(__name__)
 
+# Engines that refused a SearXNG search in this request, with the reason they gave.
+refused_engines: ContextVar[dict | None] = ContextVar("refused_engines", default=None)
+
 # Provider registry — maps setting value to (label, needs_key, needs_url)
 PROVIDER_INFO = {
     "searxng":       ("SearXNG",               False, True),
@@ -552,6 +555,12 @@ def searxng_search_api(
             unresponsive = data.get("unresponsive_engines") if isinstance(data, dict) else None
             if unresponsive:
                 logger.info(f"SearXNG unresponsive engines for {query!r}: {unresponsive}")
+                refused = refused_engines.get()
+                if refused is not None:
+                    general = {name.strip() for name in _GENERAL_ENGINES.split(",")}
+                    refused.update((str(row[0]), str(row[1])) for row in unresponsive
+                                   if isinstance(row, (list, tuple)) and len(row) > 1
+                                   and (str(row[0]) in general or str(row[0]).split(" ")[0] in general))
             _record_provider_outcome(provider_label, "empty", count=0)
         else:
             _record_provider_outcome(provider_label, "ok", count=len(parsed))

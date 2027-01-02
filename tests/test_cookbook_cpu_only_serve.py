@@ -322,7 +322,7 @@ def test_llamacpp_vision_uses_scanned_projector_instead_of_runtime_find():
     gguf_files = GGUF_FILES_SRC.read_text(encoding="utf-8")
 
     assert "export function _projectorGgufFiles(model)" in gguf_files
-    assert "_projectorGgufFiles,\n  _ggufFileLabel," in text
+    assert "_projectorGgufFiles, _ggufFileLabel," in " ".join(text.split())
     assert "} from './cookbook/domain/serve/ggufFiles.js';" in text
     assert "function _projectorGgufFiles(" not in text
     assert "const selectedProjector = _projectorGgufFiles(m)[0];" in text

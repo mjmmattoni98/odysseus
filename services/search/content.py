@@ -15,6 +15,7 @@ from bs4 import BeautifulSoup
 
 from src.constants import WEB_FETCH_SOFT_MAX_BYTES, WEB_FETCH_HARD_MAX_BYTES, WEB_FETCH_USER_AGENT
 from src import outbound_fetch as _outbound_fetch
+from src.hidden_text import take_out_hidden_text
 
 from .analytics import RateLimitError, error_logger
 from .cache import (
@@ -618,6 +619,7 @@ def fetch_webpage_content(url: str, timeout: int = 5, retry_attempt: int = 0,
         error_logger.error(f"ParseError parsing HTML from {url} (attempt {retry_attempt}): {e}")
         return _empty_result(url, f"ParseError: {e}")
 
+    hidden_text = bool(take_out_hidden_text(soup)[1])
     title_tag = soup.find("title")
     title_text = title_tag.get_text(strip=True) if title_tag else ""
     meta_info = _extract_meta(soup)
@@ -727,6 +729,7 @@ def fetch_webpage_content(url: str, timeout: int = 5, retry_attempt: int = 0,
         "og_image": og_image,
         "js_rendered": js_rendered,
         "js_message": js_message,
+        "hidden_text": hidden_text,
         "success": bool(main_content),
         "error": "" if main_content else "No readable page text",
         **_size_fields,

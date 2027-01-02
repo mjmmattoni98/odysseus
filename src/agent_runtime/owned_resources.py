@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 from src.owner_identity import acting_owner, is_local_operator, owns_record, record_owner_for
 from src.agent_runtime.resources import (
     FilesystemResource, FilesystemRoot, FilesystemScope, OwnedResource,
-    OWNED_TOOL_NAMESPACES, ResourceIdentityError,
+    OWNED_TOOL_NAMESPACES, RecordNotFoundError, ResourceIdentityError,
 )
 
 
@@ -491,7 +491,7 @@ def resolve_owned_operation(operation, *, owner, thread_id, request_id="", docum
                     if not rows:
                         rows = readable.filter(Note.title == identifier).limit(2).all()
                 if len(rows) != 1:
-                    raise ResourceIdentityError(_which_note(rows))
+                    raise RecordNotFoundError(_which_note(rows))
                 identifier = rows[0].id
             finally:
                 db.close()

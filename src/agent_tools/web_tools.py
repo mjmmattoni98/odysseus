@@ -23,6 +23,7 @@ from typing import Dict, Any
 from core import platform_compat
 from src import browser_lifecycle, process_lifecycle
 from src.constants import MAX_OUTPUT_CHARS
+from src.hidden_text import NOTE as HIDDEN_TEXT_NOTE
 
 PDF_EXTRACT_MAX_BYTES = 80_000_000
 _ACTIVE_BROWSER_SESSIONS: set[str] = set()
@@ -1317,6 +1318,8 @@ class WebFetchTool:
                 dkind = result.get("date_kind") or ("published" if result.get("published_date") else "modified")
                 pub_line = f"{date_label_for_kind(dkind)}: {lbl}\n"
         header = (f"# {title}\n" if title else "") + f"Source: {citation}{url}\n{pub_line}\n"
+        if result.get("hidden_text"):
+            size_note += HIDDEN_TEXT_NOTE.format(place="page") + "\n\n"
         if query:
             text = self._focused_passages(text, query, MAX_OUTPUT_CHARS - len(header) - 500)
         output = size_note + header + text

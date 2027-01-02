@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 // adapters. These are behavioral DOM tests, not assertions about source text.
 const renderer = await readFile(new URL('../static/js/chatRenderer.js', import.meta.url), 'utf8');
 const chat = await readFile(new URL('../static/js/chat.js', import.meta.url), 'utf8');
+const buildFollowups = renderer.slice(renderer.indexOf('export function buildFollowups('), renderer.indexOf('\n/**\n * Build a compact image-results gallery')).replace('export ', '');
 const cards = renderer
   .slice(renderer.indexOf('export function removeAskUserCards('), renderer.indexOf('export function addMessage('))
   .replaceAll('export function', 'function');
@@ -52,13 +53,9 @@ async function setup() {
   });
   await page.goto('http://render.test/');
   await page.evaluate(
-    async ({ addMessage, resume, evidence, cards, linkifyEmail, toolHasEmail }) => {
+    async ({ addMessage, resume, evidence, cards, linkifyEmail, toolHasEmail, buildFollowups }) => {
       const noop = () => {};
-      const esc = (value) => {
-        const node = document.createElement('div');
-        node.textContent = String(value ?? '');
-        return node.innerHTML;
-      };
+      const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\"', '&quot;').replaceAll("'", '&#39;');
       Object.assign(window, {
         uiModule: {
           esc,
@@ -74,7 +71,9 @@ async function setup() {
         hideWelcomeScreen: noop,
         resolveDocumentPlaceholderLinks: (x) => x,
         stripToolBlocks: (x) => x,
-        _renderAssistantBody: (x) => window.markdownModule.mdToHtml(x),
+        userModePill: () => null,
+        createUserMsgFooter: () => document.createElement('div'),
+        _renderAssistantBody: (x) => window._linkifyEmailReferencesInHtml(markdownModule.processWithThinking(x)),
         replyModelPair: () => ({ actualModel: 'test', requestedModel: 'test' }),
         modelRouteLabel: () => 'test',
         sameModelName: () => true,
@@ -152,6 +151,8 @@ async function setup() {
       window.updateSearchStatus = (0, eval)('(' + evidence + ')');
       window._linkifyEmailReferencesInHtml = (0, eval)('(' + linkifyEmail + ')');
       window._toolHasEmailResults = (0, eval)('(' + toolHasEmail + ')');
+      window.buildFollowups = (0, eval)('(' + buildFollowups + ')');
+      window.offerAnswerNow = () => {};
       window.addMessage = (0, eval)('(' + addMessage + ')');
       window.resumeStream = (0, eval)('(' + resume + ')');
       window.chatRenderer = {
@@ -181,7 +182,7 @@ async function setup() {
           ? new Response(stream, { headers: { 'X-Odysseus-Run-Id': 'run-1' } })
           : new Response(JSON.stringify({ history: window.savedHistory }));
     },
-    { addMessage, resume, evidence, cards, linkifyEmail, toolHasEmail },
+    { addMessage, resume, evidence, cards, linkifyEmail, toolHasEmail, buildFollowups },
   );
   return page;
 }
@@ -266,6 +267,63 @@ test('saved streamed answer survives untagged reasoning-shaped opener and keeps 
   } finally {
     await page.close();
   }
+});
+
+test('user prose that looks like model reasoning is never folded into a thinking section', async () => {
+  const page = await setup();
+  try {
+    const prompts = [
+      'I need a **short** summary of this file.',
+      'We need to fix the login page.\n\nHere is the error I get.',
+      'Let me check one thing: does this run on Linux?',
+      'The user list is empty after a restart. Yes, every time.',
+      'Thinking: should we ship on Friday?',
+      'Why does <think>this tag</think> disappear?',
+    ];
+    for (const fromHistory of [false, true]) {
+      const results = await page.evaluate(({ prompts, fromHistory }) => prompts.map(prompt => {
+        document.querySelector('#chat-history').replaceChildren();
+        addMessage('user', prompt, null, fromHistory ? { _fromHistory: true } : undefined);
+        const body = document.querySelector('.msg-user .body');
+        return { text: body.textContent, sections: body.querySelectorAll('.thinking-section').length, bold: body.querySelector('strong')?.textContent || '' };
+      }), { prompts, fromHistory });
+      const words = value => value.replaceAll('**', '').replace(/\s+/g, ' ').trim();
+      results.forEach((result, index) => {
+        assert.equal(result.sections, 0, prompts[index]);
+        assert.equal(words(result.text), words(prompts[index]));
+      });
+      assert.equal(results[0].bold, 'short');
+    }
+  } finally { await page.close(); }
+});
+
+test('document edit instruction that looks like model reasoning stays visible', async () => {
+  const page = await setup();
+  try {
+    const result = await page.evaluate(() => {
+      addMessage('user', 'In the document, edit this specific text (line 3):\n```\nold text\n```\n\nInstruction: I need this to sound friendlier.');
+      const body = document.querySelector('.msg-user .body');
+      return { text: body.textContent, sections: body.querySelectorAll('.thinking-section').length };
+    });
+    assert.equal(result.sections, 0);
+    assert.match(result.text, /Doc edit: line 3\s+I need this to sound friendlier\./);
+  } finally { await page.close(); }
+});
+
+test('assistant reasoning is still folded, tagged or not', async () => {
+  const page = await setup();
+  try {
+    const results = await page.evaluate(() => ['<think>Checking the file.</think>It is valid.', 'The user wants a short answer.\n\nSure, it is valid.'].map(reply => {
+      document.querySelector('#chat-history').replaceChildren();
+      addMessage('assistant', reply, 'test');
+      const body = document.querySelector('.msg-ai .body');
+      return { sections: body.querySelectorAll('.thinking-section').length, text: body.textContent };
+    }));
+    for (const result of results) {
+      assert.equal(result.sections, 1);
+      assert.match(result.text, /it is valid\./i);
+    }
+  } finally { await page.close(); }
 });
 
 test('legacy history keeps round prose without explicit replacement scope', async () => {
@@ -792,4 +850,57 @@ test('canonical history places a sealed decision between proposal and execution'
   } finally {
     await page.close();
   }
+});
+
+
+test('saved followups appear once on the final answer for ordinary and tool-backed history', async () => {
+  const page = await setup();
+  try {
+    for (const toolBacked of [false, true]) {
+      const result = await page.evaluate(toolBacked => {
+        const root = document.querySelector('#chat-history');
+        root.replaceChildren();
+        const suggestion = 'Explain <img src=x> & \"Ajax\"';
+        const metadata = {
+          _fromHistory: true, _db_id: 'saved-ajax',
+          followups: [suggestion, { text: 'Verify <this>', action: 'browser' }],
+          ...(toolBacked ? { round_texts: ['Searching', 'Ajax answer'], tool_events: [{ round: 1, tool: 'web_search', output: 'Evidence', exit_code: 0 }] } : {}),
+        };
+        const original = JSON.stringify(metadata);
+        addMessage('assistant', 'Ajax answer', 'test', metadata);
+        const chips = [...root.querySelectorAll('.followup-chip')];
+        return {
+          containers: root.querySelectorAll('.followup-suggestions').length,
+          texts: chips.map(chip => chip.textContent),
+          prompts: chips.map(chip => chip.dataset.followup),
+          inFinalAnswer: chips.every(chip => chip.closest('.msg-ai')?.dataset.raw === 'Ajax answer'),
+          images: root.querySelectorAll('img').length,
+          unchanged: JSON.stringify(metadata) === original,
+          tool: !!root.querySelector('.agent-thread'),
+        };
+      }, toolBacked);
+      assert.deepEqual(result, {
+        containers: 1,
+        texts: ['Explain <img src=x> & \"Ajax\"', 'Verify <this>'],
+        prompts: ['Explain <img src=x> & \"Ajax\"', 'Can you use the browser to verify this?'],
+        inFinalAnswer: true, images: 0, unchanged: true, tool: toolBacked,
+      });
+    }
+    const extra = await page.evaluate(() => {
+      const root = document.querySelector('#chat-history');
+      root.replaceChildren();
+      addMessage('assistant', 'Quick reply', 'test', { _fromHistory: true, quick_lookup: true, followups: ['Hidden'] });
+      addMessage('assistant', 'Slash reply', 'test', { _fromHistory: true, source: 'slash', followups: ['Also hidden'] });
+      const suppressed = root.querySelectorAll('.followup-suggestions').length;
+      root.replaceChildren();
+      addMessage('assistant', 'Search reply', 'test', { _fromHistory: true, followups: [{ text: 'Check latest', action: 'search' }] });
+      const chip = root.querySelector('.followup-chip');
+      return { suppressed, searchText: chip?.textContent, searchPrompt: chip?.dataset.followup };
+    });
+    assert.deepEqual(extra, {
+      suppressed: 0,
+      searchText: 'Check latest',
+      searchPrompt: 'Search the web for more information about this.',
+    });
+  } finally { await page.close(); }
 });

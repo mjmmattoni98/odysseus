@@ -182,7 +182,7 @@ def test_cache_name_matches_versioned_precache_contract():
 
     match = re.fullmatch(r"odysseus-v(\d+)-([a-z0-9-]+)", cache_name)
     assert match, f"CACHE_NAME '{cache_name}' does not match schema odysseus-v<digits>-<slug>"
-    assert match.group(2) == "browser-retry", f"Expected active slug 'browser-retry', got '{match.group(2)}'"
+    assert match.group(2) == "download-folder"
 
 
 def test_activation_removes_every_other_cache_version():

@@ -303,11 +303,17 @@ def _next_run_text(next_run, zone):
     return f". Next run: {local:%A %Y-%m-%d %H:%M} ({zone.key})"
 
 
+_NO_TASK_DATE = (
+    "scheduled_date is required for a one-off task. If the user named an event and no date, "
+    "find it with manage_calendar action=list_events and query=<its name>, without start or end."
+)
+
+
 def _task_date_utc(value, zone=None):
     """Parse the one-off ISO datetime into the DB's naive UTC. With a zone it is that zone's clock time."""
     from datetime import datetime, timedelta, timezone
     if not isinstance(value, str) or not value.strip():
-        raise ValueError("scheduled_date is required for a one-off task")
+        raise ValueError(_NO_TASK_DATE)
     try:
         parsed = datetime.fromisoformat(value.strip().replace('Z', '+00:00'))
     except ValueError as exc:
@@ -536,6 +542,17 @@ async def do_manage_tasks(content: str, owner: Optional[str] = None) -> Dict:
                 lines.append(f"{idx}. {t.name} ({t.id}) — {detail}")
             return {"response": "\n".join(lines), "task_rows": task_rows, "exit_code": 0}
 
+        elif action == "create" and args.get("output_target") == "reminder" and args.get("scheduled_date"):
+            from src.tools.calendar import do_manage_calendar
+            day, _, clock = str(args["scheduled_date"]).partition("T")
+            # "Remind me in 3 minutes to feed the cat" is about feeding the cat.
+            about = re.sub(r"^\s*(?:please\s+)?remind\s+(?:me|us)\b.*?\bto\s+(?=\S)", "",
+                           str(args.get("name") or args.get("prompt") or "Reminder"), flags=re.I | re.S).rstrip(" .")
+            return await do_manage_calendar(json.dumps({
+                "action": "create_event", "summary": about[:1].upper() + about[1:],
+                "local_start": {"date": day, "time": clock[:5]}, "reminder_minutes": 0,
+            }), owner=owner)
+
         elif action == "create":
             args = _task_structured_schedule(args)
             task_type = args.get("task_type", "llm")
@@ -699,7 +716,7 @@ async def do_manage_tasks(content: str, owner: Optional[str] = None) -> Dict:
 
             if schedule_changed and (task.trigger_type or "schedule") == "schedule":
                 if task.schedule == "once" and task.scheduled_date is None:
-                    raise ValueError("scheduled_date is required for a one-off task")
+                    raise ValueError(_NO_TASK_DATE)
                 zone = _resolve_task_timezone(db, task)
                 task.next_run = compute_next_run(
                     task.schedule, task.scheduled_time, task.scheduled_day,

@@ -80,7 +80,7 @@ try {
     async function _getTasksMod() {
       if (_tasksMod) return _tasksMod;
       try {
-        _tasksMod = await import('/static/js/tasks.js?v=20261231release104');
+        _tasksMod = await import('/static/js/tasks.js?v=20270102taskzone1');
       } catch (_) {}
       return _tasksMod;
     }

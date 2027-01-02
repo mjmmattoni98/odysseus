@@ -161,6 +161,7 @@ function chatSubmitButton({ queuedText = '' } = {}) {
     uiModule: { el: () => ({ value: queuedText }) },
     setTimeout: timers.setTimeout,
     isStreaming: false,
+    hideAnswerNow() {},
     _setForegroundChatBusy() {},
     _startStallWatchdog() {},
     _stopStallWatchdog() {},

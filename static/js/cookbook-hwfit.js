@@ -138,7 +138,7 @@ function _wireServerColorPicker(entry) {
 // Pre-launch: ask the deps API whether the chosen backend is present on
 // the target server and new enough for the model. Returns true if it's good to
 // go, false if we should block and route the user into Dependencies.
-async function _ensureBackendInstalled(runBackend, host, port, envPath, modelData) {
+async function _ensureBackendInstalled(runBackend, host, port, envPath, platform, modelData) {
   const modelName = typeof modelData === 'string' ? modelData : modelData?.name;
   const pkgName = _dependencyPkgForModel(runBackend, modelData);
   if (!pkgName) return true; // unknown backend — don't block
@@ -150,6 +150,7 @@ async function _ensureBackendInstalled(runBackend, host, port, envPath, modelDat
     if (host) {
       params.set('host', host);
       if (port) params.set('ssh_port', String(port));
+      if (platform) params.set('platform', platform);
     }
     if (envPath) params.set('venv', envPath);
     const r = await _fetchHwfitWithTimeout('/api/cookbook/packages' + (params.toString() ? '?' + params : ''));
@@ -2268,6 +2269,7 @@ export function _expandModelRow(row, modelData) {
         host,
         (_srv && _srv.port) || undefined,
         _envState.envPath || '',
+        (_srv && _srv.platform) || _envState.platform || '',
         modelData,
       );
       if (!_ok) {
@@ -2667,7 +2669,7 @@ export function _hwfitInit() {
       if (!modelDirs.length) modelDirs.push('~/.cache/huggingface/hub');
       // Which dir (if any) is flagged as the download target. '' = HF cache.
       const dlEl = entry.querySelector('.cookbook-modeldir-dl.active');
-      const downloadDir = dlEl ? dlEl.dataset.dlDir || '' : '';
+      const downloadDir = normalizeCookbookModelDir(dlEl?.dataset.dlDir);
       const platform = entry.dataset.platform || '';
       _envState.servers.push({
         name,
@@ -3132,36 +3134,29 @@ export function _hwfitInit() {
     }
     // Model dir add/remove
     const addDirBtn = entry.querySelector('.cookbook-modeldir-add');
-    if (addDirBtn)
-      addDirBtn.addEventListener('click', () => {
-        const raw = prompt('Model directory path:', '/data/models');
-        if (!raw) return;
-        const dir = raw.replaceAll('\u2715', '').replaceAll('\u2716', '').trim();
-        if (!dir) return;
-        // Don't add duplicates
-        const existing = [...entry.querySelectorAll('.cookbook-modeldir-tag')].some(
-          (t) => (t.dataset.dir || t.textContent.trim()) === dir,
-        );
-        if (existing) return;
-        const container = entry.querySelector('.cookbook-modeldirs');
-        const tag = document.createElement('span');
-        tag.className = 'cookbook-modeldir-tag';
-        tag.dataset.dirIdx = container.querySelectorAll('.cookbook-modeldir-tag').length;
-        tag.dataset.dir = dir;
-        tag.innerHTML = `<span class="cookbook-modeldir-dl" title="Send downloads here" data-dl-dir="${uiModule.esc(dir)}">${_MODELDIR_CHECK_OFF}</span> ${uiModule.esc(dir)} <span class="cookbook-modeldir-rm" title="Remove">\u2716</span>`;
-        tag.querySelector('.cookbook-modeldir-rm').addEventListener('click', () => {
-          tag.remove();
-          _syncServers();
-        });
-        _wireModelDirTarget(entry, tag.querySelector('.cookbook-modeldir-dl'));
-        container.insertBefore(tag, addDirBtn);
-        _syncServers();
-      });
-    entry.querySelectorAll('.cookbook-modeldir-rm').forEach((rm) => {
-      rm.addEventListener('click', () => {
-        rm.closest('.cookbook-modeldir-tag').remove();
-        _syncServers();
-      });
+    if (addDirBtn) addDirBtn.addEventListener('click', () => {
+      // The local row can be drawn before the host platform is known.
+      const isLocal = entry.querySelector('.cookbook-srv-host')?.readOnly;
+      const platform = isLocal ? _envState.hostPlatform : entry.dataset.platform;
+      const raw = prompt('Model directory path:', platform === 'windows' ? 'D:\\models' : '/data/models');
+      const dir = normalizeCookbookModelDir(raw);
+      if (!dir) return;
+      // Don't add duplicates
+      const existing = [...entry.querySelectorAll('.cookbook-modeldir-tag')].some(t => (t.dataset.dir || t.textContent.trim()) === dir);
+      if (existing) return;
+      const container = entry.querySelector('.cookbook-modeldirs');
+      const tag = document.createElement('span');
+      tag.className = 'cookbook-modeldir-tag';
+      tag.dataset.dirIdx = container.querySelectorAll('.cookbook-modeldir-tag').length;
+      tag.dataset.dir = dir;
+      tag.innerHTML = `<span class="cookbook-modeldir-dl" title="Send downloads here" data-dl-dir="${uiModule.esc(dir)}">${_MODELDIR_CHECK_OFF}</span> ${uiModule.esc(dir)} <span class="cookbook-modeldir-rm" title="Remove">\u2716</span>`;
+      tag.querySelector('.cookbook-modeldir-rm').addEventListener('click', () => { tag.remove(); _syncServers(); });
+      _wireModelDirTarget(entry, tag.querySelector('.cookbook-modeldir-dl'));
+      container.insertBefore(tag, addDirBtn);
+      _syncServers();
+    });
+    entry.querySelectorAll('.cookbook-modeldir-rm').forEach(rm => {
+      rm.addEventListener('click', () => { rm.closest('.cookbook-modeldir-tag').remove(); _syncServers(); });
     });
     // Download-target toggles: clicking one makes that dir the sole target for
     // this server (or the default HF cache if it's the default dir).

@@ -49,6 +49,7 @@ from .ranking import (
     rrf_merge_results,
 )
 from .providers import (
+    refused_engines,
     searxng_search_api,
     brave_search,
     duckduckgo_search,
@@ -1363,6 +1364,7 @@ def comprehensive_web_search(
     cache_key = _search_cache_key(provider_query, fetch_count, time_filter, settings)
     cached_results = _read_search_cache(cache_key, provider_query, fetch_count, time_filter)
 
+    refused_engines.set({})
     provider_attempts: Dict[str, str] = {}
     if cached_results is not None:
         search_results = [dict(item) for item in cached_results]
@@ -1387,6 +1389,17 @@ def comprehensive_web_search(
 
     if not search_results:
         tally = ", ".join(f"{p}:{r}" for p, r in provider_attempts.items()) or "no providers configured"
+        refused = refused_engines.get()
+        if refused:
+            reasons = ", ".join(f"{name}: {reason}" for name, reason in sorted(refused.items()))
+            msg = (
+                f"No search results: some search engines refused the request ({reasons}). "
+                "So this does not mean there is nothing to find. Tell the user that in one short line. "
+                "If you answer from memory, say that you could not check it. "
+                "It often works again after a while. To use another search provider: "
+                "[Open Web Search settings](#settings-search--web-search)"
+            )
+            return finish(msg, [], "rate_limited")
         empty_state = _classify_provider_attempts_state(provider_attempts)
         if empty_state == "rate_limited":
             msg = (

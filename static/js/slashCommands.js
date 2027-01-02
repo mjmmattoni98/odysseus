@@ -10,7 +10,7 @@ import assistantControls from './assistantControls.js';
 import uiModule from './ui.js?v=20261231release104';
 import sessionModule from './sessions.js';
 import modelsModule from './models.js';
-import chatRenderer from './chatRenderer.js?v=20261231release104';
+import chatRenderer from './chatRenderer.js?v=20270102userprose1';
 import spinnerModule from './spinner.js';
 import themeModule from './theme.js?v=20261231release104';
 import documentModule from './document.js?v=20261231release104';

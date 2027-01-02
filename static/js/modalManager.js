@@ -1615,7 +1615,13 @@ if (document.readyState !== 'loading') {
 
 // Tools that survive a swipe-down as a dock chip. Anything else falls
 // through to the legacy close handler and goes away entirely.
-const _SWIPE_DOWN_MINIMIZES = new Set(['cookbook-modal', 'calendar-modal', 'email-lib-modal', 'theme-modal']);
+const _SWIPE_DOWN_MINIMIZES = new Set([
+  'cookbook-modal',
+  'calendar-modal',
+  'email-lib-modal',
+  'live-browser-modal',
+  'theme-modal',
+]);
 // Same idea but matched by id prefix — so dynamically-created modals
 // (per-email reader tabs) survive swipe-down too.
 const _SWIPE_DOWN_MINIMIZES_PREFIX = ['email-reader-'];
